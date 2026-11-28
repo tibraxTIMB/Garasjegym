@@ -12,7 +12,7 @@ test('movement and equipment are independent',()=>{
  ['Box jump over','plyo box','jump','none'],
  ['Burpees over barbell','barbell','burpee','bar'],
  ['Farmers carry','dumbbell','carry','db'],
- ['TRX row','TRX','trx','none'],
+ ['TRX row','TRX','trx','suspension'],
  ['RowErg','Concept2','row','none'],
  ['Dead hang','pullup bar','hang','none'],
  ['Jump squat','bodyweight','jump','none'],
@@ -24,4 +24,17 @@ test('unknown movements and non-movement entries retain existing fallback',()=>{
  assert.equal(motionIdentity({name:'Pause',is_rest:true}),null)
  assert.equal(exerciseMark({name:'Pause',is_rest:true}),'pause')
  assert.equal(motionIdentity({name:'Clean complex',is_complex:true}),null)
+})
+
+import {readFileSync} from 'node:fs'
+test('documented 194-exercise catalogue has motion profiles',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ const original=JSON.parse(read('../supabase/catalog/exercise_catalogue_manifest_sturmKopf_feuer_1_1.json')).exercises
+ const additions=['20261121223000_expand_trx_olympic_core_library.sql','20261122010000_expand_burpees_and_accessory_strength.sql'].flatMap(p=>[...read('../supabase/migrations/'+p).matchAll(/^\s*\('([^']+)','([^']+)','([^']+)'/gm)].map(m=>({name:m[1],category:m[2],equipment:m[3]})))
+ const removed=new Set(['Kettlebell Deadlift / Markløft','Bent-over row','Dumbbell row','Incline Dumbbell Press'])
+ const catalogue=[...original,...additions].filter(ex=>!removed.has(ex.name))
+ assert.equal(catalogue.length,194)
+ assert.deepEqual(catalogue.filter(ex=>!motionIdentity(ex)).map(ex=>ex.name),[])
+ const component=read('../src/components/ExerciseMark.jsx')
+ for(const ex of catalogue)assert.match(component,new RegExp('\\b'+motionIdentity(ex).pose+':\\['),ex.name)
 })
