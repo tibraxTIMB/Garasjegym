@@ -239,6 +239,8 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const [simpleModeSaving,setSimpleModeSaving]=useState(false)
   const [newPtWodCount,setNewPtWodCount]=useState(0)
   const [appFullscreen,setAppFullscreen]=useState(Boolean(document.fullscreenElement))
+  const [fullscreenNotice,setFullscreenNotice]=useState('')
+  const displayModeLock=useRef(false)
   const [scheduleTab,setScheduleTab]=useState('mine')
   const [helpTopic,setHelpTopic]=useState(null)
   const [ptStudioWorkspace,setPTStudioWorkspace]=useState('studio')
@@ -472,8 +474,8 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
     setNewPtWodCount(0)
     navigateTo('mi-trening')
   }
-  async function changeSimpleMode(value){if(profile?.role==='admin')return;const previous=storedSimpleMode;setSimpleMode(value);setSimpleModeError('');setSimpleModeSaving(true);try{const {error}=await supabase.from('member_preferences').upsert(displayModePreference(session.user.id,value),{onConflict:'user_id'});if(error)throw error;setSimpleModeError('Valet er lagra.')}catch(error){setSimpleMode(previous);setSimpleModeError('Kunne ikkje lagra valet: '+(error.message||'Ukjend feil'))}finally{setSimpleModeSaving(false)}}
-  async function toggleAppFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{setProfileError('Fullskjerm er ikkje tilgjengeleg i denne nettlesaren.')}}
+  async function changeSimpleMode(value){if(profile?.role==='admin'||displayModeLock.current||!session?.user?.id)return;displayModeLock.current=true;const previous=storedSimpleMode;setSimpleMode(value);setSimpleModeError('');setSimpleModeSaving(true);try{const {error}=await supabase.from('member_preferences').upsert(displayModePreference(session.user.id,value),{onConflict:'user_id'});if(error)throw error;setSimpleModeError('Valet er lagra.')}catch(error){setSimpleMode(previous);setSimpleModeError('Kunne ikkje lagra valet: '+(error.message||'Ukjend feil'))}finally{displayModeLock.current=false;setSimpleModeSaving(false)}}
+  async function toggleAppFullscreen(){setFullscreenNotice('');try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{setFullscreenNotice('Fullskjerm er ikkje tilgjengeleg i denne nettlesaren.')}}
   async function openWorkout(log) {
     if (!log?.id) { setSelectedWorkout(log); return }
     setSelectedWorkout({...log,exercises:null,detailLoading:true,detailError:''})
@@ -639,6 +641,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           </div>
         </header>
         {discoveryBlocked&&(localSessionOpen||localOnly)&&<section className="content-card" role="status">{localOnly?'Lokal trening · SYNCHRON er ikkje tilgjengeleg.':'Fellesøktstatus er ikkje stadfesta. Du kan fullføra den lokale økta.'} {discoveryStatus==='error'&&<button type="button" className="text-button" onClick={retrySynchronDiscovery}>Prøv igjen</button>}</section>}
+        {fullscreenNotice&&<section className="content-card" role="status">{fullscreenNotice} <button type="button" className="text-button" onClick={()=>setFullscreenNotice('')}>Lukk</button></section>}
         {synchronNotice&&<section className="content-card" role="status">{synchronNotice} <button type="button" className="text-button" onClick={()=>setSynchronNotice('')}>Lukk</button></section>}
         {active==='oversikt'&&(isStaff(profile)||isPTCoach)&&<button type="button" className="gg-pt-home-shortcut" onClick={openPTClientWorkspace}><Users size={17}/><span>PT Studio</span><small>Dagleg kundeoppfølging</small><span aria-hidden="true">›</span></button>}
         {active!=='synchron-session'&&ownedSynchron&&!localSessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateTo('synchron-session')}><span className="ongoing-workout-status">{remotePresence?.phase==='finished'?'ETTERØKTA':remoteLocked?'FELLESØKT':'INVITASJON'}</span><strong>{synchronSnapshot?.title||'Samspel Live'}</strong><span className="ongoing-workout-action">Tilbake til fellesøkta →</span></button>}
@@ -678,7 +681,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
         ...(timerSnapshot.sessionOpen?[['trening','Tilbake til økta',PlayCircle]]:[]),
         ['oversikt','Heim',LayoutDashboard],['wod','WOD-bibliotek',BookOpen],['mi-trening','Min treningsplan',CalendarDays],['mi-historikk','Treningslogg',History],['pr-senter','PR-senter',Trophy],['timeplan','Timeplan',CalendarDays],
         ...((isStaff(profile)||isPTCoach)?[['pt-studio','PT-kundar',Users]]:[]),...(!simpleMode&&isStaff(profile)?[['pt-admin','PT-drift',Settings],['admin','Drift',Settings]]:[])
-      ].map(([id,label,ItemIcon])=><button type="button" key={id} onClick={()=>{setQuickMenu(false);if(id==='trening')navigateRoot(id);else if(id==='mi-trening')openMyTraining();else if(id==='pt-admin'){preparePTEntry('administrasjon');navigateTo('pt-studio')}else if(id==='pt-studio'){openPTClientWorkspace()}else handleSectionNavigate(id)}}><ItemIcon size={18}/><span>{label}</span></button>)}</div>{active==='oversikt'&&!timerSnapshot.sessionOpen&&!remoteLocked&&<button type="button" className="gg-quick-exit" onClick={exitFromRoot}>Tillat å gå ut</button>}<small>Tips: hald inne Heim for å opna denne menyen.</small></section></div>}
+      ].map(([id,label,ItemIcon])=><button type="button" key={id} aria-current={active===id?'page':undefined} onClick={()=>{setQuickMenu(false);if(id==='trening')navigateRoot(id);else if(id==='mi-trening')openMyTraining();else if(id==='pt-admin'){preparePTEntry('administrasjon');navigateTo('pt-studio')}else if(id==='pt-studio'){openPTClientWorkspace()}else handleSectionNavigate(id)}}><ItemIcon size={18}/><span>{label}</span></button>)}</div>{active==='oversikt'&&!timerSnapshot.sessionOpen&&!remoteLocked&&<button type="button" className="gg-quick-exit" onClick={exitFromRoot}>Tillat å gå ut</button>}<small>Tips: hald inne Heim for å opna denne menyen.</small></section></div>}
       {infotainmentActive&&isStaff(profile)&&<Suspense fallback={<div className="training-state" role="status">Lastar infotainment …</div>}><Infotainment onExit={()=>{try{sessionStorage.removeItem('garasjegym:infotainment-active');sessionStorage.removeItem('garasjegym:infotainment-tab')}catch{}setInfotainmentActive(false)}} timerSnapshot={timerSnapshot}/></Suspense>}
     </div>
     </MusicProvider>
