@@ -153,8 +153,15 @@ with sync_playwright() as pw:
                     panel=page.get_by_role("region",name="Samspel")
                     panel.get_by_role("combobox",name="Samarbeidsmal").select_option("legacy")
                     panel.get_by_role("button",name="Fjern Samspel").wait_for()
-                    assert panel.get_by_label("Byteregel").input_value()=="round"
-                    panel.get_by_label("Tal utøvarar").select_option("4")
+                    rule=panel.get_by_role("group",name="Byteregel")
+                    expect(rule.get_by_role("button",name="Fullført runde",exact=True)).to_have_attribute("aria-pressed","true")
+                    rule.get_by_role("button",name="Manuelt rollebyte",exact=True).tap()
+                    expect(rule.get_by_role("button",name="Manuelt rollebyte",exact=True)).to_have_attribute("aria-pressed","true")
+                    rule.get_by_role("button",name="Fullført runde",exact=True).tap()
+                    count=panel.get_by_role("group",name="Tal utøvarar")
+                    count.get_by_role("button",name="4",exact=True).tap()
+                    expect(count.get_by_role("button",name="4",exact=True)).to_have_attribute("aria-pressed","true")
+                    assert panel.get_by_role("combobox",name="Tal utøvarar").count()==0
                     panel.get_by_role("checkbox",name="Separate arbeidsstasjonar",exact=False).check()
                     stations=panel.locator("fieldset")
                     assert stations.count()==2
