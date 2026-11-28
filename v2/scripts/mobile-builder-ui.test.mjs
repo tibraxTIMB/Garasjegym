@@ -407,3 +407,21 @@ test('FREIWERK group class actions share a single mutation guard and explicit co
  assert.equal((s.match(/DnaChoice label="Gruppetime-type"/g)||[]).length,2)
  assert.match(s,/orderedIds\.some\(id=>!wods\.some/)
 })
+
+
+test('FREIWERK ancillary screens preserve safe interaction and local failure recovery',()=>{
+ const coffee=source('../src/components/CoffeeBar.jsx'),notifications=source('../src/components/Notifications.jsx')
+ const inventory=source('../src/components/GarageInventory.jsx'),maintenance=source('../src/components/GarageMaintenance.jsx'),safe=source('../src/components/Safehouse.jsx'),app=source('../src/App.jsx')
+ assert.match(coffee,/orderLock\.current=true/)
+ assert.match(coffee,/requestRef\.current\|\|orderRequestId/)
+ assert.match(coffee,/\.eq\('status',orderRow\.status\)\.select\('id'\)/)
+ assert.doesNotMatch(coffee,/window\.confirm/)
+ assert.match(notifications,/if\(patchLock\.current\)return false/)
+ assert.match(notifications,/onClick=\{\(\)=>setShowAll\(v=>!v\)\}/)
+ assert.match(inventory,/DnaChoice label="Filtrer utstyrstype"/)
+ assert.match(inventory,/STACHELDRAHT · Erstprüfung/)
+ assert.match(maintenance,/if\(saveError\|\|!data\?\.length\)/)
+ assert.match(safe,/finally\{checkLock\.current=false;setChecking\(false\)\}/)
+ assert.match(app,/catch\{setFullscreenNotice\('Fullskjerm/)
+ assert.match(app,/displayModeLock\.current\|\|!session\?\.user\?\.id/)
+})
