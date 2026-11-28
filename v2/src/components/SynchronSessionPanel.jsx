@@ -10,7 +10,7 @@ const unitLabel={reps:'reps',seconds:'sek',meters:'m',calories:'cal'}
 // Controlled view: transport is supplied by the caller; no local workout/log writes.
 export default function SynchronSessionPanel({adapter,label,online=true,onSnapshot}){
  const [record,setRecord]=useState(null),[tick,setTick]=useState(()=>performance.now()),[issue,setIssue]=useState(''),[busy,setBusy]=useState(false),[contactLost,setContactLost]=useState(true),[actual,setActual]=useState(''),[load,setLoad]=useState(''),[review,setReview]=useState(null)
- const [saveReceipt,setSaveReceipt]=useState(null),[saveIssue,setSaveIssue]=useState('')
+ const [saveReceipt,setSaveReceipt]=useState(null),[saveIssue,setSaveIssue]=useState(''),[actionIssue,setActionIssue]=useState('')
  const recordRef=useRef(null),pending=useRef(false),generation=useRef(0),readPending=useRef(false),onlineRef=useRef(online)
  onlineRef.current=online
  function publish(next){recordRef.current=next;setRecord(next);onSnapshot?.(next?.snapshot)}
@@ -34,12 +34,12 @@ export default function SynchronSessionPanel({adapter,label,online=true,onSnapsh
  const c=synchronControls(record,{now,online:online&&!contactLost,busy}),s=record?.snapshot,m=s?.movements?.[c?.stage]
  async function act(type,fields={}){
   if(pending.current||!onlineRef.current||contactLost)return false
-  pending.current=true;generation.current++;setBusy(true);setIssue('')
+  pending.current=true;generation.current++;setBusy(true);setIssue('');setActionIssue('')
   try{
    const r=await submitSynchronAction(recordRef.current,type,fields,crypto.randomUUID(),{read:adapter.read,command:adapter.command,now:()=>performance.now(),online:()=>onlineRef.current})
    if(r.record)publish(r.record)
    if(r.uncertain)setContactLost(true)
-   if(r.issue)setIssue(r.issue)
+   if(r.issue)setActionIssue(r.issue)
    else if(!r.uncertain){setReview(null);setActual('');if(type==='load')setLoad('')}
    return !r.issue&&!r.uncertain&&Boolean(r.record)
   }finally{pending.current=false;setBusy(false)}
@@ -76,6 +76,7 @@ export default function SynchronSessionPanel({adapter,label,online=true,onSnapsh
   </div>
   {c.stale&&<p role="status">Klokka er lokal visning. Handlingar er låste fram til ny stadfesting.</p>}
   {issue&&<p role="alert">{issue}</p>}
+  {actionIssue&&<p role="alert">{actionIssue} <button type="button" className="secondary-button" onClick={()=>setActionIssue('')}>Lukk</button></p>}
   {c.phase==='ready'&&<div className="gg-sync-actions">
     {s.isMember&&!s.joined&&<button className="primary-button" disabled={!c.canJoin} onClick={()=>act('join')}>Delta i økta</button>}
     <button className={s.leader?'primary-button':'secondary-button'} disabled={!c.canStart||!first} onClick={()=>act('start',{memberId:first})}>{s.leader?'Start':'Start · ventar på PT'}</button>
