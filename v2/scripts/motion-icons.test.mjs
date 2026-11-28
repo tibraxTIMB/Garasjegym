@@ -38,3 +38,18 @@ test('documented 194-exercise catalogue has motion profiles',()=>{
  const component=read('../src/components/ExerciseMark.jsx')
  for(const ex of catalogue)assert.match(component,new RegExp('\\b'+motionIdentity(ex).pose+':\\['),ex.name)
 })
+
+test('additional movement families remain covered without relying on a historical catalogue size',()=>{
+ const cases=[
+ ['90/90 hip switches','hipSwitch'],['Adductor rock back','rockBack'],['Banded lateral walk','bandWalk'],
+ ['Bear crawl','bearCrawl'],["Child's pose",'childPose'],['Downward dog','downDog'],
+ ['Hip CARs','hipCars'],['ITYW','prone'],['Landmine press','overhead'],['Open book','openBook'],
+ ['Pallof press','pallof'],['Shoulder CARs','shoulderCars'],['Single-leg balance','balance'],
+ ['Wall slides','wallSlide'],['Wrist circles','wristCircle'],['Hanging knee raise','hangingKnee'],['Thread the needle','threadNeedle']
+ ]
+ const component=readFileSync(new URL('../src/components/ExerciseMark.jsx',import.meta.url),'utf8')
+ for(const [name,pose] of cases){
+  assert.equal(motionIdentity({name})?.pose,pose,name)
+  assert.ok(component.includes(pose+':['),name)
+ }
+})
