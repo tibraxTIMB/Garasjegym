@@ -73,6 +73,16 @@ try:
    takeover(customer,"audit-customer")
    role(pt,"KVILE")
    assert customer.get_by_role("button",name="Ferdig · neste øving",exact=False).count()==0
+   # Test the actual landscape layout without relying on scroll-to-click.
+   pt.evaluate("window.scrollTo(0,0)")
+   pt.locator(".gg-synchron-panel").scroll_into_view_if_needed()
+   bounds=pt.evaluate("""() => {
+     const box=s=>document.querySelector(s).getBoundingClientRect().toJSON();
+     return {clock:box('.gg-synchron-panel .timer-main-clock'),actions:box('.gg-synchron-panel > .gg-sync-actions'),height:innerHeight,width:innerWidth}
+   }""")
+   assert bounds["clock"]["top"]>=0 and bounds["clock"]["bottom"]<=bounds["height"],bounds
+   assert bounds["actions"]["top"]>=0 and bounds["actions"]["bottom"]<=bounds["height"],bounds
+   assert bounds["clock"]["right"]<=bounds["actions"]["left"],bounds
    capture(pt,"pt-running");capture(customer,"customer-running")
    pt.get_by_role("button",name="Pause",exact=True).click()
    role(pt,"PAUSE");role(customer,"PAUSE")
