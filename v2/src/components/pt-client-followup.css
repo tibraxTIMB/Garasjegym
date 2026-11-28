@@ -227,3 +227,15 @@
 .ptfollow-fullreview .ptreview-disclosure,.ptfollow-fullreview .ptreview-feedback-panel{background:none;border:0;border-top:1px solid #425a51;border-radius:0;padding-inline:0}
 .gg-pt-muscle-compact{display:grid;gap:4px;border-top:1px solid #425a51;padding-top:8px;min-width:0;overflow-wrap:anywhere}
 .gg-pt-muscle-compact h4{margin:0}.gg-pt-muscle-compact figure svg{max-width:104px!important}.gg-pt-muscle-compact figure figcaption{font-size:11px}
+
+/* Keep active-customer identity readable without mid-word breaks.
+   Preserve a direct, accessible customer switch. */
+.pt2-client-active .pt2-customer-person>strong{word-break:normal;overflow-wrap:break-word}
+.pt2-client-active .pt2-customer-rank-pill{box-sizing:border-box;flex-wrap:wrap;min-width:0}
+.pt2-client-active .pt2-customer-identity>button{min-height:44px;white-space:nowrap}
+@media(max-width:430px){
+ .pt2-client-active .pt2-customer-identity{grid-template-columns:36px minmax(0,1fr);gap:6px 8px}
+ .pt2-client-active .pt2-customer-identity>.pt2-customer-person{grid-column:2;grid-row:1}
+ .pt2-client-active .pt2-customer-identity>button{grid-column:2;grid-row:2;justify-self:start;margin-left:0}
+ .pt2-client-active .pt2-customer-person>strong{font-size:17px}
+}
