@@ -308,7 +308,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Actual library card/local launch, unsupported Synchron disabled, PT appointment receipt recovery and no duplicate; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob a93a17de5356890678b7bebef7a1348b46215511; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/MobileNativeControls.jsx",
@@ -316,7 +318,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
       ]
     },
     {
@@ -408,7 +411,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 250/250 PT intake and Synchron preparation browser matrix across ten viewports; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob eb3dfee850df9996798edcb389e698045ed82928; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/PTSchedule.jsx",
@@ -507,7 +512,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
       ]
     },
     {
@@ -557,7 +563,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 250/250 PT intake and Synchron preparation browser matrix across ten viewports; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 66a141a00f5714f3d5fef8bed0a953069ec55e44; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/SynchronResultReview.jsx",
@@ -565,7 +573,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
       ]
     },
     {
@@ -574,7 +583,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
       ]
     },
     {
@@ -604,7 +614,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 20b02f27a6e83172d31c5f49617dc38c7c8885b4; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 20b02f27a6e83172d31c5f49617dc38c7c8885b4; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
       ]
     },
     {
@@ -626,7 +637,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 03f75ea099fb977ac5948d791c62d4a7265fc925; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/WodCard.jsx",
@@ -654,7 +667,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Actual library card/local launch, unsupported Synchron disabled, PT appointment receipt recovery and no duplicate; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 728957530e8cab5ba83537010348d432dc75a8e6; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/WodPicker.jsx",
@@ -662,7 +677,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
       ]
     },
     {
@@ -888,7 +904,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
       ]
     },
     {
@@ -910,7 +927,9 @@
       "category": "style",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 8e0286d5ea9c2ff1ec931e595f9867a06fe6383a; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/wod-builder-contrast.css",
@@ -1590,7 +1609,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
       ]
     },
     {
