@@ -53,3 +53,13 @@ test('additional movement families remain covered without relying on a historica
   assert.ok(component.includes(pose+':['),name)
  }
 })
+
+
+test('skill and jump variants resolve to distinct movement silhouettes',()=>{
+ const pairs=[['Toes-to-bar','toesBar'],['Lying leg raise','legRaise'],['Pistol squat','pistol'],['Air squat','squat'],['Wall-supported handstand','handstand'],['Handstand push-up','handstandPushup'],['Broad jump','broadJump'],['Box jump','jump']]
+ const component=readFileSync(new URL('../src/components/ExerciseMark.jsx',import.meta.url),'utf8')
+ for(const [name,pose] of pairs){assert.equal(motionIdentity({name})?.pose,pose,name);assert.ok(component.includes(pose+':['),name)}
+ assert.equal(new Set(pairs.map(([name])=>motionIdentity({name}).pose)).size,pairs.length)
+ assert.match(component,/gear\)&&pose==='burpee'/)
+ assert.match(component,/gear\)&&pose!=='burpee'/)
+})
