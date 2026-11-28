@@ -55,7 +55,7 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           if [ "$AUDIT_BRANCH" = 'feat/freiwerk-totalreform-20261128' ]; then
             failed=0
-            for suite in synchron-two-device-browser-test responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
+            for suite in responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
               echo "::group::$suite"
               python "scripts/$suite.py" || failed=1
               echo "::endgroup::"
@@ -90,5 +90,52 @@ jobs:
         if: always()
         with:
           name: gazelle-responsive-audit
+          path: v2/ui-audit-results/
+          retention-days: 7
+
+  synchron-two-devices:
+    if: ${{ github.event_name == 'pull_request' && github.head_ref == 'feat/freiwerk-totalreform-20261128' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and verify browser launch
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || {
+            # GitHub's hosted Ubuntu image normally has the libraries already.
+            # If not, disable only the unrelated Microsoft apt source that can
+            # fail apt update with HTTP 403; retain Ubuntu security sources.
+            for f in /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources; do
+              if [ -f "$f" ]; then sudo mv "$f" "$f.disabled"; fi
+            done
+            python -m playwright install --with-deps chromium
+            python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
+          }
+      - name: Svart Motor — two independent contexts
+        run: |
+          npm run help:demo > /tmp/gg-sync-audit-vite.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          python scripts/synchron-two-device-browser-test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synchron-two-device-audit
           path: v2/ui-audit-results/
           retention-days: 7
