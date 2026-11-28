@@ -256,7 +256,7 @@ export const PT_FLOW_PRESETS = [
     "Teknikk",
     "Styrke"
   ],
-  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: https://www.crossfit.com/pro-coach/ask-a-coach-how-to-teach-coach-toes-to-bar"
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
 },
 {
   "id": "pistol",
@@ -301,7 +301,7 @@ export const PT_FLOW_PRESETS = [
     "Teknikk",
     "Styrke"
   ],
-  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats"
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
 },
 {
   "id": "push-jerk",
@@ -340,7 +340,7 @@ export const PT_FLOW_PRESETS = [
     "Teknikk",
     "Styrke"
   ],
-  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: https://www.crossfit.com/essentials/the-power-of-progression-part-1-push-jerk"
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
 },
 {
   "id": "snatch",
@@ -385,7 +385,7 @@ export const PT_FLOW_PRESETS = [
     "Teknikk",
     "Styrke"
   ],
-  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: https://www.crossfit.com/essentials/the-power-of-progression-part-4-squat-snatch"
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
 },
 {
   "id": "double-under",
@@ -430,7 +430,7 @@ export const PT_FLOW_PRESETS = [
     "Teknikk",
     "Styrke"
   ],
-  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: https://www.crossfit.com/essentials/from-single-unders-to-double-unders"
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
 }
 ]
 
