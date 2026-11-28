@@ -69,3 +69,12 @@ test('squat snatch uses an overhead receiving pose, not generic squat',()=>{
  assert.deepEqual(motionIdentity({name:'Hang Squat Snatch',equipment:'barbell'}),{pose:'overheadSquat',gear:'bar'})
  assert.notEqual(motionIdentity({name:'Hang Squat Snatch'}).pose,motionIdentity({name:'Air squat'}).pose)
 })
+
+test('Jefferson curl uses a dedicated flexed trunk pose instead of an arm curl',()=>{
+ const identity=motionIdentity({name:'Jefferson curl',equipment:'barbell'})
+ assert.deepEqual(identity,{pose:'jeffersonCurl',gear:'bar'})
+ assert.notEqual(identity.pose,motionIdentity({name:'Barbell Biceps Curl',equipment:'barbell'}).pose)
+ const component=readFileSync(new URL('../src/components/ExerciseMark.jsx',import.meta.url),'utf8')
+ assert.match(component,/jeffersonCurl:\[/)
+ assert.match(component,/pose==='jeffersonCurl'\?/)
+})
