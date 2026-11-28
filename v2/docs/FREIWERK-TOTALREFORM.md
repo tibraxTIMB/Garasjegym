@@ -84,3 +84,7 @@ Imported the non-overlapping STUFENWERK data/logic foundation (ptFlowPresets, sk
 
 ## QUALITÄT 06 — STUFENWERK handoff and history
 Integrated the missing PT customer and member panels, local skill launch with explicit owner confirmation, and non-scored practice history into the existing FREIWERK candidate. Retains integrated Synchron preparation, plan/appointment routes and WOD behaviour. Restores independent STUFENWERK regressions and shared theme. No production migration or release order. Handoff launches the coach's local session, not a customer log; synchronized customer practice, isolated RLS rehearsal, independent review of milestones and browser/device acceptance remain open. No audit approvals claimed.
+
+
+## QUALITÄT 07 — integrated journeys and independent failure evidence
+Ordinary CI 46163028115 succeeded at 537789583f214ab9a7dff6bbfa00305ab09b00f5. This is not browser acceptance. Added a synthetic real WodPicker journey covering duplicate submission, rejected save retaining selection, missing WOD blocking save, removal and successful retry. Expand responsive viewports to include 430, 768, 1024 and 1440 CSS pixels. Run all four isolated browser suites on the reform branch even if one fails, retaining the aggregate failure exit code. This is a candidate-only no-deploy audit change, not a modification to production release automation. All approval entries remain unapproved pending observed evidence. Physical-device, live isolated multi-user Synchron, full route/role review and STUFENWERK database rehearsal remain outstanding.
