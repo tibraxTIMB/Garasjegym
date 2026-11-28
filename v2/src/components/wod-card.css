@@ -65,3 +65,9 @@
 }
 
 .gg-wod-screen .gg-wod-top.gg-wod-top-actions{grid-template-columns:44px minmax(0,1fr) auto;gap:4px}.gg-wod-header-actions{display:flex;align-items:center;justify-content:flex-end;min-width:0}.gg-wod-header-actions button{flex:0 0 44px;width:44px;padding:0}.gg-wod-top-actions>strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* FREIWERK: movement cues belong to the primary WOD surface, not a second page. */
+.gg-wod-movement-name{display:flex;align-items:center;gap:6px;min-width:0}.gg-wod-movement-name>span:last-child{min-width:0;overflow-wrap:break-word;word-break:normal}
+html[data-gg-design="freiwerk"] .gg-wod-paper{touch-action:pan-y pinch-zoom}
+html[data-gg-design="freiwerk"] .gg-wod-part .gg-wod-movement{padding-left:0;grid-template-columns:minmax(0,1fr);overflow-wrap:break-word}
+html[data-gg-design="freiwerk"] .gg-wod-part .gg-wod-movement>small{padding-left:36px;overflow-wrap:break-word}
