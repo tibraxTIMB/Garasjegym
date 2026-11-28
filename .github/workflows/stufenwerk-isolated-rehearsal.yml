@@ -30,30 +30,58 @@ jobs:
         run: |
           set -euo pipefail
           pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
-          # Synthetic dependency contracts, NOT the production auth implementation.
+          # Minimal synthetic schema, production role-predicate logic, fixture-only auth.uid.
           pg <<'SQL'
           CREATE ROLE anon NOLOGIN;
           CREATE ROLE authenticated NOLOGIN;
           CREATE SCHEMA auth;
           CREATE SCHEMA app_private;
-          CREATE TABLE public.profiles(id uuid PRIMARY KEY, active boolean NOT NULL, role text NOT NULL);
-          CREATE TABLE app_private.fixture_coach(coach_id uuid, member_id uuid, PRIMARY KEY(coach_id,member_id));
+          CREATE TABLE public.profiles(id uuid PRIMARY KEY, active boolean NOT NULL, role text NOT NULL, membership_status text NOT NULL);
+          CREATE TABLE public.pt_coaches(user_id uuid PRIMARY KEY, is_active boolean NOT NULL);
+          CREATE TABLE public.pt_client_assignments(coach_user_id uuid, member_id uuid, status text NOT NULL, PRIMARY KEY(coach_user_id,member_id));
           CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('fixture.uid',true),'')::uuid $$;
-          CREATE FUNCTION public.is_active_user() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND active) $$;
-          CREATE FUNCTION public.is_admin_or_manager() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND active AND role IN ('admin','manager')) $$;
-          CREATE FUNCTION app_private.is_pt_coach_for_member(m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM app_private.fixture_coach WHERE coach_id=auth.uid() AND member_id=m) $$;
+          -- Role predicates mirror the definitions read from production on 2026-11-28.
+          -- Only the minimal dependency tables and auth.uid are synthetic.
+          CREATE FUNCTION public.is_active_user() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog', 'public', 'pg_temp' AS $$
+            SELECT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=auth.uid() AND p.active=true AND p.membership_status='approved');
+          $$;
+          CREATE FUNCTION public.is_admin_or_manager() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog', 'public', 'pg_temp' AS $$
+            SELECT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id=auth.uid() AND p.active=true AND p.membership_status='approved' AND p.role IN ('admin','manager'));
+          $$;
+          CREATE FUNCTION app_private.is_pt_coach_for_member(p_member_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'pg_catalog', 'public', 'app_private' AS $$
+            SELECT auth.uid() IS NOT NULL AND public.is_active_user() AND p_member_id IS NOT NULL AND EXISTS (
+              SELECT 1 FROM public.pt_client_assignments a
+              JOIN public.pt_coaches c ON c.user_id=a.coach_user_id AND c.is_active=true
+              JOIN public.profiles cp ON cp.id=c.user_id
+              JOIN public.profiles mp ON mp.id=a.member_id
+              WHERE a.coach_user_id=auth.uid() AND a.member_id=p_member_id AND a.status='active'
+                AND cp.active=true AND (cp.role IN ('admin','manager') OR (cp.role='member' AND cp.membership_status='approved'))
+                AND mp.role='member' AND mp.active=true AND mp.membership_status='approved'
+            );
+          $$;
+          REVOKE ALL ON FUNCTION public.is_active_user(),public.is_admin_or_manager(),app_private.is_pt_coach_for_member(uuid) FROM PUBLIC,anon;
           GRANT USAGE ON SCHEMA auth, app_private TO authenticated;
           GRANT EXECUTE ON FUNCTION auth.uid(), public.is_active_user(), public.is_admin_or_manager(), app_private.is_pt_coach_for_member(uuid) TO authenticated;
           INSERT INTO profiles VALUES
-          ('00000000-0000-4000-8000-000000000001',true,'coach'),
-          ('00000000-0000-4000-8000-000000000002',true,'member'),
-          ('00000000-0000-4000-8000-000000000003',true,'member'),
-          ('00000000-0000-4000-8000-000000000004',true,'admin'),
-          ('00000000-0000-4000-8000-000000000005',false,'coach'),
-          ('00000000-0000-4000-8000-000000000006',true,'manager');
-          INSERT INTO app_private.fixture_coach VALUES
-          ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
-          ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000002');
+          ('00000000-0000-4000-8000-000000000001',true,'member','approved'),
+          ('00000000-0000-4000-8000-000000000002',true,'member','approved'),
+          ('00000000-0000-4000-8000-000000000003',true,'member','approved'),
+          ('00000000-0000-4000-8000-000000000004',true,'admin','approved'),
+          ('00000000-0000-4000-8000-000000000005',false,'member','approved'),
+          ('00000000-0000-4000-8000-000000000006',true,'manager','approved'),
+          ('00000000-0000-4000-8000-000000000007',true,'member','pending'),
+          ('00000000-0000-4000-8000-000000000008',true,'member','approved'),
+          ('00000000-0000-4000-8000-000000000009',true,'admin','pending');
+          INSERT INTO public.pt_coaches VALUES
+          ('00000000-0000-4000-8000-000000000001',true),
+          ('00000000-0000-4000-8000-000000000005',true),
+          ('00000000-0000-4000-8000-000000000007',true),
+          ('00000000-0000-4000-8000-000000000008',false);
+          INSERT INTO public.pt_client_assignments VALUES
+          ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','active'),
+          ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000002','active'),
+          ('00000000-0000-4000-8000-000000000007','00000000-0000-4000-8000-000000000002','active'),
+          ('00000000-0000-4000-8000-000000000008','00000000-0000-4000-8000-000000000002','active');
           SQL
           pg < v2/supabase/preflight/stufenwerk_skill_progress_candidate.sql
           pg <<'SQL'
@@ -118,11 +146,27 @@ jobs:
           INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES('00000000-0000-4000-8000-000000000003','snatch',1,auth.uid());
           SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000006',false);
           DO $$ BEGIN IF (SELECT count(*) FROM public.pt_skill_progress)<>2 THEN RAISE EXCEPTION 'manager read failed'; END IF; END $$;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000007',false);
+          DO $ BEGIN IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'pending coach read accepted'; END IF; END $;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000008',false);
+          DO $ BEGIN IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'disabled coach read accepted'; END IF; END $;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000009',false);
+          DO $ BEGIN IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'pending admin read accepted'; END IF; END $;
+          RESET ROLE;
+          UPDATE public.pt_client_assignments SET status='inactive' WHERE coach_user_id='00000000-0000-4000-8000-000000000001';
+          SET ROLE authenticated;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000001',false);
+          DO $ DECLARE n integer; BEGIN
+            IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'revoked assignment read accepted'; END IF;
+            UPDATE public.pt_skill_progress SET assessed_level=4,assessed_by=auth.uid();
+            GET DIAGNOSTICS n=ROW_COUNT;
+            IF n<>0 THEN RAISE EXCEPTION 'revoked assignment write accepted'; END IF;
+          END $;
           RESET ROLE;
           SET ROLE anon;
           DO $$ BEGIN
             BEGIN PERFORM count(*) FROM public.pt_skill_progress; RAISE EXCEPTION 'anon read accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
           END $$;
           RESET ROLE;
-          SELECT 'STUFENWERK candidate policy fixture passed; production helper implementation not rehearsed' AS result;
+          SELECT 'STUFENWERK candidate policy fixture passed; production role predicates mirrored; full production schema/auth not rehearsed' AS result;
           SQL
