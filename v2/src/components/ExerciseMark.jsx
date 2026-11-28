@@ -1,4 +1,4 @@
-import {exerciseMark} from '../lib/exerciseMark.js'
+import {exerciseMark,motionIdentity} from '../lib/exerciseMark.js'
 const paths={
  pause:'M9 5v14 M15 5v14',
  complex:'M12 3 3 8l9 5 9-5-9-5 M3 12l9 5 9-5 M3 16l9 5 9-5',
@@ -63,28 +63,6 @@ const poses={
  wallSit:[23,12,23,23,23,38,42,38,42,58,33,30,42,30],
  throw:[32,14,32,24,30,39,23,49,23,58,45,17,49,8,39,49,39,58],
  calf:[32,10,32,21,32,39,26,49,28,55,42,27,44,37,38,49,40,55]
-}
-export function motionIdentity(ex={}){
- const n=String(ex.name||ex.exercise_name||'').toLowerCase().replace(/[_–-]/g,' '),e=String(ex.equipment||'').toLowerCase(),s=n+' '+e
- if(ex.is_rest||ex.is_complex||!n)return null
- // Specific names first: never let a barbell or a box mask the movement.
- const rules=[
- ['burpee',/burpee/],['wallSit',/wall sit|veggsitt/],['frontSquat',/front squat|frontbøy|goblet squat/],['squat',/squat|knebøy/],
- ['rdl',/romanian deadlift|\brdl\b|stiff leg|strake mark/],['deadlift',/deadlift|markløft/],
- ['jerk',/jerk/],['snatch',/snatch|rykk/],['clean',/\bclean\b|vending/],['pushPress',/push press|thruster/],
- ['incline',/incline.*press|skråbenk/],['bench',/bench press|benkpress|floor press/],['overhead',/overhead press|shoulder press|military press|strict press|skulderpress/],
- ['pushup',/push ?up|armheving/],['step',/step ?up|step over|oppsteg/],['jump',/box jump|box over|broad jump|jump squat/],
- ['swing',/swing/],['carry',/carry|farmers walk|farmers carry/],['lunge',/lunge|utfall|split squat/],
- ['pullup',/pull ?up|chin ?up/],['hang',/dead hang/],['dip',/\bdips?\b/],['rollout',/rollout|roll out/],
- ['deadBug',/dead bug/],['bridge',/glute bridge|hip thrust|seteløft/],['legRaise',/leg raise|beinhev/],['situp',/sit ?up|crunch/],['plank',/plank/],
- ['row',/rowing|rowerg|romaskin|^row$|concept.?2/],['uprightRow',/upright row/],['bentRow',/\brow\b|roing/],['curl',/curl/],
- ['rope',/jump rope|hoppetau|double under|single under/],['bike',/bike|sykkel/],['run',/\brun\b|running|løp|jog/],
- ['throw',/wall ball|ball throw|ball slam/],['calf',/calf raise|tåhev/],['trx',/trx|slynge/],['stretch',/stretch|tøying/]]
- const pose=rules.find(([,re])=>re.test(n))?.[0]
- if(!pose)return null
- let gear=/\bkb\b|kettlebell|goblet/.test(s)?'kb':/\bdb\b|dumbbell|manual/.test(s)?'db':/landmine/.test(s)?'landmine':/ez.?bar/.test(s)?'ez':/barbell|stang|stong|vektstong/.test(s)?'bar':/medicine.?ball|medisinball|wall ball/.test(s)?'ball':/band|strikk/.test(s)?'band':'none'
- if(gear==='none'&&/^(back squat|front squat|deadlift|bench press|push press|hang clean|power clean|power snatch)$/.test(n))gear='bar'
- return {pose,gear}
 }
 function MotionFigure({identity}){
  const {pose,gear}=identity,p=poses[pose]
