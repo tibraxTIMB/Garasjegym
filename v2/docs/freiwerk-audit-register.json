@@ -1098,9 +1098,24 @@
     {
       "path": "v2/src/lib/compactDoseRows.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed field construction, male/female independent weight patches, same reps, height, time/distance/calories and rowing minute conversion, RIR/bodyweight summary, pause and timed AMRAP handling, stable occurrence keys and input upper bound. Intermediate draft numeric strings allowed by design. Consuming editor, RIR controls and final prescription validation independently tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: compact-dose-grid.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 51db5e4d5f2c0862cdedda396cc1fdf676ba1d6a from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "e0fe40a6b3a47e7020df65e3d48232676a09c40ec35f24059533ef852f85f49e"
     },
     {
       "path": "v2/src/lib/compactWorkout.js",
@@ -1224,9 +1239,24 @@
     {
       "path": "v2/src/lib/flowKeypad.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed token-level numeric/time grammar, fresh input, clear/backspace, optional decimal/negative, bounded step, directional field selection without wrapping or stale focus, optional haptic failure fallback. Draft strings deliberately allowed; final result validation and physical touch feedback separately tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: flow-keypad-navigation.test.mjs + compact-dose-grid.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 99e442a6a6865f55b929ff1ca642d586ae5586d2 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "9cfc4ac0f336d9a2317bf331fd5976a1f67fc890abc7a938b059081dee781487"
     },
     {
       "path": "v2/src/lib/freeSession.js",
@@ -1252,9 +1282,24 @@
     {
       "path": "v2/src/lib/gesture.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed complete swipe classifier and all six tests: axis, threshold, direction, ambiguous diagonal rejection; no gesture capture or DOM within module. Actual touch targets and scroll conflicts remain consumer-level. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: gesture.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 594688c665dcb6c26da05e0a7ef8ee577f389099 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "2b94de899ee17e46e625f5e76acb2e9439553455d1fc9434976b0f678b6d816d"
     },
     {
       "path": "v2/src/lib/groupClassLiveTimer.js",
@@ -1569,9 +1614,24 @@
     {
       "path": "v2/src/lib/roundGhost.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed conservative same-plan signature, individually verified actual history, completed splits, clock tolerance, pace deltas and logged weights; rejects manual/team/unknown performance and missing measurements. Only compares internally generated signatures; no implied effort equivalence or persistence. Consuming log queries and visual Ghost separately tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: round-ghost.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob c2a3bd4d9d603c6d03ea7f85d1031857f84bcb45 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "4099ccdd523faabc3fe4b5f7f3488e4ace77c263d665f1a6c9caeaef5c9ef25a"
     },
     {
       "path": "v2/src/lib/safehouse.js",
@@ -1665,9 +1725,24 @@
     {
       "path": "v2/src/lib/startupIntro.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed navigation-relative dwell, bounded post-load 180ms minimum, reduced-motion zero wait; four time cases plus accessibility source contract. Startup rendering remains independently tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: startup-intro.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 6df8d6eaa3c1dd06a08dd99b446a09666bfe89b6 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "23f225020e959e84d36947a8c830254566f3606949218092bc4d0b155403cced"
     },
     {
       "path": "v2/src/lib/supabase.js",
@@ -1865,9 +1940,24 @@
     {
       "path": "v2/src/lib/trainingLaunchContext.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed context factory and normalization; both PT assignment and program session links preserved until consuming RPC validates ownership and exclusivity; empty/invalid values normalized. No writes or permission grants in module. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: training-launch-context.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 68d8aaee4b6fe31de4682dd514a6bffa0b7db215 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "dc1901237bab1f38034401107bfb54f676f2d57fd2d8c9210017c4d82655bb24"
     },
     {
       "path": "v2/src/lib/warmupGuidance.js",
