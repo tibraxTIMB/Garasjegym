@@ -16,7 +16,7 @@ test('eight progression concepts include seven reusable presets and existing pul
  }
 })
 
-import {SKILL_CONCEPTS,makeSkillPart,isSkillPart,skillPracticeResult,skillPracticeRows} from '../src/lib/skillProgressions.js'
+import {SKILL_CONCEPTS,makeSkillPart,isSkillPart,skillPracticeResult,skillPracticeRows,suggestedSkillStage} from '../src/lib/skillProgressions.js'
 import {buildTrainingSession,moveSessionWod} from '../src/lib/sessionComposer.js'
 import {readFileSync} from 'node:fs'
 test('all eight concepts create bounded, non-WOD practice snapshots',()=>{
@@ -71,4 +71,14 @@ test('mastery storage candidate restricts direct writes to authorized coaches, n
  assert.match(sql,/member_id<>\(SELECT auth\.uid\(\)\)/)
  assert.match(sql,/assessed_by=\(SELECT auth\.uid\(\)\)/)
  assert.doesNotMatch(sql,/SECURITY DEFINER/)
+})
+
+test('suggested practice stages are member- and version-specific and do not approve mastery',()=>{
+ const row={member_id:'member-a',concept_id:'pullup',concept_version:1,assessed_level:2}
+ assert.deepEqual(suggestedSkillStage('pullup',[row],'member-a'),{stage:3,assessed:2,complete:false})
+ assert.deepEqual(suggestedSkillStage('pullup',[row],'member-b'),{stage:1,assessed:null,complete:false})
+ assert.deepEqual(suggestedSkillStage('pullup',[{...row,concept_version:2}],'member-a'),{stage:1,assessed:null,complete:false})
+ assert.deepEqual(suggestedSkillStage('pullup',[{...row,assessed_level:5}],'member-a'),{stage:5,assessed:5,complete:true})
+ assert.deepEqual(suggestedSkillStage('pullup',[{...row,assessed_level:99}],'member-a'),{stage:1,assessed:null,complete:false})
+ assert.equal(suggestedSkillStage('unknown',[row],'member-a'),null)
 })
