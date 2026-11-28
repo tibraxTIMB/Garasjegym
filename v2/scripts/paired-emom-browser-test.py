@@ -49,7 +49,9 @@ with sync_playwright() as pw:
     row.get_by_role("button",name=f"Hent plan · {reps} reps/intervall",exact=True).first.click()
     expect(row.locator(f'[data-result-field="samspel-{actor}-paired-0"]')).to_have_value("1")
     expect(row.locator(f'[data-result-field="samspel-{actor}-paired-reps-0"]')).to_have_value(reps)
-    expect(row.locator(f'[data-result-field="samspel-{actor}-paired-2"]')).to_have_value("")
+    expect(row.locator(f'[data-result-field="samspel-{actor}-paired-2"]')).to_have_count(0)
+    expect(row.get_by_text("Air Squat · Ikkje nådd",exact=True)).to_be_visible()
+    expect(row.get_by_role("button",name=f"Hent plan · {reps} reps/intervall",exact=True)).to_have_count(1)
    assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
    assert not errors,errors
    page.screenshot(path=str(OUT/f"ygig-{w}-partial-result.png"))
