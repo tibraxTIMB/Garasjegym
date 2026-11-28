@@ -15,3 +15,60 @@ test('eight progression concepts include seven reusable presets and existing pul
   assert.match(PT_FLOW_PRESETS.find(x=>x.id===id).source,/^https:\/\/www\.crossfit\.com\//)
  }
 })
+
+import {SKILL_CONCEPTS,makeSkillPart,isSkillPart,skillPracticeResult,skillPracticeRows} from '../src/lib/skillProgressions.js'
+import {buildTrainingSession,moveSessionWod} from '../src/lib/sessionComposer.js'
+import {readFileSync} from 'node:fs'
+test('all eight concepts create bounded, non-WOD practice snapshots',()=>{
+ assert.equal(SKILL_CONCEPTS.length,8)
+ assert.equal(new Set(SKILL_CONCEPTS.map(c=>c.id)).size,8)
+ for(const c of SKILL_CONCEPTS){
+  assert.match(c.source,/^https:\/\//)
+  for(let n=1;n<=c.steps.length;n++){
+   const p=makeSkillPart(c.id,n)
+   assert.ok(isSkillPart(p));assert.equal(p.skill.stage,n);assert.equal(p.skill.minutes,10)
+   assert.ok(p.skill.drills.length&&p.skill.criterion);assert.equal(p.timer_settings,undefined)
+  }
+  assert.throws(()=>makeSkillPart(c.id,0));assert.throws(()=>makeSkillPart(c.id,c.steps.length+1))
+ }
+ assert.throws(()=>makeSkillPart('unknown',1));assert.throws(()=>makeSkillPart('pullup',1,100))
+})
+test('mixed session keeps WOD references and exercise rows distinct from skill practice',()=>{
+ const fixture=(id,category='main')=>({id,name:id,category,format:'AMRAP',duration_minutes:5,timer_settings:{workout_schema:{format:'AMRAP',duration_seconds:300,items:[{exercise_name:'Air squat',reps:5,sort_order:1}]}}})
+ const warm=fixture('warm','warmup'),wod=fixture('main'),skill=makeSkillPart('pullup',2)
+ const snapshot=JSON.stringify([warm,wod])
+ const session=buildTrainingSession([warm,skill,wod]),schema=session.timer_settings.workout_schema
+ assert.deepEqual(session.session_wod_ids,['warm','main'])
+ assert.deepEqual(session.session_wod_names,['warm','main'])
+ assert.equal(schema.items.length,2)
+ const blocks=schema.wod_engine.blocks
+ assert.equal(blocks.length,3)
+ assert.ok(isSkillPart(blocks[1]));assert.equal(blocks[1].format,'Progresjon')
+ assert.equal(blocks[1].items.length,0);assert.equal(blocks[1].scoreMode,'none')
+ assert.equal(blocks[1].source_wod_id,undefined)
+ assert.equal(blocks[1].transitionMode,'manual')
+ assert.equal(blocks[1].duration_seconds,600)
+ assert.equal(schema.duration_seconds,1200)
+ assert.equal(JSON.stringify([warm,wod]),snapshot)
+ assert.deepEqual(moveSessionWod(['warm',skill.id,'main'],1,1),['warm','main',skill.id])
+ assert.throws(()=>buildTrainingSession([skill]))
+ assert.equal(buildTrainingSession([wod]),wod)
+ const outcome=skillPracticeResult(blocks[1],'practiced')
+ assert.equal(outcome.elapsed,0);assert.equal(outcome.roundsCompleted,0)
+ assert.equal(outcome.assessed_level,undefined)
+ assert.throws(()=>skillPracticeResult(blocks[1],'approved'))
+ assert.deepEqual(skillPracticeRows(blocks,{}),[])
+ const saved=skillPracticeRows(blocks,{1:outcome})
+ assert.equal(saved.length,1);assert.equal(saved[0].stage,2);assert.equal(saved[0].status,'practiced')
+ assert.equal(saved[0].assessed_level,undefined)
+ assert.equal(skillPracticeRows(blocks,{1:skillPracticeResult(blocks[1],'skipped')})[0].status,'skipped')
+})
+test('mastery storage candidate restricts direct writes to authorized coaches, never the customer',()=>{
+ const sql=readFileSync(new URL('../supabase/preflight/stufenwerk_skill_progress_candidate.sql',import.meta.url),'utf8')
+ assert.match(sql,/ENABLE ROW LEVEL SECURITY/)
+ assert.match(sql,/GRANT UPDATE \(assessed_level,assessed_by\)/)
+ assert.match(sql,/app_private\.is_pt_coach_for_member\(member_id\)/)
+ assert.match(sql,/member_id<>\(SELECT auth\.uid\(\)\)/)
+ assert.match(sql,/assessed_by=\(SELECT auth\.uid\(\)\)/)
+ assert.doesNotMatch(sql,/SECURITY DEFINER/)
+})
