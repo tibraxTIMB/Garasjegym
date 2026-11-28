@@ -34,3 +34,13 @@ export function skillPracticeResult(block,status){
 export function skillPracticeRows(blocks=[],results={}){
  return blocks.flatMap((b,i)=>isSkillPart(b)&&['practiced','skipped'].includes(results[i]?.skill_practice_status)?[{block_id:b.id,concept_id:b.skill.concept_id,concept_version:b.skill.version,title:b.title,stage:b.skill.stage,status:results[i].skill_practice_status,planned_minutes:b.skill.minutes}]:[])
 }
+
+/** A recommendation is not mastery. Never interpret a missing/foreign record as assessed. */
+export function suggestedSkillStage(conceptId,rows=[],memberId){
+ const concept=skillConcept(conceptId)
+ if(!concept)return null
+ const row=rows.find(r=>r.member_id===memberId&&r.concept_id===conceptId&&r.concept_version===1)
+ const level=row?.assessed_level
+ const valid=Number.isInteger(level)&&level>=0&&level<=concept.steps.length
+ return {stage:valid?Math.min(level+1,concept.steps.length):1,assessed:valid?level:null,complete:valid&&level===concept.steps.length}
+}
