@@ -1,0 +1,61 @@
+"""Actual single-device YGIG EMOM: role rotation, separate levels, early finish."""
+import json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+BASE="http://127.0.0.1:4173"
+DRAFT="garasjegym.workout-draft.v1.demo-member"
+OUT=Path("ui-audit-results");OUT.mkdir(exist_ok=True)
+with sync_playwright() as pw:
+ browser=pw.chromium.launch()
+ for w,h in [(390,844),(844,390)]:
+  ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True)
+  ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE+"/") else route.abort())
+  page=ctx.new_page();errors=[]
+  page.on("pageerror",lambda e:errors.append(str(e)))
+  page.clock.install()
+  try:
+   page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=paired",wait_until="domcontentloaded")
+   page.get_by_role("button",name="Start hovudøkta",exact=True).click(timeout=15000)
+   expect(page.locator(".engine-timer")).to_be_visible(timeout=15000)
+   if not page.locator(".gg-live-timer").is_visible():
+    page.get_by_role("button",name="Stor klokke",exact=True).click()
+   live=page.locator(".gg-live-timer")
+   live.get_by_role("group",name="Startdosering P1").get_by_role("button",name="RX",exact=True).click()
+   live.get_by_role("group",name="Startdosering P2").get_by_role("button",name="Foundation",exact=True).click()
+   live.get_by_role("button",name="Start no",exact=True).first.click()
+   page.wait_for_function("(k)=>JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot?.running===true",arg=DRAFT)
+   level=live.locator(".gg-current-doses .gg-paired-active-level")
+   expect(level).to_have_text("P1 · RX")
+   expect(live.locator(".gg-current-doses")).to_contain_text("Bench press")
+   expect(live.locator(".gg-current-doses")).to_contain_text("6")
+   page.clock.fast_forward(61000)
+   expect(level).to_have_text("P2 · Foundation")
+   expect(live.locator(".gg-current-doses")).to_contain_text("Bench press")
+   expect(live.locator(".gg-current-doses")).to_contain_text("2")
+   page.screenshot(path=str(OUT/f"ygig-{w}-second-slot.png"))
+   page.clock.fast_forward(60000)
+   expect(level).to_have_text("P1 · RX")
+   expect(live.locator(".gg-current-doses")).to_contain_text("Dips")
+   live.get_by_role("button",name="Avslutt",exact=True).click()
+   page.get_by_role("dialog",name="Stadfest avslutning").get_by_role("button",name="Avslutt · resultat").click()
+   result=page.get_by_role("region",name="YGIG EMOM – individuelle bidrag")
+   expect(result).to_be_visible()
+   p1=result.locator("details").filter(has=page.get_by_text("Utøvar 1",exact=True))
+   p2=result.locator("details").filter(has=page.get_by_text("Utøvar 2",exact=True))
+   expect(p1.get_by_role("button",name="RX",exact=True)).to_have_attribute("aria-pressed","true")
+   p2.locator("summary").click()
+   expect(p2.get_by_role("button",name="Foundation",exact=True)).to_have_attribute("aria-pressed","true")
+   for actor,row,reps in [(1,p1,"6"),(2,p2,"2")]:
+    row.get_by_role("button",name=f"Hent plan · {reps} reps/intervall",exact=True).first.click()
+    expect(row.locator(f'[data-result-field="samspel-{actor}-paired-0"]')).to_have_value("1")
+    expect(row.locator(f'[data-result-field="samspel-{actor}-paired-reps-0"]')).to_have_value(reps)
+    expect(row.locator(f'[data-result-field="samspel-{actor}-paired-2"]')).to_have_value("")
+   assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
+   assert not errors,errors
+   page.screenshot(path=str(OUT/f"ygig-{w}-partial-result.png"))
+  except Exception:
+   page.screenshot(path=str(OUT/f"ygig-{w}-failure.png"))
+   print("YGIG DIAGNOSTIC",w,h,page.locator("body").inner_text()[:4000],errors,flush=True);raise
+  finally:ctx.close()
+ browser.close()
+print("YGIG browser: separate start levels, two athletes on same exercise, next movement and partial result passed.")
