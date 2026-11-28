@@ -63,13 +63,14 @@ function PickerJourney(){
  return <><button type="button" onClick={()=>setWods(rows=>rows.filter(w=>w.id!=='audit-wod'))}>Simuler utilgjengeleg WOD</button><button type="button" onClick={()=>setReject(false)}>Tillat lagring</button><WodPicker wods={wods} selectedIds={selected} onChange={apply}/><output aria-label="Lagringsforsøk">{attempts}</output><output aria-label="Lagra val">{selected.join(',')}</output></>
 }
 function SynchronAuditFixture(){
+ const [revision,setRevision]=useState(-1)
  const actor=new URLSearchParams(location.search).get('actor')==='pt'?'audit-pt':'audit-customer'
  const [adapter]=useState(()=>createSynchronRuntime({actorId:actor,resultSavingEnabled:true,invoke:async body=>{
   const response=await fetch('/__gg_sync_audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   if(!response.ok)throw Error('Isolert testtilkopling feila.')
   return response.json()
  }}).adapter('12345678-1234-4234-8234-123456789012'))
- return <SynchronSessionPanel adapter={adapter} label={actor==='audit-pt'?'Test · PT':'Test · kunde'}/>
+ return <><output hidden data-testid="sync-revision">{revision}</output><SynchronSessionPanel adapter={adapter} label={actor==='audit-pt'?'Test · PT':'Test · kunde'} onSnapshot={s=>setRevision(s?.revision??-1)}/></>
 }
 function Audit(){
  const [choice,setChoice]=useState('a')
