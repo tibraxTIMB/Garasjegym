@@ -27,3 +27,6 @@
 .gg-skill-progress-row small{color:var(--muted,#aebec6);font-size:.76rem}
 .gg-skill-progress-row button{min-width:44px;min-height:44px}
 .gg-skill-progress .gg-session-wods{max-height:none}
+
+.gg-skill-progress-row>.gg-skill-row-actions{display:flex;gap:4px;flex:0 0 auto}
+.gg-skill-progress-row>.gg-skill-row-actions button{padding-inline:8px}
