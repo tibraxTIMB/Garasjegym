@@ -492,3 +492,19 @@ body:has(> .gg-architect-issue-backdrop) > #root{isolation:isolate}
  .gg-three-stage .gg-sixstep-header .gg-mobile-step-nav>button{width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box;min-height:44px;padding-inline:2px}
  .gg-three-stage .gg-sixstep-header .gg-step-label{min-width:0;max-width:100%;white-space:normal;justify-content:center;gap:3px;line-height:1.2}
 }
+
+/* FREIWERK visual review: station count and capacity must not stretch
+   vertically to the height of the neighbouring station configuration. */
+.gg-samspel-setup .gg-samspel-fields{align-items:start}
+.gg-samspel-setup .gg-fw-choice-field{min-width:0;align-content:start;align-self:start}
+.gg-samspel-setup .gg-dna-choice{align-content:start;align-items:start;grid-auto-rows:max-content}
+.gg-samspel-setup .gg-dna-choice>button{min-height:44px;align-self:start}
+.gg-samspel-setup .gg-samspel-fields>label{align-self:start;align-content:start}
+.gg-samspel-setup .gg-samspel-fields>label>input:not([type=checkbox]){height:44px;min-height:44px;max-width:100%;box-sizing:border-box}
+.gg-samspel-setup .gg-samspel-fields>fieldset{min-width:0;max-width:100%;box-sizing:border-box;align-self:start}
+.gg-samspel-setup .gg-samspel-fields>.gg-fw-count-choice{grid-column:1/-1}
+@media(max-width:600px){
+ .gg-samspel-setup .gg-samspel-fields{grid-template-columns:minmax(0,1fr)}
+ .gg-samspel-setup fieldset .gg-dna-choice{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gg-samspel-setup .gg-fw-count-choice .gg-dna-choice{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+}
