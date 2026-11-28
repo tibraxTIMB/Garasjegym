@@ -6,6 +6,7 @@ import {synchronOwnReservation,recordSynchronReceipt} from '../src/lib/synchronS
 const sid='12345678-1234-4234-8234-123456789012',pt='audit-pt',customer='audit-customer'
 const wod={id:'audit-svart-motor',name:'Audit Svart Motor',format:'Chipper',is_published:true,timer_settings:{workout_schema:{time_cap_seconds:1200,items:[{exercise_id:'audit-wallball',exercise_name:'Wall Ball Shot',levels:{rx:{reps:80}}},{exercise_id:'audit-row',exercise_name:'Row',levels:{rx:{distanceMeters:2000}}}]}}}
 let stored=null,creation=null
+const attempts=[]
 const logs=new Map(),tokens=new Map([[pt,randomUUID()],[customer,randomUUID()]])
 const authenticate=async token=>({'fixture-pt':pt,'fixture-customer':customer}[token]||null)
 const allowed=actor=>[pt,customer].includes(actor)
@@ -40,12 +41,14 @@ if(created.sessionId!==sid)throw Error(JSON.stringify(created))
 const server=createServer(async(req,res)=>{
  const send=(status,body)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(body))}
  try{
-  if(req.method==='GET'&&req.url==='/report')return send(200,{revision:stored.revision,phase:stored.phase,totals:stored.totals,logs:[...logs.entries()].map(([actor,row])=>({actor,...row})),invitations:creation.invitations})
+  if(req.method==='GET'&&req.url==='/report')return send(200,{revision:stored.revision,phase:stored.phase,stage:stored.stage,active:stored.active,events:stored.events,attempts,totals:stored.totals,logs:[...logs.entries()].map(([actor,row])=>({actor,...row})),invitations:creation.invitations})
   if(req.method!=='POST'||req.url!=='/dispatch')return send(404,{issue:'Unknown fixture route'})
   let body='';for await(const part of req){body+=part;if(body.length>65536)return send(413,{issue:'Too large'})}
   const token=String(req.headers.authorization||'').replace(/^Bearer /,'')
   if(!await authenticate(token))return send(401,{issue:'No access'})
-  return send(200,await dispatch(token,JSON.parse(body)))
+  const request=JSON.parse(body),before=stored.revision,result=await dispatch(token,request)
+  if(request.op!=='snapshot'){const entry={actor:await authenticate(token),op:request.op,command:request.command?.type,commandId:request.command?.id,before,after:stored.revision,stage:stored.stage,active:stored.active,issue:result.issue||null,duplicate:result.duplicate===true};attempts.push(entry);console.log('AUDIT ACTION',JSON.stringify(entry))}
+  return send(200,result)
  }catch(e){return send(400,{issue:'Fixture request failed'})}
 })
 server.listen(4183,'127.0.0.1',()=>console.log('SYNCHRON AUDIT READY'))
