@@ -884,6 +884,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const [autoStartIndex,setAutoStartIndex]=useState(null)
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
+ const finishedSkill=useRef(new Set())
  const block=blocks[active]
  const reportBlock=useCallback(snapshot=>setResults(old=>mergeCompositeSnapshot(old,active,snapshot)),[active])
  const advance=useCallback((autostart=false)=>{
@@ -956,6 +957,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
  const current=compositeBlockForTimer(block,active)
  const skip=!interlude&&skipZuendung(blocks,active,results)
+ function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
  const nextTitle=blocks[active+1]?.title||'Neste del'
  return <section className="gg-composite-training" aria-label="Samansett WOD">
@@ -967,7 +969,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     <p>Del {active+1} er ferdig. Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
     <button type="button" className="primary-button" onClick={()=>{setBreakHistory(old=>[...old,{from:active,planned_seconds:interlude.seconds,elapsed_seconds:Math.round((Date.now()-interlude.startedAt)/1000),skipped:true}]);advance(false)}}>Hopp over pausa · klargjer neste del</button>
    </section>
-   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>Øv roleg med gode pausar. Gjennomføring er ikkje det same som godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>finishPart(skillPracticeResult(current,'practiced'))}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>finishPart(skillPracticeResult(current,'skipped'))}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<Timer key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
+   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>Øv roleg med gode pausar. Gjennomføring er ikkje det same som godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<Timer key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
     onSkipWarmup={skip?()=>{if(!window.confirm('Hoppa over heile Del 0 og gå til hovudøkta?'))return;stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});onSkipWarmup?.(blocks.slice(0,skip.next));setResults(skip.results);setAutoStartIndex(null);setActive(skip.next)}:null}
     onCancelBeforeStart={active===0&&canLeavePreparedWod({block_results:results,composite_transition:interlude})?onCancelBeforeStart:null}
     resumeState={resumeState?.block_results?.[active]||null}
@@ -1321,7 +1323,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       setResultSummary(false);setFlowDetailed(false)
     }else{setResultSummary(true)}
   }
-  const explicitScoreBlocks=(manualLibraryEntry&&manualBlocks.length?manualBlocks:activeWodEngine.blocks).filter(block=>!block.samspel&&blockScoreDefinition(block.scoreMode).value!=='auto')
+  const explicitScoreBlocks=(manualLibraryEntry&&manualBlocks.length?manualBlocks:activeWodEngine.blocks).filter(block=>!isSkillPart(block)&&!block.samspel&&blockScoreDefinition(block.scoreMode).value!=='auto')
   const explicitScoreIds=new Set(explicitScoreBlocks.map(block=>block.id))
   const availableWods=wods.filter(wod=>wod.is_published&&!wod.is_archived)
   const manualWodOptions=wods.filter(wod=>!wod.is_archived)
