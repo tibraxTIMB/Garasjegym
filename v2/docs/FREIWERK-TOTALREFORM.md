@@ -146,3 +146,7 @@ After inspecting the actual architect Samspel screenshot, replace five participa
 
 ## QUALITÄT 23 — same Samspel choices in composite and standalone
 Found the preceding responsive-audit change referenced Playwright expect without importing it; correct the import before interpreting the new test result. Extend the same DnaChoice participant counts and compact count style to quick part settings and all four composite Samspel count selectors, plus composite Double EMOM switch and Engine Swap machine/metric choices. Preserve existing domain setters, validation and serialized fields; no new format or timer. Actual browser verification pending, particularly composite participant-count interaction and portrait/landscape overflow. Do not approve the files based on this source change alone. Production unchanged.
+
+
+## QUALITÄT 24 — station direct choices and idempotent selection
+Verified preceding head 681b84de432111c1375ebf04df2285f4f14c24f6 ordinary checks 46173081313 and independent Synchron job 141065635648 success; wider browser audit still running at inspection. Replace short same-machine slot count, mixed station count, task and metric selectors with DnaChoice. Re-selecting the current station task or station count must preserve metric and existing station prescription, unlike a real task change. Extend touch audit to increase/decrease station count and verify the chosen calories metric survives repeat taps on the current task and count. Long exercise selector remains unchanged. No production changes. New test evidence required.
