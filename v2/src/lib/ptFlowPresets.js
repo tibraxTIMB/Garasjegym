@@ -212,7 +212,226 @@ export const PT_FLOW_PRESETS = [
         "Minst eitt kontrollert 10-sekundars hald mot vegg med trygg nedgang og PT-godkjenning. Gjenta nivået ved behov."
       ]
     ]
-  }
+  },
+{
+  "id": "toes-to-bar",
+  "label": "Strict toes-to-bar · 5 steg",
+  "source": "https://www.crossfit.com/pro-coach/ask-a-coach-how-to-teach-coach-toes-to-bar",
+  "steps": [
+    [
+      "Grunnspenn",
+      "Kontrollert bukspenn og roleg pust.",
+      "Hollow hold\nDead bug",
+      "3 korte, kontrollerte hald med stabil rygg."
+    ],
+    [
+      "Aktivt heng",
+      "Skulderkontroll og grep før beinløft.",
+      "Active Hang\nScapular pull-ups",
+      "Kontrollert aktivt heng og 5 rolege skuldertrekk."
+    ],
+    [
+      "Kneløft",
+      "Løft knea utan å svinga ukontrollert.",
+      "Hanging Knees to Chest",
+      "5 kontrollerte repetisjonar med trygg retur."
+    ],
+    [
+      "Høgare beinløft",
+      "Auk rørsleutslag gradvis, med god pause.",
+      "Hanging Knees to Chest – større rørsleutslag\nHengande strakt beinløft som teknikkdrill",
+      "5 jamne repetisjonar i tilpassa høgd utan tap av kontroll."
+    ],
+    [
+      "Toes-to-bar",
+      "Øv kontrollerte enkeltrepetisjonar utan kip; auk rørsleutslaget etter kapasitet.",
+      "Toes-to-Bar",
+      "3 kontrollerte enkeltrepetisjonar utan kip med fullført rørsle og trygg retur."
+    ]
+  ],
+  "type": "progression",
+  "weeks": 5,
+  "frequency": 1,
+  "focus": [
+    "Teknikk",
+    "Styrke"
+  ],
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
+},
+{
+  "id": "pistol",
+  "label": "Pistol squat · 5 steg",
+  "source": "https://www.crossfit.com/essentials/gymnailing-it-pistols-and-overhead-squats",
+  "steps": [
+    [
+      "Balanse og mobilitet",
+      "Finn kontrollert rørsleutslag.",
+      "Single-leg balance\nAnkle rocks\nAir squat",
+      "Stabil støttefot og kontrollert balanse på begge sider."
+    ],
+    [
+      "Eittbeins nedgang til høg boks",
+      "Tilpass høgd; bruk støtte ved behov.",
+      "Sit-to-stand – eitt bein, høg boks",
+      "5 kontrollerte repetisjonar per side."
+    ],
+    [
+      "Assistert pistol",
+      "Bruk TRX til kontroll og balanse.",
+      "TRX Assisted Pistol Squat",
+      "5 jamne repetisjonar per side i tolerert djupn."
+    ],
+    [
+      "Pistol til låg boks",
+      "Reduser støtte gradvis, aldri på kostnad av kontroll.",
+      "Eittbeins knebøy til boks – teknikkdrill",
+      "3 kontrollerte repetisjonar per side utan handstøtte."
+    ],
+    [
+      "Fri pistol",
+      "Auk djupn etter individuell føresetnad.",
+      "Pistol squat – teknikkdrill",
+      "3 kontrollerte repetisjonar per side til avtalt djupn."
+    ]
+  ],
+  "type": "progression",
+  "weeks": 5,
+  "frequency": 1,
+  "focus": [
+    "Teknikk",
+    "Styrke"
+  ],
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
+},
+{
+  "id": "push-jerk",
+  "label": "Push jerk · 4 steg",
+  "source": "https://www.crossfit.com/essentials/the-power-of-progression-part-1-push-jerk",
+  "steps": [
+    [
+      "Hopp og mottak",
+      "Øv kort dip, full strekk og mjuk landing utan stong. Hendene langs sida.",
+      "Hopp og land – utan belastning",
+      "5 stabile landingar med jamn balanse."
+    ],
+    [
+      "Driv frå rackposisjon",
+      "Hendene i front rack utan belastning; bruk same fotarbeid.",
+      "Hopp og land – hendene i front rack",
+      "5 jamne driv og mottak utan å mista balansen."
+    ],
+    [
+      "Driv, press under og land",
+      "Øv rekkjefølgja mellom hoftestrekk, armstrekk og mottak utan stong.",
+      "Push jerk – mottaksdrill utan belastning",
+      "5 stabile mottak med armane strekte og kontrollert fotplassering."
+    ],
+    [
+      "Push jerk med pinne",
+      "Set saman rørsla med pinne; svært lett stong først når PT vurderer det trygt.",
+      "Push Jerk – pinne / lett teknikkstong",
+      "5 teknisk jamne enkeltrepetisjonar med stabil avslutning og god reserve."
+    ]
+  ],
+  "type": "progression",
+  "weeks": 4,
+  "frequency": 1,
+  "focus": [
+    "Teknikk",
+    "Styrke"
+  ],
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
+},
+{
+  "id": "snatch",
+  "label": "Snatch · 5 steg",
+  "source": "https://www.crossfit.com/essentials/the-power-of-progression-part-4-squat-snatch",
+  "steps": [
+    [
+      "Overhead-posisjon",
+      "Bruk pinne eller svært lett stong; tilpass djupn.",
+      "Shoulder pass-through\nOverhead Squat",
+      "Stabil, tolerert overhead-posisjon og kontrollert knebøy."
+    ],
+    [
+      "Trekk og vending",
+      "Øv stangbane og aktiv vending.",
+      "Muscle Snatch",
+      "5 kontrollerte repetisjonar med lett belastning."
+    ],
+    [
+      "Mottak",
+      "Øv trygg mottaksposisjon med lett belastning.",
+      "Snatch Balance – teknikkdrill",
+      "5 stabile mottak i avtalt djupn."
+    ],
+    [
+      "Frå heng",
+      "Set saman trekk og mottak.",
+      "Hang Power Snatch",
+      "5 jamne enkeltrepetisjonar utan jakt på vekt."
+    ],
+    [
+      "Frå golvet",
+      "Arbeid i den mottaksdjupna kunden meistrar; full snatch først ved eigna mobilitet og kontroll.",
+      "Power Snatch\nSnatch – ved godkjend mottaksposisjon",
+      "PT stadfestar 5 kontrollerte enkeltrepetisjonar i vald variant."
+    ]
+  ],
+  "type": "progression",
+  "weeks": 5,
+  "frequency": 1,
+  "focus": [
+    "Teknikk",
+    "Styrke"
+  ],
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
+},
+{
+  "id": "double-under",
+  "label": "Double-under · 5 steg",
+  "source": "https://www.crossfit.com/essentials/from-single-unders-to-double-unders",
+  "steps": [
+    [
+      "Rytme utan tau",
+      "Små, mjuke hopp; jamn rytme.",
+      "Hopp på staden – utan tau",
+      "20 sekund jamn, komfortabel rytme."
+    ],
+    [
+      "Single-under",
+      "Avslappa skuldrer, jamne handledd.",
+      "Single Under",
+      "20 samanhengande, kontrollerte hopp."
+    ],
+    [
+      "Høgare hopp",
+      "Øv rytme og høgd utan å jaga fart.",
+      "Single Under – høgare hopp som drill",
+      "10 jamne hopp med kontrollert landing."
+    ],
+    [
+      "Første double-under",
+      "Bland single-under og enkeltforsøk.",
+      "Single Under\nDouble Under – enkeltforsøk",
+      "3 vellukka enkeltforsøk med god pause."
+    ],
+    [
+      "Samanhengande double-under",
+      "Bygg små sett utan utmatting.",
+      "Double Under",
+      "5 samanhengande repetisjonar med kontrollert rytme."
+    ]
+  ],
+  "type": "progression",
+  "weeks": 5,
+  "frequency": 1,
+  "focus": [
+    "Teknikk",
+    "Styrke"
+  ],
+  "description": "Ferdigheitsnivå, ikkje obligatoriske veker. Øv 5–15 min med god pause og tilpassa belastning. PT godkjenner rørslekvalitet før neste steg. Kriteria er lokale, rettleiande sjekkpunkt, ikkje eksterne sertifiseringskrav. Faggrunnlag: CrossFit Education."
+}
 ]
 
 export function getPtFlowPreset(id) {
