@@ -78,6 +78,8 @@ const poses={
  squat:[29,12,27,22,21,36,39,40,31,58,40,25,46,21],
  frontSquat:[29,12,27,22,21,36,39,40,31,58,39,23,31,19],
  deadlift:[39,16,34,24,18,38,32,42,30,58,36,40,37,53],
+ // Jefferson curl: flexed trunk and near-straight legs, not a biceps curl.
+ jeffersonCurl:[46,43,39,34,23,27,24,44,24,58,43,44,43,54],
  rdl:[47,18,39,25,17,36,24,46,24,58,43,39,46,51],
  overhead:[32,14,32,24,32,40,23,49,21,58,19,16,17,6,42,49,44,58],
  pushPress:[32,14,32,24,29,39,20,47,17,58,19,17,17,6,42,47,45,58],
@@ -137,7 +139,7 @@ function MotionFigure({identity}){
  {pose==='pulldown'&&<path d="M8 59V4H55M46 4V14M15 14H49M14 42H42"/>}
  {pose==='rollout'&&<circle cx="57" cy="54" r="5"/>}
  </g>
- <g stroke="currentColor" strokeWidth="5" fill="none"><path d={`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
+ <g stroke="currentColor" strokeWidth="5" fill="none"><path d={pose==='jeffersonCurl'?`M${sx} ${sy} Q32 23 ${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`:`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
  <circle cx={hx} cy={hy} r="5" fill="currentColor"/>
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.4">
  {['bar','ez'].includes(gear)&&pose==='burpee'&&<path d="M39 54H61M44 49V59M56 49V59"/>}
