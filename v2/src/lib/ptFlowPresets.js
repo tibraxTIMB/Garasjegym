@@ -215,7 +215,7 @@ export const PT_FLOW_PRESETS = [
   },
 {
   "id": "toes-to-bar",
-  "label": "Toes-to-bar · 5 steg",
+  "label": "Strict toes-to-bar · 5 steg",
   "source": "https://www.crossfit.com/pro-coach/ask-a-coach-how-to-teach-coach-toes-to-bar",
   "steps": [
     [
@@ -244,9 +244,9 @@ export const PT_FLOW_PRESETS = [
     ],
     [
       "Toes-to-bar",
-      "Øv enkeltrepetisjonar; ingen krav om kip.",
+      "Øv kontrollerte enkeltrepetisjonar utan kip; auk rørsleutslaget etter kapasitet.",
       "Toes-to-Bar",
-      "3 kontrollerte enkeltrepetisjonar med fullført rørsle og trygg retur."
+      "3 kontrollerte enkeltrepetisjonar utan kip med fullført rørsle og trygg retur."
     ]
   ],
   "type": "progression",
@@ -309,28 +309,28 @@ export const PT_FLOW_PRESETS = [
   "source": "https://www.crossfit.com/essentials/the-power-of-progression-part-1-push-jerk",
   "steps": [
     [
-      "Press og stabil topp",
-      "Øv med lett belastning.",
-      "Strict press",
-      "5 jamne repetisjonar med stabil topposisjon."
+      "Hopp og mottak",
+      "Øv kort dip, full strekk og mjuk landing utan stong. Hendene langs sida.",
+      "Hopp og land – utan belastning",
+      "5 stabile landingar med jamn balanse."
     ],
     [
-      "Dip og driv",
-      "Lær beinbruk før mottak.",
-      "Push Press",
-      "5 kontrollerte repetisjonar med balansert dip og driv."
+      "Driv frå rackposisjon",
+      "Hendene i front rack utan belastning; bruk same fotarbeid.",
+      "Hopp og land – hendene i front rack",
+      "5 jamne driv og mottak utan å mista balansen."
     ],
     [
-      "Mottaksdrill",
-      "Øv fotarbeid og mottak med pinne eller lett teknikkstong.",
-      "Push Jerk – mottaksdrill utan belastning",
-      "5 stabile mottak med trygg fotplassering."
+      "Driv, press under og land",
+      "Øv rekkjefølgja mellom hoftestrekk, armstrekk og mottak utan stong.",
+      "Push jerk – mottaksdrill utan belastning",
+      "5 stabile mottak med armane strekte og kontrollert fotplassering."
     ],
     [
-      "Push jerk",
-      "Set saman driv, mottak og avslutning.",
-      "Push Jerk",
-      "5 teknisk jamne enkeltrepetisjonar med god reserve."
+      "Push jerk med pinne",
+      "Set saman rørsla med pinne; svært lett stong først når PT vurderer det trygt.",
+      "Push Jerk – pinne / lett teknikkstong",
+      "5 teknisk jamne enkeltrepetisjonar med stabil avslutning og god reserve."
     ]
   ],
   "type": "progression",
