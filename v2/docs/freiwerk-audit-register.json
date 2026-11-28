@@ -513,7 +513,8 @@
       "checks": {},
       "evidence": [
         "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
-        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Session composer actual practice/skipped and recovered draft in three viewports; no writes; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
       ]
     },
     {
@@ -615,7 +616,8 @@
       "checks": {},
       "evidence": [
         "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 20b02f27a6e83172d31c5f49617dc38c7c8885b4; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
-        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Mixed progression and Chipper, practiced/skipped and reload recovery, actual timer; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
       ]
     },
     {
@@ -646,7 +648,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped evidence: Rendered WOD and dose tabs in 320x568, 360x800, 390x844, 430x932 and 844x390 reviewed; tab labels intact; scope does not include all card states. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob ee4dfcf1fbc0e849c8854451aeafac4c625e1a67; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ]
     },
     {
       "path": "v2/src/components/WodHub.jsx",
@@ -928,7 +932,8 @@
       "state": "registered",
       "checks": {},
       "evidence": [
-        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 8e0286d5ea9c2ff1ec931e595f9867a06fe6383a; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 8e0286d5ea9c2ff1ec931e595f9867a06fe6383a; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Samspel compact station layout visually reviewed on prior candidate with unchanged stylesheet, responsive audit rerun; scoped evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 9f3b9547a1d5e6d6714fc279e3d583a2f181b5c6; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
       ]
     },
     {
@@ -943,7 +948,9 @@
       "category": "style",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped evidence: Rendered WOD and dose tabs in five viewport sizes visually reviewed; no broken tab labels; complete stylesheet scope not approved. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob fde167a69d8aaf50bcc228243cf86de74b9cd76a; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ]
     },
     {
       "path": "v2/src/components/wod-compact.css",
@@ -1517,7 +1524,9 @@
       "category": "logic",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped evidence: Session order, warmup, Chipper and skill snapshot checks; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 96dc189aeecbc72a2460cd20795892ffdd7caa32; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ]
     },
     {
       "path": "v2/src/lib/sessionQueueCheck.js",
@@ -1531,7 +1540,9 @@
       "category": "logic",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped evidence: Actual practice outcome remains unscored and survives reload; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 8892f88be39d0809f4474d241ddfe1bb21ee6cfb; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ]
     },
     {
       "path": "v2/src/lib/spotifyDevices.js",
