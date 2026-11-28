@@ -427,7 +427,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Eight workbench snapshots reviewed, long demo name readable and direct customer switch visible. Navigation word break remains at smallest sizes. No full approval. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ]
     },
     {
       "path": "v2/src/components/PTWodReview.jsx",
@@ -632,7 +634,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Six plan-review snapshots inspected, no broken table words, horizontal overflow confined to preview. File input and confirmation controls require further audit. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ]
     },
     {
       "path": "v2/src/components/WodBuilder.jsx",
@@ -865,7 +869,9 @@
       "category": "style",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Visual review of PT workbench at eight viewports: long customer name and switch readable at narrow widths; top Gruppetime label still breaks at 320/360; complete PT surface not approved. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ]
     },
     {
       "path": "v2/src/components/pt-inquiry.css",
@@ -924,7 +930,9 @@
       "category": "style",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Visual review of plan-preview at 320×568, 390×844, 844×390, 1024×768, 1440×900 and 1920×1080: intact table labels and exercise name; narrow table intentionally scrolls within its container. Other Werkstatt surfaces not approved. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ]
     },
     {
       "path": "v2/src/components/wod-architect.css",
@@ -1018,9 +1026,24 @@
     {
       "path": "v2/src/lib/appBaseUrl.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Reviewed pure configured origin/base redirect construction, normalization and query/hash removal; five tested URL cases including invalid empty origin. Inputs are app configuration, not user navigation. No direct UI, gesture, permissions or writes; auth screen and redirect integration separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob bd7ef9c1420688b5d9969c8c3ff2b3b726844643."
+      ],
+      "reviewedSha256": "6a84c242a6d922e344dd2d817c5298545df7137869c039f49d6ee20e811bff8f"
     },
     {
       "path": "v2/src/lib/auth.js",
@@ -1575,9 +1598,24 @@
     {
       "path": "v2/src/lib/startupDeadline.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Reviewed bounded asynchronous UI wait and regression for success, failure, timeout and late result; no cancellation of auth, no storage clearing, no DOM or authorization. Startup presentation independently tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 02d06e270d36cdc27575b710fac1a835c3762e06."
+      ],
+      "reviewedSha256": "71c1c34d8b6f336569beb8886e5a6aef1aab0606f6f4d62650f928cfb3f36a6d"
     },
     {
       "path": "v2/src/lib/startupIntro.js",
@@ -1865,23 +1903,68 @@
     {
       "path": "v2/src/lib/wodReps.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure immutable transformation for RX shared reps, explicit overrides, legacy intermediate and deliberately different counts; reviewed code and wizard tests, including nonmutation; no DOM/permissions/writes. Visual dose interface remains separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 292abb0807485f165f97becf4cf6996751c5b27b."
+      ],
+      "reviewedSha256": "18cd798ad60642fedc684ba06ac6c3243ca6d6c7f93e11d8c378c18580672d7f"
     },
     {
       "path": "v2/src/lib/wodSides.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure per-occurrence side semantics, legacy aliases, explicit clearing and side-aware labels; reviewed five side tests including actual card-dose integration and source integration with timer; no UI or storage inside module. Exercise classifier and consuming surfaces separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob a68b5531c580039268afb28ab380b2713c3f8789."
+      ],
+      "reviewedSha256": "e47972ffef0389b96727fc7819cce114fe9d612568be7ad19c74d6927f53a224"
     },
     {
       "path": "v2/src/lib/wodTimeDial.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure numeric dial mapping and format timing gate; reviewed all functions and test cases for four quadrants, invalid/range clamp, format gating; no DOM, persistence or authorization. Physical gesture/UI accessibility belongs to WodBuilder/MobileNativeControls. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 1d2615e96c3be5f29514ad35799984eae4699e36."
+      ],
+      "reviewedSha256": "623ffa0167d5c6166a8249c3c2e3d57fc200e005af7104c1085c58a8fdd5db6c"
     },
     {
       "path": "v2/src/lib/workoutCorrections.js",
