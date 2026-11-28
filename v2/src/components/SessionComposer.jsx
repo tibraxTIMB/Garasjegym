@@ -45,7 +45,7 @@ export default function SessionComposer({wods=[],memberId='',initialSkill=null,o
     <button type="button" disabled={i===queue.length-1} onClick={()=>setIds(old=>moveSessionWod(old,i,1))} aria-label={'Flytt '+w.name+' ned'}><ArrowDown size={18}/></button>
     <button type="button" onClick={()=>toggle(w)} aria-label={'Fjern '+w.name}><X size={18}/></button>
    </div>)}
-   {infoWod&&!isSkillPart(infoWod)&&<section id="gg-session-wod-info" className="gg-session-wod-info" aria-label={'Øvingar i '+infoWod.name}><header><strong>{infoWod.name}</strong><button type="button" aria-label="Lukk øvingsinfo" onClick={()=>setInfoId(null)}><X size={18}/></button></header>{cardParts(infoWod).map((part,i)=><div key={part.id||i}><small>{part.title||part.formatLabel}</small>{(part.items||[]).map((item,j)=><span key={j}>{item.is_rest?'Pause':item.exercise_name||item.name||'Øving'}</span>)}</div>)}<small>Øvingsinnhald frå original WOD.</small></section>}
+   {infoWod&&!isSkillPart(infoWod)&&<section id="gg-session-wod-info" className="gg-session-wod-info" aria-label={'Øvingar i '+infoWod.name}><header><strong>{infoWod.name}</strong><button type="button" aria-label="Lukk øvingsinfo" onClick={()=>setInfoId(null)}><X size={18}/></button></header>{cardParts(infoWod).map((part,i)=><div key={part.id||i}><small>{part.title||part.formatLabel}</small>{(part.items||[]).map((item,j)=><span className="gg-session-info-movement" key={j}><ExerciseMark exercise={item} size={28}/><span>{item.is_rest?'Pause':item.exercise_name||item.name||'Øving'}</span></span>)}</div>)}<small>Øvingsinnhald frå original WOD.</small></section>}
    {ids.length>0&&!checked.ok&&<p className="gg-session-compatibility" role="alert">{checked.issue}</p>}
   </div>
   <div className="gg-session-catalogue">
