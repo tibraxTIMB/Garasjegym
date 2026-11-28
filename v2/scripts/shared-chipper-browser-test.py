@@ -29,6 +29,25 @@ with sync_playwright() as pw:
                 expect(progress).to_contain_text("2000 m")
                 page.wait_for_function("(k)=>JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot?.chipper_confirmed_count===1",arg=DRAFT)
                 if complete:
+                    # Loss of connectivity must not erase the running local session.
+                    token=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k)).saveToken",DRAFT)
+                    ctx.set_offline(True)
+                    expect(page.get_by_text("Nettutfall · Økta held fram.",exact=True)).to_be_visible()
+                    page.clock.fast_forward(2000)
+                    page.locator(".gg-live-timer").get_by_role("button",name="Pause",exact=True).click()
+                    page.wait_for_function("(k)=>{const d=JSON.parse(localStorage.getItem(k)||'{}');return d.timerSnapshot?.running===false&&d.timerSnapshot?.chipper_confirmed_count===1}",arg=DRAFT)
+                    paused=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k)).timerSnapshot.elapsed",DRAFT)
+                    ctx.set_offline(False)
+                    page.reload(wait_until="domcontentloaded")
+                    if not page.locator(".gg-live-timer").is_visible():
+                        page.get_by_role("button",name="Stor klokke",exact=True).click(timeout=15000)
+                    progress=page.get_by_role("region",name="Chipper-framdrift")
+                    expect(progress).to_contain_text("1/2 ferdige")
+                    restored=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",DRAFT)
+                    assert restored["saveToken"]==token
+                    assert restored["timerSnapshot"]["elapsed"]==paused
+                    assert restored["timerSnapshot"]["running"] is False
+                    page.locator(".gg-live-timer").get_by_role("button",name="Hald fram",exact=True).click()
                     page.clock.fast_forward(2000)
                     progress.get_by_role("button",name="FERDIG · FULLFØR CHIPPER",exact=True).click()
                 else:
