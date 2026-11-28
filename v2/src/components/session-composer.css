@@ -46,3 +46,8 @@
 html[data-gg-design="freiwerk"] :is(.gg-session-skill-choice,.gg-skill-practice,.gg-skill-criterion){background:var(--fw-surface);color:var(--fw-text);border-color:var(--fw-line);border-radius:var(--fw-radius)}
 html[data-gg-design="freiwerk"] :is(.gg-session-skill-choice,.gg-skill-progress) button[aria-pressed=true]{background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent)}
 html[data-gg-design="freiwerk"] .gg-skill-progress-row{border-color:var(--fw-line);min-width:0;overflow-wrap:break-word}
+
+/* FREIWERK skill details: preserve words and the shared selection vocabulary. */
+.gg-skill-drill-list{margin:0;padding-inline-start:1.2em;font-size:.82rem;line-height:1.4}
+html[data-gg-design="freiwerk"] .gg-skill-progress-row :is(strong,small){overflow-wrap:break-word;word-break:normal}
+html[data-gg-design="freiwerk"] :is(.gg-session-selected-skill>b,.gg-session-skill-choice>strong:first-child,.gg-skill-practice .section-kicker){color:var(--fw-accent)}
