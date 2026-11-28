@@ -3,6 +3,7 @@ import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
+import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
 import './design-dna.css'
 import './chipper-progress.css'
@@ -898,6 +899,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const [autoStartIndex,setAutoStartIndex]=useState(null)
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
+ const finishedSkill=useRef(new Set())
  const block=blocks[active]
  const reportBlock=useCallback(snapshot=>setResults(old=>mergeCompositeSnapshot(old,active,snapshot)),[active])
  const advance=useCallback((autostart=false)=>{
@@ -941,6 +943,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  useEffect(()=>{
   const details=blocks.map((part,index)=>({
    index,id:part.id,title:part.title,format:part.format,scoreMode:part.scoreMode||'auto',combination_mode:part.combinationMode||null,
+   ...(isSkillPart(part)?{kind:'skill',skill:part.skill,skill_practice_status:results[index]?.skill_practice_status||null}:{}),
    source_wod_id:part.source_wod_id||null,source_wod_name:part.source_wod_name||null,
    source_wod_snapshot:part.source_wod_snapshot||null,
    benchmark_source_wod_id:equivalentLibraryWodSource(part),
@@ -970,7 +973,8 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
  const current=compositeBlockForTimer(block,active)
  const skip=!interlude&&skipZuendung(blocks,active,results)
- const timerConfig=compositeTimerConfig(current)
+ function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
+ const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
  const nextTitle=blocks[active+1]?.title||'Neste del'
  return <section className="gg-composite-training" aria-label="Samansett WOD">
   <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span><small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
@@ -981,7 +985,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     <p>Del {active+1} er ferdig. Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
     <button type="button" className="primary-button" onClick={()=>{setBreakHistory(old=>[...old,{from:active,planned_seconds:interlude.seconds,elapsed_seconds:Math.round((Date.now()-interlude.startedAt)/1000),skipped:true}]);advance(false)}}>Hopp over pausa · klargjer neste del</button>
    </section>
-   :<Timer key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
+   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<Timer key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
     onSkipWarmup={skip?()=>{if(!window.confirm('Hoppa over heile Del 0 og gå til hovudøkta?'))return;stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});onSkipWarmup?.(blocks.slice(0,skip.next));setResults(skip.results);setAutoStartIndex(null);setActive(skip.next)}:null}
     onCancelBeforeStart={active===0&&canLeavePreparedWod({block_results:results,composite_transition:interlude})?onCancelBeforeStart:null}
     resumeState={resumeState?.block_results?.[active]||null}
@@ -996,7 +1000,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -1027,6 +1031,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [saving, setSaving] = useState(false)
   const [saveToken, setSaveToken] = useState(() => savedDraft?.saveToken || crypto.randomUUID())
   const [mode, setMode] = useState(() => savedDraft?.mode || 'home')
+  const [initialSkill,setInitialSkill]=useState(null)
   const [reviewOpen,setReviewOpen]=useState(false)
   const [finishOpen,setFinishOpen]=useState(()=>Boolean(savedDraft?.finishOpen))
   const [resultSummary,setResultSummary]=useState(()=>Boolean(savedDraft?.resultSummary))
@@ -1315,6 +1320,14 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     onQuickManualEntryConsumed?.()
   }, [quickManualEntry, loading, mode])
 
+  useEffect(()=>{
+    if(!skillLaunch||loading||!visible)return
+    if(skillLaunch.actorId===memberId&&['home','choose'].includes(mode)){
+      try{const p=skillLaunch.part;setInitialSkill(makeSkillPart(p.conceptId,p.stage,p.minutes));setMode('compose')}
+      catch{setNotice('Progresjonssteget er ikkje tilgjengeleg.')}
+    }else setNotice('Fullfør eller forkast den opne økta før du opnar eit nytt progresjonssteg.')
+    onSkillLaunchConsumed?.()
+  },[skillLaunch,loading,visible,mode,memberId,onSkillLaunchConsumed])
   const sessionSamspel=samspelConfig(source?.timer_settings?.workout_schema)
   const dedicatedSamspel=samspelDedicatedResults(sessionSamspel)
   const activeWodEngine=normalizeWodEngine(source?.timer_settings?.workout_schema||{},{format:source?.format||format})
@@ -1335,7 +1348,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       setResultSummary(false);setFlowDetailed(false)
     }else{setResultSummary(true)}
   }
-  const explicitScoreBlocks=(manualLibraryEntry&&manualBlocks.length?manualBlocks:activeWodEngine.blocks).filter(block=>!block.samspel&&blockScoreDefinition(block.scoreMode).value!=='auto')
+  const explicitScoreBlocks=(manualLibraryEntry&&manualBlocks.length?manualBlocks:activeWodEngine.blocks).filter(block=>!isSkillPart(block)&&!block.samspel&&blockScoreDefinition(block.scoreMode).value!=='auto')
   const explicitScoreIds=new Set(explicitScoreBlocks.map(block=>block.id))
   const availableWods=wods.filter(wod=>wod.is_published&&!wod.is_archived)
   const manualWodOptions=wods.filter(wod=>!wod.is_archived)
@@ -1636,7 +1649,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setError(''); setNotice('')
       const normalizedFormat = format.toLowerCase()
       const combinationMode = source?.timer_settings?.workout_schema?.combination_mode
-      const isAmrapScore = !flowCompletionOnly&&((!manualLibraryEntry&&normalizedFormat === COMPOSITE_FORMAT.toLowerCase()) || normalizedFormat === 'amrap' || (['couplet','triplet'].includes(normalizedFormat) && combinationMode === 'AMRAP'))
+      const isAmrapScore = !flowCompletionOnly&&((!manualLibraryEntry&&normalizedFormat === COMPOSITE_FORMAT.toLowerCase()&&(!flowSchema.wod_engine?.blocks?.some(isSkillPart)||flowSchema.wod_engine.blocks.some(b=>!isSkillPart(b)&&(b.format==='AMRAP'||(['Couplet','Triplet'].includes(b.format)&&b.combinationMode==='AMRAP'))))) || normalizedFormat === 'amrap' || (['couplet','triplet'].includes(normalizedFormat) && combinationMode === 'AMRAP'))
       const isDeathByScore = !flowCompletionOnly&&normalizedFormat === 'death by' && (!manualEntry||manualLibraryEntry)
       const isLadderScore = !flowCompletionOnly&&normalizedFormat === 'ladder' && (!manualEntry||manualLibraryEntry)
       const ladderWasCompleted = isLadderScore && (manualLibraryEntry?manualCompleted:timerSnapshot.ladder_finished===true)
@@ -1678,7 +1691,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         }
       }
       const explicitResults=explicitBlockResults(explicitScoreBlocks,blockScores,items)
-      const scoredBlocks=mergeCompositeSamspelResults((manualLibraryEntry?retrospectiveBlockResults(manualBlocks,blockScores):compositeScoredBlocks(timerSnapshot.block_summary||[],blockScores)).map(block=>explicitScoreIds.has(block.id)?{...block,scoreMode:explicitScoreBlocks.find(part=>part.id===block.id)?.scoreMode||'auto'}:block),compositeTeamResult.rows)
+      const scoredBlocks=mergeCompositeSamspelResults((manualLibraryEntry?retrospectiveBlockResults(manualBlocks,blockScores):compositeScoredBlocks((timerSnapshot.block_summary||[]).filter(b=>b.kind!=='skill'),blockScores)).map(block=>explicitScoreIds.has(block.id)?{...block,scoreMode:explicitScoreBlocks.find(part=>part.id===block.id)?.scoreMode||'auto'}:block),compositeTeamResult.rows)
       for(const block of scoredBlocks){
        if(!block.samspel&&(block.format==='AMRAP'||(['Couplet','Triplet'].includes(block.format)&&block.combination_mode==='AMRAP'))&&(!Number.isInteger(block.roundsCompleted)||block.roundsCompleted<0||!Number.isInteger(block.extra_reps)||block.extra_reps<0))throw new Error('Registrer gyldige rundar og ekstra repetisjonar for '+block.title)
        if(!Number.isFinite(Number(block.elapsed))||Number(block.elapsed)<0)throw new Error('Ugyldig tid i '+block.title)
@@ -1692,7 +1705,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const incompleteSamspel=compositeTeamResult.rows.some(r=>!r.completed&&!activeWodEngine.blocks.find(b=>b.id===r.block_id)?.warmup_group)||samspelChipper(sessionSamspel)&&(!(sharedResult?sharedResult.complete:teamChipperComplete(sessionSamspel,participantResult.rows))||!(parsedTime>0))||samspelRelay(sessionSamspel)&&relayTotal(sessionSamspel,participantResult.rows)===null||samspelPairedEmom(sessionSamspel)&&!pairedEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})||samspelDouble(sessionSamspel)&&!doubleEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})||samspelStrength(sessionSamspel)&&!samspelStrengthComplete(sessionSamspel,participantResult.rows)||samspelNoncompetitive(sessionSamspel)&&participantResult.rows.some(r=>r.quality_status!=='done')||samspelEmom(sessionSamspel)&&!samspelEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})
       const resultData = {
         ...(compositeTeam?{samspel_blocks:compositeTeamResult.rows,participation_verified:'team'}:{}),
-        version:3,chipper_confirmed_count:timerSnapshot.chipper_confirmed_count??null,ghost_signature:!manualEntry?ghostSignature({wodId:source?.id,format,level:wodLevel,seconds:Number(timerSnapshot.ghost_target),parts:source?.id?cardParts(source):null,schema:source?.timer_settings?.workout_schema}):null,report_parts:source?cardParts(source):null,flow_completion:flowRecorded.filter(part=>!compositeTeamBlocks.some(b=>b.id===part.id)),flow_completion_only:flowCompletionOnly,flow_session_status:flowSessionStatus||null,format,combination_mode:combinationMode||null,manual_entry:manualEntry,training_location:manualEntry?manualLocation.trim()||null:null,prescription_level:wodLevel,block_results:timerSnapshot.block_results||null,block_summary:scoredBlocks.length?scoredBlocks:null,composite_breaks:timerSnapshot.composite_breaks||[],wod_engine:source?.timer_settings?.workout_schema?.wod_engine||null,wod_ids:source?.id?[source.id]:manualWodIds,wod_names:source?.session_wod_names||(source?.id?[source.id]:manualWodIds).map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean),elapsed_seconds:elapsedSeconds,timer_phase:timerSnapshot.phase,completion_status:incompleteSamspel?'incomplete':timerSnapshot.phase==='TIDSGRENSE'?'time_cap':retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false?'incomplete':'completed',completed:!(incompleteSamspel||retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false),time_cap_reached:timerSnapshot.phase==='TIDSGRENSE',time_cap_seconds:timerSnapshot.phase==='TIDSGRENSE'?elapsedSeconds:null,
+        version:3,...(flowSchema.wod_engine?.blocks?.some(isSkillPart)?{skill_practice:skillPracticeRows(flowSchema.wod_engine.blocks,timerSnapshot.block_results||{})}:{}),chipper_confirmed_count:timerSnapshot.chipper_confirmed_count??null,ghost_signature:!manualEntry?ghostSignature({wodId:source?.id,format,level:wodLevel,seconds:Number(timerSnapshot.ghost_target),parts:source?.id?cardParts(source):null,schema:source?.timer_settings?.workout_schema}):null,report_parts:source?cardParts(source).filter(p=>p.format!=='Progresjon'):null,flow_completion:flowRecorded.filter(part=>!compositeTeamBlocks.some(b=>b.id===part.id)),flow_completion_only:flowCompletionOnly,flow_session_status:flowSessionStatus||null,format,combination_mode:combinationMode||null,manual_entry:manualEntry,training_location:manualEntry?manualLocation.trim()||null:null,prescription_level:wodLevel,block_results:timerSnapshot.block_results||null,block_summary:scoredBlocks.length?scoredBlocks:null,composite_breaks:timerSnapshot.composite_breaks||[],wod_engine:source?.timer_settings?.workout_schema?.wod_engine||null,wod_ids:source?.id?[source.id]:manualWodIds,wod_names:source?.session_wod_names||(source?.id?[source.id]:manualWodIds).map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean),elapsed_seconds:elapsedSeconds,timer_phase:timerSnapshot.phase,completion_status:incompleteSamspel?'incomplete':timerSnapshot.phase==='TIDSGRENSE'?'time_cap':retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false?'incomplete':'completed',completed:!(incompleteSamspel||retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false),time_cap_reached:timerSnapshot.phase==='TIDSGRENSE',time_cap_seconds:timerSnapshot.phase==='TIDSGRENSE'?elapsedSeconds:null,
         completed_rounds:(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?(manualLibraryEntry?null:Number(timerSnapshot.roundsCompleted)||0):Number(effectiveScoreRounds)):null,
         death_by:isDeathByScore?{completed_rounds:Number(effectiveScoreRounds)||0,failed_round:timerSnapshot.death_by_failed_round??null,interval_seconds:timerSnapshot.death_by_interval_seconds??source?.timer_settings?.workout_schema?.ladder?.interval_seconds??60}:null,
         ladder:isLadderScore?{completed_rounds:Number(effectiveScoreRounds)||0,planned_rounds:Number(source?.timer_settings?.workout_schema?.rounds)||5,finished:ladderWasCompleted}:null,
@@ -1941,12 +1954,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
          </section>
       </div>}
     </form> : <>
-      {mode==='compose'?<SessionComposer wods={availableWods} onStart={wod=>startWorkout(wod,{autoStart:false})} onCancel={()=>setMode('home')}/>:mode==='retro-choose'||mode==='retro-library'?<section className="training-choose-hub"><button type="button" className="text-button" onClick={()=>setMode(mode==='retro-library'?'retro-choose':'home')}>← Tilbake</button><div className="training-heading"><div><span className="section-kicker">ETTERREGISTRERING</span><h3>{mode==='retro-choose'?'Kva har du trena?':'Vel WOD frå biblioteket'}</h3><p>Registrer ei gjennomført økt utan timer.</p></div></div>{mode==='retro-choose'?<div className="training-choose-links"><button type="button" onClick={()=>{setRetroQuery('');setMode('retro-library')}}><List size={22}/><span><strong>WOD frå biblioteket</strong><small>Behald format, øktdelar og dosering</small></span><ChevronRight size={18}/></button><button type="button" onClick={startManualWorkout}><Dumbbell size={22}/><span><strong>Fri trening</strong><small>Registrer eigne øvingar, sett og repetisjonar</small></span><ChevronRight size={18}/></button></div>:<><label className="wod-search"><Search size={17}/><input value={retroQuery} onChange={e=>setRetroQuery(e.target.value)} placeholder="Søk etter WOD …"/></label><div className="training-choose-links">{manualWodOptions.filter(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase()))).map(w=><button type="button" key={w.id} onClick={()=>startWorkout(w,{autoStart:false,forResult:true,retrospective:true})}><List size={20}/><span><strong>{w.name}</strong><small>{w.format} · {w.duration_minutes||'–'} min</small></span><ChevronRight size={18}/></button>)}{!manualWodOptions.some(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase())))&&<p>Ingen WOD-ar passar søket.</p>}</div></>}</section>:mode==='choose' ? <section className="training-choose-hub">
+      {mode==='compose'?<SessionComposer wods={availableWods} memberId={memberId} initialSkill={initialSkill} onStart={wod=>{setInitialSkill(null);startWorkout(wod,{autoStart:false})}} onCancel={()=>{setInitialSkill(null);setMode('home')}}/>:mode==='retro-choose'||mode==='retro-library'?<section className="training-choose-hub"><button type="button" className="text-button" onClick={()=>setMode(mode==='retro-library'?'retro-choose':'home')}>← Tilbake</button><div className="training-heading"><div><span className="section-kicker">ETTERREGISTRERING</span><h3>{mode==='retro-choose'?'Kva har du trena?':'Vel WOD frå biblioteket'}</h3><p>Registrer ei gjennomført økt utan timer.</p></div></div>{mode==='retro-choose'?<div className="training-choose-links"><button type="button" onClick={()=>{setRetroQuery('');setMode('retro-library')}}><List size={22}/><span><strong>WOD frå biblioteket</strong><small>Behald format, øktdelar og dosering</small></span><ChevronRight size={18}/></button><button type="button" onClick={startManualWorkout}><Dumbbell size={22}/><span><strong>Fri trening</strong><small>Registrer eigne øvingar, sett og repetisjonar</small></span><ChevronRight size={18}/></button></div>:<><label className="wod-search"><Search size={17}/><input value={retroQuery} onChange={e=>setRetroQuery(e.target.value)} placeholder="Søk etter WOD …"/></label><div className="training-choose-links">{manualWodOptions.filter(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase()))).map(w=><button type="button" key={w.id} onClick={()=>startWorkout(w,{autoStart:false,forResult:true,retrospective:true})}><List size={20}/><span><strong>{w.name}</strong><small>{w.format} · {w.duration_minutes||'–'} min</small></span><ChevronRight size={18}/></button>)}{!manualWodOptions.some(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase())))&&<p>Ingen WOD-ar passar søket.</p>}</div></>}</section>:mode==='choose' ? <section className="training-choose-hub">
         <button type="button" className="text-button" onClick={()=>setMode('home')}>← Tilbake til ØKT</button>
         <div className="training-heading"><div><span className="section-kicker">TRENING · OPPLEGG</span><h3>Vel WOD eller opplegg</h3><p>Alle vegar fører til den same treningsklokka.</p></div></div>
         <div className="training-choose-links">
           <button type="button" onClick={()=>{setMode('home');onOpenTrainingPlan()}}><CalendarDays size={22}/><span><strong>Min treningsplan</strong><small>PT-program og økter som er tildelte deg</small></span><ChevronDown size={17}/></button>
-          <button type="button" onClick={()=>setMode('compose')}><List size={22}/><span><strong>Set saman økta</strong><small>Vel ferdige WOD-ar i rekkjefølgje</small></span><ChevronRight size={17}/></button>
+          <button type="button" onClick={()=>setMode('compose')}><List size={22}/><span><strong>Set saman økta</strong><small>Vel WOD-ar og eventuell progresjon</small></span><ChevronRight size={17}/></button>
           <button type="button" onClick={()=>{setMode('home');onOpenSchedule()}}><Clock3 size={22}/><span><strong>Timeplan</strong><small>PT og gruppetimar</small></span><ChevronDown size={17}/></button>
         </div>
       </section> : <>
@@ -1954,7 +1967,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         {offline&&<div className="gg-offline-wods">{availableWods.map(w=><button type="button" className="secondary-button" key={w.id} onClick={()=>startWorkout(w,{autoStart:false})}>{w.name} · {w.format}</button>)}</div>}
         <div className="gg-training-home-actions">
           {dailyWodId&&<button type="button" className="gg-training-daily-action" onClick={()=>onOpenDailyWod(dailyWodId)}><Activity size={23}/><span><strong>Dagens WOD</strong><small>{wods.find(w=>w.id===dailyWodId)?.name||'Opne dagens økt'}</small></span><ChevronRight size={18}/></button>}
-          <button type="button" onClick={()=>setMode('compose')}><List size={23}/><span><strong>Vel WOD-ar til økta</strong><small>Oppvarming og WOD-ar i rekkjefølgje</small></span><ChevronRight size={18}/></button>
+          <button type="button" onClick={()=>setMode('compose')}><List size={23}/><span><strong>Vel WOD-ar til økta</strong><small>Oppvarming, progresjon og WOD-ar</small></span><ChevronRight size={18}/></button>
           <button type="button" onClick={()=>startWorkout(null,{autoStart:false})}><Dumbbell size={23}/><span><strong>Fri trening</strong><small>Start eiga økt</small></span><ChevronRight size={18}/></button>
           <button type="button" onClick={()=>onOpenTrainingPlan()}><CalendarDays size={23}/><span><strong>Tildelte økter</strong><small>Treningsplan og PT</small></span><ChevronRight size={18}/></button>
           <button type="button" onClick={()=>onOpenSchedule()}><Clock3 size={23}/><span><strong>Timeplan</strong><small>PT og gruppetimar</small></span><ChevronRight size={18}/></button>
