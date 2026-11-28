@@ -41,3 +41,16 @@ test('changing explicit dose choice clears unavailable suggested kg but never an
  assert.equal(fillResultPlan(missing,'rx','women').sets[0].load_kg,'35');
  assert.equal(fillResultPlan(filled,'rx','common',{count:0}),filled);
 })
+
+
+test('early EMOM finish clears only unconfirmed suggestions beyond actual intervals',()=>{
+ const filled=fillResultPlan(item(),'rx','women');
+ filled.sets[1].flow_status='done';
+ filled.sets[2]=editPlannedSet(filled.sets[2],{load_kg:'32.5'});
+ const result=clearUnfinishedPlan(filled,0);
+ assert.equal(result.sets[0].reps,'');
+ assert.equal(result.sets[0].load_kg,'');
+ assert.equal(result.sets[1],filled.sets[1]);
+ assert.equal(result.sets[2].reps,'');
+ assert.equal(result.sets[2].load_kg,'32.5');
+})
