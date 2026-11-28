@@ -123,3 +123,16 @@ test('assessment corrections use shared confirmation and stale requests cannot s
  assert.match(composer,/delete next\[w\.id\]/)
  assert.match(composer,/gg-skill-drill-list/)
 })
+
+
+test('session launch freezes queue and rejects an invalid assessment set',()=>{
+ const s=readFileSync(new URL('../src/components/SessionComposer.jsx',import.meta.url),'utf8')
+ assert.match(s,/const valid=skillAssessmentRows\(data,memberId\)/)
+ assert.match(s,/!Array\.isArray\(data\)\|\|valid\.length!==data\.length/)
+ assert.match(s,/rows:unavailable\?\[\]:valid/)
+ assert.match(s,/function toggle\(w\)\{if\(startLock\.current\)return/)
+ assert.match(s,/function addSkill\(concept,stage,duration\)\{if\(startLock\.current\)return/)
+ assert.match(s,/aria-label="Tilbake til ØKT" disabled=\{starting\}/)
+ assert.match(s,/disabled=\{starting\|\|i===0\}/)
+ assert.match(s,/disabled=\{starting\|\|i===queue\.length-1\}/)
+})
