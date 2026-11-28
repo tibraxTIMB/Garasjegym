@@ -2,7 +2,7 @@ import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
-import {isSkillPart,skillPracticeResult,skillPracticeRows} from '../lib/skillProgressions.js'
+import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {needsWarmupChoice} from '../lib/warmupGuidance.js'
 import {collectResultIssues,resultIssueLabel} from '../lib/resultValidation.js'
 import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,clearUnfinishedPlan} from '../lib/compactWorkout.js'
@@ -984,7 +984,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -1015,6 +1015,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [saving, setSaving] = useState(false)
   const [saveToken, setSaveToken] = useState(() => savedDraft?.saveToken || crypto.randomUUID())
   const [mode, setMode] = useState(() => savedDraft?.mode || 'home')
+  const [initialSkill,setInitialSkill]=useState(null)
   const [reviewOpen,setReviewOpen]=useState(false)
   const [finishOpen,setFinishOpen]=useState(()=>Boolean(savedDraft?.finishOpen))
   const [resultSummary,setResultSummary]=useState(()=>Boolean(savedDraft?.resultSummary))
@@ -1303,6 +1304,14 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     onQuickManualEntryConsumed?.()
   }, [quickManualEntry, loading, mode])
 
+  useEffect(()=>{
+    if(!skillLaunch||loading||!visible)return
+    if(skillLaunch.actorId===memberId&&['home','choose'].includes(mode)){
+      try{const p=skillLaunch.part;setInitialSkill(makeSkillPart(p.conceptId,p.stage,p.minutes));setMode('compose')}
+      catch{setNotice('Progresjonssteget er ikkje tilgjengeleg.')}
+    }else setNotice('Fullfør eller forkast den opne økta før du opnar eit nytt progresjonssteg.')
+    onSkillLaunchConsumed?.()
+  },[skillLaunch,loading,visible,mode,memberId,onSkillLaunchConsumed])
   const sessionSamspel=samspelConfig(source?.timer_settings?.workout_schema)
   const dedicatedSamspel=samspelDedicatedResults(sessionSamspel)
   const activeWodEngine=normalizeWodEngine(source?.timer_settings?.workout_schema||{},{format:source?.format||format})
@@ -1929,7 +1938,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
          </section>
       </div>}
     </form> : <>
-      {mode==='compose'?<SessionComposer wods={availableWods} memberId={memberId} onStart={wod=>startWorkout(wod,{autoStart:false})} onCancel={()=>setMode('home')}/>:mode==='retro-choose'||mode==='retro-library'?<section className="training-choose-hub"><button type="button" className="text-button" onClick={()=>setMode(mode==='retro-library'?'retro-choose':'home')}>← Tilbake</button><div className="training-heading"><div><span className="section-kicker">ETTERREGISTRERING</span><h3>{mode==='retro-choose'?'Kva har du trena?':'Vel WOD frå biblioteket'}</h3><p>Registrer ei gjennomført økt utan timer.</p></div></div>{mode==='retro-choose'?<div className="training-choose-links"><button type="button" onClick={()=>{setRetroQuery('');setMode('retro-library')}}><List size={22}/><span><strong>WOD frå biblioteket</strong><small>Behald format, øktdelar og dosering</small></span><ChevronRight size={18}/></button><button type="button" onClick={startManualWorkout}><Dumbbell size={22}/><span><strong>Fri trening</strong><small>Registrer eigne øvingar, sett og repetisjonar</small></span><ChevronRight size={18}/></button></div>:<><label className="wod-search"><Search size={17}/><input value={retroQuery} onChange={e=>setRetroQuery(e.target.value)} placeholder="Søk etter WOD …"/></label><div className="training-choose-links">{manualWodOptions.filter(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase()))).map(w=><button type="button" key={w.id} onClick={()=>startWorkout(w,{autoStart:false,forResult:true,retrospective:true})}><List size={20}/><span><strong>{w.name}</strong><small>{w.format} · {w.duration_minutes||'–'} min</small></span><ChevronRight size={18}/></button>)}{!manualWodOptions.some(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase())))&&<p>Ingen WOD-ar passar søket.</p>}</div></>}</section>:mode==='choose' ? <section className="training-choose-hub">
+      {mode==='compose'?<SessionComposer wods={availableWods} memberId={memberId} initialSkill={initialSkill} onStart={wod=>{setInitialSkill(null);startWorkout(wod,{autoStart:false})}} onCancel={()=>{setInitialSkill(null);setMode('home')}}/>:mode==='retro-choose'||mode==='retro-library'?<section className="training-choose-hub"><button type="button" className="text-button" onClick={()=>setMode(mode==='retro-library'?'retro-choose':'home')}>← Tilbake</button><div className="training-heading"><div><span className="section-kicker">ETTERREGISTRERING</span><h3>{mode==='retro-choose'?'Kva har du trena?':'Vel WOD frå biblioteket'}</h3><p>Registrer ei gjennomført økt utan timer.</p></div></div>{mode==='retro-choose'?<div className="training-choose-links"><button type="button" onClick={()=>{setRetroQuery('');setMode('retro-library')}}><List size={22}/><span><strong>WOD frå biblioteket</strong><small>Behald format, øktdelar og dosering</small></span><ChevronRight size={18}/></button><button type="button" onClick={startManualWorkout}><Dumbbell size={22}/><span><strong>Fri trening</strong><small>Registrer eigne øvingar, sett og repetisjonar</small></span><ChevronRight size={18}/></button></div>:<><label className="wod-search"><Search size={17}/><input value={retroQuery} onChange={e=>setRetroQuery(e.target.value)} placeholder="Søk etter WOD …"/></label><div className="training-choose-links">{manualWodOptions.filter(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase()))).map(w=><button type="button" key={w.id} onClick={()=>startWorkout(w,{autoStart:false,forResult:true,retrospective:true})}><List size={20}/><span><strong>{w.name}</strong><small>{w.format} · {w.duration_minutes||'–'} min</small></span><ChevronRight size={18}/></button>)}{!manualWodOptions.some(w=>[w.name,w.format].some(v=>String(v||'').toLowerCase().includes(retroQuery.trim().toLowerCase())))&&<p>Ingen WOD-ar passar søket.</p>}</div></>}</section>:mode==='choose' ? <section className="training-choose-hub">
         <button type="button" className="text-button" onClick={()=>setMode('home')}>← Tilbake til ØKT</button>
         <div className="training-heading"><div><span className="section-kicker">TRENING · OPPLEGG</span><h3>Vel WOD eller opplegg</h3><p>Alle vegar fører til den same treningsklokka.</p></div></div>
         <div className="training-choose-links">
