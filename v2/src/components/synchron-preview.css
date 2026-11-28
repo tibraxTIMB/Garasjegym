@@ -11,3 +11,28 @@
 .gg-sync-preview{max-width:1080px;margin:auto;padding:16px;display:grid;gap:16px}
 .gg-sync-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:700px){.gg-sync-preview-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep live Synchron controls beside the clock on a short landscape screen.
+   Results, correction sheets and connection warnings remain scrollable. */
+.gg-synchron-panel.engine-timer.timer-customized{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.gg-synchron-panel.engine-timer.timer-customized>.gg-fw-sync-head{order:-3}
+.gg-synchron-panel.engine-timer.timer-customized>.gg-sync-status{order:-2}
+.gg-synchron-panel.engine-timer.timer-customized>.timer-center{order:-1}
+@media (orientation:landscape) and (max-height:480px){
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"]){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  column-gap:12px;row-gap:6px;padding:8px;align-items:start;
+ }
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-fw-sync-head{grid-column:1;grid-row:1;align-self:center}
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-sync-status{grid-column:2;grid-row:1;align-self:center}
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.timer-center{
+  grid-column:1;grid-row:2;gap:3px;align-self:start;padding:0;
+  --timer-clock-size:clamp(44px,13vh,64px);
+ }
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-sync-actions{grid-column:2;grid-row:2;align-self:start;gap:6px}
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-sync-actions button{min-height:44px;flex:1 1 42%;font-size:13px;padding:7px 9px}
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-sync-actions .gg-sync-takeover{min-height:44px!important;flex-basis:100%!important;font-size:15px}
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>p,
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>details,
+ .gg-synchron-panel.engine-timer.timer-customized:not([data-sync-phase="finished"])>.gg-sync-review{grid-column:1/-1;margin:0}
+}
