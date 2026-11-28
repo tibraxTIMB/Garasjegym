@@ -88,3 +88,13 @@ Integrated the missing PT customer and member panels, local skill launch with ex
 
 ## QUALITÄT 07 — integrated journeys and independent failure evidence
 Ordinary CI 46163028115 succeeded at 537789583f214ab9a7dff6bbfa00305ab09b00f5. This is not browser acceptance. Added a synthetic real WodPicker journey covering duplicate submission, rejected save retaining selection, missing WOD blocking save, removal and successful retry. Expand responsive viewports to include 430, 768, 1024 and 1440 CSS pixels. Run all four isolated browser suites on the reform branch even if one fails, retaining the aggregate failure exit code. This is a candidate-only no-deploy audit change, not a modification to production release automation. All approval entries remain unapproved pending observed evidence. Physical-device, live isolated multi-user Synchron, full route/role review and STUFENWERK database rehearsal remain outstanding.
+
+
+## QUALITÄT 08 — connected journey acceptance matrix
+- WOD/ØKT/timer/results: compact WOD browser contract, session composer including a non-scoring skill part between warmup and Chipper, completed/partial mixed-unit result review. No invented PR or PT mastery; result review tests do not certify actual production persistence.
+- PT/plan/calendar/customer: existing responsive PT assignment and move journey and exact member launch context across 320–1440 viewports; role and permissions remain in automated checks. Full appointment-to-live-result link is not implemented.
+- Samspel/Synchron: two distinct authenticated synthetic clients over isolated SQLite verify the same revision, active slot and team totals before and after finishing. This is a server test, not physical dual-device acceptance or a live Supabase rehearsal.
+- Design/input: real picker duplicate/error/recovery journey and existing keypad, card, builder, choice and calendar browser checks. Screenshot review remains required.
+- Network/draft: shared Chipper browser test now disconnects after first goal, pauses offline, reconnects, reloads, verifies the same draft token and elapsed/progress, resumes and completes. No production result write is attempted.
+- Mobile/tablet: enable the existing built Tablet Lab isolation and actual timer/plan test for FREIWERK; allow the lab step to execute even if earlier browser suite reports failure. Candidate workflow timeout 30 min. No deployment.
+Every new assertion requires observed successful execution before acceptance. All source register approvals remain evidence-gated; full physical device, production-safe persistence, and independent visual review remain open.
