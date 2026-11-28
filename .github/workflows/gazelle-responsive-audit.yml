@@ -1,11 +1,16 @@
 name: Gazelle responsive browser audit (no deploy)
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'feat/freiwerk-totalreform-20261128']
+    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128']
 permissions:
   contents: read
 jobs:
   audit:
+    if: ${{ github.event_name == 'push' || (github.head_ref == 'feat/freiwerk-totalreform-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    env:
+      AUDIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -13,6 +18,9 @@ jobs:
         working-directory: v2
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -35,7 +43,7 @@ jobs:
             python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()"
           }
       - name: FREIWERK source inventory (no approval claimed)
-        if: ${{ github.ref_name == 'feat/freiwerk-totalreform-20261128' }}
+        if: ${{ env.AUDIT_BRANCH == 'feat/freiwerk-totalreform-20261128' }}
         run: |
           mkdir -p ui-audit-results
           node scripts/freiwerk-audit.mjs --inventory --json > ui-audit-results/freiwerk-inventory.json
@@ -45,7 +53,7 @@ jobs:
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
-          if [ "$GITHUB_REF_NAME" = 'feat/freiwerk-totalreform-20261128' ]; then
+          if [ "$AUDIT_BRANCH" = 'feat/freiwerk-totalreform-20261128' ]; then
             failed=0
             for suite in responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
               echo "::group::$suite"
@@ -55,12 +63,12 @@ jobs:
             exit "$failed"
           fi
           python scripts/responsive-audit.py
-          if [ "$GITHUB_REF_NAME" = 'feat/wod-three-step-20261128' ] || [ "$GITHUB_REF_NAME" = 'fix/intent-first-20261128' ] || [ "$GITHUB_REF_NAME" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/wod-compact-browser-test.py; fi
-          if [ "$GITHUB_REF_NAME" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/shared-chipper-browser-test.py; fi
-          if [ "$GITHUB_REF_NAME" = 'feat/okt-wod-rekkjefolgje-20261128' ]; then python scripts/wod-compact-browser-test.py; python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
-          if [ "$GITHUB_REF_NAME" = 'fix/chipper-progress-20261128' ]; then python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
+          if [ "$AUDIT_BRANCH" = 'feat/wod-three-step-20261128' ] || [ "$AUDIT_BRANCH" = 'fix/intent-first-20261128' ] || [ "$AUDIT_BRANCH" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/wod-compact-browser-test.py; fi
+          if [ "$AUDIT_BRANCH" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/shared-chipper-browser-test.py; fi
+          if [ "$AUDIT_BRANCH" = 'feat/okt-wod-rekkjefolgje-20261128' ]; then python scripts/wod-compact-browser-test.py; python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
+          if [ "$AUDIT_BRANCH" = 'fix/chipper-progress-20261128' ]; then python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
       - name: Test built Tablet Lab with isolated storage and backend
-        if: ${{ (success() || failure()) && (github.ref_name == 'feat/freiwerk-totalreform-20261128' || github.ref_name == 'werkstatt-pc-companion' || github.ref_name == 'ops/werkstatt-fertigstellung-49' || github.ref_name == 'exportwerk-fertigstellung' || github.ref_name == 'gazelle-operational-anatomical') }}
+        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'feat/freiwerk-totalreform-20261128' || env.AUDIT_BRANCH == 'werkstatt-pc-companion' || env.AUDIT_BRANCH == 'ops/werkstatt-fertigstellung-49' || env.AUDIT_BRANCH == 'exportwerk-fertigstellung' || env.AUDIT_BRANCH == 'gazelle-operational-anatomical') }}
         run: |
           npx vite build --config vite.tablet-lab.config.js
           mkdir -p /tmp/gg-tablet-lab-host ui-audit-results
@@ -73,7 +81,7 @@ jobs:
           curl -fs http://127.0.0.1:4182/host.html >/dev/null
           python scripts/tablet-lab-browser-test.py
       - name: Verify XLSX structure with native reader
-        if: ${{ github.ref_name == 'gazelle-operational-anatomical' }}
+        if: ${{ env.AUDIT_BRANCH == 'gazelle-operational-anatomical' }}
         run: |
           node scripts/exportwerk-xlsx-fixture.mjs
           python -m pip install openpyxl==3.1.5
