@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 BASE="http://127.0.0.1:4173"
 OUT=Path("ui-audit-results")
 OUT.mkdir(exist_ok=True)
-sizes=[(320,568),(360,800),(390,844),(412,915),(844,390),(800,1280),(1280,800)]
+sizes=[(320,568),(360,800),(390,844),(430,932),(844,390),(768,1024),(1024,768),(1440,900)]
 report=[]
 failures=[]
 def inspect(page):
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     for w,h in sizes:
         context=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO",timezone_id="Europe/Oslo",color_scheme="dark",reduced_motion="reduce")
         context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
-        for screen in ["flow","card","builder","pt","pt-workbench","pt-schedule","plan","select","acta","picker","assign","member-calendar"]:
+        for screen in ["flow","card","builder","pt","pt-workbench","pt-schedule","plan","select","acta","picker","picker-journey","assign","member-calendar"]:
             page=None
             try:
                 page,errors=open_page(context,f"/ui-audit.html?scenario={'audit-member-calendar' if screen=='member-calendar' else 'audit-pt-schedule' if screen=='pt-schedule' else 'audit-pt-plan' if screen in ('pt','pt-workbench') else 'audit-admin' if screen in ('builder','assign') else 'audit-member'}&screen={'pt' if screen=='pt-schedule' else screen}")
@@ -105,6 +105,26 @@ with sync_playwright() as pw:
                     assert box["x"]>=-1 and box["x"]+box["width"]<=w+1
                     check(page,"flow-confirm",w,h)
                     dialog.get_by_role("button",name="Avbryt").tap()
+                if screen=="picker-journey":
+                    picker=page.locator(".wod-picker")
+                    picker.locator(".wod-picker-option").first.tap()
+                    save=picker.get_by_role("button",name="Bruk val (1)",exact=True)
+                    # Two synchronous taps must never create two writes.
+                    save.evaluate("(el)=>{el.click();el.click()}")
+                    picker.get_by_role("alert").get_by_text("Isolert lagringsfeil").wait_for()
+                    assert page.get_by_label("Lagringsforsøk").inner_text()=="1"
+                    assert picker.locator(".wod-picker-option").first.get_attribute("aria-pressed")=="true"
+                    check(page,"picker-journey-error",w,h)
+                    page.get_by_role("button",name="Simuler utilgjengeleg WOD").tap()
+                    assert save.is_disabled()
+                    picker.get_by_role("button",name="Fjern utilgjengelege").tap()
+                    assert picker.get_by_role("button",name="Bruk val (0)",exact=True).is_disabled()
+                    picker.locator(".wod-picker-option").first.tap()
+                    page.get_by_role("button",name="Tillat lagring").tap()
+                    save.tap()
+                    page.wait_for_function("document.querySelector('output[aria-label=\"Lagra val\"]').textContent==='audit-wod-2'")
+                    assert page.get_by_label("Lagringsforsøk").inner_text()=="2"
+                    check(page,"picker-journey-recovered",w,h)
                 if screen=="card":
                     page.get_by_role("button",name="Dosering",exact=True).tap()
                     check(page,"card-dose",w,h)
