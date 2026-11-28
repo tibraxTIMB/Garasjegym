@@ -22,6 +22,8 @@ export default function MobileNativeControls(){
   let active=null
   let pending=null
   let suppressUntil=0
+  let openTimer=null
+  let pendingClick=null
   function onPointerDown(event){
    if(!event.isPrimary||(event.pointerType!=='touch'&&event.pointerType!=='pen'))return
    const select=event.target?.closest?.('select')||
@@ -32,6 +34,8 @@ export default function MobileNativeControls(){
    // Prevent the Android system dropdown before it is opened by pointerup.
    event.preventDefault()
    event.stopPropagation()
+   if(openTimer!==null){window.clearTimeout(openTimer);openTimer=null}
+   pendingClick=null
    active=select
    pending={select,options,title:nativeSelectTitle(select),selectedIndex:select.selectedIndex,pointerId:event.pointerId,x:event.clientX,y:event.clientY}
    suppressUntil=performance.now()+800
@@ -48,24 +52,34 @@ export default function MobileNativeControls(){
    next.select.blur()
    // Vent til Android har sendt klikket til den gamle kontrollen.
    // Å leggja arket over skjermen på pointerdown kunne opna og lukka det same trykket.
-   window.setTimeout(()=>{
+   pendingClick=next
+   openTimer=window.setTimeout(()=>{
+    openTimer=null
+    if(pendingClick!==next)return
     if(next.select.isConnected&&!next.select.disabled)setPicker({select:next.select,options:nativeSelectOptions(next.select),title:nativeSelectTitle(next.select),selectedIndex:next.select.selectedIndex})
-   },0)
+   },60)
   }
   function suppressNativeClick(event){
-   if(active&&(event.target===active||event.target?.closest?.('label')?.contains(active))&&performance.now()<suppressUntil){
-    event.preventDefault();event.stopPropagation()
+   // The compatibility click can be retargeted to the new backdrop on a
+   // small viewport. Consume only the matching touch click, not keyboard input.
+   const near=pendingClick&&Math.hypot(event.clientX-pendingClick.x,event.clientY-pendingClick.y)<=12
+   const nativeTarget=active&&(event.target===active||event.target?.closest?.('label')?.contains(active))
+   if(event.detail!==0&&performance.now()<suppressUntil&&(nativeTarget||near&&event.target?.closest?.('.gg-native-select-backdrop'))){
+    event.preventDefault();event.stopPropagation();pendingClick=null
+    if(openTimer!==null){window.clearTimeout(openTimer);openTimer=null;if(active?.isConnected&&!active.disabled)setPicker({select:active,options:nativeSelectOptions(active),title:nativeSelectTitle(active),selectedIndex:active.selectedIndex})}
    }
    active=null
   }
-  function onPointerCancel(event){if(pending&&event.pointerId===pending.pointerId){pending=null;active=null}}
-  function closeOnFullscreenChange(){setPicker(null)}
+  function onPointerCancel(event){if(pending&&event.pointerId===pending.pointerId){pending=null;active=null;pendingClick=null}}
+  function clearScheduledOpen(){if(openTimer!==null)window.clearTimeout(openTimer);openTimer=null;pendingClick=null;active=null;pending=null}
+  function closeOnFullscreenChange(){clearScheduledOpen();setPicker(null)}
   document.addEventListener('pointerdown',onPointerDown,true)
   document.addEventListener('pointerup',onPointerUp,true)
   document.addEventListener('pointercancel',onPointerCancel,true)
   document.addEventListener('click',suppressNativeClick,true)
   document.addEventListener('fullscreenchange',closeOnFullscreenChange)
   return()=>{
+   clearScheduledOpen()
    document.removeEventListener('pointerdown',onPointerDown,true)
    document.removeEventListener('pointerup',onPointerUp,true)
    document.removeEventListener('pointercancel',onPointerCancel,true)
