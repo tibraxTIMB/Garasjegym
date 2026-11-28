@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import {CheckCircle2,LoaderCircle,Plus,ShieldCheck,Users,Trophy,Dumbbell,Coffee,Medal,Search,CalendarDays,ChevronDown,ChevronUp,Filter} from 'lucide-react'
 import {rankForCount,RANK_TITLES} from './Overview.jsx'
 import {supabase} from '../lib/supabase.js'
@@ -11,6 +11,9 @@ import GarageInventory from './GarageInventory.jsx'
 import Safehouse from './Safehouse.jsx'
 import './admin-advanced.css'
 import GarageOwnerBadge from './GarageOwnerBadge.jsx'
+import {DnaChoice} from './DesignDNA.jsx'
+import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
+import ExerciseMark from './ExerciseMark.jsx'
 
 export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOpenPTClients=()=>{},onOpenWodLibrary=()=>{},initialTab='oversikt',focusToken=0}){
  const [members,setMembers]=useState([]),[wods,setWods]=useState([]),[exercises,setExercises]=useState([]),[rankCounts,setRankCounts]=useState({}),[adminTab,setAdminTab]=useState(initialTab)
@@ -21,6 +24,9 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
  const [wodExerciseSearch,setWodExerciseSearch]=useState(''),[wodSelectedExercises,setWodSelectedExercises]=useState([]),[customWodExercise,setCustomWodExercise]=useState('')
  const [memberSearch,setMemberSearch]=useState(''),[memberFilter,setMemberFilter]=useState('all'),[editingMemberId,setEditingMemberId]=useState(''),[memberNameDraft,setMemberNameDraft]=useState(''),[rankSearch,setRankSearch]=useState(''),[rankCatalogueOpen,setRankCatalogueOpen]=useState(false)
  const [inviteEmail,setInviteEmail]=useState('')
+ const actionLock=useRef(false),confirmation=useFlowConfirm()
+ function beginAction(key){if(actionLock.current)return false;actionLock.current=true;setBusy(key);setError('');setNotice('');return true}
+ function endAction(){actionLock.current=false;setBusy('')}
  const filteredMembers=members.filter(m=>{const q=memberSearch.trim().toLowerCase();const matches=!q||(m.display_name||'').toLowerCase().includes(q)||(m.email||'').toLowerCase().includes(q)||m.role.toLowerCase().includes(q);return matches&&(memberFilter==='all'||(memberFilter==='active'?m.active:memberFilter==='pending'?m.membership_status==='pending':memberFilter==='rejected'?m.membership_status==='rejected':!m.active))})
  const isAdmin=profile.role==='admin'
  const filteredExercises=exercises.filter(ex=>{const q=exerciseSearch.trim().toLowerCase();const match=!q||[ex.name,ex.category,ex.body_area,ex.equipment,ex.description].some(v=>(v||'').toLowerCase().includes(q));return match&&(exerciseFilter==='all'||(exerciseFilter==='active'?ex.is_active:!ex.is_active))})
@@ -44,7 +50,7 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
  }
  useEffect(()=>{load();const refresh=setInterval(()=>load(true),60000);return()=>clearInterval(refresh)},[])
  async function addWod(event){
-  event.preventDefault();setBusy('wod');setError('')
+  event.preventDefault();if(!beginAction('wod'))return
   try{
    const {data:{user}}=await supabase.auth.getUser()
    const movements=(wodSelectedExercises.length?wodSelectedExercises.join('\n'):wodMoves).trim()
@@ -57,17 +63,19 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
    if(result.error)throw result.error
    setWodName('');setWodMoves('');setWodSelectedExercises([]);setWodNotes('');setWodExerciseSearch('');setCustomWodExercise('');setEditingWod(null);setNotice(editingWod?'WOD oppdatert.':'WOD publisert.');await load()
   }
-  catch(e){setError(e.message||'Kunne ikkje publisera WOD.')}finally{setBusy('')}
+  catch(e){setError(e.message||'Kunne ikkje publisera WOD.')}finally{endAction()}
  }
  async function addExercise(event){
-  event.preventDefault();setBusy('exercise');setError('')
+  event.preventDefault();if(!beginAction('exercise'))return
   try{
    const {data:{user}}=await supabase.auth.getUser()
+   if(!exerciseName.trim())throw Error('Skriv inn eit namn på øvinga.')
+   if(Object.values(doseDefaults).some(v=>[v.men_kg,v.women_kg].some(x=>x!==''&&(!Number.isFinite(Number(x))||Number(x)<0))))throw Error('Belastning må vera eit gyldig tal på minst 0 kg.')
    const values={name:exerciseName.trim(),category,equipment,video_url:videoUrl.trim()||null,body_area:bodyArea,description:exerciseDescription.trim(),prescription_profiles:{version:1,variant_label:variantLabel.trim()||equipment.trim()||'Standardvariant',levels:Object.fromEntries(Object.entries(doseDefaults).map(([level,v])=>[level,{men_kg:v.men_kg===''?null:Number(v.men_kg),women_kg:v.women_kg===''?null:Number(v.women_kg)}]))}}
    const result=editingExercise?await supabase.from('exercises').update(values).eq('id',editingExercise.id):await supabase.from('exercises').insert({...values,created_by:user.id})
    if(result.error)throw result.error
    setExerciseName('');setEquipment('');setVideoUrl('');setBodyArea('Fullkropp');setExerciseDescription('');setVariantLabel('');setDoseDefaults({rx:{men_kg:'',women_kg:''},scaled:{men_kg:'',women_kg:''},foundation:{men_kg:'',women_kg:''}});setEditingExercise(null);setShowExerciseForm(false);setNotice(editingExercise?'Øving oppdatert.':'Øving lagra i biblioteket.');await load()
-  }catch(e){setError(e.message||'Kunne ikkje lagra øving.')}finally{setBusy('')}
+  }catch(e){setError(e.message||'Kunne ikkje lagra øving.')}finally{endAction()}
  }
  function canManageMember(member){return canManageMemberAccess(profile,member)}
  function startMemberRename(member){setEditingMemberId(member.id);setMemberNameDraft(member.display_name||'')}
@@ -76,15 +84,14 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
   const display_name=memberNameDraft.trim()
   if(!display_name){setError('Medlemmet må ha eit visingsnamn.');return}
   if(display_name.length>60){setError('Visingsnamnet kan ikkje vera lengre enn 60 teikn.');return}
-  await updateMember(member,{display_name})
-  setEditingMemberId('')
+  if(await updateMember(member,{display_name}))setEditingMemberId('')
  }
  async function deleteMember(member){
   if(!isAdmin||member.id===profile.id){setError('Du kan ikkje sletta din eigen konto.');return}
   const label=member.display_name||member.email||'denne brukaren'
-  if(!window.confirm('SLETT BRUKAR?\\n\\n'+label+' ('+(member.email||'utan e-post')+')\\n\\nDette fjernar innlogginga permanent og kan ikkje angrast. Historikk som er knytt til brukaren kan bli påverka.'))return
-  setBusy(member.id);setError('');setNotice('')
+  if(!beginAction(member.id))return
   try{
+   if(!await confirmation.ask({title:'Sletta brukar permanent?',message:label+' ('+(member.email||'utan e-post')+'). Innlogginga blir fjerna permanent. Tilknytt historikk kan bli påverka.',confirmLabel:'Slett brukar',danger:true}))return
    const {data,error:invokeError}=await supabase.functions.invoke('admin-delete-user',{body:{user_id:member.id}})
    if(invokeError){
     let message=invokeError.message||'Kunne ikkje sletta brukaren.'
@@ -101,14 +108,14 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
    setNotice('Brukaren er sletta.')
    await load()
   }catch(e){setError(e.message||'Kunne ikkje sletta brukaren.')}
-  finally{setBusy('')}
+  finally{endAction()}
  }
  async function inviteMember(event){
   event.preventDefault()
   if(!isAdmin)return
   const email=inviteEmail.trim().toLowerCase()
   if(!email)return
-  setBusy('invite-member');setError('');setNotice('')
+  if(!beginAction('invite-member'))return
   try{
    const {data,error:invokeError}=await supabase.functions.invoke('admin-invite-user',{body:{email}})
    if(invokeError){
@@ -121,23 +128,27 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
    setInviteEmail('')
    await load(true)
   }catch(e){setError(e.message||'Kunne ikkje oppretta medlemskontoen.')}
-  finally{setBusy('')}
+  finally{endAction()}
  }
  async function updateMember(member,patch){
   if(!canManageMember(member)){setError('Du har ikkje tilgang til å endra denne medlemsprofilen.');return}
   if(Object.prototype.hasOwnProperty.call(patch,'role')&&(!isAdmin||member.id===profile.id)){setError('Berre admin kan endra roller, og du kan ikkje endra di eiga rolle.');return}
   if(Object.prototype.hasOwnProperty.call(patch,'active')&&(member.id===profile.id||(!isAdmin&&member.role!=='member'))){setError('Du kan ikkje deaktivere denne kontoen.');return}
-  setBusy(member.id);setError('')
-  try{const {error:e}=await supabase.from('profiles').update(patch).eq('id',member.id);if(e)throw e;setNotice('Medlemsprofil oppdatert.');await load()}
-  catch(e){setError(e.message||'Kunne ikkje oppdatera medlemmet.')}finally{setBusy('')}
+  if(!beginAction(member.id))return false
+  try{
+   const label=member.display_name||member.email||'Medlem'
+   if(Object.prototype.hasOwnProperty.call(patch,'role')&&patch.role!==member.role&&!await confirmation.ask({title:'Endra rolle?',message:label+' · '+member.role+' → '+patch.role+'. Dette endrar tilgangane i appen.',confirmLabel:'Endra rolle',danger:patch.role==='admin'}))return false
+   if((patch.active===false||patch.membership_status==='rejected')&&!await confirmation.ask({title:patch.membership_status==='rejected'?'Avslå søknad?':'Deaktiver medlem?',message:label+' mistar tilgang til appen.',confirmLabel:patch.membership_status==='rejected'?'Avslå':'Deaktiver',danger:true}))return false
+   const {error:e}=await supabase.from('profiles').update(patch).eq('id',member.id);if(e)throw e;setNotice('Medlemsprofil oppdatert.');await load();return true
+  }catch(e){setError(e.message||'Kunne ikkje oppdatera medlemmet.');return false}finally{endAction()}
  }
  function editWod(wod){setEditingWod(wod);setWodName(wod.name||'');setWodFormat(wod.format||'AMRAP');setWodMinutes(String(wod.duration_minutes||20));setWodMoves(wod.movements||'');setWodSelectedExercises((wod.movements||'').split(/\n|,/).map(x=>x.trim()).filter(Boolean));setWodNotes(wod.notes||'');setWodWork(String(wod.timer_settings?.work_seconds??60));setWodRest(String(wod.timer_settings?.rest_seconds??0));setWodRounds(String(wod.timer_settings?.rounds??5));window.scrollTo({top:0,behavior:'smooth'})}
  function addWodExercise(name){const value=String(name||'').trim();if(!value)return;setWodSelectedExercises(current=>[...current,value]);setWodMoves(current=>[current,value].filter(Boolean).join('\n'));setWodExerciseSearch('');setCustomWodExercise('')}
  function removeWodExercise(index){setWodSelectedExercises(current=>current.filter((_,i)=>i!==index));setWodMoves(current=>current.split(/\n|,/).map(x=>x.trim()).filter((_,i)=>i!==index).join('\n'))}
  function moveWodExercise(index,direction){const next=[...wodSelectedExercises];const target=index+direction;if(target<0||target>=next.length)return;[next[index],next[target]]=[next[target],next[index]];setWodSelectedExercises(next);setWodMoves(next.join('\n'))}
- function cancelWodEdit(){if(window.confirm('Forkasta endringane i WOD-en?')){setEditingWod(null);setWodName('');setWodMoves('');setWodSelectedExercises([]);setWodNotes('')}}
+ async function cancelWodEdit(){if(actionLock.current)return;if(await confirmation.ask({title:'Forkasta WOD-endringar?',message:'Ulagra endringar blir fjerna.',confirmLabel:'Forkast',danger:true})){setEditingWod(null);setWodName('');setWodMoves('');setWodSelectedExercises([]);setWodNotes('')}}
  async function toggleWod(wod){
-  setBusy(wod.id);try{const {error:e}=await supabase.from('wods').update({is_published:!wod.is_published}).eq('id',wod.id);if(e)throw e;await load()}catch(e){setError(e.message)}finally{setBusy('')}
+  if(!beginAction(wod.id))return;try{const {error:e}=await supabase.from('wods').update({is_published:!wod.is_published}).eq('id',wod.id);if(e)throw e;await load()}catch(e){setError(e.message)}finally{endAction()}
  }
  function editExercise(ex){
   setEditingExercise(ex);setExerciseName(ex.name||'');setCategory(ex.category||'Styrke');setEquipment(ex.equipment||'');setVideoUrl(ex.video_url||'');setBodyArea(ex.body_area||'Fullkropp');setExerciseDescription(ex.description||'');setVariantLabel(ex.prescription_profiles?.variant_label||ex.equipment||'');setDoseDefaults(Object.fromEntries(['rx','scaled','foundation'].map(level=>[level,{men_kg:ex.prescription_profiles?.levels?.[level]?.men_kg??'',women_kg:ex.prescription_profiles?.levels?.[level]?.women_kg??''}])));setShowExerciseForm(true)
@@ -147,7 +158,7 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
   setEditingExercise(null);setExerciseName('');setEquipment('');setVideoUrl('');setBodyArea('Fullkropp');setExerciseDescription('');setVariantLabel('');setDoseDefaults({rx:{men_kg:'',women_kg:''},scaled:{men_kg:'',women_kg:''},foundation:{men_kg:'',women_kg:''}});setShowExerciseForm(false)
  }
  async function toggleExercise(ex){
-  setBusy(ex.id);try{const {error:e}=await supabase.from('exercises').update({is_active:!ex.is_active}).eq('id',ex.id);if(e)throw e;await load()}catch(e){setError(e.message)}finally{setBusy('')}
+  if(!beginAction(ex.id))return;try{const {error:e}=await supabase.from('exercises').update({is_active:!ex.is_active}).eq('id',ex.id);if(e)throw e;await load()}catch(e){setError(e.message)}finally{endAction()}
  }
  if(loading)return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar administrasjon …</div>
  return <div className="admin-module">
@@ -181,12 +192,12 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
     <details className="admin-advanced-tools admin-drift-details"><summary><strong>WOD-import</strong><span>Administrer innhald</span></summary><div className="admin-advanced-content"><WodImportPanel exerciseCatalog={exercises.filter(ex=>ex.is_active)} onApply={onOpenWodImport}/></div></details>
   </section>}
   {isAdmin&&adminTab==='medlemmer'&&<form className="admin-member-invite engine-section" onSubmit={inviteMember}><div className="section-kicker">TRYGG MEDLEMSINVITASJON</div><h4>Inviter ein ny brukar</h4><p>Berre administrator kan invitera. Den inviterte får ei personleg lenkje, vel sitt eige passord og får vanleg medlemstilgang – aldri adminrettar.</p><div className="admin-invite-preview"><div className="admin-invite-preview-head"><Dumbbell size={18}/> GARASJEGYM · VELKOMST ETTER E-POSTEN</div><p>Me brukar standard invitasjons-e-post frå Supabase. Når medlemmet opnar lenkja, kjem denne GarasjeGym-velkomsten fram:</p><ul><li>🏋️ WOD og økter</li><li>🏆 Personlege rekordar</li><li>📅 PT og timar</li><li>☕ Fellesskap</li></ul><small>Medlemmet opprettar der sitt eige passord på minst 12 teikn. Du treng ikkje endra e-postmalen.</small></div><div className="admin-member-invite-row"><label>E-postadresse<input type="email" autoComplete="email" required value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="namn@epost.no"/></label><button type="submit" className="primary-button" disabled={busy==='invite-member'}><Plus size={16}/>{busy==='invite-member'?'Sender …':'Opprett og inviter'}</button></div></form>}
-  {adminTab==='medlemmer'&&<section className="engine-section"><div className="training-heading"><div><span className="section-kicker">MEDLEMSADMINISTRASJON</span><h4>Medlemsregister · {filteredMembers.length} av {members.length}</h4></div><span className="count-pill">{members.filter(m=>m.active).length} aktive</span></div><div className="engine-fields"><label>Søk etter medlem<input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="Namn, e-post eller rolle"/></label><label>Vis<select value={memberFilter} onChange={e=>setMemberFilter(e.target.value)}><option value="all">Alle medlemmar</option><option value="active">Aktive</option><option value="pending">Ventande søknader</option><option value="inactive">Inaktive</option><option value="rejected">Avslåtte</option></select></label></div><div className="admin-member-help">Her handterer du søknader, medlemskap, roller og tilgang. Berre admin kan godkjenna nye medlemmer og endra roller.</div>{isAdmin&&<div className="admin-approval-summary"><strong>{members.filter(m=>m.membership_status==="pending").length} ventande søknader</strong><button type="button" className="secondary-button" onClick={()=>setMemberFilter("pending")}>Vis søknader</button></div>}{filteredMembers.length?filteredMembers.map(m=>{const count=rankCounts[m.id]||0;const rank=rankForCount(count);const canManage=canManageMember(m);const isSelf=m.id===profile.id;return <article className="admin-member admin-member-enhanced" key={m.id}><div className="admin-member-main">{editingMemberId===m.id?<form className="admin-member-rename" onSubmit={e=>{e.preventDefault();saveMemberName(m)}}><label>Visingsnamn<input autoFocus maxLength={60} value={memberNameDraft} onChange={e=>setMemberNameDraft(e.target.value)} placeholder="Namn som skal visast i appen"/></label><div className="admin-member-actions"><button className="primary-button" disabled={busy===m.id}>Lagre namn</button><button type="button" className="secondary-button" onClick={cancelMemberRename}>Avbryt</button></div></form>:<><strong>{m.display_name||'Utan namn'}</strong><small>{m.email||'E-post ikkje registrert'} · {m.role} · {m.membership_status==='pending'?'Ventande godkjenning':m.membership_status==='rejected'?'Avslått':m.active?'Aktiv':'Deaktivert'} · {count} økter · {rank.title} (nivå {rank.level}){isSelf?' · Deg':''}</small></>}</div>{isAdmin&&m.membership_status==='pending'&&<div className="admin-member-actions"><button type="button" className="primary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{membership_status:'approved',active:true})}>Godkjenn</button><button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{membership_status:'rejected',active:false})}>Avslå</button></div>}{canManage&&<div className="admin-member-actions">{editingMemberId!==m.id&&<button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>startMemberRename(m)}>Endra namn</button>}{isAdmin&&!isSelf&&<select aria-label={'Rolle for '+(m.display_name||'medlem')} value={m.role} onChange={e=>updateMember(m,{role:e.target.value})} disabled={busy===m.id}><option value="member">Medlem</option><option value="manager">Manager</option><option value="admin">Admin</option></select>}{!isSelf&&(isAdmin||m.role==='member')&&m.membership_status!=='pending'&&m.membership_status!=='rejected'&&<button className="secondary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{active:!m.active})}>{m.active?'Deaktiver':'Aktiver'}</button>}{isAdmin&&!isSelf&&<button type="button" className="danger-button" disabled={busy===m.id} onClick={()=>deleteMember(m)}>Slett brukar</button>}</div>}</article>}):<div className="empty-state">Ingen medlemmar samsvarar med søket.</div>}</section>}
+  {adminTab==='medlemmer'&&<section className="engine-section"><div className="training-heading"><div><span className="section-kicker">MEDLEMSADMINISTRASJON</span><h4>Medlemsregister · {filteredMembers.length} av {members.length}</h4></div><span className="count-pill">{members.filter(m=>m.active).length} aktive</span></div><div className="engine-fields"><label>Søk etter medlem<input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="Namn, e-post eller rolle"/></label><div className="gg-admin-direct-filter"><DnaChoice label="Vis medlemmar" value={memberFilter} onChange={setMemberFilter} options={[{value:"all",label:"Alle"},{value:"active",label:"Aktive"},{value:"pending",label:"Søknader"},{value:"inactive",label:"Inaktive"},{value:"rejected",label:"Avslåtte"}]}/></div></div><div className="admin-member-help">Her handterer du søknader, medlemskap, roller og tilgang. Berre admin kan godkjenna nye medlemmer og endra roller.</div>{isAdmin&&<div className="admin-approval-summary"><strong>{members.filter(m=>m.membership_status==="pending").length} ventande søknader</strong><button type="button" className="secondary-button" onClick={()=>setMemberFilter("pending")}>Vis søknader</button></div>}{filteredMembers.length?filteredMembers.map(m=>{const count=rankCounts[m.id]||0;const rank=rankForCount(count);const canManage=canManageMember(m);const isSelf=m.id===profile.id;return <article className="admin-member admin-member-enhanced" key={m.id}><div className="admin-member-main">{editingMemberId===m.id?<form className="admin-member-rename" onSubmit={e=>{e.preventDefault();saveMemberName(m)}}><label>Visingsnamn<input autoFocus maxLength={60} value={memberNameDraft} onChange={e=>setMemberNameDraft(e.target.value)} placeholder="Namn som skal visast i appen"/></label><div className="admin-member-actions"><button className="primary-button" disabled={busy===m.id}>Lagre namn</button><button type="button" className="secondary-button" onClick={cancelMemberRename}>Avbryt</button></div></form>:<><strong>{m.display_name||'Utan namn'}</strong><small>{m.email||'E-post ikkje registrert'} · {m.role} · {m.membership_status==='pending'?'Ventande godkjenning':m.membership_status==='rejected'?'Avslått':m.active?'Aktiv':'Deaktivert'} · {count} økter · {rank.title} (nivå {rank.level}){isSelf?' · Deg':''}</small></>}</div>{isAdmin&&m.membership_status==='pending'&&<div className="admin-member-actions"><button type="button" className="primary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{membership_status:'approved',active:true})}>Godkjenn</button><button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{membership_status:'rejected',active:false})}>Avslå</button></div>}{canManage&&<div className="admin-member-actions">{editingMemberId!==m.id&&<button type="button" className="secondary-button" disabled={busy===m.id} onClick={()=>startMemberRename(m)}>Endra namn</button>}{isAdmin&&!isSelf&&<select aria-label={'Rolle for '+(m.display_name||'medlem')} value={m.role} onChange={e=>updateMember(m,{role:e.target.value})} disabled={busy===m.id}><option value="member">Medlem</option><option value="manager">Manager</option><option value="admin">Admin</option></select>}{!isSelf&&(isAdmin||m.role==='member')&&m.membership_status!=='pending'&&m.membership_status!=='rejected'&&<button className="secondary-button" disabled={busy===m.id} onClick={()=>updateMember(m,{active:!m.active})}>{m.active?'Deaktiver':'Aktiver'}</button>}{isAdmin&&!isSelf&&<button type="button" className="danger-button" disabled={busy===m.id} onClick={()=>deleteMember(m)}>Slett brukar</button>}</div>}</article>}):<div className="empty-state">Ingen medlemmar samsvarar med søket.</div>}</section>}
   {adminTab==='rang'&&<section className="engine-section"><div className="training-heading"><div><span className="section-kicker">MEDLEMSUTVIKLING</span><h4>Rang og achievements</h4></div><span className="count-pill">{members.length} medlemmar</span></div><div className="admin-achievement-summary"><div><Trophy size={18}/><strong>{members.filter(m=>(rankCounts[m.id]||0)>=1).length}</strong><span>Har starta</span></div><div><Medal size={18}/><strong>{members.filter(m=>(rankCounts[m.id]||0)>=10).length}</strong><span>10+ økter</span></div><div><Dumbbell size={18}/><strong>{members.filter(m=>(rankCounts[m.id]||0)>=50).length}</strong><span>50+ økter</span></div><div><Trophy size={18}/><strong>{members.filter(m=>(rankCounts[m.id]||0)>=100).length}</strong><span>100+ økter</span></div></div><div className="admin-rank-list">{[...members].sort((a,b)=>(rankCounts[b.id]||0)-(rankCounts[a.id]||0)).map((m,index)=>{const count=rankCounts[m.id]||0;const rank=rankForCount(count);return <article className="admin-rank-row" key={m.id}><div><strong>#{index+1} · {m.display_name||'Utan namn'}</strong><small>{rank.title} · nivå {rank.level} · {'★'.repeat(rank.stars)}{'☆'.repeat(3-rank.stars)} · {m.role}</small></div><b>{count} økter</b></article>})}</div><p className="admin-note">Achievements her er førebels treningsmilepålar baserte på talet på registrerte økter. Dei er ikkje eigne, tildelte medaljar enno.</p><div className="admin-rank-catalogue"><button type="button" className="rank-catalogue-toggle" aria-expanded={rankCatalogueOpen} onClick={()=>setRankCatalogueOpen(v=>!v)}><span><span className="section-kicker">HEILE RANGSTIGEN</span><strong>Alle rangar</strong></span><span className="rank-catalogue-toggle-meta"><span className="count-pill">{RANK_TITLES.length} rangar</span>{rankCatalogueOpen?<ChevronUp size={18}/>:<ChevronDown size={18}/>}</span></button>{rankCatalogueOpen&&<><label className="rank-catalogue-search"><Search size={15}/><input value={rankSearch} onChange={e=>setRankSearch(e.target.value)} placeholder="Søk etter rang eller nivå …"/></label>{(()=>{const q=rankSearch.trim().toLowerCase();const filtered=RANK_TITLES.map((title,i)=>({title,level:i+1,from:i===0?0:i*3+1,to:i===199?'600+':(i+1)*3})).filter(r=>!q||r.title.toLowerCase().includes(q)||String(r.level).includes(q));const groups=[];for(let i=0;i<filtered.length;i+=25)groups.push(filtered.slice(i,i+25));return groups.length?groups.map((group,index)=><details className="rank-catalogue-group" key={group[0].level} open={!!q||index===0}><summary><strong>Nivå {group[0].level}–{group[group.length-1].level}</strong><span>{group.length} rangar</span></summary><div className="rank-catalogue-list">{group.map(r=><div className="rank-catalogue-row" key={r.level}><strong>{r.level}. {r.title}</strong><span>{r.level===1?'Startgrad':r.level===200?'600 økter · Gull for evig':r.from+'–'+r.to+' økter'}</span><b>{r.level===1?'☆☆☆':'★★★'}</b></div>)}</div></details>):<div className="empty-state">Ingen rangar passar søket.</div>})()}</>}</div></section>}
   {adminTab==='kaffi'&&<section className="engine-section"><CoffeeBar profile={profile} ordersOnly/></section>}
   {adminTab==='ovingar'&&<section className="engine-section admin-exercises-panel">
    <div className="training-heading"><div><span className="section-kicker">BIBLIOTEK</span><h4>Øvingsbibliotek</h4><p>{filteredExercises.length} av {exercises.length} øvingar</p></div><div className="admin-exercise-heading-actions"><span className="count-pill">{exercises.filter(x=>x.is_active).length} aktive</span><button type="button" className="primary-button" onClick={()=>{setShowExerciseForm(v=>!v);if(editingExercise)cancelExerciseEdit()}}><Plus size={15}/>{showExerciseForm?'Skjul skjema':'Ny øving'}</button></div></div>
-   <div className="admin-exercise-toolbar"><label className="admin-exercise-search"><Search size={16}/><input value={exerciseSearch} onChange={e=>setExerciseSearch(e.target.value)} placeholder="Søk etter øving, kategori eller utstyr …"/></label><label className="admin-exercise-filter"><Filter size={14}/><select aria-label="Filtrer øvingar" value={exerciseFilter} onChange={e=>setExerciseFilter(e.target.value)}><option value="all">Alle øvingar</option><option value="active">Aktive</option><option value="inactive">Skjulte</option></select></label></div>
+   <div className="admin-exercise-toolbar"><label className="admin-exercise-search"><Search size={16}/><input value={exerciseSearch} onChange={e=>setExerciseSearch(e.target.value)} placeholder="Søk etter øving, kategori eller utstyr …"/></label><div className="gg-admin-direct-filter"><DnaChoice label="Filtrer øvingar" value={exerciseFilter} onChange={setExerciseFilter} options={[{value:"all",label:"Alle"},{value:"active",label:"Aktive"},{value:"inactive",label:"Skjulte"}]}/></div></div>
    {showExerciseForm&&<form className="admin-create-form admin-exercise-form" onSubmit={addExercise}>
     <div className="admin-exercise-form-title"><strong>{editingExercise?'Rediger øving':'Legg til ny øving'}</strong><button type="button" className="icon-button" aria-label="Lukk skjema" onClick={cancelExerciseEdit}><ChevronUp size={17}/></button></div>
     <label>Namn på øving<input value={exerciseName} onChange={e=>setExerciseName(e.target.value)} placeholder="T.d. Goblet squat" required/></label>
@@ -201,8 +212,9 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
     <label>Videolenke<input type="url" value={videoUrl} onChange={e=>setVideoUrl(e.target.value)} placeholder="https://…"/></label>
     <div className="admin-member-actions"><button className="primary-button" disabled={busy==='exercise'}><Plus size={15}/>{busy==='exercise'?'Lagrar …':editingExercise?'Lagre endring':'Lagre øving'}</button><button type="button" className="secondary-button" onClick={cancelExerciseEdit}>Avbryt</button></div>
    </form>}
-   <div className="admin-exercise-list">{filteredExercises.map(ex=><article className="admin-exercise-item" key={ex.id}><div className="admin-exercise-item-main"><strong>{ex.name}</strong><div className="admin-exercise-tags"><span>{ex.category}</span><span>{ex.body_area||'Fullkropp'}</span>{ex.equipment&&<span>{ex.equipment}</span>}{ex.prescription_profiles?.variant_label&&<span>{ex.prescription_profiles.variant_label}</span>}<span className={ex.is_active?'is-active':'is-hidden'}>{ex.is_active?'Aktiv':'Skjult'}</span></div>{ex.description&&<p>{ex.description}</p>}{ex.video_url&&<a href={ex.video_url} target="_blank" rel="noreferrer">Sjå video <span aria-hidden="true">↗</span></a>}</div><div className="admin-exercise-item-actions"><button type="button" className="secondary-button" onClick={()=>editExercise(ex)}>Rediger</button><button type="button" className="secondary-button" onClick={()=>toggleExercise(ex)} disabled={busy===ex.id}>{ex.is_active?'Skjul':'Aktiver'}</button></div></article>)}{!filteredExercises.length&&<div className="empty-state">Ingen øvingar passar søket eller filteret.</div>}</div>
+   <div className="admin-exercise-list">{filteredExercises.map(ex=><article className="admin-exercise-item" key={ex.id}><div className="admin-exercise-item-main"><strong className="gg-admin-exercise-name"><ExerciseMark exercise={ex} size={32}/><span>{ex.name}</span></strong><div className="admin-exercise-tags"><span>{ex.category}</span><span>{ex.body_area||'Fullkropp'}</span>{ex.equipment&&<span>{ex.equipment}</span>}{ex.prescription_profiles?.variant_label&&<span>{ex.prescription_profiles.variant_label}</span>}<span className={ex.is_active?'is-active':'is-hidden'}>{ex.is_active?'Aktiv':'Skjult'}</span></div>{ex.description&&<p>{ex.description}</p>}{ex.video_url&&<a href={ex.video_url} target="_blank" rel="noreferrer">Sjå video <span aria-hidden="true">↗</span></a>}</div><div className="admin-exercise-item-actions"><button type="button" className="secondary-button" onClick={()=>editExercise(ex)}>Rediger</button><button type="button" className="secondary-button" onClick={()=>toggleExercise(ex)} disabled={busy===ex.id}>{ex.is_active?'Skjul':'Aktiver'}</button></div></article>)}{!filteredExercises.length&&<div className="empty-state">Ingen øvingar passar søket eller filteret.</div>}</div>
   </section>}
 
+  <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>
  </div>
 }
