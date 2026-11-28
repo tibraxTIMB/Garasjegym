@@ -20,3 +20,10 @@
 .gg-skill-criterion{border-inline-start:3px solid #87bed9;padding:4px 10px;display:grid;gap:4px}
 .gg-skill-practice button{min-height:44px}
 @media(max-width:360px){.gg-session-selected-skill{grid-template-columns:16px minmax(0,1fr) 40px 30px 30px 30px}}
+
+.gg-skill-progress-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border,#35464e);min-width:0}
+.gg-skill-progress-row>div{flex:1;min-width:0}
+.gg-skill-progress-row strong,.gg-skill-progress-row small{display:block;overflow-wrap:anywhere}
+.gg-skill-progress-row small{color:var(--muted,#aebec6);font-size:.76rem}
+.gg-skill-progress-row button{min-width:44px;min-height:44px}
+.gg-skill-progress .gg-session-wods{max-height:none}
