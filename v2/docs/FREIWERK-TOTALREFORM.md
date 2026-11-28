@@ -4,7 +4,7 @@ Baseline: d03765e342a94795a197691f7cf725429fe3fc31 (production branch HEAD, not 
 No production release or database write is authorised by this candidate.
 Scope is every UI, role, entry point, state, control, stylesheet, integration and runtime module.
 The register covers source paths, not the number of screens; one file can render many surfaces.
-A registered file is not a reviewed file. Every route, branch, modal, error and empty state must also be exercised.
+A registered file is not a reviewed file. Review routes, branches, modals and states by risk and actual user journeys; do not repeat equivalent controls just to increase file counts.
 Retained legacy entrypoints and lab/demo screens require verified use/disposition, never silent exclusion.
 
 ## Orders
@@ -29,8 +29,7 @@ Do not edit production-release.json or existing release automation. The FREIWERK
 
 ## Audit evidence
 Run `node scripts/freiwerk-audit.mjs --json` from v2 to enumerate current source and static controls.
-Run `node scripts/freiwerk-audit.mjs --release` for mandatory FREIWERK release gate.
-Each register entry needs checks for every required dimension and concrete evidence (test report/screenshot/commit and scenario).
+Run `node scripts/freiwerk-audit.mjs --candidate` for scoped isolated candidate acceptance and `--release` for the separate fail-closed release gate. Both require the exact tested tree (except the three audit-only files), complete scoped risk-group evidence and no isolated blockers. Release also requires all explicit release blockers to be resolved. Run from a full Git checkout containing the tested commit. `--full-audit` retains the original exhaustive per-file gate; individual approval still requires exact SHA256 and all mandatory checks. Group evidence is not individual approval.
 New files are automatically flagged unregistered; deleted files require reconciliation.
 This is a separate total-reform release gate, not a claim that ordinary npm test already runs the full audit.
 No approval is fabricated. The first candidate introduces shared appearance and register only.
@@ -162,3 +161,7 @@ Previous head c4ae29bd7cb1edbb9f7f9589377ab323dd3dd4c8 passed ordinary CI 461732
 
 ## QUALITÄT 36 — 250 scoped browser checks
 6ba37e1235c33fd3d5323582ae6e1731e31dcbb2 passed complete CI/browser workflow 46173529490. dc23325ed4e31c4f051146168c1a143aa3ddc838 passed ordinary CI 46174042960 and independent Synchron job 141068619055; main audit running when checked. Add isolated PT intake + Synchron preparation fixtures and a 25-check × 10-viewport matrix, including 693×320 landscape. Script reports each assertion, skipped/unexecuted checks, scenario errors, and screenshots; 250 passed is required, not inferred from launch. Tests cover fixed WOD, readiness, cap, repeated selection, dose retention, exact retry payload, role scope, primary goal removal, direct choices and double submit. Runs within existing PR-only suite. This is a focused stress matrix, not approval of the entire app or 250 manual reform rounds. No production changes.
+
+
+## Risk-based closeout — exact candidate b592032
+User-directed change: prioritize concrete functional defects and critical journeys, reuse successful tests when code and dependencies are unchanged, and stop repeating equivalent checks. CI 46196268783, policy 46196268835 and browser 46196268822 completed successfully at b5920321ecc60caff607ade45a51e4d333a2adff. Browser jobs 141138048582 and 141138048752 confirm independent Synchron, library/PT receipt recovery, paired EMOM, 250/250 scenario checks, 466 snapshots without failures, Chipper, composer, skill practice and isolated Tablet Lab. PT workbench had no page overflow at 320/360/390/430. This is scoped evidence, not exhaustive UI approval. The register preserves individual approvals and explicitly lists residual limitations and release blockers. No production deployment, physical-device verification or external anatomy/progression approval is claimed. Audit-only changes are separated from application code; no production workflow or release manifest is edited.

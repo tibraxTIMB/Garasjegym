@@ -3943,7 +3943,7 @@
       }
     }
   ],
-  "approvalRule": "Each approved entry must include reviewedSha256 matching current file bytes, all required checks and concrete evidence. Registration is not approval.",
+  "approvalRule": "Individual approval still requires exact reviewedSha256, concrete evidence and all required checks. Group-level scoped candidate evidence is separate; it never upgrades individual approvals. Full-audit remains available. Candidate/release checks use the exact tested repository contents, required risk groups and explicit blockers.",
   "bulkAuditCheckpoint": {
     "candidate": "d44354c504b105a48352e8ee9fb6b81954a96c5f",
     "passedBrowserCandidate": "514375eda5d64f55c3cf4d0397ef48a8dc2e7569",
@@ -3970,6 +3970,61 @@
       "PT narrow navigation and scroll discoverability.",
       "Native controls consistency.",
       "Physical device accessibility, sound and interactions not verified."
+    ]
+  },
+  "riskBasedCheckpoint": {
+    "version": 1,
+    "testedCommit": "b5920321ecc60caff607ade45a51e4d333a2adff",
+    "testedTree": "2a758b01b45a3310216aa6298645ed3fac0820ff",
+    "baseline": "d03765e342a94795a197691f7cf725429fe3fc31",
+    "scope": "Scoped isolated functional acceptance of exact tested repository contents. No blanket per-file, physical device or production approval.",
+    "groups": [
+      {
+        "id": "data-role-build",
+        "result": "pass",
+        "runId": 46196268783,
+        "scope": "Ordinary CI, isolated build, local PostgreSQL replay, Auth, RLS and security contract"
+      },
+      {
+        "id": "policy",
+        "result": "pass",
+        "runId": 46196268835,
+        "scope": "Isolated disposable PostgreSQL policy fixture"
+      },
+      {
+        "id": "synchron",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048582,
+        "scope": "Two independent browser contexts, authority, reconnect, independent approved results, idempotent save"
+      },
+      {
+        "id": "training-journey",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048752,
+        "scope": "Library entry and appointment recovery, paired EMOM, Chipper, session composer, practice/recovery, Tablet Lab"
+      },
+      {
+        "id": "responsive",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048752,
+        "scope": "250/250 scenario assertions, 466 snapshots zero failures, PT workbench no page overflow at 320/360/390/430; not exhaustive visual review"
+      }
+    ],
+    "isolatedBlockers": [],
+    "releaseBlockers": [
+      "Physical-device smoke check of touch, timer sound and live paired use not verified.",
+      "Production environment and data-preserving rollout/rollback readiness not verified; no release authorization."
+    ],
+    "residualFindings": [
+      "Intermediate is not an active FLOW level in reviewed Training.jsx / compactWorkout.js; legacy display remains separate.",
+      "Library heading spacing, Synchron participant spacing and native controls consistency remain non-blocking visual follow-up unless actual usability failure is demonstrated.",
+      "Full manual visual state coverage, anatomy/progression external professional review, and exhaustive legacy entrypoint disposition not established.",
+      "Saved multi-WOD scheduling and automatic appointment-to-Synchron result linking remain documented limitations; not silently claimed as implemented.",
+      "Older PR #18/#19 principal fixes reconciled in current code; PRs remain open and must not be blindly merged.",
+      "Conditional skipped database jobs and native XLSX reader check are not counted as passed."
     ]
   }
 }
