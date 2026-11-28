@@ -37,7 +37,7 @@ export function motionIdentity(ex={}){
  ['wristCircle',/wrist circles/],['hangingKnee',/hanging knees|hanging knee raise/],['threadNeedle',/thread the needle/],
 
  ['burpeeBox',/burpee.*box/],['burpeePullup',/burpee.*pull up/],['burpeeJump',/burpee.*broad jump|burpee to target/],
- ['overheadSquat',/overhead squat|snatch balance|squat jerk|squat snatch/],['cleanPull',/clean (high )?pull|snatch pull|kettlebell high pull/],['clean',/squat clean/],
+ ['overheadSquat',/overhead squat|snatch balance|squat jerk|squat snatch/],['jeffersonCurl',/jefferson curl/],['cleanPull',/clean (high )?pull|snatch pull|kettlebell high pull/],['clean',/squat clean/],
  ['handstandPushup',/handstand push up|\bhspu\b/],['handstand',/handstand|hand stand/],['floorPress',/floor press/],['bench',/bench press.*flat/],
  ['incline',/incline.*press/],['raise',/lateral raise|front raise|rear delt fly|reverse fly|y fly|pull apart/],
  ['triceps',/triceps|skull crusher/],['pullover',/pullover/],['pulldown',/lat pulldown/],['legPress',/leg press|beinpress/],
