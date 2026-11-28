@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {Check,Search,Layers,SlidersHorizontal} from 'lucide-react'
 import './wod-picker-repair.css'
 
@@ -11,6 +11,10 @@ export default function WodPicker({wods=[],selectedIds=[],onChange,onCancel,mult
  const [category,setCategory]=useState('all')
  const [filtersOpen,setFiltersOpen]=useState(false)
  const [draftIds,setDraftIds]=useState(selectedIds)
+ const [saving,setSaving]=useState(false),[error,setError]=useState('')
+ const saveLock=useRef(false)
+ const availableIds=useMemo(()=>new Set(wods.filter(w=>!w.is_archived).map(w=>w.id)),[wods])
+ const unavailableIds=draftIds.filter(id=>!availableIds.has(id))
  const selectedKey=selectedIds.join('|')
  useEffect(()=>setDraftIds(selectedIds),[selectedKey])
  const rows=useMemo(()=>wods.filter(w=>{
@@ -21,10 +25,11 @@ export default function WodPicker({wods=[],selectedIds=[],onChange,onCancel,mult
  const formats=useMemo(()=>[...new Set(wods.filter(w=>!w.is_archived).map(w=>w.format).filter(Boolean))].sort(),[wods])
  const categories=useMemo(()=>{const base=['warmup','daily','standard','benchmark','assessment','rehab','recovery','other'];return [...base,...new Set(wods.filter(w=>!w.is_archived).map(w=>w.timer_settings?.workout_schema?.library_category||(w.category==='warmup'?'warmup':'standard')).filter(v=>!base.includes(v)))]},[wods])
  function toggle(id){
-  setDraftIds(previous=>multiple?(previous.includes(id)?previous.filter(x=>x!==id):[...previous,id]):previous[0]===id?[]:[id])
+  if(saveLock.current)return
+  setError('');setDraftIds(previous=>multiple?(previous.includes(id)?previous.filter(x=>x!==id):[...previous,id]):previous[0]===id?[]:[id])
  }
- function cancelSelection(){setDraftIds(selectedIds);onCancel?.()}
- async function confirmSelection(){if(multiple&&!draftIds.length)return;await onChange?.(draftIds)}
+ function cancelSelection(){if(saveLock.current)return;setError('');setDraftIds(selectedIds);onCancel?.()}
+ async function confirmSelection(){if(saveLock.current||(multiple&&!draftIds.length)||unavailableIds.length)return;saveLock.current=true;setSaving(true);setError('');try{await onChange?.([...draftIds])}catch(e){setError(e?.message||'Kunne ikkje bruka valet. Prøv igjen.')}finally{saveLock.current=false;setSaving(false)}}
  return <section className={compact?'wod-picker compact':'wod-picker'}>
   <div className="wod-picker-heading"><div><strong>{title}</strong><small>{hint}</small></div><span className="count-pill">{draftIds.length} valde</span></div>
   <div className="wod-picker-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} aria-label="Søk i WOD-biblioteket" placeholder="Søk namn, øving, format …"/></div>
@@ -37,13 +42,13 @@ export default function WodPicker({wods=[],selectedIds=[],onChange,onCancel,mult
    {rows.length?rows.map(w=>{
     const active=draftIds.includes(w.id)
     const count=(w.timer_settings?.workout_schema?.items||[]).length||w.movements?.split('\n').filter(Boolean).length||0
-    return <button type="button" key={w.id} className={active?'wod-picker-option selected':'wod-picker-option'} onClick={()=>toggle(w.id)} aria-pressed={active}>
+    return <button type="button" key={w.id} className={active?'wod-picker-option selected':'wod-picker-option'} onClick={()=>toggle(w.id)} disabled={saving} aria-pressed={active}>
      <span className="wod-picker-check">{active?<Check size={15}/>:null}</span>
-     <span className="wod-picker-option-main"><b>{w.name}</b><small>{w.format||'Eigen økt'} · {w.duration_minutes||'–'} min · {count} øvingar</small>{usage?.[w.id]&&<small>{usage[w.id].planned} i plan · {usage[w.id].assigned} tildelte · {usage[w.id].completed} utførte</small>}{!compact&&w.timer_settings?.workout_schema?.stimulus&&<small>{w.timer_settings.workout_schema.stimulus}</small>}</span>
+     <span className="wod-picker-option-main"><b>{w.name}</b><small>{w.format||'Eigen økt'} · {w.duration_minutes? w.duration_minutes+' min':'Open tid'} · {count} øvingar<span className="gg-picker-mobile-status"> · {w.is_published?'Publisert':'Privat'}</span></small>{usage?.[w.id]&&<small>{usage[w.id].planned} i plan · {usage[w.id].assigned} tildelte · {usage[w.id].completed} utførte</small>}{!compact&&w.timer_settings?.workout_schema?.stimulus&&<small>{w.timer_settings.workout_schema.stimulus}</small>}</span>
      <span className={w.is_published?'wod-picker-status published':'wod-picker-status'}>{w.is_published?'Publisert':'Privat'}</span>
     </button>
    }):<div className="wod-picker-empty">Ingen WOD-ar treff søket. Prøv eit anna søk eller opprett ein ny WOD i WOD-biblioteket.</div>}
   </div>
-  {draftIds.length>0&&<div className="wod-picker-selected"><Layers size={14}/><span className="wod-picker-selected-names">{draftIds.map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean).join(' → ')}</span><button type="button" onClick={()=>setDraftIds([])}>Tøm val</button></div>}<div className="wod-picker-actions"><button type="button" className="secondary-button" onClick={cancelSelection}>Avbryt</button><button type="button" className="primary-button" disabled={multiple&&!draftIds.length} onClick={confirmSelection}>Bruk val ({draftIds.length})</button></div>
+  {draftIds.length>0&&<div className="wod-picker-selected"><Layers size={14}/><span className="wod-picker-selected-names">{draftIds.map(id=>wods.find(w=>w.id===id)?.name||'Utilgjengeleg WOD').join(' → ')}</span><button type="button" disabled={saving} onClick={()=>{setDraftIds([]);setError('')}}>Tøm val</button></div>}{unavailableIds.length>0&&<div className="gg-picker-warning" role="alert"><span>{unavailableIds.length} val er ikkje lenger tilgjengelege.</span><button type="button" className="text-button" disabled={saving} onClick={()=>setDraftIds(old=>old.filter(id=>availableIds.has(id)))}>Fjern utilgjengelege</button></div>}{error&&<p role="alert" className="auth-error">{error}</p>}<div className="wod-picker-actions"><button type="button" className="secondary-button" disabled={saving} onClick={cancelSelection}>Avbryt</button><button type="button" className="primary-button" disabled={saving||(multiple&&!draftIds.length)||unavailableIds.length>0} onClick={confirmSelection}>{saving?'Brukar valet …':'Bruk val ('+draftIds.length+')'}</button></div>
  </section>
 }
