@@ -1,3 +1,4 @@
+import ExerciseMark from './ExerciseMark.jsx'
 import SynchronDisposition from './SynchronDisposition.jsx'
 import {synchronHistoryTimeline} from '../lib/synchronDisposition.js'
 import {synchronHistoryExposure} from '../lib/synchronAnatomy.js'
@@ -34,7 +35,7 @@ const initialForm=workout=>{
 const dateLabel=date=>date?new Date(date+'T12:00:00').toLocaleDateString('nn-NO',{day:'numeric',month:'long',year:'numeric'}):'Dato manglar'
 const isAmrap=p=>/amrap/i.test(p.format||'')||p.score?.combination_mode==='AMRAP'
 const hasNumber=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))
-function ReportRows({rows}){return rows.map((exercise,index)=><article key={exercise.id||index} className="acta-exercise"><strong>{exercise.exercise_name}</strong>{exercise.source_text&&<small>{exercise.source_text}</small>}{(exercise.workout_sets||[]).length?<div className="workout-detail-set-list">{[...exercise.workout_sets].sort((a,b)=>a.set_number-b.set_number).map((set,i)=><div key={set.id||i}><span>Sett {set.set_number||i+1}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>:<small>Ingen individuelle måleverdiar</small>}</article>)}
+function ReportRows({rows}){return rows.map((exercise,index)=><article key={exercise.id||index} className="acta-exercise"><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong>{exercise.source_text&&<small>{exercise.source_text}</small>}{(exercise.workout_sets||[]).length?<div className="workout-detail-set-list">{[...exercise.workout_sets].sort((a,b)=>a.set_number-b.set_number).map((set,i)=><div key={set.id||i}><span>Sett {set.set_number||i+1}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>:<small>Ingen individuelle måleverdiar</small>}</article>)}
 function ComplexLines({results}){return results.map((r,i)=><div className="acta-complex" key={i}><strong>{r.name}</strong><span>{r.best_load_kg==null?'Tyngste ikkje registrert':r.best_load_kg+' kg · tyngste godkjende'}</span><small>{r.completed??'–'} fullførte · {r.partial??'–'} delvise · {r.failed??'–'} mislukka</small></div>)}
 function ActaReport({report,historical}){return <section className="acta-report" aria-label="Treningsrapport per del">
  {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,amrap=isAmrap(p),scored=amrap&&hasNumber(s?.roundsCompleted)&&hasNumber(s?.extra_reps),totals=historical&&scored?reportRepTotals(p,s,report.level):null;const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0;return <article key={p.id||i} className={'gg-wod-part acta-part'+(scored?' acta-has-score':'')+' gg-wod-tone-'+cardTone(p)}>
@@ -262,7 +263,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      <p className="workout-finish-help">Kontroller kvar øving. Legg til sett der resultat manglar; inga vekt blir gjetta.</p>
      <div className="workout-detail-exercise-list">
       {exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
-       <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong>{exercise.exercise_name}</strong></div>
+       <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
        {(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
         <span>Sett {set.set_number}</span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><label key={field}>{label}<input aria-label={label+' for sett '+set.set_number+' i '+exercise.exercise_name} type="number" min="0" step="any" value={setDrafts[set.id]?.[field]??''} onChange={e=>setField(set.id,field,e.target.value)}/></label>)}
@@ -289,7 +290,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {workout.detailLoading&&<div className="training-state"><LoaderCircle className="spin" size={17}/> Hentar øvingsdetaljane …</div>}
      {workout.detailError&&<div className="auth-error" role="alert">{workout.detailError}</div>}
      {!isSamspel&&!report&&<div className="workout-detail-exercise-list">{exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
-      <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong>{exercise.exercise_name}</strong></div>
+      <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
       {exercise.source_text&&<p>{exercise.source_text}</p>}
       <div className="workout-detail-set-list">{(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div key={set.id}><span>Sett {set.set_number}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>
      </article>)}</div>}
