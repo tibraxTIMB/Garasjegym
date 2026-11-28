@@ -6,9 +6,9 @@ import {supabase} from '../lib/supabase.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import './session-composer.css'
 const minutes=s=>s>0?Math.ceil(s/60)+' min':'Open tid'
-export default function SessionComposer({wods=[],memberId='',onStart,onCancel}){
- const [ids,setIds]=useState([]),[category,setCategory]=useState('all'),[query,setQuery]=useState(''),[error,setError]=useState('')
- const [skills,setSkills]=useState({}),[skillChoice,setSkillChoice]=useState(null)
+export default function SessionComposer({wods=[],memberId='',initialSkill=null,onStart,onCancel}){
+ const [ids,setIds]=useState(()=>isSkillPart(initialSkill)?[initialSkill.id]:[]),[category,setCategory]=useState('all'),[query,setQuery]=useState(''),[error,setError]=useState('')
+ const [skills,setSkills]=useState(()=>isSkillPart(initialSkill)?{[initialSkill.id]:initialSkill}:{}),[skillChoice,setSkillChoice]=useState(null)
  const [assessment,setAssessment]=useState({memberId:'',status:'idle',rows:[]})
  useEffect(()=>{
   if(category!=='skill'||!memberId)return
@@ -27,6 +27,7 @@ export default function SessionComposer({wods=[],memberId='',onStart,onCancel}){
  function start(){try{if(selected.length!==ids.length)throw Error('Ein vald WOD er ikkje lenger tilgjengeleg.');onStart(buildTrainingSession(selected))}catch(e){setError(e.message||'Kunne ikkje klargjera økta.')}}
  return <section className="gg-session-composer" aria-label="Set saman økt">
   <header><button type="button" aria-label="Tilbake til ØKT" onClick={onCancel}><ArrowLeft size={20}/></button><div><h3>Set saman økta</h3><small>Vel WOD-ar og eventuell progresjonstrening. Køyr dei i rekkjefølgje.</small></div></header>
+  {isSkillPart(initialSkill)&&<small role="status">Steg frå PT-kunden er lagt til. Dette er di lokale økt; resultat blir ikkje lagra på kunden.</small>}
   <div className="gg-session-selected" aria-label="Rekkjefølgje i økta">
    <strong>Mi økt <small>{ids.length} delar</small></strong>
    {selected.length===0?<p>Vel ein WOD eller progresjonsdel.</p>:selected.map((w,i)=><div className={"gg-session-selected-row"+(isSkillPart(w)?" gg-session-selected-skill":"")} key={w.id}>
