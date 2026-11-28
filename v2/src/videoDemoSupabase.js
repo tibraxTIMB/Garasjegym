@@ -9,7 +9,7 @@ const now = new Date()
 const future = new Date(now.getTime() + 86400000 * 3).toISOString()
 const scenario = () => new URLSearchParams(location.search).get('scenario') || ''
 const isAudit = () => scenario().startsWith('audit')
-const currentDemoId = () => ['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup'].includes(scenario()) ? 'demo-admin' : 'demo-member'
+const currentDemoId = () => ['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-library-entry'].includes(scenario()) ? 'demo-admin' : 'demo-member'
 
 let maintenanceLogs = []
 let requests = []
@@ -96,6 +96,18 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-library-entry'&&table==='pt_sessions'){
+      const key='gg.audit.library.appointments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select'){
+        if(sessionStorage.getItem('gg.audit.library.read-failure')==='1'){sessionStorage.removeItem('gg.audit.library.read-failure');return {data:null,error:{message:'Isolert kvitteringsfeil'}}}
+        return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      }
+      if(operation==='insert'){
+        if(!input?.id||input.created_by!=='demo-admin'||input.client_id!=='demo-member'||input.wod_ids?.length!==1||rows.some(row=>row.id===input.id))return {data:null,error:{message:'Ugyldig eller duplisert testavtale'}}
+        sessionStorage.setItem(key,JSON.stringify([...rows,input]));sessionStorage.setItem('gg.audit.library.read-failure','1');return {data:null,error:{message:'Isolert kvitteringsfeil'}}
+      }
+      return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
+    }
     if(scheduleAudit()&&['pt_program_sessions','pt_wod_assignments'].includes(table)&&['insert','update'].includes(operation)){
       const target=table==='pt_program_sessions'?scheduleRows:scheduleAssignments
       if(operation==='insert'){
