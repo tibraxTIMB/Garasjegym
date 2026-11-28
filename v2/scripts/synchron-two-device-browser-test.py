@@ -21,13 +21,25 @@ def role(page,name):expect(page.locator(".timer-phase")).to_have_text(name,timeo
 def correct(page,index,value):
  panel=page.get_by_role("region",name="Mitt resultat")
  panel.get_by_role("button",name="Kontroller / korriger",exact=True).nth(index).click()
- panel.get_by_label("Mengd",exact=False).fill(str(value))
+ panel.get_by_role("spinbutton",name="Mengd (reps)" if index==0 else "Mengd (m)",exact=True).fill(str(value))
  panel.get_by_label("Korleis veit du mengda?").select_option("confirmed")
  panel.get_by_role("button",name="Stadfest endring",exact=True).click()
  expect(panel.get_by_role("button",name="Stadfest endring",exact=True)).to_have_count(0)
  # Wait for the actual server projection, not optimistic UI.
  expect(panel.locator("article").nth(index).locator(".gg-sync-status b")).to_contain_text(str(value),timeout=15000)
 def wait_enabled(button):expect(button).to_be_enabled(timeout=15000)
+def wait_revision(page):
+ expect(page.get_by_test_id("sync-revision")).to_have_text(str(report()["revision"]),timeout=15000)
+def takeover(page,actor):
+ wait_revision(page)
+ button=page.get_by_role("button",name="Ta over",exact=True)
+ wait_enabled(button)
+ previous=report()["revision"]
+ button.tap()
+ role(page,"ARBEID")
+ state=report()
+ assert state["revision"]==previous+1 and state["active"]==actor,state
+ assert state["events"][-1]["type"]=="takeover",state
 proc=subprocess.Popen(["node","scripts/synchron-browser-host.mjs"])
 try:
  for _ in range(60):
@@ -58,8 +70,8 @@ try:
    pt.get_by_role("button",name="Start",exact=True).click()
    role(pt,"ARBEID");role(customer,"KVILE")
    active(pt,"Wall Ball Shot · 80 reps");active(customer,"Wall Ball Shot · 80 reps")
-   customer.get_by_role("button",name="Ta over",exact=True).click()
-   role(customer,"ARBEID");role(pt,"KVILE")
+   takeover(customer,"audit-customer")
+   role(pt,"KVILE")
    assert customer.get_by_role("button",name="Ferdig · neste øving",exact=False).count()==0
    capture(pt,"pt-running");capture(customer,"customer-running")
    pt.get_by_role("button",name="Pause",exact=True).click()
@@ -75,11 +87,9 @@ try:
    active(customer,"Row · 2000 m")
    expect(customer.get_by_text("Tilkopla",exact=True)).to_be_visible(timeout=15000)
    capture(customer,"customer-reconnected")
-   pt.get_by_role("button",name="Ta over",exact=True).click()
-   role(pt,"ARBEID")
+   takeover(pt,"audit-pt")
    role(customer,"KVILE")
-   customer.get_by_role("button",name="Ta over",exact=True).click()
-   role(customer,"ARBEID")
+   takeover(customer,"audit-customer")
    role(pt,"KVILE")
    pt.get_by_role("button",name="Ferdig · fullfør (2000 m)",exact=True).click()
    role(pt,"FERDIG");role(customer,"FERDIG")
@@ -88,16 +98,19 @@ try:
     expect(page.get_by_text("Row: 2000 m",exact=True)).to_be_visible()
    # Explicit synthetic self-reported contributions, not inferred from time.
    for page,reps,meters in [(pt,44,1100),(customer,36,900)]:
-    correct(page,0,reps)
-    correct(page,1,meters)
+    wait_revision(page);correct(page,0,reps)
+    wait_revision(page);correct(page,1,meters)
    for page in [pt,customer]:
+    wait_revision(page)
     button=page.get_by_role("button",name="Godkjenn mitt resultat",exact=True)
     wait_enabled(button);button.click()
     expect(page.get_by_role("button",name="Godkjent",exact=True)).to_be_visible(timeout=15000)
    for page in [pt,customer]:
+    wait_revision(page)
     save=page.get_by_role("button",name="Lagra mitt resultat",exact=True)
     wait_enabled(save);save.click()
     expect(page.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
+   wait_revision(pt)
    pt.get_by_role("button",name="Kontroller lagring",exact=True).click()
    expect(pt.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
    state=report();assert state["phase"]=="finished"
@@ -114,6 +127,7 @@ try:
    (OUT/"synchron-two-device-report.json").write_text(json.dumps({"passed":True,"fixture":state,"browserErrors":errors},indent=2))
   except Exception:
    capture(pt,"pt-failure");capture(customer,"customer-failure")
+   state=report();(OUT/"synchron-two-device-failure.json").write_text(json.dumps(state,indent=2));print("SERVER STATE",json.dumps(state),flush=True)
    print("PT",pt.locator("body").inner_text()[:3000],"CUSTOMER",customer.locator("body").inner_text()[:3000],errors,flush=True)
    raise
   finally:a.close();b.close();browser.close()
