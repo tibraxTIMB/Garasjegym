@@ -33,14 +33,15 @@ export default function SynchronSessionPanel({adapter,label,online=true,onSnapsh
  const now=Math.max(tick,record?.receivedAt??0)
  const c=synchronControls(record,{now,online:online&&!contactLost,busy}),s=record?.snapshot,m=s?.movements?.[c?.stage]
  async function act(type,fields={}){
-  if(pending.current||!onlineRef.current||contactLost)return
+  if(pending.current||!onlineRef.current||contactLost)return false
   pending.current=true;generation.current++;setBusy(true);setIssue('')
   try{
    const r=await submitSynchronAction(recordRef.current,type,fields,crypto.randomUUID(),{read:adapter.read,command:adapter.command,now:()=>performance.now(),online:()=>onlineRef.current})
    if(r.record)publish(r.record)
    if(r.uncertain)setContactLost(true)
    if(r.issue)setIssue(r.issue)
-   else {setReview(null);setActual('');if(type==='load')setLoad('')}
+   else if(!r.uncertain){setReview(null);setActual('');if(type==='load')setLoad('')}
+   return !r.issue&&!r.uncertain&&Boolean(r.record)
   }finally{pending.current=false;setBusy(false)}
  }
  async function saveOwn(){
