@@ -29,6 +29,13 @@ export function motionIdentity(ex={}){
  if(ex.is_rest||ex.is_complex||String(ex.category||'').toLowerCase()==='complex'||!n)return null
  // Specific names first: never let a barbell or a box mask the movement.
  const rules=[
+ ['hipSwitch',/90\/90|hip switches/],['rockBack',/adductor rock back/],['bandWalk',/banded lateral walk/],
+ ['bearCrawl',/bear crawl/],['childPose',/child.s pose/],['downDog',/downward dog/],
+ ['hipCars',/hip cars/],['prone',/i[ -]?t[ -]?y[ -]?w|rygghev|back extension/],
+ ['overhead',/landmine press/],['openBook',/open book/],['pallof',/pallof press/],
+ ['shoulderCars',/shoulder cars/],['balance',/single leg balance/],['wallSlide',/wall slides/],
+ ['wristCircle',/wrist circles/],['hangingKnee',/hanging knees|hanging knee raise/],['threadNeedle',/thread the needle/],
+
  ['burpeeBox',/burpee.*box/],['burpeePullup',/burpee.*pull up/],['burpeeJump',/burpee.*broad jump|burpee to target/],
  ['overheadSquat',/overhead squat|snatch balance|squat jerk/],['cleanPull',/clean (high )?pull|snatch pull|kettlebell high pull/],['clean',/squat clean/],
  ['handstand',/handstand push up/],['floorPress',/floor press/],['bench',/bench press.*flat/],
