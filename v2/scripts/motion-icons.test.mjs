@@ -63,3 +63,9 @@ test('skill and jump variants resolve to distinct movement silhouettes',()=>{
  assert.match(component,/gear\)&&pose==='burpee'/)
  assert.match(component,/gear\)&&pose!=='burpee'/)
 })
+
+
+test('squat snatch uses an overhead receiving pose, not generic squat',()=>{
+ assert.deepEqual(motionIdentity({name:'Hang Squat Snatch',equipment:'barbell'}),{pose:'overheadSquat',gear:'bar'})
+ assert.notEqual(motionIdentity({name:'Hang Squat Snatch'}).pose,motionIdentity({name:'Air squat'}).pose)
+})
