@@ -166,7 +166,7 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f v2/supabase/preflight/trigger_execute_postgres17_assertions.sql
 
   full-supabase-migration-replay:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.head_ref == 'feat/freiwerk-totalreform-20261128')
     name: Clean local Supabase PostgreSQL 17 full migration replay
     # Serialize full local Supabase stacks; they otherwise contend for host ports.
     concurrency:
@@ -227,6 +227,18 @@ jobs:
           # These files are intentionally outside the production migration path.
           # Copy them only into this disposable local test stack.
           cp supabase/test-fixtures/migrations/*.sql supabase/migrations/
+      - name: Generate versioned STUFENWERK migration for local rehearsal
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/freiwerk-totalreform-20261128'
+        working-directory: v2
+        run: |
+          supabase migration new --help
+          supabase migration new stufenwerk_skill_progress
+          mapfile -t files < <(find supabase/migrations -maxdepth 1 -name '*_stufenwerk_skill_progress.sql')
+          test "${#files[@]}" -eq 1
+          cp supabase/preflight/stufenwerk_skill_progress_candidate.sql "${files[0]}"
+          mkdir -p ../stufenwerk-versioned-rehearsal
+          cp "${files[0]}" ../stufenwerk-versioned-rehearsal/
+          sha256sum "${files[0]}"
       - name: Start isolated Supabase stack
         working-directory: v2
         timeout-minutes: 12
@@ -240,6 +252,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Rehearse STUFENWERK with real local Supabase Auth and PT helpers
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/freiwerk-totalreform-20261128'
+        env:
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55422/postgres
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f v2/supabase/preflight/stufenwerk_full_schema_assertions.sql
       - name: Verify exact reconciled exercise catalogue
         env:
           DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55422/postgres
@@ -297,6 +315,14 @@ jobs:
         with:
           name: sturmkopf-reviewed-target-application-schema-only
           path: release-schema/sturmkopf-target-application-schema.sql
+          if-no-files-found: error
+          retention-days: 7
+      - name: Archive isolated versioned STUFENWERK migration after all assertions
+        if: success() && github.event_name == 'pull_request' && github.head_ref == 'feat/freiwerk-totalreform-20261128'
+        uses: actions/upload-artifact@v4
+        with:
+          name: stufenwerk-versioned-migration-review-only
+          path: stufenwerk-versioned-rehearsal/*.sql
           if-no-files-found: error
           retention-days: 7
       - name: Stop ephemeral Supabase stack
