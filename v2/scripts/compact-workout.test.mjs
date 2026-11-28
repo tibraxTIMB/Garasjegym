@@ -26,3 +26,18 @@ test('plan fill respects edited values, completed set limit, completion-only row
  updated.sets[2].flow_status='done'
  assert.equal(fillResultPlan(updated,'rx','men').sets[2].reps,'')
 })
+
+
+test('changing explicit dose choice clears unavailable suggested kg but never an entered or completed weight',()=>{
+ const x=item();x.prescription_levels.rx.loadKgMen='';
+ const filled=fillResultPlan(x,'rx','women');
+ assert.equal(filled.sets[0].load_kg,'35');
+ filled.sets[1]=editPlannedSet(filled.sets[1],{load_kg:'35'});
+ filled.sets[2].flow_status='done';
+ const missing=fillResultPlan(filled,'rx','men');
+ assert.deepEqual(missing.sets.map(s=>s.load_kg),['','35','35']);
+ const unspecified=fillResultPlan(filled,'rx','common');
+ assert.deepEqual(unspecified.sets.map(s=>s.load_kg),['','35','35']);
+ assert.equal(fillResultPlan(missing,'rx','women').sets[0].load_kg,'35');
+ assert.equal(fillResultPlan(filled,'rx','common',{count:0}),filled);
+})
