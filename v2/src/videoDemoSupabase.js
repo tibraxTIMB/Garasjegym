@@ -96,6 +96,18 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-intake-matrix'&&table==='pt_intakes'){
+      const key='gg.audit.intake.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select')return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'){
+        if(input?.member_id!=='demo-member'||!Array.isArray(input.goals)||!input.goals.length||input.primary_goal&&!input.goals.includes(input.primary_goal))return {data:null,error:{message:'Ugyldig isolert kartlegging'}}
+        const row={...input,id:'intake-'+(rows.length+1)}
+        sessionStorage.setItem(key,JSON.stringify([...rows,row]))
+        await new Promise(resolve=>setTimeout(resolve,150))
+        return {data:row,error:null}
+      }
+      return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
+    }
     if(scenario()==='audit-library-entry'&&table==='pt_sessions'){
       const key='gg.audit.library.appointments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select'){
