@@ -82,3 +82,14 @@ test('suggested practice stages are member- and version-specific and do not appr
  assert.deepEqual(suggestedSkillStage('pullup',[{...row,assessed_level:99}],'member-a'),{stage:1,assessed:null,complete:false})
  assert.equal(suggestedSkillStage('unknown',[row],'member-a'),null)
 })
+
+test('PT practice handoff never replaces the workout owner or a live session',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ const app=read('../src/App.jsx'),training=read('../src/components/Training.jsx'),composer=read('../src/components/SessionComposer.jsx')
+ assert.match(app,/onPracticeSkill=\{!trainingLaunchLocked&&!localSessionOpen&&!officeMode/)
+ assert.match(app,/setSkillLaunch\(\{part,actorId:session.user.id\}\)/)
+ assert.match(training,/skillLaunch.actorId===memberId&&\['home','choose'\].includes\(mode\)/)
+ assert.match(training,/member_id:memberId,save_token:saveToken/)
+ assert.match(composer,/resultat blir ikkje lagra på kunden/)
+ assert.match(composer,/if\(category!=='skill'\|\|!memberId\|\|isSkillPart\(initialSkill\)\)return/)
+})
