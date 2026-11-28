@@ -1,7 +1,7 @@
 """Browser audit using only local synthetic data. Block all other network requests."""
 import json,sys,traceback
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 BASE="http://127.0.0.1:4173"
 OUT=Path("ui-audit-results")
 OUT.mkdir(exist_ok=True)
