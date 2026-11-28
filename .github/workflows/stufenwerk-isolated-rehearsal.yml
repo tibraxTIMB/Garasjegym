@@ -1,0 +1,128 @@
+name: STUFENWERK isolated policy rehearsal (no deploy)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  policy-fixture:
+    if: ${{ github.head_ref == 'feat/freiwerk-totalreform-20261128' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Rehearse candidate SQL on disposable PostgreSQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+          # Synthetic dependency contracts, NOT the production auth implementation.
+          pg <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE SCHEMA app_private;
+          CREATE TABLE public.profiles(id uuid PRIMARY KEY, active boolean NOT NULL, role text NOT NULL);
+          CREATE TABLE app_private.fixture_coach(coach_id uuid, member_id uuid, PRIMARY KEY(coach_id,member_id));
+          CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('fixture.uid',true),'')::uuid $$;
+          CREATE FUNCTION public.is_active_user() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND active) $$;
+          CREATE FUNCTION public.is_admin_or_manager() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND active AND role IN ('admin','manager')) $$;
+          CREATE FUNCTION app_private.is_pt_coach_for_member(m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM app_private.fixture_coach WHERE coach_id=auth.uid() AND member_id=m) $$;
+          GRANT USAGE ON SCHEMA auth, app_private TO authenticated;
+          GRANT EXECUTE ON FUNCTION auth.uid(), public.is_active_user(), public.is_admin_or_manager(), app_private.is_pt_coach_for_member(uuid) TO authenticated;
+          INSERT INTO profiles VALUES
+          ('00000000-0000-4000-8000-000000000001',true,'coach'),
+          ('00000000-0000-4000-8000-000000000002',true,'member'),
+          ('00000000-0000-4000-8000-000000000003',true,'member'),
+          ('00000000-0000-4000-8000-000000000004',true,'admin'),
+          ('00000000-0000-4000-8000-000000000005',false,'coach'),
+          ('00000000-0000-4000-8000-000000000006',true,'manager');
+          INSERT INTO app_private.fixture_coach VALUES
+          ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002'),
+          ('00000000-0000-4000-8000-000000000005','00000000-0000-4000-8000-000000000002');
+          SQL
+          pg < v2/supabase/preflight/stufenwerk_skill_progress_candidate.sql
+          pg <<'SQL'
+          SET ROLE authenticated;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000001',false);
+          INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES
+          ('00000000-0000-4000-8000-000000000002','clean',1,auth.uid());
+          DO $$
+          BEGIN
+            IF (SELECT count(*) FROM public.pt_skill_progress)<>1 THEN RAISE EXCEPTION 'assigned coach cannot read'; END IF;
+            BEGIN
+              INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES ('00000000-0000-4000-8000-000000000003','clean',1,auth.uid());
+              RAISE EXCEPTION 'unassigned write accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN
+              INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES ('00000000-0000-4000-8000-000000000002','push-jerk',5,auth.uid());
+              RAISE EXCEPTION 'invalid level accepted';
+            EXCEPTION WHEN check_violation THEN NULL; END;
+            BEGIN
+              INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES ('00000000-0000-4000-8000-000000000002','pistol',1,'00000000-0000-4000-8000-000000000004');
+              RAISE EXCEPTION 'spoofed assessor accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN
+              UPDATE public.pt_skill_progress SET member_id='00000000-0000-4000-8000-000000000003';
+              RAISE EXCEPTION 'identity update accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+            BEGIN
+              DELETE FROM public.pt_skill_progress;
+              RAISE EXCEPTION 'delete accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          SELECT pg_sleep(0.01);
+          DO $$
+          DECLARE old_stamp timestamptz; n integer;
+          BEGIN
+            SELECT assessed_at INTO old_stamp FROM public.pt_skill_progress;
+            UPDATE public.pt_skill_progress SET assessed_level=2,assessed_by=auth.uid() WHERE assessed_at=old_stamp;
+            GET DIAGNOSTICS n=ROW_COUNT;
+            IF n<>1 OR NOT EXISTS(SELECT 1 FROM public.pt_skill_progress WHERE assessed_level=2 AND assessed_at>old_stamp) THEN RAISE EXCEPTION 'coach update or revision timestamp failed'; END IF;
+            UPDATE public.pt_skill_progress SET assessed_level=3,assessed_by=auth.uid() WHERE assessed_at=old_stamp;
+            GET DIAGNOSTICS n=ROW_COUNT;
+            IF n<>0 THEN RAISE EXCEPTION 'stale update accepted'; END IF;
+          END $$;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000002',false);
+          DO $$
+          DECLARE n integer;
+          BEGIN
+            IF (SELECT count(*) FROM public.pt_skill_progress)<>1 THEN RAISE EXCEPTION 'member own read failed'; END IF;
+            UPDATE public.pt_skill_progress SET assessed_level=3,assessed_by=auth.uid();
+            GET DIAGNOSTICS n=ROW_COUNT;
+            IF n<>0 THEN RAISE EXCEPTION 'member self-update accepted'; END IF;
+            BEGIN
+              INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES(auth.uid(),'pistol',1,auth.uid());
+              RAISE EXCEPTION 'member self-insert accepted';
+            EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000003',false);
+          DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'foreign member read accepted'; END IF; END $$;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000005',false);
+          DO $$ BEGIN IF EXISTS(SELECT 1 FROM public.pt_skill_progress) THEN RAISE EXCEPTION 'inactive coach read accepted'; END IF; END $$;
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000004',false);
+          INSERT INTO public.pt_skill_progress(member_id,concept_id,assessed_level,assessed_by) VALUES('00000000-0000-4000-8000-000000000003','snatch',1,auth.uid());
+          SELECT set_config('fixture.uid','00000000-0000-4000-8000-000000000006',false);
+          DO $$ BEGIN IF (SELECT count(*) FROM public.pt_skill_progress)<>2 THEN RAISE EXCEPTION 'manager read failed'; END IF; END $$;
+          RESET ROLE;
+          SET ROLE anon;
+          DO $$ BEGIN
+            BEGIN PERFORM count(*) FROM public.pt_skill_progress; RAISE EXCEPTION 'anon read accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+          END $$;
+          RESET ROLE;
+          SELECT 'STUFENWERK candidate policy fixture passed; production helper implementation not rehearsed' AS result;
+          SQL
