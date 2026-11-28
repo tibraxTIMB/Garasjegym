@@ -35,11 +35,25 @@ export function skillPracticeRows(blocks=[],results={}){
  return blocks.flatMap((b,i)=>isSkillPart(b)&&['practiced','skipped'].includes(results[i]?.skill_practice_status)?[{block_id:b.id,concept_id:b.skill.concept_id,concept_version:b.skill.version,title:b.title,stage:b.skill.stage,status:results[i].skill_practice_status,planned_minutes:b.skill.minutes}]:[])
 }
 
+/** Reject malformed, foreign, duplicate or unsupported assessment records. Never show fake mastery. */
+export function skillAssessmentRows(rows,memberId){
+ if(!Array.isArray(rows)||!memberId)return []
+ const counts=new Map()
+ for(const r of rows){
+  if(r?.member_id!==memberId||r?.concept_version!==1||!skillConcept(r.concept_id))continue
+  counts.set(r.concept_id,(counts.get(r.concept_id)||0)+1)
+ }
+ return rows.filter(r=>{
+  const c=skillConcept(r?.concept_id)
+  return c&&r.member_id===memberId&&r.concept_version===1&&counts.get(r.concept_id)===1&&Number.isInteger(r.assessed_level)&&r.assessed_level>=0&&r.assessed_level<=c.steps.length
+ })
+}
+
 /** A recommendation is not mastery. Never interpret a missing/foreign record as assessed. */
 export function suggestedSkillStage(conceptId,rows=[],memberId){
  const concept=skillConcept(conceptId)
  if(!concept)return null
- const row=rows.find(r=>r.member_id===memberId&&r.concept_id===conceptId&&r.concept_version===1)
+ const row=skillAssessmentRows(rows,memberId).find(r=>r.concept_id===conceptId)
  const level=row?.assessed_level
  const valid=Number.isInteger(level)&&level>=0&&level<=concept.steps.length
  return {stage:valid?Math.min(level+1,concept.steps.length):1,assessed:valid?level:null,complete:valid&&level===concept.steps.length}
