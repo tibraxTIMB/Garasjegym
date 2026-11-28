@@ -16,7 +16,7 @@ test('eight progression concepts include seven reusable presets and existing pul
  }
 })
 
-import {SKILL_CONCEPTS,makeSkillPart,isSkillPart,skillPracticeResult,skillPracticeRows,suggestedSkillStage} from '../src/lib/skillProgressions.js'
+import {SKILL_CONCEPTS,makeSkillPart,isSkillPart,skillPracticeResult,skillPracticeRows,suggestedSkillStage,skillAssessmentRows} from '../src/lib/skillProgressions.js'
 import {buildTrainingSession,moveSessionWod} from '../src/lib/sessionComposer.js'
 import {readFileSync} from 'node:fs'
 test('all eight concepts create bounded, non-WOD practice snapshots',()=>{
@@ -102,4 +102,24 @@ test('FREIWERK exposes separate coach/member skill panels and historical practic
  assert.match(pt,/<SkillProgress key=\{'my-skill-'\+profile.id\}/)
  assert.match(pt,/Økta blir logga på deg, ikkje kunden/)
  assert.match(history,/Øvingshistorikk, ikkje PT-godkjend meistring/)
+})
+
+
+test('invalid and conflicting assessment records never become displayed mastery',()=>{
+ const row={member_id:'a',concept_id:'pullup',concept_version:1,assessed_level:2}
+ assert.deepEqual(skillAssessmentRows([row],'a'),[row])
+ for(const invalid of [null,{...row,member_id:'b'},{...row,concept_version:2},{...row,assessed_level:99},{...row,assessed_level:1.5},{...row,assessed_level:'2'},{...row,concept_id:'unknown'}])assert.deepEqual(skillAssessmentRows([invalid],'a'),[])
+ assert.deepEqual(skillAssessmentRows([row,{...row,assessed_level:3}],'a'),[])
+ assert.equal(suggestedSkillStage('pullup',[row,{...row,assessed_level:3}],'a').assessed,null)
+ assert.deepEqual(skillAssessmentRows(null,'a'),[])
+})
+test('assessment corrections use shared confirmation and stale requests cannot save',()=>{
+ const panel=readFileSync(new URL('../src/components/SkillProgress.jsx',import.meta.url),'utf8')
+ assert.match(panel,/skillAssessmentRows\(data,memberId\)/)
+ assert.match(panel,/await confirmation\.ask/)
+ assert.match(panel,/!ok\|\|ticket!==generation\.current/)
+ assert.doesNotMatch(panel,/window\.confirm/)
+ const composer=readFileSync(new URL('../src/components/SessionComposer.jsx',import.meta.url),'utf8')
+ assert.match(composer,/delete next\[w\.id\]/)
+ assert.match(composer,/gg-skill-drill-list/)
 })
