@@ -439,11 +439,17 @@ with sync_playwright() as pw:
                         assert page.get_by_label("Vanlege trykk").inner_text()=="0"
                         check(page,"quick-menu-longpress",w,h)
                 if screen=="select":
-                    page.get_by_role("combobox",name="Testval").tap()
+                    field=page.get_by_role("combobox",name="Testval")
+                    field.tap()
                     page.get_by_role("listbox").wait_for(timeout=10000)
                     check(page,"select-sheet",w,h)
                     page.get_by_role("listbox").get_by_role("option").nth(1).tap()
-                    assert page.get_by_role("combobox",name="Testval").input_value()=="b"
+                    assert field.input_value()=="b"
+                    # Reopen after the first selection; keyboard focus and repeated touch must work.
+                    field.tap()
+                    page.get_by_role("listbox").wait_for(timeout=10000)
+                    page.get_by_role("listbox").get_by_role("option").first.tap()
+                    assert field.input_value()=="a"
                 if errors: failures.append(f"{screen} {w}x{h}: JS {errors[:2]}")
             except Exception as e:
                 failures.append(f"{screen} {w}x{h}: {type(e).__name__}: {e}\n{traceback.format_exc()}")
