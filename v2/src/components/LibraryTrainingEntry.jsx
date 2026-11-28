@@ -5,7 +5,7 @@ import {osloDay} from '../lib/ptSchedule.js'
 import {libraryAppointmentRow,sameLibraryAppointment} from '../lib/libraryTrainingEntry.js'
 import {synchronWodTargets} from '../lib/synchronPreparation.js'
 import SynchronPreparation from './SynchronPreparation.jsx'
-import {DnaDateTimeInput} from './DesignDNA.jsx'
+import {DnaChoice,DnaDateTimeInput} from './DesignDNA.jsx'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import './library-training-entry.css'
 export default function LibraryTrainingEntry({wod,mode,members=[],actorId,onPrepareSynchron,onClose,onLaunch,onSaved,initialMemberId='',initialShared=false,replay=false}){
@@ -39,12 +39,12 @@ export default function LibraryTrainingEntry({wod,mode,members=[],actorId,onPrep
   <header><div><small>{replay?'REPLAY · NY GJENNOMFØRING':mode==='now'?'TREN NO':'PLANLEGG TRENING'}</small><h3>{wod.name}</h3><small>{wod.format}</small></div><button type="button" className="icon-button" aria-label="Lukk" disabled={busy} onClick={closeEntry}><X size={20}/></button></header>
   {replay&&<small>Brukar dagens versjon av WOD-en. Tidlegare resultat og tildelingar blir ikkje endra.</small>}
   {mode==='now'?<>{choice!=='shared'?<>{typeof onLaunch==='function'&&<button type="button" className="primary-button" onClick={onLaunch}><Play size={18}/> På denne eininga</button>}<button type="button" className="secondary-button" disabled={!canSync} onClick={()=>setChoice('shared')}><Users size={18}/> Tren saman · synkronisert</button>{!canSync&&<small>{supported?'Felles styring er ikkje tilgjengeleg no. Kontroller aktiv økt og tilkopling.':'Synkronisering krev ein publisert, støtta Chipper med éin del.'}</small>}</>:canSync?<SynchronPreparation wods={[wod]} members={roster} leaderId={actorId} initialWodId={wod.id} initialMemberId={initialMemberId} onPrepare={onPrepareSynchron}/>:<p role="status">Felles styring er ikkje tilgjengeleg for denne WOD-en no.</p>}</>:<form onSubmit={plan}>
-   <label>Kven trenar du med?<select required disabled={busy||attempted} value={memberId} onChange={e=>setMemberId(e.target.value)}><option value="">Vel kunde</option>{roster.map(m=><option key={m.id} value={m.id}>{m.display_name||'Medlem'}</option>)}</select></label>
+   {roster.length===0?<p role="status">Ingen kundar tilgjengelege.</p>:roster.length<=8?<div className="gg-fw-choice-field gg-library-customer-choice"><strong>Kven trenar du med?</strong><DnaChoice label="Kven trenar du med?" value={memberId} disabled={busy||attempted} onChange={setMemberId} options={roster.map(m=>({value:m.id,label:m.display_name||'Medlem'}))}/></div>:<label>Kven trenar du med?<select required disabled={busy||attempted} value={memberId} onChange={e=>setMemberId(e.target.value)}><option value="">Vel kunde</option>{roster.map(m=><option key={m.id} value={m.id}>{m.display_name||'Medlem'}</option>)}</select></label>}
    <div className="gg-library-training-datetime"><label>Dato<DnaDateTimeInput type="date" required min={osloDay()} disabled={busy||attempted} value={date} onChange={e=>setDate(e.target.value)}/></label><label>Klokkeslett<DnaDateTimeInput type="time" required disabled={busy||attempted} value={time} onChange={e=>setTime(e.target.value)}/></label></div>
-   <label>Varigheit (min)<input type="number" min="5" max="240" required inputMode="numeric" disabled={busy||attempted} value={duration} onChange={e=>setDuration(e.target.value)}/></label>
+   <div className="gg-library-duration"><label>Varigheit (min)<input type="number" min="5" max="240" required inputMode="numeric" disabled={busy||attempted} value={duration} onChange={e=>setDuration(e.target.value)}/></label><div className="gg-fw-choice-field gg-fw-count-choice"><DnaChoice label="Vanlege varigheiter i minutt" value={Number(duration)} disabled={busy||attempted} onChange={n=>setDuration(String(n))} options={[15,30,45,60].map(n=>({value:n,label:String(n)}))}/></div></div>
    <small>PT-avtale · same WOD, ny gjennomføring. Felles timer blir klargjord på treningsdagen.</small>
    {issue&&<p role="alert">{issue}</p>}
-   <button className="primary-button" type="submit" disabled={busy||!memberId||!time||!date}><CalendarDays size={17}/>{busy?'Lagrar …':attempted?'Kontroller same avtale':'Opprett PT-avtale'}</button>
+   <button className="primary-button" type="submit" disabled={busy||!roster.some(m=>m.id===memberId)||!time||!date}><CalendarDays size={17}/>{busy?'Lagrar …':attempted?'Kontroller same avtale':'Opprett PT-avtale'}</button>
   </form>}
  <FlowConfirmDialog dialog={confirm.dialog} onClose={confirm.finish}/>
  </section></div>
