@@ -145,3 +145,10 @@ html[data-gg-design="freiwerk"] :is(.calendar-modal,.class-detail-modal){border-
 html[data-gg-design="freiwerk"] :is(.calendar-admin,.booking-module,.gg-werkstatt,.coffee-module,.community-module,.challenge-module,.my-page,.music-page,.gg-help) :is(button,input,textarea,select,summary):focus-visible{outline:2px solid var(--fw-accent);outline-offset:2px}
 html[data-gg-design="freiwerk"] .coffee-review-filters .gg-dna-choice{min-width:0;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:420px){html[data-gg-design="freiwerk"] .gg-werkstatt-toolbar{flex-wrap:wrap}html[data-gg-design="freiwerk"] .coffee-review-filters .gg-dna-choice{grid-column:1/-1}html[data-gg-design="freiwerk"] .gg-werkstatt-panel{padding:10px}}
+
+/* BEWEGUNGSWERK: the movement is the information, not another bordered tile. */
+html[data-gg-design="freiwerk"] .gg-exercise-mark{
+ --gg-motion-equipment:var(--fw-accent);
+ color:var(--fw-text);background:transparent;border:0;box-shadow:none;
+}
+html[data-gg-design="freiwerk"] .gg-motion-preview{color:var(--fw-text)}
