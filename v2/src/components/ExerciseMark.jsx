@@ -46,6 +46,10 @@ const poses={
  overheadSquat:[29,12,27,22,21,36,39,40,31,58,15,12,9,4],
  cleanPull:[32,10,32,21,30,37,26,49,26,58,39,30,33,35,39,49,39,58],
  handstand:[32,48,32,40,32,23,27,14,27,5,21,50,19,59,37,14,37,5],
+ handstandPushup:[32,53,32,43,32,26,29,15,29,5,19,45,17,59,36,15,36,5],
+ toesBar:[32,17,32,28,32,44,46,28,49,6,20,17,20,5,42,29,45,6],
+ pistol:[24,15,23,26,18,39,34,42,25,58,36,31,46,31,41,40,58,40],
+ broadJump:[37,14,32,24,25,38,40,44,51,52,44,21,54,16,34,45,43,54],
  floorPress:[13,48,23,49,43,49,49,39,59,58,23,30,23,17],
  raise:[32,11,32,22,32,39,26,49,26,58,45,25,57,25,39,49,39,58],
  triceps:[31,12,31,23,31,39,25,49,25,58,42,14,33,5,39,49,39,58],
@@ -121,9 +125,9 @@ function MotionFigure({identity}){
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.5">
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
- {['hang','pullup','burpeePullup','hangingKnee'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
+ {['hang','pullup','burpeePullup','hangingKnee','toesBar'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
  {pose==='dip'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
- {['wallSit','handstand','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
+ {['wallSit','handstand','handstandPushup','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
  {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
  {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
  {pose==='rope'&&<path d="M12 37Q2 0 32 3Q62 0 52 37"/>}
@@ -136,7 +140,8 @@ function MotionFigure({identity}){
  <g stroke="currentColor" strokeWidth="5" fill="none"><path d={`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
  <circle cx={hx} cy={hy} r="5" fill="currentColor"/>
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.4">
- {['bar','ez'].includes(gear)&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
+ {['bar','ez'].includes(gear)&&pose==='burpee'&&<path d="M39 54H61M44 49V59M56 49V59"/>}
+ {['bar','ez'].includes(gear)&&pose!=='burpee'&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
  {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
  {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
  {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="var(--gg-motion-equipment, #e6a046)"/>}
