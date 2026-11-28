@@ -62,7 +62,7 @@ export default function SynchronSessionPanel({adapter,label,online=true,onSnapsh
  const role=c.capReached?'TIME CAP':c.phase==='finished'?'FERDIG':c.phase==='countdown'?'GJER DEG KLAR':c.phase==='paused'?'PAUSE':c.role==='work'?'ARBEID':c.role==='rest'?'KVILE':c.role==='invited'?'INVITERT':c.role==='leader'&&c.phase==='running'?'ØKTLEIAR':'VENTAR'
  const first=s.participants?.find(p=>p.joined&&p.slot===1)?.id
  const canSubmit=actual.trim()!==''&&/^\d+$/.test(actual)&&Number(actual)<=100000
- return <section className="gg-synchron-panel engine-timer timer-customized" aria-label={label}>
+ return <section className="gg-synchron-panel engine-timer timer-customized" data-sync-phase={c.phase} aria-label={label}>
   <header className="gg-fw-sync-head"><span>SYNCHRON · {s.leader?'DU STYRER':'PT STYRER'}</span><h3>{s.title}</h3><small>{label}</small></header>
   <div className="gg-sync-status"><span>{s.joinedCount}/{s.participantCount} klare</span><span role="status" className={c.stale?'gg-fw-connection-lost':'gg-fw-connection-ok'}>{c.stale?'Fråkopla / utdaterte data':'Tilkopla'}</span></div>
   <div className="timer-center">
@@ -71,7 +71,7 @@ export default function SynchronSessionPanel({adapter,label,online=true,onSnapsh
    <small>{c.phase==='countdown'?'START OM':c.capReached?'TIDSGRENSA NÅDD':c.phase==='finished'?'MEDGÅTT TID':c.timeCapSeconds?'TID ATT':'MEDGÅTT TID'}{c.waitingForStart?' · ventar på stadfesting':''}</small>
    <div className="timer-active-under-clock"><span>ØVING {c.stage+1}/{s.movements.length}</span><b>{m.name} · {m.target} {unitLabel[m.unit]}</b></div>
    <div className="gg-chipper-segments" aria-label={c.stage+' av '+s.movements.length+' øvingar passerte'}>{s.movements.map((x,i)=><span key={x.id} className={i<c.stage?'done':i===c.stage?'current':''}/>)}</div>{s.movements[c.stage+1]&&<small>Neste: {s.movements[c.stage+1].name} · {s.movements[c.stage+1].target} {unitLabel[s.movements[c.stage+1].unit]}</small>}
-   <small>{active}{s.ownDose?' · '+s.ownDose.variant+(s.ownDose.loadKg!==null?' · '+s.ownDose.loadKg+' kg':''):''}</small>
+   <small>{active}{s.ownDose?' · '+s.ownDose.variant+(s.ownDose.loadKg!==null&&s.ownDose.variant.trim()!==s.ownDose.loadKg+' kg'?' · '+s.ownDose.loadKg+' kg':''):''}</small>
    {s.isMember&&<small>Di registrerte arbeidsbolktid: {Math.floor(s.ownAssignedSeconds??0)} sek</small>}
   </div>
   {c.stale&&<p role="status">Klokka er lokal visning. Handlingar er låste fram til ny stadfesting.</p>}
