@@ -14,3 +14,9 @@ body>.gg-schedule-backdrop>.gg-schedule-dialog{display:flex!important;flex-direc
 .gg-schedule-dialog>.primary-button{min-height:44px;white-space:normal;height:auto}
 @media(max-width:620px){body>.gg-schedule-backdrop>.gg-schedule-dialog{padding:9px!important;border-radius:12px!important}.gg-schedule-dialog .wod-picker-heading small{font-size:11px;line-height:1.25}.gg-schedule-dialog .wod-picker-heading strong{font-size:14px}.gg-schedule-dialog .wod-picker-search{min-height:40px}.gg-schedule-dialog .wod-picker-selected{font-size:11px}}
 @media(max-height:540px){.gg-schedule-dialog.gg-schedule-choosing{height:auto;max-height:100%!important}.gg-schedule-dialog.gg-schedule-choosing>.wod-picker{flex:0 0 auto;min-height:unset}.gg-schedule-dialog.gg-schedule-choosing>.wod-picker>.wod-picker-results{max-height:36dvh!important;min-height:84px}.gg-schedule-dialog.gg-schedule-choosing>.wod-picker>.wod-picker-actions{position:static}}
+
+/* FREIWERK: seven direct day choices, full-width on touch devices. */
+.gg-schedule-fields>.gg-fw-choice-field{grid-column:1/-1;min-width:0}
+.gg-schedule-fields>.gg-fw-choice-field .gg-dna-choice{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.gg-schedule-fields>.gg-fw-choice-field .gg-dna-choice button{min-width:0;padding-inline:2px;min-height:44px}
+@media(max-width:360px){.gg-schedule-fields>.gg-fw-choice-field .gg-dna-choice{grid-template-columns:repeat(4,minmax(0,1fr))}}
