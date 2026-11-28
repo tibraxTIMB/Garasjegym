@@ -389,3 +389,21 @@ test('FREIWERK WOD picker protects selection and card gestures',()=>{
  assert.match(card,/e\.touches\.length!==1\|\|e\.touches\[0\]\.identifier!==s\.id/)
  assert.match(card,/gg-wod-movement-name.*<ExerciseMark/)
 })
+
+
+test('FREIWERK group class actions share a single mutation guard and explicit confirmation',()=>{
+ const s=source('../src/components/Booking.jsx')
+ assert.match(s,/function beginAction\(key\)\{if\(actionLock\.current\|\|createLock\.current\)return false/)
+ assert.match(s,/event\.preventDefault\(\);if\(!staff\|\|createLock\.current\|\|actionLock\.current\)return/)
+ for(const action of ['book','cancel','markAttendance','saveClassEdits','cancelClass','deleteClass','startLive','setActiveWod','setLiveStatus']){
+  const part=s.slice(s.indexOf('async function '+action+'(')).split('\n  async function ')[0]
+  assert.match(part,/beginAction\(/,action)
+  assert.match(part,/finally\{endAction\(\)\}/,action)
+ }
+ assert.doesNotMatch(s,/window\.confirm/)
+ assert.match(s,/confirmation\.ask\(\{title:'Avlysa gruppetimen\?'/)
+ assert.match(s,/confirmation\.ask\(\{title:'Sletta gruppetimen permanent\?'/)
+ assert.match(s,/confirmation\.ask\(\{title:'Forkasta utkastet\?'/)
+ assert.equal((s.match(/DnaChoice label="Gruppetime-type"/g)||[]).length,2)
+ assert.match(s,/orderedIds\.some\(id=>!wods\.some/)
+})
