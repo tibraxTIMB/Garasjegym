@@ -203,7 +203,7 @@ jobs:
               "api": {"port": "55421"},
               "db": {"port": "55422", "shadow_port": "55420"},
               "studio": {"port": "55423"},
-              "inbucket": {"port": "55424"},
+              "local_smtp": {"port": "55424"},
               "analytics": {"port": "55427"},
               "db.pooler": {"port": "55429"},
           }
@@ -220,6 +220,10 @@ jobs:
                       body += f"\n{key} = {value}\n"
               text = text[:match.start(2)] + body + text[match.end(2):]
           path.write_text(text)
+          import tomllib
+          config = tomllib.loads(text)
+          assert config['local_smtp']['port'] == 55424, 'Unexpected local SMTP port'
+          assert config['db']['port'] == 55422, 'Unexpected database port'
           PY
       - name: Install isolated TEST-only baseline and fixtures
         working-directory: v2
@@ -244,7 +248,9 @@ jobs:
         timeout-minutes: 12
         # Keep Postgres, Auth, API, Storage and Realtime for contract tests.
         # Studio, email-inbox UI and image proxy are not needed for this replay.
-        run: supabase start --exclude studio,inbucket,imgproxy
+        run: |
+          supabase start --help
+          supabase start --exclude studio,mailpit,imgproxy
       - name: Replay the complete versioned migration chain from an empty database
         working-directory: v2
         run: supabase db reset
