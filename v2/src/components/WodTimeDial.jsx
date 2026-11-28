@@ -13,8 +13,6 @@ export default function WodTimeDial({ label, value, onChange, unit = 'min', maxi
   const markerX = 120 + 87 * Math.cos(theta)
   const markerY = 120 + 87 * Math.sin(theta)
   const display = unit === 'sek' ? `${pad(Math.floor(number / 60))}:${pad(number % 60)}` : `${pad(number)}:00`
-
-  const presets=(unit==='sek'?[10,20,30,40,60,90]:[5,10,15,20,30,45]).filter(n=>n<=maximum)
   const set = next => onChange(String(clampWodDuration(next, maximum)))
   const readPointer = event => {
     const rect = event.currentTarget.getBoundingClientRect()
@@ -25,7 +23,6 @@ export default function WodTimeDial({ label, value, onChange, unit = 'min', maxi
 
   return <section className="gg-analog-time" aria-label={label}>
     <button type="button" className="gg-dna-duration-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}><span>{label}</span><strong>{display}</strong><span>{expanded?'−':'+'}</span></button>
-    <div className="gg-dna-time-presets" role="group" aria-label={'Hurtigval '+label}>{presets.map(n=><button key={n} type="button" aria-pressed={String(n)===String(value)} onClick={()=>set(n)}>{n} {unit}</button>)}</div>
     {expanded&&<div className="gg-analog-time-wheel">
       <svg className="gg-time-clock-face" viewBox="0 0 240 240" role="slider" tabIndex={0} aria-label={`${label}, ${number} ${unit}`} aria-valuemin={1} aria-valuemax={maximum} aria-valuenow={number} aria-valuetext={`${number} ${unit}`} onKeyDown={event => {if(event.key==='ArrowRight'||event.key==='ArrowUp'){event.preventDefault();set(number+1)}else if(event.key==='ArrowLeft'||event.key==='ArrowDown'){event.preventDefault();set(number-1)}else if(event.key==='Home'){event.preventDefault();set(1)}else if(event.key==='End'){event.preventDefault();set(maximum)}}} onPointerDown={event => {if(!event.isPrimary||event.button!==0)return;event.currentTarget.setPointerCapture(event.pointerId);dragging.current=event.pointerId;readPointer(event)}} onPointerMove={event => {if(dragging.current===event.pointerId)readPointer(event)}} onPointerUp={event => {if(dragging.current!==event.pointerId)return;readPointer(event);dragging.current=null;if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId)}} onPointerCancel={event => {if(dragging.current===event.pointerId)dragging.current=null}} onLostPointerCapture={event=>{if(dragging.current===event.pointerId)dragging.current=null}}>
         <circle cx="120" cy="120" r="87" fill="#0d171c" stroke="#354b56" strokeWidth="11"/>
