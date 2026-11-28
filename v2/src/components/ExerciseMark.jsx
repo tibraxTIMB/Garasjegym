@@ -118,7 +118,7 @@ function MotionFigure({identity}){
  const stand=['step','jump','burpeeBox'].includes(pose),bench=['bench','incline','pullover'].includes(pose)
  return <svg width="100%" height="100%" viewBox="0 0 64 64" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
  <g stroke="currentColor" opacity=".38" strokeWidth="4"><path d={`M${px} ${py} L${k2x} ${k2y} L${f2x} ${f2y}`}/></g>
- <g stroke="#e6a046" strokeWidth="2.5">
+ <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.5">
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
  {['hang','pullup','burpeePullup','hangingKnee'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
@@ -135,11 +135,11 @@ function MotionFigure({identity}){
  </g>
  <g stroke="currentColor" strokeWidth="5" fill="none"><path d={`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
  <circle cx={hx} cy={hy} r="5" fill="currentColor"/>
- <g stroke="#e6a046" strokeWidth="2.4">
+ <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.4">
  {['bar','ez'].includes(gear)&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
  {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
- {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="#e6a046"/></>}
- {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="#e6a046"/>}
+ {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
+ {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="var(--gg-motion-equipment, #e6a046)"/>}
  {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
  {gear==='cable'&&<path d={`M60 58V4L${wx} ${wy}`}/>}
  {pose==='bandWalk'&&<path d="M12 52H53" strokeDasharray="3 2"/>}
