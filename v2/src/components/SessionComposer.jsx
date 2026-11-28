@@ -1,12 +1,23 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowUp,ArrowDown,Flame,List,Plus,Play,Search,X,Check} from 'lucide-react'
 import {sessionWarmup,sessionWodSeconds,moveSessionWod,buildTrainingSession} from '../lib/sessionComposer.js'
-import {SKILL_CONCEPTS,isSkillPart,makeSkillPart} from '../lib/skillProgressions.js'
+import {SKILL_CONCEPTS,isSkillPart,makeSkillPart,suggestedSkillStage} from '../lib/skillProgressions.js'
+import {supabase} from '../lib/supabase.js'
+import ExerciseMark from './ExerciseMark.jsx'
 import './session-composer.css'
 const minutes=s=>s>0?Math.ceil(s/60)+' min':'Open tid'
-export default function SessionComposer({wods=[],onStart,onCancel}){
+export default function SessionComposer({wods=[],memberId='',onStart,onCancel}){
  const [ids,setIds]=useState([]),[category,setCategory]=useState('all'),[query,setQuery]=useState(''),[error,setError]=useState('')
  const [skills,setSkills]=useState({}),[skillChoice,setSkillChoice]=useState(null)
+ const [assessment,setAssessment]=useState({memberId:'',status:'idle',rows:[]})
+ useEffect(()=>{
+  if(category!=='skill'||!memberId)return
+  let live=true;setAssessment({memberId,status:'loading',rows:[]})
+  supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level').eq('member_id',memberId).eq('concept_version',1).then(({data,error})=>{if(live)setAssessment({memberId,status:error?'unavailable':'ready',rows:error?[]:data||[]})}).catch(()=>{if(live)setAssessment({memberId,status:'unavailable',rows:[]})})
+  return()=>{live=false}
+ },[category,memberId])
+ const assessmentRows=assessment.memberId===memberId&&assessment.status==='ready'?assessment.rows:[]
+ const recommendation=id=>suggestedSkillStage(id,assessmentRows,memberId)
  const selected=ids.map(id=>skills[id]||wods.find(w=>w.id===id)).filter(Boolean)
  const wodCount=selected.filter(w=>!isSkillPart(w)).length
  function addSkill(concept,stage,duration){const part=makeSkillPart(concept,stage,duration);setSkills(old=>({...old,[part.id]:part}));setIds(old=>old.includes(part.id)?old:[...old,part.id]);setSkillChoice(null);setError('')}
@@ -28,7 +39,7 @@ export default function SessionComposer({wods=[],onStart,onCancel}){
   <div className="gg-session-filters" role="group" aria-label="Type øktdel">
    {[['all','Alle'],['warmup','Oppvarming'],['main','Hovud-WOD'],['skill','Progresjon']].map(([key,label])=><button type="button" key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setSkillChoice(null)}}>{key==='warmup'&&<Flame size={15}/>} {label}</button>)}
   </div>
-  {category==='skill'||skillChoice?<div className="gg-session-wods" aria-label="Vel progresjon">{skillChoice?(()=>{const concept=SKILL_CONCEPTS.find(x=>x.id===skillChoice.id),step=concept.steps[skillChoice.stage-1];return <section className="gg-session-skill-choice"><strong>{concept.label}</strong><div role="group" aria-label="Nivå">{concept.steps.map((s,i)=><button type="button" key={i} aria-pressed={skillChoice.stage===i+1} onClick={()=>setSkillChoice(v=>({...v,stage:i+1}))}>{i+1}</button>)}</div><strong>{step[0]}</strong><small>{step[3]}</small><div role="group" aria-label="Planlagd øvingstid">{[5,10,15].map(m=><button type="button" key={m} aria-pressed={skillChoice.minutes===m} onClick={()=>setSkillChoice(v=>({...v,minutes:m}))}>{m} min</button>)}</div><button type="button" className="primary-button" onClick={()=>addSkill(skillChoice.id,skillChoice.stage,skillChoice.minutes)}>Bruk dette steget</button><button type="button" className="text-button" onClick={()=>setSkillChoice(null)}>Tilbake</button></section>})():SKILL_CONCEPTS.map(s=><button type="button" key={s.id} className="gg-session-wod" onClick={()=>setSkillChoice({id:s.id,stage:skills['skill:'+s.id]?.skill.stage||1,minutes:skills['skill:'+s.id]?.skill.minutes||10})}><List size={18}/><span><strong>{s.label}</strong><small>{s.steps.length} nivå · teknikk</small></span><Plus size={20}/></button>)}</div>:<>
+  {category==='skill'||skillChoice?<div className="gg-session-wods" aria-label="Vel progresjon">{assessment.memberId===memberId&&assessment.status==='unavailable'&&<small role="status">PT-nivå ikkje tilgjengeleg. Vel steg manuelt.</small>}{skillChoice?(()=>{const concept=SKILL_CONCEPTS.find(x=>x.id===skillChoice.id),step=concept.steps[skillChoice.stage-1];return <section className="gg-session-skill-choice"><strong>{concept.label}</strong><div role="group" aria-label="Nivå">{concept.steps.map((s,i)=><button type="button" key={i} aria-pressed={skillChoice.stage===i+1} onClick={()=>setSkillChoice(v=>({...v,stage:i+1}))}>{i+1}</button>)}</div><strong>{step[0]}</strong><small>{step[3]}</small>{recommendation(concept.id)?.assessed!==null&&<small>PT har stadfesta nivå {recommendation(concept.id).assessed}. Du kan velja eit anna steg for øving.</small>}<div role="group" aria-label="Planlagd øvingstid">{[5,10,15].map(m=><button type="button" key={m} aria-pressed={skillChoice.minutes===m} onClick={()=>setSkillChoice(v=>({...v,minutes:m}))}>{m} min</button>)}</div><button type="button" className="primary-button" onClick={()=>addSkill(skillChoice.id,skillChoice.stage,skillChoice.minutes)}>Bruk dette steget</button><button type="button" className="text-button" onClick={()=>setSkillChoice(null)}>Tilbake</button></section>})():SKILL_CONCEPTS.map(s=><button type="button" key={s.id} className="gg-session-wod" onClick={()=>setSkillChoice({id:s.id,stage:skills['skill:'+s.id]?.skill.stage||recommendation(s.id)?.stage||1,minutes:skills['skill:'+s.id]?.skill.minutes||10})}><ExerciseMark exercise={{name:s.label}} size={28}/><span><strong>{s.label}</strong><small>{recommendation(s.id)?.complete?'Alle nivå stadfesta · øv vidare':recommendation(s.id)?.assessed!==null?'Neste steg '+recommendation(s.id).stage+'/'+s.steps.length:s.steps.length+' nivå · teknikk'}</small></span><Plus size={20}/></button>)}</div>:<>
   <label className="gg-session-search"><Search size={17}/><input aria-label="Søk etter WOD" placeholder="Søk etter WOD" value={query} onChange={e=>setQuery(e.target.value)}/></label>
   <div className="gg-session-wods" aria-label="Tilgjengelege WOD-ar">
    {rows.length?rows.map(w=><button type="button" className="gg-session-wod" key={w.id} aria-pressed={ids.includes(w.id)} aria-label={(ids.includes(w.id)?'Fjern ':'Legg til ')+w.name} onClick={()=>toggle(w)}>
