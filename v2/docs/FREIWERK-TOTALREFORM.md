@@ -114,3 +114,7 @@ Add a loopback-only test host using the real Synchron dispatcher, gateway, reduc
 
 ## QUALITÄT 13 — preserve unconfirmed Synchron corrections
 Inspection found SynchronResultReview closed its editor immediately on dispatch, even if transport failed or a peer changed the revision. Await explicit successful action before closing, lock correction submission, retain the typed amount on failure and require explicit acknowledgement of the updated revision before retrying. The two-context test now also exercises both work roles in the second movement after reconnect. No new feature scope or production mutation. Browser evidence is still required.
+
+
+## QUALITÄT 15 — verified two-device execution, visual follow-up
+Exact head b8a9dca02d521cddc8555bda59199da33988f8ca: job 141045882706 passed, artifact 15272036966. Report confirms revision 19, finished, totals 80 reps and 2000 m, PT 44/1100 and customer 36/900, exactly two separate synthetic logs, repeated PT save duplicate true, no browser errors. Visual inspection of actual 844×390 PT and 390×844 customer images found clipped landscape clock and vertically stacked action area; role/header order and duplicated dose text also need correction. Add scoped live two-column landscape layout, header ordering and remove redundant dose text. Assert entire landscape clock and action region fit the viewport. Fresh screenshots and test pass required. No physical-device or live backend approval, no production release.
