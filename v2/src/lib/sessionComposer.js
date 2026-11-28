@@ -3,10 +3,12 @@ import {prepareLibraryWodPart} from './compositeLibrary.js'
 import {getWodSchemaItems,sortWodItems,addWodSortOrder} from './wodOrdering.js'
 import {isEmomFormat,normalizeWodEngine,createWodEngineConfig} from './wodEngine.js'
 import {samspelConfig,samspelPairedEmom,samspelChipper} from './samspel.js'
+import {isSkillPart,skillBlock} from './skillProgressions.js'
 const clone=x=>JSON.parse(JSON.stringify(x))
 const schemaOf=w=>w?.timer_settings?.workout_schema||{}
-export const sessionWarmup=w=>w?.category==='warmup'||['warmup','flow_prep'].includes(schemaOf(w).library_category)
+export const sessionWarmup=w=>!isSkillPart(w)&&(w?.category==='warmup'||['warmup','flow_prep'].includes(schemaOf(w).library_category))
 export function sessionWodSeconds(w){
+ if(isSkillPart(w))return w.skill.minutes*60
  const s=schemaOf(w)
  return Number(s.duration_seconds)||Number(s.time_cap_seconds)||Number(w?.duration_minutes)*60||0
 }
@@ -19,9 +21,12 @@ export function moveSessionWod(ids,index,delta){
 export function buildTrainingSession(selected){
  if(!Array.isArray(selected)||!selected.length)throw Error('Vel minst éin WOD.')
  if(selected.some(w=>!w?.id||w.is_archived))throw Error('Ein vald WOD er ikkje tilgjengeleg.')
+ const realWods=selected.filter(w=>!isSkillPart(w))
+ if(!realWods.length)throw Error('Legg til minst éin WOD saman med progresjonsdelen.')
  if(selected.length===1)return selected[0]
  const blocks=[],items=[]
  selected.forEach((w,wi)=>{
+  if(isSkillPart(w)){blocks.push(compositeBlockForTimer(skillBlock(w,wi),blocks.length));return}
   const s=schemaOf(w),warm=sessionWarmup(w),original=sortWodItems(getWodSchemaItems(s))
   if(!original.length)throw Error(w.name+': manglar lagra øvingar. Køyr denne WOD-en separat.')
   const composite=w.format===COMPOSITE_FORMAT
@@ -57,9 +62,9 @@ export function buildTrainingSession(selected){
    blocks.push(compositeBlockForTimer(b,blocks.length));items.push(...partItems)
   })
  })
- if(blocks.length>8)throw Error('Vel færre WOD-ar: økta kan førebels ha høgst åtte timerdelar.')
+ if(blocks.length>8)throw Error('Vel færre delar: økta kan ha høgst åtte delar.')
  const ordered=addWodSortOrder(items),duration=compositeTotalSeconds(blocks)
  const hasPartner=blocks.some(b=>b.participation&&b.participation!=='individual'||b.samspel)
  const title=selected.filter(w=>!sessionWarmup(w)).map(w=>w.name).join(' + ')||selected.map(w=>w.name).join(' + ')
- return {name:title,format:COMPOSITE_FORMAT,category:'main',duration_minutes:Math.ceil(duration/60)||null,session_wod_ids:selected.map(w=>w.id),session_wod_names:selected.map(w=>w.name),timer_settings:{workout_schema:{format:COMPOSITE_FORMAT,library_category:'standard',prescription:'rx',duration_seconds:duration,items:ordered,composite_blocks:blocks,session_composed:true,session_contains_partner:hasPartner,wod_engine:{...createWodEngineConfig(),blocks}}}}
+ return {name:title,format:COMPOSITE_FORMAT,category:'main',duration_minutes:Math.ceil(duration/60)||null,session_wod_ids:realWods.map(w=>w.id),session_wod_names:realWods.map(w=>w.name),timer_settings:{workout_schema:{format:COMPOSITE_FORMAT,library_category:'standard',prescription:'rx',duration_seconds:duration,items:ordered,composite_blocks:blocks,session_composed:true,session_contains_partner:hasPartner,wod_engine:{...createWodEngineConfig(),blocks}}}}
 }
