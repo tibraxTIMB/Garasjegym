@@ -21,7 +21,7 @@ def require(value,message):
 def no_overflow(page):
  require(page.evaluate("document.documentElement.scrollWidth<=innerWidth+3"),"horizontal overflow")
 def field(form,title):
- return form.locator(".pt2-field").filter(has=form.get_by_text(title,exact=True)).locator("textarea")
+ return form.locator(".pt2-field").filter(has_text=title).locator("textarea")
 def sync_checks(page):
  page.goto(BASE+"/ui-audit.html?scenario=audit-preparation-matrix&screen=preparation-matrix")
  panel=page.get_by_role("region",name="Gjer klar Samspel")
