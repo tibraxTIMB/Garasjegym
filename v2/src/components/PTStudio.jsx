@@ -18,6 +18,7 @@ import PT from './PT.jsx'
 import PTInfo from './PTInfo.jsx'
 import ScheduleHub from './ScheduleHub.jsx'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
+import {DnaChoice} from './DesignDNA.jsx'
 import WodPicker from './WodPicker.jsx'
 import WodCard from './WodCard.jsx'
 const WodBuilder=lazy(()=>import('./WodBuilder.jsx'))
@@ -114,6 +115,7 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
  const [editPlan,setEditPlan]=useState(false),[evidenceTarget,setEvidenceTarget]=useState(null),[evidenceRows,setEvidenceRows]=useState([]),[evidenceError,setEvidenceError]=useState(''),[evidenceLoading,setEvidenceLoading]=useState(false),[evidenceSearch,setEvidenceSearch]=useState('')
  useEffect(()=>{evidenceRequest.current++;setEditPlan(false);setOpenWodPicker(null);setEvidenceTarget(null);setEvidenceRows([]);setShowAllProgress(false)},[clientId])
  const [showCheckin,setShowCheckin] = useState(false)
+ const intakeLock=useRef(false)
  const [intake,setIntake] = useState({goals:[],primary_goal:'',reason:'',level:'Noko erfaring',frequency:'1–2 dagar',preferred_training:[],avoid:'',weekly_days:'3',constraints:'',commitment:'',expectations:'',desired_outcome:''})
  const [goalDraft,setGoalDraft] = useState({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''})
  const [templateDraft,setTemplateDraft] = useState({title:'',description:'',template_type:'intro',weeks:'6',sessions_per_week:'3',focus_areas:[],session_titles:'Økt 1 – Introduksjon\nØkt 2 – Grunnstyrke\nØkt 3 – Kondisjon'})
@@ -227,13 +229,16 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
  }
  async function submitIntake(e) {
   e.preventDefault()
-  await run(async()=>{
+  if(busy||intakeLock.current)return
+  intakeLock.current=true
+  try{await run(async()=>{
    if(!intake.goals.length||!intake.reason.trim()||!intake.expectations.trim())throw new Error('Vel minst eitt mål og fyll ut kvifor du ønskjer PT og kva du forventar.')
+   if(intake.primary_goal&&!intake.goals.includes(intake.primary_goal))throw new Error('Vel hovudmål blant dei avkryssa måla.')
    const {error:e}=await supabase.from('pt_intakes').insert({...intake,member_id:profile.id,weekly_days:Number(intake.weekly_days),status:'new'})
    if(e)throw e
    setShowIntake(false);setIntake({goals:[],primary_goal:'',reason:'',level:'Noko erfaring',frequency:'1–2 dagar',preferred_training:[],avoid:'',weekly_days:'3',constraints:'',commitment:'',expectations:'',desired_outcome:''})
    setNotice('Innmeldinga er sendt til PT-studioet.')
-  })
+  })}finally{intakeLock.current=false}
  }
  async function saveGoal(e) {
   e.preventDefault()
@@ -605,11 +610,11 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
    {!canManageClients&&showIntake&&<form className="pt2-panel pt2-form" onSubmit={submitIntake}>
    <div className="pt2-panel-head"><div><span className="section-kicker">KOM I GANG</span><h3>{initialTab==='ny-kartlegging'?'Oppstartskartlegging frå PT':'Fortel oss kva du ønskjer hjelp til'}</h3><p>{initialTab==='ny-kartlegging'?'Svar på spørsmåla slik at PT-en kan planleggja oppfølginga di.':'Kort innmelding – PT-en går gjennom svara før de lagar ein plan saman.'}</p></div><button type="button" className="icon-button" onClick={()=>setShowIntake(false)}><X size={17}/></button></div>
    <div className="pt2-form-grid">
-    <Field label="Kva ønskjer du å oppnå?" wide><div className="pt2-check-grid">{GOALS.map(g=><label key={g} className="pt2-check"><input type="checkbox" checked={intake.goals.includes(g)} onChange={e=>setIntake(v=>({...v,goals:e.target.checked?[...v.goals,g]:v.goals.filter(x=>x!==g)}))}/>{g}</label>)}</div></Field>
-    <Field label="Viktigaste mål"><select value={intake.primary_goal} onChange={e=>setIntake(v=>({...v,primary_goal:e.target.value}))}><option value="">Vel hovudmål</option>{intake.goals.map(g=><option key={g}>{g}</option>)}</select></Field>
-    <Field label="Treningsnivå"><select value={intake.level} onChange={e=>setIntake(v=>({...v,level:e.target.value}))}><option>Nybyrjar</option><option>Noko erfaring</option><option>Erfaren</option></select></Field>
-    <Field label="Kor ofte trenar du no?"><select value={intake.frequency} onChange={e=>setIntake(v=>({...v,frequency:e.target.value}))}><option>Sjeldan</option><option>1–2 dagar</option><option>3–4 dagar</option><option>5+ dagar</option></select></Field>
-    <Field label="Kor mange dagar kan du realistisk trena?"><select value={intake.weekly_days} onChange={e=>setIntake(v=>({...v,weekly_days:e.target.value}))}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n} dagar</option>)}</select></Field>
+    <Field label="Kva ønskjer du å oppnå?" wide><div className="pt2-check-grid">{GOALS.map(g=><label key={g} className="pt2-check"><input type="checkbox" checked={intake.goals.includes(g)} disabled={busy} onChange={e=>setIntake(v=>({...v,goals:e.target.checked?[...v.goals,g]:v.goals.filter(x=>x!==g),primary_goal:!e.target.checked&&v.primary_goal===g?'':v.primary_goal}))}/>{g}</label>)}</div></Field>
+    <Field label="Viktigaste mål" wide>{intake.goals.length?<DnaChoice label="Viktigaste mål" disabled={busy} value={intake.primary_goal} onChange={value=>setIntake(v=>({...v,primary_goal:value}))} options={[{value:'',label:'Ikkje valt'},...intake.goals.map(g=>({value:g,label:g}))]}/>:<small>Kryss av minst eitt mål først.</small>}</Field>
+    <Field label="Treningsnivå" wide><DnaChoice label="Treningsnivå" disabled={busy} value={intake.level} onChange={value=>setIntake(v=>({...v,level:value}))} options={["Nybyrjar","Noko erfaring","Erfaren"].map(value=>({value,label:value}))}/></Field>
+    <Field label="Kor ofte trenar du no?" wide><DnaChoice label="Kor ofte trenar du no?" disabled={busy} value={intake.frequency} onChange={value=>setIntake(v=>({...v,frequency:value}))} options={["Sjeldan","1–2 dagar","3–4 dagar","5+ dagar"].map(value=>({value,label:value}))}/></Field>
+    <Field label="Kor mange dagar kan du realistisk trena?" wide><div className="gg-fw-count-choice"><DnaChoice label="Treningsdagar per veke" disabled={busy} value={intake.weekly_days} onChange={value=>setIntake(v=>({...v,weekly_days:value}))} options={[1,2,3,4,5,6].map(n=>({value:String(n),label:String(n)}))}/></div></Field>
     <Field label="Kvifor ønskjer du PT?" wide><textarea rows="3" value={intake.reason} onChange={e=>setIntake(v=>({...v,reason:e.target.value}))} placeholder="Kva ønskjer du hjelp med – struktur, motivasjon, teknikk, måloppnåing …" required/></Field>
     <Field label="Kva trening likar du?"><input value={intake.preferred_training.join(', ')} onChange={e=>setIntake(v=>({...v,preferred_training:e.target.value.split(',').map(x=>x.trim()).filter(Boolean)}))} placeholder="Styrke, roing, sykling …"/></Field>
     <Field label="Øvingar eller aktivitetar du vil unngå"><input value={intake.avoid} onChange={e=>setIntake(v=>({...v,avoid:e.target.value}))} placeholder="Valfritt"/></Field>
