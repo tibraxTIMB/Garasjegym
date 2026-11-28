@@ -24,6 +24,22 @@ const paths={
 // BEWEGUNGSWERK: display-only pose library. Unknown movements retain the legacy mark.
 // Coordinates: head, shoulder, hip, knee, foot, elbow, hand, alternate knee/foot.
 const poses={
+ hipSwitch:[29,15,29,26,29,45,48,48,53,57,20,37,17,49,12,48,24,59],
+ rockBack:[45,25,37,33,20,44,19,54,9,57,42,45,50,57,33,49,55,57],
+ bandWalk:[32,12,32,23,31,39,18,47,10,58,42,31,46,39,43,47,54,58],
+ bearCrawl:[47,31,39,36,23,36,13,47,6,56,44,47,48,58,29,47,25,58],
+ childPose:[50,49,38,44,20,37,17,53,5,54,48,51,60,55],
+ downDog:[48,40,42,34,29,17,17,37,8,58,50,46,57,58],
+ hipCars:[32,12,32,23,32,39,43,36,50,46,42,27,48,22,27,48,27,58],
+ openBook:[12,44,22,44,37,44,47,32,54,46,23,25,23,8,47,36,57,48],
+ pallof:[32,12,32,23,32,39,25,49,25,58,42,26,55,26,39,49,39,58],
+ shoulderCars:[32,13,32,24,32,39,25,49,25,58,42,15,43,5,39,49,39,58],
+ balance:[32,12,32,23,32,39,32,49,32,58,44,24,55,22,17,39,17,51],
+ wallSlide:[32,13,32,24,32,39,26,49,26,58,44,25,44,10,38,49,38,58],
+ wristCircle:[32,12,32,23,32,39,25,49,25,58,43,35,52,30,39,49,39,58],
+ hangingKnee:[32,18,32,28,32,43,45,32,47,45,18,17,18,5,39,34,39,47],
+ threadNeedle:[44,40,36,36,20,28,20,47,10,57,29,43,12,48,29,48,23,58],
+
  burpeeBox:[47,33,40,40,25,43,12,51,5,57,46,48,40,57],
  burpeePullup:[32,12,32,22,32,39,28,49,28,57,14,25,18,5,37,49,37,57],
  burpeeJump:[32,13,30,24,26,38,39,43,47,51,42,20,54,17],
@@ -105,9 +121,9 @@ function MotionFigure({identity}){
  <g stroke="#e6a046" strokeWidth="2.5">
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
- {['hang','pullup','burpeePullup'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
+ {['hang','pullup','burpeePullup','hangingKnee'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
  {pose==='dip'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
- {['wallSit','handstand','ankle'].includes(pose)&&<path d="M17 4V60H60"/>}
+ {['wallSit','handstand','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
  {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
  {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
  {pose==='rope'&&<path d="M12 37Q2 0 32 3Q62 0 52 37"/>}
@@ -126,7 +142,8 @@ function MotionFigure({identity}){
  {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="#e6a046"/>}
  {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
  {gear==='cable'&&<path d={`M60 58V4L${wx} ${wy}`}/>}
- {gear==='band'&&<path d={`M${wx} ${wy} L${fx} ${fy}`} strokeDasharray="3 2"/>}
+ {pose==='bandWalk'&&<path d="M12 52H53" strokeDasharray="3 2"/>}
+ {gear==='band'&&pose!=='bandWalk'&&<path d={`M${wx} ${wy} L${fx} ${fy}`} strokeDasharray="3 2"/>}
  {gear==='landmine'&&<path d={`M5 59L${wx} ${wy} M${wx-3} ${wy+4}l6 4`}/>}
  </g></svg>
 }
