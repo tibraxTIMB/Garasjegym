@@ -521,6 +521,13 @@
       "evidence": []
     },
     {
+      "path": "v2/src/components/SkillProgress.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": []
+    },
+    {
       "path": "v2/src/components/SynchronCalibrationReview.jsx",
       "category": "component",
       "state": "registered",
