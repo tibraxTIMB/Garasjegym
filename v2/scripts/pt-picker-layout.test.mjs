@@ -12,6 +12,6 @@ test('shared WOD picker scrolls without shrinking card rows and keeps actions us
  const s=source('../src/components/wod-picker-repair.css')
  assert.match(s,/\.wod-picker \.wod-picker-results\{display:flex!important;flex-direction:column!important/)
  assert.match(s,/\.wod-picker \.wod-picker-option\{flex:0 0 auto!important;grid-auto-rows:max-content!important/)
- assert.match(source('../src/components/WodPicker.jsx'),/disabled=\{multiple&&!draftIds\.length\}/)
+ assert.match(source('../src/components/WodPicker.jsx'),/disabled=\{saving\|\|\(multiple&&!draftIds\.length\)\|\|unavailableIds\.length>0\}/)
  assert.match(source('../src/components/pt-schedule.css'),/\.gg-schedule-dialog\.gg-schedule-choosing>\.wod-picker>\.wod-picker-results\{flex:1 1 auto;min-height:84px;max-height:none!important/)
 })
