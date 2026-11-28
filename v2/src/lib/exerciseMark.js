@@ -49,7 +49,7 @@ export function motionIdentity(ex={}){
  ['burpee',/burpee/],['wallSit',/wall sit|veggsitt/],['frontSquat',/front squat|front rack squat|frontbøy|goblet squat|bear hug squat/],['jump',/jump squat/],['lunge',/split squat/],['squat',/squat|knebøy/],
  ['rdl',/romanian deadlift|\brdl\b|stiff leg|strake mark/],['deadlift',/deadlift|markløft/],
  ['jerk',/jerk/],['snatch',/snatch|rykk/],['clean',/\bclean\b|vending/],['pushPress',/push press/],['thruster',/thruster/],
- ['incline',/incline.*press|skråbenk/],['bench',/bench press|benkpress/],['overhead',/overhead press|shoulder press|military press|strict press|skulderpress/],
+ ['incline',/incline.*press|skråbenk/],['bench',/bench press|benkpress/],['overhead',/overhead press|shoulder press|military press|strict press|skulderpress|arnold press/],
  ['pushup',/push ?up|armheving/],['step',/step ?up|step over|oppsteg/],['jump',/box jump|box over|broad jump|jump squat/],
  ['swing',/swing/],['carry',/carry|farmers walk|farmers carry/],['lunge',/lunge|utfall|split squat/],
  ['pullup',/pull ?up|chin ?up/],['hang',/dead hang/],['dip',/\bdips?\b/],['rollout',/rollout|roll out/],
