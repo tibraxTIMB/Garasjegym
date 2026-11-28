@@ -98,3 +98,7 @@ Ordinary CI 46163028115 succeeded at 537789583f214ab9a7dff6bbfa00305ab09b00f5. T
 - Network/draft: shared Chipper browser test now disconnects after first goal, pauses offline, reconnects, reloads, verifies the same draft token and elapsed/progress, resumes and completes. No production result write is attempted.
 - Mobile/tablet: enable the existing built Tablet Lab isolation and actual timer/plan test for FREIWERK; allow the lab step to execute even if earlier browser suite reports failure. Candidate workflow timeout 30 min. No deployment.
 Every new assertion requires observed successful execution before acceptance. All source register approvals remain evidence-gated; full physical device, production-safe persistence, and independent visual review remain open.
+
+
+## QUALITÄT 09 — observable acceptance and fail-closed assessment
+Ordinary CI 46163630711 passed at c127448deee80f9cbdb7aac7261d65159c1661a0. Browser audit was a push-only run; the available PR workflow listing does not expose it. Move only FREIWERK browser execution to a same-repository PR event (exact head checkout, read-only permissions, no persisted credentials). Retain other candidate push triggers. No release workflow is changed. Validate entire returned skill assessment set before displaying any mastery recommendation, and guard session edits during asynchronous launch. Register still has 299 entries, zero approved; no approval is inferred from CI. Physical device and live isolated backend evidence unavailable in this round. No production migration or deployment.
