@@ -217,3 +217,19 @@ test('ordinary PT entries discard stale notification context and restore the stu
  assert.match(app,/function openPTClientWorkspace\(\)\{preparePTEntry\('oversikt'\)/);
  assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/);
 });
+
+
+test('FREIWERK admin keeps direct filters separate from protected membership changes',()=>{
+ const s=source('../src/components/Admin.jsx')
+ assert.match(s,/DnaChoice label="Vis medlemmar"/)
+ assert.match(s,/DnaChoice label="Filtrer øvingar"/)
+ assert.match(s,/if\(await updateMember\(member,\{display_name\}\)\)setEditingMemberId\(''\)/)
+ assert.match(s,/if\(!canManageMember\(member\)\)/)
+ assert.match(s,/confirmation\.ask\(\{title:'Endra rolle\?'/)
+ assert.match(s,/confirmation\.ask\(\{title:'Sletta brukar permanent\?'/)
+ assert.match(s,/function beginAction\(key\)\{if\(actionLock\.current\)return false/)
+ assert.match(s,/finally\{endAction\(\)\}/)
+ assert.doesNotMatch(s,/window\.confirm/)
+ assert.match(s,/gg-admin-exercise-name.*<ExerciseMark/)
+ assert.match(s,/Number\.isFinite\(Number\(x\)\)/)
+})
