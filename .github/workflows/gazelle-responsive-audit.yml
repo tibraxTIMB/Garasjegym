@@ -45,12 +45,20 @@ jobs:
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          if [ "$GITHUB_REF_NAME" = 'feat/freiwerk-totalreform-20261128' ]; then
+            failed=0
+            for suite in responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
+              echo "::group::$suite"
+              python "scripts/$suite.py" || failed=1
+              echo "::endgroup::"
+            done
+            exit "$failed"
+          fi
           python scripts/responsive-audit.py
           if [ "$GITHUB_REF_NAME" = 'feat/wod-three-step-20261128' ] || [ "$GITHUB_REF_NAME" = 'fix/intent-first-20261128' ] || [ "$GITHUB_REF_NAME" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/wod-compact-browser-test.py; fi
           if [ "$GITHUB_REF_NAME" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/shared-chipper-browser-test.py; fi
           if [ "$GITHUB_REF_NAME" = 'feat/okt-wod-rekkjefolgje-20261128' ]; then python scripts/wod-compact-browser-test.py; python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
           if [ "$GITHUB_REF_NAME" = 'fix/chipper-progress-20261128' ]; then python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
-          if [ "$GITHUB_REF_NAME" = 'feat/freiwerk-totalreform-20261128' ]; then python scripts/wod-compact-browser-test.py; python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi
       - name: Test built Tablet Lab with isolated storage and backend
         if: ${{ github.ref_name == 'werkstatt-pc-companion' || github.ref_name == 'ops/werkstatt-fertigstellung-49' || github.ref_name == 'exportwerk-fertigstellung' || github.ref_name == 'gazelle-operational-anatomical' }}
         run: |
