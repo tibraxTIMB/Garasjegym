@@ -73,7 +73,14 @@ try:
    active(pt,"Row · 2000 m")
    bc["online"]=True
    active(customer,"Row · 2000 m")
+   expect(customer.get_by_text("Tilkopla",exact=True)).to_be_visible(timeout=15000)
    capture(customer,"customer-reconnected")
+   pt.get_by_role("button",name="Ta over",exact=True).click()
+   role(pt,"ARBEID")
+   role(customer,"KVILE")
+   customer.get_by_role("button",name="Ta over",exact=True).click()
+   role(customer,"ARBEID")
+   role(pt,"KVILE")
    pt.get_by_role("button",name="Ferdig · fullfør (2000 m)",exact=True).click()
    role(pt,"FERDIG");role(customer,"FERDIG")
    for page in [pt,customer]:
