@@ -130,7 +130,10 @@ test('WOD and PT selection share the existing library and training plan', () => 
   assert.match(timer, /mode==='choose' \? <section className="training-choose-hub"/)
   assert.match(timer, /<SessionComposer wods=\{availableWods\}/)
   assert.match(timer, /setMode\('compose'\)/)
-  assert.match(source('../src/components/SessionComposer.jsx'), /buildTrainingSession\(selected\)/)
+  const composer=source('../src/components/SessionComposer.jsx')
+  assert.match(composer,/sessionQueueCheck\(ids,selected,buildTrainingSession\)/)
+  assert.match(composer,/await onStart\(checked\.session\)/)
+  assert.match(source('../src/lib/sessionQueueCheck.js'),/session:build\(selected\)/)
   assert.match(timer, /onOpenTrainingPlan\(\)/)
   assert.doesNotMatch(timer, /mode === 'wods' && <section className="engine-section wod-library-screen"/)
   assert.match(app, /onOpenWodLibrary=\{\(\)=>\{setFocusWodId\(null\);navigateTo\('wod'\)\}\}/)
@@ -368,6 +371,57 @@ test('FLOW compact gives custom complexes one grid and explicit outcome buttons'
 test('choice sheet initializes focus after building the option list',()=>{
  const component=source('../src/components/MobileNativeControls.jsx')
  assert.match(component,/const selectedChoice=choices\.find\(/)
- assert.match(component,/selectedChoice\?\.focus\(\)/)
+ assert.match(component,/if\(selectedChoice\)selectedChoice\.focus\(\)/)
+ assert.match(component,/else sheetRef\.current\?\.querySelector\('\.gg-select-close'\)\?\.focus\(\)/)
  assert.doesNotMatch(component,/\n\s*\(choices\.find\(/)
+})
+
+
+test('FREIWERK WOD picker protects selection and card gestures',()=>{
+ const picker=source('../src/components/WodPicker.jsx'),card=source('../src/components/WodCard.jsx')
+ assert.match(picker,/if\(saveLock\.current\|\|\(multiple&&!draftIds\.length\)\|\|unavailableIds\.length\)return/)
+ assert.match(picker,/await onChange\?\.\(\[\.\.\.draftIds\]\)/)
+ assert.match(picker,/finally\{saveLock\.current=false;setSaving\(false\)\}/)
+ assert.match(picker,/Fjern utilgjengelege/)
+ assert.match(picker,/gg-picker-mobile-status/)
+ assert.match(card,/textarea,a,summary,\[role=button\]/)
+ assert.match(card,/onTouchMove=\{e=>/)
+ assert.match(card,/e\.touches\.length!==1\|\|e\.touches\[0\]\.identifier!==s\.id/)
+ assert.match(card,/gg-wod-movement-name.*<ExerciseMark/)
+})
+
+
+test('FREIWERK group class actions share a single mutation guard and explicit confirmation',()=>{
+ const s=source('../src/components/Booking.jsx')
+ assert.match(s,/function beginAction\(key\)\{if\(actionLock\.current\|\|createLock\.current\)return false/)
+ assert.match(s,/event\.preventDefault\(\);if\(!staff\|\|createLock\.current\|\|actionLock\.current\)return/)
+ for(const action of ['book','cancel','markAttendance','saveClassEdits','cancelClass','deleteClass','startLive','setActiveWod','setLiveStatus']){
+  const part=s.slice(s.indexOf('async function '+action+'(')).split('\n  async function ')[0]
+  assert.match(part,/beginAction\(/,action)
+  assert.match(part,/finally\{endAction\(\)\}/,action)
+ }
+ assert.doesNotMatch(s,/window\.confirm/)
+ assert.match(s,/confirmation\.ask\(\{title:'Avlysa gruppetimen\?'/)
+ assert.match(s,/confirmation\.ask\(\{title:'Sletta gruppetimen permanent\?'/)
+ assert.match(s,/confirmation\.ask\(\{title:'Forkasta utkastet\?'/)
+ assert.equal((s.match(/DnaChoice label="Gruppetime-type"/g)||[]).length,2)
+ assert.match(s,/orderedIds\.some\(id=>!wods\.some/)
+})
+
+
+test('FREIWERK ancillary screens preserve safe interaction and local failure recovery',()=>{
+ const coffee=source('../src/components/CoffeeBar.jsx'),notifications=source('../src/components/Notifications.jsx')
+ const inventory=source('../src/components/GarageInventory.jsx'),maintenance=source('../src/components/GarageMaintenance.jsx'),safe=source('../src/components/Safehouse.jsx'),app=source('../src/App.jsx')
+ assert.match(coffee,/orderLock\.current=true/)
+ assert.match(coffee,/requestRef\.current\|\|orderRequestId/)
+ assert.match(coffee,/\.eq\('status',orderRow\.status\)\.select\('id'\)/)
+ assert.doesNotMatch(coffee,/window\.confirm/)
+ assert.match(notifications,/if\(patchLock\.current\)return false/)
+ assert.match(notifications,/onClick=\{\(\)=>setShowAll\(v=>!v\)\}/)
+ assert.match(inventory,/DnaChoice label="Filtrer utstyrstype"/)
+ assert.match(inventory,/STACHELDRAHT · Erstprüfung/)
+ assert.match(maintenance,/if\(saveError\|\|!data\?\.length\)/)
+ assert.match(safe,/finally\{checkLock\.current=false;setChecking\(false\)\}/)
+ assert.match(app,/catch\{setFullscreenNotice\('Fullskjerm/)
+ assert.match(app,/displayModeLock\.current\|\|!session\?\.user\?\.id/)
 })

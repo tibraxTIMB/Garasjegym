@@ -1,0 +1,4030 @@
+{
+  "version": 1,
+  "baseline": "d03765e342a94795a197691f7cf725429fe3fc31",
+  "scope": "All source UI/runtime/styles and HTML entrypoints/templates, including retained legacy HTML; no exclusion without evidence.",
+  "requiredChecks": [
+    "purpose",
+    "visual",
+    "controls",
+    "information",
+    "gestures",
+    "responsive",
+    "roles",
+    "accessibility",
+    "integration",
+    "dataSafety",
+    "deviceEvidence"
+  ],
+  "files": [
+    {
+      "path": "Backup.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "33f40a6d8d6e918309395da0e3780b469062a23c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "GarasjeGym_1.8.16_LIVE_GRUPPETRENING.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d879866a1da66a6a4d3b734469d19e08a02f14b3",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "index-backup.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1555106791d024a06b25ae39cff28551451792a1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "index.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "90de7ac0cb95aa2adb7d619d981903c0e02e27a8",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "src/src/lib/supabase.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "277d023b58c3b82fb5d795449cd41728ba98c2b1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/docs/prototypes/pt-flow-unlock.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "69d45df0a87c3de824ecb1a7c8d8d73991b17e7a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/index.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "403c95cbfea726065cf86e01203e86ec985a64dd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/public/help/videos/manifest.json",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8750567ec85146c8aa6b47dec3523704aaa87c88",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/public/sw.js",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "053abc8327dd3a8a33c6065861a1bcbc0101516b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/App.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "2e8a7b87a291ac66a131b271623041868e8c8bc4",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/app-shell-mobile.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7ce0997ec24b058b321e328b5ab6d85c2f1821ae",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Admin.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a74b90b9f28eaf33fb90736adf4fdf8a6d072661",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/AnatomyEvidence.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8c05b16497219a627d5cfbc07d8e7d164157b829",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/AppMobileNavigation.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "3b33e20652748ef887b0c22e931f06853502d68d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Booking.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "72719986b36354430628224fb4e45af40b1c48a0",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/CalendarAdmin.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9333635d71b4216cd0545b8927124b3a199ae868",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Challenges.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7f74dd98c53ac619a247a9f507a5ff7717abd6aa",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/CoffeeBar.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f79a7214e0384cd3dbd419f322bb2e89768a2e62",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Community.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dd1b959b542b0bac48ea8fe5aefde2166f735a90",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/CompactDoseGrid.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c275b9da18a0989ca416d48cc6a05b8922b9b6c1",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/DailyWodStrip.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "fe4fe53466f844c02f2bd15f9433b492e4f2ca7e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/DesignDNA.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "98e81cc017844bdca0a0800c6fb1ef2f87c6cea2",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/EquipmentPreparation.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f5da64e3415ab3c72a5220a904b46685520c8db3",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/ExerciseMark.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "bf485f8caf4019ae42d19fef90cbcc35b087f534",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/ExercisePRCenter.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "5e426b170b8024e7c2a41f557944422dfd385a7f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Exportwerk.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0cd5d70bc2d35788660faf93fe09d769c9b49a5e",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/FlowEntry.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped visual inspection, artifact 15281430645, 390x844: Flow, confirmation and keypad; level concern remains. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "c5472fb81df69099128ba9fe3dfc156a71857a37",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GameRekordScene.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0316d8ac1315ba846e54fa6e01e0724c01b2c90d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GarageInventory.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e685a6879b8d732d18534937bc6e77d25c86bb3e",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GarageMaintenance.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4a3725935341f1eb139fb572df562d12c94c39f6",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GarageOwnerBadge.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0c63734abbfe813242bba1863830bd100fec1ad5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GarageSelect.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped visual inspection, artifact 15281430645, 390x844: Select and sheet. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "f4e912c34ccdd13eaca5548b9e83050c9806e99a",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GarminExport.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0f6201644e02dcb12fce03e66f9a63c924a934c9",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/GroupClassResults.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4cae0071e46303a7db332cc9357325770944f46a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/HeartRateSettings.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dca62624b58bba5ccd30590ed5b503ca5ce3c8ae",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/HeartRateTrainingPanel.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "fb862d9e6c079218f76f18f59c40abdf1cec99a4",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/HelpCenter.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b8abe8ccd8f866104fc692c58cd93fe8d8119877",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/IndividualCalibrationReview.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "190e2df672eea825d5e940791d684f43a6a63197",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Infotainment.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0a8e99ddc1c61a9fb0cd1471ad2b3e9402592e33",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Lastmeister.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "da94be71b43022f87c824e763511605cc46b2786",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Librarium.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "eff69aefd1587aa26c8ded5a9b3be652a640f639",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/LibraryTrainingEntry.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Actual library card/local launch, unsupported Synchron disabled, PT appointment receipt recovery and no duplicate; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob a93a17de5356890678b7bebef7a1348b46215511; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "a93a17de5356890678b7bebef7a1348b46215511",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/MobileNativeControls.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/MuscleMap.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ed5c0930b7a2c67f454d8f3ea27ba87f8dcc77f1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Music.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a98185843bd802e2bbaf4642a1b7d3f1750ac1c6",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/MyPage.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "667cc8033707f15c799946ce8aec6c8dbd745cea",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/MyTraining.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ee8ae5d964cbd1283328a5fa5de0ea025e07b8d1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Notifications.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b18aa451b2c5d2a4721dfdc1c4d6ee7954f3605d",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Overview.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a93cf4b662237514d0876987749f44f14f74ec03",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PRVictoryOverlay.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "182cee32ce893dc422fa4b002189f759d3b013e8",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PT.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "30ca656864b5519c4d2ef7fcacafb293e8c20887",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTClientWods.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "cecd5ca3c081d0aa81aa5d5e34733c672265765e",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTInfo.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a74811f8d864a64df9d0a8d30cae03997cec5840",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTInquiry.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f9a3922993061057f92f162c075cc2f5acdd82f5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTManagement.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8f1ada1f4055b79f448fffdf03971f9dd9e63b1a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTPreparation.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 250/250 PT intake and Synchron preparation browser matrix across ten viewports; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob eb3dfee850df9996798edcb389e698045ed82928; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "eb3dfee850df9996798edcb389e698045ed82928",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTSchedule.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped visual inspection, artifact 15281430645, 390x844: Schedule, confirmation, moved and saved. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "c0695a87b618139e576398d09f2fb052f84efb06",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTStudio.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Eight workbench snapshots reviewed, long demo name readable and direct customer switch visible. Navigation word break remains at smallest sizes. No full approval. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: PT workbench, assignment, scheduling, plans and picker; navigation concern. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "e8d7914e83abceee4bfc9f2ae5dd11364466400a",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PTWodReview.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c7531b98b42b3f81ba277f1fb663b1b8cbb224e5",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PerformanceCenter.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1fcab81a082b6902a2bcde3685c883957d2376cd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PersonalCalendar.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped visual inspection, artifact 15281430645, 390x844: Calendar, launch and locked/ready. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "934865936f84d5f546a1a4a6f7943b13b03604ef",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PlanExchange.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "bb1771c7a3b16c858b4ff4f22f28daefc5f03a4f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/PlanProduction.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a78a114d990f555eae673a9203084577a8ecfb92",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/ProjectControl.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "bf05fb566e48e1f5329a80b0092677dd0266b575",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/RekordGorilla.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c6a1331bd8e869f59992aabd33782fa5141a303f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/RekordLift.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "994e36941d8aada32d8e2be95f0522665fbf51da",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Safehouse.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "2f7966ab315ef50abf1a784d21a630c5fc999c18",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SamspelParticipantResults.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dd19374650870b0ce04533fffbc23f399d372ed2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/ScheduleHub.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1e7b25e4e1790783e195b89a462f76b50b47cf33",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SessionComposer.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Session composer actual practice/skipped and recovered draft in three viewports; no writes; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "d15a4bd17374c74ab343ceed0a9ab23bd56bae2b",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SharedInventory.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "bed6fd5c730885ce17057869641372a0fb5fbe1e",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SimpleCustomerHome.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8f813237c00eaeba8f07db20b66c13d30bcd7faf",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SkillProgress.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ff3077baf3421acf9f612eef1820720343f0daf2",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronCalibrationReview.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0ab10d194d0a0ddd159efccb44b98b2c1f95ba8d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronDisposition.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "98aa12acce5b15e1024fbd80ce1b6d64096253a2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronLaunch.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8659e42f72077fe288d698cfb9e1ee576abf4354",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronPreparation.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 250/250 PT intake and Synchron preparation browser matrix across ten viewports; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 66a141a00f5714f3d5fef8bed0a953069ec55e44; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Matrix-sync; participant spacing issue. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "66a141a00f5714f3d5fef8bed0a953069ec55e44",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronResultReview.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "bea7facf423f838c7e17dd031b26cb857cb772ca",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/SynchronSessionPanel.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/TabletLabDock.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dbf0fc49ea0085576c4fdb9a4940250ac96ccdfb",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/TabletLabSafehouse.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "53aff91fbb6bfb000248dc8ebe7562d97a1ffa0e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/TimerClockFace.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "628b783cc10f22230a2fa70507294cf50ecbf5ae",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Training.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 20b02f27a6e83172d31c5f49617dc38c7c8885b4; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Mixed progression and Chipper, practiced/skipped and reload recovery, actual timer; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob f419fc874d54f0140986cb99dc22467e4b5fe2b2; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Flow and warmup/Chipper sample states. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "f419fc874d54f0140986cb99dc22467e4b5fe2b2",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WarmupGuide.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c21fbe66a179d7a7c5c673bd0cb55eecc7f89b13",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/Werkstatt.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Six plan-review snapshots inspected, no broken table words, horizontal overflow confined to preview. File input and confirmation controls require further audit. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Six Werkstatt screenshots; native controls remain. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "4e3c87b103aeed4684983d22841eb217cd2c181b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodBuilder.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 03f75ea099fb977ac5948d791c62d4a7265fc925; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Builder, architecture, Samspel, warmup and Chipper. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "03f75ea099fb977ac5948d791c62d4a7265fc925",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodCard.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped evidence: Rendered WOD and dose tabs in 320x568, 360x800, 390x844, 430x932 and 844x390 reviewed; tab labels intact; scope does not include all card states. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob ee4dfcf1fbc0e849c8854451aeafac4c625e1a67; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Card, dose, preview and full card states. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "ee4dfcf1fbc0e849c8854451aeafac4c625e1a67",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodHub.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d6a28c8bb9c653a362e4b436739a43dcafbbd49f",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodImportPanel.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b760531604c9608aed75c2769adc471bf23653b5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodLibrary.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Actual library card/local launch, unsupported Synchron disabled, PT appointment receipt recovery and no duplicate; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 728957530e8cab5ba83537010348d432dc75a8e6; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Demo, recent, folders and opened folder; title spacing. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "728957530e8cab5ba83537010348d432dc75a8e6",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodPicker.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open.",
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped visual inspection, artifact 15281430645, 390x844: Picker, expanded, error, recovered. Not full approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "665f5305a0196d798ad2c72f0164bf413c24b427",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WodTimeDial.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "32ee4daee4c9afb6a4535cfe4e5d132396433079",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/WorkoutDetail.jsx",
+      "category": "component",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "acad73c4a8ba3d6211d13ca2778cf7f4f63cd15f",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/admin-advanced.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0d2216e37d8100c02c7af5ce12efb99efbef9877",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/builder-form-contrast.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b598a74072e0449d77afce2971b7bead1d4d693a",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/chipper-progress.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "2324bc47d50463868492148fd400685f30aa636a",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/coffee-order-flow.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "29ae82597f090f8dbaea6afde034c32726f48f77",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/compact-dose-grid.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8f43ad4de9da895121d21e3b63cb14d4f34080a2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/customer-journey.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "3f0671609d35848ad69b737cd70ff3d7bd5578ab",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/design-dna.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4f6243389892d6bb44d3e83239b92568fea86423",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/exercise-pr-center.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "fc0458a178de6c44d77f2f3ca6b8bc2b65a54681",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/flow-entry.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d986c8b242494ed3c5de855543af880c087f2b06",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/garage-inventory.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "5c06fa1cf51e3dfc8f39de7da8200ee6e5e788cb",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/garage-maintenance.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "858944702cbae9c62c04be30c47017c6c20be8d1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/garage-select.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "fe657dcdd9be80338d93a0a82b14c35ea202eb41",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/gg-clean-ui.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "43d40c6cdf7d19e190ccfaf52b8ecb5eceb60387",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/heart-rate.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "503fade46d36421bc2ed08d0992aca1c8336d4b7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/help-center.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b83fc613d2ab54ec5f53d852e3a1f01757385dc5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/infotainment.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "737e21a1d54cdce1110c6e1a7e2dfa9195d28605",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/invitation.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "5fbee9aa5d1db2ecccc16da6f30c8dbdf488a4ec",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/librarium.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7754250d9c7e822570e6b9b0d7ac89606138386a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/library-training-entry.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "934a65a08cf97a7c45436d08608e8d4825054169",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/mobile-native-controls.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6049fa93567bf657ad3502807b1ae02b4f1d5b9b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/muscle-map.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a80aa580b39e25227b34abc2800c194872eea770",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/performance-center.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "41eab4b11740bc26db7ce0ba509d10dfff3d7a59",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pr-victory-overlay.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7a639e106aa8c34e053b1c201e7e718610be3bb2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pt-client-followup.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Visual review of PT workbench at eight viewports: long customer name and switch readable at narrow widths; top Gruppetime label still breaks at 320/360; complete PT surface not approved. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "a72ec8c1b73e1ebdb829a787203e2dea788a244c",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pt-inquiry.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "486ed748bdff9d8747edc94795a7fa96b3e66f66",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pt-management-ux.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a5d0e62811d30085fce5b2747240408614dc1ebf",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pt-schedule.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f3405f40d27e94f99d29a6e0c12bee236ac24fb7",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/pt-studio-refine.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a3ef6b1874c4be70678288b123247ac371da3979",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/session-composer.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f713645733d748a8634a7618e00d58db2ad51291",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/synchron-preview.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "287ddf8292c858ca27d062b4e83c23096b9a39fd",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/timer-viewport.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "770a9e7f5c40157741d1d0b4b57807cebf5f6ee7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/werkstatt.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Visual review of plan-preview at 320×568, 390×844, 844×390, 1024×768, 1440×900 and 1920×1080: intact table labels and exercise name; narrow table intentionally scrolls within its container. Other Werkstatt surfaces not approved. Tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; browser artifact 15281430645, run 46189513159."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "f62a16bcf1b18973b5f7d2595e81650e3a241b20",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-architect.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; 466 responsive snapshots zero failures; targeted builder, session order/warmup, compact WOD and mixed-unit Chipper browser journeys; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 8e0286d5ea9c2ff1ec931e595f9867a06fe6383a; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086627844. Full per-surface approval remains open.",
+        "Scoped evidence: Samspel compact station layout visually reviewed on prior candidate with unchanged stylesheet, responsive audit rerun; scoped evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 9f3b9547a1d5e6d6714fc279e3d583a2f181b5c6; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "9f3b9547a1d5e6d6714fc279e3d583a2f181b5c6",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-builder-contrast.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0a129e525ba8b2b5d64f3cbb1d029a97fd799648",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-card.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped evidence: Rendered WOD and dose tabs in five viewport sizes visually reviewed; no broken tab labels; complete stylesheet scope not approved. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob fde167a69d8aaf50bcc228243cf86de74b9cd76a; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "fde167a69d8aaf50bcc228243cf86de74b9cd76a",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-compact.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f7b8d1d8ac3aa68854268eb481f05716cc245d6e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-import.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7e9ac87132518dea29b2be2a9d0ca8cee421388a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-ordering.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c5a076518e212684d3fad3bd053205dbdb8849ac",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-picker-repair.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "af83a1ead1253b4df4e034c9bbf95b7e3f099590",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/wod-wizard-refine.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9a2b9870a2cf04d2a0ff3e9a51b1f0a4d894eda5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/components/workout-detail.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8395a1a4243f185db449a889c1c9af2df1bb0128",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/hooks/useSwipeGesture.js",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0be004ff742562cc18fb14dc4cf9fe77506b59fa",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/anatomicalIntelligence.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b089ce16eb31137ad9d332919615a8a7fd01b464",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/anatomyMap.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9fc57e160cd8e5955c211d813892e97f41bb6f97",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/appBaseUrl.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Reviewed pure configured origin/base redirect construction, normalization and query/hash removal; five tested URL cases including invalid empty origin. Inputs are app configuration, not user navigation. No direct UI, gesture, permissions or writes; auth screen and redirect integration separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob bd7ef9c1420688b5d9969c8c3ff2b3b726844643."
+      ],
+      "reviewedSha256": "6a84c242a6d922e344dd2d817c5298545df7137869c039f49d6ee20e811bff8f",
+      "inventoryEvidence": {
+        "candidateBlob": "bd7ef9c1420688b5d9969c8c3ff2b3b726844643",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/auth.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "adea9bd825c7b5fc4696454a205bcbb3514c3e12",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/calendarView.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed local-date preservation, Monday-aligned month/week grid, week across month boundary and invalid date return; date-only inputs are DB dates. Calendar UI/authorization separately tracked. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: calendar-ux.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob a41c3f1381844bb8103a6ff51dc186835f9ca18a from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "c60ed473f5499329cafe7b9a5993a8de327b5ce0f412b2c64877bc736e34c74a",
+      "inventoryEvidence": {
+        "candidateBlob": "a41c3f1381844bb8103a6ff51dc186835f9ca18a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/chipperProgress.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "05100ee013641d52a248d14bd25a199e4b7c5d81",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/classCapacity.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ae9f29548c4d9c5c833f93cd94431c2074bc80d4",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/coffeeCart.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e23a7fe0466649d0cca8beb8d4a52ed38d54330e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/compactDoseRows.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed field construction, male/female independent weight patches, same reps, height, time/distance/calories and rowing minute conversion, RIR/bodyweight summary, pause and timed AMRAP handling, stable occurrence keys and input upper bound. Intermediate draft numeric strings allowed by design. Consuming editor, RIR controls and final prescription validation independently tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: compact-dose-grid.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 51db5e4d5f2c0862cdedda396cc1fdf676ba1d6a from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "e0fe40a6b3a47e7020df65e3d48232676a09c40ec35f24059533ef852f85f49e",
+      "inventoryEvidence": {
+        "candidateBlob": "51db5e4d5f2c0862cdedda396cc1fdf676ba1d6a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/compactWorkout.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "664fafca249db2abda76e5df00b7c0aefb55394a",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/compositeLibrary.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4cbbd7c5f2323c7b57a7535b3766aabe9d0a3c75",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/compositeWod.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f6356af400c31838b8f7ba54a3755f885d2b20a5",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/deathBy.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "711a772fbe0645135c930f03b1d8f295ae537940",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/deleteWorkout.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "31c441eb174f865d4e6e7900f69cc9f7fb7298b0",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/designDNA.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "67102a0c555f16b0ab0aca3f780ec476269afb7d",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/deviceLayout.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "440ce0296b651b52d90d70bd5b0dd041858ac924",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/doseProfile.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "06431b864525808ff576d5bc25ccf7ec9580aea3",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/equipmentPreparation.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "69d39276fc8ea28b366d9a2e833a9f5326d2c895",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exerciseCategories.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "18f067fb3ae8075e1796ca6463f22996e2686495",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exerciseMark.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "820e6ad5491d0189cec4133e56ea1cd6a7486efd",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exerciseMeasurements.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c35e2b58cb8e149a02cece053456b11f42d79ebd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exerciseMuscleProfiles.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "98197151bd6ccf7d698d41e872c89e896996e0c8",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exerciseQuality.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7958fce684cf9cea46b5e64def5a9acd58be344d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exportwerk.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ad75395c3b2b6a22d304f763db098fb257e3fe2a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exportwerkFit.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "afcffbc968a79e557d9b10d6d57ebbec92f0f8ca",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/exportwerkXlsx.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "edf83023e9affcae8fd37301aeb15de4b718f53a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/flowKeypad.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed token-level numeric/time grammar, fresh input, clear/backspace, optional decimal/negative, bounded step, directional field selection without wrapping or stale focus, optional haptic failure fallback. Draft strings deliberately allowed; final result validation and physical touch feedback separately tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: flow-keypad-navigation.test.mjs + compact-dose-grid.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 99e442a6a6865f55b929ff1ca642d586ae5586d2 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "9cfc4ac0f336d9a2317bf331fd5976a1f67fc890abc7a938b059081dee781487",
+      "inventoryEvidence": {
+        "candidateBlob": "99e442a6a6865f55b929ff1ca642d586ae5586d2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/freeSession.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "35396b13719a46ceaf9b2728cd4a1aa73bcb0d3e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/freiwerkProfile.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "441c51e6ee22ddea0eecc6e015a837189a546c00",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/garageInventory.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8276f7995b9c999fe2014e7cad167cba1d085e24",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/gesture.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed complete swipe classifier and all six tests: axis, threshold, direction, ambiguous diagonal rejection; no gesture capture or DOM within module. Actual touch targets and scroll conflicts remain consumer-level. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: gesture.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 594688c665dcb6c26da05e0a7ef8ee577f389099 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "2b94de899ee17e46e625f5e76acb2e9439553455d1fc9434976b0f678b6d816d",
+      "inventoryEvidence": {
+        "candidateBlob": "594688c665dcb6c26da05e0a7ef8ee577f389099",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/groupClassLiveTimer.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "bcc1136cfedace824a158f3d5f77f9bf9331b99a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/heartRate.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "31d9f5f25d9fc6461a92e6577390bc776f2106c1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/helpContent.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e582921d0dfb3548d0127bc708033a9d80366d96",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/helpVideos.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6b91e228e2c5a3eea78aa62df4578e29c09dd7f7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/individualCalibration.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "3e5e4e5a6d3fbd923248b89fbf43a96435c46fd7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/infotainmentEvents.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "15fd229ee748064a7bdc4f89b5f82fe689ab1e14",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/infotainmentTimer.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "51f6c26bef0d5430dad1d184d0eaed1233fc4996",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/invitationFlow.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0e65577828fe14ab925880821c0f2d4fe885c4c1",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ladder.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "af2247bca5ee10c72f5b3a4fe599ad48dff65815",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/libraryTrainingEntry.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "23d49d35dccb43f76dad12f5e63fdab279da2a42",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/maintenancePlan.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "64e38a4cab04ae944d094b0a55b19d590fab39c3",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/meisterwerkProjects.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "90047769073ebc883a2d8ff789f4837c672413fa",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/memberViewMode.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed explicit mode precedence, admin override, member default simple despite legacy default-false, preference payload with explicit mode and user ID. Tests cover roles and explicit choice; payload does not authorize or execute DB writes. RLS and actual UI separately tracked. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: member-customer-journey.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob bca2aa4696108e6dd9b3f297c630e69a89938bdd from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "b3202df2ba7285817486d0f5b2f3edd2aa941b9b884e52a6da5bd56ead16b301",
+      "inventoryEvidence": {
+        "candidateBlob": "bca2aa4696108e6dd9b3f297c630e69a89938bdd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/membershipAccess.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "682ffee695250acc8bdb4476e3849cf6bc631ac6",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/muscleGrades.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dc288e8a8df28a7296faad29226e9ffae252a8b7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/muscleProfile.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7ec91bed132b7f595f65a29e56d55ab31b8be03d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/nativeMobileControls.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "eae8e4bc943e8b018d3d3cf71c6b6a19838cf5d7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/offlineTraining.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "44ac6896b958aa1630f384bc9e41ef41987ea773",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/partWorkIntent.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6cbfae347e2465552b38451c948181a48846120b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/performanceEvidence.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "537bac8839bfa905d9db1ef54a0954695d58bf9a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/personalDose.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c0060c9088651f80d754e24b983af1bae55ca943",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/prDirectory.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9e542ce6aff7df5397b86c6741d1a5e7e8f6224f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/prMetrics.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "5180df04c87a086804e03406bf78b6731d725bed",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/prVictory.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6b8f28ef1ec929bc93861a0d8b7e1b15249e8eb9",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/prestartExit.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed conservative pre-start exit guard: started/paused/completed or progressed block prevents silent exit, expired countdown prevents exit, future countdown permits cancellation; tests cover all guard branches and consuming timer links. No delete/write performed by this predicate. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: timer-experience.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 74307923435b0da6fc1b3308ee16150cc011a7f0 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "1bd24f05d5a93643ac4d63ef7395d996164d3648c9e8eef771352492f6e7069b",
+      "inventoryEvidence": {
+        "candidateBlob": "74307923435b0da6fc1b3308ee16150cc011a7f0",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/previousResult.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "314b990d30d8c1326c613cf1d8e5aa0d8c3a2d42",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/programReuse.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d641dc2c1d8c4c689e41405494cf1516ce1eba0e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptFlow.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "028c92bb9c84b1900093b557ffaf376a1fd4ef8b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptFlowPresets.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0e78bc60545a0b556469a7e147299b30be799225",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptNotificationSafety.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "77a1751e47f733ae6a83a220368557999f9fc3b0",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptPreparationHistory.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9c955a7ddc702012c06d6187d2953c045232790b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptSchedule.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7e1d81cd411919bd5405dbb76d3f3ef6d8f4a3de",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/ptWodReview.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d7ef2a833084a0cd033b5390af17f5279fb97533",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/qualityPrescription.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d15f3fd0a7e3c19d8d7aa593fa5bd9b8fd588922",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/recordLiftMotion.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c3a33829427b769bf2464fc4464ab598676e1901",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/rekordGame3d.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7536b0ea548a9601fb240c0303c2b30cd3b8525f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/release.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "714bca3c306bb3c0c6e9efbe3d850f590d585a69",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/resultReview.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1a1019cf4b2f213c68a20e2390482a7a69a5a650",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/resultValidation.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ad90f8412f32263404ebc60a24f834061e62caca",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/retrospectiveWod.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8d5570309a98ffb4dda1999219d2872b3b90b257",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/roundGhost.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed conservative same-plan signature, individually verified actual history, completed splits, clock tolerance, pace deltas and logged weights; rejects manual/team/unknown performance and missing measurements. Only compares internally generated signatures; no implied effort equivalence or persistence. Consuming log queries and visual Ghost separately tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: round-ghost.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob c2a3bd4d9d603c6d03ea7f85d1031857f84bcb45 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "4099ccdd523faabc3fe4b5f7f3488e4ace77c263d665f1a6c9caeaef5c9ef25a",
+      "inventoryEvidence": {
+        "candidateBlob": "c2a3bd4d9d603c6d03ea7f85d1031857f84bcb45",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/safehouse.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "72091d10ecd41b1318b9d55e8c9e21366629cd5a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/samspel.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ab2c68f5c0d8821ab7dd5ef11f3a35f2f102882f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/sessionComposer.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped evidence: Session order, warmup, Chipper and skill snapshot checks; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 96dc189aeecbc72a2460cd20795892ffdd7caa32; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "96dc189aeecbc72a2460cd20795892ffdd7caa32",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/sessionQueueCheck.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "db8d1ec6fd29f6266ab4f8aa1b55ea5eb1b66455",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/skillProgressions.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped evidence: Actual practice outcome remains unscored and survives reload; scoped functional evidence. Tested candidate d0435e00787997c305fd128fcf9841a46ef552cd; blob 8892f88be39d0809f4474d241ddfe1bb21ee6cfb; browser run https://github.com/tibraxTIMB/Garasjegym/actions/runs/46186363470; artifact 15279324154. Not blanket approval."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "8892f88be39d0809f4474d241ddfe1bb21ee6cfb",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/spotifyDevices.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "83f8fac718d4c801a9900cc100914554ab5802df",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/spotifyOAuthStorage.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c4c9cad34a45de3e306a1cc4063eaa0345bdda64",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/spotifyTokens.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "2c4dd6ac69028b2cb01ad577d2e2000ffdc58b75",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/stacheldraht.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d3f3da36a24daf009c1ec32261257b11273ff954",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/startupDeadline.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Reviewed bounded asynchronous UI wait and regression for success, failure, timeout and late result; no cancellation of auth, no storage clearing, no DOM or authorization. Startup presentation independently tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 02d06e270d36cdc27575b710fac1a835c3762e06."
+      ],
+      "reviewedSha256": "71c1c34d8b6f336569beb8886e5a6aef1aab0606f6f4d62650f928cfb3f36a6d",
+      "inventoryEvidence": {
+        "candidateBlob": "02d06e270d36cdc27575b710fac1a835c3762e06",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/startupIntro.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed navigation-relative dwell, bounded post-load 180ms minimum, reduced-motion zero wait; four time cases plus accessibility source contract. Startup rendering remains independently tracked. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: startup-intro.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 6df8d6eaa3c1dd06a08dd99b446a09666bfe89b6 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "23f225020e959e84d36947a8c830254566f3606949218092bc4d0b155403cced",
+      "inventoryEvidence": {
+        "candidateBlob": "6df8d6eaa3c1dd06a08dd99b446a09666bfe89b6",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/supabase.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "55e36c9857a60540289214da2e8a7a658a20a4ef",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchron.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "073340884019f7c4031d8f951da8aa95c21b79a7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronAnatomy.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d5241c423eb012b698ec9ac1be714ae4e0a3e300",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronCalibration.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9150746a3a2bca5617750052ccc0be35c6568183",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronClient.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open.",
+        "Scoped automated evidence only; Independent Chromium contexts: shared progress, role controls, reconnect, separate approved results and idempotent synthetic fixture save; tested commit 41bef2b752c7565d1fab44dc1a35aff5bc9ef03c; git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46179825253/job/141086628236. Full per-surface approval remains open."
+      ],
+      "inventoryEvidence": {
+        "candidateBlob": "3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronConfiguredRuntime.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "471bf5924c23961a885449e9d5420ec2c81fd117",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronDisposition.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "31e9fdf12cce3cbf27cd7ce0225bd666d8aee667",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronHttpClient.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "0975b5765331b73b26acb348ae5c82edfb148900",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronInvitations.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e6ae23b772f6c170e46d02ebfa5ed8d98455b976",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronLog.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c252d3e94c1c2937d6dd47274e2f1ed3205fca5f",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronPace.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f62fba3768397522e17afad956217858992b0b48",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronPairedSession.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "eeaec13c63b073655a5d78e497a087ad2ea86448",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronPreparation.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e5234b6b40c4aa351d162b8765624694c0ca7a92",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronPresence.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "aad7e6735504d27da9788dcf2d581de96cda110a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronReview.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "225b4f3fbdae90f3e1b119f647ecc9d6c09964ee",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronRuntime.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f616a6de1e9fbc944d95d615f76044ae0eb5e20a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronSchedule.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8e4585cc97e42c2341bb1b199a5645de24c1e53e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronSeal.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "64d62a94d0ca7a1b27939016fe7be2b3ed36a63c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronStrength.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "48529c5d9013417a347cfd8e06d13d766fbb2ea2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/synchronTransport.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e1c3a27402a35481eff8c92092dcf15026abe1c7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/tabletLabProtocol.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "dc03df4747b1353437684676d59434f16b4de685",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/timerClock.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed timestamp-based elapsed, clamp to target, EMOM interval normalization, lap splits and cumulative times, finite slot/rest transitions, final-rest option and 5-second manual action gate. Tests exercise timer semantics and gate; no device clock mutation, no persistence. Timer UI and real-device audio remain separate. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: ../scripts/timer-clock.test.mjs + timer-experience.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob b8beba0e3b9bdc7db215a8b4161370ce8ed0fadd from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "d5ad1fa5dbeda0c19521d041d6a5c645efe765e620b238ec7088646c01a8f654",
+      "inventoryEvidence": {
+        "candidateBlob": "b8beba0e3b9bdc7db215a8b4161370ce8ed0fadd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/timerCues.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c70f527d2bbcde3600fa06df696ce6a6c5bff23c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/trainingActivity.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1e35da8d4ebdda7debd041db63c469d152bcde51",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/trainingAudio.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "96c90766c7dbd602f2778f8a9f2d595f3469dd8c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/trainingLaunchContext.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed context factory and normalization; both PT assignment and program session links preserved until consuming RPC validates ownership and exclusivity; empty/invalid values normalized. No writes or permission grants in module. Direct visual/control/device checks not applicable to this file; consuming components require separate approval. Tests: training-launch-context.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 68d8aaee4b6fe31de4682dd514a6bffa0b7db215 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "dc1901237bab1f38034401107bfb54f676f2d57fd2d8c9210017c4d82655bb24",
+      "inventoryEvidence": {
+        "candidateBlob": "68d8aaee4b6fe31de4682dd514a6bffa0b7db215",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/warmupGuidance.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6bea2dbf5186e94ea282d4f6e07d0a1f813386af",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/warmupLibrary49.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4f758c4afb11eabf48b7f230b68c6ee462f1e03d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/warmupPresets49.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "1f625461727d05d4094a3da45b47b15f42f1ed78",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/werkstattExchange.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "18439ae08af4c6146074b829fd94406e1a6e3aa6",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/werkstattProjects.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "119684f29126fd414e8def74892348fbc6ba0e6e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodArchitect.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "95dccb49fefd8bb716c2acd16a0067578d4cd7a6",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodCard.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "5235951e683643abfeb713c72a0d34f13df9dde5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodComplexes.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "824d7946dc231b180e48ef333e008f15584d82ed",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodEngine.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f0040d3a2e8a69d7265872781849d21ddac8204c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodFormatAdvisor.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "21064cec178466970c06d3920777b3513f181b33",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodImport.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "95e7ebf0d3295de5726deedbe9a70d4548c055fe",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodNaming.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed vocabulary normalization, distinct word selection, suffixes, case-insensitive occupied names, deterministic exhaustive fallback. 10,000 seeded names and duplicate fallback tested; preserves owner vocabulary; no storage or publishing. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: wod-naming.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob d8f2172b4794fc9f914dc44569157dce7011e4f7 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "df825a9e9c9e5794c6ad766e974eba64087bd8134ea01faddbff19c752490e32",
+      "inventoryEvidence": {
+        "candidateBlob": "d8f2172b4794fc9f914dc44569157dce7011e4f7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodOrdering.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed all seven functions and seven ordering tests: immutable moves, one-based selection, drop, invalid boundaries, sequential persisted order, deterministic legacy hydration, engine-only fallback. Position input is a controlled selector, not arbitrary text. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: wod-order.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 1571c34e1bb724e2d224328fb310339b7d29bb96 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "629c090e92aeaa8a21e90171141e9ef8e3a62a27634ed50a740bdeb669cbb4ec",
+      "inventoryEvidence": {
+        "candidateBlob": "1571c34e1bb724e2d224328fb310339b7d29bb96",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodReps.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure immutable transformation for RX shared reps, explicit overrides, legacy intermediate and deliberately different counts; reviewed code and wizard tests, including nonmutation; no DOM/permissions/writes. Visual dose interface remains separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 292abb0807485f165f97becf4cf6996751c5b27b."
+      ],
+      "reviewedSha256": "18cd798ad60642fedc684ba06ac6c3243ca6d6c7f93e11d8c378c18580672d7f",
+      "inventoryEvidence": {
+        "candidateBlob": "292abb0807485f165f97becf4cf6996751c5b27b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodSides.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure per-occurrence side semantics, legacy aliases, explicit clearing and side-aware labels; reviewed five side tests including actual card-dose integration and source integration with timer; no UI or storage inside module. Exercise classifier and consuming surfaces separately tracked. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob a68b5531c580039268afb28ab380b2713c3f8789."
+      ],
+      "reviewedSha256": "e47972ffef0389b96727fc7819cce114fe9d612568be7ad19c74d6927f53a224",
+      "inventoryEvidence": {
+        "candidateBlob": "a68b5531c580039268afb28ab380b2713c3f8789",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/wodTimeDial.js",
+      "category": "logic",
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval limited to this logic file: Pure numeric dial mapping and format timing gate; reviewed all functions and test cases for four quadrants, invalid/range clamp, format gating; no DOM, persistence or authorization. Physical gesture/UI accessibility belongs to WodBuilder/MobileNativeControls. Non-applicable direct visual/control/gesture/responsive/device checks pass only because the file renders no surface; consuming components require their own device evidence. Full CI 46189513174 build job 141116866995, browser audit 46189513159; tested head 514375eda5d64f55c3cf4d0397ef48a8dc2e7569; blob 1d2615e96c3be5f29514ad35799984eae4699e36."
+      ],
+      "reviewedSha256": "623ffa0167d5c6166a8249c3c2e3d57fc200e005af7104c1085c58a8fdd5db6c",
+      "inventoryEvidence": {
+        "candidateBlob": "1d2615e96c3be5f29514ad35799984eae4699e36",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/workoutCorrections.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "ebfc5b1bd58aa544b28770c115fa8eaa437476dd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/workoutDetail.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "db7df618e117db2b1f97ad2d944c56fe910c1e68",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/workoutDraft.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "46fd15da502599169d908020e719a376a8726cbd",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/workoutFlow.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "7bc836b7e7df939d762d696aa67ee44bf1fb33c2",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/lib/zuendung.js",
+      "category": "logic",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "3a7c83f15f01aacd78b60e52e687a0c72722b171",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/main.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "16c474e71d68f33d30f9c7da1608e27fdddfeab0",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b9ff8b0d1c69f6c0de921da20eb5a449096e5fda",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/freiwerk.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4decc0fc7f7186dd629cb9cb60c272b57760602e",
+        "baselineRelation": "new",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/admin.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "738112479a95658b6d9ab4f28d7bffa1373b9060",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/app-shell.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a4b84b93ef3a43663cff8d993d32c4f7b7434f3e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/auth.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "887efeaad57f5bba8828e7a3e9b9dce0ec66f1e0",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/calendar-unified.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9422eae76424891182d8457e294fddf3d6b6dfb3",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/coffee.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "f97658e9335172ceadf953d4e6ff4ca2ad7c272e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/community.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c8355b351494184bd13c3524de36465478c90c03",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/compact-information.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d8b3f63c9d80c130449e00fe6f8b1e83c2ab5dee",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/experience-system.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6dde4086324d9b39233e9581e28770db67b1dded",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/member-profile.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "9b03c9e93b8a1cd85113a0c13730a103d4af6652",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/music.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c5e28a3213a1d6f84cc9920f8bfa352673345b8a",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/notification-center.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "703e9acf24da46ac3504ef2498a080389a373789",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/overview.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4b2c1181781249fcbf27b93b0e846691c92bd2cf",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/pt-schedule.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4585b70f372f13ae9c8448b2328482c33bb634c5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/shared-responsive.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b6c472243c44011d68c43f7da207302c9d27f9fb",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/touch-basics.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "684691632da9852531986b4f18255c59b3af9ba9",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/training-library.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "a634bbfb63b4f6e1da96468a6775e47bf7ab000e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/training.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "101b7ed11e64fa68f3cec18e811982d41b28740c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/wod-studio-touch.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "c999fdefc846daa8a9fa0cd08eef9c38838d2b11",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/styles/mobile/wod-studio.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e58b768d8b5de04e916725f92ec539f44ce98e40",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/synchron-preview.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "b7d6b56aced9d924b43c9b825980d1424372adc7",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/tabletLabBootstrap.js",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "6efeed8da9b9fa66522e20c1d491ccd8b6908481",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/tabletLabMain.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "524559854e9852a35c27d4109a2f212f3c0c3ad5",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/tabletLabSupabase.js",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d7c0574b0a5029acaba749ec16c33dba2362332b",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/uiAuditMain.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "e3fb2430061b939771ce1c51f1a2ba110ea79035",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/video-demo.css",
+      "category": "style",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "fb0a91ccf4acf19425acfb2dbc82c14f463b2fb0",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/videoDemoMain.jsx",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "2d7910352f598fd755d53cc835347cfca3f70a98",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/src/videoDemoSupabase.js",
+      "category": "entry/runtime",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "d4963600fdc5078baa25586fb098a3db4a1f5898",
+        "baselineRelation": "changed",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/supabase/templates/garasjegym-invite.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "8668c62de9927f05f222c37caf05c6ab8080f0ca",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/synchron-preview.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "58e5f09a1c903c632e58536f8ab7ad0eb4d889fa",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/tablet-lab.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "86fe28ddb22418c250463c93bb41c56c78af3d1e",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/ui-audit.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "896ecb64226305ef582a5c8136499524b425832c",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    },
+    {
+      "path": "v2/video-demo.html",
+      "category": "entry/template",
+      "state": "registered",
+      "checks": {},
+      "evidence": [],
+      "inventoryEvidence": {
+        "candidateBlob": "4c211f747e68b6c034d73bd7b77472f52d71166d",
+        "baselineRelation": "unchanged",
+        "identicalToPassedBrowserCandidate": true
+      }
+    }
+  ],
+  "approvalRule": "Individual approval still requires exact reviewedSha256, concrete evidence and all required checks. Group-level scoped candidate evidence is separate; it never upgrades individual approvals. Full-audit remains available. Candidate/release checks use the exact tested repository contents, required risk groups and explicit blockers.",
+  "bulkAuditCheckpoint": {
+    "candidate": "d44354c504b105a48352e8ee9fb6b81954a96c5f",
+    "passedBrowserCandidate": "514375eda5d64f55c3cf4d0397ef48a8dc2e7569",
+    "productionBaseline": "d03765e342a94795a197691f7cf725429fe3fc31",
+    "total": 300,
+    "unchanged": 227,
+    "changed": 59,
+    "new": 14,
+    "missing": 0,
+    "identicalToPassedBrowserCandidate": 300,
+    "scope": "Tree inventory, not full approval",
+    "browserRun": 46189513159,
+    "ciRun": 46189513174,
+    "artifact": 15281430645,
+    "automatedSnapshots": 466,
+    "automatedSnapshotFailures": 0,
+    "scenarioChecks": 250,
+    "scenarioFailures": 0,
+    "representativeVisualInspection": "62 screenshots at 390x844 inspected in contact sheets; not every state or viewport.",
+    "openFindings": [
+      "FLOW four level tabs including Intermediate: verify historical only.",
+      "WOD library heading/count spacing.",
+      "Synchron participant checkbox spacing and direct touch.",
+      "PT narrow navigation and scroll discoverability.",
+      "Native controls consistency.",
+      "Physical device accessibility, sound and interactions not verified."
+    ]
+  },
+  "riskBasedCheckpoint": {
+    "version": 1,
+    "testedCommit": "b5920321ecc60caff607ade45a51e4d333a2adff",
+    "testedTree": "2a758b01b45a3310216aa6298645ed3fac0820ff",
+    "baseline": "d03765e342a94795a197691f7cf725429fe3fc31",
+    "scope": "Scoped isolated functional acceptance of exact tested repository contents. No blanket per-file, physical device or production approval.",
+    "groups": [
+      {
+        "id": "data-role-build",
+        "result": "pass",
+        "runId": 46196268783,
+        "scope": "Ordinary CI, isolated build, local PostgreSQL replay, Auth, RLS and security contract"
+      },
+      {
+        "id": "policy",
+        "result": "pass",
+        "runId": 46196268835,
+        "scope": "Isolated disposable PostgreSQL policy fixture"
+      },
+      {
+        "id": "synchron",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048582,
+        "scope": "Two independent browser contexts, authority, reconnect, independent approved results, idempotent save"
+      },
+      {
+        "id": "training-journey",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048752,
+        "scope": "Library entry and appointment recovery, paired EMOM, Chipper, session composer, practice/recovery, Tablet Lab"
+      },
+      {
+        "id": "responsive",
+        "result": "pass",
+        "runId": 46196268822,
+        "jobId": 141138048752,
+        "scope": "250/250 scenario assertions, 466 snapshots zero failures, PT workbench no page overflow at 320/360/390/430; not exhaustive visual review"
+      }
+    ],
+    "isolatedBlockers": [],
+    "releaseBlockers": [
+      "Physical-device smoke check of touch, timer sound and live paired use not verified.",
+      "Production environment and data-preserving rollout/rollback readiness not verified; no release authorization."
+    ],
+    "residualFindings": [
+      "Intermediate is not an active FLOW level in reviewed Training.jsx / compactWorkout.js; legacy display remains separate.",
+      "Library heading spacing, Synchron participant spacing and native controls consistency remain non-blocking visual follow-up unless actual usability failure is demonstrated.",
+      "Full manual visual state coverage, anatomy/progression external professional review, and exhaustive legacy entrypoint disposition not established.",
+      "Saved multi-WOD scheduling and automatic appointment-to-Synchron result linking remain documented limitations; not silently claimed as implemented.",
+      "Older PR #18/#19 principal fixes reconciled in current code; PRs remain open and must not be blindly merged.",
+      "Conditional skipped database jobs and native XLSX reader check are not counted as passed."
+    ]
+  }
+}

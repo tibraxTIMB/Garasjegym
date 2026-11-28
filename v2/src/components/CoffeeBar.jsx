@@ -1,10 +1,12 @@
-import {useEffect,useMemo,useState} from 'react'
+import {DnaChoice} from './DesignDNA.jsx'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {CheckCircle2,Coffee,LoaderCircle,Minus,Plus,ShoppingBag,Star,MessageSquareText,Bell,Clock3,PackageCheck,Store,BarChart3,ClipboardList,Eye,EyeOff,Archive,RefreshCw,Edit3,BookOpen,ArrowRight,Trash2} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {isStaff} from '../lib/auth.js'
 import {addCoffeeCartItem,availableCoffeeCartItems,changeCoffeeCartItem,coffeeCartTotal} from '../lib/coffeeCart.js'
 import GarageOwnerBadge from './GarageOwnerBadge.jsx'
 import GarageSelect from './GarageSelect.jsx'
+import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import './coffee-order-flow.css'
 
 const statusMeta={
@@ -41,6 +43,8 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
  const [editingProduct,setEditingProduct]=useState(null),[staffComments,setStaffComments]=useState({})
  const [reviewDrafts,setReviewDrafts]=useState({})
  const [orderRequestId,setOrderRequestId]=useState(null)
+ const orderLock=useRef(false),statusLock=useRef(false),requestRef=useRef(null)
+ const confirmation=useFlowConfirm()
 
  async function load(silent=false){
   if(!silent)setLoading(true)
@@ -108,26 +112,27 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
 
  useEffect(()=>{try{sessionStorage.setItem(cartDraftKey(profile.id),JSON.stringify(cart))}catch{}},[cart,profile.id])
  function addToCart(product){
-  setError('');setNotice('')
+  if(orderLock.current)return
+  requestRef.current=null;setError('');setNotice('')
   try{const next=addCoffeeCartItem(cart,product,optionSelections[product.id]||{});setCart(next);setOrderRequestId(null);setNotice(product.name+' er lagt i handlekorga.')}
   catch(e){setError(e.message||'Kunne ikkje leggja til drikka.')}
  }
- function changeCartQuantity(key,delta){setCart(current=>changeCoffeeCartItem(current,key,delta));setOrderRequestId(null)}
+ function changeCartQuantity(key,delta){if(orderLock.current)return;requestRef.current=null;setCart(current=>changeCoffeeCartItem(current,key,delta));setOrderRequestId(null)}
  function setOption(productId,group,choice){setOptionSelections(current=>({...current,[productId]:{...(current[productId]||{}),[group]:choice}}))}
  function resetProductForm(){setNewName('');setNewPrice('');setNewDesc('');setNewCategory('Kaffi');setNewOptions('');setNewPrepMinutes('');setNewImageUrl('');setEditingProduct(null)}
  async function order(){
-  if(busy==='order'||!cartItems.length)return
-  setBusy('order');setError('');setNotice('')
+  if(orderLock.current||statusLock.current||!cartItems.length||!settings.is_open)return
+  orderLock.current=true;setBusy('order');setError('');setNotice('')
   try{
-   const requestId=orderRequestId||crypto.randomUUID()
-   if(!orderRequestId)setOrderRequestId(requestId)
+   const requestId=requestRef.current||orderRequestId||crypto.randomUUID()
+   requestRef.current=requestId;setOrderRequestId(requestId)
    const payload=cartItems.map(({product_id,quantity,options})=>({product_id,quantity,options:options.filter(x=>x.choice)}))
    const pNote=note.trim()
    const {data,error:e}=await supabase.rpc('place_coffee_order_v2',{p_items:payload,p_note:pNote,p_request_id:requestId})
    if(e)throw e
-   setCart([]);setNote('');setOrderRequestId(null);setActiveTab('orders');setNotice('Bestillinga er sendt til kaffibaren.');await load(true)
+   requestRef.current=null;setCart([]);setNote('');setOrderRequestId(null);setActiveTab('orders');setNotice('Bestillinga er sendt til kaffibaren.');await load(true)
   }catch(e){setError(e.message||'Kunne ikkje senda bestillinga.')}
-  finally{setBusy('')}
+  finally{orderLock.current=false;setBusy('')}
  }
  async function addProduct(event){
   event.preventDefault()
@@ -153,24 +158,27 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
   }catch(e){setError(e.message||'Kunne ikkje endra produktstatus.')}finally{setBusy('')}
  }
  async function updateStatus(orderRow,status){
-  setBusy(orderRow.id);setError('');setNotice('')
+  if(!staff||statusLock.current||orderLock.current)return
+  statusLock.current=true;setBusy(orderRow.id);setError('');setNotice('')
   try{
+   if(status==='cancelled'&&!await confirmation.ask({title:'Avbestilla bestillinga?',message:'Bestillinga blir avslutta.',confirmLabel:'Avbestill',danger:true}))return
    const now=new Date().toISOString()
    const timestamps={new:{confirmed_at:null,preparing_at:null,ready_at:null,collected_at:null},confirmed:{confirmed_at:now,preparing_at:null,ready_at:null,collected_at:null},preparing:{preparing_at:now,ready_at:null,collected_at:null},ready:{ready_at:now,collected_at:null},collected:{collected_at:now}}
-   const {error:e}=await supabase.from('coffee_orders').update({status,...(timestamps[status]||{}),updated_at:now}).eq('id',orderRow.id)
-   if(e)throw e
+   const {data,error:e}=await supabase.from('coffee_orders').update({status,...(timestamps[status]||{}),updated_at:now}).eq('id',orderRow.id).eq('status',orderRow.status).select('id')
+   if(e||!data?.length)throw e||Error('Ordren er endra. Oppdater før du prøver igjen.')
    setNotice('Ordrestatus oppdatert.');await load(true)
-  }catch(e){setError(e.message||'Kunne ikkje oppdatera status.')}finally{setBusy('')}
+  }catch(e){setError(e.message||'Kunne ikkje oppdatera status.')}finally{statusLock.current=false;setBusy('')}
  }
  async function cancelOwnOrder(orderRow){
-  if(!['new','confirmed'].includes(orderRow.status)||!window.confirm('Vil du avbestilla kaffien før tilbereding?'))return
-  setBusy('cancel-'+orderRow.id);setError('');setNotice('')
+  if(statusLock.current||orderLock.current||!['new','confirmed'].includes(orderRow.status))return
+  statusLock.current=true;setBusy('cancel-'+orderRow.id);setError('');setNotice('')
   try{
+   if(!await confirmation.ask({title:'Avbestilla kaffien?',message:'Du kan avbestilla før tilbereding startar.',confirmLabel:'Avbestill',danger:true}))return
    const {data,error:e}=await supabase.from('coffee_orders').update({status:'cancelled'}).eq('id',orderRow.id).eq('member_id',profile.id).in('status',['new','confirmed']).select('id')
    if(e)throw e
    if(!data?.length)throw new Error('Ordren kan ha gått vidare til tilbereding. Oppdater status og ta kontakt med kaffibaren.')
    setNotice('Bestillinga er avbestilt.');await load(true)
-  }catch(e){setError(e.message||'Kunne ikkje avbestilla ordren.')}finally{setBusy('')}
+  }catch(e){setError(e.message||'Kunne ikkje avbestilla ordren.')}finally{statusLock.current=false;setBusy('')}
  }
  async function saveStaffComment(orderRow){
   setBusy('comment-'+orderRow.id);setError('')
@@ -244,7 +252,7 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
      <div className="coffee-total"><span>Sum</span><strong>{formatMoney(orderRow.total)}</strong></div>
      {orderRow.note&&<div className="coffee-customer-note"><strong>Ønskje frå kunden</strong><p>{orderRow.note}</p></div>}
      <div className="coffee-staff-comment-editor"><label>Kommentar frå kaffibaren<textarea rows="2" value={staffComments[orderRow.id]??orderRow.staff_comment??''} onChange={e=>setStaffComments(v=>({...v,[orderRow.id]:e.target.value}))} placeholder="Kort melding til kunden …"/></label><button className="secondary-button" disabled={busy==='comment-'+orderRow.id} onClick={()=>saveStaffComment(orderRow)}>{busy==='comment-'+orderRow.id?'Lagrar …':'Lagre kommentar'}</button></div>
-     <div className="coffee-order-actions">{statusMeta[orderRow.status]?.previous&&<button type="button" className="secondary-button" disabled={busy===orderRow.id} onClick={()=>updateStatus(orderRow,statusMeta[orderRow.status].previous)}>Angre siste steg</button>}{statusMeta[orderRow.status]?.next&&<button type="button" className="primary-button" disabled={busy===orderRow.id} onClick={()=>updateStatus(orderRow,statusMeta[orderRow.status].next)}>{statusMeta[orderRow.status].nextLabel}</button>}{!['collected','cancelled'].includes(orderRow.status)&&<button type="button" className="secondary-button" disabled={busy===orderRow.id} onClick={()=>{if(window.confirm('Avbestilla bestillinga?'))updateStatus(orderRow,'cancelled')}}>Avbestill</button>}<button type="button" className="secondary-button" disabled={busy==='archive-'+orderRow.id} onClick={()=>archiveOrder(orderRow)}>{orderRow.archived_at?'Gjenopprett':'Arkiver'}</button></div>
+     <div className="coffee-order-actions">{statusMeta[orderRow.status]?.previous&&<button type="button" className="secondary-button" disabled={busy===orderRow.id} onClick={()=>updateStatus(orderRow,statusMeta[orderRow.status].previous)}>Angre siste steg</button>}{statusMeta[orderRow.status]?.next&&<button type="button" className="primary-button" disabled={busy===orderRow.id} onClick={()=>updateStatus(orderRow,statusMeta[orderRow.status].next)}>{statusMeta[orderRow.status].nextLabel}</button>}{!['collected','cancelled'].includes(orderRow.status)&&<button type="button" className="secondary-button" disabled={busy===orderRow.id} onClick={()=>updateStatus(orderRow,'cancelled')}>Avbestill</button>}<button type="button" className="secondary-button" disabled={busy==='archive-'+orderRow.id} onClick={()=>archiveOrder(orderRow)}>{orderRow.archived_at?'Gjenopprett':'Arkiver'}</button></div>
     </article>):<div className="empty-state">{orderView==='active'?'Ingen aktive bestillingar.':orderView==='completed'?'Ingen ferdige bestillingar enno.':'Arkivet er tomt.'}</div>}
    </section>
   </>}
@@ -274,7 +282,7 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
    {!staff&&<section className="coffee-checkout" id="gg-coffee-checkout"><div className="training-heading"><div><div className="section-kicker">DI BESTILLING</div><h3>Handlekorg</h3></div><span className="count-pill">{cartQuantity} {cartQuantity===1?'drikk':'drikkar'}</span></div>
     {unavailableCartCount>0&&<p className="coffee-cart-warning">Nokre tidlegare val er ikkje lenger tilgjengelege og blir ikkje sende med bestillinga.</p>}
     {cartItems.length?<><div className="coffee-cart-lines">{cartItems.map(item=>{const product=products.find(row=>row.id===item.product_id);return <div className="coffee-cart-line" key={item.key}><div className="coffee-cart-line-info"><strong>{product.name}</strong>{item.options.length>0&&<small>{optionSummary(item.options)}</small>}<b>{coffeePrice(Number(product.price)*item.quantity)}</b></div><div className="coffee-cart-quantity"><button type="button" aria-label={'Fjern ein '+product.name} onClick={()=>changeCartQuantity(item.key,-1)}><Minus size={16}/></button><strong>{item.quantity}</strong><button type="button" aria-label={'Legg til ein '+product.name} onClick={()=>changeCartQuantity(item.key,1)} disabled={item.quantity>=20}><Plus size={16}/></button><button type="button" className="coffee-cart-remove" aria-label={'Fjern '+product.name+' frå handlekorga'} onClick={()=>changeCartQuantity(item.key,-item.quantity)}><Trash2 size={15}/></button></div></div>})}</div>
-     <label className="coffee-order-note">Melding til baristaen (valfritt)<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength="500" rows="2" placeholder="Til dømes når du kjem for å henta …"/></label>
+     <label className="coffee-order-note">Melding til baristaen (valfritt)<textarea value={note} disabled={busy==='order'} onChange={e=>{if(!orderLock.current){requestRef.current=null;setOrderRequestId(null);setNote(e.target.value)}}} maxLength="500" rows="2" placeholder="Til dømes når du kjem for å henta …"/></label>
      <div className="coffee-total"><span>Totalt</span><strong>{coffeePrice(total)}</strong></div>
      <button className="primary-button coffee-place-order" onClick={order} disabled={busy==='order'||!settings.is_open}><ShoppingBag size={17}/>{busy==='order'?'Sender …':'Send bestilling'}</button>
      <small className="coffee-order-note-hint">Kontroller drikkar og tilval før du sender. Det er ikkje ei nettbetaling i appen.</small>
@@ -298,7 +306,7 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
   </section>}
   {staff&&!ordersOnly&&activeTab==='reviews'&&<section className="engine-section coffee-review-admin">
    <div className="training-heading"><div><span className="section-kicker">BARISTA · TILBAKEMELDING</span><h3>Produktvurderingar</h3><p>{reviews.length} vurderingar · {unreadReviews} uleste</p></div><span className="coffee-average-rating"><Star size={18} fill="currentColor"/>{averageRating.toFixed(1)} / 5</span></div>
-   <div className="coffee-review-filters"><select value={reviewFilter} onChange={e=>setReviewFilter(e.target.value)}><option value="unread">Uleste først</option><option value="read">Leste</option><option value="all">Alle</option></select><select value={reviewProductFilter} onChange={e=>setReviewProductFilter(e.target.value)}><option>Alle</option>{[...new Set(reviews.map(review=>review.product_name))].map(name=><option key={name}>{name}</option>)}</select><select value={reviewRatingFilter} onChange={e=>setReviewRatingFilter(e.target.value)}><option value="Alle">Alle stjerner</option>{[5,4,3,2,1].map(rating=><option key={rating} value={String(rating)}>{rating} stjerner</option>)}</select></div>
+   <div className="coffee-review-filters"><DnaChoice label="Status for vurderingar" value={reviewFilter} onChange={setReviewFilter} options={[{value:'unread',label:'Uleste først'},{value:'read',label:'Leste'},{value:'all',label:'Alle'}]}/><select value={reviewProductFilter} onChange={e=>setReviewProductFilter(e.target.value)}><option>Alle</option>{[...new Set(reviews.map(review=>review.product_name))].map(name=><option key={name}>{name}</option>)}</select><select value={reviewRatingFilter} onChange={e=>setReviewRatingFilter(e.target.value)}><option value="Alle">Alle stjerner</option>{[5,4,3,2,1].map(rating=><option key={rating} value={String(rating)}>{rating} stjerner</option>)}</select></div>
    <div className="coffee-review-layout"><div className="coffee-review-list">{visibleReviews.length?visibleReviews.map(review=>{const noticeRow=reviewNotifications.find(row=>row.href==='coffee-review:'+review.id);return <button type="button" key={review.id} className={'coffee-review-row '+(selectedReview?.id===review.id?'selected':'')+(!noticeRow||!noticeRow.is_read?' unread':'')} onClick={()=>markReviewRead(review)}><div><strong>{review.product_name}</strong><span>{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</span></div><small>{review.profiles?.display_name||'Medlem'} · {formatDate(review.created_at)}</small><GarageOwnerBadge userId={review.member_id}/>{review.comment&&<p>{review.comment}</p>}<em>{noticeRow?.is_read?'Lest':'Ulest'}</em></button>}) :<div className="empty-state">Ingen vurderingar i denne visninga.</div>}</div>
     {selectedReview&&<article className="coffee-review-detail"><div className="history-card-top"><strong>{selectedReview.product_name}</strong><span>{selectedReview.rating} / 5 stjerner</span></div><div className="coffee-review-detail-stars">{'★'.repeat(selectedReview.rating)}{'☆'.repeat(5-selectedReview.rating)}</div><p>{selectedReview.comment||'Kunden skreiv ingen kommentar.'}</p><div className="garage-author-line"><small>{selectedReview.profiles?.display_name||'Medlem'} · Bestilling #{selectedReview.order_id?.replaceAll('-','').slice(0,8).toUpperCase()}</small><GarageOwnerBadge userId={selectedReview.member_id}/></div><time>{formatDate(selectedReview.created_at)}</time></article>}
    </div>
@@ -313,5 +321,6 @@ export default function CoffeeBar({profile,ordersOnly=false,focusReviewId=null,o
    <div className="training-heading"><div><span className="section-kicker">KAFFEBAR · MENY</span><h3>Produkt og kategoriar</h3><p>Endringar påverkar menyen framover, ikkje historiske bestillingar.</p></div></div>
    <div className="coffee-admin-product-list">{products.map(product=><div className="coffee-admin-product-row" key={product.id}><div><strong>{product.name}</strong><small>{product.category||'Kaffi'} · {formatMoney(product.price)} · {(product.option_groups||[]).length} tilvalsgrupper</small></div><span className={product.is_active?'coffee-product-active':'coffee-product-off'}>{product.is_active?'Tilgjengeleg':'Utseld / skjult'}</span><button type="button" className="secondary-button" onClick={()=>editProduct(product)}>Rediger</button><button type="button" className="secondary-button" disabled={busy==='product-'+product.id} onClick={()=>toggleProduct(product)}>{product.is_active?'Marker utseld':'Aktiver'}</button></div>)}</div>
   </section>}
+  <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>
  </div>
 }

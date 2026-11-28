@@ -12,6 +12,26 @@ test('shared WOD picker scrolls without shrinking card rows and keeps actions us
  const s=source('../src/components/wod-picker-repair.css')
  assert.match(s,/\.wod-picker \.wod-picker-results\{display:flex!important;flex-direction:column!important/)
  assert.match(s,/\.wod-picker \.wod-picker-option\{flex:0 0 auto!important;grid-auto-rows:max-content!important/)
- assert.match(source('../src/components/WodPicker.jsx'),/disabled=\{multiple&&!draftIds\.length\}/)
+ assert.match(source('../src/components/WodPicker.jsx'),/disabled=\{saving\|\|\(multiple&&!draftIds\.length\)\|\|unavailableIds\.length>0\}/)
  assert.match(source('../src/components/pt-schedule.css'),/\.gg-schedule-dialog\.gg-schedule-choosing>\.wod-picker>\.wod-picker-results\{flex:1 1 auto;min-height:84px;max-height:none!important/)
+})
+
+
+test('calendar validation does not leave saving locked and delete requires confirmation',()=>{
+ const s=source('../src/components/CalendarAdmin.jsx')
+ const save=s.slice(s.indexOf('async function save(ev)'),s.indexOf('async function remove()'))
+ assert.ok(save.indexOf('if(!cleanTitle)')<save.indexOf('mutationLock.current=true;setSaving(true)'))
+ assert.ok(save.indexOf('durationMinutes>maxMinutes')<save.indexOf('mutationLock.current=true;setSaving(true)'))
+ assert.match(save,/finally\{mutationLock.current=false;setSaving\(false\)\}/)
+ assert.match(s,/if\(!await confirmation\.ask\(\{title:'Sletta avtalen\?'/)
+ assert.match(s,/finally\{mutationLock.current=false;setRemoving\(false\)\}/)
+ assert.doesNotMatch(s,/window\.confirm/)
+ assert.match(s,/DnaChoice label="Avtaletype"/)
+})
+test('PT planning and moving expose the same seven day choices',()=>{
+ const s=source('../src/components/PTSchedule.jsx')
+ assert.equal((s.match(/DnaChoice label="Dag i programveka"/g)||[]).length,2)
+ assert.match(s,/onChange=\{d=>setSlot\(week,d\)\}/)
+ assert.match(s,/onChange=\{d=>changeSlot\(week,d\)\}/)
+ assert.match(source('../src/components/pt-schedule.css'),/grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/)
 })

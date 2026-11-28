@@ -131,8 +131,19 @@ test('durable isolated session/outbox, atomic permission and exclusive slots',as
   const retry=await b.adapter(sid1).command({type:'takeover',id:'takeover',revision:3})
   assert.equal(retry.duplicate,true)
   assert.equal(f.state(sid1).revision,4)
+  const leaderView=(await a.adapter(sid1).read()).snapshot,memberView=(await b.adapter(sid1).read()).snapshot
+  assert.equal(leaderView.revision,memberView.revision)
+  assert.equal(leaderView.view.active,memberView.view.active)
+  assert.deepEqual(leaderView.totals,memberView.totals)
+  assert.equal(memberView.leader,false)
+  assert.equal(memberView.view.canStart,false)
   clock.at=22000
   assert.ok(!(await a.adapter(sid1).command({type:'finish',id:'finish',revision:4,actual:100})).issue)
+  const leaderFinished=(await a.adapter(sid1).read()).snapshot,memberFinished=(await b.adapter(sid1).read()).snapshot
+  assert.equal(leaderFinished.view.phase,'finished')
+  assert.equal(memberFinished.view.phase,'finished')
+  assert.deepEqual(memberFinished.totals,leaderFinished.totals)
+  assert.equal(memberFinished.totals['movement-1'].actual,100)
   assert.deepEqual(await b.discover(),{active:null})
   assert.deepEqual(await a.discover(),{active:null})
   assert.ok(!(await b.adapter(sid2).command({type:'join',id:'join-after-finish',revision:0})).issue)

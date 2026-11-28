@@ -16,3 +16,8 @@
 .wod-picker .wod-picker-actions{display:flex;flex-wrap:nowrap;gap:8px}
 .wod-picker .wod-picker-actions>button{flex:1 1 0;min-width:0!important;min-height:44px!important;height:auto!important;white-space:normal!important;line-height:1.2}
 @media(max-width:620px){.wod-picker .wod-picker-option{grid-template-columns:22px minmax(0,1fr)!important}.wod-picker .wod-picker-status{display:none!important}.wod-picker .wod-picker-option-main b{font-size:13px!important}.wod-picker .wod-picker-option-main small{font-size:11px!important}}
+
+/* FREIWERK: retain visibility status in narrow rows and never split ordinary words. */
+.gg-picker-mobile-status{display:none}.gg-picker-warning{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--fw-warning,#e6ba70);font-size:.82rem}.gg-picker-warning button{min-height:44px}
+html[data-gg-design="freiwerk"] .wod-picker :is(.wod-picker-option-main b,.wod-picker-option-main small,.wod-picker-selected-names){overflow-wrap:break-word!important;word-break:normal!important}
+@media(max-width:620px){.wod-picker .gg-picker-mobile-status{display:inline!important}}

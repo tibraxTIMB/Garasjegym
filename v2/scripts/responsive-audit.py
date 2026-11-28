@@ -1,11 +1,11 @@
 """Browser audit using only local synthetic data. Block all other network requests."""
 import json,sys,traceback
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 BASE="http://127.0.0.1:4173"
 OUT=Path("ui-audit-results")
 OUT.mkdir(exist_ok=True)
-sizes=[(320,568),(360,800),(390,844),(412,915),(844,390),(800,1280),(1280,800)]
+sizes=[(320,568),(360,800),(390,844),(430,932),(844,390),(768,1024),(1024,768),(1440,900)]
 report=[]
 failures=[]
 def inspect(page):
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     for w,h in sizes:
         context=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO",timezone_id="Europe/Oslo",color_scheme="dark",reduced_motion="reduce")
         context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
-        for screen in ["flow","card","builder","pt","pt-workbench","pt-schedule","plan","select","acta","picker","assign","member-calendar"]:
+        for screen in ["flow","card","builder","pt","pt-workbench","pt-schedule","plan","select","acta","picker","picker-journey","assign","member-calendar"]:
             page=None
             try:
                 page,errors=open_page(context,f"/ui-audit.html?scenario={'audit-member-calendar' if screen=='member-calendar' else 'audit-pt-schedule' if screen=='pt-schedule' else 'audit-pt-plan' if screen in ('pt','pt-workbench') else 'audit-admin' if screen in ('builder','assign') else 'audit-member'}&screen={'pt' if screen=='pt-schedule' else screen}")
@@ -105,6 +105,26 @@ with sync_playwright() as pw:
                     assert box["x"]>=-1 and box["x"]+box["width"]<=w+1
                     check(page,"flow-confirm",w,h)
                     dialog.get_by_role("button",name="Avbryt").tap()
+                if screen=="picker-journey":
+                    picker=page.locator(".wod-picker")
+                    picker.locator(".wod-picker-option").first.tap()
+                    save=picker.get_by_role("button",name="Bruk val (1)",exact=True)
+                    # Two synchronous taps must never create two writes.
+                    save.evaluate("(el)=>{el.click();el.click()}")
+                    picker.get_by_role("alert").get_by_text("Isolert lagringsfeil").wait_for()
+                    assert page.get_by_label("Lagringsforsøk").inner_text()=="1"
+                    assert picker.locator(".wod-picker-option").first.get_attribute("aria-pressed")=="true"
+                    check(page,"picker-journey-error",w,h)
+                    page.get_by_role("button",name="Simuler utilgjengeleg WOD").tap()
+                    assert save.is_disabled()
+                    picker.get_by_role("button",name="Fjern utilgjengelege").tap()
+                    assert picker.get_by_role("button",name="Bruk val (0)",exact=True).is_disabled()
+                    picker.locator(".wod-picker-option").first.tap()
+                    page.get_by_role("button",name="Tillat lagring").tap()
+                    save.tap()
+                    page.wait_for_function("document.querySelector('output[aria-label=\"Lagra val\"]').textContent==='audit-wod-2'")
+                    assert page.get_by_label("Lagringsforsøk").inner_text()=="2"
+                    check(page,"picker-journey-recovered",w,h)
                 if screen=="card":
                     page.get_by_role("button",name="Dosering",exact=True).tap()
                     check(page,"card-dose",w,h)
@@ -133,13 +153,31 @@ with sync_playwright() as pw:
                     panel=page.get_by_role("region",name="Samspel")
                     panel.get_by_role("combobox",name="Samarbeidsmal").select_option("legacy")
                     panel.get_by_role("button",name="Fjern Samspel").wait_for()
-                    assert panel.get_by_label("Byteregel").input_value()=="round"
-                    panel.get_by_label("Tal utøvarar").select_option("4")
+                    rule=panel.get_by_role("group",name="Byteregel")
+                    expect(rule.get_by_role("button",name="Fullført runde",exact=True)).to_have_attribute("aria-pressed","true")
+                    rule.get_by_role("button",name="Manuelt rollebyte",exact=True).tap()
+                    expect(rule.get_by_role("button",name="Manuelt rollebyte",exact=True)).to_have_attribute("aria-pressed","true")
+                    rule.get_by_role("button",name="Fullført runde",exact=True).tap()
+                    count=panel.get_by_role("group",name="Tal utøvarar")
+                    count.get_by_role("button",name="4",exact=True).tap()
+                    expect(count.get_by_role("button",name="4",exact=True)).to_have_attribute("aria-pressed","true")
+                    assert panel.get_by_role("combobox",name="Tal utøvarar").count()==0
                     panel.get_by_role("checkbox",name="Separate arbeidsstasjonar",exact=False).check()
                     stations=panel.locator("fieldset")
                     assert stations.count()==2
-                    stations.nth(1).get_by_label("Arbeidsoppgåve").select_option("bike")
-                    stations.nth(1).get_by_label("Måleeining").select_option("calories")
+                    station_count=panel.get_by_role("group",name="Tal stasjonar",exact=True)
+                    station_count.get_by_role("button",name="3",exact=True).tap()
+                    expect(stations).to_have_count(3)
+                    station_count.get_by_role("button",name="2",exact=True).tap()
+                    expect(stations).to_have_count(2)
+                    task=stations.nth(1).get_by_role("group",name="Arbeidsoppgåve",exact=True)
+                    metric=stations.nth(1).get_by_role("group",name="Måleeining",exact=True)
+                    task.get_by_role("button",name="Sykkel",exact=True).tap()
+                    metric.get_by_role("button",name="Kaloriar",exact=True).tap()
+                    task.get_by_role("button",name="Sykkel",exact=True).tap()
+                    expect(metric.get_by_role("button",name="Kaloriar",exact=True)).to_have_attribute("aria-pressed","true")
+                    station_count.get_by_role("button",name="2",exact=True).tap()
+                    expect(metric.get_by_role("button",name="Kaloriar",exact=True)).to_have_attribute("aria-pressed","true")
                     panel.get_by_label("Tilgjengeleg · Romaskin",exact=True).fill("1")
                     panel.get_by_label("Tilgjengeleg · Sykkel",exact=True).fill("1")
                     check(page,"architect-samspel",w,h)
@@ -227,7 +265,7 @@ with sync_playwright() as pw:
                     })""")
                     rows.nth(1).tap()
                     assert rows.nth(1).get_attribute("aria-pressed")=="true"
-                    picker.get_by_role("button",name="Filter",exact=False).tap()
+                    picker.locator("button.gg-picker-filter-toggle").tap()
                     assert picker.get_by_role("combobox",name="Filtrer på WOD-format").is_visible()
                     check(page,"picker-expanded",w,h)
                 if screen=="assign":
@@ -311,7 +349,7 @@ with sync_playwright() as pw:
                     assert action.evaluate("""e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return y>=0&&y<innerHeight&&e.contains(document.elementFromPoint(x,y))}""")
                     check(page,"pt-schedule-picker-selected",w,h)
                     action.tap()
-                    assert dialog.get_by_label("Tildelingstype").input_value()=="plan"
+                    assert dialog.get_by_role("group",name="Tildelingstype").get_by_role("button",name="Treningsplan",exact=True).get_attribute("aria-pressed")=="true"
                     assert dialog.locator('input[type=date]').input_value()==date
                     dialog.locator('input[type=time]').fill("17:15")
                     check(page,"pt-schedule-confirm",w,h)
@@ -332,7 +370,9 @@ with sync_playwright() as pw:
                     today.get_by_role("button",name="Legg til økt",exact=False).tap()
                     dialog.locator(".wod-picker-option").first.tap()
                     dialog.get_by_role("button",name="Bruk val (1)",exact=True).tap()
-                    dialog.get_by_label("Tildelingstype").select_option("deadline")
+                    deadline=dialog.get_by_role("group",name="Tildelingstype").get_by_role("button",name="Innan dato",exact=True)
+                    deadline.tap()
+                    assert deadline.get_attribute("aria-pressed")=="true"
                     dialog.get_by_role("button",name="Stadfest tildeling").tap()
                     dialog.wait_for(state="hidden",timeout=10000)
                     today.locator(".gg-schedule-assignment").wait_for(timeout=10000)
@@ -370,9 +410,9 @@ with sync_playwright() as pw:
                       return (main&&(main.bottom>box.bottom+1||main.top<box.top-1)||next&&box.bottom>next.top+1)?[row.textContent.trim().slice(0,80)]:[]
                     })""")
                     assert not overlaps,overlaps
-                    picker.get_by_role("button",name="Filter",exact=False).tap()
+                    picker.locator("button.gg-picker-filter-toggle").tap()
                     assert picker.get_by_role("combobox",name="Filtrer på WOD-format").is_visible()
-                    picker.get_by_role("button",name="Filter",exact=False).tap()
+                    picker.locator("button.gg-picker-filter-toggle").tap()
                     check(page,"pt-wod-picker",w,h)
                     picker.get_by_role("button",name="Avbryt",exact=True).tap()
                     assert page.get_by_role("button",name="Byt WOD",exact=True).count()==0
@@ -417,11 +457,17 @@ with sync_playwright() as pw:
                         assert page.get_by_label("Vanlege trykk").inner_text()=="0"
                         check(page,"quick-menu-longpress",w,h)
                 if screen=="select":
-                    page.get_by_role("combobox",name="Testval").tap()
+                    field=page.get_by_role("combobox",name="Testval")
+                    field.tap()
                     page.get_by_role("listbox").wait_for(timeout=10000)
                     check(page,"select-sheet",w,h)
                     page.get_by_role("listbox").get_by_role("option").nth(1).tap()
-                    assert page.get_by_role("combobox",name="Testval").input_value()=="b"
+                    assert field.input_value()=="b"
+                    # Reopen after the first selection; keyboard focus and repeated touch must work.
+                    field.tap()
+                    page.get_by_role("listbox").wait_for(timeout=10000)
+                    page.get_by_role("listbox").get_by_role("option").first.tap()
+                    assert field.input_value()=="a"
                 if errors: failures.append(f"{screen} {w}x{h}: JS {errors[:2]}")
             except Exception as e:
                 failures.append(f"{screen} {w}x{h}: {type(e).__name__}: {e}\n{traceback.format_exc()}")

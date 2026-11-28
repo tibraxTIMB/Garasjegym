@@ -28,7 +28,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
  const [hasMore,setHasMore]=useState(false)
  const [loadingMore,setLoadingMore]=useState(false)
  const loadingMoreRef=useRef(false)
- const loadSequence=useRef(0)
+ const loadSequence=useRef(0),patchLock=useRef(false)
  const panelRef=useRef(null)
  const closeRef=useRef(null)
  const allItems=useMemo(()=>[...maintenanceItems,...ptLeadItems,...items],[maintenanceItems,ptLeadItems,items])
@@ -142,7 +142,8 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
   }
  },[open,compact])
  async function patch(id,values){
-  setBusy(id);setError('')
+  if(patchLock.current)return false
+  patchLock.current=true;setBusy(id);setError('')
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser()
    if(authError||!user)throw authError||new Error('Logg inn på nytt før du endrar varslingar.')
@@ -152,7 +153,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
    setItems(rows=>rows.map(x=>x.id===id?{...x,...values}:x))
    return true
   }catch(patchError){setError(patchError?.message||'Kunne ikkje oppdatere varslet.');return false}
-  finally{setBusy('')}
+  finally{patchLock.current=false;setBusy('')}
  }
  async function markRead(item){if(item.is_read)return true;return patch(item.id,{is_read:true,read_at:new Date().toISOString()})}
  async function acknowledge(item){return patch(item.id,{is_read:true,read_at:new Date().toISOString(),acknowledged_at:new Date().toISOString()})}
@@ -199,10 +200,10 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
   </button>
   {open&&createPortal(<><button type="button" className="notification-dismiss" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}/><section ref={panelRef} className="notification-panel notification-panel-v2" role="dialog" aria-modal="true" aria-labelledby="gg-notification-title">
    <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>
-   {error&&<div className="auth-error">{error}</div>}
+   {error&&<div className="auth-error" role="alert">{error}</div>}
    <nav className="notification-tabs" aria-label="Filtrer varsel">{[['active','Aktive'],['action','Handling'],['ack','Kvittering'],['info','Info'],['history','Historikk']].map(([id,label])=><button type="button" key={id} className={tab===id?'selected':''} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='action'&&actionItems.length>0?' '+actionItems.length:id==='ack'&&ackItems.length>0?' '+ackItems.length:''}</button>)}</nav>
    <div className="notification-list">{loading?<div className="empty-state">Hentar varsel …</div>:visible.length?visible.map(renderItem):<div className="empty-state"><CheckCheck size={22}/><strong>Alt er ryddig</strong><span>Ingen varsel i denne kategorien.</span></div>}</div>
-   <footer><span>{visible.length} viste · {unread} uleste</span><button type="button" onClick={()=>{setShowAll(v=>!v);if(!showAll)setTab('active')}}>{showAll?'Vis færre':'Vis fleire'}</button>{showAll&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>load(true)}>{loadingMore?'Hentar …':'Hent eldre varsel'}</button>}<button type="button" onClick={()=>load(false)}><RefreshCw size={12}/> Oppdater</button></footer>
+   <footer><span>{visible.length} viste · {unread} uleste</span><button type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Vis færre':'Vis fleire'}</button>{showAll&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>load(true)}>{loadingMore?'Hentar …':'Hent eldre varsel'}</button>}<button type="button" onClick={()=>load(false)}><RefreshCw size={12}/> Oppdater</button></footer>
   </section></>,document.body)}
  </div>
 }

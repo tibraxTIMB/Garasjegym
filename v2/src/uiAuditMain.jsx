@@ -2,6 +2,9 @@
 import {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import Training from './components/Training.jsx'
+import SynchronSessionPanel from './components/SynchronSessionPanel.jsx'
+import SynchronPreparation from './components/SynchronPreparation.jsx'
+import {createSynchronRuntime} from './lib/synchronRuntime.js'
 import WodBuilder from './components/WodBuilder.jsx'
 import PTStudio from './components/PTStudio.jsx'
 import PTClientWods from './components/PTClientWods.jsx'
@@ -13,11 +16,16 @@ import Werkstatt from './components/Werkstatt.jsx'
 import AppMobileNavigation from './components/AppMobileNavigation.jsx'
 import {LayoutDashboard} from 'lucide-react'
 import WodCard from './components/WodCard.jsx'
+import WodLibrary from './components/WodLibrary.jsx'
 import MobileNativeControls from './components/MobileNativeControls.jsx'
 import {FlowEntryProvider,FlowNumberInput,FlowKeypad,FlowConfirmDialog} from './components/FlowEntry.jsx'
 import {MusicProvider} from './components/Music.jsx'
 import './styles.css'
 import './app-shell-mobile.css'
+import './styles/freiwerk.css'
+import {applyFreiwerkProfile} from './lib/freiwerkProfile.js'
+
+applyFreiwerkProfile(document.documentElement, new URLSearchParams(location.search).get('design')!=='classic')
 const screen=new URLSearchParams(location.search).get('screen')||'flow'
 const profile={id:'demo-admin',display_name:'Demo-eigar',role:'admin',active:true,membership_status:'approved'}
 const longName='Alternating Dumbbell Push Jerk – teknisk innøving og kontrollert arbeidsvekt'
@@ -50,11 +58,43 @@ function CalendarJourney(){
   <output aria-label="Startkontekst">{launch}</output></>
 }
 function BuilderContractFixture(){const [saved,setSaved]=useState(null);return <><WodBuilder planContext={{clientName:'Testmedlem',sessionTitle:'Isolert kontrakt'}} onSavePlanWod={payload=>setSaved(payload)}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>}
+function PickerJourney(){
+ const [wods,setWods]=useState([wod,{...wod,id:'audit-wod-2',name:'Audit reserve'}])
+ const [selected,setSelected]=useState([]),[attempts,setAttempts]=useState(0),[reject,setReject]=useState(true)
+ async function apply(ids){setAttempts(n=>n+1);await new Promise(resolve=>setTimeout(resolve,500));if(reject)throw Error('Isolert lagringsfeil');setSelected(ids)}
+ return <><button type="button" onClick={()=>setWods(rows=>rows.filter(w=>w.id!=='audit-wod'))}>Simuler utilgjengeleg WOD</button><button type="button" onClick={()=>setReject(false)}>Tillat lagring</button><WodPicker wods={wods} selectedIds={selected} onChange={apply}/><output aria-label="Lagringsforsøk">{attempts}</output><output aria-label="Lagra val">{selected.join(',')}</output></>
+}
+function LibraryEntryFixture(){
+ const [launched,setLaunched]=useState('')
+ return <><WodLibrary staff isAdmin onLaunchWod={setLaunched}/><output hidden data-testid="library-launch">{launched}</output></>
+}
+function PreparationMatrixFixture(){
+ const [members]=useState(()=>Array.from({length:8},(_,i)=>({id:'audit-customer-'+(i+1),display_name:'Testkunde '+(i+1)})))
+ const [source]=useState(()=>({id:'audit-preparation-wod',name:'Test · Svart Motor',format:'Chipper',is_published:true,is_archived:false,timer_settings:{workout_schema:{time_cap_seconds:1200,items:[{exercise_id:'wall-ball',exercise_name:'Wall Ball Shot',levels:{rx:{reps:80},scaled:{reps:40},foundation:{reps:20}}}]}}}))
+ return <SynchronPreparation wods={[source]} members={members} leaderId="audit-pt" initialWodId={source.id} initialMemberId={members[0].id} onPrepare={async payload=>{
+  const key='gg.audit.preparation.requests',prior=JSON.parse(sessionStorage.getItem(key)||'[]')
+  sessionStorage.setItem(key,JSON.stringify([...prior,payload]))
+  await new Promise(resolve=>setTimeout(resolve,150))
+  if(prior.length===0)return {issue:'Isolert kvitteringsfeil'}
+  if(JSON.stringify(prior[0])!==JSON.stringify(payload))return {issue:'Førespurnaden vart endra'}
+  return {sessionId:payload.sessionId}
+ }}/>
+}
+function SynchronAuditFixture(){
+ const [revision,setRevision]=useState(-1)
+ const actor=new URLSearchParams(location.search).get('actor')==='pt'?'audit-pt':'audit-customer'
+ const [adapter]=useState(()=>createSynchronRuntime({actorId:actor,resultSavingEnabled:true,invoke:async body=>{
+  const response=await fetch('/__gg_sync_audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!response.ok)throw Error('Isolert testtilkopling feila.')
+  return response.json()
+ }}).adapter('12345678-1234-4234-8234-123456789012'))
+ return <><output hidden data-testid="sync-revision">{revision}</output><SynchronSessionPanel adapter={adapter} label={actor==='audit-pt'?'Test · PT':'Test · kunde'} onSnapshot={s=>setRevision(s?.revision??-1)}/></>
+}
 function Audit(){
  const [choice,setChoice]=useState('a')
  const [warmupLaunch,setWarmupLaunch]=useState(()=>({zuendung:'audit-zuendung',paired:'audit-paired',chipper:'audit-shared-chipper'})[new URLSearchParams(location.search).get('launch')]||null)
  return <MusicProvider memberId="demo-admin"><MobileNativeControls/><div className="app-shell simple-app-shell"><main className="main simple-app-main"><section className="content-card training-content">
- {screen==='werkstatt'?<Werkstatt profile={profile} onOpenWod={()=>setChoice('wod')} onBuildWod={()=>setChoice('builder')} onOpenPT={()=>setChoice('pt')} onOpenCalendar={()=>setChoice('calendar')} onOpenAdmin={()=>setChoice('admin')} onOpenImport={()=>setChoice('import')} onExit={()=>setChoice('exit')}/>:screen==='member-calendar'?<CalendarJourney/>:screen==='training'?<Training memberId="demo-member" launchWodId={warmupLaunch} onLaunchConsumed={()=>setWarmupLaunch(null)}/>:screen==='acta'?<ActaFixture/>:screen==='flow'?<FlowFixture/>:screen==='card'?<WodCard wod={wod} memberId="demo-member" onClose={()=>{}} onLaunch={()=>{}}/>:screen==='builder-contract'?<BuilderContractFixture/>:screen==='builder'?<WodBuilder/>:screen==='picker'?<WodPicker wods={[wod,{...wod,id:'audit-wod-2',name:'Introkurs 06 – Pull-up og kjerne',timer_settings:{workout_schema:{stimulus:longName}}},{...wod,id:'audit-wod-3',name:'Introkurs 05 – Clean',is_published:true}]} onChange={setChoice}/>:screen==='assign'?<PTClientWods clientId="demo-member" clientName="Demomedlem med eit langt visningsnamn"/>:screen==='pt-workbench'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="oversikt"/>:screen==='pt'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="plan"/>:screen==='plan'?<MyTraining simpleMode={true}/>:<label>Vel eit alternativ med eit langt namn<select aria-label="Testval" value={choice} onChange={e=>setChoice(e.target.value)}><option value="a">Første alternativ</option><option value="b">{longName}</option></select><output>{choice}</output></label>}
+ {screen==='pt-intake-matrix'?<PTStudio profile={{id:'demo-member',display_name:'Testmedlem',role:'member',active:true,membership_status:'approved'}} initialTab="ny-kartlegging"/>:screen==='preparation-matrix'?<PreparationMatrixFixture/>:screen==='library-entry'?<LibraryEntryFixture/>:screen==='synchron-audit'?<SynchronAuditFixture/>:screen==='picker-journey'?<PickerJourney/>:screen==='werkstatt'?<Werkstatt profile={profile} onOpenWod={()=>setChoice('wod')} onBuildWod={()=>setChoice('builder')} onOpenPT={()=>setChoice('pt')} onOpenCalendar={()=>setChoice('calendar')} onOpenAdmin={()=>setChoice('admin')} onOpenImport={()=>setChoice('import')} onExit={()=>setChoice('exit')}/>:screen==='member-calendar'?<CalendarJourney/>:screen==='training'?<Training memberId="demo-member" launchWodId={warmupLaunch} onLaunchConsumed={()=>setWarmupLaunch(null)}/>:screen==='acta'?<ActaFixture/>:screen==='flow'?<FlowFixture/>:screen==='card'?<WodCard wod={wod} memberId="demo-member" onClose={()=>{}} onLaunch={()=>{}}/>:screen==='builder-contract'?<BuilderContractFixture/>:screen==='builder'?<WodBuilder/>:screen==='picker'?<WodPicker wods={[wod,{...wod,id:'audit-wod-2',name:'Introkurs 06 – Pull-up og kjerne',timer_settings:{workout_schema:{stimulus:longName}}},{...wod,id:'audit-wod-3',name:'Introkurs 05 – Clean',is_published:true}]} onChange={setChoice}/>:screen==='assign'?<PTClientWods clientId="demo-member" clientName="Demomedlem med eit langt visningsnamn"/>:screen==='pt-workbench'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="oversikt"/>:screen==='pt'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="plan"/>:screen==='plan'?<MyTraining simpleMode={true}/>:<label>Vel eit alternativ med eit langt namn<select aria-label="Testval" value={choice} onChange={e=>setChoice(e.target.value)}><option value="a">Første alternativ</option><option value="b">{longName}</option></select><output>{choice}</output></label>}
  </section></main>{screen==='pt'&&<AppMobileNavigation items={[{id:'oversikt',icon:LayoutDashboard},{id:'admin',icon:LayoutDashboard}]} active="admin" staff admin onNavigate={()=>{}}/>}</div></MusicProvider>
 }
 createRoot(document.getElementById('root')).render(<Audit/>)

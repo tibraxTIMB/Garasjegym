@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {AlertTriangle,CalendarClock,Check,CheckCircle2,ChevronDown,ClipboardCheck,LoaderCircle,RefreshCcw,ShieldCheck,Wrench} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {GARAGE_MAINTENANCE_PLAN,maintenanceOverview} from '../lib/maintenancePlan.js'
@@ -20,6 +20,7 @@ export default function GarageMaintenance({profile}) {
   const [followUp,setFollowUp]=useState(false)
   const [resolutionNotes,setResolutionNotes]=useState({})
   const [historyOpen,setHistoryOpen]=useState(false)
+  const saveLock=useRef(false)
 
   async function load() {
     const [settings,receipts]=await Promise.all([
@@ -58,9 +59,9 @@ export default function GarageMaintenance({profile}) {
 
   async function saveReceipt(event) {
     event.preventDefault()
-    if(!selected||selected.items.some(item=>!checks[item.id]))return
+    if(saveLock.current||!selected||selected.items.some(item=>!checks[item.id]))return
     if(followUp&&note.trim().length<2){setError('Skriv kort kva som må følgjast opp.');return}
-    setSaving(selected.id);setError('');setFeedback('')
+    saveLock.current=true;setSaving(selected.id);setError('');setFeedback('')
     try {
       const {data:{user},error:authError}=await supabase.auth.getUser()
       if(authError||!user||user.id!==profile.id)throw authError||new Error('Logg inn på nytt som admin.')
@@ -75,24 +76,25 @@ export default function GarageMaintenance({profile}) {
       setOpenPeriod(null);setChecks({});setNote('');setFollowUp(false)
       window.dispatchEvent(new Event('gg:maintenance-updated'))
     }catch(e){setError('Kunne ikkje lagra kvitteringa: '+(e?.message||'Ukjend feil'))}
-    finally{setSaving('')}
+    finally{saveLock.current=false;setSaving('')}
   }
 
   async function resolveIssue(issue) {
+    if(saveLock.current)return
     const text=(resolutionNotes[issue.id]||'').trim()
     if(text.length<2){setError('Skriv kva som vart retta før du kvitterer.');return}
-    setSaving(issue.id);setError('');setFeedback('')
+    saveLock.current=true;setSaving(issue.id);setError('');setFeedback('')
     try {
-      const {error:saveError}=await supabase.from('garage_maintenance_log')
+      const {data,error:saveError}=await supabase.from('garage_maintenance_log')
         .update({resolved_at:new Date().toISOString(),resolved_by:profile.id,resolution_note:text})
         .eq('id',issue.id).eq('needs_followup',true).is('resolved_at',null).select('id')
-      if(saveError)throw saveError
+      if(saveError||!data?.length)throw saveError||Error('Oppfølginga er endra. Oppdater lista før nytt forsøk.')
       await load()
       setResolutionNotes(current=>({...current,[issue.id]:''}))
       setFeedback('Oppfølginga er kvittert som løyst.')
       window.dispatchEvent(new Event('gg:maintenance-updated'))
     }catch(e){setError('Kunne ikkje kvittera oppfølginga: '+(e?.message||'Ukjend feil'))}
-    finally{setSaving('')}
+    finally{saveLock.current=false;setSaving('')}
   }
 
   if(loading)return <div className="training-state"><LoaderCircle className="spin" size={18}/> Hentar vedlikehaldsplan …</div>
@@ -109,7 +111,7 @@ export default function GarageMaintenance({profile}) {
     <div className="gm-maintenance-status" aria-label="Status">
       <span><CalendarClock size={16}/><strong>{overview.due.length}</strong> sjekkar på tide</span>
       <span className={overview.issues.length?'attention':''}><AlertTriangle size={16}/><strong>{overview.issues.length}</strong> opne merknader</span>
-      <button type="button" onClick={async()=>{setSaving('refresh');setError('');try{await load()}catch(e){setError(e.message)}finally{setSaving('')}}} disabled={Boolean(saving)}><RefreshCcw size={15}/> Oppdater</button>
+      <button type="button" onClick={async()=>{setSaving('refresh');setError('');try{await load()}catch(e){setError(e.message)}finally{saveLock.current=false;setSaving('')}}} disabled={Boolean(saving)}><RefreshCcw size={15}/> Oppdater</button>
     </div>
 
     <div className="gm-maintenance-plans">

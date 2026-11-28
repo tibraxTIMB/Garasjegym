@@ -1,6 +1,8 @@
+import {DnaChoice,DnaDateTimeInput} from './DesignDNA.jsx'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {CalendarDays,ChevronLeft,ChevronRight,Plus,Clock3,LoaderCircle} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
+import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 
 const toLocalInput=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 const types=[['pt','PT-time'],['class','Gruppetime'],['meeting','Møte'],['maintenance','Drift'],['other','Anna']]
@@ -12,7 +14,8 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
  const [mode,setMode]=useState('month'),[showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
  const [title,setTitle]=useState(''),[kind,setKind]=useState('meeting'),[start,setStart]=useState(()=>toLocalInput(new Date())),[end,setEnd]=useState(()=>toLocalInput(new Date(Date.now()+3600000))),[description,setDescription]=useState(''),[client,setClient]=useState('')
  const [clients,setClients]=useState([]),[detail,setDetail]=useState(null)
- const loadSequence=useRef(0)
+ const loadSequence=useRef(0),mutationLock=useRef(false)
+ const confirmation=useFlowConfirm()
  const from=new Date(month.getFullYear(),month.getMonth(),1),to=new Date(month.getFullYear(),month.getMonth()+1,1)
  async function load(){
   const requestId=++loadSequence.current
@@ -65,7 +68,7 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
   setEditing(e);setTitle(e.title);setKind(e.type);setDescription(e.description||'');setClient(e.client_id||'');setStart(toLocalInput(new Date(e.starts_at)));setEnd(toLocalInput(new Date(e.ends_at)));setShowForm(true)
  }
  async function save(ev){
-  ev.preventDefault();if(saving)return;setSaving(true);setError('');setNotice('')
+  ev.preventDefault();if(mutationLock.current)return;setError('');setNotice('')
   const cleanTitle=title.trim()
   if(!cleanTitle){setError('Skriv inn eit namn på avtalen.');return}
   const maxMinutes=kind==='pt'?600:kind==='class'?300:1440
@@ -74,6 +77,7 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
   const durationMinutes=(endDate.getTime()-startDate.getTime())/60000
   if(!editing&&['pt','class'].includes(kind)&&startDate<=new Date()){setError('PT-timar og gruppetimar må opprettast fram i tid.');return}
   if(!Number.isInteger(durationMinutes)||durationMinutes<5||durationMinutes>maxMinutes){setError(kind==='pt'?'PT-timar må vara mellom 5 og 600 minutt.':kind==='class'?'Gruppetimar må vara mellom 5 og 300 minutt.':'Avtalen må vara mellom 5 minutt og 24 timar.');return}
+  mutationLock.current=true;setSaving(true)
   try{
    const {data:{user},error:userError}=await supabase.auth.getUser()
    if(userError||!user)throw new Error('Logg inn på nytt før du lagrar avtalen.')
@@ -93,21 +97,23 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
    setNotice(kind==='pt'?(client?'PT-time oppretta og knytt til kunden.':'PT-time publisert for booking.'):kind==='class'?'Gruppetime oppretta og publisert.':editing?'Avtalen er oppdatert.':'Avtalen er lagra.')
    await load()
   }catch(saveError){setError(saveError?.message||'Kunne ikkje lagra avtalen.')}
-  finally{setSaving(false)}
+  finally{mutationLock.current=false;setSaving(false)}
  }
  async function remove(){
-  if(!editing||removing||saving||!window.confirm('Sletta avtalen?'))return
-  setRemoving(true);setError('');setNotice('')
+  if(!editing||mutationLock.current)return
+  const target=editing.id
+  mutationLock.current=true;setRemoving(true);setError('');setNotice('')
   try{
-   const {error:e}=await supabase.from('calendar_events').delete().eq('id',editing.id)
+   if(!await confirmation.ask({title:'Sletta avtalen?',message:editing.title+' blir fjerna frå kalenderen.',confirmLabel:'Slett avtale',danger:true}))return
+   const {error:e}=await supabase.from('calendar_events').delete().eq('id',target)
    if(e)throw e
    setShowForm(false);setNotice('Avtalen er sletta.');await load()
   }catch(removeError){setError(removeError?.message||'Avtalen kunne ikkje slettast.')}
-  finally{setRemoving(false)}
+  finally{mutationLock.current=false;setRemoving(false)}
  }
  return <div className="calendar-admin">
   <div className="training-heading"><div><div className="section-kicker">GARASJEGYM · ADMIN</div><h3>Kalender</h3><p>PT-timar, gruppetimar og eigne avtalar samla på ein stad.</p></div><button className="primary-button" onClick={()=>openNew()}><Plus size={16}/> Ny avtale</button></div>
-  {error&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-message">{notice}</div>}
+  {!showForm&&error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<div className="auth-message">{notice}</div>}
   <section className="engine-section">
    <div className="calendar-toolbar"><div className="calendar-month-nav"><button className="secondary-button" onClick={()=>navigatePeriod(-1)}><ChevronLeft size={16}/></button><strong>{mode==='day'?focusDay.toLocaleDateString('nn-NO',{dateStyle:'full'}):mode==='week'?'Veke '+focusDay.toLocaleDateString('nn-NO',{day:'2-digit',month:'long'}):month.toLocaleDateString('nn-NO',{month:'long',year:'numeric'})}</strong><button className="secondary-button" onClick={()=>navigatePeriod(1)}><ChevronRight size={16}/></button><button className="secondary-button" onClick={()=>{const d=new Date();setFocusDay(d);setMonth(new Date(d.getFullYear(),d.getMonth(),1))}}>I dag</button></div><div className="calendar-view-switch">{['day','week','month'].map(x=><button key={x} className={mode===x?'selected':''} onClick={()=>setMode(x)}>{x==='day'?'Dag':x==='week'?'Veke':'Månad'}</button>)}</div></div>
    <div className="calendar-legend">{types.map(([id,label])=><span key={id}><i className={'calendar-dot '+tone[id]}/>{label}</span>)}</div>
@@ -125,6 +131,7 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
     {detail.description&&<p className="calendar-detail-description">{detail.description}</p>}
     <div className="calendar-modal-actions"><button type="button" className="primary-button" onClick={()=>{const target=detail.source==='class'?'booking':'pt';const classId=detail.source==='class'?detail.id.replace(/^class-/,''):null;setDetail(null);onNavigate(target,classId,detail.source==='pt'?detail.client_id:null)}}>{detail.source==='class'?'Opna gruppetime':'Opna PT-oversikt'}</button></div>
   </section></div>}
-  {showForm&&<div className="calendar-modal-backdrop"><form className="calendar-modal" onSubmit={save}><div className="training-heading"><h3>{editing?'Rediger avtale':'Ny avtale'}</h3><button type="button" className="secondary-button" onClick={()=>setShowForm(false)}>Lukk</button></div><label>Tittel<input value={title} onChange={e=>setTitle(e.target.value)} required/></label><label>Type<select value={kind} onChange={e=>setKind(e.target.value)}>{types.map(([id,label])=><option value={id} key={id} disabled={Boolean(editing)&&['pt','class'].includes(id)&&id!==editing.type}>{label}</option>)}</select></label><label>Kunde (valfritt)<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Ingen kunde</option>{clients.map(x=><option value={x.id} key={x.id}>{x.display_name}</option>)}</select></label><div className="engine-fields"><label>Start<input type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Slutt<input type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label></div><label>Notat<textarea value={description} onChange={e=>setDescription(e.target.value)} rows="3"/></label><div className="calendar-modal-actions"><button className="primary-button" disabled={saving||removing}>{saving?'Lagrar …':editing?'Lagre endring':'Opprett avtale'}</button>{editing&&<button type="button" className="secondary-button" disabled={saving||removing} onClick={remove}>{removing?'Slettar …':'Slett'}</button>}</div></form></div>}
+  {showForm&&<div className="calendar-modal-backdrop"><form className="calendar-modal" onSubmit={save}><div className="training-heading"><h3>{editing?'Rediger avtale':'Ny avtale'}</h3><button type="button" className="secondary-button" disabled={saving||removing} onClick={()=>{setShowForm(false);setError('')}}>Lukk</button></div><label>Tittel<input value={title} onChange={e=>setTitle(e.target.value)} required/></label><div className="gg-fw-choice-field"><strong>Type</strong><DnaChoice label="Avtaletype" value={kind} disabled={saving||removing} onChange={setKind} options={types.map(([id,label])=>({value:id,label,disabled:Boolean(editing)&&['pt','class'].includes(id)&&id!==editing.type}))}/></div><label>Kunde (valfritt)<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Ingen kunde</option>{clients.map(x=><option value={x.id} key={x.id}>{x.display_name}</option>)}</select></label><div className="engine-fields"><label>Start<DnaDateTimeInput type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required/></label><label>Slutt<DnaDateTimeInput type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label></div><label>Notat<textarea value={description} onChange={e=>setDescription(e.target.value)} rows="3"/></label>{error&&<p role="alert" className="auth-error">{error}</p>}<div className="calendar-modal-actions"><button className="primary-button" disabled={saving||removing}>{saving?'Lagrar …':editing?'Lagre endring':'Opprett avtale'}</button>{editing&&<button type="button" className="secondary-button" disabled={saving||removing} onClick={remove}>{removing?'Slettar …':'Slett'}</button>}</div></form></div>}
+  <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>
  </div>
 }

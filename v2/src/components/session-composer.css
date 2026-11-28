@@ -8,3 +8,48 @@
 .gg-session-wods{display:grid;gap:3px;min-width:0;max-height:40vh;overflow-y:auto;overscroll-behavior:contain}.gg-session-wod{display:grid;grid-template-columns:21px minmax(0,1fr) 24px;gap:7px;text-align:left;align-items:center;border:1px solid #34464e;border-radius:6px;min-height:46px;padding:6px 8px;background:#1c282e;color:inherit;width:100%;min-width:0}.gg-session-wod[aria-pressed=true]{border-color:#b78a45;color:#f3bd6c}
 .gg-session-composer footer{display:grid;gap:3px;position:sticky;bottom:0;background:var(--surface,#172229);padding:6px 0 2px;z-index:2}.gg-session-composer footer span{font-size:.75rem;color:#b7c5cd}.gg-session-composer footer button{display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px}
 @media(max-width:360px){.gg-session-selected-row{grid-template-columns:16px minmax(0,1fr) 30px 30px 30px}.gg-session-selected-row button{min-width:30px}}
+
+/* FREIWERK queue workspace: no extra cards or hidden mandatory operations. */
+.gg-session-workspace,.gg-session-catalogue{display:grid;gap:8px;min-width:0;align-content:start}
+.gg-session-selected-row{grid-template-columns:18px minmax(0,1fr) repeat(4,32px);gap:2px}
+.gg-session-selected-row button{min-height:44px;min-width:32px}
+.gg-session-selected-row button[aria-expanded=true]{color:var(--fw-accent,#e6c58d)}
+.gg-session-wod-info{display:grid;gap:5px;padding:7px 0;border-bottom:1px solid var(--fw-line,#526259)}
+.gg-session-wod-info>header{justify-content:space-between;align-items:center}
+.gg-session-wod-info>div{display:grid;gap:3px;min-width:0}
+.gg-session-wod-info>div>span{font-size:.82rem;overflow-wrap:break-word}
+.gg-session-compatibility{color:var(--fw-warning,#e6ba70);font-size:.8rem;line-height:1.4;white-space:normal;margin:6px 0}
+.gg-session-selected-row strong,.gg-session-wod strong{overflow-wrap:break-word;word-break:normal}
+@media(max-width:360px){.gg-session-selected-row{grid-template-columns:16px minmax(0,1fr) repeat(4,30px)}.gg-session-selected-row button{min-width:30px}}
+@media(min-width:720px) and (orientation:landscape){.gg-session-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.gg-session-selected{border-bottom:0;border-right:1px solid var(--fw-line,#526259);padding-right:12px}.gg-session-wods{max-height:50dvh}}
+
+.gg-session-missing{grid-template-columns:18px minmax(0,1fr) 44px;color:var(--fw-warning,#e6ba70)}.gg-session-missing button{min-width:44px}
+
+/* STUFENWERK: compact practice and assessment */
+.gg-session-selected-skill>b,.gg-session-skill-choice>strong:first-child,.gg-skill-practice .section-kicker{color:#87bed9}
+.gg-session-skill-choice,.gg-skill-practice{display:grid;gap:10px;min-width:0;padding:10px 4px}
+.gg-session-skill-choice [role=group]{display:flex;gap:4px;flex-wrap:wrap}
+.gg-session-skill-choice [role=group]>button{flex:1;min-width:36px;min-height:44px;border:1px solid #52636d;border-radius:8px;background:transparent;color:inherit}
+.gg-session-skill-choice [role=group]>button[aria-pressed=true]{border-color:#87bed9;color:#a8d9ed;background:#20323e}
+.gg-skill-practice h3,.gg-skill-practice p,.gg-skill-practice ol{margin:0}
+.gg-skill-practice ol{padding-inline-start:1.4em;line-height:1.5}
+.gg-skill-criterion{border-inline-start:3px solid #87bed9;padding:4px 10px;display:grid;gap:4px}
+.gg-skill-practice button{min-height:44px}
+.gg-skill-progress-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border,#35464e);min-width:0}
+.gg-skill-progress-row>div{flex:1;min-width:0}
+.gg-skill-progress-row strong,.gg-skill-progress-row small{display:block;overflow-wrap:anywhere}
+.gg-skill-progress-row small{color:var(--muted,#aebec6);font-size:.76rem}
+.gg-skill-progress-row button{min-width:44px;min-height:44px}
+.gg-skill-progress .gg-session-wods{max-height:none}
+.gg-skill-progress-row>.gg-skill-row-actions{display:flex;gap:4px;flex:0 0 auto}
+.gg-skill-progress-row>.gg-skill-row-actions button{padding-inline:8px}
+html[data-gg-design="freiwerk"] :is(.gg-session-skill-choice,.gg-skill-practice,.gg-skill-criterion){background:var(--fw-surface);color:var(--fw-text);border-color:var(--fw-line);border-radius:var(--fw-radius)}
+html[data-gg-design="freiwerk"] :is(.gg-session-skill-choice,.gg-skill-progress) button[aria-pressed=true]{background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .gg-skill-progress-row{border-color:var(--fw-line);min-width:0;overflow-wrap:break-word}
+
+/* FREIWERK skill details: preserve words and the shared selection vocabulary. */
+.gg-skill-drill-list{margin:0;padding-inline-start:1.2em;font-size:.82rem;line-height:1.4}
+html[data-gg-design="freiwerk"] .gg-skill-progress-row :is(strong,small){overflow-wrap:break-word;word-break:normal}
+html[data-gg-design="freiwerk"] :is(.gg-session-selected-skill>b,.gg-session-skill-choice>strong:first-child,.gg-skill-practice .section-kicker){color:var(--fw-accent)}
+
+.gg-session-info-movement{display:flex;align-items:center;gap:7px;min-width:0}.gg-session-info-movement>span:last-child{min-width:0;overflow-wrap:break-word}
