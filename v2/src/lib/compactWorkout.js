@@ -32,6 +32,9 @@ export function fillResultPlan(item,level,choice=null,{count=Infinity,replace=fa
  const sets=item.sets.map((set,index)=>{
   if(index>=count||set.flow_status==='done')return set
   const patch={}
+  // A different or unselected profile must not retain a previous suggested kg.
+  // Explicitly edited weights and completed sets remain untouched.
+  if(!load&&item.uses_load&&set.planned_fields?.includes('load_kg')&&entered(set.load_kg))patch.load_kg=''
   for(const [field,value] of Object.entries(fields))if(replace||!entered(set[field])||set.planned_fields?.includes(field))patch[field]=value
   if(!Object.keys(patch).length)return set
   changed=true
