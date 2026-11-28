@@ -33,3 +33,7 @@ html[data-gg-design="freiwerk"] .gg-dna-choice>button[aria-pressed=true]{color:v
 .gg-dna-choice>button:disabled{opacity:.45;cursor:not-allowed}
 .gg-dna-sheet-handle{min-height:32px}
 @media(max-width:360px){.gg-dna-choice{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}}
+
+/* Direct small-count choices, without stretching seven numerals into seven rows. */
+.gg-fw-count-choice .gg-dna-choice{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+.gg-fw-count-choice .gg-dna-choice>button{text-align:center;padding:4px;min-width:0}
