@@ -24,6 +24,37 @@ const paths={
 // BEWEGUNGSWERK: display-only pose library. Unknown movements retain the legacy mark.
 // Coordinates: head, shoulder, hip, knee, foot, elbow, hand, alternate knee/foot.
 const poses={
+ burpeeBox:[47,33,40,40,25,43,12,51,5,57,46,48,40,57],
+ burpeePullup:[32,12,32,22,32,39,28,49,28,57,14,25,18,5,37,49,37,57],
+ burpeeJump:[32,13,30,24,26,38,39,43,47,51,42,20,54,17],
+ overheadSquat:[29,12,27,22,21,36,39,40,31,58,15,12,9,4],
+ cleanPull:[32,10,32,21,30,37,26,49,26,58,39,30,33,35,39,49,39,58],
+ handstand:[32,48,32,40,32,23,27,14,27,5,21,50,19,59,37,14,37,5],
+ floorPress:[13,48,23,49,43,49,49,39,59,58,23,30,23,17],
+ raise:[32,11,32,22,32,39,26,49,26,58,45,25,57,25,39,49,39,58],
+ triceps:[31,12,31,23,31,39,25,49,25,58,42,14,33,5,39,49,39,58],
+ pullover:[15,30,23,39,44,39,53,44,57,58,12,22,5,17],
+ pulldown:[32,12,32,23,32,39,48,40,48,58,43,25,46,14,22,40,22,58],
+ legPress:[14,33,23,39,31,49,44,36,58,26,26,46,34,48],
+ devil:[32,12,32,23,32,39,24,49,24,58,18,16,17,6,40,49,40,58],
+ windmill:[43,34,36,28,22,40,25,49,25,58,40,15,40,5,39,49,39,58],
+ getup:[31,14,30,24,25,43,44,34,54,53,32,13,32,5,15,51,7,58],
+ birdDog:[45,28,38,35,21,38,21,50,12,53,48,35,59,34,10,36,3,33],
+ catCow:[45,39,38,32,20,29,19,48,8,52,41,45,42,57],
+ ankle:[32,13,30,23,27,39,45,43,47,58,40,25,55,24,19,48,12,58],
+ rotation:[31,15,31,25,30,42,46,43,51,58,43,23,56,18,17,46,12,58],
+ shoulderMobility:[32,12,32,23,32,39,25,49,25,58,17,19,7,12,39,49,39,58],
+ sidePlank:[49,30,42,38,26,43,15,51,5,57,42,22,42,9],
+ sideLeg:[12,43,21,47,34,47,43,30,58,23,14,54,24,54,46,49,59,54],
+ hollow:[12,36,20,43,34,47,47,40,58,30,12,27,5,22],
+ sideBend:[34,17,29,28,25,45,40,46,49,57,19,14,10,8],
+ prone:[46,34,39,41,26,48,15,43,5,34,48,40,59,31],
+ heelSlide:[12,49,20,49,34,49,45,33,56,51,19,57,31,57,46,50,60,50],
+ climber:[48,24,41,34,26,39,38,47,24,55,45,46,44,58,13,49,5,57],
+ hamCurl:[12,46,21,47,34,37,48,35,55,40,21,55,34,55],
+ ski:[38,20,32,29,20,42,32,47,30,58,43,39,50,49],
+ thruster:[32,12,32,22,31,38,23,48,23,58,18,15,17,5,40,48,40,58],
+
  squat:[29,12,27,22,21,36,39,40,31,58,40,25,46,21],
  frontSquat:[29,12,27,22,21,36,39,40,31,58,39,23,31,19],
  deadlift:[39,16,34,24,18,38,32,42,30,58,36,40,37,53],
@@ -65,22 +96,25 @@ const poses={
  calf:[32,10,32,21,32,39,26,49,28,55,42,27,44,37,38,49,40,55]
 }
 function MotionFigure({identity}){
- const {pose,gear}=identity,p=poses[pose]
+ const {pose,gear}=identity,p=poses[pose]||poses.stretch
  const [hx,hy,sx,sy,px,py,kx,ky,fx,fy,ex,ey,wx,wy,k2x=kx-8,k2y=ky,f2x=fx-8,f2y=fy]=p
  const barY=['squat','frontSquat','clean'].includes(pose)?sy-3:wy
- const stand=pose==='step'||pose==='jump',bench=pose==='bench'||pose==='incline'
+ const stand=['step','jump','burpeeBox'].includes(pose),bench=['bench','incline','pullover'].includes(pose)
  return <svg width="100%" height="100%" viewBox="0 0 64 64" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
  <g stroke="currentColor" opacity=".38" strokeWidth="4"><path d={`M${px} ${py} L${k2x} ${k2y} L${f2x} ${f2y}`}/></g>
  <g stroke="#e6a046" strokeWidth="2.5">
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
- {['hang','pullup'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
+ {['hang','pullup','burpeePullup'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
  {pose==='dip'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
- {pose==='wallSit'&&<path d="M17 4V60H60"/>}
+ {['wallSit','handstand','ankle'].includes(pose)&&<path d="M17 4V60H60"/>}
  {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
  {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
  {pose==='rope'&&<path d="M12 37Q2 0 32 3Q62 0 52 37"/>}
  {pose==='trx'&&<path d="M61 2L52 15M58 2L49 17"/>}
+ {pose==='ski'&&<path d="M57 3V58H46M57 3L50 9L50 49M53 3L44 11L43 45"/>}
+ {pose==='legPress'&&<path d="M6 57H61M10 32L30 52H40M45 15L62 31M50 20L57 12"/>}
+ {pose==='pulldown'&&<path d="M8 59V4H55M46 4V14M15 14H49M14 42H42"/>}
  {pose==='rollout'&&<circle cx="57" cy="54" r="5"/>}
  </g>
  <g stroke="currentColor" strokeWidth="5" fill="none"><path d={`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
@@ -90,6 +124,8 @@ function MotionFigure({identity}){
  {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
  {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="#e6a046"/></>}
  {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="#e6a046"/>}
+ {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
+ {gear==='cable'&&<path d={`M60 58V4L${wx} ${wy}`}/>}
  {gear==='band'&&<path d={`M${wx} ${wy} L${fx} ${fy}`} strokeDasharray="3 2"/>}
  {gear==='landmine'&&<path d={`M5 59L${wx} ${wy} M${wx-3} ${wy+4}l6 4`}/>}
  </g></svg>
