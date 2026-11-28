@@ -1,8 +1,9 @@
 import {useEffect,useRef,useState} from 'react'
 import {CheckCircle2,ChevronRight,Plus,Target,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
-import {SKILL_CONCEPTS,skillConcept,suggestedSkillStage} from '../lib/skillProgressions.js'
+import {SKILL_CONCEPTS,skillConcept,suggestedSkillStage,skillAssessmentRows} from '../lib/skillProgressions.js'
 import ExerciseMark from './ExerciseMark.jsx'
+import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import './session-composer.css'
 
 // Independent coach assessment, not derived from sessions or workout completion.
@@ -12,6 +13,7 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice})
  const [reload,setReload]=useState(0)
  const [open,setOpen]=useState(false),[selected,setSelected]=useState(null),[level,setLevel]=useState(0),[busy,setBusy]=useState(false)
  const lock=useRef(false),generation=useRef(0)
+ const confirmation=useFlowConfirm()
  const canAssess=coach&&memberId&&actorId&&memberId!==actorId
  useEffect(()=>{
   const ticket=++generation.current;setRows(null);setError('');setNotice('');setSelected(null)
@@ -19,7 +21,9 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice})
   supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level,assessed_at').eq('member_id',memberId).eq('concept_version',1).then(({data,error:e})=>{
    if(ticket!==generation.current)return
    if(e){setError('Progresjonsstatus kunne ikkje hentast. Prøv på nytt seinare.');return}
-   setRows((data||[]).filter(r=>r.member_id===memberId&&skillConcept(r.concept_id)))
+   const valid=skillAssessmentRows(data,memberId)
+   if(!Array.isArray(data)||valid.length!==data.length){setError('Progresjonsdata må kontrollerast før vurderinga kan endrast.');return}
+   setRows(valid)
   }).catch(()=>{if(ticket===generation.current)setError('Progresjonsstatus kunne ikkje hentast.')})
   return()=>{generation.current++}
  },[memberId,actorId,reload])
@@ -27,14 +31,18 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice})
  async function save(){
   const concept=skillConcept(selected),prior=rows?.find(x=>x.concept_id===selected)
   if(!canAssess||!concept||!rows||lock.current||!Number.isInteger(level)||level<0||level>concept.steps.length||prior?.assessed_level===level)return
-  if(prior&&level!==prior.assessed_level+1&&!window.confirm('Endra vurdert nivå frå '+prior.assessed_level+' til '+level+'? Dette endrar berre ferdigheitsstatusen.'))return
-  lock.current=true;setBusy(true);setError('');setNotice('')
   const ticket=generation.current
+  lock.current=true;setBusy(true);setError('');setNotice('')
+  if(prior&&level!==prior.assessed_level+1){
+   const ok=await confirmation.ask({title:'Endra vurdert nivå?',message:concept.label+' · frå '+prior.assessed_level+' til '+level+'. Berre ferdigheitsstatusen blir endra.',confirmLabel:'Stadfest nivå'})
+   if(!ok||ticket!==generation.current){lock.current=false;if(ticket===generation.current)setBusy(false);return}
+  }
+  if(ticket!==generation.current){lock.current=false;return}
   try{
    const patch={assessed_level:level,assessed_by:actorId}
    const q=prior?supabase.from('pt_skill_progress').update(patch).eq('member_id',memberId).eq('concept_id',selected).eq('concept_version',1).eq('assessed_at',prior.assessed_at):supabase.from('pt_skill_progress').insert({...patch,member_id:memberId,concept_id:selected,concept_version:1})
    const {data,error:e}=await q.select('member_id,concept_id,concept_version,assessed_level,assessed_at').maybeSingle()
-   if(e||!data||data.member_id!==memberId||data.concept_id!==selected||data.assessed_level!==level)throw Error('Vurderinga vart ikkje lagra. Opna kunden på nytt før du prøver igjen.')
+   if(e||skillAssessmentRows(data?[data]:[],memberId).length!==1||data.concept_id!==selected||data.assessed_level!==level)throw Error('Vurderinga vart ikkje lagra. Opna kunden på nytt før du prøver igjen.')
    if(ticket!==generation.current)return
    setRows(old=>[...old.filter(r=>r.concept_id!==selected),data]);setNotice('Vurderinga er lagra.');setSelected(null)
   }catch(e){if(ticket===generation.current)setError(e.message||'Kunne ikkje lagra.')}
@@ -48,5 +56,6 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice})
   {error&&<div role="alert"><small className="auth-error">{error}</small><button type="button" className="text-button" disabled={busy} onClick={()=>setReload(v=>v+1)}>Prøv igjen</button></div>}{notice&&<small role="status">{notice}</small>}
   {rows&&rows.map(r=>{const c=skillConcept(r.concept_id);return <div key={r.concept_id} className="gg-skill-progress-row"><ExerciseMark exercise={{name:c.label}} size={32}/><div><strong>{c.label}</strong><small>{r.assessed_level===0?'Ikkje vurdert enno':'Stadfesta nivå '+r.assessed_level+'/'+c.steps.length}{r.assessed_level<c.steps.length?' · Neste: '+c.steps[r.assessed_level][0]:' · Siste nivå stadfesta'}</small></div>{canAssess&&<div className="gg-skill-row-actions">{typeof onPractice==='function'&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>{const next=suggestedSkillStage(c.id,rows,memberId);if(next&&next.assessed!==null)onPractice({conceptId:c.id,stage:next.stage,minutes:10})}} aria-label={'Legg '+c.label+' til i eiga økt'}>Øv</button>}<button type="button" className="secondary-button" disabled={busy} onClick={()=>{setOpen(true);choose(c.id)}} aria-label={'Vurder '+c.label}><ChevronRight size={18}/></button></div>}</div>})}
   {canAssess&&open&&rows&&(!concept?<div className="gg-session-wods">{SKILL_CONCEPTS.filter(c=>!rows.some(r=>r.concept_id===c.id)).map(c=><button type="button" key={c.id} className="gg-session-wod" onClick={()=>choose(c.id)}><ExerciseMark exercise={{name:c.label}} size={28}/><span><strong>{c.label}</strong><small>{c.steps.length} nivå</small></span><Plus size={18}/></button>)}</div>:<section className="gg-session-skill-choice"><div className="pt2-panel-head"><strong>{concept.label}</strong><button type="button" className="icon-button" aria-label="Lukk vurdering" disabled={busy} onClick={()=>setSelected(null)}><X size={18}/></button></div><small>Stadfest nivået kunden faktisk har vist. Ikkje automatisk frå økta.</small><div role="group" aria-label="Vurdert nivå">{[0,...concept.steps.map((_,i)=>i+1)].map(n=><button type="button" key={n} disabled={busy} aria-pressed={level===n} onClick={()=>setLevel(n)}>{n===0?'Start':n}</button>)}</div>{level>0&&<div className="gg-skill-criterion"><strong>{concept.steps[level-1][0]}</strong><small>{concept.steps[level-1][3]}</small></div>}<button type="button" className="primary-button" disabled={busy||prior?.assessed_level===level} onClick={save}><CheckCircle2 size={18}/>{busy?'Lagrar …':level===0?'Start progresjon':'Stadfest nivå '+level}</button></section>)}
+  <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>
  </section>
 }
