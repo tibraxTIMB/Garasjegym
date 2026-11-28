@@ -55,7 +55,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub',u::text,true);
   PERFORM set_config('request.jwt.claims',json_build_object('sub',u,'role','authenticated')::text,true);
   SELECT count(*) INTO n FROM public.pt_skill_progress WHERE member_id=client_id;
-  IF n<>CASE WHEN u IN (admin_id,client_id) THEN 1 ELSE 0 END THEN RAISE EXCEPTION 'Skill read access mismatch'; END IF;
+  IF n<>(CASE WHEN u IN (admin_id,client_id) THEN 1 ELSE 0 END) THEN RAISE EXCEPTION 'Skill read access mismatch'; END IF;
   IF u<>admin_id THEN
    UPDATE public.pt_skill_progress SET assessed_level=4,assessed_by=u WHERE member_id=client_id;
    GET DIAGNOSTICS n=ROW_COUNT;
