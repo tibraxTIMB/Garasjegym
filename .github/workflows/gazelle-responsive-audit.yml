@@ -55,7 +55,7 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           if [ "$AUDIT_BRANCH" = 'feat/freiwerk-totalreform-20261128' ]; then
             failed=0
-            for suite in responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
+            for suite in library-entry-browser-test responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
               echo "::group::$suite"
               python "scripts/$suite.py" || failed=1
               echo "::endgroup::"
