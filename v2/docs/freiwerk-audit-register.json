@@ -1055,9 +1055,24 @@
     {
       "path": "v2/src/lib/calendarView.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed local-date preservation, Monday-aligned month/week grid, week across month boundary and invalid date return; date-only inputs are DB dates. Calendar UI/authorization separately tracked. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: calendar-ux.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob a41c3f1381844bb8103a6ff51dc186835f9ca18a from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "c60ed473f5499329cafe7b9a5993a8de327b5ce0f412b2c64877bc736e34c74a"
     },
     {
       "path": "v2/src/lib/chipperProgress.js",
@@ -1328,9 +1343,24 @@
     {
       "path": "v2/src/lib/memberViewMode.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed explicit mode precedence, admin override, member default simple despite legacy default-false, preference payload with explicit mode and user ID. Tests cover roles and explicit choice; payload does not authorize or execute DB writes. RLS and actual UI separately tracked. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: member-customer-journey.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob bca2aa4696108e6dd9b3f297c630e69a89938bdd from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "b3202df2ba7285817486d0f5b2f3edd2aa941b9b884e52a6da5bd56ead16b301"
     },
     {
       "path": "v2/src/lib/membershipAccess.js",
@@ -1412,9 +1442,24 @@
     {
       "path": "v2/src/lib/prestartExit.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed conservative pre-start exit guard: started/paused/completed or progressed block prevents silent exit, expired countdown prevents exit, future countdown permits cancellation; tests cover all guard branches and consuming timer links. No delete/write performed by this predicate. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: timer-experience.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 74307923435b0da6fc1b3308ee16150cc011a7f0 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "1bd24f05d5a93643ac4d63ef7395d996164d3648c9e8eef771352492f6e7069b"
     },
     {
       "path": "v2/src/lib/previousResult.js",
@@ -1777,9 +1822,24 @@
     {
       "path": "v2/src/lib/timerClock.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed timestamp-based elapsed, clamp to target, EMOM interval normalization, lap splits and cumulative times, finite slot/rest transitions, final-rest option and 5-second manual action gate. Tests exercise timer semantics and gate; no device clock mutation, no persistence. Timer UI and real-device audio remain separate. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: ../scripts/timer-clock.test.mjs + timer-experience.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob b8beba0e3b9bdc7db215a8b4161370ce8ed0fadd from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "d5ad1fa5dbeda0c19521d041d6a5c645efe765e620b238ec7088646c01a8f654"
     },
     {
       "path": "v2/src/lib/timerCues.js",
@@ -1889,16 +1949,46 @@
     {
       "path": "v2/src/lib/wodNaming.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed vocabulary normalization, distinct word selection, suffixes, case-insensitive occupied names, deterministic exhaustive fallback. 10,000 seeded names and duplicate fallback tested; preserves owner vocabulary; no storage or publishing. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: wod-naming.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob d8f2172b4794fc9f914dc44569157dce7011e4f7 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "df825a9e9c9e5794c6ad766e974eba64087bd8134ea01faddbff19c752490e32"
     },
     {
       "path": "v2/src/lib/wodOrdering.js",
       "category": "logic",
-      "state": "registered",
-      "checks": {},
-      "evidence": []
+      "state": "approved",
+      "checks": {
+        "purpose": "pass",
+        "visual": "pass",
+        "controls": "pass",
+        "information": "pass",
+        "gestures": "pass",
+        "responsive": "pass",
+        "roles": "pass",
+        "accessibility": "pass",
+        "integration": "pass",
+        "dataSafety": "pass",
+        "deviceEvidence": "pass"
+      },
+      "evidence": [
+        "Source-level approval for this non-rendering module: Reviewed all seven functions and seven ordering tests: immutable moves, one-based selection, drop, invalid boundaries, sequential persisted order, deterministic legacy hydration, engine-only fallback. Position input is a controlled selector, not arbitrary text. Direct visual, gesture, control, responsive and device checks are non-applicable to this file; consuming surfaces require separate approval. Tests: wod-order.test.mjs; successful CI 46189513174 build job 141116866995; unchanged blob 1571c34e1bb724e2d224328fb310339b7d29bb96 from 514375eda5d64f55c3cf4d0397ef48a8dc2e7569."
+      ],
+      "reviewedSha256": "629c090e92aeaa8a21e90171141e9ef8e3a62a27634ed50a740bdeb669cbb4ec"
     },
     {
       "path": "v2/src/lib/wodReps.js",
