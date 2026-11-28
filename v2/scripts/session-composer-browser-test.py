@@ -99,8 +99,18 @@ with sync_playwright() as pw:
     practice.get_by_role("button",name=label,exact=True).click()
     page.wait_for_function("([k,s])=>{const t=JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot;return t?.active_block_index===1&&t?.block_results?.[0]?.skill_practice_status===s}",arg=[DRAFT,status])
     page.reload(wait_until="domcontentloaded")
-    expect(page.get_by_role("region",name="Samansett WOD")).to_be_visible(timeout=15000)
+    # The fixed full-screen timer may leave its composite wrapper with no layout box.
+    # Require the actual interactive Chipper screen and verify persisted progress below.
+    expect(page.locator(".engine-timer")).to_be_visible(timeout=15000)
+    if not page.locator(".gg-live-timer").is_visible():
+     page.get_by_role("button",name="Stor klokke",exact=True).click(timeout=15000)
+    progress=page.get_by_role("region",name="Chipper-framdrift")
+    expect(progress).to_be_visible(timeout=15000)
+    expect(progress).to_contain_text("0/2 ferdige")
+    expect(progress).to_contain_text("Wall Ball Shot")
+    expect(page.get_by_role("button",name="Start no",exact=True).first).to_be_visible()
     expect(practice).to_have_count(0)
+    page.wait_for_function("([k,s])=>{const t=JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot;return t?.active_block_index===1&&t?.block_results?.[0]?.skill_practice_status===s}",arg=[DRAFT,status])
     draft=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",DRAFT)
     assert draft["saveToken"]==token
     snapshot=draft["timerSnapshot"]
