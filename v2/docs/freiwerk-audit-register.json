@@ -315,7 +315,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 0eba15b2a11bd9dd526d1b210d5fc25e7611c2bf; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/MuscleMap.jsx",
@@ -504,7 +506,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob d15a4bd17374c74ab343ceed0a9ab23bd56bae2b; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/SharedInventory.jsx",
@@ -560,14 +564,18 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob bea7facf423f838c7e17dd031b26cb857cb772ca; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/SynchronSessionPanel.jsx",
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob c23b3e408d4dcc1ad3ec170c5bb0896aafbeb3bb; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/TabletLabDock.jsx",
@@ -595,7 +603,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 20b02f27a6e83172d31c5f49617dc38c7c8885b4; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/WarmupGuide.jsx",
@@ -651,7 +661,9 @@
       "category": "component",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Scoped 466-snapshot responsive browser suite, picker/compact builder/session journey and local Chipper recovery; tested commit 5160ec1e6f15f63534f2c05948b6944e06569e5e; unchanged git blob 665f5305a0196d798ad2c72f0164bf413c24b427; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46166986287/job/141046604108. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/WodTimeDial.jsx",
@@ -875,7 +887,9 @@
       "category": "style",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 287ddf8292c858ca27d062b4e83c23096b9a39fd; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/components/timer-viewport.css",
@@ -1575,7 +1589,9 @@
       "category": "logic",
       "state": "registered",
       "checks": {},
-      "evidence": []
+      "evidence": [
+        "Scoped automated evidence only; Two isolated Chromium contexts: PT/member control, reconnect, concurrent result edits, lost save acknowledgement, two synthetic logs and duplicate receipt recovery; tested commit 15a5f24da7200fa4ffe7cab6c5225bdf3accfdd2; unchanged git blob 3e8eedcfa3127ec89fc63b22d22622d9b21fa7a5; https://github.com/tibraxTIMB/Garasjegym/actions/runs/46167248668/job/141047414548. Full per-surface approval remains open."
+      ]
     },
     {
       "path": "v2/src/lib/synchronConfiguredRuntime.js",
