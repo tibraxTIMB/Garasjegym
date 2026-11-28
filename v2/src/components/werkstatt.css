@@ -50,3 +50,12 @@
 @media(max-width:999px){.gg-werkstatt{gap:10px}.gg-werkstatt-head{padding-bottom:10px;gap:8px}.gg-werkstatt-panel,.gg-werkstatt-preview{padding:10px;gap:8px}.gg-werkstatt-grid>button{min-height:94px;padding:12px}.gg-werkstatt-tabs>button,.gg-werkstatt-toolbar>button{min-height:44px}.gg-office-shell .gg-werkstatt-table-wrap{max-width:100%;overflow:auto}.gg-werkstatt-tabs>span{display:none}}
 
 .gg-librarium-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto}.gg-werkstatt-preview td{max-width:40ch;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Keep the plan preview legible on a narrow split workspace or Tablet Lab.
+   Horizontal movement is confined to the table, never the page. */
+.gg-werkstatt-preview .gg-werkstatt-table-wrap{max-width:100%;overscroll-behavior-x:contain}
+.gg-werkstatt-preview .gg-werkstatt-table-wrap table{min-width:520px;table-layout:auto}
+.gg-werkstatt-preview .gg-werkstatt-table-wrap th{white-space:nowrap;overflow-wrap:normal}
+.gg-werkstatt-preview .gg-werkstatt-table-wrap td{word-break:normal;overflow-wrap:break-word}
+.gg-werkstatt-preview .gg-werkstatt-table-wrap td:nth-child(1),.gg-werkstatt-preview .gg-werkstatt-table-wrap td:nth-child(2),.gg-werkstatt-preview .gg-werkstatt-table-wrap td:nth-child(4){white-space:nowrap;min-width:44px}
+.gg-werkstatt-preview .gg-werkstatt-table-wrap td:nth-child(3),.gg-werkstatt-preview .gg-werkstatt-table-wrap td:nth-child(5){min-width:140px}
