@@ -1,4 +1,4 @@
-import {exerciseMark} from '../lib/exerciseMark.js'
+import {exerciseMark,motionIdentity} from '../lib/exerciseMark.js'
 const paths={
  pause:'M9 5v14 M15 5v14',
  complex:'M12 3 3 8l9 5 9-5-9-5 M3 12l9 5 9-5 M3 16l9 5 9-5',
@@ -21,7 +21,133 @@ const paths={
  bench:'M3 11h18v3H3z M6 14v6 M18 14v6',
  body:'M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M12 8v6 M5 11l7-3 7 3 M12 14l-5 7 M12 14l5 7'
 }
-export default function ExerciseMark({exercise}){
- const mark=exerciseMark(exercise)
- return <span className="gg-exercise-mark" data-mark={mark} aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[mark]||paths.body}/></svg></span>
+// BEWEGUNGSWERK: display-only pose library. Unknown movements retain the legacy mark.
+// Coordinates: head, shoulder, hip, knee, foot, elbow, hand, alternate knee/foot.
+const poses={
+ hipSwitch:[29,15,29,26,29,45,48,48,53,57,20,37,17,49,12,48,24,59],
+ rockBack:[45,25,37,33,20,44,19,54,9,57,42,45,50,57,33,49,55,57],
+ bandWalk:[32,12,32,23,31,39,18,47,10,58,42,31,46,39,43,47,54,58],
+ bearCrawl:[47,31,39,36,23,36,13,47,6,56,44,47,48,58,29,47,25,58],
+ childPose:[50,49,38,44,20,37,17,53,5,54,48,51,60,55],
+ downDog:[48,40,42,34,29,17,17,37,8,58,50,46,57,58],
+ hipCars:[32,12,32,23,32,39,43,36,50,46,42,27,48,22,27,48,27,58],
+ openBook:[12,44,22,44,37,44,47,32,54,46,23,25,23,8,47,36,57,48],
+ pallof:[32,12,32,23,32,39,25,49,25,58,42,26,55,26,39,49,39,58],
+ shoulderCars:[32,13,32,24,32,39,25,49,25,58,42,15,43,5,39,49,39,58],
+ balance:[32,12,32,23,32,39,32,49,32,58,44,24,55,22,17,39,17,51],
+ wallSlide:[32,13,32,24,32,39,26,49,26,58,44,25,44,10,38,49,38,58],
+ wristCircle:[32,12,32,23,32,39,25,49,25,58,43,35,52,30,39,49,39,58],
+ hangingKnee:[32,18,32,28,32,43,45,32,47,45,18,17,18,5,39,34,39,47],
+ threadNeedle:[44,40,36,36,20,28,20,47,10,57,29,43,12,48,29,48,23,58],
+
+ burpeeBox:[47,33,40,40,25,43,12,51,5,57,46,48,40,57],
+ burpeePullup:[32,12,32,22,32,39,28,49,28,57,14,25,18,5,37,49,37,57],
+ burpeeJump:[32,13,30,24,26,38,39,43,47,51,42,20,54,17],
+ overheadSquat:[29,12,27,22,21,36,39,40,31,58,15,12,9,4],
+ cleanPull:[32,10,32,21,30,37,26,49,26,58,39,30,33,35,39,49,39,58],
+ handstand:[32,48,32,40,32,23,27,14,27,5,21,50,19,59,37,14,37,5],
+ floorPress:[13,48,23,49,43,49,49,39,59,58,23,30,23,17],
+ raise:[32,11,32,22,32,39,26,49,26,58,45,25,57,25,39,49,39,58],
+ triceps:[31,12,31,23,31,39,25,49,25,58,42,14,33,5,39,49,39,58],
+ pullover:[15,30,23,39,44,39,53,44,57,58,12,22,5,17],
+ pulldown:[32,12,32,23,32,39,48,40,48,58,43,25,46,14,22,40,22,58],
+ legPress:[14,33,23,39,31,49,44,36,58,26,26,46,34,48],
+ devil:[32,12,32,23,32,39,24,49,24,58,18,16,17,6,40,49,40,58],
+ windmill:[43,34,36,28,22,40,25,49,25,58,40,15,40,5,39,49,39,58],
+ getup:[31,14,30,24,25,43,44,34,54,53,32,13,32,5,15,51,7,58],
+ birdDog:[45,28,38,35,21,38,21,50,12,53,48,35,59,34,10,36,3,33],
+ catCow:[45,39,38,32,20,29,19,48,8,52,41,45,42,57],
+ ankle:[32,13,30,23,27,39,45,43,47,58,40,25,55,24,19,48,12,58],
+ rotation:[31,15,31,25,30,42,46,43,51,58,43,23,56,18,17,46,12,58],
+ shoulderMobility:[32,12,32,23,32,39,25,49,25,58,17,19,7,12,39,49,39,58],
+ sidePlank:[49,30,42,38,26,43,15,51,5,57,42,22,42,9],
+ sideLeg:[12,43,21,47,34,47,43,30,58,23,14,54,24,54,46,49,59,54],
+ hollow:[12,36,20,43,34,47,47,40,58,30,12,27,5,22],
+ sideBend:[34,17,29,28,25,45,40,46,49,57,19,14,10,8],
+ prone:[46,34,39,41,26,48,15,43,5,34,48,40,59,31],
+ heelSlide:[12,49,20,49,34,49,45,33,56,51,19,57,31,57,46,50,60,50],
+ climber:[48,24,41,34,26,39,38,47,24,55,45,46,44,58,13,49,5,57],
+ hamCurl:[12,46,21,47,34,37,48,35,55,40,21,55,34,55],
+ ski:[38,20,32,29,20,42,32,47,30,58,43,39,50,49],
+ thruster:[32,12,32,22,31,38,23,48,23,58,18,15,17,5,40,48,40,58],
+
+ squat:[29,12,27,22,21,36,39,40,31,58,40,25,46,21],
+ frontSquat:[29,12,27,22,21,36,39,40,31,58,39,23,31,19],
+ deadlift:[39,16,34,24,18,38,32,42,30,58,36,40,37,53],
+ rdl:[47,18,39,25,17,36,24,46,24,58,43,39,46,51],
+ overhead:[32,14,32,24,32,40,23,49,21,58,19,16,17,6,42,49,44,58],
+ pushPress:[32,14,32,24,29,39,20,47,17,58,19,17,17,6,42,47,45,58],
+ jerk:[32,14,32,24,32,40,20,48,9,58,19,17,17,6,45,47,57,58],
+ clean:[31,11,28,21,22,37,38,42,31,58,40,27,30,19],
+ snatch:[31,15,29,24,21,39,40,43,32,58,17,16,10,5],
+ bench:[13,32,22,40,43,40,53,43,58,58,22,26,22,13],
+ incline:[16,17,24,26,39,40,50,45,56,58,25,15,32,5],
+ pushup:[49,31,42,38,26,44,13,51,6,56,49,48,43,57],
+ plank:[49,28,40,36,26,43,12,50,5,56,38,50,53,56],
+ burpee:[47,33,40,40,25,43,12,51,5,57,46,48,40,57],
+ row:[28,14,25,24,36,44,50,32,57,49,35,33,47,30],
+ bentRow:[48,19,39,26,18,35,29,46,26,58,35,39,43,31],
+ uprightRow:[32,10,32,21,32,38,25,48,25,58,15,25,31,30,39,48,39,58],
+ curl:[32,10,32,21,32,38,25,48,25,58,34,35,43,24,39,48,39,58],
+ lunge:[31,12,30,23,31,39,48,39,49,58,22,34,22,46,17,49,8,58],
+ step:[24,10,25,21,28,35,45,34,45,43,18,31,16,41,20,46,18,58],
+ jump:[31,11,30,21,25,34,42,37,39,48,41,17,48,10],
+ swing:[28,12,29,22,25,39,34,48,31,58,42,25,53,25],
+ carry:[32,10,32,21,31,38,20,48,15,58,43,34,44,47,43,47,48,58],
+ hang:[32,18,32,28,32,43,28,52,28,60,18,17,18,5,37,52,37,60],
+ pullup:[32,12,32,22,32,39,28,49,28,57,14,25,18,5,37,49,37,57],
+ dip:[32,10,32,22,30,38,40,48,33,58,19,30,24,38],
+ situp:[35,16,30,25,20,48,42,37,55,53,41,24,47,18],
+ legRaise:[13,48,21,48,34,48,40,29,47,13,18,55,31,55],
+ deadBug:[11,45,21,47,34,47,35,25,52,25,21,34,21,18,48,44,59,42],
+ bridge:[12,49,20,49,36,32,49,36,55,56,22,56,34,56],
+ rollout:[44,28,37,34,24,42,13,55,5,55,47,41,56,51],
+ stretch:[34,12,32,23,24,40,44,42,50,58,45,19,54,11,15,49,5,58],
+ run:[35,10,32,21,29,38,44,43,52,58,19,29,13,19,16,42,8,53],
+ rope:[32,10,32,21,32,39,26,48,25,56,17,32,12,37,38,48,39,56],
+ bike:[42,13,36,23,24,35,41,40,30,49,47,31,51,32,22,48,30,49],
+ trx:[40,16,34,24,24,39,16,49,10,58,45,23,52,15],
+ wallSit:[23,12,23,23,23,38,42,38,42,58,33,30,42,30],
+ throw:[32,14,32,24,30,39,23,49,23,58,45,17,49,8,39,49,39,58],
+ calf:[32,10,32,21,32,39,26,49,28,55,42,27,44,37,38,49,40,55]
+}
+function MotionFigure({identity}){
+ const {pose,gear}=identity,p=poses[pose]||poses.stretch
+ const [hx,hy,sx,sy,px,py,kx,ky,fx,fy,ex,ey,wx,wy,k2x=kx-8,k2y=ky,f2x=fx-8,f2y=fy]=p
+ const barY=['squat','frontSquat','clean'].includes(pose)?sy-3:wy
+ const stand=['step','jump','burpeeBox'].includes(pose),bench=['bench','incline','pullover'].includes(pose)
+ return <svg width="100%" height="100%" viewBox="0 0 64 64" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+ <g stroke="currentColor" opacity=".38" strokeWidth="4"><path d={`M${px} ${py} L${k2x} ${k2y} L${f2x} ${f2y}`}/></g>
+ <g stroke="#e6a046" strokeWidth="2.5">
+ {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
+ {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
+ {['hang','pullup','burpeePullup','hangingKnee'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
+ {pose==='dip'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
+ {['wallSit','handstand','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
+ {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
+ {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
+ {pose==='rope'&&<path d="M12 37Q2 0 32 3Q62 0 52 37"/>}
+ {pose==='trx'&&<path d="M61 2L52 15M58 2L49 17"/>}
+ {pose==='ski'&&<path d="M57 3V58H46M57 3L50 9L50 49M53 3L44 11L43 45"/>}
+ {pose==='legPress'&&<path d="M6 57H61M10 32L30 52H40M45 15L62 31M50 20L57 12"/>}
+ {pose==='pulldown'&&<path d="M8 59V4H55M46 4V14M15 14H49M14 42H42"/>}
+ {pose==='rollout'&&<circle cx="57" cy="54" r="5"/>}
+ </g>
+ <g stroke="currentColor" strokeWidth="5" fill="none"><path d={`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
+ <circle cx={hx} cy={hy} r="5" fill="currentColor"/>
+ <g stroke="#e6a046" strokeWidth="2.4">
+ {['bar','ez'].includes(gear)&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
+ {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
+ {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="#e6a046"/></>}
+ {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="#e6a046"/>}
+ {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
+ {gear==='cable'&&<path d={`M60 58V4L${wx} ${wy}`}/>}
+ {pose==='bandWalk'&&<path d="M12 52H53" strokeDasharray="3 2"/>}
+ {gear==='band'&&pose!=='bandWalk'&&<path d={`M${wx} ${wy} L${fx} ${fy}`} strokeDasharray="3 2"/>}
+ {gear==='landmine'&&<path d={`M5 59L${wx} ${wy} M${wx-3} ${wy+4}l6 4`}/>}
+ </g></svg>
+}
+export default function ExerciseMark({exercise,size=32}){
+ const mark=exerciseMark(exercise),identity=motionIdentity(exercise)
+ return <span className="gg-exercise-mark" data-mark={mark} data-motion={identity?.pose||'fallback'} aria-hidden="true" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:size,height:size,minWidth:size,flexShrink:0}}>{identity?<MotionFigure identity={identity}/>:<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[mark]||paths.body}/></svg>}</span>
 }
