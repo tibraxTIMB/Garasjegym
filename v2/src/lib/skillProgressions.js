@@ -23,13 +23,13 @@ export function makeSkillPart(conceptId,stage,minutes=10){
 export function skillBlock(part,index){
  if(!isSkillPart(part))throw Error('Ugyldig progresjonsdel.')
  // Rebuild from curated concept rather than trusting a malformed caller.
- const {skill}=makeSkillPart(part.skill.concept_id,part.skill.stage,part.skill.minutes)
- return {id:'session-skill-'+index,kind:'skill',skill,title:part.name+' · '+skill.title,format:SKILL_FORMAT,minutes:skill.minutes,items:[],flowPurpose:'build',flowReporting:'done',scoreMode:'none',transitionMode:'manual',transitionSeconds:0}
+ const {skill,name}=makeSkillPart(part.skill.concept_id,part.skill.stage,part.skill.minutes)
+ return {id:'session-skill-'+index,kind:'skill',skill,title:name+' · '+skill.title,format:SKILL_FORMAT,minutes:skill.minutes,items:[],flowPurpose:'build',flowReporting:'done',scoreMode:'none',transitionMode:'manual',transitionSeconds:0}
 }
 export function skillPracticeResult(block,status){
  if(!isSkillPart(block)||!['practiced','skipped'].includes(status))throw Error('Ugyldig gjennomføring.')
  return {skill_practice_status:status,phase:status==='practiced'?'FULLFØRT':'HOPPA OVER',hasStarted:status==='practiced',running:false,elapsed:0,laps:[],roundsCompleted:0}
 }
 export function skillPracticeRows(blocks=[],results={}){
- return blocks.flatMap((b,i)=>isSkillPart(b)&&['practiced','skipped'].includes(results[i]?.skill_practice_status)?[{block_id:b.id,concept_id:b.skill.concept_id,stage:b.skill.stage,status:results[i].skill_practice_status,planned_minutes:b.skill.minutes}]:[])
+ return blocks.flatMap((b,i)=>isSkillPart(b)&&['practiced','skipped'].includes(results[i]?.skill_practice_status)?[{block_id:b.id,concept_id:b.skill.concept_id,concept_version:b.skill.version,title:b.title,stage:b.skill.stage,status:results[i].skill_practice_status,planned_minutes:b.skill.minutes}]:[])
 }
