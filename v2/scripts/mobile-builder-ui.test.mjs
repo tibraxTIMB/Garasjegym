@@ -375,3 +375,17 @@ test('choice sheet initializes focus after building the option list',()=>{
  assert.match(component,/else sheetRef\.current\?\.querySelector\('\.gg-select-close'\)\?\.focus\(\)/)
  assert.doesNotMatch(component,/\n\s*\(choices\.find\(/)
 })
+
+
+test('FREIWERK WOD picker protects selection and card gestures',()=>{
+ const picker=source('../src/components/WodPicker.jsx'),card=source('../src/components/WodCard.jsx')
+ assert.match(picker,/if\(saveLock\.current\|\|\(multiple&&!draftIds\.length\)\|\|unavailableIds\.length\)return/)
+ assert.match(picker,/await onChange\?\.\(\[\.\.\.draftIds\]\)/)
+ assert.match(picker,/finally\{saveLock\.current=false;setSaving\(false\)\}/)
+ assert.match(picker,/Fjern utilgjengelege/)
+ assert.match(picker,/gg-picker-mobile-status/)
+ assert.match(card,/textarea,a,summary,\[role=button\]/)
+ assert.match(card,/onTouchMove=\{e=>/)
+ assert.match(card,/e\.touches\.length!==1\|\|e\.touches\[0\]\.identifier!==s\.id/)
+ assert.match(card,/gg-wod-movement-name.*<ExerciseMark/)
+})
