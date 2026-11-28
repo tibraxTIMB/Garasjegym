@@ -11,13 +11,13 @@ export default function SessionComposer({wods=[],memberId='',initialSkill=null,o
  const [skills,setSkills]=useState(()=>isSkillPart(initialSkill)?{[initialSkill.id]:initialSkill}:{}),[skillChoice,setSkillChoice]=useState(null)
  const [assessment,setAssessment]=useState({memberId:'',status:'idle',rows:[]})
  useEffect(()=>{
-  if(category!=='skill'||!memberId)return
+  if(category!=='skill'||!memberId||isSkillPart(initialSkill))return
   let live=true;setAssessment({memberId,status:'loading',rows:[]})
   supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level').eq('member_id',memberId).eq('concept_version',1).then(({data,error})=>{if(live)setAssessment({memberId,status:error?'unavailable':'ready',rows:error?[]:data||[]})}).catch(()=>{if(live)setAssessment({memberId,status:'unavailable',rows:[]})})
   return()=>{live=false}
- },[category,memberId])
- const assessmentPending=Boolean(memberId)&&(assessment.memberId!==memberId||assessment.status==='loading'||assessment.status==='idle')
- const assessmentRows=assessment.memberId===memberId&&assessment.status==='ready'?assessment.rows:[]
+ },[category,memberId,initialSkill])
+ const assessmentPending=!isSkillPart(initialSkill)&&Boolean(memberId)&&(assessment.memberId!==memberId||assessment.status==='loading'||assessment.status==='idle')
+ const assessmentRows=!isSkillPart(initialSkill)&&assessment.memberId===memberId&&assessment.status==='ready'?assessment.rows:[]
  const recommendation=id=>suggestedSkillStage(id,assessmentRows,memberId)
  const selected=ids.map(id=>skills[id]||wods.find(w=>w.id===id)).filter(Boolean)
  const wodCount=selected.filter(w=>!isSkillPart(w)).length
