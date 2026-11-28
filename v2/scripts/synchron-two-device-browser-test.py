@@ -12,7 +12,13 @@ def route_request(route,actor,connection):
  if url==BASE+"/__gg_sync_audit":
   if not connection["online"]:return route.abort()
   req=urllib.request.Request(SERVER+"/dispatch",data=route.request.post_data.encode(),headers={"Content-Type":"application/json","Authorization":"Bearer fixture-"+actor},method="POST")
-  with urllib.request.urlopen(req,timeout=5) as r:route.fulfill(status=r.status,content_type="application/json",body=r.read())
+  with urllib.request.urlopen(req,timeout=5) as r:
+   status,body=r.status,r.read()
+  # Deliver the actual save to the server but deliberately lose its response.
+  if connection.get("lose_save_ack") and json.loads(route.request.post_data).get("op")=="save_result":
+   connection["lose_save_ack"]=False
+   return route.abort()
+  route.fulfill(status=status,content_type="application/json",body=body)
  elif url.startswith(BASE+"/"):route.continue_()
  else:route.abort()
 def capture(page,name):page.screenshot(path=str(OUT/("synchron-"+name+".png")))
@@ -107,19 +113,50 @@ try:
     expect(page.get_by_text("Wall Ball Shot: 80 reps",exact=True)).to_be_visible()
     expect(page.get_by_text("Row: 2000 m",exact=True)).to_be_visible()
    # Explicit synthetic self-reported contributions, not inferred from time.
-   for page,reps,meters in [(pt,44,1100),(customer,36,900)]:
-    wait_revision(page);correct(page,0,reps)
-    wait_revision(page);correct(page,1,meters)
+   # Customer edits while PT commits a different correction. Preserve typed input,
+   # require explicit acknowledgement of the updated revision, then submit.
+   wait_revision(customer)
+   own=customer.get_by_role("region",name="Mitt resultat")
+   own.get_by_role("button",name="Kontroller / korriger",exact=True).first.click()
+   field=own.get_by_role("spinbutton",name="Mengd (reps)",exact=True)
+   field.fill("36")
+   own.get_by_label("Korleis veit du mengda?").select_option("confirmed")
+   wait_revision(pt);correct(pt,0,44)
+   wait_revision(pt);correct(pt,1,1100)
+   wait_revision(customer)
+   expect(own.get_by_text("Ditt ulagra tal er behalde.",exact=False)).to_be_visible()
+   expect(field).to_have_value("36")
+   submit=own.get_by_role("button",name="Stadfest endring",exact=True)
+   expect(submit).to_be_disabled()
+   capture(customer,"customer-concurrent-edit")
+   own.get_by_role("button",name="Kontroller mot ny fordeling",exact=True).click()
+   expect(field).to_have_value("36")
+   submit.click()
+   expect(submit).to_have_count(0)
+   expect(own.locator("article").first.locator(".gg-sync-status b")).to_contain_text("36")
+   wait_revision(customer);correct(customer,1,900)
    for page in [pt,customer]:
     wait_revision(page)
     button=page.get_by_role("button",name="Godkjenn mitt resultat",exact=True)
     wait_enabled(button);button.click()
     expect(page.get_by_role("button",name="Godkjent",exact=True)).to_be_visible(timeout=15000)
-   for page in [pt,customer]:
-    wait_revision(page)
-    save=page.get_by_role("button",name="Lagra mitt resultat",exact=True)
-    wait_enabled(save);save.click()
-    expect(page.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
+   # Commit PT log, drop acknowledgement, then explicitly retry the same save.
+   wait_revision(pt)
+   ac["lose_save_ack"]=True
+   save=pt.get_by_role("button",name="Lagra mitt resultat",exact=True)
+   wait_enabled(save);save.click()
+   expect(pt.get_by_text("Lagringa er ikkje stadfesta.",exact=False)).to_be_visible(timeout=15000)
+   first=report()["logs"]
+   assert len(first)==1 and first[0]["actor"]=="audit-pt",first
+   first_id=first[0]["workoutId"]
+   capture(pt,"pt-lost-ack")
+   wait_revision(pt);wait_enabled(save);save.click()
+   expect(pt.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
+   assert [x["workoutId"] for x in report()["logs"]]==[first_id]
+   wait_revision(customer)
+   save=customer.get_by_role("button",name="Lagra mitt resultat",exact=True)
+   wait_enabled(save);save.click()
+   expect(customer.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
    wait_revision(pt)
    pt.get_by_role("button",name="Kontroller lagring",exact=True).click()
    expect(pt.get_by_text("Lagring stadfesta i treningshistorikken.",exact=True)).to_be_visible(timeout=15000)
@@ -132,6 +169,8 @@ try:
     assert [r["amount"] for r in payload["result_data"]["synchron_result"]["rows"]]==expected
     assert not payload["exercises"]
    assert len(state["invitations"])==1
+   assert any(x["op"]=="save_result" and x["actor"]=="audit-pt" and x["duplicate"] for x in state["attempts"]),state
+   assert state["logs"][0]["workoutId"]==first_id
    assert not errors,errors
    capture(pt,"pt-result");capture(customer,"customer-result")
    (OUT/"synchron-two-device-report.json").write_text(json.dumps({"passed":True,"fixture":state,"browserErrors":errors},indent=2))
