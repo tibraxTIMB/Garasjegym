@@ -10,6 +10,7 @@ export const PULLUP_SKILL={id:'pullup',label:'Strict pull-up',source:'https://ww
 ]}
 const SOURCES={clean:'https://www.catalystathletics.com/exercise/69/Hang-Power-Clean/', 'wall-handstand':'https://www.crossfit.com/essentials/hspu-and-you-master-the-movement'}
 export const SKILL_CONCEPTS=[PULLUP_SKILL,...PT_FLOW_PRESETS.filter(p=>p.type==='progression').map(p=>({...p,label:p.label.split(' · ')[0],source:p.source||SOURCES[p.id]}))]
+const PRECAUTIONS={'wall-handstand':'Bruk stabil vegg, rydda område og PT-tilsyn ved nye inverterte steg. Øv trygg veg ned.',clean:'Bruk pinne eller lett teknikkstong. Ingen maksløft.',snatch:'Bruk pinne eller lett teknikkstong. Trygg og tolerert mottaksposisjon først.', 'push-jerk':'Bruk svært lett belastning; trygg og stabil mottaksposisjon først.',pistol:'Tilpass djupn og støtte på begge sider.'}
 export const SKILL_FORMAT='Progresjon'
 export const isSkillPart=p=>p?.kind==='skill'&&p?.skill?.version===1
 export const skillConcept=id=>SKILL_CONCEPTS.find(c=>c.id===id)
@@ -18,7 +19,7 @@ export function makeSkillPart(conceptId,stage,minutes=10){
  if(!concept||!Number.isInteger(stage)||stage<1||stage>concept.steps.length)throw Error('Vel eit gyldig progresjonssteg.')
  if(![5,10,15].includes(minutes))throw Error('Vel 5, 10 eller 15 minutt.')
  const [title,description,drills,criterion]=concept.steps[stage-1]
- return {id:'skill:'+conceptId,kind:'skill',name:concept.label,skill:{version:1,concept_id:conceptId,stage,total:concept.steps.length,title,description,drills:drills.split('\n').filter(Boolean),criterion,minutes}}
+ return {id:'skill:'+conceptId,kind:'skill',name:concept.label,skill:{version:1,concept_id:conceptId,stage,total:concept.steps.length,title,description,drills:drills.split('\n').filter(Boolean),criterion,minutes,precaution:PRECAUTIONS[conceptId]||'Stopp ved smerte, svimmelheit eller tap av kontroll.'}}
 }
 export function skillBlock(part,index){
  if(!isSkillPart(part))throw Error('Ugyldig progresjonsdel.')
