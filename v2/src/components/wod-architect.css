@@ -483,3 +483,12 @@ body:has(> .gg-architect-issue-backdrop) > #root{isolation:isolate}
 .gg-motion-detail__preview{display:flex;align-items:center;gap:.65rem;min-width:0;padding:.35rem 0}
 .gg-motion-detail__preview>div{min-width:0;overflow-wrap:anywhere;display:grid;gap:.2rem}
 .gg-live-timer__exercise .gg-exercise-mark,.timer-center .gg-exercise-mark{vertical-align:middle}
+
+/* FREIWERK responsive audit: 360px overview/Samspel step-nav button overflow.
+   Keep all three actions visible and tappable; constrain their actual grid boxes. */
+@media(max-width:380px){
+ .gg-three-stage .gg-sixstep-header{width:100%;min-width:0;max-width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr)}
+ .gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{width:100%;min-width:0;max-width:100%;box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .gg-three-stage .gg-sixstep-header .gg-mobile-step-nav>button{width:100%!important;min-width:0!important;max-width:100%;box-sizing:border-box;min-height:44px;padding-inline:2px}
+ .gg-three-stage .gg-sixstep-header .gg-step-label{min-width:0;max-width:100%;white-space:normal;justify-content:center;gap:3px;line-height:1.2}
+}
