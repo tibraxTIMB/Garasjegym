@@ -2,6 +2,8 @@
 import {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import Training from './components/Training.jsx'
+import SynchronSessionPanel from './components/SynchronSessionPanel.jsx'
+import {createSynchronRuntime} from './lib/synchronRuntime.js'
 import WodBuilder from './components/WodBuilder.jsx'
 import PTStudio from './components/PTStudio.jsx'
 import PTClientWods from './components/PTClientWods.jsx'
@@ -60,11 +62,20 @@ function PickerJourney(){
  async function apply(ids){setAttempts(n=>n+1);await new Promise(resolve=>setTimeout(resolve,500));if(reject)throw Error('Isolert lagringsfeil');setSelected(ids)}
  return <><button type="button" onClick={()=>setWods(rows=>rows.filter(w=>w.id!=='audit-wod'))}>Simuler utilgjengeleg WOD</button><button type="button" onClick={()=>setReject(false)}>Tillat lagring</button><WodPicker wods={wods} selectedIds={selected} onChange={apply}/><output aria-label="Lagringsforsøk">{attempts}</output><output aria-label="Lagra val">{selected.join(',')}</output></>
 }
+function SynchronAuditFixture(){
+ const actor=new URLSearchParams(location.search).get('actor')==='pt'?'audit-pt':'audit-customer'
+ const [adapter]=useState(()=>createSynchronRuntime({actorId:actor,resultSavingEnabled:true,invoke:async body=>{
+  const response=await fetch('/__gg_sync_audit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!response.ok)throw Error('Isolert testtilkopling feila.')
+  return response.json()
+ }}).adapter('12345678-1234-4234-8234-123456789012'))
+ return <SynchronSessionPanel adapter={adapter} label={actor==='audit-pt'?'Test · PT':'Test · kunde'}/>
+}
 function Audit(){
  const [choice,setChoice]=useState('a')
  const [warmupLaunch,setWarmupLaunch]=useState(()=>({zuendung:'audit-zuendung',paired:'audit-paired',chipper:'audit-shared-chipper'})[new URLSearchParams(location.search).get('launch')]||null)
  return <MusicProvider memberId="demo-admin"><MobileNativeControls/><div className="app-shell simple-app-shell"><main className="main simple-app-main"><section className="content-card training-content">
- {screen==='picker-journey'?<PickerJourney/>:screen==='werkstatt'?<Werkstatt profile={profile} onOpenWod={()=>setChoice('wod')} onBuildWod={()=>setChoice('builder')} onOpenPT={()=>setChoice('pt')} onOpenCalendar={()=>setChoice('calendar')} onOpenAdmin={()=>setChoice('admin')} onOpenImport={()=>setChoice('import')} onExit={()=>setChoice('exit')}/>:screen==='member-calendar'?<CalendarJourney/>:screen==='training'?<Training memberId="demo-member" launchWodId={warmupLaunch} onLaunchConsumed={()=>setWarmupLaunch(null)}/>:screen==='acta'?<ActaFixture/>:screen==='flow'?<FlowFixture/>:screen==='card'?<WodCard wod={wod} memberId="demo-member" onClose={()=>{}} onLaunch={()=>{}}/>:screen==='builder-contract'?<BuilderContractFixture/>:screen==='builder'?<WodBuilder/>:screen==='picker'?<WodPicker wods={[wod,{...wod,id:'audit-wod-2',name:'Introkurs 06 – Pull-up og kjerne',timer_settings:{workout_schema:{stimulus:longName}}},{...wod,id:'audit-wod-3',name:'Introkurs 05 – Clean',is_published:true}]} onChange={setChoice}/>:screen==='assign'?<PTClientWods clientId="demo-member" clientName="Demomedlem med eit langt visningsnamn"/>:screen==='pt-workbench'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="oversikt"/>:screen==='pt'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="plan"/>:screen==='plan'?<MyTraining simpleMode={true}/>:<label>Vel eit alternativ med eit langt namn<select aria-label="Testval" value={choice} onChange={e=>setChoice(e.target.value)}><option value="a">Første alternativ</option><option value="b">{longName}</option></select><output>{choice}</output></label>}
+ {screen==='synchron-audit'?<SynchronAuditFixture/>:screen==='picker-journey'?<PickerJourney/>:screen==='werkstatt'?<Werkstatt profile={profile} onOpenWod={()=>setChoice('wod')} onBuildWod={()=>setChoice('builder')} onOpenPT={()=>setChoice('pt')} onOpenCalendar={()=>setChoice('calendar')} onOpenAdmin={()=>setChoice('admin')} onOpenImport={()=>setChoice('import')} onExit={()=>setChoice('exit')}/>:screen==='member-calendar'?<CalendarJourney/>:screen==='training'?<Training memberId="demo-member" launchWodId={warmupLaunch} onLaunchConsumed={()=>setWarmupLaunch(null)}/>:screen==='acta'?<ActaFixture/>:screen==='flow'?<FlowFixture/>:screen==='card'?<WodCard wod={wod} memberId="demo-member" onClose={()=>{}} onLaunch={()=>{}}/>:screen==='builder-contract'?<BuilderContractFixture/>:screen==='builder'?<WodBuilder/>:screen==='picker'?<WodPicker wods={[wod,{...wod,id:'audit-wod-2',name:'Introkurs 06 – Pull-up og kjerne',timer_settings:{workout_schema:{stimulus:longName}}},{...wod,id:'audit-wod-3',name:'Introkurs 05 – Clean',is_published:true}]} onChange={setChoice}/>:screen==='assign'?<PTClientWods clientId="demo-member" clientName="Demomedlem med eit langt visningsnamn"/>:screen==='pt-workbench'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="oversikt"/>:screen==='pt'?<PTStudio profile={profile} initialClientId="demo-member" initialTab="plan"/>:screen==='plan'?<MyTraining simpleMode={true}/>:<label>Vel eit alternativ med eit langt namn<select aria-label="Testval" value={choice} onChange={e=>setChoice(e.target.value)}><option value="a">Første alternativ</option><option value="b">{longName}</option></select><output>{choice}</output></label>}
  </section></main>{screen==='pt'&&<AppMobileNavigation items={[{id:'oversikt',icon:LayoutDashboard},{id:'admin',icon:LayoutDashboard}]} active="admin" staff admin onNavigate={()=>{}}/>}</div></MusicProvider>
 }
 createRoot(document.getElementById('root')).render(<Audit/>)
