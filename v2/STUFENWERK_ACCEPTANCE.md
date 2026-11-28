@@ -1,8 +1,8 @@
 # STUFENWERK – scope and acceptance
 
-Eight concepts only: strict pull-up, wall-supported handstand, power clean, toes-to-bar, pistol squat, push jerk, snatch, double-under. Reuse the existing PT progression templates and completion/approval model instead of creating competing programs. Existing pull-up preset is in PTStudio; the other presets are in ptFlowPresets.js.
+Eight concepts only: strict pull-up, wall-supported handstand, power clean, toes-to-bar, pistol squat, push jerk, snatch, double-under. Reuse the existing PT progression templates and completion/approval model instead of creating competing programs. The pull-up ladder is now shared in skillProgressions.js. The other presets are in ptFlowPresets.js; the five new concepts are not added to the ordinary PT-program picker.
 
-## Required next integration (not implemented by the preset changes)
+## Acceptance criteria for the candidate integration
 - Add a separate skill block to ØKT composition, mixed with WOD references in the chosen order. It is not a WOD or an artificial WOD format and never writes to the WOD library.
 - Choose a concept, current step and optional duration (default 10 min, 5–15 suggested, open time possible). Show one stage with its drills and criterion. Optional clock; no competitive score, RX/Scaled/Foundation, PR, or automatic advancement.
 - PT customer identity must be explicit; use existing authorization and durable customer-specific progress. One tap "Godkjenn steg" after assessment, with explicit save feedback; allow repeat and correction. Never infer mastery from completing a session. Customer can read current and achieved stages but cannot self-approve. Reuse existing PT step/status records if schema and RLS support the intended independent per-customer progress; otherwise require a reviewed migration and owner approval before production.
@@ -24,3 +24,9 @@ Published coaching guidance was reviewed; the local milestone thresholds are pro
 - Short skill practice and scaling: https://www.hwpotraining.com/blog/mastering-workout-scaling
 
 These are reference-informed local adaptations. The PT must consider pain, safe equipment, adequate space, readiness and supervision, particularly for inversions and overhead lifting. Milestones are not a requirement to train an advanced skill.
+
+## Candidate implementation and remaining gates
+- Implemented ordered session skill parts, a manual practice screen, explicit practiced/skipped outcomes, a separate history field, and coach/member progression panels. The duration is a planning estimate, not a measured score or automatic completion. No standalone skill-only session; the existing ØKT composer requires at least one real WOD.
+- Proposed pt_skill_progress table in supabase/preflight/stufenwerk_skill_progress_candidate.sql. This is REVIEW ONLY and is not an executable release migration. No production schema change has been applied. Confirm the authorization model (existing active user/admin/manager/assigned coach helpers), backup and owner approval, then test against an isolated database and convert to a real migration through the approved process.
+- Each customer gets an explicitly assessed level, not a claim that every preceding drill was independently passed. Member reads own records only; no self-assessment. No automatic advancement from practice.
+- Remaining: test browser layout and mixed runtime recovery; prove database/RLS write and read paths with synthetic coach/member accounts; link the selected customer's current stage into the session composer without silently changing the account that owns the workout; independently review the exact coaching milestones; verify production release gates. No claim of ready-to-publish or external certification.
