@@ -122,3 +122,7 @@ Exact head b8a9dca02d521cddc8555bda59199da33988f8ca: job 141045882706 passed, ar
 
 ## QUALITÄT 16 — verified landscape and stress testing
 At 5160ec1e6f15f63534f2c05948b6944e06569e5e, ordinary CI 46166986188 passed and two-device job 141046604250 passed, artifact 15272351405. Actual 844×390 PT screenshot shows clock and action area simultaneously, no duplicate dose; full result/save sequence passed. The new stress test deliberately holds a customer correction while PT changes the revision; confirms the retained amount and explicit acknowledgement before saving. It also delivers PT save to the isolated server while dropping the response, then retries explicitly and asserts the original immutable log ID and no duplicate row. No production storage, physical device or full visual approval inferred. Fresh stress-test execution required.
+
+
+## QUALITÄT 17 — direct WOD entry journey evidence
+The library card's direct local launch and appointment path had unit assertions but no actual browser acceptance of the lost appointment receipt. Add an audit-only scenario for the real WodLibrary component: local launch retains exact WOD ID; unsupported AMRAP Synchron is disabled; future dated PT appointment references the same WOD, inject a lost insert/read receipt, recover the exact existing row with no duplicate. Portrait and landscape screenshots; all remote requests blocked. No production changes. Current Synchron stress run is separate and still needs observed result.
