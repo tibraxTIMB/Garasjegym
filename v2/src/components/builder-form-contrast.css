@@ -87,3 +87,10 @@
   outline: 2px solid #edaa51;
   outline-offset: 1px;
 }
+
+/* FREIWERK: visible group-class choices, same control for creating and editing. */
+.gg-class-type-choice{grid-column:1/-1;display:grid;gap:5px;min-width:0}
+.gg-class-type-choice>strong{font-size:.82rem;font-weight:600}
+.gg-class-type-choice .gg-dna-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gg-class-type-choice .gg-dna-choice>button{min-width:0;min-height:44px;padding:6px;text-align:center}
+@media(max-width:380px){.gg-class-type-choice .gg-dna-choice{grid-template-columns:repeat(2,minmax(0,1fr))}}
