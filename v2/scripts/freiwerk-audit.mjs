@@ -21,5 +21,5 @@ const removed=[...registered.keys()].filter(p=>!actual.includes(p))
 const result={baseline:manifest.baseline,total:rows.length,approved:rows.filter(r=>r.approved).length,unregistered:rows.filter(r=>r.state==='unregistered').map(r=>r.path),removed,rows}
 if(process.argv.includes('--json'))console.log(JSON.stringify(result,null,2))
 else console.log('FREIWERK: '+result.total+' files; '+result.approved+' approved; '+result.unregistered.length+' unregistered; '+removed.length+' removed. Static inventory only; not a device test.')
-if(process.argv.includes('--inventory')&&(result.unregistered.length||removed.length)){console.error('FREIWERK inventory mismatch');process.exitCode=1}
+if(process.argv.includes('--inventory')&&(result.unregistered.length||removed.length)){console.error('FREIWERK inventory mismatch: '+JSON.stringify({unregistered:result.unregistered,removed:result.removed}));process.exitCode=1}
 if(process.argv.includes('--release')&&(result.approved!==result.total||removed.length)) {console.error('FREIWERK release gate: every current surface requires evidenced approval; reconcile removed files.');process.exitCode=1}
