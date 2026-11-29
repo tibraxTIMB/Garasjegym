@@ -42,6 +42,16 @@ with sync_playwright() as pw:
   expect(tabs.first).to_be_visible()
   expect(tabs.first).to_have_css("background-color","rgb(99, 56, 25)")
   expect(tabs.first).to_have_css("color","rgb(255, 155, 66)")
+  # Real fullscreen card and picker portals must share the shell palette.
+  page.goto(BASE+"/ui-audit.html?screen=card")
+  expect(page.locator(".gg-wod-screen")).to_have_css("background-color","rgb(11, 16, 32)")
+  expect(page.locator(".gg-wod-paper")).to_have_css("background-color","rgb(20, 29, 50)")
+  page.goto(BASE+"/ui-audit.html?screen=picker")
+  expect(page.locator(".wod-picker")).to_have_css("background-color","rgb(20, 29, 50)")
+  choice=page.locator(".wod-picker-option").first
+  choice.click()
+  expect(choice).to_have_attribute("aria-pressed","true")
+  expect(choice).to_have_css("background-color","rgb(99, 56, 25)")
   page.goto(BASE+"/video-demo.html?scenario=home")
   page.wait_for_function("Boolean(window.__ggVideo)")
   for screen in ["home","wod","pt","group","my-page"]:
