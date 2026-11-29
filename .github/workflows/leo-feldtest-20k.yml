@@ -1,0 +1,25 @@
+name: Leo FELDTEST 20K – metric engine and longitudinal lab
+on:
+  push:
+    branches: [test/leo-feldtest-20k]
+    paths: ['v2/feldtest/**','.github/workflows/leo-feldtest-20k.yml']
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run 20,000 isolated metric WOD cases
+        working-directory: v2
+        run: node feldtest/engine-20k.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FELDTEST-20K-engine
+          path: v2/feldtest-20k-results/
+          retention-days: 7

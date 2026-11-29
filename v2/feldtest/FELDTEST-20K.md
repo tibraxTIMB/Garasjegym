@@ -1,0 +1,7 @@
+# FELDTEST 20K – metric only
+
+10 PT roles × 2,000 generated WOD scenarios = 20,000 engine cases. Separate from FELDTEST 42 browser cases. Every supported block format is scheduled, including legacy EMOM labels and composites. Real app pure functions validate dose, cards, timer projections, result review and scoring. Synthetic data and accelerated clocks do not certify real sessions, full UI or database persistence. All input data metric only. Sources: https://games.crossfit.com/workouts/open ; https://www.woddata.com/crossfit/open ; https://www.concept2.com/training/wod ; https://www.nhs.uk/live-well/exercise/how-to-improve-strength-flexibility/ .
+
+41 Open scoring references from 2017–2026 in open-metric.json. Metric load values are provisional approximations until verified individually against official scorecards; do not import into production or advertise as competition-certified. Complex time gates, shared caps, ascending repetitions, tie-breaks, and linked scores are deliberately retained as explicit flags instead of approximated by an incompatible timer.
+
+Eight-month cohort is 50 fictional customers, 35 simulated weeks, 2–4 sessions/week, adherence, interruptions and baseline/follow-up measures. No clinical claims, no real customer data. Browser action coverage (5 verified repetitions per PT per distinct feature), end-to-end real timer/result persistence, Open scorecard reconciliation, and human visual evaluation are separate gates; the engine cases cannot count toward those.

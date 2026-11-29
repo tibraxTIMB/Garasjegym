@@ -1,0 +1,3582 @@
+{
+  "status": "Unapproved metric reference dataset; no production import. Metric weights are working approximations, not independently verified official metric scorecards. Movement standards and scoring flags must be reviewed. Do not treat as certified competition results.",
+  "units": [
+    "kg",
+    "m",
+    "cm",
+    "s",
+    "min",
+    "cal",
+    "reps"
+  ],
+  "entries": [
+    {
+      "id": "17.1",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 30,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 40,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 50,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2017/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "17.2",
+      "minutes": 12,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Dumbbell walking lunge",
+              "amount": 15.24,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Toes-to-Bar",
+              "amount": 16,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell power clean",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            }
+          ]
+        },
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Dumbbell walking lunge",
+              "amount": 15.24,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar muscle-up",
+              "amount": 16,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell power clean",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "alternate_two_rounds",
+        "distance_scoring"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2017/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "17.3",
+      "minutes": 24,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 6,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 6,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ],
+          "gate_min": 8
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 7,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 43
+              }
+            }
+          ],
+          "gate_min": 8
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 8,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 4,
+              "unit": "reps",
+              "load_kg": {
+                "men": 84,
+                "women": 61
+              }
+            }
+          ],
+          "gate_min": 12
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 9,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            }
+          ],
+          "gate_min": 16
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 10,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 2,
+              "unit": "reps",
+              "load_kg": {
+                "men": 111,
+                "women": 79
+              }
+            }
+          ],
+          "gate_min": 20
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 11,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat snatch",
+              "amount": 1,
+              "unit": "reps",
+              "load_kg": {
+                "men": 120,
+                "women": 84
+              }
+            }
+          ],
+          "gate_min": 24
+        }
+      ],
+      "flags": [
+        "conditional_gate",
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2017/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "17.4",
+      "minutes": 13,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 55,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 55,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Row",
+              "amount": 55,
+              "unit": "cal"
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 55,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2017/4",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "17.5",
+      "minutes": 40,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 10,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Double Under",
+              "amount": 35,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2017/5",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.1",
+      "minutes": 20,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 8,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell hang clean and jerk",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "reps_per_arm": 5
+            },
+            {
+              "name": "Row",
+              "amount": 14,
+              "unit": "cal",
+              "amount_women": 12
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "sex_specific_quantity"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.2",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 1,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 1,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 2,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 2,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 3,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 4,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 4,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 5,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 6,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 6,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 7,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 7,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 8,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell squat",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 10,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "shared_cap",
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.2a",
+      "minutes": 12,
+      "mode": "load",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Clean",
+              "amount": 1,
+              "unit": "reps",
+              "max_load": true
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "remaining_time_only",
+        "requires_18.2"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/2a",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.3",
+      "minutes": 14,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Double Under",
+              "amount": 100,
+              "unit": "reps"
+            },
+            {
+              "name": "Overhead Squat",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 52,
+                "women": 36
+              }
+            },
+            {
+              "name": "Double Under",
+              "amount": 100,
+              "unit": "reps"
+            },
+            {
+              "name": "Ring muscle-up",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 100,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Double Under",
+              "amount": 100,
+              "unit": "reps"
+            },
+            {
+              "name": "Bar muscle-up",
+              "amount": 12,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.4",
+      "minutes": 9,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 21,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 15,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "distance_scoring",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/4",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "18.5",
+      "minutes": 7,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 45,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 3,
+              "unit": "reps"
+            }
+          ],
+          "increment_each_round": 3
+        }
+      ],
+      "flags": [
+        "ascending_amrap"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2018/5",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "19.1",
+      "minutes": 15,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall Ball Shot",
+              "amount": 19,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Row",
+              "amount": 19,
+              "unit": "cal"
+            }
+          ]
+        }
+      ],
+      "flags": [],
+      "source": "https://www.woddata.com/crossfit/open/2019/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "19.2",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 25,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat Clean",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            }
+          ],
+          "gate_min": 8
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 25,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat Clean",
+              "amount": 13,
+              "unit": "reps",
+              "load_kg": {
+                "men": 84,
+                "women": 52
+              }
+            }
+          ],
+          "gate_min": 8
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 25,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat Clean",
+              "amount": 11,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 66
+              }
+            }
+          ],
+          "gate_min": 12
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 25,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat Clean",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 125,
+                "women": 79
+              }
+            }
+          ],
+          "gate_min": 16
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Toes-to-Bar",
+              "amount": 25,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Squat Clean",
+              "amount": 7,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            }
+          ],
+          "gate_min": 20
+        }
+      ],
+      "flags": [
+        "conditional_gate",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2019/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "19.3",
+      "minutes": 10,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell overhead walking lunge",
+              "amount": 60.96,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "score_segment_m": 1.524
+            },
+            {
+              "name": "Dumbbell Box Step-up",
+              "amount": 50,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              },
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              }
+            },
+            {
+              "name": "Strict handstand push-up",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 60.96,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "distance_scoring",
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2019/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "19.4",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Snatch",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            }
+          ],
+          "rest_after_s": 180
+        },
+        {
+          "rounds": 3,
+          "items": [
+            {
+              "name": "Bar muscle-up",
+              "amount": 10,
+              "unit": "reps"
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "shared_cap",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2019/4",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "19.5",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 33,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 33,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 27,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 27,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 21,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 15,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2019/5",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "20.1",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 10,
+          "items": [
+            {
+              "name": "Ground-to-overhead",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 10,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2020/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "20.2",
+      "minutes": 20,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Thruster",
+              "amount": 4,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "implements": 2
+            },
+            {
+              "name": "Toes-to-Bar",
+              "amount": 6,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 24,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [],
+      "source": "https://www.woddata.com/crossfit/open/2020/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "20.3",
+      "minutes": 9,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 21,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 15,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Handstand Push-up",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 143,
+                "women": 93
+              }
+            },
+            {
+              "name": "Handstand walk",
+              "amount": 15.24,
+              "unit": "m",
+              "score_segment_m": 1.524
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "distance_scoring",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2020/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "20.4",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Box Jump",
+              "amount": 30,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Box Jump",
+              "amount": 30,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Box Jump",
+              "amount": 30,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 84,
+                "women": 52
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Single-leg squat (pistol)",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 66
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Single-leg squat (pistol)",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 111,
+                "women": 70
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Single-leg squat (pistol)",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean and Jerk",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 120,
+                "women": 75
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2020/4",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "20.5",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Ring muscle-up",
+              "amount": 40,
+              "unit": "reps"
+            },
+            {
+              "name": "Row",
+              "amount": 80,
+              "unit": "cal"
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 120,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            }
+          ],
+          "partition_any_order": true
+        }
+      ],
+      "flags": [
+        "partition_any_order",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2020/5",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "21.1",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 1,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 10,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 3,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 30,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 6,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 60,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 9,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 90,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 15,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 150,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 21,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 210,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2021/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "21.2",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 30,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 40,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 50,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Burpee Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2021/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "21.3",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Front Squat",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Toes-to-Bar",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ],
+          "rest_after_s": 60
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Front Squat",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ],
+          "rest_after_s": 60
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Front Squat",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Bar muscle-up",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ],
+          "rest_after_s": 0
+        }
+      ],
+      "flags": [
+        "shared_cap",
+        "linked_21.4",
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2021/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "21.4",
+      "minutes": 7,
+      "mode": "load",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 1,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean",
+              "amount": 1,
+              "unit": "reps"
+            },
+            {
+              "name": "Hang clean",
+              "amount": 1,
+              "unit": "reps"
+            },
+            {
+              "name": "Jerk",
+              "amount": 1,
+              "unit": "reps"
+            }
+          ],
+          "complex": true,
+          "max_load": true
+        }
+      ],
+      "flags": [
+        "linked_21.3",
+        "complex"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2021/4",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "22.1",
+      "minutes": 15,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 3,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Box Jump Over",
+              "amount": 15,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [],
+      "source": "https://www.woddata.com/crossfit/open/2022/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "22.2",
+      "minutes": 10,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 1,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 1,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 2,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 2,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 3,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 4,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 4,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 5,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 6,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 6,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 7,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 7,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 8,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 10,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 8,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 8,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 7,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 7,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 6,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 6,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 5,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 5,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 4,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 4,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 3,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 2,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 2,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Deadlift",
+              "amount": 1,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 1,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2022/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "22.3",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Pull-up",
+              "amount": 21,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 42,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 18,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 36,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 18,
+              "unit": "reps",
+              "load_kg": {
+                "men": 52,
+                "women": 34
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Bar muscle-up",
+              "amount": 15,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2022/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "23.1",
+      "minutes": 14,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Row",
+              "amount": 60,
+              "unit": "cal"
+            },
+            {
+              "name": "Toes-to-Bar",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 40,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Clean",
+              "amount": 30,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 43
+              }
+            },
+            {
+              "name": "Ring muscle-up",
+              "amount": 20,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2023/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "23.2A",
+      "minutes": 15,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Burpee pull-up",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Shuttle run",
+              "amount": 10,
+              "unit": "reps",
+              "distance_per_rep_m": 15.24
+            }
+          ],
+          "increment_first_item_each_round": 5
+        }
+      ],
+      "flags": [
+        "ascending_amrap",
+        "linked_23.2B",
+        "distance_scoring"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2023/2a",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "23.2B",
+      "minutes": 5,
+      "mode": "load",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 1,
+              "unit": "reps",
+              "max_load": true
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "linked_23.2A"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2023/2b",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "23.3",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Snatch",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Snatch",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 43
+              }
+            }
+          ],
+          "gate_min": 6
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Strict handstand push-up",
+              "amount": 20,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Snatch",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 84,
+                "women": 57
+              }
+            }
+          ],
+          "gate_min": 9
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Strict handstand push-up",
+              "amount": 20,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            },
+            {
+              "name": "Snatch",
+              "amount": 6,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 66
+              }
+            }
+          ],
+          "gate_min": 12
+        }
+      ],
+      "flags": [
+        "conditional_gate",
+        "cap_or_reps"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2023/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "24.1",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "left"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 21,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "right"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 21,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "left"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 15,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "right"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 15,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "left"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 9,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 9,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "side": "right"
+            },
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 9,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2024/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "24.2",
+      "minutes": 20,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Row",
+              "amount": 300,
+              "unit": "m"
+            },
+            {
+              "name": "Deadlift",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 84,
+                "women": 57
+              }
+            },
+            {
+              "name": "Double Under",
+              "amount": 50,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [],
+      "source": "https://www.woddata.com/crossfit/open/2024/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "24.3",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 5,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 10,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 10,
+              "unit": "reps"
+            }
+          ],
+          "rest_after_s": 60
+        },
+        {
+          "rounds": 5,
+          "items": [
+            {
+              "name": "Thruster",
+              "amount": 7,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 43
+              }
+            },
+            {
+              "name": "Bar muscle-up",
+              "amount": 7,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "shared_cap",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2024/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "25.1",
+      "minutes": 15,
+      "mode": "amrap",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Lateral burpee over dumbbell",
+              "amount": 3,
+              "unit": "reps"
+            },
+            {
+              "name": "Dumbbell hang clean-to-overhead",
+              "amount": 3,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              }
+            },
+            {
+              "name": "Walking Lunge",
+              "amount": 9.144,
+              "unit": "m",
+              "score_segment_m": 4.572
+            }
+          ],
+          "increment_first_two_each_round": 3
+        }
+      ],
+      "flags": [
+        "ascending_amrap",
+        "distance_scoring"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2025/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "25.2",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Pull-up",
+              "amount": 21,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 42,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 21,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 18,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 36,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 18,
+              "unit": "reps",
+              "load_kg": {
+                "men": 52,
+                "women": 34
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Bar muscle-up",
+              "amount": 15,
+              "unit": "reps"
+            },
+            {
+              "name": "Double Under",
+              "amount": 30,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 15,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2025/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "25.3",
+      "minutes": 20,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Row",
+              "amount": 50,
+              "unit": "cal"
+            },
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Deadlift",
+              "amount": 25,
+              "unit": "reps",
+              "load_kg": {
+                "men": 102,
+                "women": 70
+              }
+            },
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean",
+              "amount": 25,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            },
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Snatch",
+              "amount": 25,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Wall walk",
+              "amount": 5,
+              "unit": "reps"
+            },
+            {
+              "name": "Row",
+              "amount": 50,
+              "unit": "cal"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2025/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "26.1",
+      "minutes": 12,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Wall Ball Shot",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box Jump Over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 30,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box Jump Over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 40,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box step-over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              },
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 66,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box step-over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              },
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 40,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box Jump Over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 30,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            },
+            {
+              "name": "Box Jump Over",
+              "amount": 18,
+              "unit": "reps",
+              "height_cm": {
+                "men": 61,
+                "women": 51
+              }
+            },
+            {
+              "name": "Wall Ball Shot",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 9,
+                "women": 6
+              },
+              "target_cm": {
+                "men": 305,
+                "women": 274
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2026/1",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "26.2",
+      "minutes": 15,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell overhead walking lunge",
+              "amount": 24.384,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "score_segment_m": 6.096
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Pull-up",
+              "amount": 20,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell overhead walking lunge",
+              "amount": 24.384,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "score_segment_m": 6.096
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Chest-to-Bar Pull-up",
+              "amount": 20,
+              "unit": "reps"
+            }
+          ]
+        },
+        {
+          "rounds": 1,
+          "items": [
+            {
+              "name": "Dumbbell overhead walking lunge",
+              "amount": 24.384,
+              "unit": "m",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "score_segment_m": 6.096
+            },
+            {
+              "name": "Dumbbell Snatch",
+              "amount": 20,
+              "unit": "reps",
+              "load_kg": {
+                "men": 22.5,
+                "women": 15
+              },
+              "alternating": true
+            },
+            {
+              "name": "Ring muscle-up",
+              "amount": 20,
+              "unit": "reps"
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "distance_scoring",
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2026/2",
+      "status": "metric training reference; verify against official scorecard before approval"
+    },
+    {
+      "id": "26.3",
+      "minutes": 16,
+      "mode": "time",
+      "blocks": [
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 43,
+                "women": 29
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 52,
+                "women": 34
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 52,
+                "women": 34
+              }
+            }
+          ]
+        },
+        {
+          "rounds": 2,
+          "items": [
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Clean",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            },
+            {
+              "name": "Bar-facing Burpee",
+              "amount": 12,
+              "unit": "reps"
+            },
+            {
+              "name": "Thruster",
+              "amount": 12,
+              "unit": "reps",
+              "load_kg": {
+                "men": 61,
+                "women": 38
+              }
+            }
+          ]
+        }
+      ],
+      "flags": [
+        "cap_or_reps",
+        "tiebreak"
+      ],
+      "source": "https://www.woddata.com/crossfit/open/2026/3",
+      "status": "metric training reference; verify against official scorecard before approval"
+    }
+  ]
+}
