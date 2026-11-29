@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   audit:
-    if: ${{ github.event_name == 'push' || (github.head_ref == 'feat/freiwerk-totalreform-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'fix/leonardo-flow-20261129') && github.event.pull_request.head.repo.full_name == github.repository) }}
     env:
       AUDIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     runs-on: ubuntu-24.04
@@ -56,6 +56,15 @@ jobs:
           if [ "$AUDIT_BRANCH" = 'feat/freiwerk-totalreform-20261128' ]; then
             failed=0
             for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test responsive-audit wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test; do
+              echo "::group::$suite"
+              python "scripts/$suite.py" || failed=1
+              echo "::endgroup::"
+            done
+            exit "$failed"
+          fi
+          if [ "$AUDIT_BRANCH" = 'fix/leonardo-flow-20261129' ]; then
+            failed=0
+            for suite in wod-compact-browser-test session-composer-browser-test paired-emom-browser-test shared-chipper-browser-test library-entry-browser-test responsive-audit; do
               echo "::group::$suite"
               python "scripts/$suite.py" || failed=1
               echo "::endgroup::"
