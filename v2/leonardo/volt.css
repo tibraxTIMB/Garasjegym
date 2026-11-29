@@ -3,13 +3,14 @@
 html[data-gg-ui="leonardo-c"] {
   color-scheme:dark;
   --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
-  --fw-line:#34425a; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
-  --fw-accent:#d5fb55; --fw-selected:#2e3c27;
+  --fw-line:#34425a; --fw-control-line:#687b97; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
+  --fw-accent:#d5fb55; --fw-selected:#2e3c27; --fw-on-accent:#101a14;
+  --fw-reject:#ec9999;
   --ion-background-color:var(--fw-bg);
   --ion-text-color:var(--fw-text);
-  --ion-color-primary:#d5fb55;
+  --ion-color-primary:var(--fw-accent);
   --ion-color-primary-rgb:213,251,85;
-  --ion-color-primary-contrast:#101a14;
+  --ion-color-primary-contrast:var(--fw-on-accent);
   --ion-color-primary-contrast-rgb:16,26,20;
   --ion-color-primary-shade:#bade43;
   --ion-color-primary-tint:#dffc79;
@@ -38,7 +39,7 @@ html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active {
 html[data-gg-ui="leonardo-c"] .volt-nav-label {display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;width:100%}
 html[data-gg-ui="leonardo-c"] .volt-nav-label span {font-size:clamp(9px,2.6vw,11px)}
 html[data-gg-ui="leonardo-c"] ion-button.volt-choice {
-  --color:var(--fw-text);--border-color:var(--fw-line);--border-width:1px;
+  --color:var(--fw-text);--border-color:var(--fw-control-line);--border-width:1px;
   --padding-start:7px;--padding-end:7px;--padding-top:7px;--padding-bottom:7px;
   margin:0;min-width:0;min-height:44px;font-size:.84rem;text-transform:none;
 }
@@ -76,15 +77,15 @@ html[data-gg-ui="leonardo-c"] #root > ion-app {
 /* Shared builder/result keypad. Native input remains the focus owner. */
 html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key,
 html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key {
-  --background:var(--fw-raised);--color:var(--fw-text);--border-color:var(--fw-line);
+  --background:var(--fw-raised);--color:var(--fw-text);--border-color:var(--fw-control-line);
   --border-width:1px;--border-radius:5px;--box-shadow:none;
   --padding-start:2px;--padding-end:2px;--padding-top:2px;--padding-bottom:2px;
   margin:0;min-width:0;min-height:36px;height:36px;font-size:1.15rem;
   font-variant-numeric:tabular-nums;touch-action:manipulation;
 }
 html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key{font-size:.8rem;height:30px;min-height:30px}
-html[data-gg-ui="leonardo-c"] ion-button.volt-key.gg-dna-next{--background:var(--fw-accent);--color:#101a14;--border-color:var(--fw-accent)}
-html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="reject"]{--border-color:#ec9999;--border-width:2px}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key.gg-dna-next{--background:var(--fw-accent);--color:var(--fw-on-accent);--border-color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="reject"]{--border-color:var(--fw-reject);--border-width:2px}
 html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="tap"]{--background:var(--fw-selected)}
 html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button[disabled],html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button[disabled]{opacity:.45}
 @media(max-height:550px){
@@ -109,7 +110,7 @@ html[data-gg-ui="leonardo-c"] :is(.gg-select-sheet h2,.gg-flow-confirm-dialog h3
   font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-select-options button,.gg-select-close,.gg-garage-select){
-  background:var(--fw-raised);border-color:var(--fw-line);color:var(--fw-text);border-radius:6px;
+  background:var(--fw-raised);border-color:var(--fw-control-line);color:var(--fw-text);border-radius:6px;
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true]){
   background:var(--fw-selected);border-color:var(--fw-accent);color:var(--fw-accent);
@@ -117,10 +118,10 @@ html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-
 html[data-gg-ui="leonardo-c"] :is(.gg-native-optgroup-label,.gg-garage-select svg){color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] .gg-dna-sheet-handle span{background:var(--fw-muted)}
 html[data-gg-ui="leonardo-c"] .gg-flow-confirm-dialog .primary-button:not(.gg-flow-confirm-danger){
-  background:var(--fw-accent);color:#101a14;border-color:var(--fw-accent)
+  background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent)
 }
 html[data-gg-ui="leonardo-c"] .gg-flow-confirm-dialog .secondary-button{
-  background:var(--fw-raised);color:var(--fw-text);border-color:var(--fw-line)
+  background:var(--fw-raised);color:var(--fw-text);border-color:var(--fw-control-line)
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-dna-keys>button,.gg-select-options button,.gg-select-close,.gg-garage-select,.gg-flow-confirm-dialog button,.gg-dna-sheet-handle):focus-visible,
 html[data-gg-ui="leonardo-c"] ion-button::part(native):focus-visible{
@@ -135,11 +136,6 @@ html[data-gg-ui="leonardo-c"] .gg-dna-date-time{accent-color:var(--fw-accent)}
 
 /* Visual coherence: ordinary member surfaces, not semantic timer phases.
    Scope to the explicit VOLT renderer and retain all existing controls. */
-html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] {
- --fw-bg:#0b1020;--fw-surface:#141d32;--fw-raised:#1d2942;
- --fw-line:#34425a;--fw-text:#f1f5ff;--fw-muted:#aab9d1;
- --fw-accent:#d5fb55;--fw-selected:#2e3c27;
-}
 html[data-gg-ui="leonardo-c"] :is(.customer-home,.pt-enquiry,.my-hub-dashboard) {color:var(--fw-text)}
 html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero,.customer-pt-invite,.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-identity,.my-hub-main-grid>button,.my-hub-menu,.pt-enquiry-hero,.pt-enquiry-compare>*,.pt-enquiry-form-section) {
  background:var(--fw-surface);border-color:var(--fw-line);color:var(--fw-text);
@@ -153,7 +149,7 @@ html[data-gg-ui="leonardo-c"] :is(.customer-home,.my-hub-dashboard) button svg,
 html[data-gg-ui="leonardo-c"] :is(.my-hub-group h4,.pt-enquiry-compare a,.pt-enquiry-compare button) {color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero-icon,.my-hub-avatar) {background:var(--fw-selected);color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] .pt-enquiry-hero-cta {
- background:var(--fw-accent);border-color:var(--fw-accent);color:#101a14;box-shadow:none;min-height:44px;
+ background:var(--fw-accent);border-color:var(--fw-accent);color:var(--fw-on-accent);box-shadow:none;min-height:44px;
 }
 html[data-gg-ui="leonardo-c"] .pt-enquiry-compare>* {border-color:var(--fw-line)}
 html[data-gg-ui="leonardo-c"] .my-hub-menu>button {border-color:var(--fw-line);box-shadow:none}
@@ -164,9 +160,18 @@ html[data-gg-ui="leonardo-c"] .simple-app-shell .customer-home-grid .simple-home
 html[data-gg-ui="leonardo-c"] .customer-home-grid .simple-home-action {min-width:0;min-height:84px}
 html[data-gg-ui="leonardo-c"] .customer-home-quick-actions button {min-height:44px;white-space:normal;overflow-wrap:normal}
 html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start {
- --background:var(--fw-accent);--color:#101a14;--border-color:var(--fw-accent);--box-shadow:none;
+ --background:var(--fw-accent);--color:var(--fw-on-accent);--border-color:var(--fw-accent);--box-shadow:none;
 }
-html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start.is-active {--background:var(--fw-accent);--color:#101a14}
+html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start.is-active {--background:var(--fw-accent);--color:var(--fw-on-accent)}
 html[data-gg-ui="leonardo-c"] :is(.customer-home-intro h2,.pt-enquiry-hero h2,.my-hub-heading h3) {
  font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;line-height:1.12;
+}
+
+/* Accessible interactive outlines; decorative panel dividers stay subdued.
+   Keep danger, timer phase and selected-state styles independent. */
+html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-main-grid>button):not([aria-pressed=true]):not([disabled]) {
+ border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-main-grid>button,.my-hub-menu>button,.pt-enquiry-hero-cta):focus-visible {
+ outline:2px solid var(--fw-accent);outline-offset:2px;
 }
