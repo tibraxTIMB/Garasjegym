@@ -36,6 +36,10 @@ def run(page,fmt,n,issues):
     page.get_by_role('button',name='Legg til øving',exact=True).first.click()
     picker=page.get_by_role('region',name='Vel øvingar til WOD')
     picker.wait_for()
+    # Test the unfiltered catalogue first: searching previously hid the 22px-row defect.
+    picker.locator('.wod-exercise-card').first.wait_for()
+    issues.extend(geometry(page,'.wod-library-portal .wod-exercise-card',112,48))
+    issues.extend(geometry(page,'.wod-library-portal .gg-picker-name',64,24))
     picker.get_by_placeholder('Søk øving, kroppsdel eller utstyr …').fill('Air Squat')
     first=picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True)
     first.wait_for()

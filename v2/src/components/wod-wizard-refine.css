@@ -301,9 +301,7 @@
  .gg-three-stage .gg-level-row{grid-template-columns:minmax(0,1fr)!important;padding:6px!important;gap:4px!important;border-width:0 0 1px!important;border-radius:0!important;background:transparent!important}
  .gg-three-stage .gg-level-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
  .gg-three-stage .gg-level-fields input,.gg-three-stage .gg-level-fields select{padding:4px 6px!important;min-height:40px!important}
- .wod-library-portal.gg-sixstep-library .wod-exercise-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;height:auto!important;min-height:0!important;position:relative!important;overflow:hidden!important;gap:5px!important}
- .wod-library-portal.gg-sixstep-library .wod-exercise-info{min-width:0!important;flex:1 1 auto!important}
- .wod-library-portal.gg-sixstep-library .wod-add-button{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;transform:none!important;flex:none!important;min-height:44px!important}
+ /* Mobile catalogue row layout belongs to wod-architect.css; no competing minimum-height override. */
 }
 .gg-work-intent>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:auto}
 
