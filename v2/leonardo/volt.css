@@ -280,3 +280,23 @@ html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wo
 html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wod-exercise-card.is-picked .gg-picker-name {color:var(--fw-accent)}
 /* Keep the remove control's existing destructive-action styling. */
 html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-werkstatt-table-wrap th {background:var(--fw-raised);color:var(--fw-text)}
+
+/* Final visual audit: portal surfaces must use the same neutral canvas as
+   the app shell. Keep the semantic WOD format accents and calendar dots. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-wod-screen,
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-wod-screen::backdrop {
+ background:var(--fw-bg);color:var(--fw-text);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-wod-screen .gg-wod-paper,.gg-wod-back section,.gg-wod-description,.gg-result-wizard,.gg-result-wizard .gg-flow-keypad,.gg-schedule-dialog.gg-schedule-choosing>.wod-picker>.wod-picker-actions,.wod-picker,.gg-pt-assign-sheet,.gg-pt-assign-head,.gg-plan-template-form .pt2-modal-actions,.gg-cal-board,.gg-cal-modes,.librarium-actions,.librarium-action-head,.gg-architect-parts,.gg-sixstep-mobile .gg-sixstep-time-panel>summary,.gg-sixstep-mobile .gg-extra-row,.gg-sixstep-mobile .gg-sixstep-extras>details,.gg-three-stage .gg-sixstep-review,.gg-sixstep-library .gg-picker-step-header) {
+ background:var(--fw-surface)!important;color:var(--fw-text);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-wod-tabs,.gg-wod-levels) button:not([aria-pressed=true]):not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-picker-option:not(.selected),.gg-picker-filter-toggle,.gg-cal-period button,.gg-cal-weekdays,.gg-cal-date,.gg-cal-blank,.gg-cal-agenda-item,.gg-architect-parts button:not(.active):not([aria-pressed=true]),.gg-architect .gg-active-part-context,.pt2-customer-picker-list>button:not(.selected)) {
+ background:var(--fw-raised)!important;color:var(--fw-text);border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-picker-option.selected,.pt2-customer-picker-list>button.selected,.gg-cal-date.is-selected,.gg-sixstep-library .wod-exercise-card.is-picked) {
+ background:var(--fw-selected)!important;color:var(--fw-accent);border-color:var(--fw-accent)!important;box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-result-wizard .gg-flow-keypad .gg-flow-next-key:not(:disabled):not([data-feedback=reject]) {
+ background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent);
+}
