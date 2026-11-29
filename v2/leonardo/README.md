@@ -23,3 +23,6 @@ The normal v2 production entry now has a build-time opt-in: GG_UI_ENGINE=leonard
 
 ## Release candidate — normal build path
 7255007 passed ordinary CI 46239896944 and isolated CI 46239896909: 250/250 functional checks, 466 responsive snapshots without failures, full startup smoke, shared Chipper, YGIG, session composer and isolated Synchron. The next candidate makes VOLT the default of the normal build **on this branch**; npm prebuild installs its checked-in lockfile. GG_UI_ENGINE=native npm run build builds the fallback. Both builds must pass CI; no release marker, production branch, database or live deployment is changed. PR #39 remains the review boundary. Real Android/device and live service-worker update verification are not established by fixture CI.
+
+## Visual coherence pass
+The earlier responsive artifact mixed VOLT ui-audit.html with native video-demo.html. The visual-review candidate routes both isolated harnesses through the same VoltUiShell as production. Verify both entry points, palette, navigation and overflow before interpreting screenshots. Member-facing home/PT/profile controls are unified without changing data, timer semantics or workflows. Keep native help recordings and production release marker unchanged.

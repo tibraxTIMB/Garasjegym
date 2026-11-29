@@ -1,7 +1,7 @@
 name: Leonardo C isolated build
 on:
   push:
-    branches: [feat/leonardo-c-volt-integration]
+    branches: [feat/leonardo-c-volt-integration, fix/leonardo-c-visual-coherence]
     paths: ['v2/leonardo/**', '.github/workflows/leonardo-c-isolated.yml']
   pull_request:
     types: [opened, synchronize, reopened]
@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   candidate:
-    if: github.event_name == 'push' || (github.head_ref == 'feat/leonardo-c-volt-integration' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'push' || ((github.head_ref == 'feat/leonardo-c-volt-integration' || github.head_ref == 'fix/leonardo-c-visual-coherence') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -96,6 +96,7 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
           failed=0
+          python leonardo/visual-entry-browser-test.py || failed=1
           for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test synchron-two-device-browser-test wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test responsive-audit; do
             python "scripts/$suite.py" || failed=1
           done

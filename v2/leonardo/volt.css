@@ -1,18 +1,19 @@
 /* VOLT candidate: only the parallel entry opts in. Existing feature styles
    retain timer-stage, warning and destructive-action semantics. */
-html[data-gg-ui="leonardo-c"] {
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] {
   color-scheme:dark;
   --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
-  --fw-line:#34425a; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
-  --fw-accent:#d5fb55; --fw-selected:#2e3c27;
+  --fw-line:#34425a; --fw-control-line:#687b97; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
+  --fw-accent:#ff9b42; --fw-selected:#633819; --fw-on-accent:#1c120b;
+  --fw-reject:#ec9999;
   --ion-background-color:var(--fw-bg);
   --ion-text-color:var(--fw-text);
-  --ion-color-primary:#d5fb55;
-  --ion-color-primary-rgb:213,251,85;
-  --ion-color-primary-contrast:#101a14;
-  --ion-color-primary-contrast-rgb:16,26,20;
-  --ion-color-primary-shade:#bade43;
-  --ion-color-primary-tint:#dffc79;
+  --ion-color-primary:var(--fw-accent);
+  --ion-color-primary-rgb:255,155,66;
+  --ion-color-primary-contrast:var(--fw-on-accent);
+  --ion-color-primary-contrast-rgb:28,18,11;
+  --ion-color-primary-shade:#e0893a;
+  --ion-color-primary-tint:#ffa555;
   --ion-border-color:var(--fw-line);
   --ion-font-family:'Manrope Variable',system-ui,sans-serif;
 }
@@ -38,7 +39,7 @@ html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active {
 html[data-gg-ui="leonardo-c"] .volt-nav-label {display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;width:100%}
 html[data-gg-ui="leonardo-c"] .volt-nav-label span {font-size:clamp(9px,2.6vw,11px)}
 html[data-gg-ui="leonardo-c"] ion-button.volt-choice {
-  --color:var(--fw-text);--border-color:var(--fw-line);--border-width:1px;
+  --color:var(--fw-text);--border-color:var(--fw-control-line);--border-width:1px;
   --padding-start:7px;--padding-end:7px;--padding-top:7px;--padding-bottom:7px;
   margin:0;min-width:0;min-height:44px;font-size:.84rem;text-transform:none;
 }
@@ -76,15 +77,15 @@ html[data-gg-ui="leonardo-c"] #root > ion-app {
 /* Shared builder/result keypad. Native input remains the focus owner. */
 html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key,
 html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key {
-  --background:var(--fw-raised);--color:var(--fw-text);--border-color:var(--fw-line);
+  --background:var(--fw-raised);--color:var(--fw-text);--border-color:var(--fw-control-line);
   --border-width:1px;--border-radius:5px;--box-shadow:none;
   --padding-start:2px;--padding-end:2px;--padding-top:2px;--padding-bottom:2px;
   margin:0;min-width:0;min-height:36px;height:36px;font-size:1.15rem;
   font-variant-numeric:tabular-nums;touch-action:manipulation;
 }
 html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key{font-size:.8rem;height:30px;min-height:30px}
-html[data-gg-ui="leonardo-c"] ion-button.volt-key.gg-dna-next{--background:var(--fw-accent);--color:#101a14;--border-color:var(--fw-accent)}
-html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="reject"]{--border-color:#ec9999;--border-width:2px}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key.gg-dna-next{--background:var(--fw-accent);--color:var(--fw-on-accent);--border-color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="reject"]{--border-color:var(--fw-reject);--border-width:2px}
 html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="tap"]{--background:var(--fw-selected)}
 html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button[disabled],html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button[disabled]{opacity:.45}
 @media(max-height:550px){
@@ -109,7 +110,7 @@ html[data-gg-ui="leonardo-c"] :is(.gg-select-sheet h2,.gg-flow-confirm-dialog h3
   font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-select-options button,.gg-select-close,.gg-garage-select){
-  background:var(--fw-raised);border-color:var(--fw-line);color:var(--fw-text);border-radius:6px;
+  background:var(--fw-raised);border-color:var(--fw-control-line);color:var(--fw-text);border-radius:6px;
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true]){
   background:var(--fw-selected);border-color:var(--fw-accent);color:var(--fw-accent);
@@ -117,10 +118,10 @@ html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-
 html[data-gg-ui="leonardo-c"] :is(.gg-native-optgroup-label,.gg-garage-select svg){color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] .gg-dna-sheet-handle span{background:var(--fw-muted)}
 html[data-gg-ui="leonardo-c"] .gg-flow-confirm-dialog .primary-button:not(.gg-flow-confirm-danger){
-  background:var(--fw-accent);color:#101a14;border-color:var(--fw-accent)
+  background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent)
 }
 html[data-gg-ui="leonardo-c"] .gg-flow-confirm-dialog .secondary-button{
-  background:var(--fw-raised);color:var(--fw-text);border-color:var(--fw-line)
+  background:var(--fw-raised);color:var(--fw-text);border-color:var(--fw-control-line)
 }
 html[data-gg-ui="leonardo-c"] :is(.gg-dna-keys>button,.gg-select-options button,.gg-select-close,.gg-garage-select,.gg-flow-confirm-dialog button,.gg-dna-sheet-handle):focus-visible,
 html[data-gg-ui="leonardo-c"] ion-button::part(native):focus-visible{
@@ -132,3 +133,170 @@ html[data-gg-ui="leonardo-c"] .wod-execution-level button[aria-pressed=true]{
 }
 html[data-gg-ui="leonardo-c"] input[data-flow-number]:focus{outline-color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] .gg-dna-date-time{accent-color:var(--fw-accent)}
+
+/* Visual coherence: ordinary member surfaces, not semantic timer phases.
+   Scope to the explicit VOLT renderer and retain all existing controls. */
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.pt-enquiry,.my-hub-dashboard) {color:var(--fw-text)}
+html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero,.customer-pt-invite,.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-identity,.my-hub-main-grid>button,.my-hub-menu,.pt-enquiry-hero,.pt-enquiry-compare>*,.pt-enquiry-form-section) {
+ background:var(--fw-surface);border-color:var(--fw-line);color:var(--fw-text);
+ box-shadow:none;border-radius:8px;
+}
+html[data-gg-ui="leonardo-c"] .customer-home .customer-plan-hero {
+ background:var(--fw-selected);border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.my-hub-dashboard) :is(button small,.customer-plan-hero-copy small) {color:var(--fw-muted)}
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.my-hub-dashboard) button svg,
+html[data-gg-ui="leonardo-c"] :is(.my-hub-group h4,.pt-enquiry-compare a,.pt-enquiry-compare button) {color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero-icon,.my-hub-avatar) {background:var(--fw-selected);color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] .pt-enquiry-hero-cta {
+ background:var(--fw-accent);border-color:var(--fw-accent);color:var(--fw-on-accent);box-shadow:none;min-height:44px;
+}
+html[data-gg-ui="leonardo-c"] .pt-enquiry-compare>* {border-color:var(--fw-line)}
+html[data-gg-ui="leonardo-c"] .my-hub-menu>button {border-color:var(--fw-line);box-shadow:none}
+html[data-gg-ui="leonardo-c"] .simple-app-shell .customer-home-grid .simple-home-action:nth-child(3) {
+ grid-column:auto;flex-direction:column;align-items:flex-start;gap:8px;
+ background:var(--fw-surface);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"] .customer-home-grid .simple-home-action {min-width:0;min-height:84px}
+html[data-gg-ui="leonardo-c"] .customer-home-quick-actions button {min-height:44px;white-space:normal;overflow-wrap:normal}
+html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start {
+ --background:var(--fw-accent);--color:var(--fw-on-accent);--border-color:var(--fw-accent);--box-shadow:none;
+}
+html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start.is-active {--background:var(--fw-accent);--color:var(--fw-on-accent)}
+html[data-gg-ui="leonardo-c"] :is(.customer-home-intro h2,.pt-enquiry-hero h2,.my-hub-heading h3) {
+ font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;line-height:1.12;
+}
+
+/* Accessible interactive outlines; decorative panel dividers stay subdued.
+   Keep danger, timer phase and selected-state styles independent. */
+html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-main-grid>button):not([aria-pressed=true]):not([disabled]) {
+ border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-main-grid>button,.my-hub-menu>button,.pt-enquiry-hero-cta):focus-visible {
+ outline:2px solid var(--fw-accent);outline-offset:2px;
+}
+
+/* Selection is conveyed by a high-contrast outline as well as the fill.
+   Inset outlines do not change control geometry or timer layout. */
+html[data-gg-ui="leonardo-c"] ion-button.volt-choice[aria-pressed=true] {
+ --border-width:2px;--border-style:solid;--border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active:not(.app-mobile-nav-item--start) {
+ --box-shadow:inset 0 -3px 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true],.gg-flow-level-buttons button[aria-pressed=true],.wod-execution-level button[aria-pressed=true]) {
+ box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] .volt-choice-check {flex:none;margin-inline-start:4px;font-weight:900;color:var(--fw-accent);pointer-events:none;user-select:none}
+
+/* VOLT LAB — choice grammar. Explicit control families only; never repaint
+   timer phases, anatomy, status badges or destructive actions. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-formats,.gg-participation-choices,.gg-direct-choices,.wod-format-group-options,.gg-cap-choice,.gg-logical-parts,.gg-select-options,.gg-session-composer,.gg-werkstatt-grid,.gg-plan-week-summary) button[aria-pressed]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-select-options button[aria-selected],.wod-picker-option):not(:disabled) {
+ border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-formats,.gg-participation-choices,.gg-direct-choices,.wod-format-group-options,.gg-cap-choice,.gg-logical-parts,.gg-session-composer,.gg-werkstatt-grid,.gg-plan-week-summary) button[aria-pressed=true]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true],.wod-picker-option.selected):not(:disabled) {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+/* Spacious format cards can carry a check. Keep compact rows free of added
+   width, using a double inset outline or an underline instead. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-sixstep-formats button[aria-pressed] {position:relative}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-sixstep-formats button[aria-pressed=true]::after {
+ content:"✓";position:absolute;inset-block-start:3px;inset-inline-end:5px;
+ font-size:12px;font-weight:900;line-height:1;color:var(--fw-accent);pointer-events:none;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-participation-choices button[aria-pressed=true] {font-weight:800}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-time-presets,.gg-reps-quick-values,.gg-box-height) button[aria-pressed=true]:not(:disabled) {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 0 0 1px var(--fw-accent);font-weight:800;
+}
+/* Segment selection is not a primary action. Override the legacy hard-coded
+   !important colours only for these known dosage and view tab groups. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-dose-tabs,.gg-flow-level-buttons,.gg-wod-levels,.gg-wod-tabs,.gg-architect-levels,.wod-execution-level,.workout-result-tabs,.gg-cal-modes) button:is([aria-pressed=true],[aria-selected=true],.selected):not(:disabled) {
+ background:var(--fw-selected)!important;color:var(--fw-accent)!important;
+ border-color:var(--fw-accent)!important;box-shadow:inset 0 -3px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-category-filter,.gg-session-filters) button[aria-pressed=true]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-exercise-favorite-filter[aria-pressed=true] {
+ background:var(--fw-surface);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 -2px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-mobile-step-nav,.gg-production-ribbon) button[aria-current=step] {
+ color:var(--fw-accent);box-shadow:inset 0 -3px 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-compact-dose-row.gg-dose-row-active {
+ background:var(--fw-surface);box-shadow:inset 3px 0 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-compact-dose-values button.active {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);box-shadow:0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input:is([type=checkbox],[type=radio]) {accent-color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-next-field,.gg-fw-card-actions .gg-wod-start) {
+ background:var(--fw-accent)!important;color:var(--fw-on-accent)!important;border-color:var(--fw-accent)!important;
+}
+
+/* VOLT coherence pass: neutral surfaces, fields and navigation only.
+   Preserve status, validation, movement tones and execution-stage colours. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-mobile,.gg-three-stage) {
+ --gg-artist-ink:var(--fw-text);--gg-artist-muted:var(--fw-muted);
+ --gg-artist-accent:var(--fw-accent);--gg-artist-line:var(--fw-line);
+ --gg-artist-field:var(--fw-raised);--gg-artist-selected:var(--fw-selected);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-three-stage .gg-sixstep-header,.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.schedule-hub .hub-tabs) {
+ background:var(--fw-surface)!important;border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.pt-enquiry-tabs,.gg-werkstatt-tabs,.gg-help-view-tabs,.exercise-pr-tabs,.schedule-hub .hub-tabs) button:not(:disabled):not(.selected):not(.active):not(.is-active):not([aria-pressed=true]):not([aria-selected=true]) {
+ background:var(--fw-surface)!important;color:var(--fw-text)!important;border-color:var(--fw-control-line)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.pt-enquiry-tabs,.gg-werkstatt-tabs,.gg-help-view-tabs,.exercise-pr-tabs,.schedule-hub .hub-tabs) button:is(.selected,.active,.is-active,[aria-pressed=true],[aria-selected=true]):not(:disabled) {
+ background:var(--fw-selected)!important;color:var(--fw-accent)!important;border-color:var(--fw-accent)!important;
+ box-shadow:inset 0 -2px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-panel,.pt2-progress-card,.pt2-template-card,.pt2-archive-panel,.pt-admin-case,.gg-pt-assign-sheet,.gg-pt-assign-head,.pt2-modal,.pt2-customer-picker-modal,.gg-schedule-dialog,.wod-picker,.wod-library-expanded-filters,.gg-help-detail,.gg-help-faq,.gg-help-glossary article,.exercise-pr-modal,.exercise-pr-archive,.gg-werkstatt-grid>button,.gg-format-wizard,.gg-other-formats,.gg-participation-section,.gg-review-item,.gg-secondary-dosage,.gg-dose-advanced) {
+ background:var(--fw-surface);color:var(--fw-text);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-customer-picker-list>button,.gg-picker-filter-toggle,.gg-help-category-grid button,.gg-help-related button,.exercise-pr-exercise-list button,.gg-reorder-buttons button,.gg-review-edit,.gg-copy-rx,.gg-other-formats button,.wod-library-filter-toggle) {
+ background:var(--fw-raised);border-color:var(--fw-control-line);color:var(--fw-text);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.app-shell,.auth-shell,.pt2-modal,.gg-pt-assign-sheet,.wod-library-portal,.gg-flow-entry-host,.gg-wod-screen,.gg-select-sheet,.exercise-pr-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]),textarea,select):not(:disabled):not([aria-invalid=true]):not([data-flow-active=true]):not(.invalid):not(.error):not(.is-invalid) {
+ background-color:var(--fw-raised)!important;color:var(--fw-text)!important;border-color:var(--fw-control-line)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.app-shell,.auth-shell,.pt2-modal,.gg-pt-assign-sheet,.wod-library-portal,.gg-flow-entry-host,.gg-wod-screen) :is(input,textarea)::placeholder {
+ color:var(--fw-muted);opacity:1;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(select option,select optgroup) {background:var(--fw-raised);color:var(--fw-text)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-flow-entry-host input[data-flow-active=true]:not([aria-invalid=true]) {
+ background:var(--fw-selected);color:var(--fw-text);outline-color:var(--fw-accent);caret-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input.gg-dna-switch:checked {
+ background:var(--fw-accent);border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input.gg-dna-switch:checked::before {background:var(--fw-on-accent)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wod-exercise-card.is-picked {
+ background:var(--fw-selected)!important;border-color:var(--fw-accent)!important;box-shadow:inset 3px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wod-exercise-card.is-picked .gg-picker-name {color:var(--fw-accent)}
+/* Keep the remove control's existing destructive-action styling. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-werkstatt-table-wrap th {background:var(--fw-raised);color:var(--fw-text)}
+
+/* Final visual audit: portal surfaces must use the same neutral canvas as
+   the app shell. Keep the semantic WOD format accents and calendar dots. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-wod-screen,
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-wod-screen::backdrop {
+ background:var(--fw-bg);color:var(--fw-text);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-wod-screen .gg-wod-paper,.gg-wod-back section,.gg-wod-description,.gg-result-wizard,.gg-result-wizard .gg-flow-keypad,.gg-schedule-dialog.gg-schedule-choosing>.wod-picker>.wod-picker-actions,.wod-picker,.gg-pt-assign-sheet,.gg-pt-assign-head,.gg-plan-template-form .pt2-modal-actions,.gg-cal-board,.gg-cal-modes,.librarium-actions,.librarium-action-head,.gg-architect-parts,.gg-sixstep-mobile .gg-sixstep-time-panel>summary,.gg-sixstep-mobile .gg-extra-row,.gg-sixstep-mobile .gg-sixstep-extras>details,.gg-three-stage .gg-sixstep-review,.gg-sixstep-library .gg-picker-step-header) {
+ background:var(--fw-surface)!important;color:var(--fw-text);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-wod-tabs,.gg-wod-levels) button:not([aria-pressed=true]):not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-picker-option:not(.selected),.gg-picker-filter-toggle,.gg-cal-period button,.gg-cal-weekdays,.gg-cal-date,.gg-cal-blank,.gg-cal-agenda-item,.gg-architect-parts button:not(.active):not([aria-pressed=true]),.gg-architect .gg-active-part-context,.pt2-customer-picker-list>button:not(.selected)) {
+ background:var(--fw-raised)!important;color:var(--fw-text);border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-picker-option.selected,.pt2-customer-picker-list>button.selected,.gg-cal-date.is-selected,.gg-sixstep-library .wod-exercise-card.is-picked) {
+ background:var(--fw-selected)!important;color:var(--fw-accent);border-color:var(--fw-accent)!important;box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-result-wizard .gg-flow-keypad .gg-flow-next-key:not(:disabled):not([data-feedback=reject]) {
+ background:var(--fw-accent);color:var(--fw-on-accent);border-color:var(--fw-accent);
+}
