@@ -24,6 +24,17 @@ jobs:
       - name: Install pinned VOLT dependencies
         working-directory: v2/leonardo
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Record reproducible VOLT dependency lock
+        working-directory: v2/leonardo
+        run: |
+          echo 'VOLT_LOCK_BEGIN'
+          cat package-lock.json
+          echo 'VOLT_LOCK_END'
+      - name: Prepare existing runtime assets
+        working-directory: v2
+        run: |
+          ffmpeg -version
+          npm run prebuild
       - name: Compile parallel entry without database configuration
         working-directory: v2/leonardo
         env:
@@ -31,8 +42,11 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ''
           VITE_SUPABASE_ANON_KEY: ''
         run: |
+          node --test preview-assets.test.mjs
           npm run build
           test -f dist/index.html
+          test -f dist/garasjegym-49-192.png
+          test -f dist/garasjegym-49-favicon-48.png
           test ! -e dist/sw.js
           test ! -e dist/manifest.webmanifest
       - uses: actions/setup-python@v5
