@@ -14,6 +14,8 @@ const currentDemoId = () => ['maintenance','audit-admin','audit-pt-plan','audit-
 let maintenanceLogs = []
 let requests = []
 let bookings = []
+const feldtestClasses=[]
+const feldtestGroup=()=>scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='feldtest-group'
 const scheduleAudit=()=>scenario()==='audit-pt-schedule'
 const memberCalendarAudit=()=>scenario()==='audit-member-calendar'
 const scheduleStart=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit'}).format(now)
@@ -57,7 +59,7 @@ function rowsFor(table) {
     case 'pt_service_requests': return requests
     case 'wods': return scenario()==='audit-builder-warmup'?[...demoWods,{...warmupLibraryPayload('Blitz Herz',[...auditCatalogue,{id:'audit-warmup-ityw',name:'ITYW + rygghev',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true},{id:'audit-warmup-thread',name:'Thread the needle',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true}]),id:'audit-saved-warmup',created_by:'demo-admin',created_at:now.toISOString()}]:scenario()==='audit-frontdienst'?[...demoWods,auditQualityWod,auditPairedWod,auditWarmupWod(),auditSharedChipper]:scenario()==='audit-folders'?[...demoWods,{...demoWods[0],id:'folder-wod-1',name:'Z – Første økt'},{...demoWods[0],id:'folder-wod-2',name:'A – Andre økt'}]:demoWods
     case 'wod_favorites': case 'wod_daily_schedules': case 'exercise_favorites': return []
-    case 'classes': return [{id:'demo-class',title:'Garasjesirkel (døme)',type:'Gruppetime',starts_at:future,duration_minutes:45,capacity:6,published:true,cancelled_at:null,description:'Ei fellesøkt med roing, styrke og mobilitet.',workout_text:'45 min trening',wod_ids:[]}]
+    case 'classes': return [...feldtestClasses,{id:'demo-class',title:'Garasjesirkel (døme)',type:'Gruppetime',starts_at:future,duration_minutes:45,capacity:6,published:true,cancelled_at:null,description:'Ei fellesøkt med roing, styrke og mobilitet.',workout_text:'45 min trening',wod_ids:[]}]
     case 'class_bookings': return bookings
     case 'profiles': return [{id:'demo-admin',display_name:'Demo-eigar',role:'admin',active:true,membership_status:'approved'},...(isAudit()?[{id:'demo-member',display_name:'Demomedlem med eit langt visningsnamn',role:'member',active:true,membership_status:'approved'}]:[])]
     case 'pt_programs': return memberCalendarAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderplan',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'sequence'}]:scheduleAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderprøve',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'open'}]:scenario()==='audit-folders'?[{id:'folder-plan',title:'Introkurs',archived_at:null},{id:'empty-plan',title:'Ny treningsplan',archived_at:null}]:isAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Introkurs med eit ekstra langt programnamn',description:'Seks veker med styrke og teknikk.',status:'active',weeks:6,archived_at:null,flow_unlock_mode:'sequence'}]:[]
@@ -132,6 +134,7 @@ function query(table) {
       const data = {...input,id:'receipt-demo-'+(maintenanceLogs.length+1),completed_at:new Date().toISOString()}
       if(table==='garage_maintenance_log')maintenanceLogs=[data,...maintenanceLogs]
       if(table==='pt_service_requests')requests=[{...data,status:'pending',created_at:new Date().toISOString()},...requests]
+      if(table==='classes'&&feldtestGroup())feldtestClasses.push({...data,id:'feldtest-class-'+(feldtestClasses.length+1),cancelled_at:null})
       if(table==='class_bookings')bookings=[{...data,id:'booking-demo',status:'confirmed'},...bookings]
       return {data,error:null}
     }
@@ -145,6 +148,11 @@ function query(table) {
 export const supabase = {
   from: query,
   rpc: async (name,args) => {
+    if(scenario()==='feldtest-booking'&&name==='book_class'){
+      if(args?.p_class_id!=='demo-class')return {data:null,error:{message:'Unknown synthetic class'}}
+      if(!bookings.some(b=>b.class_id===args.p_class_id&&b.member_id==='demo-member'&&b.status==='confirmed'))bookings.push({id:'feldtest-booking-1',class_id:args.p_class_id,member_id:'demo-member',status:'confirmed'})
+      return {data:{booking_status:'confirmed'},error:null}
+    }
     if(memberCalendarAudit()&&name==='pt_flow_can_start'){
       const id=args?.p_session_id
       const calls=JSON.parse(sessionStorage.getItem('gg.audit.calendar.rpc')||'[]')

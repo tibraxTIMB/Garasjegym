@@ -37,7 +37,8 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ''
           VITE_SUPABASE_ANON_KEY: ''
         run: |
-          npx vite --config leonardo/vite.audit.config.js --mode leonardo-audit > /tmp/feldtest.log 2>&1 &
+          npx vite build --config leonardo/vite.audit.config.js --mode leonardo-audit
+          python -m http.server 4173 --bind 127.0.0.1 --directory feldtest-dist > /tmp/feldtest.log 2>&1 &
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done

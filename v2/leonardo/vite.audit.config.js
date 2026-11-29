@@ -12,6 +12,7 @@ export default defineConfig({
    return html
   }}
  }],
+ build:{...base.build,outDir:'feldtest-dist',rollupOptions:{input:[fileURLToPath(new URL('../video-demo.html',import.meta.url)),fileURLToPath(new URL('../ui-audit.html',import.meta.url))]}},
  optimizeDeps:{...base.optimizeDeps,entries:['leonardo/audit-main.jsx','leonardo/demo-main.jsx','ui-audit.html','video-demo.html']},
  resolve:{...base.resolve,dedupe:['react','react-dom']},
 })

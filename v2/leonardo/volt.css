@@ -170,3 +170,6 @@ html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--st
 html[data-gg-ui="leonardo-c"] :is(.customer-home-intro h2,.pt-enquiry-hero h2,.my-hub-heading h3) {
  font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;line-height:1.12;
 }
+
+/* FELDTEST: slotted labels must not intercept the native Ionic button hit area. */
+html[data-gg-ui="leonardo-c"] .volt-nav-label,html[data-gg-ui="leonardo-c"] .volt-nav-label *{pointer-events:none}
