@@ -144,26 +144,12 @@ def build(page,pt,case,i,filters_only=False):
   expect(matrix.nth(2).get_by_role("button",name="Reps",exact=False)).to_contain_text("6")
  exercise(page,pt,case,"foundation_quantity",foundation)
  nav.get_by_role("button",name="Gjennomgang",exact=True).click()
- note_section=page.locator(".gg-review-notes")
- note_section.locator("summary").click()
- def coach_notes():
-  field=note_section.get_by_label("Instruktørnotat",exact=True)
-  field.fill("Syntetisk PT: "+pt+" · kontrollert teknikk")
-  expect(field).to_have_value("Syntetisk PT: "+pt+" · kontrollert teknikk")
- exercise(page,pt,case,"coach_notes",coach_notes)
- def intensity():
-  field=note_section.get_by_label("Intensitet",exact=True)
-  field.select_option("1")
-  expect(field).to_have_value("1")
- exercise(page,pt,case,"intensity",intensity)
  def save():
   page.get_by_role("button",name="Lagra for Testmedlem",exact=True).click()
   page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0")
   payload=json.loads(page.get_by_test_id("builder-payload").text_content())
   schema=payload["timer_settings"]["workout_schema"]
   assert payload["format"]=="Chipper" and schema["library_category"]=="standard"
-  assert schema["intensity"]==1
-  assert "Syntetisk PT: "+pt in payload["notes"]
   assert len(schema["items"])==2 and schema["time_cap_seconds"] is None
   assert [str(x["levels"]["rx"]["reps"]) for x in schema["items"]]==[str(12+i),"10"]
   assert str(schema["items"][0]["levels"]["scaled"]["reps"])=="8"
@@ -183,6 +169,39 @@ def open_chipper(page,names):
   picker.get_by_role("button",name="Legg til "+name+" i WOD",exact=True).click()
  picker.get_by_role("button",name="Ferdig · "+str(len(names))+" valde",exact=True).click()
  return page.get_by_role("region",name="Snøggdosering")
+
+def notes_intensity(page,pt,case):
+ grid=open_chipper(page,["Air Squat"])
+ page.get_by_role("navigation",name="Framdrift i WOD-byggjaren").get_by_role("button",name="Gjennomgang",exact=True).click()
+ note_section=page.locator(".gg-review-notes")
+ note_section.locator("summary").click()
+ def coach_notes():
+  field=note_section.get_by_label("Instruktørnotat",exact=True)
+  field.fill("Syntetisk PT: "+pt+" · kontrollert teknikk")
+  expect(field).to_have_value("Syntetisk PT: "+pt+" · kontrollert teknikk")
+ exercise(page,pt,case,"coach_notes",coach_notes)
+ def intensity():
+  field=note_section.get_by_label("Intensitet",exact=True)
+  field.tap()
+  sheet=page.get_by_role("dialog",name="Intensitet",exact=True)
+  sheet.get_by_role("option",name="Kontrollert / teknikk",exact=True).tap()
+  expect(field).to_have_value("1")
+  expect(sheet).to_have_count(0)
+ exercise(page,pt,case,"intensity",intensity)
+ def persist():
+  page.get_by_role("button",name="Lagra for Testmedlem",exact=True).click()
+  page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0")
+  payload=json.loads(page.get_by_test_id("builder-payload").text_content())
+  schema=payload["timer_settings"]["workout_schema"]
+  assert schema["intensity"]==1
+  assert schema["coach_notes"]=="Syntetisk PT: "+pt+" · kontrollert teknikk"
+  assert schema["coach_notes"] in payload["notes"]
+  (OUT/(case+"-notes-payload.json")).write_text(json.dumps(payload,ensure_ascii=False,indent=2))
+ try:persist()
+ except Exception:
+  for feature in ["coach_notes","intensity"]:
+   counts[pt][feature]-=1
+  raise
 
 def order_pause(page,pt,case):
  grid=open_chipper(page,["Air Squat","Push-up"])
@@ -217,8 +236,14 @@ def weights(page,pt,case):
  card=page.locator(".wizard-dose-card")
  rx=card.locator(".gg-level-rx")
  mode=rx.get_by_label("Belastning",exact=True)
+ def select_mode(value,label):
+  mode.tap()
+  sheet=page.get_by_role("dialog",name="Belastning",exact=True)
+  sheet.get_by_role("option",name=label,exact=True).tap()
+  expect(mode).to_have_value(value)
+  expect(sheet).to_have_count(0)
  def men():
-  mode.select_option("kg")
+  select_mode("kg","Fast vekt (kg)")
   field=rx.get_by_label("Vekt M (kg)",exact=True)
   field.fill("40");expect(field).to_have_value("40")
  exercise(page,pt,case,"load_m_kg",men)
@@ -227,17 +252,17 @@ def weights(page,pt,case):
   field.fill("30");expect(field).to_have_value("30")
  exercise(page,pt,case,"load_k_kg",women)
  def percent():
-  mode.select_option("percent")
+  select_mode("percent","% av 1RM")
   field=rx.get_by_label("% av 1RM",exact=True)
   field.fill("65");expect(field).to_have_value("65")
  exercise(page,pt,case,"percent_1rm",percent)
  def rir():
-  mode.select_option("rir")
+  select_mode("rir","RIR")
   field=rx.get_by_label("RIR",exact=True)
   field.fill("2–3");expect(field).to_have_value("2–3")
  exercise(page,pt,case,"rir",rir)
  def copy():
-  mode.select_option("kg")
+  select_mode("kg","Fast vekt (kg)")
   rx.get_by_label("Vekt M (kg)",exact=True).fill("42.5")
   rx.get_by_label("Vekt K (kg)",exact=True).fill("32.5")
   page.once("dialog",lambda d:d.accept())
@@ -298,7 +323,7 @@ def run():
    if pidx//2!=SHARD:continue
    pt=p["id"]
    for n in range(5):
-    for name,fn in [("formats",formats),("filters",lambda page,pt,case:build(page,pt,case,n,True)),("builder",lambda page,pt,case:build(page,pt,case,n)),("order_pause",order_pause),("weights",weights),("measured_result",measured_result)]:
+    for name,fn in [("formats",formats),("filters",lambda page,pt,case:build(page,pt,case,n,True)),("builder",lambda page,pt,case:build(page,pt,case,n)),("notes_intensity",notes_intensity),("order_pause",order_pause),("weights",weights),("measured_result",measured_result)]:
      case=f"{pt}-{name}-{n+1}"
      w,h=[(360,800),(390,844),(844,390),(800,1280),(430,932)][n]
      ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,locale="nn-NO",timezone_id="Europe/Oslo")
