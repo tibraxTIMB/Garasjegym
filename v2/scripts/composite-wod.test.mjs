@@ -467,3 +467,5 @@ test('composite Team Chipper preserves shared targets, measured contributions an
   assert.equal(equivalentLibraryWodSource(imported.block),null)
  }
 })
+
+import './natural-wod-composition.test.mjs'
