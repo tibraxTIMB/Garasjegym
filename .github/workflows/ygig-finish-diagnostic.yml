@@ -34,7 +34,8 @@ jobs:
           python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
       - name: Physical touch, cancel, finish and result assertions
         run: |
-          npx vite --config vite.video-demo.config.js --host 127.0.0.1 --port 4173 >/tmp/ygig-audit.log 2>&1 &
+          npx vite build --config vite.video-demo.config.js
+          npx vite preview --config vite.video-demo.config.js --host 127.0.0.1 --port 4173 --strictPort >/tmp/ygig-audit.log 2>&1 &
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done

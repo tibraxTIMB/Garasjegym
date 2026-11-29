@@ -9,5 +9,5 @@ export default defineConfig({
   // Scan both audit and video entries at startup, including lazy component imports.
   optimizeDeps: {entries: ['video-demo.html','ui-audit.html'], include: ['react','react-dom','react-dom/client','react/jsx-runtime','lucide-react']},
   server: {host: '127.0.0.1', port: 4173, strictPort: true},
-  build: {rollupOptions: {input: fileURLToPath(new URL('./video-demo.html', import.meta.url))}},
+  build: {outDir:'dist-audit',rollupOptions: {input: {video: fileURLToPath(new URL('./video-demo.html', import.meta.url)), audit: fileURLToPath(new URL('./ui-audit.html', import.meta.url))}}},
 })

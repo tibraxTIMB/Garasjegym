@@ -15,6 +15,8 @@ with sync_playwright() as pw:
   page.clock.install()
   try:
    page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=paired",wait_until="domcontentloaded")
+   navigations=[]
+   page.on("framenavigated",lambda frame:navigations.append(frame.url) if frame==page.main_frame else None)
    expect(page.get_by_text("Valfritt oppvarmingsforslag",exact=True)).to_be_attached()
    expect(page.get_by_role("button",name="Start hovudøkta",exact=True)).to_have_count(0)
    expect(page.locator(".engine-timer")).to_be_visible(timeout=15000)
@@ -78,9 +80,11 @@ with sync_playwright() as pw:
     expect(row.get_by_text("Air Squat · Ikkje nådd",exact=True)).to_be_visible()
     expect(row.get_by_role("button",name=f"Hent plan · {reps} reps/intervall",exact=True)).to_have_count(1)
    assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
+   assert not navigations,("unexpected navigation during active session",navigations)
    assert not errors,errors
    page.screenshot(path=str(OUT/f"ygig-{w}-partial-result.png"))
   except Exception:
+   print("YGIG NAVIGATION",locals().get("navigations",[]),flush=True)
    page.screenshot(path=str(OUT/f"ygig-{w}-failure.png"))
    print("YGIG DIAGNOSTIC",w,h,page.locator("body").inner_text()[:4000],errors,flush=True);raise
   finally:ctx.close()
