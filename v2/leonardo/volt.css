@@ -1,6 +1,6 @@
 /* VOLT candidate: only the parallel entry opts in. Existing feature styles
    retain timer-stage, warning and destructive-action semantics. */
-html[data-gg-ui="leonardo-c"] {
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] {
   color-scheme:dark;
   --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
   --fw-line:#34425a; --fw-control-line:#687b97; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
@@ -188,3 +188,51 @@ html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-
  box-shadow:inset 0 0 0 1px var(--fw-accent);
 }
 html[data-gg-ui="leonardo-c"] .volt-choice-check {flex:none;margin-inline-start:4px;font-weight:900;color:var(--fw-accent)}
+
+/* VOLT LAB — choice grammar. Explicit control families only; never repaint
+   timer phases, anatomy, status badges or destructive actions. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-formats,.gg-participation-choices,.gg-direct-choices,.wod-format-group-options,.gg-cap-choice,.gg-logical-parts,.gg-select-options,.gg-session-composer,.gg-werkstatt-grid,.gg-plan-week-summary) button[aria-pressed]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-select-options button[aria-selected],.wod-picker-option):not(:disabled) {
+ border-color:var(--fw-control-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-formats,.gg-participation-choices,.gg-direct-choices,.wod-format-group-options,.gg-cap-choice,.gg-logical-parts,.gg-session-composer,.gg-werkstatt-grid,.gg-plan-week-summary) button[aria-pressed=true]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true],.wod-picker-option.selected):not(:disabled) {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+/* Spacious format cards can carry a check. Keep compact rows free of added
+   width, using a double inset outline or an underline instead. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-sixstep-formats button[aria-pressed] {position:relative}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-sixstep-formats button[aria-pressed=true]::after {
+ content:"✓";position:absolute;inset-block-start:3px;inset-inline-end:5px;
+ font-size:12px;font-weight:900;line-height:1;color:var(--fw-accent);pointer-events:none;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-participation-choices button[aria-pressed=true] {font-weight:800}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-time-presets,.gg-reps-quick-values,.gg-box-height) button[aria-pressed=true]:not(:disabled) {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 0 0 1px var(--fw-accent);font-weight:800;
+}
+/* Segment selection is not a primary action. Override the legacy hard-coded
+   !important colours only for these known dosage and view tab groups. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-dose-tabs,.gg-flow-level-buttons,.gg-wod-levels,.gg-wod-tabs,.gg-architect-levels,.wod-execution-level,.workout-result-tabs,.gg-cal-modes) button:is([aria-pressed=true],[aria-selected=true],.selected):not(:disabled) {
+ background:var(--fw-selected)!important;color:var(--fw-accent)!important;
+ border-color:var(--fw-accent)!important;box-shadow:inset 0 -3px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.wod-category-filter,.gg-session-filters) button[aria-pressed=true]:not(:disabled),
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-exercise-favorite-filter[aria-pressed=true] {
+ background:var(--fw-surface);color:var(--fw-accent);border-color:var(--fw-accent);
+ box-shadow:inset 0 -2px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-mobile-step-nav,.gg-production-ribbon) button[aria-current=step] {
+ color:var(--fw-accent);box-shadow:inset 0 -3px 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-compact-dose-row.gg-dose-row-active {
+ background:var(--fw-surface);box-shadow:inset 3px 0 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-compact-dose-values button.active {
+ background:var(--fw-selected);color:var(--fw-accent);border-color:var(--fw-accent);box-shadow:0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input:is([type=checkbox],[type=radio]) {accent-color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-next-field,.gg-fw-card-actions .gg-wod-start) {
+ background:var(--fw-accent)!important;color:var(--fw-on-accent)!important;border-color:var(--fw-accent)!important;
+}
