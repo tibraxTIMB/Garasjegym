@@ -23,16 +23,14 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install pinned VOLT dependencies
         working-directory: v2/leonardo
-        run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Record reproducible VOLT dependency lock
-        working-directory: v2/leonardo
-        run: |
-          echo 'VOLT_LOCK_BEGIN'
-          cat package-lock.json
-          echo 'VOLT_LOCK_END'
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare existing runtime assets
         working-directory: v2
         run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
           ffmpeg -version
           npm run prebuild
       - name: Compile parallel entry without database configuration

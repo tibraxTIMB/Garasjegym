@@ -94,3 +94,7 @@ html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button[disabled],html[data-gg-ui=
 @media(min-width:700px) and (min-height:551px){
   html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key{height:40px;min-height:40px}
 }
+
+/* Decorative SVGs are not separate hit targets inside Ionic shadow buttons. */
+html[data-gg-ui="leonardo-c"] ion-button svg,
+html[data-gg-ui="leonardo-c"] ion-button svg *{pointer-events:none}

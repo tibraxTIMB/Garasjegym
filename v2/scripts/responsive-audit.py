@@ -372,7 +372,7 @@ with sync_playwright() as pw:
                     dialog.get_by_role("button",name="Bruk val (1)",exact=True).tap()
                     deadline=dialog.get_by_role("group",name="Tildelingstype").get_by_role("button",name="Innan dato",exact=True)
                     deadline.tap()
-                    assert deadline.get_attribute("aria-pressed")=="true"
+                    expect(deadline).to_have_attribute("aria-pressed","true")
                     dialog.get_by_role("button",name="Stadfest tildeling").tap()
                     dialog.wait_for(state="hidden",timeout=10000)
                     today.locator(".gg-schedule-assignment").wait_for(timeout=10000)
