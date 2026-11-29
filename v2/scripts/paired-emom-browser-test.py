@@ -38,7 +38,31 @@ with sync_playwright() as pw:
    expect(level).to_have_text("P1 · RX")
    expect(live.locator(".gg-current-doses")).to_contain_text("Dips")
    live.get_by_role("button",name="Avslutt",exact=True).click()
-   page.get_by_role("dialog",name="Stadfest avslutning").get_by_role("button",name="Avslutt · resultat").click()
+   dialog=page.get_by_role("dialog",name="Stadfest avslutning")
+   expect(dialog).to_be_visible()
+   # The previous Locator.click hung during its automatic scroll-into-view.
+   # Check actual viewport and hit target before sending a physical touch.
+   def tap_visible(button):
+    expect(button).to_be_visible()
+    expect(button).to_be_enabled()
+    page.clock.run_for(100)
+    hit=button.evaluate("""e=>{
+      const r=e.getBoundingClientRect(), x=r.left+r.width/2,y=r.top+r.height/2;
+      const target=document.elementFromPoint(x,y);
+      return {x,y,width:r.width,height:r.height,inViewport:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,hit:!!target&&(target===e||e.contains(target)),target:target?.outerHTML?.slice(0,400)}
+    }""")
+    print("YGIG CONFIRM HIT",w,h,hit,flush=True)
+    assert hit['inViewport'] and hit['hit'] and hit['height']>=44,hit
+    page.touchscreen.tap(hit['x'],hit['y'])
+   # Cancel must keep the running session and allow the same confirmation again.
+   tap_visible(dialog.get_by_role("button",name="Avbryt · tilbake til klokka",exact=True))
+   expect(dialog).to_have_count(0)
+   page.wait_for_function("(k)=>JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot?.running===true",arg=DRAFT)
+   live.get_by_role("button",name="Avslutt",exact=True).click()
+   expect(dialog).to_be_visible()
+   page.screenshot(path=str(OUT/f"ygig-{w}-confirmation.png"))
+   tap_visible(dialog.get_by_role("button",name="Avslutt · resultat",exact=True))
+   expect(dialog).to_have_count(0)
    result=page.get_by_role("region",name="YGIG EMOM – individuelle bidrag")
    expect(result).to_be_visible()
    p1=result.locator("details").filter(has=page.get_by_text("Utøvar 1",exact=True))
