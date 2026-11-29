@@ -27,7 +27,7 @@ def run(page,fmt,n,issues):
     if fmt in ('Chipper','For Time'):
         page.get_by_role('button',name='Utan tidsgrense' if n%2==0 else 'Med tidsgrense',exact=True).click()
     if fmt=='AMRAP':
-        duration=page.get_by_label(re.compile('Kor lenge skal AMRAP-en vara'))
+        duration=page.get_by_role('spinbutton',name=re.compile('Kor lenge skal AMRAP-en vara'))
         if n==0:
             # Exercise the actual clock widget at every viewport. The range
             # must remain fixed when moving from a long duration to a short one.
@@ -40,7 +40,7 @@ def run(page,fmt,n,issues):
             toggle.click()
             assert field.locator('.gg-studio-clock-editor').bounding_box()['height']<=200
             assert not field.locator('.gg-studio-clock-face').count()
-            slider=page.get_by_role('slider',name='Finjuster',exact=True)
+            slider=field.get_by_role('slider',name='Finjuster',exact=True)
             assert slider.get_attribute('max')==duration.get_attribute('max')
             slider.press('Home')
             assert duration.input_value()=='1'
