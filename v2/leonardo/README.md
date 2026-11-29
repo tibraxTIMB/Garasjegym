@@ -16,3 +16,7 @@ Build and ordinary CI passed. Library/PT appointment recovery passed. Paired EMO
 - 81a0246: lockfile, media build and ordinary CI passed; extended browser suite still running at this checkpoint.
 - Shared keypad uses Ionic buttons; native input focus and validation remain intact. Shared confirmation and choice sheets retain native focus trapping, safe destructive styling, keyboard and swipe behavior; VOLT styles now cover these surfaces and existing dosage selectors.
 - Full production integration, all screen migrations, physical Android validation and release approval remain pending.
+
+## Consolidated integration
+Ported the L01–L10 flow-fix files from fix/leonardo-flow-20261129 after verifying no overlap with the parallel renderer changes. This includes explicit composite termination, optional generic warmup, active part grid, independent all-level FLOW dosing and anatomy labels. Tests on the combined candidate are required.
+The normal v2 production entry now has a build-time opt-in: GG_UI_ENGINE=leonardo-c npm run build after npm ci in both v2 and v2/leonardo. Default is native; there is no production workflow or release order change. Both entries use the real App and the same VoltUiShell. CI builds the opt-in entry without credentials and verifies the real startup; all feature journeys still use isolated browser fixtures. Full physical-device and release validation remain necessary.

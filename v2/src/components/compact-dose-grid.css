@@ -33,3 +33,6 @@
 .gg-compact-next-field{grid-column:span 3;font-size:14px!important}
 @media(max-height:550px){.gg-compact-keypad-keys button{min-height:34px}.gg-compact-keypad{padding:4px}.gg-compact-keypad-keys{gap:3px}}
 @media(prefers-reduced-motion:reduce){.gg-compact-keypad button{transition:none}}
+
+/* Leonardo all-level mode, retaining the original keypad. */
+.gg-compact-dose-tabs:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.gg-dose-single{min-width:0}.gg-leonardo-matrix .gg-compact-dose-row{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important}.gg-leonardo-dose-level{display:grid;grid-template-columns:minmax(70px,auto) minmax(0,1fr);align-items:center;gap:5px;min-width:0;padding:4px 0;border-bottom:1px solid #526259}.gg-leonardo-dose-level>strong{font-size:12px}.gg-leonardo-dose-level .gg-compact-dose-values{display:flex!important;flex-wrap:wrap;min-width:0}.gg-leonardo-load-mode{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;min-width:0}.gg-leonardo-load-mode select,.gg-leonardo-load-mode input{min-height:40px;min-width:0;max-width:75%;font-size:14px}.gg-leonardo-dose-level>small{grid-column:2}.gg-leonardo-matrix .gg-compact-dose-tabs button{font-size:12px;padding:4px;white-space:normal}

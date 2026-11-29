@@ -28,7 +28,7 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
  const Wrapper=compact?'section':'details'
  return <Wrapper className={compact?'gg-pt-muscle-compact':'engine-section'} {...(compact?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
-  {compact?<><h4>Muskelkart</h4><small>{scope}{planned?' · ikkje personleg belastning':''}</small></>:<summary>Muskelgrupper · {scope}</summary>}
+  {compact?<><h4>Muskelkart</h4><small>{scope}{planned?' · ikkje personleg belastning':''}</small></>:<summary>{planned?'Muskelkart':'Muskelgrupper · '+scope}</summary>}
   {!compact&&<p>{observed?'Berre uavhengig observerte arbeidsbolkar som samsvarar med godkjende resultat. Øvingsklassifiseringa viser sannsynleg anatomisk rolle.':planned?'Planlagd anatomisk involvering. Ikkje dokumentert gjennomføring.':'Basert på registrert arbeid og stadfesta øvingar.'} Ikkje målt belastning eller restitusjon.</p>}
   {!compact&&<small>{result.classifiedSets} klassifiserte {unit} · {result.unclassifiedSets} uklassifiserte {unit}{!planned&&confirmed>0?' · '+confirmed+' stadfesta utan måling':''}{!planned&&complex>0?' · '+complex+' kompleksrørsler':''}</small>}
   <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxWidth:compact?270:420,margin:'8px auto'}}>

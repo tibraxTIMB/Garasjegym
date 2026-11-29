@@ -291,3 +291,18 @@
 .gg-composite-block-actions button{min-height:44px}
 @media(max-width:560px){.gg-composite-block-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.gg-composite-transition-fields{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:380px){.gg-composite-block-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Leonardo: compact part and dose controls, normal-flow exercise cards. */
+@media(max-width:600px){
+ .gg-three-stage .gg-logical-parts{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;overflow:visible!important}
+ .gg-three-stage .gg-logical-parts .gg-part-chip{min-width:0!important;max-width:none!important;display:flex!important;align-items:stretch;flex-wrap:wrap}
+ .gg-three-stage .gg-logical-parts .gg-part-chip>button:first-child{flex:1;min-width:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+ .gg-three-stage .gg-logical-parts .gg-part-chip>button.gg-part-settings-button{flex:none;min-width:40px;min-height:40px;position:static!important}
+ .gg-three-stage .gg-level-row{grid-template-columns:minmax(0,1fr)!important;padding:6px!important;gap:4px!important;border-width:0 0 1px!important;border-radius:0!important;background:transparent!important}
+ .gg-three-stage .gg-level-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ .gg-three-stage .gg-level-fields input,.gg-three-stage .gg-level-fields select{padding:4px 6px!important;min-height:40px!important}
+ .wod-library-portal.gg-sixstep-library .wod-exercise-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;height:auto!important;min-height:0!important;position:relative!important;overflow:hidden!important;gap:5px!important}
+ .wod-library-portal.gg-sixstep-library .wod-exercise-info{min-width:0!important;flex:1 1 auto!important}
+ .wod-library-portal.gg-sixstep-library .wod-add-button{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;transform:none!important;flex:none!important;min-height:44px!important}
+}
+.gg-work-intent>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:auto}
