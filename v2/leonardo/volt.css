@@ -236,3 +236,47 @@ html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input:is([type=checkbox
 html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-compact-next-field,.gg-fw-card-actions .gg-wod-start) {
  background:var(--fw-accent)!important;color:var(--fw-on-accent)!important;border-color:var(--fw-accent)!important;
 }
+
+/* VOLT coherence pass: neutral surfaces, fields and navigation only.
+   Preserve status, validation, movement tones and execution-stage colours. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-sixstep-mobile,.gg-three-stage) {
+ --gg-artist-ink:var(--fw-text);--gg-artist-muted:var(--fw-muted);
+ --gg-artist-accent:var(--fw-accent);--gg-artist-line:var(--fw-line);
+ --gg-artist-field:var(--fw-raised);--gg-artist-selected:var(--fw-selected);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.gg-three-stage .gg-sixstep-header,.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.schedule-hub .hub-tabs) {
+ background:var(--fw-surface)!important;border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.pt-enquiry-tabs,.gg-werkstatt-tabs,.gg-help-view-tabs,.exercise-pr-tabs,.schedule-hub .hub-tabs) button:not(:disabled):not(.selected):not(.active):not(.is-active):not([aria-pressed=true]):not([aria-selected=true]) {
+ background:var(--fw-surface)!important;color:var(--fw-text)!important;border-color:var(--fw-control-line)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-tabs,.pt2-workspace-switch,.pt-admin-primary-tabs,.pt-admin-subtabs,.pt-enquiry-tabs,.gg-werkstatt-tabs,.gg-help-view-tabs,.exercise-pr-tabs,.schedule-hub .hub-tabs) button:is(.selected,.active,.is-active,[aria-pressed=true],[aria-selected=true]):not(:disabled) {
+ background:var(--fw-selected)!important;color:var(--fw-accent)!important;border-color:var(--fw-accent)!important;
+ box-shadow:inset 0 -2px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-panel,.pt2-progress-card,.pt2-template-card,.pt2-archive-panel,.pt-admin-case,.gg-pt-assign-sheet,.gg-pt-assign-head,.pt2-modal,.pt2-customer-picker-modal,.gg-schedule-dialog,.wod-picker,.wod-library-expanded-filters,.gg-help-detail,.gg-help-faq,.gg-help-glossary article,.exercise-pr-modal,.exercise-pr-archive,.gg-werkstatt-grid>button,.gg-format-wizard,.gg-other-formats,.gg-participation-section,.gg-review-item,.gg-secondary-dosage,.gg-dose-advanced) {
+ background:var(--fw-surface);color:var(--fw-text);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.pt2-customer-picker-list>button,.gg-picker-filter-toggle,.gg-help-category-grid button,.gg-help-related button,.exercise-pr-exercise-list button,.gg-reorder-buttons button,.gg-review-edit,.gg-copy-rx,.gg-other-formats button,.wod-library-filter-toggle) {
+ background:var(--fw-raised);border-color:var(--fw-control-line);color:var(--fw-text);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.app-shell,.auth-shell,.pt2-modal,.gg-pt-assign-sheet,.wod-library-portal,.gg-flow-entry-host,.gg-wod-screen,.gg-select-sheet,.exercise-pr-modal) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]),textarea,select):not(:disabled):not([aria-invalid=true]):not([data-flow-active=true]):not(.invalid):not(.error):not(.is-invalid) {
+ background-color:var(--fw-raised)!important;color:var(--fw-text)!important;border-color:var(--fw-control-line)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(.app-shell,.auth-shell,.pt2-modal,.gg-pt-assign-sheet,.wod-library-portal,.gg-flow-entry-host,.gg-wod-screen) :is(input,textarea)::placeholder {
+ color:var(--fw-muted);opacity:1;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] :is(select option,select optgroup) {background:var(--fw-raised);color:var(--fw-text)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-flow-entry-host input[data-flow-active=true]:not([aria-invalid=true]) {
+ background:var(--fw-selected);color:var(--fw-text);outline-color:var(--fw-accent);caret-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input.gg-dna-switch:checked {
+ background:var(--fw-accent);border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] input.gg-dna-switch:checked::before {background:var(--fw-on-accent)}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wod-exercise-card.is-picked {
+ background:var(--fw-selected)!important;border-color:var(--fw-accent)!important;box-shadow:inset 3px 0 var(--fw-accent)!important;
+}
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .wod-library-portal .wod-exercise-card.is-picked .gg-picker-name {color:var(--fw-accent)}
+/* Keep the remove control's existing destructive-action styling. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] .gg-werkstatt-table-wrap th {background:var(--fw-raised);color:var(--fw-text)}
