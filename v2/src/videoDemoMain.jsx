@@ -32,7 +32,7 @@ const nav=[
   {id:'admin',label:'Drift',icon:Settings},
 ]
 
-function Demo() {
+export function Demo() {
   const [screen,setScreen]=useState(scenario==='maintenance'?'maintenance':scenario==='pt'?'pt':'home')
   const [caption,setCaption]=useState('')
   const [helpTopic,setHelpTopic]=useState('navigation')
@@ -73,4 +73,4 @@ function Demo() {
   </div></MusicProvider>
 }
 
-createRoot(document.getElementById('root')).render(<Demo/>)
+if(import.meta.env.MODE!=='leonardo-audit')createRoot(document.getElementById('root')).render(<Demo/>)

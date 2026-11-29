@@ -132,3 +132,41 @@ html[data-gg-ui="leonardo-c"] .wod-execution-level button[aria-pressed=true]{
 }
 html[data-gg-ui="leonardo-c"] input[data-flow-number]:focus{outline-color:var(--fw-accent)}
 html[data-gg-ui="leonardo-c"] .gg-dna-date-time{accent-color:var(--fw-accent)}
+
+/* Visual coherence: ordinary member surfaces, not semantic timer phases.
+   Scope to the explicit VOLT renderer and retain all existing controls. */
+html[data-gg-ui="leonardo-c"][data-gg-design="freiwerk"] {
+ --fw-bg:#0b1020;--fw-surface:#141d32;--fw-raised:#1d2942;
+ --fw-line:#34425a;--fw-text:#f1f5ff;--fw-muted:#aab9d1;
+ --fw-accent:#d5fb55;--fw-selected:#2e3c27;
+}
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.pt-enquiry,.my-hub-dashboard) {color:var(--fw-text)}
+html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero,.customer-pt-invite,.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-identity,.my-hub-main-grid>button,.my-hub-menu,.pt-enquiry-hero,.pt-enquiry-compare>*,.pt-enquiry-form-section) {
+ background:var(--fw-surface);border-color:var(--fw-line);color:var(--fw-text);
+ box-shadow:none;border-radius:8px;
+}
+html[data-gg-ui="leonardo-c"] .customer-home .customer-plan-hero {
+ background:var(--fw-selected);border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.my-hub-dashboard) :is(button small,.customer-plan-hero-copy small) {color:var(--fw-muted)}
+html[data-gg-ui="leonardo-c"] :is(.customer-home,.my-hub-dashboard) button svg,
+html[data-gg-ui="leonardo-c"] :is(.my-hub-group h4,.pt-enquiry-compare a,.pt-enquiry-compare button) {color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] :is(.customer-plan-hero-icon,.my-hub-avatar) {background:var(--fw-selected);color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] .pt-enquiry-hero-cta {
+ background:var(--fw-accent);border-color:var(--fw-accent);color:#101a14;box-shadow:none;min-height:44px;
+}
+html[data-gg-ui="leonardo-c"] .pt-enquiry-compare>* {border-color:var(--fw-line)}
+html[data-gg-ui="leonardo-c"] .my-hub-menu>button {border-color:var(--fw-line);box-shadow:none}
+html[data-gg-ui="leonardo-c"] .simple-app-shell .customer-home-grid .simple-home-action:nth-child(3) {
+ grid-column:auto;flex-direction:column;align-items:flex-start;gap:8px;
+ background:var(--fw-surface);border-color:var(--fw-line);
+}
+html[data-gg-ui="leonardo-c"] .customer-home-grid .simple-home-action {min-width:0;min-height:84px}
+html[data-gg-ui="leonardo-c"] .customer-home-quick-actions button {min-height:44px;white-space:normal;overflow-wrap:normal}
+html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start {
+ --background:var(--fw-accent);--color:#101a14;--border-color:var(--fw-accent);--box-shadow:none;
+}
+html[data-gg-ui="leonardo-c"] .app-mobile-nav ion-button.app-mobile-nav-item--start.is-active {--background:var(--fw-accent);--color:#101a14}
+html[data-gg-ui="leonardo-c"] :is(.customer-home-intro h2,.pt-enquiry-hero h2,.my-hub-heading h3) {
+ font-family:'Barlow Condensed',system-ui,sans-serif;font-weight:700;line-height:1.12;
+}

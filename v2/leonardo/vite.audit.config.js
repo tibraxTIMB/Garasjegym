@@ -7,9 +7,11 @@ export default defineConfig({
  plugins:[...base.plugins,{
   name:'volt-audit-entry',
   transformIndexHtml:{order:'pre',handler(html,ctx){
-   return ctx.path.endsWith('/ui-audit.html')?html.replace('/src/uiAuditMain.jsx','/leonardo/audit-main.jsx'):html
+   if(ctx.path.endsWith('/ui-audit.html'))return html.replace('/src/uiAuditMain.jsx','/leonardo/audit-main.jsx')
+   if(ctx.path.endsWith('/video-demo.html'))return html.replace('/src/videoDemoMain.jsx','/leonardo/demo-main.jsx')
+   return html
   }}
  }],
- optimizeDeps:{...base.optimizeDeps,entries:['leonardo/audit-main.jsx','ui-audit.html']},
+ optimizeDeps:{...base.optimizeDeps,entries:['leonardo/audit-main.jsx','leonardo/demo-main.jsx','ui-audit.html','video-demo.html']},
  resolve:{...base.resolve,dedupe:['react','react-dom']},
 })
