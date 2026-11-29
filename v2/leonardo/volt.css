@@ -49,3 +49,26 @@ html[data-gg-ui="leonardo-c"] ion-button.volt-choice[aria-pressed=true] {
 @media (orientation:landscape) and (max-height:560px) {
   html[data-gg-ui="leonardo-c"] .volt-nav-label{flex-direction:row;justify-content:center}
 }
+
+/* Transitional shell: the existing App uses document scrolling and fixed
+   overlays, not IonContent. Ionic's viewport lock otherwise strands controls
+   beyond the fold (including native buttons, not just IonButton).
+   Keep IonApp for Ionic component/overlay context, but do not introduce
+   a second scroll container until the shell is fully migrated. */
+html[data-gg-ui="leonardo-c"] {
+  position:relative;inset:auto;width:100%;height:auto;min-height:100%;
+  overflow-x:clip;overflow-y:auto;
+}
+html[data-gg-ui="leonardo-c"] body {
+  position:static;inset:auto;width:100%;height:auto;min-height:100vh;
+  overflow:visible;touch-action:auto;
+}
+html[data-gg-ui="leonardo-c"] #root {
+  position:static;inset:auto;width:100%;height:auto;min-height:100vh;
+  overflow:visible;
+}
+html[data-gg-ui="leonardo-c"] #root > ion-app {
+  position:static;inset:auto;display:block;width:100%;height:auto;
+  min-height:100vh;min-height:100dvh;max-height:none;
+  overflow:visible;contain:none;
+}
