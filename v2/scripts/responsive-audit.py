@@ -188,19 +188,15 @@ with sync_playwright() as pw:
                     page.get_by_role("button",name="Dosering",exact=True).tap()
                     check(page,"card-dose",w,h)
                 if screen=="builder":
-                    page.get_by_role("button",name="Samansett økt",exact=False).first.tap()
+                    assert page.get_by_role("button",name="Samansett økt",exact=True).count()==0
+                    page.get_by_role("button",name="Chipper",exact=True).tap()
                     assert page.locator(".gg-sixstep-header small").inner_text()=="Steg 1/3"
+                    page.get_by_role("button",name="Still med klokke",exact=True).tap()
+                    page.get_by_role("button",name="15",exact=True).tap()
+                    expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
+                    page.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
                     page.get_by_role("button",name="Bygg økta →",exact=True).tap()
                     assert page.locator(".gg-sixstep-header small").inner_text()=="Steg 2/3"
-                    settings=page.get_by_role("dialog",name="Format og tid for øktdelen")
-                    settings.wait_for()
-                    settings.get_by_role("combobox",name="Format",exact=True).select_option("Chipper")
-                    settings.get_by_role("button",name="Still med klokke",exact=True).tap()
-                    settings.get_by_role("button",name="15",exact=True).tap()
-                    expect(settings.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
-                    settings.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
-                    settings.get_by_role("button",name="Ferdig",exact=True).tap()
-                    settings.wait_for(state="hidden")
                     parts=page.get_by_role("navigation",name="Delar i WOD-en")
                     parts.wait_for()
                     assert parts.locator(".gg-part-chip").count()==1
@@ -247,17 +243,18 @@ with sync_playwright() as pw:
                     warm, warm_errors=open_page(context,"/ui-audit.html?scenario=audit-builder-warmup&screen=builder")
                     try:
                         assert warm.get_by_text("BENCHMARK COLLECTION",exact=True).count()==0
-                        warm.get_by_role("button",name="Samansett økt",exact=True).tap()
-                        warm.get_by_role("button",name="Del 0 · Vel oppvarming",exact=False).tap()
+                        warm.get_by_role("button",name="Chipper",exact=True).tap()
+                        warm.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                        warm.get_by_role("button",name="Legg til oppvarming",exact=True).tap()
                         lib=warm.get_by_role("dialog",name="Vel lagra oppvarming")
                         lib.get_by_role("button",name="Info om Blitz Herz").tap()
                         assert lib.locator("li").count()==9
                         lib.get_by_role("button",name="Blitz Herz",exact=True).tap()
                         parts=warm.get_by_role("navigation",name="Delar i WOD-en")
                         assert parts.locator(".gg-part-chip").count()==2
-                        warm.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                        parts.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
-                        settings.get_by_role("combobox",name="Format",exact=True).select_option("Chipper")
+                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("Chipper")
                         settings.get_by_role("button",name="Still med klokke",exact=True).tap()
                         settings.get_by_role("button",name="15",exact=True).tap()
                         expect(settings.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
@@ -306,9 +303,11 @@ with sync_playwright() as pw:
                         assert parts.is_visible(), "Delveljar must remain visible in dosage"
                         warm.get_by_role("button",name="Del A · Chipper",exact=True).tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
-                        warm.get_by_role("button",name="Legg til Del B",exact=True).tap()
+                        warm.get_by_role("button",name="Legg til treningsdel",exact=True).tap()
+                        add=warm.get_by_role("dialog",name="Legg til treningsdel")
+                        add.get_by_role("button",name="AMRAP",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
-                        settings.get_by_role("combobox",name="Format",exact=True).select_option("AMRAP")
+                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
                         settings.get_by_role("button",name="Still med klokke",exact=True).tap()
                         settings.get_by_role("button",name="5",exact=True).tap()
                         expect(settings.get_by_role("button",name="5",exact=True)).to_have_attribute("aria-pressed","true")
@@ -335,6 +334,37 @@ with sync_playwright() as pw:
                         assert not warm_errors,warm_errors
                     finally:
                         warm.close()
+                    emom,emom_errors=open_page(context,"/ui-audit.html?scenario=audit-builder-warmup&screen=builder")
+                    try:
+                        emom.get_by_role("button",name="EMOM",exact=True).tap()
+                        emom.get_by_label("Start nytt intervall kvart · minutt",exact=True).fill("1")
+                        emom.get_by_label("Sekund",exact=True).fill("30")
+                        emom.get_by_label("Øktlengd · minutt (min)",exact=True).fill("12")
+                        emom.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                        emom.get_by_role("button",name="Legg til oppvarming",exact=True).tap()
+                        emom.get_by_role("dialog",name="Vel lagra oppvarming").get_by_role("button",name="Blitz Herz",exact=True).tap()
+                        parts=emom.get_by_role("navigation",name="Delar i WOD-en")
+                        expect(parts.locator(".gg-part-chip")).to_have_count(2)
+                        assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A"]
+                        parts.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
+                        settings=emom.get_by_role("dialog",name="Format og tid for øktdelen")
+                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("EMOM")
+                        expect(settings.get_by_label("Intervall (sekund)",exact=True)).to_have_value("90")
+                        expect(settings.get_by_label("Øktlengd (min)",exact=True)).to_have_value("12")
+                        settings.get_by_role("button",name="Ferdig",exact=True).tap()
+                        emom.get_by_role("button",name="Legg til treningsdel",exact=True).tap()
+                        emom.get_by_role("dialog",name="Legg til treningsdel").get_by_role("button",name="AMRAP",exact=True).tap()
+                        settings=emom.get_by_role("dialog",name="Format og tid for øktdelen")
+                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
+                        settings.get_by_label("Øktlengd (min)",exact=True).fill("8")
+                        settings.get_by_role("button",name="Ferdig",exact=True).tap()
+                        assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
+                        assert "12:00" in parts.locator(".gg-part-chip").nth(1).inner_text()
+                        assert "8:00" in parts.locator(".gg-part-chip").last.inner_text()
+                        check(emom,"builder-emom-auto-composite",w,h)
+                        assert not emom_errors,emom_errors
+                    finally:
+                        emom.close()
                 if screen=="picker":
                     picker=page.locator(".wod-picker")
                     rows=picker.locator(".wod-picker-option")
