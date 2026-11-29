@@ -18,19 +18,15 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
 export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
  const [open,setOpen]=useState(false)
  const presets=(unit==='sek'?[20,30,40,45,60,90]:[5,10,15,20,30,45]).filter(n=>n<=maximum)
- const ticks=Array.from({length:12},(_,i)=>i===0?60:i*5).filter(n=>n<=maximum)
  const choose=n=>onChange(String(n))
  return <div className="gg-compact-time gg-studio-clock-field">
-  <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
-  <div className="gg-compact-time-presets">{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
-  <button type="button" className="gg-studio-clock-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={17} aria-hidden="true"/> {open?'Lukk klokke':'Still med klokke'}</button>
+  <div className="gg-studio-clock-row">
+   <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
+   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Ferdig med klokke':'Still med klokke'} title={open?'Lukk klokke':'Still med klokke'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
+  </div>
   {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
-   <div className="gg-studio-clock-face" aria-label={'Klokkeval i '+unit}>
-    <output>{value||'–'}<small>{unit}</small></output>
-    {ticks.map(n=>{const angle=(n%60)/60*2*Math.PI;return <button key={n} type="button" aria-label={n+' '+unit+' på klokka'} aria-pressed={Number(value)===n} style={{left:(50+36*Math.sin(angle))+'%',top:(50-36*Math.cos(angle))+'%'}} onClick={()=>choose(n)}>{n}</button>})}
-   </div>
+   <div className="gg-compact-time-presets" role="group" aria-label={'Hurtigval i '+unit}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
    <label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={maximum} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
-   <button type="button" className="primary-button" onClick={()=>setOpen(false)}>Ferdig med klokke</button>
   </div>}
  </div>
 }
