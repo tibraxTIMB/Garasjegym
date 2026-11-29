@@ -1,0 +1,372 @@
+[
+  {
+    "id": "PT-01",
+    "name": "Eisen",
+    "focus": "Styrke og styrkeløft",
+    "clients": [
+      {
+        "id": "K-01",
+        "goal": "Benkpress-teknikk",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 2
+      },
+      {
+        "id": "K-02",
+        "goal": "Sterkare knebøy",
+        "wish": "Kort og effektiv økt",
+        "days": 3
+      },
+      {
+        "id": "K-03",
+        "goal": "Markløft med kontroll",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 4
+      },
+      {
+        "id": "K-04",
+        "goal": "Første pull-up",
+        "wish": "Oversikt over framgang",
+        "days": 5
+      },
+      {
+        "id": "K-05",
+        "goal": "Styrke med kort tidsramme",
+        "wish": "Variasjon og sjølvstende",
+        "days": 2
+      }
+    ]
+  },
+  {
+    "id": "PT-02",
+    "name": "Gazelle",
+    "focus": "Kondisjon og uthald",
+    "clients": [
+      {
+        "id": "K-06",
+        "goal": "Jamnt rotempo",
+        "wish": "Kort og effektiv økt",
+        "days": 3
+      },
+      {
+        "id": "K-07",
+        "goal": "Betre intervalltoleranse",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 4
+      },
+      {
+        "id": "K-08",
+        "goal": "5 km løpsform",
+        "wish": "Oversikt over framgang",
+        "days": 5
+      },
+      {
+        "id": "K-09",
+        "goal": "Lengre roøkter",
+        "wish": "Variasjon og sjølvstende",
+        "days": 2
+      },
+      {
+        "id": "K-10",
+        "goal": "Kondisjon med låg belastning",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 3
+      }
+    ]
+  },
+  {
+    "id": "PT-03",
+    "name": "Atlas",
+    "focus": "Funksjonell fitness",
+    "clients": [
+      {
+        "id": "K-11",
+        "goal": "Chipper med flyt",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 4
+      },
+      {
+        "id": "K-12",
+        "goal": "AMRAP tempo",
+        "wish": "Oversikt over framgang",
+        "days": 5
+      },
+      {
+        "id": "K-13",
+        "goal": "Wall ball-teknikk",
+        "wish": "Variasjon og sjølvstende",
+        "days": 2
+      },
+      {
+        "id": "K-14",
+        "goal": "Effektive overgangar",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 3
+      },
+      {
+        "id": "K-15",
+        "goal": "Variert metcon",
+        "wish": "Kort og effektiv økt",
+        "days": 4
+      }
+    ]
+  },
+  {
+    "id": "PT-04",
+    "name": "Flow",
+    "focus": "Pilates og mobilitet",
+    "clients": [
+      {
+        "id": "K-16",
+        "goal": "Betre hofterørsle",
+        "wish": "Oversikt over framgang",
+        "days": 5
+      },
+      {
+        "id": "K-17",
+        "goal": "Skulderrørsle",
+        "wish": "Variasjon og sjølvstende",
+        "days": 2
+      },
+      {
+        "id": "K-18",
+        "goal": "Rotasjon i brystrygg",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 3
+      },
+      {
+        "id": "K-19",
+        "goal": "Kontrollert kjernestyrke",
+        "wish": "Kort og effektiv økt",
+        "days": 4
+      },
+      {
+        "id": "K-20",
+        "goal": "Balanse og stabilitet",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 5
+      }
+    ]
+  },
+  {
+    "id": "PT-05",
+    "name": "Technik",
+    "focus": "Olympiske løft",
+    "clients": [
+      {
+        "id": "K-21",
+        "goal": "Hang clean-teknikk",
+        "wish": "Variasjon og sjølvstende",
+        "days": 2
+      },
+      {
+        "id": "K-22",
+        "goal": "Power snatch-posisjon",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 3
+      },
+      {
+        "id": "K-23",
+        "goal": "Overhead stabilitet",
+        "wish": "Kort og effektiv økt",
+        "days": 4
+      },
+      {
+        "id": "K-24",
+        "goal": "Front rack-mobilitet",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 5
+      },
+      {
+        "id": "K-25",
+        "goal": "Fotarbeid i jerk",
+        "wish": "Oversikt over framgang",
+        "days": 2
+      }
+    ]
+  },
+  {
+    "id": "PT-06",
+    "name": "Fundament",
+    "focus": "Nybyrjarar",
+    "clients": [
+      {
+        "id": "K-26",
+        "goal": "Trygg første økt",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 3
+      },
+      {
+        "id": "K-27",
+        "goal": "Læra treningsloggen",
+        "wish": "Kort og effektiv økt",
+        "days": 4
+      },
+      {
+        "id": "K-28",
+        "goal": "Læra grunnrørsler",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 5
+      },
+      {
+        "id": "K-29",
+        "goal": "Byggja rutine",
+        "wish": "Oversikt over framgang",
+        "days": 2
+      },
+      {
+        "id": "K-30",
+        "goal": "Meistra dosering",
+        "wish": "Variasjon og sjølvstende",
+        "days": 3
+      }
+    ]
+  },
+  {
+    "id": "PT-07",
+    "name": "Puls",
+    "focus": "Intervall og gruppetrening",
+    "clients": [
+      {
+        "id": "K-31",
+        "goal": "Tabata-rytme",
+        "wish": "Kort og effektiv økt",
+        "days": 4
+      },
+      {
+        "id": "K-32",
+        "goal": "EMOM med kontroll",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 5
+      },
+      {
+        "id": "K-33",
+        "goal": "Stasjonssirkel",
+        "wish": "Oversikt over framgang",
+        "days": 2
+      },
+      {
+        "id": "K-34",
+        "goal": "Påmelding og timeplan",
+        "wish": "Variasjon og sjølvstende",
+        "days": 3
+      },
+      {
+        "id": "K-35",
+        "goal": "Trena i gruppe",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 4
+      }
+    ]
+  },
+  {
+    "id": "PT-08",
+    "name": "Fokus",
+    "focus": "Målretta muskeltrening",
+    "clients": [
+      {
+        "id": "K-36",
+        "goal": "Bakside lår",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 5
+      },
+      {
+        "id": "K-37",
+        "goal": "Øvre rygg",
+        "wish": "Oversikt over framgang",
+        "days": 2
+      },
+      {
+        "id": "K-38",
+        "goal": "Framside lår",
+        "wish": "Variasjon og sjølvstende",
+        "days": 3
+      },
+      {
+        "id": "K-39",
+        "goal": "Skulderstabilitet",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 4
+      },
+      {
+        "id": "K-40",
+        "goal": "Grep og underarm",
+        "wish": "Kort og effektiv økt",
+        "days": 5
+      }
+    ]
+  },
+  {
+    "id": "PT-09",
+    "name": "Tandem",
+    "focus": "Partner og Synchron",
+    "clients": [
+      {
+        "id": "K-41",
+        "goal": "Felles Chipper",
+        "wish": "Oversikt over framgang",
+        "days": 2
+      },
+      {
+        "id": "K-42",
+        "goal": "Vekselvis arbeid",
+        "wish": "Variasjon og sjølvstende",
+        "days": 3
+      },
+      {
+        "id": "K-43",
+        "goal": "To ulike doseringar",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 4
+      },
+      {
+        "id": "K-44",
+        "goal": "Synkron pause og start",
+        "wish": "Kort og effektiv økt",
+        "days": 5
+      },
+      {
+        "id": "K-45",
+        "goal": "Delt maskin",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 2
+      }
+    ]
+  },
+  {
+    "id": "PT-10",
+    "name": "Hybrid",
+    "focus": "Kombinerte treningsplanar",
+    "clients": [
+      {
+        "id": "K-46",
+        "goal": "Styrke og roing",
+        "wish": "Variasjon og sjølvstende",
+        "days": 3
+      },
+      {
+        "id": "K-47",
+        "goal": "Oppvarming og Chipper",
+        "wish": "Tydeleg teknikkrettleiing",
+        "days": 4
+      },
+      {
+        "id": "K-48",
+        "goal": "Fleire delar i ei økt",
+        "wish": "Kort og effektiv økt",
+        "days": 5
+      },
+      {
+        "id": "K-49",
+        "goal": "Progresjon over seks veker",
+        "wish": "Tilpassa arbeidsmengde",
+        "days": 2
+      },
+      {
+        "id": "K-50",
+        "goal": "Fleksibel solo og partner",
+        "wish": "Oversikt over framgang",
+        "days": 3
+      }
+    ]
+  }
+]

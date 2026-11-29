@@ -1,0 +1,71 @@
+name: SturmKopf Leo – FELDTEST 42
+on:
+  push:
+    branches: [test/leo-feldtest-42]
+    paths: ['v2/feldtest/**', '.github/workflows/leo-feldtest-42.yml']
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0,1,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned app and browser
+        working-directory: v2
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Run synthetic six-week browser workload
+        working-directory: v2
+        env:
+          FELDTEST_SHARD: ${{ matrix.shard }}
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npx vite --config leonardo/vite.audit.config.js --mode leonardo-audit > /tmp/feldtest.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          python feldtest/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feldtest-shard-${{ matrix.shard }}
+          path: v2/feldtest-results/
+          retention-days: 3
+          if-no-files-found: error
+  evaluation:
+    if: always()
+    needs: simulation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: feldtest-shard-*
+          path: evidence
+      - name: Build illustrated evaluation and verify evidence
+        run: python v2/feldtest/report.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FELDTEST-42-evaluation
+          path: feldtest-report/
+          retention-days: 7
+          if-no-files-found: error
