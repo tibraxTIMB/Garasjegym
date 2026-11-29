@@ -4,16 +4,16 @@ html[data-gg-ui="leonardo-c"] {
   color-scheme:dark;
   --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
   --fw-line:#34425a; --fw-control-line:#687b97; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
-  --fw-accent:#d5fb55; --fw-selected:#2e3c27; --fw-on-accent:#101a14;
+  --fw-accent:#ff9b42; --fw-selected:#442b1c; --fw-on-accent:#1c120b;
   --fw-reject:#ec9999;
   --ion-background-color:var(--fw-bg);
   --ion-text-color:var(--fw-text);
   --ion-color-primary:var(--fw-accent);
-  --ion-color-primary-rgb:213,251,85;
+  --ion-color-primary-rgb:255,155,66;
   --ion-color-primary-contrast:var(--fw-on-accent);
-  --ion-color-primary-contrast-rgb:16,26,20;
-  --ion-color-primary-shade:#bade43;
-  --ion-color-primary-tint:#dffc79;
+  --ion-color-primary-contrast-rgb:28,18,11;
+  --ion-color-primary-shade:#e0893a;
+  --ion-color-primary-tint:#ffa555;
   --ion-border-color:var(--fw-line);
   --ion-font-family:'Manrope Variable',system-ui,sans-serif;
 }
