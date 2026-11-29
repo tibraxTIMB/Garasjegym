@@ -20,6 +20,17 @@ with sync_playwright() as pw:
     const ratio = (a,b) => (Math.max(luminance(token(a)),luminance(token(b)))+.05)/(Math.min(luminance(token(a)),luminance(token(b)))+.05);
     return ['bg','surface','raised'].every(s => ratio('control-line',s)>=3 && ratio('text',s)>=4.5 && ratio('muted',s)>=4.5) && ['bg','surface','raised','selected'].every(s => ratio('accent',s)>=4.5) && ratio('on-accent','accent')>=4.5;
    }"""), ("VOLT palette contrast",path,w,h)
+   if path.startswith("/ui-audit.html") and w<=390:
+    choices=page.locator(".gg-sixstep-formats button[aria-pressed]")
+    expect(choices.first).to_be_visible()
+    expect(page.locator(".gg-sixstep-formats button[aria-pressed=true]")).to_have_count(1)
+    target=page.locator(".gg-sixstep-formats button[aria-pressed=false]").first
+    target.click()
+    expect(page.locator(".gg-sixstep-formats button[aria-pressed=true]")).to_have_count(1)
+    selected=page.locator(".gg-sixstep-formats button[aria-pressed=true]")
+    expect(selected).to_have_css("background-color","rgb(99, 56, 25)")
+    expect(selected).to_have_css("border-top-color","rgb(255, 155, 66)")
+    assert selected.evaluate("el=>getComputedStyle(el,'::after').content.includes('✓')")
   page.wait_for_function("Boolean(window.__ggVideo)")
   for screen in ["home","wod","pt","group","my-page"]:
    page.evaluate("(s)=>window.__ggVideo.setScreen(s)",screen)
