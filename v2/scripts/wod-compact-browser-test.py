@@ -65,6 +65,14 @@ with sync_playwright() as pw:
   assert rows.count()==2
   assert grid.get_by_role('button',name='Scaled',exact=True).get_attribute('aria-pressed')=='true'
   assert '8' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
+  grid.get_by_role('button',name='Alle nivå',exact=True).click()
+  matrix=grid.locator('.gg-leonardo-dose-level')
+  assert matrix.count()==6
+  matrix.nth(2).get_by_role('button',name='Reps',exact=False).click()
+  pad.get_by_role('button',name='6',exact=True).click()
+  panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
+  assert '6' in matrix.nth(2).get_by_role('button',name='Reps',exact=False).inner_text()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   nav.get_by_role('button',name='Gjennomgang',exact=True).click()
   assert page.locator('.gg-sixstep-header small').inner_text()=='Steg 3/3'
   assert page.get_by_role('button',name='Lagra privat og start økta →',exact=True).count()==0
@@ -79,6 +87,7 @@ with sync_playwright() as pw:
   assert s['time_cap_seconds'] is None
   assert [i['levels']['rx']['reps'] for i in s['items']]==['25','15']
   assert s['items'][0]['levels']['scaled']['reps']=='8'
+  assert s['items'][0]['levels']['foundation']['reps']=='6'
   assert s['wod_engine']['blocks'][0]['items']==s['items']
   assert not errors,errors
   assert not external,external

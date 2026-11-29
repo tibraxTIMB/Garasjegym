@@ -11,3 +11,5 @@ L09: reduce duplicate order and level selector; full result review pending.
 L10: clearer anatomical labels and missing-profile message, existing map; no new classifications.
 
 All changes need CI and targeted browser validation. No complete L01–L10 acceptance claimed.
+
+Second pass: explicit onFinish callback retained; early composite termination persisted and late snapshots suppressed; future prefilled results cleared on entering review. All-level FLOW matrix is available alongside the single-level view, with independently editable fields/modes. Browser workflow enabled for this exact candidate branch, with existing targeted suites and additional matrix checks. Pending actual runs; stop/result integrity still needs runtime verification.
