@@ -31,8 +31,15 @@ def run(page,fmt,n,issues):
         if n==0:
             # Exercise the actual clock widget at every viewport. The range
             # must remain fixed when moving from a long duration to a short one.
+            field=duration.locator('xpath=ancestor::div[contains(@class,"gg-studio-clock-field")]')
+            toggle=field.get_by_role('button',name='Still med klokke',exact=True)
+            assert not field.locator('.gg-studio-clock-editor').count()
+            assert field.bounding_box()['height']<=80, field.bounding_box()
+            assert toggle.bounding_box()['width']>=43 and toggle.bounding_box()['height']>=43
             duration.fill('120')
-            page.get_by_role('button',name='Still med klokke',exact=True).click()
+            toggle.click()
+            assert field.locator('.gg-studio-clock-editor').bounding_box()['height']<=200
+            assert not field.locator('.gg-studio-clock-face').count()
             slider=page.get_by_role('slider',name='Finjuster',exact=True)
             assert slider.get_attribute('max')==duration.get_attribute('max')
             slider.press('Home')
@@ -40,7 +47,9 @@ def run(page,fmt,n,issues):
             assert slider.get_attribute('max')==duration.get_attribute('max')
             slider.press('End')
             assert duration.input_value()==duration.get_attribute('max')
-            page.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+            field.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+            assert not field.locator('.gg-studio-clock-editor').count()
+            assert field.bounding_box()['height']<=80
         duration.fill(str(5+n))
     if fmt=='EMOM':
         page.get_by_label('Start nytt intervall kvart · minutt').fill('1')
