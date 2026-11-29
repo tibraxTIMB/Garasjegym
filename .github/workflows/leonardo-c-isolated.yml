@@ -54,10 +54,21 @@ jobs:
         run: |
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
+      - name: Build native rollback without credentials
+        working-directory: v2
+        env:
+          GG_UI_ENGINE: native
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
       - name: Build production-shaped candidate with no credentials
         working-directory: v2
         env:
-          GG_UI_ENGINE: leonardo-c
           VITE_SUPABASE_URL: ''
           VITE_SUPABASE_PUBLISHABLE_KEY: ''
           VITE_SUPABASE_ANON_KEY: ''
