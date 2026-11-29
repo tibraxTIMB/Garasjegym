@@ -72,3 +72,25 @@ html[data-gg-ui="leonardo-c"] #root > ion-app {
   min-height:100vh;min-height:100dvh;max-height:none;
   overflow:visible;contain:none;
 }
+
+/* Shared builder/result keypad. Native input remains the focus owner. */
+html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key,
+html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key {
+  --background:var(--fw-raised);--color:var(--fw-text);--border-color:var(--fw-line);
+  --border-width:1px;--border-radius:5px;--box-shadow:none;
+  --padding-start:2px;--padding-end:2px;--padding-top:2px;--padding-bottom:2px;
+  margin:0;min-width:0;min-height:36px;height:36px;font-size:1.15rem;
+  font-variant-numeric:tabular-nums;touch-action:manipulation;
+}
+html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key{font-size:.8rem;height:30px;min-height:30px}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key.gg-dna-next{--background:var(--fw-accent);--color:#101a14;--border-color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="reject"]{--border-color:#ec9999;--border-width:2px}
+html[data-gg-ui="leonardo-c"] ion-button.volt-key[data-feedback="tap"]{--background:var(--fw-selected)}
+html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button[disabled],html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button[disabled]{opacity:.45}
+@media(max-height:550px){
+  html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key{height:29px;min-height:29px;font-size:1rem}
+  html[data-gg-ui="leonardo-c"] .gg-dna-weight-steps>ion-button.volt-key{height:24px;min-height:24px}
+}
+@media(min-width:700px) and (min-height:551px){
+  html[data-gg-ui="leonardo-c"] .gg-dna-keys>ion-button.volt-key{height:40px;min-height:40px}
+}

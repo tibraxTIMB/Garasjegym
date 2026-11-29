@@ -12,7 +12,7 @@ jobs:
   candidate:
     if: github.event_name == 'push' || (github.head_ref == 'feat/leonardo-c-volt-integration' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,7 +51,7 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
           failed=0
-          for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test synchron-two-device-browser-test; do
+          for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test synchron-two-device-browser-test wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test responsive-audit; do
             python "scripts/$suite.py" || failed=1
           done
           exit "$failed"
