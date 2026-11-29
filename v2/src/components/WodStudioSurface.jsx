@@ -29,7 +29,7 @@ export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
     <output>{value||'–'}<small>{unit}</small></output>
     {ticks.map(n=>{const angle=(n%60)/60*2*Math.PI;return <button key={n} type="button" aria-label={n+' '+unit+' på klokka'} aria-pressed={Number(value)===n} style={{left:(50+36*Math.sin(angle))+'%',top:(50-36*Math.cos(angle))+'%'}} onClick={()=>choose(n)}>{n}</button>})}
    </div>
-   <label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={Math.min(maximum,Math.max(60,Number(value)||0))} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
+   <label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={maximum} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
    <button type="button" className="primary-button" onClick={()=>setOpen(false)}>Ferdig med klokke</button>
   </div>}
  </div>
