@@ -46,14 +46,28 @@ export function editPlannedSet(set,patch){
  const planned=(set.planned_fields||[]).filter(field=>!Object.hasOwn(patch,field))
  return {...set,flow_status:'',...patch,planned_fields:planned}
 }
-export function refreshResultPlan(item,level){
+export function refreshResultPlan(item,level,choice=null){
  // A level change affects suggested values only, never manually entered values.
  const plan=resultPlan(item,level)
  return {...item,sets:(item.sets||[]).map(set=>{
   if(set.flow_status==='done')return set
   const patch={}
-  for(const field of set.planned_fields||[])patch[field]=plan?.values[field]??(field==='load_kg'?plan?.loads.find(x=>x.id==='common')?.value??'':'')
+  for(const field of set.planned_fields||[])patch[field]=plan?.values[field]??(field==='load_kg'?(plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common'))?.value??'':'')
   return {...set,...patch}
  })}
 }
 export function clearUnfinishedPlan(item,count){return {...item,sets:(item.sets||[]).map((set,index)=>{if(index<count||set.flow_status==='done'||!set.planned_fields?.length)return set;return {...set,...Object.fromEntries(set.planned_fields.map(field=>[field,''])),planned_fields:[]}})}}
+
+// Suggest kg for existing planned reps or the optional working-weight field.
+// Preserve explicit edits and never fill unperformed empty sets with repetitions.
+export function suggestResultWeight(item,level,choice=null,{workingWeight=false}={}){
+ const plan=resultPlan(item,level),load=plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common')
+ if(!load||!item.uses_load||!Array.isArray(item.sets))return item
+ let changed=false
+ const sets=item.sets.map((set,index)=>{
+  if(set.flow_status==='done'||(!positive(set.reps)&&!(workingWeight&&index===0))||(entered(set.load_kg)&&!set.planned_fields?.includes('load_kg')))return set
+  changed=true
+  return {...set,load_kg:load.value,planned_fields:[...new Set([...(set.planned_fields||[]),'load_kg'])]}
+ })
+ return changed?{...item,sets,prescribed_sets_prefilled:true}:item
+}

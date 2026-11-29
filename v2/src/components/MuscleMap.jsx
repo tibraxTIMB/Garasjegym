@@ -5,10 +5,11 @@ import './muscle-map.css'
 
 // Compact planned roles use the same catalogue and terminology as the full map.
 // Never turn roles into numerical intensity estimates.
-export default function MuscleMap({items=[],interactive=false}){
+export default function MuscleMap({items=[],interactive=false,visualOnly=false}){
  const profile=muscleProfile(items)
  if(!profile.known)return <small>Ingen muskelprofil registrert for dette øvingsutvalet.</small>
  if(profile.known===profile.mobility)return <div className="gg-muscle-map"><small>Mobilitetsarbeid · ikkje gradert som styrke- eller kraftarbeid.</small></div>
+ if(visualOnly)return <AnatomyEvidence exercises={items} scope="Planlagd involvering" planned visualOnly/>
  if(interactive)return <AnatomyEvidence exercises={items} scope="Planlagd involvering" planned expanded/>
  return <div className="gg-muscle-map" aria-label="Planlagde anatomiske roller"><div className="gg-muscle-content"><strong>Primær involvering</strong><small>{profile.primary.map(k=>MUSCLE_LABELS[k]).join(', ')||'Sjå anatomiske roller'}</small><AnatomyEvidence exercises={items} scope="Planlagd involvering" planned expanded/></div></div>
 }

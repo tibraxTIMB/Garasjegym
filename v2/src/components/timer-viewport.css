@@ -668,3 +668,12 @@
 .gg-leonardo-dose-preview section>div>span{min-width:0;flex:1;overflow-wrap:break-word}
 .gg-leonardo-dose-preview section>div>small{text-align:right;max-width:50%;overflow-wrap:break-word}
 .gg-leonardo-prep{margin:4px 0}
+
+/* Identical exercise-detail layout in CSS focus and browser fullscreen. */
+.gg-live-timer__drawer,.gg-live-timer__all-exercises,.gg-live-timer__all-exercises>li,.gg-live-timer__exercise-detail,.gg-live-timer__exercise-more{min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.gg-live-timer__drawer{overflow-x:hidden}
+.gg-live-timer__all-exercises>li,.gg-live-timer__exercise-detail,.gg-live-timer__exercise-more{width:100%;white-space:normal}
+.gg-live-timer__exercise-more{grid-template-columns:minmax(0,1fr)}
+.gg-live-timer__exercise-more .gg-muscle-visual{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.gg-live-timer__exercise-more .gg-muscle-visual span{white-space:normal}
+.gg-live-timer__exercise-more .gg-muscle-visual svg{width:100%;height:auto;aspect-ratio:1/2;display:block}

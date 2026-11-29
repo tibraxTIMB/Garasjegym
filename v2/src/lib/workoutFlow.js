@@ -37,3 +37,7 @@ export function clearFlowItem(item){return {...item,prescribed_sets_prefilled:fa
 export function flowCompletionRows(scores={}){return Object.entries(scores).filter(([key,v])=>key.startsWith('flow:')&&['done','partial','skipped'].includes(v?.status)).map(([key,v])=>({id:key.slice(5),title:v.title||key.slice(5),status:v.status}))}
 
 export function hasMeasuredFlowSet(set={},prefilled=false){const entered=v=>v!=null&&String(v).trim()!=='';return [set.load_kg,set.height_cm,set.time_seconds,set.time_text,set.rir,set.complex_status].some(entered)||!prefilled&&entered(set.reps)}
+
+// Warmup is quality practice, not a measured result. Timer records are retained separately.
+export function isWarmupResultBlock(block={},schema={}){return Boolean(block.warmup_group)||flowPurpose(block,schema)==='prep'||schema.library_category==='warmup'}
+export function isWarmupResultItem(item,schema={},format=''){return isWarmupResultBlock(flowBlockForItem(item,schema,format),schema)}

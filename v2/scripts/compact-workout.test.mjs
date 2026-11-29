@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,clearUnfinishedPlan} from '../src/lib/compactWorkout.js'
+import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,clearUnfinishedPlan,suggestResultWeight} from '../src/lib/compactWorkout.js'
 const blank=()=>({reps:'',load_kg:'',height_cm:'',flow_status:''})
 const item=()=>({uses_load:true,prescription_levels:{rx:{reps:10,loadMode:'kg',loadKgMen:50,loadKgWomen:35},scaled:{reps:8,loadMode:'kg',loadKgMen:30,loadKgWomen:30},foundation:{reps:6,loadMode:'rir',rir:3}},sets:[blank(),blank(),blank()]})
 test('three levels, explicit sex-specific weight choice, no guessed percentages/RIR',()=>{
@@ -53,4 +53,17 @@ test('early EMOM finish clears only unconfirmed suggestions beyond actual interv
  assert.equal(result.sets[1],filled.sets[1]);
  assert.equal(result.sets[2].reps,'');
  assert.equal(result.sets[2].load_kg,'32.5');
+})
+
+test('weight suggestions are profile-specific, editable and never fill unperformed blank sets',()=>{
+ const x=item();x.sets[0].reps='10';x.sets[2].reps='10';x.sets[2].load_kg='45';
+ const suggested=suggestResultWeight(x,'rx','men');assert.equal(suggested.sets[0].load_kg,'50');assert.equal(suggested.sets[1].load_kg,'');assert.equal(suggested.sets[2].load_kg,'45');assert.equal(suggested.prescribed_sets_prefilled,true);assert.deepEqual(suggested.sets[0].planned_fields,['load_kg']);
+ assert.equal(refreshResultPlan(suggested,'rx','women').sets[0].load_kg,'35');assert.equal(refreshResultPlan(suggested,'foundation','men').sets[0].load_kg,'');assert.equal(suggestResultWeight(x,'rx','common').sets[0].load_kg,'');
+ const scored=suggestResultWeight(item(),'scaled','common',{workingWeight:true});assert.equal(scored.sets[0].load_kg,'30');assert.equal(scored.sets[0].reps,'');assert.equal(scored.sets[1].load_kg,'');
+})
+
+import {isWarmupResultBlock,isWarmupResultItem} from '../src/lib/workoutFlow.js'
+test('warmup result routing skips library prep and legacy warmup without removing main or technique blocks',()=>{
+ const schema={composite_blocks:[{id:'zero',warmup_group:'warmup',title:'Aktivering',format:'EMOM'},{id:'legacy',title:'Felles oppvarming · aktivering',format:'EMOM'},{id:'tech',title:'Fri teknisk innøving',format:'Strength'},{id:'a',title:'Deadlift',format:'EMOM'}]};
+ assert.equal(isWarmupResultItem({block_id:'zero'},schema),true);assert.equal(isWarmupResultItem({block_id:'legacy'},schema),true);assert.equal(isWarmupResultItem({block_id:'tech'},schema),false);assert.equal(isWarmupResultItem({block_id:'a'},schema),false);assert.equal(isWarmupResultBlock({}, {library_category:'warmup'}),true)
 })
