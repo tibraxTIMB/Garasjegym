@@ -171,8 +171,10 @@ def group_create(page,i,case):
     page.get_by_label("Hovuddel / gjennomføring").fill(case["focus"]+" · individuell skalering")
     page.get_by_label("Interne instruktørnotat").fill("Syntetisk test: "+case["pt"]+"; kontroll av flyt og utstyr")
     page.get_by_role("button",name="Neste steg →").click()
-    expect(page.get_by_role("heading",name=name,exact=True)).to_be_visible()
-    capture(page,"group","review class instructions")
+    expect(form.get_by_role("heading",name=name,exact=True)).to_be_visible()
+    expect(page.get_by_text("Timen er oppretta og publisert.",exact=True)).to_have_count(0)
+    expect(page.get_by_role("button",name="Opne detaljar for "+name,exact=True)).to_have_count(0)
+    capture(page,"group","review class instructions; no premature publish")
     form.get_by_role("button",name="Opprett og publiser",exact=True).click()
     expect(page.get_by_text("Timen er oppretta og publisert.",exact=True)).to_be_visible()
     expect(page.get_by_role("button",name="Opne detaljar for "+name,exact=True)).to_be_visible()
@@ -214,7 +216,12 @@ def plan_review(page,i,case):
     return {"scope":"plan workspace rendering only"}
 def booking(page,i,case):
     page.goto(BASE+"/video-demo.html?scenario=feldtest-booking")
-    click(page,page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Timeplan",exact=True),"booking","open group timetable")
+    nav=page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Timeplan",exact=True)
+    page.get_by_role("button",name="Gruppetimar",exact=False).wait_for()
+    if nav.is_visible():
+        click(page,nav,"booking","open mobile timetable")
+    else:
+        click(page,page.get_by_role("button",name="Gruppetimar",exact=False),"booking","open visible desktop home timetable")
     expect(page.get_by_role("heading",name="Gruppetimar",exact=True)).to_be_visible()
     card=page.get_by_role("button",name="Opne detaljar for Garasjesirkel (døme)",exact=True)
     click(page,card,"booking","inspect class details")

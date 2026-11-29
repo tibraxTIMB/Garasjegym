@@ -1,7 +1,7 @@
 name: SturmKopf Leo – FELDTEST 42
 on:
   push:
-    branches: [test/leo-feldtest-42]
+    branches: [test/leo-feldtest-42, test/leo-feldtest-20k]
     paths: ['v2/feldtest/**', '.github/workflows/leo-feldtest-42.yml']
 permissions:
   contents: read
