@@ -289,6 +289,11 @@ with sync_playwright() as pw:
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
                         check_builder_geometry(warm,"warmup-exercises-added-geometry",w,h)
+                        if 390<=w<=430 and h>=800:
+                            row=warm.locator(".gg-compact-dose-row").first
+                            assert row.bounding_box()["y"]+row.bounding_box()["height"]<=h+1, "First dose row must fit initial portrait workspace"
+                            assert warm.locator(".gg-studio-secondary-work").bounding_box()["y"]>=row.bounding_box()["y"], "Secondary settings must follow dosage"
+
                         assert warm.locator(".gg-active-part-context strong").inner_text()=="Del A"
                         assert warm.get_by_role("button",name="Legg til øving",exact=True).count()==1
                         assert warm.get_by_text("Legg til øving i del 4",exact=True).count()==0

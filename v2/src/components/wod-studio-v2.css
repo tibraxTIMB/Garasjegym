@@ -150,3 +150,20 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 @media(orientation:landscape) and (min-width:700px){
  html .wod-library-portal.gg-sixstep-library .wod-exercise-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:14px!important}
 }
+
+/* Prioritize dose rows on the actual mobile workspace. Secondary controls
+   follow the grid in DOM order, rather than occupying its first viewport. */
+.gg-studio-v2.gg-three-stage-2 .wod-composer .wizard-selected-stage{
+ padding:0!important;max-height:none!important;overflow:visible!important;margin:0!important;
+}
+.gg-studio-v2.gg-three-stage-2 .wod-builder-layout>.wod-composer{padding:0!important}
+.gg-studio-v2 .gg-studio-secondary-work{display:grid;gap:4px;min-width:0;margin:4px 0}
+.gg-studio-v2 .gg-studio-secondary-work:empty{display:none}
+.gg-studio-v2 .gg-studio-secondary-work .gg-composite-editor{padding:0!important;margin:0!important;border:0!important;background:transparent!important}
+.gg-studio-v2 .gg-studio-secondary-work>details.wod-help:not([open]){background:transparent!important;border:0!important;margin:0!important;padding:0!important}
+.gg-studio-v2 .gg-studio-secondary-work>details.wod-help>summary{min-height:44px;display:flex;align-items:center;font-size:12px;padding:0 4px}
+@media(orientation:portrait) and (min-width:380px){
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-logical-parts{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:4px!important}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:has([aria-label="Byt oppvarming"]),.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child{grid-template-columns:18px minmax(0,1fr)!important;gap:2px!important;padding-inline:3px!important}
+}
