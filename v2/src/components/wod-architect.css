@@ -508,3 +508,44 @@ body:has(> .gg-architect-issue-backdrop) > #root{isolation:isolate}
  .gg-samspel-setup fieldset .gg-dna-choice{grid-template-columns:repeat(2,minmax(0,1fr))}
  .gg-samspel-setup .gg-fw-count-choice .gg-dna-choice{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
 }
+
+/* Leo P0: the catalogue is one scroll surface, not shrinking flex children.
+   Portal lives outside the app root; keep both native and VOLT renderer usable. */
+section.wod-library-portal.gg-sixstep-library{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ overflow-y:auto!important;overflow-x:hidden!important;min-height:0!important;
+}
+section.wod-library-portal.gg-sixstep-library>*{flex:0 0 auto!important;min-width:0!important}
+section.wod-library-portal.gg-sixstep-library .wod-filter-toolbar{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:5px!important;min-height:0!important;height:auto!important;max-height:none!important;visibility:visible!important;
+}
+section.wod-library-portal.gg-sixstep-library .wod-filter-toolbar>button{
+ display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;
+ min-height:44px!important;height:auto!important;overflow:visible!important;
+ white-space:normal!important;min-width:0!important;padding:5px 7px!important;
+}
+section.wod-library-portal.gg-sixstep-library .wod-filter-panel{display:block!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important}
+section.wod-library-portal.gg-sixstep-library .wod-exercise-grid{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:max-content!important;
+ min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ align-content:start!important;flex:0 0 auto!important;
+}
+section.wod-library-portal.gg-sixstep-library .wod-exercise-grid>.wod-exercise-card{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center!important;
+ min-height:66px!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+section.wod-library-portal.gg-sixstep-library .wod-exercise-card .wod-exercise-info{
+ min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+}
+section.wod-library-portal.gg-sixstep-library .gg-picker-name{
+ min-height:44px!important;height:auto!important;max-height:none!important;white-space:normal!important;overflow:visible!important;
+}
+section.wod-library-portal.gg-sixstep-library .wod-exercise-card .wod-add-button{
+ position:static!important;inset:auto!important;min-height:44px!important;width:44px!important;
+ max-width:44px!important;font-size:0!important;transform:none!important;overflow:visible!important;
+}
+@media(min-width:700px) and (min-height:500px){
+ section.wod-library-portal.gg-sixstep-library .wod-filter-toolbar{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ section.wod-library-portal.gg-sixstep-library .wod-exercise-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}

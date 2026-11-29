@@ -58,9 +58,15 @@ def build(page,pt,case,i):
  picker=page.get_by_role("region",name="Vel øvingar til WOD")
  picker.wait_for()
  toolbar=picker.locator(".wod-filter-toolbar")
+ expect(toolbar).to_be_visible()
+ expect(toolbar.get_by_role("button")).to_have_count(4)
+ first_card=picker.locator(".wod-exercise-card").first
+ expect(first_card).to_be_visible()
+ assert first_card.bounding_box()["height"]>=64, "exercise card collapsed"
+ assert first_card.locator(".gg-picker-name").bounding_box()["height"]>=40, "exercise name collapsed"
  for feature,label,panel in [("category_filter","KATEGORI",".wod-category-filter"),("movement_filter","RØRSLER",".wod-movement-filter"),("equipment_filter","UTSTYR",".wod-equipment-filter"),("body_area_filter","KROPPSDEL",".wod-area-filter")]:
   def filter_action():
-   toolbar.get_by_role("button",name=label,exact=False).click()
+   toolbar.get_by_role("button",name=label,exact=True).click()
    panel_buttons=picker.locator(panel).get_by_role("button")
    panel_buttons.first.wait_for()
    choices=panel_buttons.all()
@@ -79,7 +85,7 @@ def build(page,pt,case,i):
   expect(picker.get_by_role("button",name="Legg til Air Squat i WOD",exact=True)).to_be_visible()
  exercise(page,pt,case,"search",search_action)
  def info():
-  summary=picker.get_by_label("Vis rørsle og info om Air Squat",exact=True)
+  summary=picker.locator('summary[aria-label="Vis rørsle og info om Air Squat"]')
   summary.click()
   expect(summary.locator("..")).to_have_attribute("open","")
  exercise(page,pt,case,"exercise_info",info)

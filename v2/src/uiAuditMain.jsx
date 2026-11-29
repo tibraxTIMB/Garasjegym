@@ -58,7 +58,7 @@ function CalendarJourney(){
   onOpenProgramSession={session=>setLaunch('program:'+session.id+':'+session.wod_id)}/>
   <output aria-label="Startkontekst">{launch}</output></>
 }
-function BuilderContractFixture(){const [saved,setSaved]=useState(null);return <><WodBuilder planContext={{clientName:'Testmedlem',sessionTitle:'Isolert kontrakt'}} onSavePlanWod={payload=>setSaved(payload)}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>}
+function BuilderContractFixture(){const [saved,setSaved]=useState(null);return <><WodBuilder experimentalFormatGroups={new URLSearchParams(location.search).get('formatLayout')==='compact'} planContext={{clientName:'Testmedlem',sessionTitle:'Isolert kontrakt'}} onSavePlanWod={payload=>setSaved(payload)}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>}
 function PickerJourney(){
  const [wods,setWods]=useState([wod,{...wod,id:'audit-wod-2',name:'Audit reserve'}])
  const [selected,setSelected]=useState([]),[attempts,setAttempts]=useState(0),[reject,setReject]=useState(true)
