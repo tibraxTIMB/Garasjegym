@@ -20,6 +20,11 @@ export function FlowEntryProvider({children}){
  useEffect(()=>{if(!active)return;const frame=requestAnimationFrame(()=>{if(active.isConnected)active.scrollIntoView({block:'nearest',inline:'nearest'})});return()=>cancelAnimationFrame(frame)},[active])
  return <FlowContext.Provider value={{active,registry,fresh,open,close,move,fields}}><div className="gg-flow-entry-host" ref={panel}>{children}</div></FlowContext.Provider>
 }
+// Explicit non-numeric result actions must also dismiss the active keypad.
+export function FlowActionButton({onClick,children,...props}){
+ const ctx=useContext(FlowContext)
+ return <button {...props} type="button" onClick={event=>{ctx?.close();onClick?.(event)}}>{children}</button>
+}
 export function FlowNumberInput({type,inputMode,min,max,step,value,onChange,kind,field,...props}){
  const ctx=useContext(FlowContext),node=useRef(null),meta=useRef(null)
  const time=kind==='time',decimal=!time&&(inputMode==='decimal'||step==='any'||(step!=null&&Number(step)%1!==0)),negative=Number(min)<0

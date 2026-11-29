@@ -84,6 +84,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
           npm test
+      - name: Install required audio build dependency
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg && ffmpeg -version
       - name: Production-shaped build (no deployment)
         working-directory: v2
         env:

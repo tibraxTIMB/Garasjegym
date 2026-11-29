@@ -144,18 +144,153 @@ def build(page,pt,case,i,filters_only=False):
   expect(matrix.nth(2).get_by_role("button",name="Reps",exact=False)).to_contain_text("6")
  exercise(page,pt,case,"foundation_quantity",foundation)
  nav.get_by_role("button",name="Gjennomgang",exact=True).click()
+ note_section=page.locator(".gg-review-notes")
+ note_section.locator("summary").click()
+ def coach_notes():
+  field=note_section.get_by_label("Instruktørnotat",exact=True)
+  field.fill("Syntetisk PT: "+pt+" · kontrollert teknikk")
+  expect(field).to_have_value("Syntetisk PT: "+pt+" · kontrollert teknikk")
+ exercise(page,pt,case,"coach_notes",coach_notes)
+ def intensity():
+  field=note_section.get_by_label("Intensitet",exact=True)
+  field.select_option("1")
+  expect(field).to_have_value("1")
+ exercise(page,pt,case,"intensity",intensity)
  def save():
   page.get_by_role("button",name="Lagra for Testmedlem",exact=True).click()
   page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0")
   payload=json.loads(page.get_by_test_id("builder-payload").text_content())
   schema=payload["timer_settings"]["workout_schema"]
   assert payload["format"]=="Chipper" and schema["library_category"]=="standard"
+  assert schema["intensity"]==1
+  assert "Syntetisk PT: "+pt in payload["notes"]
   assert len(schema["items"])==2 and schema["time_cap_seconds"] is None
   assert [str(x["levels"]["rx"]["reps"]) for x in schema["items"]]==[str(12+i),"10"]
   assert str(schema["items"][0]["levels"]["scaled"]["reps"])=="8"
   assert str(schema["items"][0]["levels"]["foundation"]["reps"])=="6"
   (OUT/(case+"-payload.json")).write_text(json.dumps(payload,ensure_ascii=False,indent=2))
  exercise(page,pt,case,"save_plan_payload",save)
+def open_chipper(page,names):
+ goto(page)
+ page.locator(".gg-format-wizard").get_by_role("button",name="Chipper",exact=True).click()
+ page.get_by_role("button",name="Utan tidsgrense",exact=True).click()
+ page.get_by_role("button",name="Bygg økta →",exact=True).click()
+ page.get_by_role("button",name="Legg til øving",exact=True).first.click()
+ picker=page.get_by_role("region",name="Vel øvingar til WOD")
+ search=picker.get_by_placeholder("Søk øving, kroppsdel eller utstyr …")
+ for name in names:
+  search.fill(name)
+  picker.get_by_role("button",name="Legg til "+name+" i WOD",exact=True).click()
+ picker.get_by_role("button",name="Ferdig · "+str(len(names))+" valde",exact=True).click()
+ return page.get_by_role("region",name="Snøggdosering")
+
+def order_pause(page,pt,case):
+ grid=open_chipper(page,["Air Squat","Push-up"])
+ rows=grid.locator(".gg-compact-dose-row")
+ expect(rows).to_have_count(2)
+ def pause():
+  page.locator(".gg-add-pause").click()
+  expect(rows).to_have_count(3)
+  expect(rows.last).to_contain_text("Pause")
+  rows.last.get_by_role("button",name="Detaljar for Pause",exact=True).click()
+  field=page.get_by_label("Pausevarigheit · sekund",exact=True)
+  field.fill("45")
+  expect(field).to_have_value("45")
+ exercise(page,pt,case,"pause",pause)
+ def reorder():
+  rows.nth(1).get_by_role("button",name="Detaljar for Push-up",exact=True).click()
+  page.get_by_role("button",name="Flytt Push-up opp",exact=True).click()
+  expect(rows.first).to_contain_text("Push-up")
+ exercise(page,pt,case,"reorder_exercise",reorder)
+ def remove():
+  # Change the active row to the pause, then remove only that row.
+  rows.last.get_by_role("button",name="Detaljar for Pause",exact=True).click()
+  page.get_by_role("button",name="Fjern øving",exact=True).click()
+  expect(rows).to_have_count(2)
+  expect(rows.first).to_contain_text("Push-up")
+  expect(rows.last).to_contain_text("Air Squat")
+ exercise(page,pt,case,"remove_exercise",remove)
+
+def weights(page,pt,case):
+ grid=open_chipper(page,["Back Squat"])
+ grid.get_by_role("button",name="Detaljar for Back Squat",exact=True).click()
+ card=page.locator(".wizard-dose-card")
+ rx=card.locator(".gg-level-rx")
+ mode=rx.get_by_label("Belastning",exact=True)
+ def men():
+  mode.select_option("kg")
+  field=rx.get_by_label("Vekt M (kg)",exact=True)
+  field.fill("40");expect(field).to_have_value("40")
+ exercise(page,pt,case,"load_m_kg",men)
+ def women():
+  field=rx.get_by_label("Vekt K (kg)",exact=True)
+  field.fill("30");expect(field).to_have_value("30")
+ exercise(page,pt,case,"load_k_kg",women)
+ def percent():
+  mode.select_option("percent")
+  field=rx.get_by_label("% av 1RM",exact=True)
+  field.fill("65");expect(field).to_have_value("65")
+ exercise(page,pt,case,"percent_1rm",percent)
+ def rir():
+  mode.select_option("rir")
+  field=rx.get_by_label("RIR",exact=True)
+  field.fill("2–3");expect(field).to_have_value("2–3")
+ exercise(page,pt,case,"rir",rir)
+ def copy():
+  mode.select_option("kg")
+  rx.get_by_label("Vekt M (kg)",exact=True).fill("42.5")
+  rx.get_by_label("Vekt K (kg)",exact=True).fill("32.5")
+  page.once("dialog",lambda d:d.accept())
+  card.get_by_role("button",name="Kopier RX til Scaled og Foundation",exact=True).click()
+  for level in ["scaled","foundation"]:
+   scope=card.locator(".gg-level-"+level)
+   expect(scope.get_by_label("Vekt M (kg)",exact=True)).to_have_value("42.5")
+   expect(scope.get_by_label("Vekt K (kg)",exact=True)).to_have_value("32.5")
+ exercise(page,pt,case,"copy_rx",copy)
+ def tempo():
+  card.get_by_text("Tempo, sett og instruksjonar",exact=True).click()
+  field=card.get_by_label("Tempo",exact=True)
+  field.fill("3–1–1–0");expect(field).to_have_value("3–1–1–0")
+ exercise(page,pt,case,"tempo",tempo)
+
+def measured_result(page,pt,case):
+ page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training",wait_until="domcontentloaded")
+ page.get_by_role("button",name="Etterregistrering",exact=False).click(timeout=15000)
+ page.get_by_role("button",name="WOD frå biblioteket",exact=False).click()
+ page.get_by_role("button",name="Audit YGIG EMOM",exact=False).click()
+ section=page.get_by_role("region",name="YGIG EMOM – individuelle bidrag")
+ expect(section).to_be_visible()
+ keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+ def dismiss():
+  if keypad.is_visible():keypad.get_by_role("button",name="Lukk taltastatur").click()
+ def actual():
+  plan=section.get_by_role("button",name="Hent plan · 6 reps/intervall",exact=True).first
+  plan.click()
+  p1=page.locator('[data-result-field="samspel-1-paired-reps-0"]')
+  expect(p1).to_have_value("18")
+  p1.fill("16");dismiss()
+  plan.click();expect(p1).to_have_value("16")
+  section.get_by_text("Utøvar 2",exact=True).click()
+  section.get_by_role("group",name="Dosering P2").get_by_role("button",name="Scaled",exact=True).click()
+  page.locator('[data-result-field="samspel-2-paired-0"]').fill("2");dismiss()
+  section.get_by_role("button",name="Hent plan · 4 reps/intervall",exact=True).first.click()
+  expect(page.locator('[data-result-field="samspel-2-paired-reps-0"]')).to_have_value("8")
+  dismiss()
+ exercise(page,pt,case,"planned_vs_actual_result",actual)
+ def save():
+  page.get_by_role("button",name="Lagre økt",exact=True).click()
+  page.wait_for_function("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')||'[]').length===1",timeout=20000)
+  payload=page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes'))[0].payload")
+  rows=payload["result_data"]["samspel"]["participant_results"]
+  assert [r["paired_reps"][0] for r in rows]==[16,8]
+  assert [r["prescription_level"] for r in rows]==["rx","scaled"]
+  assert payload["result_data"]["completed"] is False
+  assert not payload["result_data"].get("pr_victories")
+  page.reload(wait_until="domcontentloaded")
+  assert page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')).length")==1
+  (OUT/(case+"-receipt.json")).write_text(json.dumps(payload,ensure_ascii=False,indent=2))
+ exercise(page,pt,case,"result_save_receipt",save)
+
 def run():
  with sync_playwright() as pw:
   browser=pw.chromium.launch()
@@ -163,7 +298,7 @@ def run():
    if pidx//2!=SHARD:continue
    pt=p["id"]
    for n in range(5):
-    for name,fn in [("formats",formats),("filters",lambda page,pt,case:build(page,pt,case,n,True)),("builder",lambda page,pt,case:build(page,pt,case,n))]:
+    for name,fn in [("formats",formats),("filters",lambda page,pt,case:build(page,pt,case,n,True)),("builder",lambda page,pt,case:build(page,pt,case,n)),("order_pause",order_pause),("weights",weights),("measured_result",measured_result)]:
      case=f"{pt}-{name}-{n+1}"
      w,h=[(360,800),(390,844),(844,390),(800,1280),(430,932)][n]
      ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,locale="nn-NO",timezone_id="Europe/Oslo")

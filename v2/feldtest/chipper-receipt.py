@@ -75,6 +75,8 @@ with sync_playwright() as pw:
                     if keypad.is_visible():keypad.get_by_role("button",name="Lukk taltastatur").click()
                     page.get_by_role("button",name="Ikkje utført · Row",exact=True).click()
                     expect(page.locator('[data-result-field="chipper-total-1"]')).to_have_value("0")
+                    expect(keypad).to_have_count(0)
+                    expect(page.get_by_role("button",name="Lagre økt",exact=True)).to_be_visible()
                     page.screenshot(path=str(OUT/f"{w}x{h}-{complete}-explicit-zero.png"))
                 page.get_by_role("button",name="Lagre økt",exact=True).click()
                 page.wait_for_function("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')||'[]').length===1",timeout=20000)
