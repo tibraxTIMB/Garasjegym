@@ -1,0 +1,102 @@
+name: WOD redesign · 1000 baseline journeys (no deploy)
+on:
+  push:
+    branches: ['feat/wod-redesign-20261129']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/wod-compatibility-matrix.test.mjs
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9]
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
+      - name: Execute 100 isolated WOD building journeys
+        env:
+          WOD_SHARD: ${{ matrix.shard }}
+        run: |
+          npx vite --config vite.video-demo.config.js --host 127.0.0.1 --port 4173 >/tmp/wod-audit.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          python scripts/wod-1000-browser-test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wod1000-shard-${{ matrix.shard }}
+          path: v2/ui-audit-results/
+          retention-days: 7
+  responsive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
+      - name: Run geometry regression and existing builder journeys
+        run: |
+          npx vite --config vite.video-demo.config.js --host 127.0.0.1 --port 4173 >/tmp/wod-responsive.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          failed=0
+          for suite in responsive-audit wod-compact-browser-test session-composer-browser-test paired-emom-browser-test shared-chipper-browser-test; do
+            python "scripts/$suite.py" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: redesign-responsive-baseline
+          path: v2/ui-audit-results/
+          retention-days: 7
