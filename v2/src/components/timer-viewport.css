@@ -648,3 +648,13 @@
  .gg-timer-work-actions--swap .gg-manual-action{font-size:14px}
  .gg-samspel-swap strong{font-size:12px}
 }
+
+/* Leonardo: stop action distinct from completing a part. */
+.gg-live-timer__footer .gg-leonardo-stop{color:#ffd3c3!important;border:1px solid #b46e60!important;min-height:44px!important;white-space:normal!important}
+.gg-leonardo-dose-preview{min-width:0;padding:8px;border:1px solid var(--fw-line,#526259);border-radius:8px;margin:6px 0}
+.gg-leonardo-dose-preview summary{font-weight:750;cursor:pointer;min-height:36px}
+.gg-leonardo-dose-preview section{display:grid;gap:4px;padding:5px 0;border-top:1px solid var(--fw-line,#526259)}
+.gg-leonardo-dose-preview section>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.gg-leonardo-dose-preview section>div>span{min-width:0;flex:1;overflow-wrap:break-word}
+.gg-leonardo-dose-preview section>div>small{text-align:right;max-width:50%;overflow-wrap:break-word}
+.gg-leonardo-prep{margin:4px 0}

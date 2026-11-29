@@ -7,8 +7,10 @@ import './styles.css'
 import './app-shell-mobile.css'
 import './styles/freiwerk.css'
 import {applyFreiwerkProfile} from './lib/freiwerkProfile.js'
+import UiShell,{initializeUiShell} from '@gg-ui-shell'
 
 applyFreiwerkProfile(document.documentElement, new URLSearchParams(location.search).get('design')!=='classic')
+initializeUiShell()
 import { startupDelay } from './lib/startupIntro.js'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
@@ -38,7 +40,7 @@ function StartupIntro() {
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <StartupIntro />
-    <MobileNativeControls />
-    <App />
+    <UiShell><MobileNativeControls />
+    <App /></UiShell>
   </React.StrictMode>,
 )

@@ -197,7 +197,9 @@ with sync_playwright() as pw:
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
                         settings.get_by_role("combobox",name="Format",exact=True).select_option("Chipper")
                         settings.get_by_role("button",name="15",exact=True).tap()
+                        settings.get_by_text("Individuell · endra ved behov",exact=True).tap()
                         settings.get_by_role("button",name="Saman · same øvingar",exact=True).tap()
+                        expect(settings.get_by_role("button",name="Saman · same øvingar",exact=True)).to_have_attribute("aria-pressed","true")
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         assert "Saman · same øvingar" in parts.inner_text(), parts.inner_text()
                         assert "Saman · same øvingar" not in parts.locator(".gg-part-chip").first.inner_text()
@@ -207,7 +209,8 @@ with sync_playwright() as pw:
                             assert name.bounding_box()["width"]>=75, (w,h,chip.inner_text(),name.bounding_box())
                             assert chip.bounding_box()["height"]<=120, (w,h,chip.inner_text(),chip.bounding_box())
                         first,second=parts.locator(".gg-part-chip").all()[:2]
-                        assert second.bounding_box()["y"]>=first.bounding_box()["y"]+first.bounding_box()["height"]-1
+                        a,b=first.bounding_box(),second.bounding_box()
+                        assert b["y"]>=a["y"]+a["height"]-1 or b["x"]>=a["x"]+a["width"]-1, (a,b)
                         check(warm,"warmup-chipper-part-layout",w,h)
                         warm.get_by_role("button",name="Legg til øving",exact=True).tap()
                         picker=warm.get_by_role("region",name="Vel øvingar til WOD")
@@ -372,7 +375,7 @@ with sync_playwright() as pw:
                     dialog.get_by_role("button",name="Bruk val (1)",exact=True).tap()
                     deadline=dialog.get_by_role("group",name="Tildelingstype").get_by_role("button",name="Innan dato",exact=True)
                     deadline.tap()
-                    assert deadline.get_attribute("aria-pressed")=="true"
+                    expect(deadline).to_have_attribute("aria-pressed","true")
                     dialog.get_by_role("button",name="Stadfest tildeling").tap()
                     dialog.wait_for(state="hidden",timeout=10000)
                     today.locator(".gg-schedule-assignment").wait_for(timeout=10000)

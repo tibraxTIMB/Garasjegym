@@ -1,4 +1,5 @@
 import {useEffect,useRef} from 'react'
+import {useUiEngine} from './UiEngineContext.js'
 import { Settings2, UsersRound } from 'lucide-react'
 
 // Seks faste, tydelege inngangar. Siste posisjon er rollebasert
@@ -16,6 +17,7 @@ function labelFor(id) {
 }
 
 export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu }) {
+  const engine=useUiEngine()
   const press=useRef(null),long=useRef(false),start=useRef(null)
   const cancel=()=>{clearTimeout(press.current);press.current=null;start.current=null}
   useEffect(()=>()=>clearTimeout(press.current),[])
@@ -35,8 +37,9 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
         const Icon = item.icon
         const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
+        const Control=item.id==='oversikt'?'button':(engine?.NavigationButton||'button')
         return (
-          <button
+          <Control
             key={item.id}
             type="button"
             className={'app-mobile-nav-item' + (item.id === 'trening' ? ' app-mobile-nav-item--start' : '') + (selected ? ' is-active' : '')}
@@ -52,7 +55,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
           >
             <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
             <span>{title}</span>
-          </button>
+          </Control>
         )
       })}
     </nav>

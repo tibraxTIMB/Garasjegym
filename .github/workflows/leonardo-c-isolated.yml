@@ -1,0 +1,112 @@
+name: Leonardo C isolated build
+on:
+  push:
+    branches: [feat/leonardo-c-volt-integration]
+    paths: ['v2/leonardo/**', '.github/workflows/leonardo-c-isolated.yml']
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['v2/leonardo/**', 'v2/src/components/UiEngineContext.js', 'v2/src/components/DesignDNA.jsx', 'v2/src/components/AppMobileNavigation.jsx', '.github/workflows/leonardo-c-isolated.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.event_name == 'push' || (github.head_ref == 'feat/leonardo-c-volt-integration' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install shared runtime
+        working-directory: v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned VOLT dependencies
+        working-directory: v2/leonardo
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare existing runtime assets
+        working-directory: v2
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
+          npm run prebuild
+      - name: Compile parallel entry without database configuration
+        working-directory: v2/leonardo
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          node --test preview-assets.test.mjs
+          npm run build
+          test -f dist/index.html
+          test -f dist/garasjegym-49-192.png
+          test -f dist/garasjegym-49-favicon-48.png
+          test ! -e dist/sw.js
+          test ! -e dist/manifest.webmanifest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Build native rollback without credentials
+        working-directory: v2
+        env:
+          GG_UI_ENGINE: native
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
+      - name: Build production-shaped candidate with no credentials
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
+          test -f dist/tablet-lab.html
+      - name: Smoke test actual production entry on isolated localhost
+        working-directory: v2
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4187 --strictPort > /tmp/volt-entry.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4187/Garasjegym/ >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4187/Garasjegym/ >/dev/null
+          python leonardo/production-entry-smoke.py
+      - name: Existing isolated component journeys with VOLT renderer
+        working-directory: v2
+        run: |
+          npx vite --config leonardo/vite.audit.config.js --mode leonardo-audit > /tmp/volt-audit.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          failed=0
+          for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test synchron-two-device-browser-test wod-compact-browser-test shared-chipper-browser-test session-composer-browser-test responsive-audit; do
+            python "scripts/$suite.py" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leonardo-c-build-${{ github.sha }}
+          path: |
+            v2/leonardo/dist
+            v2/dist
+            v2/leonardo/package-lock.json
+            v2/ui-audit-results/
+          retention-days: 3
