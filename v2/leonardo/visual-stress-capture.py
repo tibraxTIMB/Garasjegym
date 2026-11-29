@@ -63,22 +63,37 @@ def builder(page,i):
     grid.wait_for()
     dose=grid.locator(".gg-compact-dose-row")
     expect(dose).to_have_count(2)
-    def set_reps(row,amount):
-        click(page,row.get_by_role("button",name="Reps",exact=False),j,"open dose keypad")
+    # Select the actual primary quantity cell, not a universal Reps button.
+    # Labels and persisted level fields are defined by compactDoseRows.js.
+    quantity_fields={"Reps":"reps","Syklusar":"reps","Meter":"distanceMeters","Kaloriar":"calories","Sekund":"durationSeconds","Minutt":"durationSeconds"}
+    def set_quantity(row,amount):
+        candidates=row.locator(".gg-compact-cell")
+        labels=candidates.locator("span").all_text_contents()
+        matches=[label for label in labels if label in quantity_fields]
+        assert len(matches)==1, f"Unexpected quantity fields: {labels}"
+        label=matches[0]
+        cell=candidates.filter(has=page.get_by_text(label,exact=True))
+        expect(cell).to_have_count(1)
+        button=cell.get_by_role("button")
+        click(page,button,j,"open "+label+" keypad")
         panel=grid.get_by_role("group",name="Snøggdosering · tastaturpanel",exact=True)
         pad=panel.get_by_role("group",name="Numerisk tastatur",exact=True)
-        for digit in str(amount):pad.get_by_role("button",name=digit,exact=True).click()
-        capture(page,j,"enter prescription")
-        click(page,panel.get_by_role("button",name="Lukk tastatur",exact=True),j,"confirm prescription")
-        assert str(amount) in row.get_by_role("button",name="Reps",exact=False).inner_text()
+        # Distance, duration and reps have different practical magnitudes.
+        value=amount*(10 if label=="Meter" else 3 if label=="Sekund" else 1)
+        for digit in str(value):pad.get_by_role("button",name=digit,exact=True).click()
+        expect(panel.locator(".gg-keypad-value")).to_have_text(str(value))
+        capture(page,j,"enter "+label+" prescription")
+        click(page,panel.get_by_role("button",name="Lukk tastatur",exact=True),j,"confirm "+label+" prescription")
+        expect(button).to_have_text(str(value))
+        return (quantity_fields[label],value*60 if label=="Minutt" else value)
     a=8+i%24;b=10+(i//24)*3;c=4+i%9;d=2+i%7
-    set_reps(dose.first,a);set_reps(dose.last,b)
+    expected=[(0,"rx",*set_quantity(dose.first,a)),(1,"rx",*set_quantity(dose.last,b))]
     click(page,grid.get_by_role("button",name="Scaled",exact=True),j,"choose Scaled")
-    set_reps(dose.first,c)
+    expected.append((0,"scaled",*set_quantity(dose.first,c)))
     click(page,grid.get_by_role("button",name="Alle nivå",exact=True),j,"inspect all dose levels")
     matrix=grid.locator(".gg-leonardo-dose-level")
     expect(matrix).to_have_count(6)
-    set_reps(matrix.nth(2),d)
+    expected.append((0,"foundation",*set_quantity(matrix.nth(2),d)))
     nav=page.get_by_role("navigation",name="Framdrift i WOD-byggjaren")
     click(page,nav.get_by_role("button",name="Gjennomgang",exact=True),j,"review workout")
     expect(page.get_by_role("region",name="Gjennomgang av WOD")).to_be_visible()
@@ -88,9 +103,9 @@ def builder(page,i):
     payload=json.loads(page.get_by_test_id("builder-payload").text_content())
     s=payload["timer_settings"]["workout_schema"]
     assert payload["format"]=="Chipper" and len(s["items"])==2
-    assert [str(x["levels"]["rx"]["reps"]) for x in s["items"]]==[str(a),str(b)]
-    assert str(s["items"][0]["levels"]["scaled"]["reps"])==str(c)
-    assert str(s["items"][0]["levels"]["foundation"]["reps"])==str(d)
+    for index,level,field,value in expected:
+        actual=s["items"][index]["levels"][level].get(field)
+        assert actual is not None and float(actual)==value, (index,level,field,actual,value)
     capture(page,j,"verified saved workout")
 def prep(page,i):
     j="samspel-preparation"
