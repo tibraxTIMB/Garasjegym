@@ -26,6 +26,53 @@ def check(page,screen,w,h):
     print(json.dumps(data,ensure_ascii=False),flush=True)
     page.screenshot(path=str(OUT/f"{screen}-{w}x{h}.png"),full_page=False)
     if data["pageWidth"]>data["viewport"]+3: failures.append(f"{screen} {w}x{h}: document horizontal overflow {data['pageWidth']}")
+def check_builder_geometry(page, screen, w, h):
+    """Reject internal collapse even when the document fits its viewport."""
+    issues = page.evaluate("""() => {
+      const problems = [];
+      const visible = e => {
+        const r=e.getBoundingClientRect(), s=getComputedStyle(e);
+        return r.width>0 && r.height>0 && s.visibility!=='hidden' && s.display!=='none' &&
+          !e.closest('[hidden],[aria-hidden=true]');
+      };
+      const test = (selector, minWidth, minHeight, maxHeight=null, limit=12) => {
+        for (const e of [...document.querySelectorAll(selector)].filter(visible).slice(0,limit)) {
+          const r=e.getBoundingClientRect();
+          if(r.width<minWidth-1 || r.height<minHeight-1 || (maxHeight!==null && r.height>maxHeight+1))
+            problems.push({selector,text:e.textContent.trim().slice(0,60),width:Math.round(r.width),height:Math.round(r.height)});
+        }
+      };
+      test('.gg-three-stage .gg-exercise-actions .wod-open-library',108,44,100);
+      test('.wod-library-portal .wod-exercise-card',112,48);
+      test('.wod-library-portal .wod-exercise-card .gg-picker-name',64,24);
+      test('.wod-library-portal .wod-exercise-card .wod-add-button',44,44);
+      test('.gg-three-stage .gg-compact-time input',48,40);
+      const brokenWord = e => {
+        const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+        let n;
+        while((n=walker.nextNode())) {
+          if(!visible(n.parentElement))continue;
+          for(const match of n.textContent.matchAll(/[A-Za-zÆØÅæøå]{3,12}/g)) {
+            const range=document.createRange();
+            range.setStart(n,match.index);
+            range.setEnd(n,match.index+match[0].length);
+            const rects=[...range.getClientRects()].filter(r=>r.width>0 && r.height>0);
+            const lines=new Set(rects.map(r=>Math.round(r.top)));
+            if(lines.size>=3) return match[0];
+          }
+        }
+        return null;
+      };
+      for(const e of [...document.querySelectorAll('.gg-exercise-actions .wod-open-library,.wod-library-portal .gg-picker-name,.gg-three-stage .gg-sixstep-formats button')].filter(visible).slice(0,30)) {
+        const word=brokenWord(e);
+        if(word)problems.push({type:'word split across three or more lines',word,text:e.textContent.trim().slice(0,80)});
+      }
+      return problems;
+    }""")
+    if issues:
+        failures.append(f"{screen} {w}x{h}: internal builder layout collapse {issues[:10]}")
+    check(page,screen,w,h)
+
 def open_page(context,path):
     page=context.new_page()
     page.set_default_timeout(6000)
@@ -212,15 +259,18 @@ with sync_playwright() as pw:
                         a,b=first.bounding_box(),second.bounding_box()
                         assert b["y"]>=a["y"]+a["height"]-1 or b["x"]>=a["x"]+a["width"]-1, (a,b)
                         check(warm,"warmup-chipper-part-layout",w,h)
+                        check_builder_geometry(warm,"warmup-before-exercise-library",w,h)
                         warm.get_by_role("button",name="Legg til øving",exact=True).tap()
                         picker=warm.get_by_role("region",name="Vel øvingar til WOD")
                         assert "Del A" in picker.locator(".gg-picker-part-context").inner_text()
                         assert picker.locator(".gg-composite-active-picker").count()==0
                         picker.locator(".wod-add-button").first.wait_for()
+                        check_builder_geometry(warm,"warmup-exercise-library-geometry",w,h)
                         for i in range(6):
                             picker.locator(".wod-add-button").nth(i).tap()
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
+                        check_builder_geometry(warm,"warmup-exercises-added-geometry",w,h)
                         assert warm.locator(".gg-active-part-context strong").inner_text()=="Del A"
                         assert warm.get_by_role("button",name="Legg til øving",exact=True).count()==1
                         assert warm.get_by_text("Legg til øving i del 4",exact=True).count()==0
