@@ -187,7 +187,7 @@ html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active:not(.app-
 html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true],.gg-flow-level-buttons button[aria-pressed=true],.wod-execution-level button[aria-pressed=true]) {
  box-shadow:inset 0 0 0 1px var(--fw-accent);
 }
-html[data-gg-ui="leonardo-c"] .volt-choice-check {flex:none;margin-inline-start:4px;font-weight:900;color:var(--fw-accent)}
+html[data-gg-ui="leonardo-c"] .volt-choice-check {flex:none;margin-inline-start:4px;font-weight:900;color:var(--fw-accent);pointer-events:none;user-select:none}
 
 /* VOLT LAB — choice grammar. Explicit control families only; never repaint
    timer phases, anatomy, status badges or destructive actions. */
