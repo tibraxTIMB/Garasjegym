@@ -1,0 +1,70 @@
+name: Leo – builder feature coverage
+on:
+  push:
+    branches: [test/leo-feldtest-20k]
+    paths: ['v2/feldtest/builder-coverage*','.github/workflows/leo-builder-coverage.yml']
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0,1,2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build isolated fixture
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          npx vite build --config leonardo/vite.audit.config.js --mode leonardo-audit
+      - name: Exercise actual builder controls
+        working-directory: v2
+        env:
+          FELDTEST_SHARD: ${{ matrix.shard }}
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory feldtest-dist >/tmp/builder.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          python feldtest/builder-coverage.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: builder-coverage-${{ matrix.shard }}
+          path: v2/feldtest-builder-results/
+          retention-days: 3
+          if-no-files-found: error
+  report:
+    if: always()
+    needs: coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: builder-coverage-*
+          path: evidence
+      - run: python v2/feldtest/builder-coverage-report.py evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: builder-coverage-report
+          path: builder-coverage-report.json
+          retention-days: 7
