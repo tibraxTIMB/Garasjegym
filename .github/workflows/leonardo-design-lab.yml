@@ -45,6 +45,5 @@ jobs:
         with:
           name: leonardo-prototypes-and-screenshots
           path: |
-            design-lab/leonardo/dist/
             design-lab/leonardo/artifacts/
           retention-days: 14

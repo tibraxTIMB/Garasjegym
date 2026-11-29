@@ -15,3 +15,6 @@ Bygg frå dist via lokal HTTP (ikkje produksjons-Pages). Direkte avhengigheiter 
 2. Endra Scaled-reps, endra tid, legg til øving og flytt rekkjefølgje.
 3. Vel nivå ved klargjering; stadfest same verdiar i oversikta.
 4. Vurder touch, input, dialog, fokus, gestar og skjermbreidd. Faktisk drag, fysisk Android, tastatur, lesbarheit, skjermlesar, bundlekostnad og verkeleg timerintegrasjon må vurderast før val. CI smoke sjekkar dei same kjernehandlingane i tre skjermstorleikar og lagrar bilete; pass er ikkje fysisk godkjenning.
+
+## Round 2 — C VOLT / B ATELIER
+User preference C then B. A retained in source as reference, removed from active selector. Independent creative tokens: VOLT navy/citrus, Barlow Condensed display + Manrope text; ATELIER warm ivory/ink blue, Space Grotesk. Fonts bundled locally (no external browser requests). Both retain same fixture. Base input now selects on focus and test asserts exact committed reps and exact preview; captures wait for fonts/animations. These are design prototypes, not complete production screens. No real timer, database or deployment. Future testing: touch gesture/reorder, result flow, real timer integration and physical Android. Do not equate typography/palette with engine capacity.
