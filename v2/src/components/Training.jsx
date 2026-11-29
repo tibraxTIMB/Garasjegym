@@ -1,3 +1,4 @@
+import {leoSoloChipperTargets} from '../lib/leoExecution.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
@@ -267,7 +268,8 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   useEffect(() => { try { localStorage.setItem('garasjegym.timer.appearance', JSON.stringify(appearance)) } catch { /* Optional local preference. */ } }, [appearance])
   const schema = timerSettings?.workout_schema
   const samspel=samspelConfig(schema)
-  const sharedTargets=format==='Chipper'&&samspelChipper(samspel)&&samspel.team_totals_only===true?samspel.targets:[]
+  const sharedChipperTimer=format==='Chipper'&&samspelChipper(samspel)&&samspel.team_totals_only===true
+  const sharedTargets=sharedChipperTimer?samspel.targets:format==='Chipper'&&!samspel?leoSoloChipperTargets(schema,prescriptionLevel):[]
   const guidedChipper=sharedTargets.length>0
   const doneCount=confirmedChipperCount(sharedTargets,chipperCount)
   const currentTarget=sharedTargets[doneCount]||null
@@ -675,7 +677,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     {manualLockSeconds>0?<CheckCircle2 size={27}/>:<Plus size={27}/>}<span><b>{manualLockSeconds>0?(canUndoManual?'REGISTRERT':'STADFESTA'):manualButtonText}</b>{manualLockSeconds>0&&<small>Vent {manualLockSeconds} sek</small>}</span>
   </button>
   const undoButton=manualButtonVisible&&!samspelRelay(samspel)&&!samspelNoncompetitive(samspel)&&(isAmrap||isStopwatch||isForTime)&&<button type="button" className="gg-manual-undo" disabled={!canUndoManual} onClick={undoManualAction} aria-label="Angre siste registrering"><Undo2 size={17}/> Angre</button>
-  const chipperProgressPanel=guidedChipper&&<section className="gg-chipper-progress" aria-label="Chipper-framdrift"><div className="gg-chipper-status"><span>FELLES MÅL · LOKAL KLOKKE</span><strong>{doneCount}/{sharedTargets.length} ferdige</strong></div><div className="gg-chipper-segments" aria-label={doneCount+' av '+sharedTargets.length+' ferdige'}>{sharedTargets.map((t,i)=><span key={i} className={i<doneCount?'done':i===doneCount?'current':''}/>)}</div>{currentTarget&&<><strong>{currentTarget.exercise_name}</strong><b>{currentTarget.target_reps} {chipperUnit(currentTarget)}</b>{nextTarget&&<small>Neste: {nextTarget.target_reps} {chipperUnit(nextTarget)} · {nextTarget.exercise_name}</small>}</>}<small>Éi styringseining · ikkje synkronisert med andre telefonar</small>{hasStarted&&!stageIsComplete&&<><button type="button" className="gg-manual-action" disabled={!running} onClick={confirmChipperTarget}><CheckCircle2 size={25}/><span><b>{doneCount===sharedTargets.length-1?'FERDIG · FULLFØR CHIPPER':'FERDIG · NESTE ØVING'}</b></span></button>{doneCount>0&&<button type="button" className="gg-manual-undo" onClick={undoChipperTarget}><Undo2 size={16}/> Angra siste øving</button>}</>}</section>
+  const chipperProgressPanel=guidedChipper&&<section className="gg-chipper-progress" aria-label="Chipper-framdrift"><div className="gg-chipper-status"><span>{sharedChipperTimer?'FELLES MÅL · LOKAL KLOKKE':'SOLO · ØVING FOR ØVING'}</span><strong>{doneCount}/{sharedTargets.length} ferdige</strong></div><div className="gg-chipper-segments" aria-label={doneCount+' av '+sharedTargets.length+' ferdige'}>{sharedTargets.map((t,i)=><span key={i} className={i<doneCount?'done':i===doneCount?'current':''}/>)}</div>{currentTarget&&<><strong>{currentTarget.exercise_name}</strong><b>{currentTarget.target_reps} {chipperUnit(currentTarget)}</b>{nextTarget&&<small>Neste: {nextTarget.target_reps} {chipperUnit(nextTarget)} · {nextTarget.exercise_name}</small>}</>}{sharedChipperTimer&&<small>Éi styringseining · ikkje synkronisert med andre telefonar</small>}{hasStarted&&!stageIsComplete&&<><button type="button" className="gg-manual-action" disabled={!running} onClick={confirmChipperTarget}><CheckCircle2 size={25}/><span><b>{doneCount===sharedTargets.length-1?'FERDIG · FULLFØR CHIPPER':'FERDIG · NESTE ØVING'}</b></span></button>{doneCount>0&&<button type="button" className="gg-manual-undo" onClick={undoChipperTarget}><Undo2 size={16}/> Angra siste øving</button>}</>}</section>
   const actionControls=<div className="gg-timer-audio-controls">
     <label>Trefflate<select value={buttonSize} onChange={e=>setButtonSize(e.target.value)}><option value="large">Stor (standard)</option><option value="xl">Ekstra stor</option></select></label>
     <label>Sperre mot dobbelttrykk<select value={roundGuardSeconds} onChange={e=>setRoundGuardSeconds(Number(e.target.value))}>{[1,2,3,5,10].map(s=><option key={s} value={s}>{s} sekund</option>)}</select></label>
