@@ -79,3 +79,9 @@ html[data-gg-design="freiwerk"] .gg-wod-part .gg-wod-movement>small{padding-left
  .gg-wod-screen .gg-wod-tabs button>span{font-size:11px;line-height:1.1;white-space:nowrap;overflow-wrap:normal;word-break:normal}
  .gg-wod-screen .gg-wod-tabs svg{width:14px;height:14px;flex:none}
 }
+
+/* Leo: direct muscle focus; no native select sheet for anatomy groups. */
+.gg-leo-muscle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:5px;margin:8px 0}
+.gg-leo-muscle-grid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:44px;padding:6px 8px;border:1px solid var(--fw-line,#52625f);background:var(--fw-surface,#202c2b);color:inherit;border-radius:7px;text-align:left;font-size:.85rem;line-height:1.2;white-space:normal}
+.gg-leo-muscle-grid button[aria-pressed=true]{border-color:var(--fw-accent,#e4c18a);color:var(--fw-accent,#e4c18a)}
+.gg-leo-muscle-grid button small{font-size:.7rem;opacity:.85}.gg-leo-focus-exercise{display:flex;flex-direction:column;gap:3px;padding:9px 4px;border-bottom:1px solid var(--fw-line,#52625f)}
