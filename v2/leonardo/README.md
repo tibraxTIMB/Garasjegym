@@ -9,3 +9,10 @@ LC03–09 require actual component integration, tests of the real timer/result a
 
 ## Browser finding — PR #39, run 46235125018 (head da56dd1c4c96ad3a1f8bc16313c95d7ac6b9e782)
 Build and ordinary CI passed. Library/PT appointment recovery passed. Paired EMOM start, Synchron result correction and 11 preparation/intake viewport scenarios failed on controls outside the viewport (154/250 checks executed successfully, 96 not executed). The candidate overrides Ionic's viewport-locked app shell to retain existing document scrolling. This is a targeted hypothesis, not a verified fix until browser CI passes. Existing assertions unchanged. Policy rehearsal skipped; no production data touched.
+
+## Integration checkpoint
+- ab56d1b: build, 250/250 matrix, paired EMOM and two-context Synchron passed (run 46236069277).
+- e5d6e9b: same 250/250 and Synchron passed, but expanded audit found SVG hit-target failures and PT schedule selection assertion timing (run 46236550828).
+- 81a0246: lockfile, media build and ordinary CI passed; extended browser suite still running at this checkpoint.
+- Shared keypad uses Ionic buttons; native input focus and validation remain intact. Shared confirmation and choice sheets retain native focus trapping, safe destructive styling, keyboard and swipe behavior; VOLT styles now cover these surfaces and existing dosage selectors.
+- Full production integration, all screen migrations, physical Android validation and release approval remain pending.
