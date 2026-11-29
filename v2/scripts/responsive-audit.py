@@ -292,9 +292,13 @@ with sync_playwright() as pw:
                         warm.get_by_role("button",name="Legg til Del B",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
                         settings.get_by_role("combobox",name="Format",exact=True).select_option("AMRAP")
+                        settings.get_by_role("button",name="Still med klokke",exact=True).tap()
                         settings.get_by_role("button",name="5",exact=True).tap()
+                        expect(settings.get_by_role("button",name="5",exact=True)).to_have_attribute("aria-pressed","true")
+                        settings.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
+                        assert "AMRAP" in parts.locator(".gg-part-chip").last.inner_text() and "5:00" in parts.locator(".gg-part-chip").last.inner_text(), parts.inner_text()
                         assert warm.locator(".gg-active-part-context strong").inner_text()=="Del B"
                         warm.get_by_role("button",name="Legg til øving",exact=True).tap()
                         assert "Del B" in picker.locator(".gg-picker-part-context").inner_text()
