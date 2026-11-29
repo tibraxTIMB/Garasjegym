@@ -53,3 +53,29 @@ html[data-gg-design="freiwerk"] .gg-skill-progress-row :is(strong,small){overflo
 html[data-gg-design="freiwerk"] :is(.gg-session-selected-skill>b,.gg-session-skill-choice>strong:first-child,.gg-skill-practice .section-kicker){color:var(--fw-accent)}
 
 .gg-session-info-movement{display:flex;align-items:center;gap:7px;min-width:0}.gg-session-info-movement>span:last-child{min-width:0;overflow-wrap:break-word}
+
+/* WOD Studio v2 session: reference queue, not an exercise editor. */
+.app-shell:has(.gg-session-composer) .app-mobile-nav{display:none!important}
+.gg-session-composer{--queue-line:var(--fw-line,#35464e);--queue-accent:var(--fw-accent,#ff9b42);--queue-surface:var(--fw-surface,#172329);gap:12px}
+.gg-session-composer header>button{min-width:44px;min-height:44px}
+.gg-session-selected>strong,.gg-session-catalogue-title{font-size:14px;font-weight:750}
+.gg-session-selected-row:not(.gg-session-missing){grid-template-columns:24px minmax(0,1fr) auto;gap:6px;min-height:54px;padding:5px 0;border-bottom:1px solid var(--queue-line)}
+.gg-session-selected-row>b{font-size:14px;color:var(--queue-accent)}
+.gg-session-row-name{min-width:0}
+.gg-session-row-actions{display:flex;gap:2px;align-items:center;justify-content:flex-end}
+.gg-session-selected-row .gg-session-row-actions button{min-width:44px!important;min-height:44px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit}
+.gg-session-selected-row .gg-session-row-actions button[aria-expanded=true]{color:var(--queue-accent)}
+.gg-session-wods{max-height:none;overflow:visible;gap:0}
+.gg-session-wod{grid-template-columns:24px minmax(0,1fr) 44px;min-height:54px;border:0!important;border-bottom:1px solid var(--queue-line)!important;background:transparent!important;border-radius:0!important;padding:6px 0}
+.gg-session-wod[aria-pressed=true]{color:var(--queue-accent)!important}
+.gg-session-wod>svg:last-child{justify-self:center}
+.gg-session-filters button{min-height:44px}
+.gg-session-filters button[aria-pressed=true]{color:var(--queue-accent);border-color:var(--queue-accent)}
+.gg-session-search{min-height:44px}
+.gg-session-composer footer{padding:8px 0 max(8px,env(safe-area-inset-bottom));background:var(--queue-surface);border-top:1px solid var(--queue-line)}
+.gg-session-composer footer button{min-height:48px}
+@media(max-width:460px){
+ .gg-session-selected-row:not(.gg-session-missing){grid-template-columns:24px minmax(0,1fr);gap:3px 6px}
+ .gg-session-row-actions{grid-column:2;justify-content:flex-end}
+}
+@media(min-width:720px) and (orientation:landscape){.gg-session-workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gg-session-wods{max-height:none}}

@@ -28,27 +28,30 @@ export default function SessionComposer({wods=[],memberId='',initialSkill=null,o
  const selected=useMemo(()=>queue.map(row=>row.wod).filter(Boolean),[queue])
  const checked=useMemo(()=>sessionQueueCheck(ids,selected,buildTrainingSession),[ids,selected])
  const infoWod=selected.find(w=>w.id===infoId)
+ const firstWarmup=Boolean(queue[0]?.wod&&sessionWarmup(queue[0].wod))
+ const partLabel=i=>firstWarmup&&i===0?'0':String.fromCharCode(65+i-(firstWarmup?1:0))
  const total=selected.reduce((n,w)=>n+sessionWodSeconds(w),0)
  const hasOpen=selected.some(w=>!sessionWodSeconds(w))
  const rows=wods.filter(w=>!w.is_archived&&(category==='all'||(category==='warmup'?sessionWarmup(w):!sessionWarmup(w)))&&[w.name,w.format,w.movements].some(v=>String(v||'').toLowerCase().includes(query.trim().toLowerCase())))
  function toggle(w){if(startLock.current)return;setError('');setIds(old=>old.includes(w.id)?old.filter(id=>id!==w.id):[...old,w.id]);if(isSkillPart(w)&&ids.includes(w.id)){setSkills(old=>{const next={...old};delete next[w.id];return next});if(skillChoice?.id===w.skill.concept_id)setSkillChoice(null)}if(infoId===w.id)setInfoId(null)}
  async function start(){if(startLock.current||!checked.ok||skillChoice)return;startLock.current=true;setStarting(true);setError('');try{await onStart(checked.session)}catch(e){setError(e.message||'Kunne ikkje klargjera økta.')}finally{startLock.current=false;setStarting(false)}}
  return <section className="gg-session-composer" aria-label="Set saman økt">
-  <header><button type="button" aria-label="Tilbake til ØKT" disabled={starting} onClick={onCancel}><ArrowLeft size={20}/></button><div><small>ØKT</small><h3>Set saman økta</h3></div></header>
+  <header><button type="button" aria-label="Tilbake til ØKT" disabled={starting} onClick={onCancel}><ArrowLeft size={20}/></button><div><small>ØKT · eksisterande WOD-ar</small><h3>Set saman økta</h3></div></header>
   {isSkillPart(initialSkill)&&<small role="status">Steg frå PT-kunden er lagt til. Dette er di lokale økt; resultat blir ikkje lagra på kunden.</small>}
   <div className="gg-session-workspace"><div className="gg-session-selected" aria-label="Rekkjefølgje i økta">
-   <strong>Mi økt <small>{ids.length} delar{total>0?' · '+minutes(total):''}{hasOpen?' + open tid':''}</small></strong>
-   {queue.length===0?<p>Vel ein WOD eller progresjonsdel.</p>:queue.map(({id,wod:w},i)=>!w?<div className="gg-session-selected-row gg-session-missing" key={id}><b>{i+1}</b><div><strong>WOD ikkje tilgjengeleg</strong><small>Fjern valet for å halda fram.</small></div><button type="button" onClick={()=>setIds(old=>old.filter(value=>value!==id))} aria-label={'Fjern utilgjengeleg WOD '+(i+1)}><X size={18}/></button></div>:<div className={"gg-session-selected-row"+(isSkillPart(w)?" gg-session-selected-skill":"")} key={w.id}>
-    <b>{i+1}</b><div><strong>{w.name}</strong><small>{isSkillPart(w)?'Progresjon · steg '+w.skill.stage+'/'+w.skill.total:sessionWarmup(w)?'Oppvarming':w.format} · {minutes(sessionWodSeconds(w))}</small></div>
-    {isSkillPart(w)?<button type="button" aria-label={'Endra nivå for '+w.name} onClick={()=>{setCategory('skill');setInfoId(null);setSkillChoice({id:w.skill.concept_id,stage:w.skill.stage,minutes:w.skill.minutes})}}>Steg</button>:<button type="button" aria-label={'Øvingar i '+w.name} aria-expanded={infoId===w.id} aria-controls={infoId===w.id?'gg-session-wod-info':undefined} onClick={()=>setInfoId(old=>old===w.id?null:w.id)}><Info size={17}/></button>}
+   <strong>Rekkjefølgje <small>{ids.length} delar{total>0?' · '+minutes(total):''}{hasOpen?' + open tid':''}</small></strong>
+   {queue.length===0?<p>Vel ein WOD eller progresjonsdel.</p>:queue.map(({id,wod:w},i)=>!w?<div className="gg-session-selected-row gg-session-missing" key={id}><b>Del {partLabel(i)}</b><div><strong>WOD ikkje tilgjengeleg</strong><small>Fjern valet for å halda fram.</small></div><button type="button" onClick={()=>setIds(old=>old.filter(value=>value!==id))} aria-label={'Fjern utilgjengeleg WOD '+(i+1)}><X size={18}/></button></div>:<div className={"gg-session-selected-row"+(isSkillPart(w)?" gg-session-selected-skill":"")} key={w.id}>
+    <b aria-label={'Del '+partLabel(i)}>{partLabel(i)}</b><div className="gg-session-row-name"><strong>{w.name}</strong><small>{isSkillPart(w)?'Progresjon · steg '+w.skill.stage+'/'+w.skill.total:sessionWarmup(w)?'Oppvarming':w.format} · {minutes(sessionWodSeconds(w))}</small></div>
+    <div className="gg-session-row-actions">{isSkillPart(w)?<button type="button" aria-label={'Endra nivå for '+w.name} onClick={()=>{setCategory('skill');setInfoId(null);setSkillChoice({id:w.skill.concept_id,stage:w.skill.stage,minutes:w.skill.minutes})}}>Steg</button>:<button type="button" aria-label={'Øvingar i '+w.name} aria-expanded={infoId===w.id} aria-controls={infoId===w.id?'gg-session-wod-info':undefined} onClick={()=>setInfoId(old=>old===w.id?null:w.id)}><Info size={17}/></button>}
     <button type="button" disabled={starting||i===0} onClick={()=>setIds(old=>moveSessionWod(old,i,-1))} aria-label={'Flytt '+w.name+' opp'}><ArrowUp size={18}/></button>
     <button type="button" disabled={starting||i===queue.length-1} onClick={()=>setIds(old=>moveSessionWod(old,i,1))} aria-label={'Flytt '+w.name+' ned'}><ArrowDown size={18}/></button>
-    <button type="button" disabled={starting} onClick={()=>toggle(w)} aria-label={'Fjern '+w.name}><X size={18}/></button>
+    <button type="button" disabled={starting} onClick={()=>toggle(w)} aria-label={'Fjern '+w.name}><X size={18}/></button></div>
    </div>)}
    {infoWod&&!isSkillPart(infoWod)&&<section id="gg-session-wod-info" className="gg-session-wod-info" aria-label={'Øvingar i '+infoWod.name}><header><strong>{infoWod.name}</strong><button type="button" aria-label="Lukk øvingsinfo" onClick={()=>setInfoId(null)}><X size={18}/></button></header>{cardParts(infoWod).map((part,i)=><div key={part.id||i}><small>{part.title||part.formatLabel}</small>{(part.items||[]).map((item,j)=><span className="gg-session-info-movement" key={j}><ExerciseMark exercise={item} size={28}/><span>{item.is_rest?'Pause':item.exercise_name||item.name||'Øving'}</span></span>)}</div>)}<small>Øvingsinnhald frå original WOD.</small></section>}
    {ids.length>0&&!checked.ok&&<p className="gg-session-compatibility" role="alert">{checked.issue}</p>}
   </div>
   <div className="gg-session-catalogue">
+  <strong className="gg-session-catalogue-title">Vel frå biblioteket</strong>
   <div className="gg-session-filters" role="group" aria-label="WOD-kategori">
    {[['all','Alle'],['warmup','Oppvarming'],['main','Hovud-WOD'],['skill','Progresjon']].map(([key,label])=><button type="button" key={key} disabled={starting} aria-pressed={category===key} onClick={()=>{setCategory(key);setSkillChoice(null)}}>{key==='warmup'&&<Flame size={15}/>} {label}</button>)}
   </div>
