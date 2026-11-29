@@ -1141,7 +1141,14 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   function chooseResultLevel(level){
     if(level===wodLevel)return
     setWodLevel(level);setReviewedResults({});setConfirmedPlannedEmom(false)
-    setItems(rows=>rows.map(item=>item.prescription_levels?{...suggestResultWeight(refreshResultPlan(item,level,resultDoseChoice),level,resultDoseChoice,{workingWeight:flowItemGroup(item,flowSchema,format).reporting==='score'&&!manualEntry}),prescription_label:doseLabel({levels:item.prescription_levels},level,resultDoseChoice)}:item))
+    setItems(rows=>rows.map(item=>{
+      if(!item.prescription_levels||isWarmupResultItem(item,flowSchema,format))return item
+      const updated=refreshResultPlan(item,level,resultDoseChoice)
+      const reached=!timerSnapshot.session_ended_early||!(timerSnapshot.block_summary||[]).some(b=>b.id===item.block_id&&b.index>timerSnapshot.active_block_index)
+      const group=flowItemGroup(item,flowSchema,format)
+      const eligible=source&&!manualEntry&&reached&&group.reporting!=='done'&&!flowBlockForItem(item,flowSchema,format).samspel
+      return {...(eligible?suggestResultWeight(updated,level,resultDoseChoice,{workingWeight:group.reporting==='score'}):updated),prescription_label:doseLabel({levels:item.prescription_levels},level,resultDoseChoice)}
+    }))
   }
   function chooseReviewProfile(choice){
     setResultDoseChoice(choice);setReviewedResults({});setConfirmedPlannedEmom(false)
@@ -1154,14 +1161,18 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     }))
   }
   function planCount(item){
-    if(manualEntry||!isEmomFormat(format))return Infinity
-    const slots=Math.max(0,Math.floor(Number(timerSnapshot.roundsCompleted)||0))
-    const index=items.findIndex(row=>row.key===item.key)
+    if(manualEntry)return Infinity
+    const block=format===COMPOSITE_FORMAT?timerSnapshot.block_summary?.find(b=>b.id===item.block_id):null
+    if(timerSnapshot.session_ended_early&&block&&block.index>timerSnapshot.active_block_index)return 0
+    if(!isEmomFormat(block?.format||format))return Infinity
+    const group=block?items.filter(row=>row.block_id===item.block_id):items
+    const slots=Math.max(0,Math.floor(Number(block?.roundsCompleted??timerSnapshot.roundsCompleted)||0))
+    const index=group.findIndex(row=>row.key===item.key)
     let count=0
-    for(let slot=1;slot<=slots;slot++)if(emomExerciseIndices(items,slot).includes(index))count++
+    for(let slot=1;slot<=slots;slot++)if(emomExerciseIndices(group,slot).includes(index))count++
     return count
   }
-  function useResultPlan(item,choice=doseProfile(doseVariant)){
+  function useResultPlan(item,choice=resultDoseChoice){
     const count=planCount(item)
     if(count<=0||isErgExercise(item))return
     setReviewedResults(old=>({...old,[item.key]:false}));setConfirmedPlannedEmom(false)
@@ -1481,7 +1492,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setSaveToken(nextSaveToken)
     if(samspelPairedEmom(samspelConfig(wod?.timer_settings?.workout_schema))){const requested=wod?.timer_settings?.workout_schema?.prescription;const level=ACTIVE_WOD_LEVELS.some(x=>x.id===requested)?requested:'rx';setParticipantDraft({token:nextSaveToken,values:{1:{level},2:{level}}})}
     setSource(wod)
-    setWodLevel(wod?.timer_settings?.workout_schema?.prescription||'rx')
+    setWodLevel(wod?.timer_settings?.workout_schema?.prescription||'rx');setResultDoseChoice(doseProfile(doseVariant))
     setTitle(wod?.name || 'Fri trening')
     setManualWodIds(wod?.session_wod_ids|| (wod?.id?[wod.id]:[]));setManualWodSelect('')
     setWorkoutDate(localDateISO())
