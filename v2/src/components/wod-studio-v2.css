@@ -28,14 +28,17 @@
 .gg-studio-v2 .gg-studio-category{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-top:1px solid var(--studio-line);padding:7px 0}
 .gg-studio-v2 .gg-studio-category>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--studio-text);font-size:13px}
 .gg-studio-v2 .gg-studio-category>summary::after{content:'⌄';margin-left:auto;color:var(--studio-accent)}
-.gg-studio-clock-editor{display:grid;justify-items:center;gap:8px;padding:4px 0 8px;min-width:0}
-.gg-studio-clock-face{position:relative;aspect-ratio:1;width:min(100%,268px);border:1px solid var(--fw-line,#52616a);border-radius:50%;background:var(--fw-surface,#172329)}
-.gg-studio-clock-face>button{position:absolute;transform:translate(-50%,-50%);width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:0;border-radius:50%;background:transparent;color:var(--fw-text,#edf2f4);font-size:14px}
-.gg-studio-clock-face>button[aria-pressed=true]{background:var(--fw-accent,#ff9b42);color:var(--fw-on-accent,#101820);font-weight:800}
-.gg-studio-clock-face output{position:absolute;inset:32%;display:grid;place-content:center;text-align:center;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
-.gg-studio-clock-face output small{font-size:13px}
-.gg-studio-clock-slider{display:grid;gap:4px;width:100%}
-.gg-studio-clock-slider input{width:100%;accent-color:var(--fw-accent,#ff9b42)}
+/* Time entry occupies one row; expanded controls use a shallow linear layout. */
+.gg-studio-v2 .gg-studio-clock-row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center;min-width:0}
+.gg-studio-v2 .gg-studio-clock-row>label{display:grid!important;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:6px;min-width:0;margin:0;font-size:13px;line-height:1.25}
+.gg-studio-v2 .gg-studio-clock-row>label>input{width:100%!important;min-width:0!important;min-height:44px!important;margin:0;text-align:center;font-variant-numeric:tabular-nums}
+.gg-studio-v2 .gg-studio-clock-row>.gg-studio-clock-toggle{width:44px!important;min-width:44px!important;height:44px;min-height:44px;padding:0!important;display:grid;place-items:center;border:1px solid var(--studio-line);border-radius:6px;color:var(--studio-accent);background:transparent}
+.gg-studio-v2 .gg-studio-clock-toggle[aria-expanded=true]{background:var(--studio-accent);color:#101820;border-color:var(--studio-accent)}
+.gg-studio-v2 .gg-studio-clock-editor{display:grid;gap:4px;min-width:0;padding:2px 0 4px}
+.gg-studio-v2 .gg-studio-clock-editor .gg-compact-time-presets{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))!important;gap:4px}
+.gg-studio-v2 .gg-studio-clock-editor .gg-compact-time-presets>button{min-width:44px!important;min-height:44px!important;padding:2px!important}
+.gg-studio-v2 .gg-studio-clock-slider{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;margin:0;font-size:12px}
+.gg-studio-v2 .gg-studio-clock-slider input{width:100%!important;min-width:0!important;min-height:44px;accent-color:var(--studio-accent);margin:0}
 .gg-studio-v2 .gg-sixstep-header,.gg-studio-v2 .gg-compact-dose-row{touch-action:pan-y}
 .gg-studio-v2 .gg-compact-dose-grid,.gg-studio-v2 .gg-compact-dose-tabs{border:0!important;background:transparent!important;box-shadow:none!important;padding-inline:0!important}
 .gg-studio-v2 .gg-compact-dose-row{border:0!important;border-bottom:1px solid var(--studio-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important;padding:9px 0!important}
