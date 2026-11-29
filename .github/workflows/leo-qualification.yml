@@ -1,0 +1,92 @@
+name: Leo P2-P8 – isolated qualification
+on:
+  push:
+    branches: [test/leo-feldtest-20k]
+    paths: ['v2/feldtest/**','.github/workflows/leo-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: P4 metric archive / P5 persistent cohort / P6 catalogue audit
+        working-directory: v2
+        run: |
+          node feldtest/open-audit.mjs
+          node feldtest/engine-20k.mjs
+          python feldtest/cohort-persistence.py
+          node feldtest/anatomy-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leo-p4-p6-evidence
+          path: |
+            v2/leo-p4-evidence/
+            v2/leo-p5-evidence/
+            v2/leo-p6-evidence/
+          retention-days: 7
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [format-layout-ab, chipper-receipt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build isolated app
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          npx vite build --config leonardo/vite.audit.config.js --mode leonardo-audit
+      - name: P2/P3/P7 browser evidence
+        working-directory: v2
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 --directory feldtest-dist >/tmp/leo.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          python feldtest/${{ matrix.test }}.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leo-browser-${{ matrix.test }}
+          path: |
+            v2/leo-p2-evidence/
+            v2/leo-p3-evidence/
+          retention-days: 7
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: P8 full existing unit regression
+        working-directory: v2
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Production-shaped build (no deployment)
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: 'https://example.invalid'
+          VITE_SUPABASE_PUBLISHABLE_KEY: 'synthetic-build-only'
+        run: npm run build

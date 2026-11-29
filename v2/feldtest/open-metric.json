@@ -141,7 +141,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2017/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2017/1",
+      "review_status": "reference_only"
     },
     {
       "id": "17.2",
@@ -214,7 +216,9 @@
         "distance_scoring"
       ],
       "source": "https://www.woddata.com/crossfit/open/2017/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2017/2",
+      "review_status": "reference_only"
     },
     {
       "id": "17.3",
@@ -347,7 +351,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2017/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2017/3",
+      "review_status": "reference_only"
     },
     {
       "id": "17.4",
@@ -396,7 +402,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2017/4",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2017/4",
+      "review_status": "reference_only"
     },
     {
       "id": "17.5",
@@ -427,7 +435,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2017/5",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2017/5",
+      "review_status": "reference_only"
     },
     {
       "id": "18.1",
@@ -465,7 +475,9 @@
         "sex_specific_quantity"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/1",
+      "review_status": "reference_only"
     },
     {
       "id": "18.2",
@@ -678,7 +690,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/2",
+      "review_status": "reference_only"
     },
     {
       "id": "18.2a",
@@ -702,7 +716,9 @@
         "requires_18.2"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/2a",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/2",
+      "review_status": "reference_only"
     },
     {
       "id": "18.3",
@@ -769,7 +785,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/3",
+      "review_status": "reference_only"
     },
     {
       "id": "18.4",
@@ -900,7 +918,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/4",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/4",
+      "review_status": "reference_only"
     },
     {
       "id": "18.5",
@@ -932,7 +952,9 @@
         "ascending_amrap"
       ],
       "source": "https://www.woddata.com/crossfit/open/2018/5",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2018/5",
+      "review_status": "reference_only"
     },
     {
       "id": "19.1",
@@ -965,7 +987,9 @@
       ],
       "flags": [],
       "source": "https://www.woddata.com/crossfit/open/2019/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2019/1",
+      "review_status": "reference_only"
     },
     {
       "id": "19.2",
@@ -1104,7 +1128,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2019/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2019/2",
+      "review_status": "reference_only"
     },
     {
       "id": "19.3",
@@ -1156,7 +1182,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2019/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2019/3",
+      "review_status": "reference_only"
     },
     {
       "id": "19.4",
@@ -1205,7 +1233,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2019/4",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2019/4",
+      "review_status": "reference_only"
     },
     {
       "id": "19.5",
@@ -1312,7 +1342,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2019/5",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2019/5",
+      "review_status": "reference_only"
     },
     {
       "id": "20.1",
@@ -1343,7 +1375,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2020/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2020/1",
+      "review_status": "reference_only"
     },
     {
       "id": "20.2",
@@ -1378,7 +1412,9 @@
       ],
       "flags": [],
       "source": "https://www.woddata.com/crossfit/open/2020/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2020/2",
+      "review_status": "reference_only"
     },
     {
       "id": "20.3",
@@ -1509,7 +1545,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2020/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2020/3",
+      "review_status": "reference_only"
     },
     {
       "id": "20.4",
@@ -1648,7 +1686,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2020/4",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2020/4",
+      "review_status": "reference_only"
     },
     {
       "id": "20.5",
@@ -1691,7 +1731,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2020/5",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2020/5",
+      "review_status": "reference_only"
     },
     {
       "id": "21.1",
@@ -1794,7 +1836,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2021/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2021/1",
+      "review_status": "reference_only"
     },
     {
       "id": "21.2",
@@ -1927,7 +1971,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2021/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2021/2",
+      "review_status": "reference_only"
     },
     {
       "id": "21.3",
@@ -2028,7 +2074,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2021/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2021/3",
+      "review_status": "reference_only"
     },
     {
       "id": "21.4",
@@ -2068,7 +2116,9 @@
         "complex"
       ],
       "source": "https://www.woddata.com/crossfit/open/2021/4",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2021/4",
+      "review_status": "reference_only"
     },
     {
       "id": "22.1",
@@ -2107,7 +2157,9 @@
       ],
       "flags": [],
       "source": "https://www.woddata.com/crossfit/open/2022/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2022/1",
+      "review_status": "reference_only"
     },
     {
       "id": "22.2",
@@ -2480,7 +2532,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2022/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2022/2",
+      "review_status": "reference_only"
     },
     {
       "id": "22.3",
@@ -2565,7 +2619,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2022/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2022/3",
+      "review_status": "reference_only"
     },
     {
       "id": "23.1",
@@ -2619,7 +2675,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2023/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2023/1",
+      "review_status": "reference_only"
     },
     {
       "id": "23.2A",
@@ -2650,7 +2708,9 @@
         "distance_scoring"
       ],
       "source": "https://www.woddata.com/crossfit/open/2023/2a",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2023/2",
+      "review_status": "reference_only"
     },
     {
       "id": "23.2B",
@@ -2673,7 +2733,9 @@
         "linked_23.2A"
       ],
       "source": "https://www.woddata.com/crossfit/open/2023/2b",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2023/2",
+      "review_status": "reference_only"
     },
     {
       "id": "23.3",
@@ -2780,7 +2842,9 @@
         "cap_or_reps"
       ],
       "source": "https://www.woddata.com/crossfit/open/2023/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2023/3",
+      "review_status": "reference_only"
     },
     {
       "id": "24.1",
@@ -2898,7 +2962,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2024/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2024/1",
+      "review_status": "reference_only"
     },
     {
       "id": "24.2",
@@ -2932,7 +2998,9 @@
       ],
       "flags": [],
       "source": "https://www.woddata.com/crossfit/open/2024/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2024/2",
+      "review_status": "reference_only"
     },
     {
       "id": "24.3",
@@ -2985,7 +3053,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2024/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2024/3",
+      "review_status": "reference_only"
     },
     {
       "id": "25.1",
@@ -3024,7 +3094,9 @@
         "distance_scoring"
       ],
       "source": "https://www.woddata.com/crossfit/open/2025/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2025/1",
+      "review_status": "reference_only"
     },
     {
       "id": "25.2",
@@ -3109,7 +3181,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2025/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2025/2",
+      "review_status": "reference_only"
     },
     {
       "id": "25.3",
@@ -3189,7 +3263,18 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2025/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2025/3",
+      "review_status": "reference_only",
+      "source_review": {
+        "checked": [
+          "order",
+          "time cap",
+          "RX barbell weights"
+        ],
+        "source": "https://games.crossfit.com/workouts/open/2025/3",
+        "status": "partial official-page reconciliation; scoring and movement standards pending"
+      }
     },
     {
       "id": "26.1",
@@ -3360,7 +3445,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2026/1",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2026/1",
+      "review_status": "reference_only"
     },
     {
       "id": "26.2",
@@ -3464,7 +3551,19 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2026/2",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2026/2",
+      "review_status": "reference_only",
+      "source_review": {
+        "checked": [
+          "three ordered blocks",
+          "time cap",
+          "dumbbell weights",
+          "metric distance conversion"
+        ],
+        "source": "https://games.crossfit.com/workouts/open/2026/2",
+        "status": "partial official-page reconciliation; muscle-up type and scoring standard pending"
+      }
     },
     {
       "id": "26.3",
@@ -3576,7 +3675,9 @@
         "tiebreak"
       ],
       "source": "https://www.woddata.com/crossfit/open/2026/3",
-      "status": "metric training reference; verify against official scorecard before approval"
+      "status": "metric training reference; verify against official scorecard before approval",
+      "official_source": "https://games.crossfit.com/workouts/open/2026/3",
+      "review_status": "reference_only"
     }
   ]
 }
