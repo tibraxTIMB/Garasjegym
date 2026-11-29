@@ -12,13 +12,13 @@ with sync_playwright() as pw:
    expect(page.locator("html")).to_have_attribute("data-gg-ui","leonardo-c")
    expect(page.locator("html")).to_have_attribute("data-gg-design","freiwerk")
    expect(page.locator("#root > ion-app")).to_be_attached()
-   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fw-accent').trim()")=="#d5fb55"
+   assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fw-accent').trim()")=="#ff9b42"
    assert page.evaluate("""() => {
     const style = getComputedStyle(document.documentElement);
     const token = n => style.getPropertyValue('--fw-' + n).trim();
     const luminance = hex => hex.slice(1).match(/../g).map(v => parseInt(v,16)/255).map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
     const ratio = (a,b) => (Math.max(luminance(token(a)),luminance(token(b)))+.05)/(Math.min(luminance(token(a)),luminance(token(b)))+.05);
-    return ['bg','surface','raised'].every(s => ratio('control-line',s)>=3 && ratio('text',s)>=4.5 && ratio('muted',s)>=4.5) && ratio('accent','selected')>=4.5 && ratio('on-accent','accent')>=4.5;
+    return ['bg','surface','raised'].every(s => ratio('control-line',s)>=3 && ratio('text',s)>=4.5 && ratio('muted',s)>=4.5) && ['bg','surface','raised','selected'].every(s => ratio('accent',s)>=4.5) && ratio('on-accent','accent')>=4.5;
    }"""), ("VOLT palette contrast",path,w,h)
   page.wait_for_function("Boolean(window.__ggVideo)")
   for screen in ["home","wod","pt","group","my-page"]:
