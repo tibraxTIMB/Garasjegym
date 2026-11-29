@@ -4,7 +4,7 @@ html[data-gg-ui="leonardo-c"] {
   color-scheme:dark;
   --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
   --fw-line:#34425a; --fw-control-line:#687b97; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
-  --fw-accent:#ff9b42; --fw-selected:#442b1c; --fw-on-accent:#1c120b;
+  --fw-accent:#ff9b42; --fw-selected:#633819; --fw-on-accent:#1c120b;
   --fw-reject:#ec9999;
   --ion-background-color:var(--fw-bg);
   --ion-text-color:var(--fw-text);
@@ -175,3 +175,16 @@ html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.custo
 html[data-gg-ui="leonardo-c"] :is(.customer-home-grid .simple-home-action,.customer-home-quick-actions button,.my-hub-main-grid>button,.my-hub-menu>button,.pt-enquiry-hero-cta):focus-visible {
  outline:2px solid var(--fw-accent);outline-offset:2px;
 }
+
+/* Selection is conveyed by a high-contrast outline as well as the fill.
+   Inset outlines do not change control geometry or timer layout. */
+html[data-gg-ui="leonardo-c"] ion-button.volt-choice[aria-pressed=true] {
+ --border-width:2px;--border-style:solid;--border-color:var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active:not(.app-mobile-nav-item--start) {
+ --box-shadow:inset 0 -3px 0 var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] :is(.gg-select-options button.selected,.gg-select-options button[aria-selected=true],.gg-flow-level-buttons button[aria-pressed=true],.wod-execution-level button[aria-pressed=true]) {
+ box-shadow:inset 0 0 0 1px var(--fw-accent);
+}
+html[data-gg-ui="leonardo-c"] .volt-choice-check {flex:none;margin-inline-start:4px;font-weight:900;color:var(--fw-accent)}
