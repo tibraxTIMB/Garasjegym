@@ -55,6 +55,9 @@ def run(page,fmt,n,issues):
     if fmt=='EMOM':
         page.get_by_label('Start nytt intervall kvart · minutt').fill('1')
         page.get_by_label(re.compile('Øktlengd · minutt')).fill(str(5+n))
+        if n==0:
+            page.get_by_role('button',name='1:30',exact=True).click()
+            page.get_by_label(re.compile('Øktlengd · minutt')).fill('12')
     page.get_by_role('button',name='Bygg økta →',exact=True).click()
     issues.extend(geometry(page,'.gg-exercise-actions .wod-open-library',108,44,100))
     page.get_by_role('button',name='Legg til øving',exact=True).first.click()
@@ -70,10 +73,13 @@ def run(page,fmt,n,issues):
     issues.extend(geometry(page,'.wod-library-portal .wod-exercise-card',112,48))
     issues.extend(geometry(page,'.wod-library-portal .gg-picker-name',64,24))
     first.click()
-    count=1 if fmt=='EMOM' else 2
+    count=1 if fmt=='EMOM' and n!=0 else 2
     if count==2:
         picker.get_by_role('button',name='Legg til Air Squat på nytt. Vald 1 gonger.',exact=True).click()
     picker.get_by_role('button',name=f'Ferdig · {count} valde',exact=True).click()
+    if fmt=='EMOM' and n==0:
+        page.get_by_role('button',name='Alle kvar runde',exact=True).click()
+        assert page.get_by_role('button',name='Alle kvar runde',exact=True).get_attribute('aria-pressed')=='true'
     grid=page.get_by_role('region',name='Snøggdosering')
     grid.wait_for()
     rows=grid.locator('.gg-compact-dose-row')
@@ -95,6 +101,9 @@ def run(page,fmt,n,issues):
     assert len(schema['items'])==count
     assert all(str(i['levels']['rx']['reps'])==reps for i in schema['items']), schema['items']
     assert payload['format']==fmt,(fmt,payload['format'])
+    if fmt=='EMOM' and n==0:
+        assert schema['duration_seconds']==720
+        assert all(i['minute_slot']=='1,2,3,4,5,6,7,8' for i in schema['items'])
     if fmt in ('Chipper','For Time') and n%2==0: assert schema['time_cap_seconds'] is None
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+3')
     return {'format':payload['format'],'items':count,'reps':reps}
