@@ -1,0 +1,50 @@
+name: Leonardo Design Lab (isolated, no deploy)
+on:
+  push:
+    branches: ['lab/leonardo-ui-20261129']
+    paths: ['design-lab/leonardo/**', '.github/workflows/leonardo-design-lab.yml']
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: design-lab/leonardo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build isolated prototypes
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run build
+          mkdir -p artifacts
+          cp package-lock.json artifacts/package-lock.json
+          du -ah dist | sort -h | tail -20 > artifacts/bundle-sizes.txt
+      - name: Install Chromium
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+      - name: Compare identical workflows
+        run: |
+          npm run preview -- --port 4189 > /tmp/leonardo-lab.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4189/ >/dev/null && break; sleep 1; done
+          python scripts/smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: leonardo-prototypes-and-screenshots
+          path: |
+            design-lab/leonardo/dist/
+            design-lab/leonardo/artifacts/
+          retention-days: 14
