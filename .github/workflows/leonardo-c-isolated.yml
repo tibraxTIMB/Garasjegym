@@ -1,0 +1,40 @@
+name: Leonardo C isolated build
+on:
+  push:
+    branches: [feat/leonardo-c-volt-integration]
+    paths: ['v2/leonardo/**', '.github/workflows/leonardo-c-isolated.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install shared runtime
+        working-directory: v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned VOLT dependencies
+        working-directory: v2/leonardo
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Compile parallel entry without database configuration
+        working-directory: v2/leonardo
+        env:
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npm run build
+          test -f dist/index.html
+          test ! -e dist/sw.js
+          test ! -e dist/manifest.webmanifest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leonardo-c-build-${{ github.sha }}
+          path: |
+            v2/leonardo/dist
+            v2/leonardo/package-lock.json
+          retention-days: 3
