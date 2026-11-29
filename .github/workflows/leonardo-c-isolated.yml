@@ -3,12 +3,16 @@ on:
   push:
     branches: [feat/leonardo-c-volt-integration]
     paths: ['v2/leonardo/**', '.github/workflows/leonardo-c-isolated.yml']
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['v2/leonardo/**', 'v2/src/components/UiEngineContext.js', 'v2/src/components/DesignDNA.jsx', 'v2/src/components/AppMobileNavigation.jsx', '.github/workflows/leonardo-c-isolated.yml']
 permissions:
   contents: read
 jobs:
   candidate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    if: github.event_name == 'push' || (github.head_ref == 'feat/leonardo-c-volt-integration' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,10 +35,32 @@ jobs:
           test -f dist/index.html
           test ! -e dist/sw.js
           test ! -e dist/manifest.webmanifest
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Existing isolated component journeys with VOLT renderer
+        working-directory: v2
+        run: |
+          npx vite --config leonardo/vite.audit.config.js --mode leonardo-audit > /tmp/volt-audit.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          failed=0
+          for suite in library-entry-browser-test paired-emom-browser-test freiwerk-250-browser-test synchron-two-device-browser-test; do
+            python "scripts/$suite.py" || failed=1
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: leonardo-c-build-${{ github.sha }}
           path: |
             v2/leonardo/dist
             v2/leonardo/package-lock.json
+            v2/ui-audit-results/
           retention-days: 3
