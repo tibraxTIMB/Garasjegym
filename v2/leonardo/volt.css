@@ -1,0 +1,28 @@
+/* VOLT candidate: only the parallel entry opts in. Existing feature styles
+   retain timer-stage, warning and destructive-action semantics. */
+html[data-gg-ui="leonardo-c"] {
+  color-scheme:dark;
+  --fw-bg:#0b1020; --fw-surface:#141d32; --fw-raised:#1d2942;
+  --fw-line:#34425a; --fw-text:#f1f5ff; --fw-muted:#aab9d1;
+  --fw-accent:#d5fb55; --fw-selected:#2e3c27;
+  --ion-background-color:var(--fw-bg);
+  --ion-text-color:var(--fw-text);
+  --ion-color-primary:#d5fb55;
+  --ion-color-primary-rgb:213,251,85;
+  --ion-color-primary-contrast:#101a14;
+  --ion-color-primary-contrast-rgb:16,26,20;
+  --ion-color-primary-shade:#bade43;
+  --ion-color-primary-tint:#dffc79;
+  --ion-border-color:var(--fw-line);
+  --ion-font-family:'Manrope Variable',system-ui,sans-serif;
+}
+html[data-gg-ui="leonardo-c"] body,
+html[data-gg-ui="leonardo-c"] ion-app {
+  font-family:var(--ion-font-family);
+  background:var(--fw-bg); color:var(--fw-text);
+}
+html[data-gg-ui="leonardo-c"] :is(.training-heading h3,.gg-wod-identity h1,.pt2-panel-head h3) {
+  font-family:'Barlow Condensed',system-ui,sans-serif;
+  font-weight:700;
+}
+html[data-gg-ui="leonardo-c"] ion-button {--border-radius:5px;font-weight:800}

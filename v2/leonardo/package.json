@@ -1,0 +1,17 @@
+{
+  "name": "garasjegym-leonardo-volt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4186",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4186"
+  },
+  "dependencies": {
+    "@ionic/react": "8.7.15",
+    "@fontsource-variable/manrope": "5.3.0",
+    "@fontsource/barlow-condensed": "5.3.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}
