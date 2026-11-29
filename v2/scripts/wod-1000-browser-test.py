@@ -40,13 +40,14 @@ def run(page,fmt,n,issues):
             toggle.click()
             assert field.locator('.gg-studio-clock-editor').bounding_box()['height']<=200
             assert not field.locator('.gg-studio-clock-face').count()
-            slider=field.get_by_role('slider',name='Finjuster',exact=True)
-            assert slider.get_attribute('max')==duration.get_attribute('max')
-            slider.press('Home')
+            assert not field.locator('input[type=range]').count()
+            field.get_by_role('button',name='Reduser med 5 min',exact=True).click()
+            assert duration.input_value()=='115'
+            field.get_by_role('button',name='Auk med 1 min',exact=True).click()
+            assert duration.input_value()=='116'
+            duration.fill('1')
+            field.get_by_role('button',name='Reduser med 1 min',exact=True).click()
             assert duration.input_value()=='1'
-            assert slider.get_attribute('max')==duration.get_attribute('max')
-            slider.press('End')
-            assert duration.input_value()==duration.get_attribute('max')
             field.get_by_role('button',name='Ferdig med klokke',exact=True).click()
             assert not field.locator('.gg-studio-clock-editor').count()
             assert field.bounding_box()['height']<=80

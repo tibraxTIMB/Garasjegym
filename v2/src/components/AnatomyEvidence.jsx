@@ -1,5 +1,6 @@
 import {synchronAnatomyRows} from '../lib/synchronAnatomy.js'
 import React,{useState} from 'react'
+import './muscle-map.css'
 import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summarizeMuscleExposure,MUSCLE_LABELS} from '../lib/anatomicalIntelligence.js'
 import {BODY_REGIONS,BODY_OUTLINE,muscleMapRole} from '../lib/anatomyMap.js'
 
@@ -27,11 +28,11 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
  const selectedEvidence=evidence.get(selected)
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
  const Wrapper=compact?'section':'details'
- return <Wrapper className={compact?'gg-pt-muscle-compact':'engine-section'} {...(compact?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
+ return <Wrapper className={'gg-anatomy-evidence '+(compact?'gg-pt-muscle-compact':'engine-section')} {...(compact?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
   {compact?<><h4>Muskelkart</h4><small>{scope}{planned?' · ikkje personleg belastning':''}</small></>:<summary>{planned?'Muskelkart':'Muskelgrupper · '+scope}</summary>}
   {!compact&&<p>{observed?'Berre uavhengig observerte arbeidsbolkar som samsvarar med godkjende resultat. Øvingsklassifiseringa viser sannsynleg anatomisk rolle.':planned?'Planlagd anatomisk involvering. Ikkje dokumentert gjennomføring.':'Basert på registrert arbeid og stadfesta øvingar.'} Ikkje målt belastning eller restitusjon.</p>}
   {!compact&&<small>{result.classifiedSets} klassifiserte {unit} · {result.unclassifiedSets} uklassifiserte {unit}{!planned&&confirmed>0?' · '+confirmed+' stadfesta utan måling':''}{!planned&&complex>0?' · '+complex+' kompleksrørsler':''}</small>}
-  <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxWidth:compact?270:420,margin:'8px auto'}}>
+  <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,width:'100%',minWidth:0,maxWidth:compact?270:420,margin:'8px auto'}}>
    <BodyMap side="front" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
    <BodyMap side="back" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
   </div>
