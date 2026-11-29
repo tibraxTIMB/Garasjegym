@@ -45,10 +45,11 @@ with sync_playwright() as pw:
   guide=preparation.get_by_text('Valfritt oppvarmingsforslag',exact=True)
   guide.wait_for(timeout=15000)
   assert preparation.get_by_role('button',name='Start hovudøkta',exact=True).count()==0
-  # Verify the user can read guidance and return to the timer without a second launch.
-  guide.click(timeout=15000)
-  preparation.get_by_text('Forslag før hovudøkta.',exact=False).wait_for(timeout=10000)
-  guide.click(timeout=15000)
+  # A launched WOD opens its full-screen timer over the preparation area.
+  # The guide is present but is not a modal or mandatory interaction.
+  # Exercise the foreground timer, not controls behind its overlay.
+  frame.locator('.gg-live-timer').wait_for(state='visible',timeout=15000)
+  frame.get_by_role('timer',name='TID ATT: 04:00').wait_for(state='visible',timeout=10000)
   start=frame.get_by_role('button',name='Start no',exact=True)
   start.wait_for(timeout=20000)
   start.click(timeout=15000)
