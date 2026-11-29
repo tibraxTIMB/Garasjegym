@@ -1,0 +1,73 @@
+name: Leonardo C – 2500 unique live interaction screenshots
+on:
+  push:
+    branches: [fix/leonardo-c-visual-coherence]
+    paths: ['v2/leonardo/visual-stress-*.py', '.github/workflows/leonardo-c-2500.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: [0,1,2,3,4,5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        working-directory: v2
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Run real isolated user journeys
+        working-directory: v2
+        env:
+          GG_STRESS_SHARD: ${{ matrix.shard }}
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_PUBLISHABLE_KEY: ''
+          VITE_SUPABASE_ANON_KEY: ''
+        run: |
+          npx vite --config leonardo/vite.audit.config.js --mode leonardo-audit > /tmp/volt-2500.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          python leonardo/visual-entry-browser-test.py
+          python leonardo/visual-stress-capture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: volt-real-captures-${{ matrix.shard }}
+          path: v2/ui-audit-2500/
+          if-no-files-found: error
+          retention-days: 3
+  verify:
+    if: always()
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: volt-real-captures-*
+          path: captured
+      - name: Validate unique interaction states and image checksums
+        run: python v2/leonardo/visual-stress-verify.py captured
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: volt-2500-verified-report
+          path: visual-stress-report.json
+          retention-days: 7
