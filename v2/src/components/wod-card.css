@@ -79,3 +79,5 @@ html[data-gg-design="freiwerk"] .gg-wod-part .gg-wod-movement>small{padding-left
  .gg-wod-screen .gg-wod-tabs button>span{font-size:11px;line-height:1.1;white-space:nowrap;overflow-wrap:normal;word-break:normal}
  .gg-wod-screen .gg-wod-tabs svg{width:14px;height:14px;flex:none}
 }
+
+.gg-card-dose-matrix{display:grid;gap:0;min-width:0;margin:3px 0 5px}.gg-card-dose-matrix>div{display:grid;grid-template-columns:minmax(76px,.8fr) minmax(0,2fr);gap:6px;padding:5px 3px;border-bottom:1px solid #39484f;align-items:baseline;min-width:0}.gg-card-dose-matrix>div.is-active{border-left:2px solid #ff9340;padding-left:5px}.gg-card-dose-matrix>div.is-active>strong{color:#ffad70}.gg-card-dose-matrix small{white-space:normal;overflow-wrap:break-word;min-width:0}

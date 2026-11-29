@@ -1,7 +1,7 @@
 name: WOD redesign · 1000 baseline journeys (no deploy)
 on:
   push:
-    branches: ['feat/wod-redesign-20261129']
+    branches: ['feat/wod-redesign-20261129','feat/freiwerk04-android']
   workflow_dispatch:
 permissions:
   contents: read
