@@ -38,6 +38,7 @@ import './wod-builder-contrast.css'
 import './wod-wizard-refine.css'
 import CompactDoseGrid from './CompactDoseGrid.jsx'
 import {StudioFormatPicker,StudioClockField,useStudioSwipe} from './WodStudioSurface.jsx'
+import {studioTemplates,studioTemplateSelection} from '../lib/studioWorkChoices.js'
 import {compactDoseRows} from '../lib/compactDoseRows.js'
 import './compact-dose-grid.css'
 
@@ -752,9 +753,11 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  }
   function chooseFormat(item,advance=true){
    const changed=item!==format
+   if(mobileFlow&&changed&&samspel){setSamspelHelp(true);setError('Fjern aktivt Samspel før du byter format. Øvingane blir bevarte.');return}
    if(changed&&isComposite&&item!==COMPOSITE_FORMAT&&selected.length){setError('Samansett kladd har øktdelar. Endra format på den aktive delen for å bevara dei, eller start ein ny kladd.');return}
    setFormat(item);setError('');setNotice('');if(item===COMPOSITE_FORMAT&&changed){setSamspel(null);setParticipation('individual');setCollaboration('solo');setPartnerCount('2')}
    if(changed){
+    if(mobileFlow&&isEmomFormat(item)&&participation!=='individual')setCollaboration('synchronized')
     if(['Strength','Superset','Complex','Eigen økt','Ladder','Death By'].includes(item)){setTimeCap('');setTimeCapSeconds('0')}
     else if(['For Time','Chipper','Couplet','Triplet'].includes(item)&&!timeCap){setTimeCap('20')}
     if(item==='Tabata'){setWorkSeconds('20');setRestSeconds('10');setRounds('8');setIntervalExerciseCount('1')}
@@ -795,6 +798,16 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   if(step===2&&isComposite){const main=compositeBlocks.find(b=>!b.warmup_group);if(main&&!main.format)setPartSettings(main.id)}
   requestAnimationFrame(()=>wizardTopRef.current?.scrollIntoView({block:'start',behavior:'instant'}))
  }
+ function selectStudioTemplate(id){
+  const choice=studioTemplateSelection(id,format,participation,{interval:emomEverySeconds,duration:emomTotalSeconds,count:partnerCount})
+  if(!choice)return
+  if(editingWodId&&!planContext){setEditingWodId(null);setName(n=>n+' · '+choice.name)}
+  setSamspel(choice.config);setParticipation(choice.participation);setPartnerCount(String(choice.participantCount));setCollaboration(choice.collaboration)
+  if(samspelNoncompetitive(choice.config)){setCustomUseSets(false);setLibraryCategory('flow_prep')}
+  setError('');setSamspelHelp(true)
+  requestAnimationFrame(()=>wizardTopRef.current?.querySelector('.gg-samspel-setup')?.scrollIntoView({block:'start'}))
+ }
+ const studioWorkOptions=studioTemplates(format,participation)
  const swipeSteps=useStudioSwipe(direction=>{const target=MOBILE_WOD_STEPS[mobileStageIndex+(direction===-1?1:-1)];if(target!==undefined){if(target===2&&mobileStage===0)goToStep(2);else if(target===4)goToStep(4);else navigateMobileStage(target)}})
  const TimeSurface=mobileFlow?'section':'details'
  const mobileStepNav=<nav aria-label="Framdrift i WOD-byggjaren" className="gg-mobile-step-nav">{MOBILE_WOD_STEPS.map((step,i)=>{const Glyph=MOBILE_STEP_ICONS[i];return <button type="button" key={step} aria-label={MOBILE_WOD_LABELS[i]} aria-current={mobileStage===step?'step':undefined} disabled={busy} className={i<=mobileStageIndex?'reached':''} onClick={()=>navigateMobileStage(step)}><span aria-hidden="true" className="gg-step-mark"/><span className="gg-step-label" aria-hidden="true"><Glyph size={15} strokeWidth={1.9}/>{MOBILE_STEP_NAMES[i]}</span></button>})}</nav>
@@ -864,6 +877,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
       {!samspel&&participation==='team'&&<label>Tal utøvarar<input type="number" min="3" max="30" value={partnerCount} onChange={e=>setPartnerCount(e.target.value)}/></label>}
       <div className="wod-auto-score" role="status"><span>Scoring blir valt automatisk etter format</span><strong>{samspelChipper(samspel)?'Felles øvingsmål, individuelle reps og tid':samspelRelay(samspel)?'Individuelle rundar og ekstra reps':samspelRecovery(samspel)?'Individuell gjennomføringsstatus':samspelPairedEmom(samspel)?'Faktiske intervall og reps per utøvar':samspelDouble(samspel)?'Individuelle fullførte intervall per spor':samspelStrength(samspel)?'Individuelle styrkesett, reps, kg og RIR':samspelQuality(samspel)?'Kvalitetsstatus + rodd distanse':samspelEmom(samspel)?'Individuelle EMOM-intervall + maskinresultat':samspel?'Rundar + reps og '+(samspelMixed(samspel)?'stasjonsresultat':samspel.metric==='distance'?'meter':'kaloriar'):automaticScoreLabel}</strong></div>
     </div>
+    {mobileFlow&&!samspel&&studioWorkOptions.length>0&&<div className="gg-studio-samspel-options" role="group" aria-label="Formattilpassa samspel"><strong>Korleis vil de arbeida?</strong>{studioWorkOptions.map(([id,label])=><button type="button" key={id} onClick={()=>selectStudioTemplate(id)}>{label}<ChevronRight size={16} aria-hidden="true"/></button>)}</div>}
     {!mobileFlow&&<p className="wod-help">Gruppetime er ikkje det same som lagøkt. Ein gruppetime kan godt ha individuell scoring.</p>}{mobileFlow&&participation!=='individual'&&<button type="button" className="text-button" onClick={()=>setSamspelHelp(v=>!v)}>Samspel · fleire samarbeidsmåtar</button>}
   </section>}
   {!mobileFlow&&wizardStep===0&&<details className="engine-section"><summary>ZÜNDUNG · {isComposite&&wizardStep!==0?'Legg til / byt Del 0':'Ferdige oppvarmingsmalar'}</summary><div className="engine-fields"><label>Oppvarming<select aria-label="Oppvarming" value={zuendungId} onChange={e=>setZuendungId(e.target.value)}>{ZUENDUNG_PRESETS.map(p=><option key={p.id} value={p.id}>{p.name} · {p.focus}</option>)}</select></label><label>Gjennomføring<select aria-label="Gjennomføring av oppvarming" value={zuendungMode} onChange={e=>setZuendungMode(e.target.value)}><option value="individual">Individuell</option><option value="partner">Samspel · to</option></select></label></div><small>Tre underdelar i den same timeren. Ingen konkurranseskår. Kontroller oppsett og utstyr før lagring.</small><button type="button" className="secondary-button" disabled={loading} onClick={()=>loadZuendung(isComposite&&wizardStep!==0)}>{isComposite&&wizardStep!==0?'Legg til Del 0':'Last oppvarmings-WOD'}</button></details>}

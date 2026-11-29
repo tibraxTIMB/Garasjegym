@@ -196,3 +196,18 @@ test('guided shared Chipper only credits explicitly completed targets, including
  assert.deepEqual(chipperConfirmedTotals(config,{}),{})
  assert.deepEqual(chipperConfirmedTotals({...config,team_totals_only:false},{chipper_confirmed_count:2}),{})
 })
+
+import {studioTemplates,studioTemplateSelection} from '../src/lib/studioWorkChoices.js'
+test('Studio quick cooperation preserves selected format and supported participant counts',()=>{
+ for(const format of COMPOSITE_BLOCK_FORMATS)for(const mode of ['individual','partner','team']){
+  for(const [id] of studioTemplates(format,mode)){
+   const choice=studioTemplateSelection(id,format,mode,{count:4,interval:60,duration:720})
+   assert.equal(choice.format,format);assert.equal(choice.participation,mode)
+   assert.equal(choice.config.participant_count,mode==='team'?4:2)
+  }
+ }
+ assert.deepEqual(studioTemplates('EMOM','individual'),[])
+ assert.equal(studioTemplateSelection('paired_emom','EMOM','team',{count:4}),null)
+ assert.equal(studioTemplateSelection('quality','Chipper','partner'),null)
+ assert.equal(studioTemplateSelection('chipper','Chipper','team',{count:4}).config.team_totals_only,true)
+})

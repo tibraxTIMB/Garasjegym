@@ -51,3 +51,8 @@
 .gg-studio-v2 .gg-studio-clock-field{grid-column:1/-1!important}
 @media(max-width:360px){.gg-studio-v2 .gg-studio-formats button{gap:3px!important}.gg-studio-v2 .gg-studio-formats button strong{font-size:11px!important}.gg-studio-v2 .gg-studio-formats .gg-format-glyph{display:none!important}.gg-studio-v2 .gg-participation-choices button span{display:none!important}}
 @media(min-width:760px){.gg-studio-v2 .gg-studio-setup .gg-studio-formats{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+
+.gg-studio-v2 .gg-studio-samspel-options{display:grid;gap:0;margin:8px 0;border-top:1px solid var(--studio-line)}
+.gg-studio-v2 .gg-studio-samspel-options>strong{font-size:13px;padding:8px 0}
+.gg-studio-v2 .gg-studio-samspel-options>button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;text-align:left;background:transparent;color:var(--studio-text);border:0;border-bottom:1px solid var(--studio-line);border-radius:0;padding:6px 0;word-break:normal;overflow-wrap:break-word}
+.gg-studio-v2 .gg-studio-samspel-options>button svg{flex:none;color:var(--studio-accent)}
