@@ -31,6 +31,18 @@ with sync_playwright() as pw:
     expect(selected).to_have_css("background-color","rgb(99, 56, 25)")
     expect(selected).to_have_css("border-top-color","rgb(255, 155, 66)")
     assert selected.evaluate("el=>getComputedStyle(el,'::after').content.includes('✓')")
+  # Check actual visible controls, not only declared palette tokens.
+  page.goto(BASE+"/ui-audit.html?screen=select")
+  field=page.get_by_label("Testval")
+  expect(field).to_be_visible()
+  expect(field).to_have_css("background-color","rgb(29, 41, 66)")
+  expect(field).to_have_css("color","rgb(241, 245, 255)")
+  page.goto(BASE+"/ui-audit.html?screen=pt")
+  tabs=page.locator(".pt2-workspace-switch button.selected")
+  expect(tabs.first).to_be_visible()
+  expect(tabs.first).to_have_css("background-color","rgb(99, 56, 25)")
+  expect(tabs.first).to_have_css("color","rgb(255, 155, 66)")
+  page.goto(BASE+"/video-demo.html?scenario=home")
   page.wait_for_function("Boolean(window.__ggVideo)")
   for screen in ["home","wod","pt","group","my-page"]:
    page.evaluate("(s)=>window.__ggVideo.setScreen(s)",screen)
