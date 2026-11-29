@@ -26,3 +26,26 @@ html[data-gg-ui="leonardo-c"] :is(.training-heading h3,.gg-wod-identity h1,.pt2-
   font-weight:700;
 }
 html[data-gg-ui="leonardo-c"] ion-button {--border-radius:5px;font-weight:800}
+
+html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item {
+  --padding-start:2px;--padding-end:2px;--padding-top:4px;--padding-bottom:4px;
+  --color:var(--fw-muted);--background:transparent;--box-shadow:none;
+  margin:0;min-width:0;width:100%;
+}
+html[data-gg-ui="leonardo-c"] ion-button.app-mobile-nav-item.is-active {
+  --color:var(--fw-accent);--background:var(--fw-selected);
+}
+html[data-gg-ui="leonardo-c"] .volt-nav-label {display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;width:100%}
+html[data-gg-ui="leonardo-c"] .volt-nav-label span {font-size:clamp(9px,2.6vw,11px)}
+html[data-gg-ui="leonardo-c"] ion-button.volt-choice {
+  --color:var(--fw-text);--border-color:var(--fw-line);--border-width:1px;
+  --padding-start:7px;--padding-end:7px;--padding-top:7px;--padding-bottom:7px;
+  margin:0;min-width:0;min-height:44px;font-size:.84rem;text-transform:none;
+}
+html[data-gg-ui="leonardo-c"] ion-button.volt-choice::part(native){white-space:normal;overflow-wrap:break-word;text-align:left}
+html[data-gg-ui="leonardo-c"] ion-button.volt-choice[aria-pressed=true] {
+  --background:var(--fw-selected);--color:var(--fw-accent);--border-color:var(--fw-accent);
+}
+@media (orientation:landscape) and (max-height:560px) {
+  html[data-gg-ui="leonardo-c"] .volt-nav-label{flex-direction:row;justify-content:center}
+}

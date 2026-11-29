@@ -1,4 +1,5 @@
 import {useRef} from 'react'
+import {useUiEngine} from './UiEngineContext.js'
 import {ArrowLeft,ArrowRight,ArrowDown,Check,Delete} from 'lucide-react'
 import {DNA_NUMBER_KEYS,shouldDismissSheet} from '../lib/designDNA.js'
 import './design-dna.css'
@@ -15,7 +16,9 @@ export function DnaWeightSteps({onStep,feedback}){
  return <div className="gg-flow-weight-steps gg-dna-weight-steps">{[-5,-2.5,2.5,5].map(n=><button key={n} type="button" aria-label={(n>0?'Auk':'Reduser')+' med '+Math.abs(n)+' kg'} data-feedback={feedback?.key===n?feedback.kind:undefined} onPointerDown={e=>e.preventDefault()} onClick={()=>onStep(n)}>{n>0?'+':''}{String(n).replace('.',',')}</button>)}</div>
 }
 export function DnaChoice({label,value,options,onChange,disabled=false}){
- return <div className="gg-dna-choice" role="group" aria-label={label}>{options.map(option=><button key={option.value} type="button" aria-pressed={value===option.value} disabled={disabled||option.disabled} onClick={()=>onChange(option.value)}>{option.label}</button>)}</div>
+ const engine=useUiEngine()
+ const Control=engine?.ChoiceButton||'button'
+ return <div className="gg-dna-choice" role="group" aria-label={label}>{options.map(option=><Control key={option.value} type="button" aria-pressed={value===option.value} disabled={disabled||option.disabled} onClick={()=>onChange(option.value)}>{option.label}</Control>)}</div>
 }
 export function DnaSheetHandle({onClose}){
  const start=useRef(null),ignoreClick=useRef(false)
