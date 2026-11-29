@@ -46,6 +46,18 @@ def check_builder_geometry(page, screen, w, h):
       test('.wod-library-portal .wod-exercise-card',112,48);
       test('.wod-library-portal .wod-exercise-card .gg-picker-name',64,24);
       test('.wod-library-portal .wod-exercise-card .wod-add-button',44,44);
+      // Ordinary unselected rows must stay compact; expanded details and long
+      // names remain free to wrap. Check the actual controls, not CSS intent.
+      test('.wod-library-portal.gg-sixstep-library .wod-exercise-card:not(.is-picked):not(:has(details[open])):not(:has(.wod-complex-sequence)):not(:has(a))',112,48,100,8);
+      test('.wod-library-portal.gg-sixstep-library .gg-picker-exercise-info:not([open])>summary',44,44);
+      test('.gg-studio-v2 .gg-part-workbench .gg-part-settings-button',44,44);
+      test('.gg-studio-v2 .gg-compact-dose-tabs button',44,44);
+      const rail=document.querySelector('.gg-studio-v2.gg-three-stage-2 .wizard-selected-stage');
+      const doses=document.querySelector('.gg-studio-v2.gg-three-stage-2 .wizard-dose-stage');
+      if(innerWidth>=700&&innerHeight<=500&&innerWidth>innerHeight&&rail&&doses&&visible(rail)&&visible(doses)){
+        const a=rail.getBoundingClientRect(), b=doses.getBoundingClientRect();
+        if(b.left<a.right-1||Math.abs(a.top-b.top)>16)problems.push({type:'short landscape must use side-by-side controls and dosage',rail:a.toJSON(),doses:b.toJSON()});
+      }
       test('.gg-three-stage .gg-compact-time input',48,40);
       const brokenWord = e => {
         const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
