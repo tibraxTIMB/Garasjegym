@@ -122,7 +122,10 @@ test('an explicit reset to RX resumes automatic inheritance', () => {
 
 test('mobile wizard has three stages, one exercise list and preserved engine',()=>{
  assert.match(code,/const MOBILE_WOD_STEPS=\[0,2,4\]/)
- assert.match(code,/onFormat=\{f=>chooseFormat\(f,false\)\}/)
+ assert.match(code,/onFormat=\{f=>isComposite\?changePartFormat\(compositeBlocks.find\(b=>!b.warmup_group\),f\):chooseFormat\(f,false\)\}/)
+ assert.match(code,/Legg til treningsdel/)
+ assert.match(code,/Legg til oppvarming/)
+ assert.doesNotMatch(code,/const MOBILE_MAIN_FORMATS=\[[^\n]*COMPOSITE_FORMAT/)
  const studio=readFileSync(new URL('../src/components/WodStudioSurface.jsx',import.meta.url),'utf8')
  assert.match(studio,/onClick=\{\(\)=>onFormat\(f\)\}/)
  assert.match(code,/if\(mobileFlow\)\{setMobileTimeOpen\(true\);setWizardStep\(0\);return\}/)
