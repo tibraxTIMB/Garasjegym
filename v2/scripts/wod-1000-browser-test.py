@@ -27,7 +27,21 @@ def run(page,fmt,n,issues):
     if fmt in ('Chipper','For Time'):
         page.get_by_role('button',name='Utan tidsgrense' if n%2==0 else 'Med tidsgrense',exact=True).click()
     if fmt=='AMRAP':
-        page.get_by_label(re.compile('Kor lenge skal AMRAP-en vara')).fill(str(5+n))
+        duration=page.get_by_label(re.compile('Kor lenge skal AMRAP-en vara'))
+        if n==0:
+            # Exercise the actual clock widget at every viewport. The range
+            # must remain fixed when moving from a long duration to a short one.
+            duration.fill('120')
+            page.get_by_role('button',name='Still med klokke',exact=True).click()
+            slider=page.get_by_role('slider',name='Finjuster',exact=True)
+            assert slider.get_attribute('max')==duration.get_attribute('max')
+            slider.press('Home')
+            assert duration.input_value()=='1'
+            assert slider.get_attribute('max')==duration.get_attribute('max')
+            slider.press('End')
+            assert duration.input_value()==duration.get_attribute('max')
+            page.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+        duration.fill(str(5+n))
     if fmt=='EMOM':
         page.get_by_label('Start nytt intervall kvart · minutt').fill('1')
         page.get_by_label(re.compile('Øktlengd · minutt')).fill(str(5+n))
