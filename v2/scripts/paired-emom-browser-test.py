@@ -15,7 +15,8 @@ with sync_playwright() as pw:
   page.clock.install()
   try:
    page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=paired",wait_until="domcontentloaded")
-   page.get_by_role("button",name="Start hovudøkta",exact=True).click(timeout=15000)
+   expect(page.get_by_text("Valfritt oppvarmingsforslag",exact=True)).to_be_attached()
+   expect(page.get_by_role("button",name="Start hovudøkta",exact=True)).to_have_count(0)
    expect(page.locator(".engine-timer")).to_be_visible(timeout=15000)
    if not page.locator(".gg-live-timer").is_visible():
     page.get_by_role("button",name="Stor klokke",exact=True).click()

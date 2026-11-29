@@ -306,3 +306,6 @@
  .wod-library-portal.gg-sixstep-library .wod-add-button{position:static!important;inset:auto!important;width:100%!important;max-width:none!important;transform:none!important;flex:none!important;min-height:44px!important}
 }
 .gg-work-intent>summary{cursor:pointer;font-weight:700;padding:8px 0;list-style:auto}
+
+/* Keep the two-column part selector only where labels and settings fit. */
+@media(max-width:389px){.gg-three-stage .gg-logical-parts{grid-template-columns:minmax(0,1fr)!important}}
