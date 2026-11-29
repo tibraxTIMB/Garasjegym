@@ -66,6 +66,16 @@ with sync_playwright() as pw:
                 assert all(x["elapsed_seconds"]>=0 for x in splits)
                 page.screenshot(path=str(OUT/f"{w}x{h}-{complete}-review.png"))
                 assert page.evaluate("(k)=>localStorage.getItem(k)","gg.audit.frontdienst.writes") is None
+                if not complete:
+                    # A missing result is unknown, not zero. Require the error, then explicit confirmation.
+                    page.get_by_role("button",name="Lagre økt",exact=True).click()
+                    expect(page.get_by_role("alert").filter(has_text="Row: oppgi faktisk")).to_be_visible()
+                    assert page.evaluate("(k)=>localStorage.getItem(k)","gg.audit.frontdienst.writes") is None
+                    keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+                    if keypad.is_visible():keypad.get_by_role("button",name="Lukk taltastatur").click()
+                    page.get_by_role("button",name="Ikkje utført · Row",exact=True).click()
+                    expect(page.locator('[data-result-field="chipper-total-1"]')).to_have_value("0")
+                    page.screenshot(path=str(OUT/f"{w}x{h}-{complete}-explicit-zero.png"))
                 page.get_by_role("button",name="Lagre økt",exact=True).click()
                 page.wait_for_function("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')||'[]').length===1",timeout=20000)
                 rows=page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes'))")
@@ -73,6 +83,7 @@ with sync_playwright() as pw:
                 assert payload["result_data"]["chipper_splits"]==splits
                 assert payload["result_data"]["chipper_confirmed_count"]==(2 if complete else 1)
                 assert payload["result_data"]["completed"] is complete
+                assert [r["reps"] for r in payload["result_data"]["samspel"]["team_totals"]]==[80,2000 if complete else 0]
                 page.wait_for_function("(k)=>localStorage.getItem(k)===null",arg=DRAFT)
                 page.reload(wait_until="domcontentloaded")
                 assert page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')).length")==1

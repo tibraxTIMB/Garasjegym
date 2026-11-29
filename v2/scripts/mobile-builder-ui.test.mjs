@@ -394,7 +394,9 @@ test('FREIWERK WOD picker protects selection and card gestures',()=>{
 test('FREIWERK group class actions share a single mutation guard and explicit confirmation',()=>{
  const s=source('../src/components/Booking.jsx')
  assert.match(s,/function beginAction\(key\)\{if\(actionLock\.current\|\|createLock\.current\)return false/)
- assert.match(s,/event\.preventDefault\(\);if\(!staff\|\|createLock\.current\|\|actionLock\.current\)return/)
+ assert.match(s,/event\.preventDefault\(\);if\(!staff\|\|createLock\.current\|\|actionLock\.current\|\|\(!quickOpenGym&&createStep!==4\)\)return/)
+ assert.match(s,/className="booking-create class-wizard" onSubmit=\{event=>event\.preventDefault\(\)\}/)
+ assert.match(s,/<button key="explicit-create" type="button" onClick=\{create\}/)
  for(const action of ['book','cancel','markAttendance','saveClassEdits','cancelClass','deleteClass','startLive','setActiveWod','setLiveStatus']){
   const part=s.slice(s.indexOf('async function '+action+'(')).split('\n  async function ')[0]
   assert.match(part,/beginAction\(/,action)

@@ -41,7 +41,7 @@ def formats(page,pt,case):
    expect(button).to_have_attribute("aria-pressed","true")
   exercise(page,pt,case,"format:"+name,act)
  counts[pt]["format_selection"]+=1
-def build(page,pt,case,i):
+def build(page,pt,case,i,filters_only=False):
  goto(page)
  wizard=page.locator(".gg-format-wizard")
  wizard.get_by_role("button",name="Chipper",exact=True).click()
@@ -57,28 +57,30 @@ def build(page,pt,case,i):
  page.get_by_role("button",name="Legg til øving",exact=True).first.click()
  picker=page.get_by_role("region",name="Vel øvingar til WOD")
  picker.wait_for()
- toolbar=picker.locator(".wod-filter-toolbar")
- expect(toolbar).to_be_visible()
- expect(toolbar.get_by_role("button")).to_have_count(4)
- first_card=picker.locator(".wod-exercise-card").first
- expect(first_card).to_be_visible()
- assert first_card.bounding_box()["height"]>=64, "exercise card collapsed"
- assert first_card.locator(".gg-picker-name").bounding_box()["height"]>=40, "exercise name collapsed"
- for feature,label,panel in [("category_filter","KATEGORI",".wod-category-filter"),("movement_filter","RØRSLER",".wod-movement-filter"),("equipment_filter","UTSTYR",".wod-equipment-filter"),("body_area_filter","KROPPSDEL",".wod-area-filter")]:
-  def filter_action():
-   toolbar.get_by_role("button",name=label,exact=True).click()
-   panel_buttons=picker.locator(panel).get_by_role("button")
-   panel_buttons.first.wait_for()
-   choices=panel_buttons.all()
-   target=next((x for x in choices if not x.inner_text().strip().startswith("Alle") and x.inner_text().strip()!="Alt utstyr"),None)
-   assert target is not None
-   target.click()
-   expect(picker.locator(".wod-active-filters")).to_be_visible()
-  exercise(page,pt,case,feature,filter_action)
-  def reset():
-   picker.get_by_role("button",name="Nullstill alle",exact=False).click()
-   expect(picker.locator(".wod-active-filters")).to_have_count(0)
-  exercise(page,pt,case,"reset_filters",reset)
+ if filters_only:
+  toolbar=picker.locator(".wod-filter-toolbar")
+  expect(toolbar).to_be_visible()
+  expect(toolbar.get_by_role("button")).to_have_count(4)
+  first_card=picker.locator(".wod-exercise-card").first
+  expect(first_card).to_be_visible()
+  assert first_card.bounding_box()["height"]>=64, "exercise card collapsed"
+  assert first_card.locator(".gg-picker-name").bounding_box()["height"]>=40, "exercise name collapsed"
+  for feature,label,panel in [("category_filter","KATEGORI",".wod-category-filter"),("movement_filter","RØRSLER",".wod-movement-filter"),("equipment_filter","UTSTYR",".wod-equipment-filter"),("body_area_filter","KROPPSDEL",".wod-area-filter")]:
+   def filter_action():
+    toolbar.get_by_role("button",name=label,exact=True).click()
+    panel_buttons=picker.locator(panel).get_by_role("button")
+    panel_buttons.first.wait_for()
+    choices=panel_buttons.all()
+    target=next((x for x in choices if not x.inner_text().strip().startswith("Alle") and x.inner_text().strip()!="Alt utstyr"),None)
+    assert target is not None
+    target.click()
+    expect(picker.locator(".wod-active-filters")).to_be_visible()
+   exercise(page,pt,case,feature,filter_action)
+   def reset():
+    picker.get_by_role("button",name="Nullstill alle",exact=False).click()
+    expect(picker.locator(".wod-active-filters")).to_have_count(0)
+   exercise(page,pt,case,"reset_filters",reset)
+  return
  search=picker.get_by_placeholder("Søk øving, kroppsdel eller utstyr …")
  def search_action():
   search.fill("Air Squat")
@@ -161,7 +163,7 @@ def run():
    if pidx//2!=SHARD:continue
    pt=p["id"]
    for n in range(5):
-    for name,fn in [("formats",formats),("builder",lambda page,pt,case:build(page,pt,case,n))]:
+    for name,fn in [("formats",formats),("filters",lambda page,pt,case:build(page,pt,case,n,True)),("builder",lambda page,pt,case:build(page,pt,case,n))]:
      case=f"{pt}-{name}-{n+1}"
      w,h=[(360,800),(390,844),(844,390),(800,1280),(430,932)][n]
      ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,locale="nn-NO",timezone_id="Europe/Oslo")
@@ -169,7 +171,12 @@ def run():
      page=ctx.new_page();page.set_default_timeout(8000);errors=[]
      page.on("pageerror",lambda e:errors.append(str(e)))
      try:fn(page,pt,case)
-     except Exception as e:print("FAIL",case,str(e)[:800],flush=True)
+     except Exception as e:
+      if not any(r["case"]==case and r["status"]=="fail" for r in results):
+       results.append({"pt":pt,"case":case,"feature":"journey_precondition","status":"fail","error":str(e)[:1800]})
+       try:capture(page,pt,case,"journey-precondition-failure")
+       except Exception:pass
+      print("FAIL",case,str(e)[:800],flush=True)
      finally:
       if errors:results.append({"pt":pt,"case":case,"feature":"pageerror","status":"fail","error":str(errors)})
       ctx.close()
