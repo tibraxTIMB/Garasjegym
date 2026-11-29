@@ -1,0 +1,53 @@
+/* WOD Studio v2: only the interactive builder, never the office or timer. */
+.gg-studio-v2{--studio-line:var(--fw-line,#35434c);--studio-accent:var(--fw-accent,#ff9b42);--studio-text:var(--fw-text,#edf2f4);--studio-surface:var(--fw-surface,#172329);--studio-raised:var(--fw-raised,#25343b);min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.app-shell:has(.gg-studio-v2) .app-mobile-nav{display:none!important}
+.gg-studio-v2 :is(.pt-wod-builder-form,.wod-builder-layout,.wod-composer,.admin-create-form,.wizard-selected-stage,.wizard-dose-stage,.gg-part-workbench,.wizard-final-stage,.gg-review-before){min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box}
+.gg-studio-v2 :is(.pt-wod-builder-form,.wod-builder-layout,.wod-composer,.admin-create-form,.wizard-selected-stage,.wizard-dose-stage,.gg-part-workbench,.wizard-final-stage,.gg-review-before,.gg-format-wizard,.gg-architect-overview,.gg-sixstep-review){background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding-inline:0!important}
+.gg-studio-v2 .wod-builder-layout,.gg-studio-v2 .wod-composer,.gg-studio-v2 .admin-create-form{display:block!important}
+.gg-studio-v2 .gg-studio-setup{display:grid;gap:8px;min-width:0}
+.gg-studio-v2 .gg-studio-name{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:end}
+.gg-studio-v2 .gg-studio-name label{display:grid;gap:4px;font-size:12px;min-width:0}
+.gg-studio-v2 .gg-studio-name input{width:100%!important;min-width:0!important;min-height:44px!important;box-sizing:border-box;font-size:16px!important}
+.gg-studio-v2 .gg-studio-name>button{height:44px;min-width:44px;display:grid;place-items:center;background:var(--studio-raised);border:1px solid var(--studio-line);border-radius:6px;color:var(--studio-text)}
+.gg-studio-v2 .gg-studio-setup h3{font-size:14px;margin:4px 0 0;color:var(--studio-text)}
+.gg-studio-v2 .gg-studio-setup .gg-studio-formats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+.gg-studio-v2 .gg-studio-formats button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:44px!important;padding:5px 3px!important;min-width:0!important;width:100%!important;height:auto!important}
+.gg-studio-v2 .gg-studio-formats button strong{font-size:12px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;line-height:1.15!important}
+.gg-studio-v2 .gg-studio-formats .gg-format-glyph{flex:0 0 16px;display:grid;place-items:center}
+.gg-studio-v2 .gg-studio-formats .gg-format-glyph svg{width:16px;height:16px}
+.gg-studio-v2 .gg-studio-more,.gg-studio-clock-toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:0;background:transparent;color:var(--fw-accent,#ff9b42);font-weight:700}
+.gg-studio-v2 .gg-compact-participation .gg-participation-choices{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+.gg-studio-v2 .gg-participation-choices button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:44px!important;padding:5px 2px!important;gap:4px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important;font-size:12px!important}
+.gg-studio-v2 .gg-participation-choices button svg{width:15px;height:15px;flex:none}
+.gg-studio-v2 .gg-studio-time{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;min-width:0!important;background:transparent!important;border:0!important;padding:4px 0!important}
+.gg-studio-v2 .gg-studio-time .wizard-format-panel,.gg-studio-v2 .gg-studio-time .wod-advanced-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;min-width:0!important;max-width:100%!important;background:transparent!important;border:0!important;border-radius:0!important;padding:0!important}
+.gg-studio-v2 .gg-studio-time .wod-advanced-fields>.engine-fields:empty,.gg-studio-v2 .gg-studio-time .wizard-format-panel>.engine-fields:empty{display:none!important}
+.gg-studio-v2 .gg-studio-time .wod-advanced-fields label{min-width:0!important;max-width:100%;word-break:normal!important;overflow-wrap:normal!important}
+.gg-studio-v2 .gg-studio-time .wod-advanced-fields :is(input,select){max-width:100%;box-sizing:border-box;min-height:44px}
+.gg-studio-v2 .gg-studio-time .gg-emom-clock-pair label{font-size:13px;line-height:1.25}
+.gg-studio-v2 .gg-studio-category{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-top:1px solid var(--studio-line);padding:7px 0}
+.gg-studio-v2 .gg-studio-category>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--studio-text);font-size:13px}
+.gg-studio-v2 .gg-studio-category>summary::after{content:'⌄';margin-left:auto;color:var(--studio-accent)}
+.gg-studio-clock-editor{display:grid;justify-items:center;gap:8px;padding:4px 0 8px;min-width:0}
+.gg-studio-clock-face{position:relative;aspect-ratio:1;width:min(100%,268px);border:1px solid var(--fw-line,#52616a);border-radius:50%;background:var(--fw-surface,#172329)}
+.gg-studio-clock-face>button{position:absolute;transform:translate(-50%,-50%);width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;border:0;border-radius:50%;background:transparent;color:var(--fw-text,#edf2f4);font-size:14px}
+.gg-studio-clock-face>button[aria-pressed=true]{background:var(--fw-accent,#ff9b42);color:var(--fw-on-accent,#101820);font-weight:800}
+.gg-studio-clock-face output{position:absolute;inset:32%;display:grid;place-content:center;text-align:center;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.gg-studio-clock-face output small{font-size:13px}
+.gg-studio-clock-slider{display:grid;gap:4px;width:100%}
+.gg-studio-clock-slider input{width:100%;accent-color:var(--fw-accent,#ff9b42)}
+.gg-studio-v2 .gg-sixstep-header,.gg-studio-v2 .gg-compact-dose-row{touch-action:pan-y}
+.gg-studio-v2 .gg-compact-dose-grid,.gg-studio-v2 .gg-compact-dose-tabs{border:0!important;background:transparent!important;box-shadow:none!important;padding-inline:0!important}
+.gg-studio-v2 .gg-compact-dose-row{border:0!important;border-bottom:1px solid var(--studio-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important;padding:9px 0!important}
+.gg-studio-v2 .gg-compact-dose-name{min-width:0!important}
+.gg-studio-v2 .gg-compact-dose-name .gg-exercise-title{word-break:normal!important;overflow-wrap:break-word!important}
+.gg-studio-v2 .gg-compact-dose-name>button{min-width:44px!important;min-height:44px!important}
+.gg-studio-v2 .gg-compact-dose-name{grid-template-columns:minmax(0,1fr) 44px!important}
+.gg-studio-v2 .gg-compact-dose-values button{min-height:44px!important}
+.gg-studio-v2 .gg-active-part-context{border:0!important;border-radius:0!important;background:transparent!important;border-bottom:1px solid var(--studio-line)!important;padding-inline:0!important}
+.gg-studio-v2 .gg-sixstep-review .gg-review-exercise{min-height:48px!important;border-radius:0!important;border-bottom:1px solid var(--studio-line)!important}
+.gg-studio-v2 .wizard-stage-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important;background:var(--studio-surface)!important;border:0!important;border-top:1px solid var(--studio-line)!important;border-radius:0!important;padding:8px 0 max(8px,env(safe-area-inset-bottom))!important}
+.gg-studio-v2 .wizard-stage-actions button{min-height:44px!important;min-width:0!important;white-space:normal!important;word-break:normal!important}
+.gg-studio-v2 .gg-studio-clock-field{grid-column:1/-1!important}
+@media(max-width:360px){.gg-studio-v2 .gg-studio-formats button{gap:3px!important}.gg-studio-v2 .gg-studio-formats button strong{font-size:11px!important}.gg-studio-v2 .gg-studio-formats .gg-format-glyph{display:none!important}.gg-studio-v2 .gg-participation-choices button span{display:none!important}}
+@media(min-width:760px){.gg-studio-v2 .gg-studio-setup .gg-studio-formats{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
