@@ -241,3 +241,45 @@ test('FREIGABE stages an exact bounded plan, separate from WODs and customer ass
  await publishReleasePlan(client,transferActor,entry,stableJson(entry));assert.equal(inserts,1)
  assert.equal(releaseRows([],[{...entry,receipt:true}])[0].state,'sent')
 })
+
+import {recordWodTransfer} from '../src/lib/werkstattProduction.js'
+import {exportPlanningBackup,inspectPlanningBackup,restorePlanningSection} from '../src/lib/werkstattBackup.js'
+test('both release surfaces reject a stale local receipt and preserve the later draft',()=>{
+ const p=addProjectWod({title:'Test',entries:[]},transferWod,transferId,null,true)
+ const entry={...p.entries[0],reviewed:true},project={...p,entries:[entry]}
+ const review=projectReleaseReview(entry,'Ny WOD')
+ const row={id:entry.id,...review.payload}
+ assert.equal(recordWodTransfer(project,entry,row).entries[0].receipt.name,'Ny WOD')
+ const changed=replaceProjectWod(project,entry.id,{...transferWod,name:'Ny kladd'},entry)
+ assert.throws(()=>recordWodTransfer(changed,entry,row),/endra etter overføring/)
+ assert.throws(()=>recordWodTransfer(project,entry,{...row,timer_settings:{...row.timer_settings,rounds:99}}),/samsvarar/)
+ assert.equal(changed.entries[0].receipt,null)
+})
+test('planning backup is account bound, selective, non-overwriting and resets unsent WOD approval',()=>{
+ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}}
+ const from=storage(),to=storage(),actor='admin'
+ const p=addProjectWod({title:'Test',entries:[]},transferWod,transferId,null,true)
+ saveWodProject(actor,{...p,entries:[{...p.entries[0],reviewed:true}]},from)
+ assert.equal(savePlanProject(actor,{title:'Plan',rows:boardAdd([],1,1,{...transferWod,id:transferId,is_published:true})},from),true)
+ const raw=exportPlanningBackup(actor,from)
+ assert.equal(inspectPlanningBackup(actor,raw,to).items.length,2)
+ assert.throws(()=>inspectPlanningBackup('other',raw,to),/konto/)
+ assert.equal(restorePlanningSection(actor,raw,'wod',to),true)
+ const restored=readWodProject(actor,to).entries[0]
+ assert.equal(restored.validated,false);assert.equal(restored.reviewed,false);assert.equal(restored.id,transferId);assert.deepEqual(restored.wod.timer_settings,transferWod.timer_settings)
+ assert.throws(()=>restorePlanningSection(actor,raw,'wod',to),/overskriving/)
+ assert.equal(restorePlanningSection(actor,raw,'plan',to),true)
+ assert.equal(readPlanProject(actor,to).rows[0].wod_id,transferId)
+})
+test('realtime invalidation is coalesced and never reads while hidden or a form is busy',async()=>{
+ let time=0,count=0,allowed=false,notify,unsubscribed=false,interval
+ const doc=new EventTarget(),win=new EventTarget();doc.visibilityState='visible'
+ win.setInterval=fn=>{interval=fn;return 8};win.clearInterval=()=>{}
+ const dispose=attachVisibleRefresh({doc,win,refresh:async()=>{count++},allowed:()=>allowed,now:()=>time,subscribe:fn=>{notify=fn;return()=>{unsubscribed=true}}})
+ time=9000;notify();assert.equal(count,0)
+ allowed=true;doc.visibilityState='hidden';notify();assert.equal(count,0)
+ doc.visibilityState='visible';doc.dispatchEvent(new Event('visibilitychange'));await Promise.resolve();assert.equal(count,1)
+ notify();notify();assert.equal(count,1)
+ time=18000;interval();await Promise.resolve();assert.equal(count,2)
+ dispose();assert.equal(unsubscribed,true)
+})
