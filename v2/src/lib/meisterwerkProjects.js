@@ -1,10 +1,11 @@
+import {resolveBoardWod} from './werkstattBoard.js'
 // Local planning projects only. No personal training records or production mutations.
 const PREFIX='gg.werkstatt.projects.v2.'
 const MAX_PROJECTS=20,MAX_REVISIONS=12,MAX_BYTES=3000000
 const text=(v,n)=>String(v??'').slice(0,n)
 export function projectSnapshot(p){
  if(!Array.isArray(p?.rows)||p.rows.length>364)throw Error('Ugyldig prosjektinnhald.')
- return {title:text(p.title,160),rows:p.rows.map(r=>({week:text(r.week,8),day:text(r.day,8),title:text(r.title,160),wod:text(r.wod,160),minutes:text(r.minutes,8),kind:text(r.kind,24)}))}
+ return {title:text(p.title,160),rows:p.rows.map(r=>({week:text(r.week,8),day:text(r.day,8),title:text(r.title,160),wod:text(r.wod,160),...(r.wod_id?{wod_id:text(r.wod_id,100)}:{}),minutes:text(r.minutes,8),kind:text(r.kind,24)}))}
 }
 const empty=()=>({version:2,projects:[]})
 export function readProjects(actor,storage=globalThis.localStorage){
@@ -40,9 +41,9 @@ export function planOverview(rows,wods){
   if(!Number.isInteger(week)||week<1||week>52||!Number.isInteger(day)||day<1||day>7||!Number.isInteger(minutes)||minutes<1||minutes>300){issues.push({row:i+1,message:'Ugyldig veke, dag eller varigheit'});continue}
   const r=weeks.get(week)||{week,sessions:0,minutes:0,trainingMinutes:0,days:new Set(),formats:{},unlinked:0};r.sessions++;r.minutes+=minutes;r.days.add(day)
   if(row.kind!=='information')r.trainingMinutes+=minutes
-  const matches=byName.get(String(row.wod||'').trim().toLowerCase())||[]
-  if(row.wod&&matches.length!==1)issues.push({row:i+1,message:'WOD-kopling er ikkje eintydig'})
-  if(row.kind!=='information'&&!row.wod)r.unlinked++
+  const found=resolveBoardWod(row,wods),matches=found?[found]:[]
+  if((row.wod||row.wod_id)&&matches.length!==1)issues.push({row:i+1,message:'WOD-kopling er ikkje eintydig'})
+  if(row.kind!=='information'&&!row.wod&&!row.wod_id)r.unlinked++
   if(matches.length===1){const f=matches[0].format||'Ukjent';r.formats[f]=(r.formats[f]||0)+1}
   weeks.set(week,r)
  }
