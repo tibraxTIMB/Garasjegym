@@ -1,6 +1,7 @@
+import {ptAppointmentState} from './ptAppointmentFollowup.js'
 // Read-only projection of authorized PT records. Never infer illness, motivation or attendance.
 // A planned session before today's date is "past planned date", not proof of a missed workout.
-export function ptDeskProjection({members=[],assignments=[],programs=[],sessions=[],wods=[],intakes=[],checkins=[],requests=[],appointments=[]},today,through){
+export function ptDeskProjection({members=[],assignments=[],programs=[],sessions=[],wods=[],intakes=[],checkins=[],requests=[],appointments=[]},today,through,now=Date.now()){
  const people=new Map(members.filter(m=>m.role==='member'&&m.active===true&&m.membership_status==='approved').map(m=>[m.id,m]))
  const activePrograms=programs.filter(p=>people.has(p.client_id)&&p.status==='active'&&!p.archived_at)
  const planById=new Map(activePrograms.map(p=>[p.id,p]))
@@ -17,10 +18,11 @@ export function ptDeskProjection({members=[],assignments=[],programs=[],sessions
  for(const r of wods)if(['assigned','in_progress'].includes(r.status)&&r.due_date&&r.due_date<today)add('due',r,r.member_id,r.due_date,'WOD etter frist','wodar')
  for(const r of sessions){const p=planById.get(r.program_id);if(p&&!r.archived_at&&['planned','in_progress'].includes(r.status)&&r.scheduled_date&&r.scheduled_date<today)add('plan',r,p.client_id,r.scheduled_date,r.title||'Planlagd økt etter dato','plan')}
  const dateInOslo=v=>{try{return new Date(v).toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'})}catch{return ''}}
+ for(const r of appointments)if(ptAppointmentState(r,now)==='needs-closure')add('appointment',r,r.client_id,r.starts_at,'Avklar PT-avtale: '+(r.title||'PT-time'),'pt-timar')
  const agenda=[]
- for(const r of appointments){if(!people.has(r.client_id)||!['planned','published'].includes(r.status)||!r.starts_at)continue;const day=dateInOslo(r.starts_at);if(day>=today&&day<=through)agenda.push({id:r.id,memberId:r.client_id,name:people.get(r.client_id).display_name||'Utan namn',title:r.title||'PT-time',starts_at:r.starts_at,minutes:r.duration_minutes})}
+ for(const r of appointments){if(!people.has(r.client_id)||!['planned','published'].includes(r.status)||!r.starts_at)continue;const day=dateInOslo(r.starts_at);if(day>=today&&day<=through&&ptAppointmentState(r,now)!=='needs-closure')agenda.push({id:r.id,memberId:r.client_id,name:people.get(r.client_id).display_name||'Utan namn',title:r.title||'PT-time',starts_at:r.starts_at,minutes:r.duration_minutes})}
  agenda.sort((a,b)=>a.starts_at.localeCompare(b.starts_at))
- const priority={request:0,intake:1,checkin:2,due:3,plan:4}
+ const priority={appointment:-1,request:0,intake:1,checkin:2,due:3,plan:4}
  queue.sort((a,b)=>priority[a.type]-priority[b.type]||a.date.localeCompare(b.date)||a.key.localeCompare(b.key))
  const clients=[...enrolled].map(id=>({id,name:people.get(id).display_name||'Utan namn',programs:activePrograms.filter(p=>p.client_id===id).map(p=>p.title),tasks:queue.filter(q=>q.memberId===id).length,next:agenda.find(a=>a.memberId===id)||null})).sort((a,b)=>b.tasks-a.tasks||a.name.localeCompare(b.name,'nn'))
  return {queue,clients,agenda}
