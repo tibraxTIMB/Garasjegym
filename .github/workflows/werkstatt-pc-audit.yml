@@ -15,12 +15,16 @@ jobs:
   pc:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [native, leonardo-c]
     defaults:
       run:
         working-directory: v2
     env:
-      GG_UI_ENGINE: native
+      GG_UI_ENGINE: ${{ matrix.renderer }}
       VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
       VITE_GG_SYNCHRON_ENABLED: 'false'
@@ -35,6 +39,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install selected renderer from existing lockfile
+        run: npm run install:renderer
       - name: Verify role and route contract
         run: npm run test:werkstatt
       - name: Build actual multi-page frontend against synthetic fixture endpoint
