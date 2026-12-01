@@ -6,7 +6,7 @@ export function useProductionProject(actor){
  const [state,S]=useState(()=>{try{return {project:readWodProject(actor),error:''}}catch(e){return {project:null,error:e.message}}})
  function change(fn){try{const current=readWodProject(actor);const next=saveWodProject(actor,fn(current));S({project:next,error:''});return true}catch(e){S(old=>({...old,error:e.message}));return false}}
  useEffect(()=>{const refresh=e=>{if(e.key==='gg.werkstatt.wod-project.v1.'+actor){try{S({project:readWodProject(actor),error:''})}catch(err){S(old=>({...old,error:err.message}))}}};window.addEventListener('storage',refresh);return()=>window.removeEventListener('storage',refresh)},[actor])
- return {...state,change,stage:(wod,sourceId=null,validated=false)=>change(p=>addProjectWod(p,wod,crypto.randomUUID(),sourceId,validated)),replace:(id,wod)=>change(p=>replaceProjectWod(p,id,wod))}
+ return {...state,change,stage:(wod,sourceId=null,validated=false)=>change(p=>addProjectWod(p,wod,crypto.randomUUID(),sourceId,validated)),replace:(id,wod,expected)=>change(p=>replaceProjectWod(p,id,wod,expected))}
 }
 export function Coverage({wods,title='Planlagd muskel- og rørsledekning'}){
  const a=plannedCoverage(wods)
