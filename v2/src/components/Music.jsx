@@ -310,13 +310,14 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyError('')
   },[memberId])
 
-  const requireAvailableDevice = useCallback(async () => {
+  const requireAvailableDevice = useCallback(async (activate=false) => {
     const response=await spotifyRequest('/me/player/devices')
     const available=(response?.devices||[]).filter(isUsableSpotifyDevice)
     setSpotifyDevices(available)
     const id=chooseSpotifyDevice(available,spotifyDeviceId)
     setSpotifyDeviceId(id)
     if(!id)throw new Error('Spotify finn inga tilgjengeleg eining. Opna Spotify på ynskt eining og prøv igjen.')
+    if(activate&&!available.find(device=>device.id===id)?.is_active){await spotifyRequest('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[id],play:false})});await new Promise(resolve=>window.setTimeout(resolve,350))}
     return id
   },[spotifyDeviceId,spotifyRequest])
 
@@ -341,7 +342,7 @@ export function MusicProvider({ children, memberId = null }) {
         await loadSpotifyData()
         return
       }
-      const id=await requireAvailableDevice()
+      const id=await requireAvailableDevice(action==='play')
       const device = '?device_id='+encodeURIComponent(id)
       if (action==='play') await spotifyRequest('/me/player/play'+device,{method:'PUT'})
       if (action==='pause') await spotifyRequest('/me/player/pause'+device,{method:'PUT'})
@@ -361,7 +362,7 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyBusy(true)
     setSpotifyError('')
     try {
-      const id=await requireAvailableDevice()
+      const id=await requireAvailableDevice(true)
       const device='?device_id='+encodeURIComponent(id)
       await spotifyRequest('/me/player/play'+device,{
         method:'PUT',
@@ -384,7 +385,7 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyBusy(true)
     setSpotifyError('')
     try {
-      const id=await requireAvailableDevice()
+      const id=await requireAvailableDevice(true)
       const device='?device_id='+encodeURIComponent(id)
       await spotifyRequest('/me/player/play'+device,{
         method:'PUT',
@@ -453,7 +454,7 @@ export function MusicProvider({ children, memberId = null }) {
       const uris=[...new Set(result.tracks.map(t=>t.uri).filter(Boolean))]
       if(uris.length<2)throw new Error('Fann ikkje nok låtar. Vel ei speleliste for '+(genre?.label||'sjangeren')+'.')
       for(let i=uris.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[uris[i],uris[j]]=[uris[j],uris[i]]}
-      const id=await requireAvailableDevice()
+      const id=await requireAvailableDevice(true)
       await spotifyRequest('/me/player/play?device_id='+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({uris,position_ms:0})})
       setSelectedPlaylist('')
       setActiveGenre(genreId)
@@ -525,9 +526,9 @@ function SpotifyConnectCard({compact=false}) {
         {music.spotifyTrack?.externalUrl&&<a className="spotify-open-track" href={music.spotifyTrack.externalUrl} target="_blank" rel="noreferrer" aria-label="Opna song i Spotify"><ExternalLink size={13}/></a>}
       </div>
       <div className="personal-spotify-controls">
-        <button type="button" onClick={()=>music.spotifyAction('previous')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label="Førre song"><SkipBack size={compact?14:17}/></button>
-        <button type="button" className="spotify-play-button" onClick={()=>music.spotifyAction(music.spotifyPlaying?'pause':'play')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label={music.spotifyPlaying?'Pause':'Spel av'}>{music.spotifyPlaying?<Pause size={compact?15:18}/>:<Play size={compact?15:18}/>}</button>
-        <button type="button" onClick={()=>music.spotifyAction('next')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label="Neste song"><SkipForward size={compact?14:17}/></button>
+        <button type="button" onClick={()=>music.spotifyAction('previous')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label="Førre song"><SkipBack size={compact?14:17}/></button>
+        <button type="button" className="spotify-play-button" onClick={()=>music.spotifyAction(music.spotifyPlaying?'pause':'play')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label={music.spotifyPlaying?'Pause':'Spel av'}>{music.spotifyPlaying?<Pause size={compact?15:18}/>:<Play size={compact?15:18}/>}</button>
+        <button type="button" onClick={()=>music.spotifyAction('next')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label="Neste song"><SkipForward size={compact?14:17}/></button>
         <button type="button" onClick={()=>music.spotifyAction('refresh')} disabled={music.spotifyBusy} aria-label="Oppdater Spotify"><RefreshCw size={compact?13:15}/></button>
       </div>
       {!compact&&<div className="personal-spotify-selects">
@@ -698,9 +699,9 @@ export function MusicMiniPlayer({liveCompact=false}) {
     <div className="timer-spotify-mini-line">
       <div className="timer-spotify-mini-track"><Music2 size={15}/><span><strong>{music?.spotifyTrack?.name||'Spotify'}</strong><small>{music?.spotifyTrack?.artists?.join(', ')|| (music?.spotifyConnected?'Klar på Spotify-eininga':'Kople til profilen din')}</small></span></div>
       {music?.spotifyConnected?<div className="timer-spotify-mini-controls">
-        <button type="button" onClick={()=>music.spotifyAction('previous')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label="Førre song"><SkipBack size={13}/></button>
-        <button type="button" className="main" onClick={()=>music.spotifyAction(music.spotifyPlaying?'pause':'play')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label={music.spotifyPlaying?'Pause':'Spel av'}>{music.spotifyPlaying?<Pause size={14}/>:<Play size={14}/>}</button>
-        <button type="button" onClick={()=>music.spotifyAction('next')} disabled={music.spotifyBusy||!music.spotifyCanControl||!music.spotifyDeviceId} aria-label="Neste song"><SkipForward size={13}/></button>
+        <button type="button" onClick={()=>music.spotifyAction('previous')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label="Førre song"><SkipBack size={13}/></button>
+        <button type="button" className="main" onClick={()=>music.spotifyAction(music.spotifyPlaying?'pause':'play')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label={music.spotifyPlaying?'Pause':'Spel av'}>{music.spotifyPlaying?<Pause size={14}/>:<Play size={14}/>}</button>
+        <button type="button" onClick={()=>music.spotifyAction('next')} disabled={music.spotifyBusy||!music.spotifyConnected} aria-label="Neste song"><SkipForward size={13}/></button>
       </div>:<button type="button" className="spotify-mini-connect" onClick={music.connectSpotify}><LogIn size={13}/> Kople til</button>}
       <button type="button" className={'timer-spotify-tools-toggle'+(toolsOpen?' selected':'')} onClick={()=>setToolsOpen(value=>!value)} aria-expanded={toolsOpen} aria-label={toolsOpen?'Lukk musikkval':'Opna musikkval: søk, spelelister og sjanger'} title="Fleire musikkval">{toolsOpen?<X size={14}/>:<ListMusic size={16}/>}</button>
     </div>
