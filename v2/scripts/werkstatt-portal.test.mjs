@@ -79,3 +79,31 @@ test('PC PT desk is read-only and uses the existing exact handoff',()=>{
  assert.match(desk,/count:'exact'/);assert.match(desk,/incomplete/)
  assert.match(portal,/route==='pt'&&!ptDetail/);assert.match(portal,/focusServiceRequest=\{ptRequest\}/)
 })
+
+import {readWodProject,saveWodProject,addProjectWod,plannedCoverage,progressionDraft,compareLinkedPlan} from '../src/lib/werkstattProduction.js'
+import {SKILL_CONCEPTS} from '../src/lib/skillProgressions.js'
+test('WOD project keeps exact planning schema, independent copy, local scope and bounded storage',()=>{
+ const memory=new Map(),storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}
+ const wod={id:'source',name:'Test',format:'AMRAP',duration_minutes:4,member_id:'not-transferred',timer_settings:{workout_schema:{version:6,format:'AMRAP',items:[{exercise_name:'Air squat',reps:10}]}}}
+ const p=addProjectWod(readWodProject('a',storage),wod,'entry','source')
+ saveWodProject('a',p,storage)
+ const entry=readWodProject('a',storage).entries[0]
+ assert.deepEqual(entry.wod.timer_settings,wod.timer_settings);assert.equal(entry.wod.is_published,false);assert.equal(entry.wod.member_id,undefined);assert.equal(entry.sourceId,'source');assert.equal(readWodProject('b',storage).entries.length,0)
+ assert.throws(()=>addProjectWod(p,wod,'entry'),/ID/)
+ assert.throws(()=>addProjectWod(p,{...wod,timer_settings:{workout_schema:{items:[],member_id:'x'}}},'other'),/planleggingsdata/)
+})
+test('coverage is planned occurrence count, unknown names and missing schema explicit',()=>{
+ const w={timer_settings:{workout_schema:{items:[{exercise_name:'Air squat'},{exercise_name:'Air squat'},{exercise_name:'Unknown fixture'},{is_rest:true,exercise_name:'Pause'}]}}}
+ const a=plannedCoverage([w,{}]);assert.equal(a.total,3);assert.equal(a.classified,2);assert.equal(a.missing,1);assert.equal(a.muscles.find(m=>m.id==='quadriceps').primary,2);assert.deepEqual(a.unknown,['Unknown fixture'])
+})
+test('all curated progression concepts have valid draft steps and no automatic assessment',()=>{
+ for(const c of SKILL_CONCEPTS){const d=progressionDraft(c.id,1,c.steps.length);assert.equal(d.steps.length,c.steps.length);assert.ok(d.steps.every(r=>r.title&&r.criteria&&typeof r.exercises==='string'&&r.wod_id===''));assert.throws(()=>progressionDraft(c.id,0,1),/gyldige/)}
+ assert.throws(()=>progressionDraft('unknown',1,1),/gyldige/)
+})
+test('plan report joins only exact own unique log links and preserves unknown duration',()=>{
+ const p=[{id:'p',client_id:'m'},{id:'foreign',client_id:'n'}]
+ const s=[{id:'s1',program_id:'p',status:'completed',estimated_minutes:20,workout_log_id:'l1'},{id:'s2',program_id:'p',status:'planned',estimated_minutes:20},{id:'s3',program_id:'p',status:'completed',workout_log_id:'l2'},{id:'s4',program_id:'p',status:'completed',workout_log_id:'l2'},{id:'s5',program_id:'p',status:'completed',workout_log_id:'foreign'},{id:'s6',program_id:'foreign',status:'completed'},{id:'s7',program_id:'p',status:'cancelled'},{id:'s8',program_id:'p',session_kind:'information'},{id:'s9',program_id:'p',workout_log_id:'l3'}]
+ const logs=[{id:'l1',member_id:'m',result_data:{elapsed_seconds:900}},{id:'l2',member_id:'m',result_data:{elapsed_seconds:10}},{id:'foreign',member_id:'n',result_data:{elapsed_seconds:1}},{id:'l3',member_id:'m',result_data:{elapsed_seconds:null}}]
+ const r=compareLinkedPlan(p,s,logs,'m')
+ assert.equal(r.length,6);assert.equal(r[0].deltaMinutes,-5);assert.equal(r[1].actualSeconds,null);assert.ok(r[2].ambiguous&&!r[2].linked);assert.equal(r[4].linked,false);assert.equal(r[5].actualSeconds,null);assert.equal(r[5].linked,true)
+})
