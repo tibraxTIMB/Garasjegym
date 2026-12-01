@@ -53,7 +53,7 @@ function Pill({children,tone=''}) { return <span className={'pt2-pill gg-info-st
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function dateLabel(value) { return value ? new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}) : 'Ikkje sett' }
 
-export default function PTStudio({ profile, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null }) {
+export default function PTStudio({ profile, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null }) {
  const staff = isStaff(profile)
  const canManageClients = staff || coachMode
  const [loading,setLoading] = useState(true)
@@ -128,10 +128,11 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
  const [clientNote,setClientNote] = useState('')
  const [showArchivedPrograms,setShowArchivedPrograms] = useState(false)
  const [sessionSlotDrafts,setSessionSlotDrafts] = useState({})
+ useEffect(()=>{if(!officeMode||!staff||!initialProgressionDraft?.steps?.length)return;const d=initialProgressionDraft;setTemplateDraft({title:d.title,description:d.description,template_type:'progression',weeks:String(d.steps.length),sessions_per_week:'1',focus_areas:['Teknikk','Styrke'],session_titles:''});setProgressionSteps(d.steps.map(s=>({...s})));setShowCustomerPicker(false);setShowTemplate(true)},[officeMode,staff,initialProgressionDraft])
  const loadSequence = useRef(0)
 
  const selectedMember = members.find(m=>m.id===clientId)
- useEffect(()=>{if(canManageClients&&!clientId&&members.length>0&&!initialClientId&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,clientId,members.length,initialClientId,tab])
+ useEffect(()=>{if(canManageClients&&!clientId&&members.length>0&&!initialClientId&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,clientId,members.length,initialClientId,tab])
  const visibleTemplates = useMemo(()=>templates.filter(template=>{
   const matchesType=templateTypeFilter==='all'||template.template_type===templateTypeFilter
   const query=templateSearch.trim().toLowerCase()
