@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {parseWodImport} from '../src/lib/wodImport.js'
-import {COMPOSITE_FORMAT,COMPOSITE_BLOCK_FORMATS,defaultCompositeBlocks,validateCompositeBlocks,compositeBlockForTimer,compositeTimerConfig,compositeBlockDuration,compositeTotalSeconds,compositeScoredBlocks,parseCompositeScoreTime,isValidRirTarget,plannedFixedEmomSets} from '../src/lib/compositeWod.js'
+import {COMPOSITE_FORMAT,COMPOSITE_BLOCK_FORMATS,defaultCompositeBlocks,validateCompositeBlocks,compositeBlockForTimer,compositeTimerConfig,compositeBlockDuration,compositeTotalSeconds,compositeScoredBlocks,parseCompositeScoreTime,isValidRirTarget,plannedFixedEmomSets,normalizeCompositeEmom,updateCompositeEmom} from '../src/lib/compositeWod.js'
 import {deriveBenchmarkRecords} from '../src/lib/prMetrics.js'
 
 const catalog=['Strict press','Push Press','Goblet squat','Alternating Dumbbell Push Jerk','Burpee Over Dumbbell','Bear Crawl'].map((name,index)=>({id:String(index+1),name,is_active:true}))
@@ -469,3 +469,14 @@ test('composite Team Chipper preserves shared targets, measured contributions an
 })
 
 import './natural-wod-composition.test.mjs'
+
+test('E3MOM to E2MOM retains four slots and synchronizes engine and editor interval',()=>{
+ const part={format:'EMOM',title:'E3MOM 12 · 4 sett',minutes:12,emomIntervalSeconds:180,interval:{work_every_seconds:180}}
+ const updated=updateCompositeEmom(part,{emomIntervalSeconds:120})
+ assert.equal(updated.minutes,8)
+ assert.equal(updated.interval.work_every_seconds,120)
+ assert.equal(updated.duration_seconds,480)
+ assert.equal(compositeTimerConfig(updated).timerSettings.rounds,4)
+ assert.equal(plannedFixedEmomSets({block_id:'a',reps:5,minute_slot:'1,2,3,4'},[{...updated,id:'a'}]).sets.length,4)
+ assert.equal(normalizeCompositeEmom({...part,emomIntervalSeconds:120}).interval.work_every_seconds,120)
+})

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,clearUnfinishedPlan,suggestResultWeight} from '../src/lib/compactWorkout.js'
+import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,clearUnfinishedPlan,trimUnfinishedEmom,completedEmomSlots,suggestResultWeight} from '../src/lib/compactWorkout.js'
 const blank=()=>({reps:'',load_kg:'',height_cm:'',flow_status:''})
 const item=()=>({uses_load:true,prescription_levels:{rx:{reps:10,loadMode:'kg',loadKgMen:50,loadKgWomen:35},scaled:{reps:8,loadMode:'kg',loadKgMen:30,loadKgWomen:30},foundation:{reps:6,loadMode:'rir',rir:3}},sets:[blank(),blank(),blank()]})
 test('three levels, explicit sex-specific weight choice, no guessed percentages/RIR',()=>{
@@ -66,4 +66,15 @@ import {isWarmupResultBlock,isWarmupResultItem} from '../src/lib/workoutFlow.js'
 test('warmup result routing skips library prep and legacy warmup without removing main or technique blocks',()=>{
  const schema={composite_blocks:[{id:'zero',warmup_group:'warmup',title:'Aktivering',format:'EMOM'},{id:'legacy',title:'Felles oppvarming · aktivering',format:'EMOM'},{id:'tech',title:'Fri teknisk innøving',format:'Strength'},{id:'a',title:'Deadlift',format:'EMOM'}]};
  assert.equal(isWarmupResultItem({block_id:'zero'},schema),true);assert.equal(isWarmupResultItem({block_id:'legacy'},schema),true);assert.equal(isWarmupResultItem({block_id:'tech'},schema),false);assert.equal(isWarmupResultItem({block_id:'a'},schema),false);assert.equal(isWarmupResultBlock({}, {library_category:'warmup'}),true)
+})
+
+test('shortened E2MOM: user confirms third set during remaining rest; no phantom fourth set',()=>{
+ const rows={...item(),sets:[blank(),blank(),blank(),blank()]}
+ const filled=fillResultPlan(rows,'rx','men')
+ assert.equal(completedEmomSlots(260,120,480,false),2)
+ assert.equal(completedEmomSlots(260,120,480,true),3)
+ assert.equal(completedEmomSlots(480,120,480,true),4)
+ assert.equal(completedEmomSlots(0,120,480,true),0)
+ assert.equal(trimUnfinishedEmom(filled,3).sets.length,3)
+ assert.deepEqual(trimUnfinishedEmom(filled,3).sets.map(s=>s.reps),['10','10','10'])
 })
