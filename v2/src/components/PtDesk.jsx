@@ -1,3 +1,4 @@
+import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import {useEffect,useMemo,useState} from 'react'
 import {ArrowUpRight,RefreshCw,Search,CalendarDays,ClipboardList,Users} from 'lucide-react'
 import ProgressionDesk from './ProgressionDesk.jsx'
@@ -7,7 +8,8 @@ const shortDate=v=>v?String(v).slice(0,10):'–'
 const appointmentDate=v=>new Date(v).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',dateStyle:'short',timeStyle:'short'})
 export default function PtDesk({client,profile,onOpen,onManagement,onProgression}){
  const [data,S]=useState(null),[error,E]=useState(''),[loading,L]=useState(true),[rev,R]=useState(0),[query,Q]=useState(''),[kind,K]=useState('all'),[selected,P]=useState(null)
- useEffect(()=>{let live=true;L(true);S(null);E('');const {today,through}=deskDates()
+ useVisibleRefresh(()=>R(x=>x+1),!loading,{client,scope:'admin-pt-desk',interval:30000})
+ useEffect(()=>{let live=true;L(true);E('');const {today,through}=deskDates()
  // Exact counts expose incomplete reads; the dashboard never silently labels a truncated queue as complete.
  const request=(table,columns,filter)=>{let q=client.from(table).select(columns,{count:'exact'});if(filter)q=filter(q);return q.order('id').limit(1000)}
  const specs=[
