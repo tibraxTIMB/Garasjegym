@@ -7,7 +7,7 @@ function topLoads(rows,requireReps){
  const map=new Map()
  for(const item of rows||[]){
   const key=strictKey(item.exercise_name)
-  if(!names.has(key)||item.is_rest||item.side_mode||item.is_complex)continue
+  if(!names.has(key)||item.is_rest||(item.side_mode&&item.side_mode!=='none')||item.is_complex)continue
   const value=Math.max(0,...(item.workout_sets||item.sets||[]).filter(s=>isUsablePerformedSet(s)&&(!requireReps||Number.isInteger(Number(s.reps))&&Number(s.reps)>0)).map(s=>positive(s.load_kg)))
   if(value>0)map.set(key,Math.max(map.get(key)||0,value))
  }
