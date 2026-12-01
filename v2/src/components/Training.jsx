@@ -1,5 +1,6 @@
 import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
+import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
 import {appendSessionWarmup} from '../lib/sessionWarmupEdit.js'
 import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
@@ -13,7 +14,7 @@ import {needsWarmupChoice} from '../lib/warmupGuidance.js'
 import {collectResultIssues,resultIssueLabel} from '../lib/resultValidation.js'
 import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,trimUnfinishedEmom,completedEmomSlots,suggestResultWeight} from '../lib/compactWorkout.js'
 import {pairedEmomClock,pairedEmomOpportunity,emomExerciseIndices} from '../lib/synchronSchedule.js'
-import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletionRows,flowReporting,hasMeasuredFlowSet,isWarmupResultItem,isWarmupResultBlock,plannedPrepCountdown} from '../lib/workoutFlow.js'
+import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletionRows,flowReporting,hasMeasuredFlowSet,isWarmupResultItem,isWarmupResultBlock} from '../lib/workoutFlow.js'
 import {blockScoreDefinition,explicitBlockResults} from '../lib/compositeWod.js'
 import {retrospectiveBlocks,retrospectiveScoreKind,retrospectiveBlockResults,hasManualEntryChanges} from '../lib/retrospectiveWod.js'
 import {complexResultSummary,plannedComplexCycles,confirmWeightedComplexSets} from '../lib/wodComplexes.js'
@@ -294,7 +295,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   const stationPlan = schema?.station_circuit || {}
   const stationList = Array.isArray(stationPlan.stations) && stationPlan.stations.length ? stationPlan.stations : (schema?.items || []).map((item,index)=>({...item,station_number:index+1}))
   const stationCount = Math.max(1, Number(stationPlan.station_count) || stationList.length || 1)
-  const prepCountdown = schema?.prep_countdown===true||plannedPrepCountdown({format,duration_seconds:savedDuration||Number(timerSettings?.duration_seconds)||0},schema||{})
+  const prepCountdown = schema?.prep_countdown===true
   const isCountdown = prepCountdown||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isForTime = ['For Time', 'Chipper'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'For Time')
   const plannedForTimeRounds=format==='For Time'&&Number.isInteger(Number(schema?.planned_for_time_rounds))&&Number(schema.planned_for_time_rounds)>0?Number(schema.planned_for_time_rounds):0
@@ -895,6 +896,66 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
 }
 
 
+
+/** Keep both stages inside the original Del 0, so plan/result identities do not change. */
+function WarmupAwareTimer({warmupBlock,warmupSchema,...props}){
+ const plan=warmupBlock?warmupRuntimePlan(warmupBlock,warmupSchema||{},props.prescriptionLevel):null
+ return plan?<MixedWarmupTimer {...props} plan={plan}/>:<Timer {...props}/>
+}
+function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession, stop=false, ...props}){
+ const restoredManual=resumeState?.warmup_stage==='manual'
+ const [manual,setManual]=useState(restoredManual)
+ const inManual=useRef(restoredManual),done=useRef(false)
+ const manualStarted=useRef(restoredManual?Number(resumeState.warmup_manual_started_at)||Date.now():null)
+ const rowElapsed=useRef(restoredManual?Number(resumeState.warmup_row_elapsed)||0:0)
+ const snapshotRef=useRef(onSnapshot),finishRef=useRef(onFinish),endRef=useRef(onEndSession)
+ snapshotRef.current=onSnapshot;finishRef.current=onFinish;endRef.current=onEndSession
+ const enterManual=useCallback(snapshot=>{
+   if(inManual.current||done.current)return
+   inManual.current=true
+   rowElapsed.current=Math.min(plan.seconds,Math.max(0,Number(snapshot.elapsed)||0))
+   manualStarted.current=Date.now()
+   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})
+   snapshotRef.current?.(warmupManualSnapshot(rowElapsed.current,manualStarted.current))
+   setManual(true)
+ },[plan.seconds])
+ const reportRow=useCallback(snapshot=>{
+   if(inManual.current||done.current)return
+   if(snapshot.hasStarted&&!snapshot.running&&snapshot.phase==='FERDIG'&&Number(snapshot.elapsed)>=plan.seconds){enterManual(snapshot);return}
+   snapshotRef.current?.({...snapshot,warmup_stage:'row',roundsCompleted:0,laps:[]})
+ },[enterManual,plan.seconds])
+ const endRow=useCallback(snapshot=>{
+   if(done.current)return
+   done.current=true
+   endRef.current?.({...snapshot,roundsCompleted:0,laps:[],warmup_stage:'row'})
+ },[])
+ useEffect(()=>{
+   if(!manual||stop||done.current)return
+   const report=()=>{if(!done.current)snapshotRef.current?.(warmupManualSnapshot(rowElapsed.current,manualStarted.current))}
+   report()
+   const id=window.setInterval(report,1000)
+   return ()=>window.clearInterval(id)
+ },[manual,stop])
+ function completeManual(abort=false){
+   if(stop||done.current)return
+   if(abort&&!window.confirm('Avslutta heile økta og føra utført arbeid?'))return
+   done.current=true
+   const snapshot=warmupManualSnapshot(rowElapsed.current,manualStarted.current,Date.now(),abort?'AVBROTEN':'FULLFØRT')
+   snapshotRef.current?.(snapshot)
+   if(abort&&endRef.current)endRef.current(snapshot);else finishRef.current?.(snapshot)
+ }
+ if(!manual){
+   const rowSchema={format:'Nedteljing',prep_countdown:true,prep_only:true,duration_seconds:plan.seconds,items:[plan.row]}
+   return <Timer {...props} format="Nedteljing" minutes={String(Math.floor(plan.seconds/60))} seconds={String(plan.seconds%60)} timerSettings={{duration_seconds:plan.seconds,workout_schema:rowSchema}} exerciseList={[plan.row]} activeExercise={plan.row.exercise_name||plan.row.name} nextExercise="" ghostWod={null} resumeState={resumeState} onSnapshot={reportRow} onFinish={enterManual} onEndSession={onEndSession?endRow:null} finishLabel="Vidare til aktivering" wodName={props.wodName+' · 1/2 · roing'} stop={stop}/>
+ }
+ return <section className="engine-section gg-warmup-manual" aria-label="Aktivering og teknikk" style={{display:'grid',gap:12}}>
+   <div><span className="section-kicker">DEL 0 · 2/2</span><h3>Aktivering og teknikk</h3><small>Gjer heile bolken i eige tempo. Ingen registrering per øving.</small></div>
+   <div>{plan.manualItems.map((item,i)=><div key={i} style={{display:'grid',gridTemplateColumns:'36px 1fr',gap:10,alignItems:'center',padding:'8px 0',borderBottom:'1px solid var(--line, #354150)'}}><ExerciseMark exercise={item} size={32}/><div><strong>{item.exercise_name||item.name||'Pause'}</strong><div><small>{cardDose(item,props.prescriptionLevel,false,props.doseVariant)}</small></div></div></div>)}</div>
+   <button type="button" className="primary-button" disabled={stop} onClick={()=>completeManual(false)}><CheckCircle2 size={19}/> Ferdig med oppvarming</button>
+   {onEndSession&&<button type="button" className="text-button" disabled={stop} onClick={()=>completeManual(true)}>Avslutt heile økta</button>}
+ </section>
+}
+
 /**
  * Composite WOD uses the same timer for every block, remounted with a
  * block-scoped format, time cap and exercise list. Nothing runs unattended
@@ -999,7 +1060,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     <p>Del {active+1} er ferdig. Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
     <button type="button" className="primary-button" onClick={()=>{setBreakHistory(old=>[...old,{from:active,planned_seconds:interlude.seconds,elapsed_seconds:Math.round((Date.now()-interlude.startedAt)/1000),skipped:true}]);advance(false)}}>Hopp over pausa · klargjer neste del</button>
    </section>
-   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<Timer key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
+   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<WarmupAwareTimer warmupBlock={current} warmupSchema={schema} key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
     onSkipWarmup={skip?()=>{if(!window.confirm('Hoppa over heile Del 0 og gå til hovudøkta?'))return;stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});onSkipWarmup?.(blocks.slice(0,skip.next));setResults(skip.results);setAutoStartIndex(null);setActive(skip.next)}:null}
     onCancelBeforeStart={active===0&&canLeavePreparedWod({block_results:results,composite_transition:interlude})?onCancelBeforeStart:null}
     resumeState={resumeState?.block_results?.[active]||null}
@@ -1922,7 +1983,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       </div>
       {source?.timer_settings?.workout_schema?.library_category==='warmup'&&<section className="warmup-execution-guide" aria-label="Oppvarming i to delar"><header><span className="section-kicker">OPPVARMING · TO DELAR</span><strong>Førebu kroppen og finn arbeidsnivået</strong></header><div className="warmup-execution-columns"><article><span>1</span><div><strong>Felles oppvarming</strong><p>Gradvis spissing mot hovud-WOD sin stimulus og rørsleform.</p><ul>{items.filter(item=>item.warmup_phase!=='movement_rehearsal'&&!item.is_rest).map(item=><li key={item.key}>{item.exercise_name}</li>)}</ul></div></article><article><span>2</span><div><strong>Fri teknisk innøving</strong><p>Prøv hovudrørsla med lette vekter. Auk gradvis og finn ditt eige arbeidsnivå for WOD-en.</p><ul>{items.filter(item=>item.warmup_phase==='movement_rehearsal'&&!item.is_rest).map(item=><li key={item.key}>{item.exercise_name}</li>)}</ul></div></article></div></section>}
       </>}
-       {warmupChoice&&!finishOpen&&<section className="gg-leonardo-prep" aria-label="Førebu hovudøkta"><WarmupGuide schema={flowSchema} items={items}/></section>}{manualEntry ? <section className="manual-entry-intro" aria-label="Manuell treningsregistrering"><div><span className="section-kicker">ETTERREGISTRERING</span><strong>Registrer ei økt du allereie har gjennomført</strong><p>Legg inn faktisk resultat frå økta. Kontroller eventuelle planlagde WOD-verdiar før du lagrar. Ingen timer blir starta.</p></div><button type="button" className="primary-button" onClick={()=>setFinishOpen(true)}>Kontroller og lagre</button></section> : sessionPrepared ? <><div style={{display:!source&&freeEditorOpen?'none':undefined}}>{format===COMPOSITE_FORMAT&&source?.timer_settings?.workout_schema?.wod_engine?.blocks?.length>1?<CompositeTimer onSkipWarmup={blocks=>setBlockScores(old=>({...old,...Object.fromEntries(blocks.map(b=>['flow:'+b.id,{title:b.title,status:'skipped'}]))}))} offline={offline} draftProtected={draftProtected} schema={source.timer_settings.workout_schema} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} wodName={source?.name||''} originLabel={classSessionId?'GRUPPETIME':launchAssignmentId?'TILDELT FRÅ PT':'EIGEN WOD'} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} resumeState={restoredTimerSnapshot} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={()=>setFinishOpen(true)}/>:<Timer ghostWod={source} offline={offline} draftProtected={draftProtected} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} onEditWorkout={!source?()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setFreeEditorOpen(true)}:null} autoStartToken={timerLaunchId} resumeState={restoredTimerSnapshot} format={format} minutes={duration} seconds={durationSeconds} activeExercise={items[activeExerciseIndex]?.exercise_name || ''} nextExercise={items[activeExerciseIndex + 1]?.exercise_name || ''} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} pairedLevels={participantScores} onPairedLevelChange={(slot,level)=>updateParticipantScore(slot,'level',level)} timerSettings={source?.timer_settings || null} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={snapshot=>{setTimerSnapshot(old=>({...old,...snapshot}));setFinishOpen(true)}} wodName={source?.name||''} originLabel={classSessionId ? 'GRUPPETIME' : launchAssignmentId ? 'TILDELT FRÅ PT' : source ? 'EIGEN WOD' : 'EIGA ØKT'}/>}</div>{!freeEditorOpen&&<HeartRateTrainingPanel />}{!freeEditorOpen&&<div className="workout-finish-actions"><button type="button" className="primary-button" onClick={source&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:()=>setFinishOpen(true)}>{source&&canLeavePreparedWod(timerSnapshot)?'Tilbake utan å starta':'Avslutt økta · gå til resultat'}</button></div>}</> : <section className="free-session-setup" aria-label="Førebu fri økt"><div><span className="section-kicker">STEG 1 AV 2 · FRI ØKT</span><strong>Vel øvingar før du startar klokka</strong><p>Søk i øvingsbiblioteket nedanfor, legg til øvingane du vil trene, og juster sett eller belastning. Timeren opnar først når du vel «Start økta».</p></div><button type="button" className="primary-button" onClick={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}}><Play size={18}/> Start økta{items.filter(item=>item.exercise_name.trim()).length ? ` · ${items.filter(item=>item.exercise_name.trim()).length} øvingar` : ' utan øvingar'}</button></section>}
+       {warmupChoice&&!finishOpen&&<section className="gg-leonardo-prep" aria-label="Førebu hovudøkta"><WarmupGuide schema={flowSchema} items={items}/></section>}{manualEntry ? <section className="manual-entry-intro" aria-label="Manuell treningsregistrering"><div><span className="section-kicker">ETTERREGISTRERING</span><strong>Registrer ei økt du allereie har gjennomført</strong><p>Legg inn faktisk resultat frå økta. Kontroller eventuelle planlagde WOD-verdiar før du lagrar. Ingen timer blir starta.</p></div><button type="button" className="primary-button" onClick={()=>setFinishOpen(true)}>Kontroller og lagre</button></section> : sessionPrepared ? <><div style={{display:!source&&freeEditorOpen?'none':undefined}}>{format===COMPOSITE_FORMAT&&source?.timer_settings?.workout_schema?.wod_engine?.blocks?.length>1?<CompositeTimer onSkipWarmup={blocks=>setBlockScores(old=>({...old,...Object.fromEntries(blocks.map(b=>['flow:'+b.id,{title:b.title,status:'skipped'}]))}))} offline={offline} draftProtected={draftProtected} schema={source.timer_settings.workout_schema} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} wodName={source?.name||''} originLabel={classSessionId?'GRUPPETIME':launchAssignmentId?'TILDELT FRÅ PT':'EIGEN WOD'} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} resumeState={restoredTimerSnapshot} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={()=>setFinishOpen(true)}/>:<WarmupAwareTimer warmupBlock={source?{format,title:source.name,flowPurpose:flowSchema.flowPurpose,items:getWodSchemaItems(flowSchema)}:null} warmupSchema={flowSchema} ghostWod={source} offline={offline} draftProtected={draftProtected} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} onEditWorkout={!source?()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setFreeEditorOpen(true)}:null} autoStartToken={timerLaunchId} resumeState={restoredTimerSnapshot} format={format} minutes={duration} seconds={durationSeconds} activeExercise={items[activeExerciseIndex]?.exercise_name || ''} nextExercise={items[activeExerciseIndex + 1]?.exercise_name || ''} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} pairedLevels={participantScores} onPairedLevelChange={(slot,level)=>updateParticipantScore(slot,'level',level)} timerSettings={source?.timer_settings || null} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={snapshot=>{setTimerSnapshot(old=>({...old,...snapshot}));setFinishOpen(true)}} wodName={source?.name||''} originLabel={classSessionId ? 'GRUPPETIME' : launchAssignmentId ? 'TILDELT FRÅ PT' : source ? 'EIGEN WOD' : 'EIGA ØKT'}/>}</div>{!freeEditorOpen&&<HeartRateTrainingPanel />}{!freeEditorOpen&&<div className="workout-finish-actions"><button type="button" className="primary-button" onClick={source&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:()=>setFinishOpen(true)}>{source&&canLeavePreparedWod(timerSnapshot)?'Tilbake utan å starta':'Avslutt økta · gå til resultat'}</button></div>}</> : <section className="free-session-setup" aria-label="Førebu fri økt"><div><span className="section-kicker">STEG 1 AV 2 · FRI ØKT</span><strong>Vel øvingar før du startar klokka</strong><p>Søk i øvingsbiblioteket nedanfor, legg til øvingane du vil trene, og juster sett eller belastning. Timeren opnar først når du vel «Start økta».</p></div><button type="button" className="primary-button" onClick={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}}><Play size={18}/> Start økta{items.filter(item=>item.exercise_name.trim()).length ? ` · ${items.filter(item=>item.exercise_name.trim()).length} øvingar` : ' utan øvingar'}</button></section>}
       {(!sessionPrepared||source||manualEntry||freeEditorOpen)&&<>
       {!source&&!manualEntry&&!timerSnapshot.hasStarted&&<WarmupGuide items={items}/>}
       {!manualEntry&&!timerSnapshot.hasStarted&&previousExerciseReferences(previousLogs,items).length>0&&<details className="engine-section"><summary>Tidlegare resultat · førebu belastning</summary><small>Sist lagra resultat er referanse, ikkje dagens dosering.</small>{previousExerciseReferences(previousLogs,items).map(ref=><div key={ref.key} style={{padding:'4px 0'}}><strong>{ref.name}</strong><div><small>{ref.date} · {ref.summary}</small></div></div>)}</details>}

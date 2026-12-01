@@ -1,4 +1,5 @@
 import {activeRecoveryConfig,qualityRowConfig} from './samspel.js'
+import {flowPurpose} from './workoutFlow.js'
 const e=(name,reps='',seconds=0,side='',note='')=>({name,reps:String(reps),seconds,side,note})
 export const ZUENDUNG_CORE=Object.freeze([
  e('Bird dog',6,0,'both'),e('Dead bug',6,0,'both'),e('ITYW','',30,'','Kontrollerte små rørsler i mageleie.'),e('Rygghev','',15,'','ITYW og rygghev totalt 45 sekund.'),e('Thread the Needle',6,0,'both'),e('Thoracic rotation',6,0,'both')
@@ -43,7 +44,8 @@ export function buildZuendung(id,mode,catalogue=[],makeId=()=>crypto.randomUUID(
 export function compositePartLabel(blocks,index){
  const b=blocks[index]
  if(b?.warmup_group)return '0.'+(blocks.slice(0,index).filter(x=>x.warmup_group===b.warmup_group).length+1)
- return String.fromCharCode(65+blocks.slice(0,index).filter(x=>!x.warmup_group).length)
+ if(flowPurpose(b)==='prep')return '0'
+ return String.fromCharCode(65+blocks.slice(0,index).filter(x=>!x.warmup_group&&flowPurpose(x)!=='prep').length)
 }
 
 // Only the entire, not-yet-started leading prep group can be skipped.

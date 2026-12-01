@@ -4,7 +4,6 @@ import {complexResultSummary} from './wodComplexes.js'
 // Multi-part workouts reuse the existing WOD engine and Timer for each part.
 // No separate timer is introduced. Blocks, pauses and outcomes live in the WOD schema.
 import { emomIntervalSeconds, isEmomFormat } from './wodEngine.js'
-import {plannedPrepCountdown} from './workoutFlow.js'
 export const COMPOSITE_FORMAT = 'Samansett økt'
 export const COMPOSITE_BLOCK_FORMATS = [
  'AMRAP','For Time','Chipper','Couplet','Triplet','Ladder','Death By',
@@ -132,7 +131,7 @@ export function compositeBlockForTimer(block,index=0){
 /** Build the block settings consumed by the existing Timer, not a new timer. */
 export function compositeTimerConfig(block) {
  const current=compositeBlockForTimer(block)
- if(current.session_timer_settings){const seconds=current.duration_seconds,settings=current.session_timer_settings,schema=settings.workout_schema||{};const prep=plannedPrepCountdown(current,schema);return {format:current.format,minutes:String(Math.floor(seconds/60)),seconds:String(seconds%60),timerSettings:prep?{...settings,workout_schema:{...schema,prep_countdown:true,prep_only:true,duration_seconds:seconds}}:settings}}
+ if(current.session_timer_settings){const seconds=current.duration_seconds;return {format:current.format,minutes:String(Math.floor(seconds/60)),seconds:String(seconds%60),timerSettings:current.session_timer_settings}}
  const every=compositeIntervalMinutes(current.format,current)
  const interval=COMPOSITE_INTERVAL_FORMATS.includes(current.format)
  const station=current.format==='Stasjonssirkel'
@@ -151,7 +150,7 @@ export function compositeTimerConfig(block) {
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
-  prep_countdown:(current.prep_countdown===true&&current.flowPurpose==='prep')||plannedPrepCountdown(current),
+  prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
   format:current.format,
   include_final_rest:interval&&current.includeFinalRest===true,

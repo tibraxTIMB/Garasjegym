@@ -41,11 +41,3 @@ export function hasMeasuredFlowSet(set={},prefilled=false){const entered=v=>v!=n
 // Warmup is quality practice, not a measured result. Timer records are retained separately.
 export function isWarmupResultBlock(block={},schema={}){return Boolean(block.warmup_group)||flowPurpose(block,schema)==='prep'||schema.library_category==='warmup'}
 export function isWarmupResultItem(item,schema={},format=''){return isWarmupResultBlock(flowBlockForItem(item,schema,format),schema)}
-
-// A fixed-time open-format warmup is quality work with a clock, not an AMRAP.
-// Never infer a duration from the timer UI's default or replace a structured format.
-export function plannedPrepCountdown(block={},schema={}){
- const purpose=flowPurpose({...block,flowPurpose:block.flowPurpose||schema.flowPurpose||(block.warmup_group?'prep':undefined)},schema)
- const duration=Number(block.duration_seconds??schema.duration_seconds??0)
- return purpose==='prep'&&block.format==='Eigen økt'&&Number.isFinite(duration)&&duration>0
-}

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {parseWodImport} from '../src/lib/wodImport.js'
 import {COMPOSITE_FORMAT,COMPOSITE_BLOCK_FORMATS,defaultCompositeBlocks,validateCompositeBlocks,compositeBlockForTimer,compositeTimerConfig,compositeBlockDuration,compositeTotalSeconds,compositeScoredBlocks,parseCompositeScoreTime,isValidRirTarget,plannedFixedEmomSets,normalizeCompositeEmom,updateCompositeEmom} from '../src/lib/compositeWod.js'
 import {deriveBenchmarkRecords} from '../src/lib/prMetrics.js'
-import {plannedPrepCountdown} from '../src/lib/workoutFlow.js'
+import {warmupRuntimePlan,warmupManualSnapshot} from '../src/lib/warmupRuntime.js'
 
 const catalog=['Strict press','Push Press','Goblet squat','Alternating Dumbbell Push Jerk','Burpee Over Dumbbell','Bear Crawl'].map((name,index)=>({id:String(index+1),name,is_active:true}))
 const painCave=`ØKT 2 · Frå man cave til pain cave
@@ -483,32 +483,6 @@ test('E3MOM to E2MOM retains four slots and synchronizes engine and editor inter
 })
 
 
-test('fixed-time open warmups count down for legacy blocks and composed library sessions without changing structured timers',()=>{
- const prep={id:'warm',title:'Del 0 – Oppvarming',format:'Eigen økt',minutes:10,items:[{exercise_name:'Bird dog'}]}
- const settings=compositeTimerConfig(prep).timerSettings.workout_schema
- assert.equal(settings.prep_countdown,true)
- assert.equal(settings.duration_seconds,600)
- for(const format of ['EMOM','AMRAP','Intervall','Tabata','For Time','Strength']){
-  assert.equal(compositeTimerConfig({...prep,format}).timerSettings.workout_schema.prep_countdown,false,format)
- }
- assert.equal(compositeTimerConfig({...prep,title:'Fri teknisk innøving',flowPurpose:'build'}).timerSettings.workout_schema.prep_countdown,false)
- assert.equal(compositeTimerConfig({...prep,title:'Hovudøkt',flowPurpose:'perform'}).timerSettings.workout_schema.prep_countdown,false)
- assert.equal(compositeTimerConfig({...prep,minutes:0}).timerSettings.workout_schema.prep_countdown,false)
- const original={workout_schema:{format:'Eigen økt',duration_seconds:600,items:prep.items}}
- const session={...prep,warmup_group:'warm-0',flowPurpose:'prep',session_duration_seconds:600,session_timer_settings:original}
- assert.equal(compositeTimerConfig(session).timerSettings.workout_schema.prep_countdown,true)
- assert.equal(original.workout_schema.prep_countdown,undefined)
-})
-
-test('standalone warmups require a stored duration and preserve explicit free training',()=>{
- assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'warmup'}),true)
- assert.equal(plannedPrepCountdown({format:'Eigen økt'},{library_category:'warmup'}),false)
- assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'standard'}),false)
- assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'warmup',flowPurpose:'build'}),false)
- assert.equal(plannedPrepCountdown({format:'Stoppeklokke',duration_seconds:600},{library_category:'warmup'}),false)
-})
-
-
 test('local warmup addition keeps main blocks, timer duration and original source intact',async()=>{
  const {appendSessionWarmup,editableWarmupParts}=await import('../src/lib/sessionWarmupEdit.js')
  const a={block_id:'a',exercise_name:'Dead bug',sort_order:1},b={block_id:'b',exercise_name:'Push Press',sort_order:2}
@@ -523,4 +497,27 @@ test('local warmup addition keeps main blocks, timer duration and original sourc
  assert.equal(s.wod_engine.blocks[0].minutes,10)
  assert.throws(()=>appendSessionWarmup(wod,'b',{id:'x',name:'Bird dog'},6))
  assert.equal(editableWarmupParts({...wod,timer_settings:{workout_schema:{...wod.timer_settings.workout_schema,wod_engine:{blocks:[{...blocks[0],format:'EMOM'},blocks[1]]}}}}).length,0)
+})
+
+
+test('Introkurs mixed prep counts down 240 seconds then shows ONE manual group without a ten-minute cap',()=>{
+ const items=[{exercise_name:'Row',row_unit:'s',work_seconds:240,levels:{rx:{durationSeconds:'240'}}},{exercise_name:'Bird dog',reps:6},{exercise_name:'Dead bug',reps:6},{exercise_name:'ITYW + rygghev',levels:{rx:{durationSeconds:'45'}}},{exercise_name:'Thread the needle',reps:6},{exercise_name:'Glute bridge',reps:8},{exercise_name:'Air squat',reps:8},{exercise_name:'Deadlift',reps:5}]
+ const block={id:'prep',title:'Oppvarming · 10 min',format:'Eigen økt',flowPurpose:'prep',minutes:10,duration_seconds:600,items}
+ const plan=warmupRuntimePlan(block,{},'rx')
+ assert.equal(plan.seconds,240)
+ assert.deepEqual(plan.manualItems,items.slice(1))
+ assert.equal(compositeTimerConfig(block).timerSettings.workout_schema.prep_countdown,false)
+ assert.equal(warmupRuntimePlan({...block,prep_countdown:true}),null)
+ assert.equal(compositeTimerConfig({...block,prep_countdown:true}).timerSettings.workout_schema.prep_countdown,true)
+ for(const format of ['EMOM','AMRAP','Intervall','Tabata','For Time','Strength'])assert.equal(warmupRuntimePlan({...block,format}),null)
+ assert.equal(warmupRuntimePlan({...block,flowPurpose:'perform'}),null)
+ assert.equal(warmupRuntimePlan({...block,items:items.slice(1)}),null)
+ assert.equal(warmupRuntimePlan({...block,items:[items[0]]}),null)
+ assert.equal(warmupRuntimePlan({...block,participation:'partner'}),null)
+ const restored=warmupManualSnapshot(240,1000,121000)
+ assert.equal(restored.elapsed,360)
+ assert.equal(restored.warmup_stage,'manual')
+ assert.equal(restored.countdown,false)
+ assert.equal(restored.roundsCompleted,0)
+ assert.equal(warmupManualSnapshot(240,1000,901000,'FULLFØRT').elapsed,1140)
 })
