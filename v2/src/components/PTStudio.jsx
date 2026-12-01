@@ -223,7 +223,7 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
    if(requestId===loadSequence.current)setLoading(false)
   }
  }
- useVisibleRefresh(()=>load(true),!canManageClients&&!officeMode&&!loading&&!busy&&!showIntake&&!showCheckin&&!showGoal)
+ useVisibleRefresh(()=>load(true),!canManageClients&&!officeMode&&!loading&&!busy&&!showIntake&&!showCheckin&&!showGoal,{client:supabase,scope:!canManageClients&&!officeMode?'member-pt':null,interval:30000})
  useEffect(()=>{load();return()=>{loadSequence.current+=1}},[canManageClients])
  useEffect(()=>{if(!canManageClients)setClientId(profile.id)},[canManageClients,profile.id])
 
