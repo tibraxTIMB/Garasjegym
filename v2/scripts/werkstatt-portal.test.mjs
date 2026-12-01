@@ -284,7 +284,7 @@ test('realtime invalidation is coalesced and never reads while hidden or a form 
  dispose();assert.equal(unsubscribed,true)
 })
 
-import {receiptLabel} from '../src/lib/ptReceipt.js'
+import {receiptLabel,receiptRevisionState} from '../src/lib/ptReceipt.js'
 test('PT receipt distinguishes registered notification from read and acknowledged',()=>{
  assert.equal(receiptLabel(null),'Ingen registrert mottaksstatus')
  assert.equal(receiptLabel({sent_at:'2026-12-01'}),'Varsel registrert – ikkje stadfesta')
@@ -294,4 +294,17 @@ test('PT receipt distinguishes registered notification from read and acknowledge
  assert.match(read('../src/components/PT.jsx'),/sessionId=\{s.id\} memberId=\{activeClient\}/)
  assert.match(read('../src/components/PtReceipt.jsx'),/get_pt_appointment_receipt/)
  assert.doesNotMatch(read('../src/components/PtReceipt.jsx'),/from\(['"]notifications/)
+})
+
+test('appointment receipts never imply acknowledgment of a newer revision',()=>{
+ const revision='2026-12-01T17:00:00Z'
+ assert.equal(receiptRevisionState(null,revision),'none')
+ assert.equal(receiptRevisionState({sent_at:'2026-12-01T16:59:59Z',acknowledged_at:'2026-12-01T17:10:00Z'},revision),'historical')
+ assert.equal(receiptRevisionState({sent_at:revision},revision),'not-older')
+ assert.equal(receiptRevisionState({sent_at:'2026-12-01T17:00:01Z'},revision),'not-older')
+ assert.equal(receiptRevisionState({sent_at:revision},null),'unknown')
+ assert.equal(receiptRevisionState({sent_at:'invalid'},revision),'unknown')
+ const component=readFileSync(new URL('../src/components/PtReceipt.jsx',import.meta.url),'utf8')
+ assert.match(component,/key=\{JSON\.stringify\(\[props\.sessionId,props\.memberId,props\.revision\]\)\}/)
+ assert.match(component,/Gjeldande avtaleversjon er ikkje stadfesta/)
 })
