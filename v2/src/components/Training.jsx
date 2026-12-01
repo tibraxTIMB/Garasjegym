@@ -1852,7 +1852,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       // personal_records remain visible in the archive but aren't duplicated.
       const prMessage = programSyncMessage+' Rekordoversikta blir oppdatert frå øvingane og resultata i treningsloggen.'
       setNotice('Økta er lagra i treningsloggen.' + prMessage)
-      if(victories.length){setVictoryNotice(victories);setVictoryOverlay(victories);if(victoryContext&&readPRVictoryAudio().enabled){stopDirectAudio();playPackSignal(victoryContext,'pr',victoryPrefs.volume,victoryPrefs.profile).catch(()=>{})}}
+      if(victories.length){setVictoryNotice(victories);setVictoryOverlay(victories);if(readPRVictoryAudio().enabled){stopDirectAudio();const fallback=()=>playDirectPackSignal(victoryPrefs.profile,'pr',victoryPrefs.volume).catch(()=>{});if(victoryContext)playPackSignal(victoryContext,'pr',victoryPrefs.volume,victoryPrefs.profile).then(ok=>{if(!ok)fallback()}).catch(fallback);else fallback()}}
       setFinishOpen(false); setMode('home'); setReviewOpen(false)
       clearTimerSnapshot()
       setSaveToken(crypto.randomUUID())
