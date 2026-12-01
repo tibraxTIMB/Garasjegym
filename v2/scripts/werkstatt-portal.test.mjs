@@ -61,3 +61,21 @@ test('bulk operations are atomic, bounded and do not edit source WODs',()=>{
  assert.equal(comparePlanRows(rows,[...rows].reverse()).unchanged,2)
  assert.equal(comparePlanRows([rows[0],rows[0]],[rows[0]]).removed.length,1)
 })
+
+import {ptDeskProjection,deskDates} from '../src/lib/werkstattPtDesk.js'
+test('PT desk includes only approved members, active plans and recorded actionable states',()=>{
+ const member={id:'m',display_name:'Testkunde',role:'member',active:true,membership_status:'approved'}
+ const source={members:[member,{...member,id:'blocked',active:false},{...member,id:'admin',role:'admin'}],assignments:[{id:'a',member_id:'m',status:'active'},{id:'x',member_id:'blocked',status:'active'}],programs:[{id:'p',client_id:'m',title:'Plan A',status:'active'},{id:'archived',client_id:'m',status:'active',archived_at:'2026-11-20'}],sessions:[{id:'s',program_id:'p',title:'Testøkt',status:'planned',scheduled_date:'2026-11-29'},{id:'s2',program_id:'archived',status:'planned',scheduled_date:'2026-11-29'},{id:'s3',program_id:'p',status:'completed',scheduled_date:'2026-11-29'},{id:'s4',program_id:'p',status:'planned',scheduled_date:null}],wods:[{id:'w',member_id:'m',status:'assigned',due_date:'2026-11-30'},{id:'w2',member_id:'m',status:'completed',due_date:'2026-11-29'}],requests:[{id:'r',member_id:'m',status:'reviewing',service_title:'PT'},{id:'r2',member_id:'blocked',status:'pending'},{id:'r3',member_id:'m',status:'completed'}],intakes:[{id:'i',member_id:'m',status:'new'}],checkins:[{id:'c',member_id:'m',status:'submitted'},{id:'c2',member_id:'m',status:'pending'}],appointments:[{id:'a1',client_id:'m',status:'planned',starts_at:'2026-12-03T15:00:00Z'},{id:'a2',client_id:'m',status:'cancelled',starts_at:'2026-12-03T15:00:00Z'},{id:'a3',client_id:'m',status:'published',starts_at:'2026-12-07T23:30:00Z'}]}
+ const out=ptDeskProjection(source,'2026-12-01','2026-12-07')
+ assert.deepEqual(out.queue.map(q=>q.type),['request','intake','checkin','due','plan'])
+ assert.equal(out.queue[0].requestId,'r');assert.equal(out.clients.length,1);assert.equal(out.clients[0].tasks,5);assert.deepEqual(out.clients[0].programs,['Plan A']);assert.deepEqual(out.agenda.map(a=>a.id),['a1'])
+ assert.deepEqual(deskDates(new Date('2026-12-01T23:30:00Z')),{today:'2026-12-02',through:'2026-12-08'})
+ assert.equal(ptDeskProjection({members:[member]},'2026-12-01','2026-12-07').clients.length,0)
+})
+test('PC PT desk is read-only and uses the existing exact handoff',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ const desk=read('../src/components/PtDesk.jsx'),portal=read('../src/components/AdminPortal.jsx')
+ assert.doesNotMatch(desk,/\.(insert|update|delete|upsert)\(/)
+ assert.match(desk,/count:'exact'/);assert.match(desk,/incomplete/)
+ assert.match(portal,/route==='pt'&&!ptDetail/);assert.match(portal,/focusServiceRequest=\{ptRequest\}/)
+})
