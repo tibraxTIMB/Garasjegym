@@ -1,27 +1,31 @@
+import {stableJson,same,authorizeLibrary} from './stacheldraht.js'
 import {labWod} from './tabletLabProtocol.js'
 import {plannedAnatomyRows,anatomyForExercise,MUSCLE_LABELS} from './anatomicalIntelligence.js'
 import {makeSkillPart,skillConcept} from './skillProgressions.js'
 const KEY='gg.werkstatt.wod-project.v1.'
 const MAX=40, BYTES=2500000
+const uuid=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+const entryRecord=e=>({id:String(e.id),sourceId:e.sourceId||null,reviewed:e.reviewed===true,validated:e.validated===true,receipt:e.receipt?.id===e.id?{id:e.id,name:String(e.receipt.name||''),published:e.receipt.published===true}:null,wod:{...labWod(e.wod),is_published:false}})
+
 export function readWodProject(actor,storage=globalThis.localStorage){
  if(!actor) return {title:'WOD-produksjon',entries:[]}
  const raw=storage.getItem(KEY+actor)
  if(!raw)return {title:'WOD-produksjon',entries:[]}
  const p=JSON.parse(raw)
  if(p.version!==1||typeof p.title!=='string'||!Array.isArray(p.entries)||p.entries.length>MAX)throw Error('Ugyldig lokalt prosjekt. Eksporter eller ta vare på eksisterande data før endring.')
- return {title:p.title,entries:p.entries.map(e=>({id:String(e.id),sourceId:e.sourceId||null,reviewed:e.reviewed===true,wod:{...labWod(e.wod),is_published:false}}))}
+ return {title:p.title,entries:p.entries.map(entryRecord)}
 }
 export function saveWodProject(actor,project,storage=globalThis.localStorage){
  if(!actor||!Array.isArray(project.entries)||project.entries.length>MAX||!project.title.trim())throw Error('Prosjektet må ha namn og maks 40 arbeidskopiar.')
- const doc={version:1,title:project.title.slice(0,160),entries:project.entries.map(e=>({id:e.id,sourceId:e.sourceId||null,reviewed:e.reviewed===true,wod:{...labWod(e.wod),is_published:false}}))}
+ const doc={version:1,title:project.title.slice(0,160),entries:project.entries.map(entryRecord)}
  const raw=JSON.stringify(doc)
  if(raw.length>BYTES)throw Error('Prosjektet er for stort for lokal lagring. Eksporter først.')
  storage.setItem(KEY+actor,raw);if(storage.getItem(KEY+actor)!==raw)throw Error('Lagring ikkje stadfesta.')
  return doc
 }
-export function addProjectWod(project,wod,id,sourceId=null){
+export function addProjectWod(project,wod,id,sourceId=null,validated=false){
  if(!id||project.entries.some(e=>e.id===id)||project.entries.length>=MAX)throw Error('Prosjektet har nådd grensa eller ID finst.')
- return {...project,entries:[...project.entries,{id,sourceId,reviewed:false,wod:{...labWod(wod),is_published:false}}]}
+ return {...project,entries:[...project.entries,{id,sourceId,reviewed:false,validated:validated===true,receipt:null,wod:{...labWod(wod),is_published:false}}]}
 }
 export function plannedCoverage(wods=[]){
  const muscles={},modes={},patterns={},unknown=new Set();let total=0,classified=0,missing=0,patternMissing=0
@@ -53,4 +57,41 @@ export function compareLinkedPlan(programs,sessions,logs,memberId){
   const seconds=typeof n==='number'&&Number.isFinite(n)&&n>=0?n:null
   return {id:s.id,title:s.title,date:s.scheduled_date||null,status:s.status,plannedMinutes:plan>0?plan:null,actualSeconds:seconds,linked:!!linked,ambiguous:!!s.workout_log_id&&used.get(s.workout_log_id)>1,deltaMinutes:seconds!=null&&plan>0?seconds/60-plan:null}
  })
+}
+
+export function replaceProjectWod(project,id,wod){
+ const entry=project.entries.find(e=>e.id===id)
+ if(!entry||entry.receipt)throw Error('Arbeidskopien er overført eller finst ikkje. Opprett ein ny variant.')
+ return {...project,entries:project.entries.map(e=>e.id===id?{...e,wod:{...labWod(wod),is_published:false},validated:true,reviewed:false}:e)}
+}
+// Exact canonical payload; transfer is INSERT ONLY. Local review is a workflow aid,
+// never the authorization boundary. Existing authenticated RLS remains authoritative.
+export function projectReleaseReview(entry,name){
+ if(!entry||!uuid(entry.id)||entry.receipt||!entry.validated||!entry.reviewed)throw Error('Opna kladden i byggjaren, valider og gjennomgå før overføring.')
+ const w=labWod(entry.wod),schema=w.timer_settings.workout_schema
+ const title=String(name||'').trim()
+ if(!title||title.length>120||schema.version!==6||schema.format!==w.format||!schema.items.length||!Array.isArray(schema.wod_engine?.blocks)||!schema.wod_engine.blocks.length)throw Error('Kontroller namn og treningsskjema i WOD-byggjaren.')
+ const {id:ignored,...payload}=w
+ return {id:entry.id,sourceId:entry.sourceId||null,payload:{...payload,name:title,is_published:true,is_archived:false}}
+}
+const TRANSFER_FIELDS='id,name,category,format,duration_minutes,movements,notes,is_published,is_archived,timer_settings,created_by'
+export async function transferProjectWod(client,profile,entry,review,approval){
+ if(!review||approval!==stableJson(review)||!same(review,projectReleaseReview(entry,review.payload.name)))throw Error('Arbeidskopien er endra. Kontroller overføringa på nytt.')
+ if(profile?.role!=='admin')throw Error('Berre administrator kan overføra frå Werkstatt.')
+ const actor=await authorizeLibrary(client,profile)
+ const admin=await client.rpc('is_admin')
+ if(admin.error||admin.data!==true)throw Error('Administratortilgangen kunne ikkje stadfestast.')
+ const payload={id:review.id,...review.payload,created_by:actor}
+ const verify=row=>!!row&&Object.entries(payload).every(([key,value])=>same(row[key],value))
+ const read=()=>client.from('wods').select(TRANSFER_FIELDS).eq('id',review.id).maybeSingle()
+ const existing=await read()
+ if(existing.error)throw existing.error
+ if(existing.data){if(!verify(existing.data))throw Error('ID finst med anna innhald. Ingen overskriving. Kontroller biblioteket.');return existing.data}
+ // A stable UUID makes retry after an interrupted response idempotent.
+ const saved=await client.from('wods').insert(payload).select(TRANSFER_FIELDS).single()
+ if(saved.error||!saved.data){const retry=await read();if(!retry.error&&verify(retry.data))return retry.data;throw saved.error||Error('Overføringa vart ikkje stadfesta. Kontroller biblioteket før nytt forsøk.')}
+ if(!verify(saved.data))throw Error('Etterkontrollen avvik. Ingen ny overføring før biblioteket er kontrollert.')
+ const confirmed=await read()
+ if(confirmed.error||!verify(confirmed.data))throw Error('WOD vart lagra, men ny lesekontroll feila. Prøv same overføring igjen.')
+ return confirmed.data
 }
