@@ -10,17 +10,19 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
     context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
     errors=[]; requests=[]; authenticated=False
     transferred=None; transfer_writes=0
+    saved_plan=None; plan_writes=0
     transfer_id="00000000-0000-4000-8000-000000000099"
     transfer_wod={"name":"Bruprøve","format":"EMOM","category":"main","duration_minutes":8,"movements":"5 Deadlift","notes":"","is_published":False,"timer_settings":{"duration_seconds":480,"work_seconds":120,"rounds":4,"workout_schema":{"version":6,"format":"EMOM","duration_seconds":480,"interval":{"work_every_seconds":120},"items":[{"sort_order":1,"exercise_name":"Deadlift","reps":5,"load_kg":50}],"wod_engine":{"version":1,"participation":"individual","collaboration":"solo","blocks":[{"format":"EMOM","duration_seconds":480}]}}}}
     if allowed:
         seeded={"version":1,"title":"Bruprøveprosjekt","entries":[{"id":transfer_id,"reviewed":True,"validated":True,"wod":transfer_wod}]}
         context.add_init_script("if(window===window.top){localStorage.setItem("+json.dumps("gg.werkstatt.wod-project.v1."+ACTOR)+","+json.dumps(json.dumps(seeded))+")}")
+        context.add_init_script("if(window===window.top){localStorage.setItem("+json.dumps("gg.werkstatt.plan-project.v1."+ACTOR)+","+json.dumps(json.dumps({"version":1,"title":"Freigabeprøve","rows":[]}))+")}")
     user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"admin@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     profile={"id":ACTOR,"display_name":"Testadministrator","role":role,"active":approved,"membership_status":"approved" if approved else "pending"}
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     def route(r):
-        nonlocal authenticated,transferred,transfer_writes
+        nonlocal authenticated,transferred,transfer_writes,saved_plan,plan_writes
         u=urlparse(r.request.url)
         if u.netloc=="127.0.0.1:4184": return r.continue_()
         if r.request.url.startswith(PROJECT+"/"):
@@ -46,6 +48,15 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 assert transferred is None
                 transferred=payload;transfer_writes+=1
                 return reply(transferred,201)
+            if method=="POST" and p=="/rest/v1/pt_program_templates" and allowed:
+                payload=r.request.post_data_json
+                assert saved_plan is None and payload["title"]=="Freigabeprøve"
+                assert payload["created_by"]==ACTOR and payload["weeks"]==2 and payload["sessions_per_week"]==1
+                assert len(payload["sessions"])==1 and payload["sessions"][0]["wod_id"]=="audit-wod"
+                assert payload["sessions"][0]["workout_snapshot"]["timer_settings"]["workout_schema"]["items"][0]["reps"]==10
+                assert "client_id" not in payload
+                saved_plan=payload;plan_writes+=1
+                return reply(saved_plan,201)
             if method=="GET" and p.startswith("/rest/v1/"):
                 fixture={"id":"audit-wod","name":"Programmeringsprøve","format":"AMRAP","category":"main","duration_minutes":4,"movements":"10 Air squat","notes":"","is_published":True,"is_archived":False,"timer_settings":{"workout_schema":{"version":6,"format":"AMRAP","duration_seconds":240,"items":[{"exercise_id":"audit-squat","exercise_name":"Air squat","sort_order":1,"reps":10}]}}}
                 member={"id":"00000000-0000-4000-8000-000000000002","display_name":"Testkunde","role":"member","active":True,"membership_status":"approved"}
@@ -54,6 +65,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                     rows=[member] if query.get("role")==["eq.member"] else [profile]
                 elif p=="/rest/v1/wods":
                     rows=([transferred] if transferred else []) if query.get("id")==["eq."+transfer_id] else [fixture]+([transferred] if transferred else [])
+                elif p=="/rest/v1/pt_program_templates":rows=[saved_plan] if saved_plan else []
                 elif p=="/rest/v1/pt_client_assignments":rows=[{"id":"audit-assignment","member_id":member["id"],"status":"active"}]
                 elif p=="/rest/v1/pt_service_requests":rows=[{"id":"audit-request","member_id":member["id"],"service_title":"PT-prøve","status":"pending","created_at":"2026-11-29T10:00:00Z"}]
                 elif p=="/rest/v1/pt_programs" and query.get("client_id")==["eq."+ACTOR]:rows=[{"id":"audit-program","client_id":ACTOR,"title":"Samanlikningsprøve","status":"active","archived_at":None}]
@@ -180,6 +192,18 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(card).to_have_count(2)
             page.get_by_role("button",name="Angre",exact=True).click()
             expect(card).to_have_count(1)
+            board.get_by_role("button",name="Kontroller før lagring",exact=True).click()
+            page.get_by_text("Eg har kontrollert alle øktene og ønskjer å oppretta ein ny, sjølvstendig planmal.",exact=True).click()
+            page.get_by_role("button",name="Legg i publiseringskø",exact=True).click()
+            expect(page.get_by_role("heading",name="Publiseringsbord",exact=True)).to_be_visible(timeout=15000)
+            assert plan_writes==0
+            page.get_by_role("button",name="Vel publisering Freigabeprøve",exact=True).click()
+            page.get_by_role("button",name="Kontroller planoverføring",exact=True).click()
+            assert plan_writes==0
+            page.get_by_role("button",name="Godkjenn og overfør plan",exact=True).click()
+            expect(page.get_by_text("Planmal lagra og kontrollert. Ingen kundetildeling utført.",exact=True)).to_be_visible(timeout=15000)
+            assert plan_writes==1
+            expect(page.get_by_role("button",name="Vel kunde og tildel",exact=False)).to_be_visible()
             nav.get_by_role("button",name="Kontrollrom",exact=True).click()
             expect(pip).to_be_visible()
             pip.get_by_role("button",name="Vis nettbrett",exact=True).click()
@@ -193,8 +217,9 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(page.get_by_role("navigation",name="Administrasjonsmeny")).to_have_count(0)
             assert not any(p.startswith("/rest/v1/") and p not in ("/rest/v1/profiles","/rest/v1/rpc/is_admin") for m,p in requests),requests
         assert not errors,errors
-        assert not any(m in ("PATCH","DELETE","PUT") or m=="POST" and p not in ("/auth/v1/token","/auth/v1/logout","/rest/v1/rpc/is_admin","/rest/v1/wods") for m,p in requests),requests
+        assert not any(m in ("PATCH","DELETE","PUT") or m=="POST" and p not in ("/auth/v1/token","/auth/v1/logout","/rest/v1/rpc/is_admin","/rest/v1/wods","/rest/v1/pt_program_templates") for m,p in requests),requests
         assert transfer_writes==(1 if allowed else 0)
+        assert plan_writes==(1 if allowed else 0)
         print("PASS",role,approved,server_admin,"locked",locked,width,height,flush=True)
     finally:context.close()
 
