@@ -96,3 +96,21 @@ export async function transferProjectWod(client,profile,entry,review,approval){
  if(confirmed.error||!verify(confirmed.data))throw Error('WOD vart lagra, men ny lesekontroll feila. Prøv same overføring igjen.')
  return confirmed.data
 }
+
+/** Read-only verification of historical transfer against current shared library. */
+export function inspectProjectReceipt(entry,row){
+ if(!entry?.receipt||entry.receipt.id!==entry.id)throw Error('Lokal overføringskvittering manglar.')
+ if(!row)return {status:'missing',row:null}
+ if(row.id!==entry.id)throw Error('Feil WOD-ID i lesesvaret.')
+ if(row.is_archived||row.is_published!==true)return {status:'unavailable',row:null}
+ const {id:ignored,...expected}=labWod(entry.wod)
+ const payload={...expected,name:entry.receipt.name,is_published:true,is_archived:false}
+ const changed=Object.keys(payload).filter(key=>!same(row[key],payload[key]))
+ return {status:changed.length?'changed':'matched',changed,row:labWod(row)}
+}
+export async function verifyProjectReceipt(client,entry){
+ if(!entry?.receipt)throw Error('Lokal overføringskvittering manglar.')
+ const r=await client.from('wods').select(TRANSFER_FIELDS).eq('id',entry.id).maybeSingle()
+ if(r.error)throw r.error
+ return inspectProjectReceipt(entry,r.data)
+}
