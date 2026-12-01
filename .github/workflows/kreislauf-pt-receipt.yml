@@ -1,0 +1,39 @@
+name: KREISLAUF PT receipt authorization (isolated)
+on:
+  push:
+    branches: ['feat/werkstatt-2-pc']
+    paths:
+      - 'v2/supabase/preflight/kreislauf_pt_receipt_*.sql'
+      - '.github/workflows/kreislauf-pt-receipt.yml'
+  pull_request:
+    paths:
+      - 'v2/supabase/preflight/kreislauf_pt_receipt_*.sql'
+      - '.github/workflows/kreislauf-pt-receipt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  receipt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: kreislauf
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d kreislauf" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGPASSWORD: fixture-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify receipt projection and role isolation on disposable database
+        run: |
+          psql -h localhost -U postgres -d kreislauf -X -v ON_ERROR_STOP=1 \
+            -f v2/supabase/preflight/kreislauf_pt_receipt_fixture.sql \
+            -f v2/supabase/preflight/kreislauf_pt_receipt_candidate.sql \
+            -f v2/supabase/preflight/kreislauf_pt_receipt_assertions.sql
