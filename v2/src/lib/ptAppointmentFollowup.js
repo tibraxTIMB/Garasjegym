@@ -1,0 +1,26 @@
+// An elapsed appointment is not evidence of attendance or a completed workout.
+export function ptAppointmentState(s,now=Date.now()){
+ if(!s)return 'unknown'
+ if(s.status==='cancelled'||s.status==='completed')return s.status
+ if(!['planned','published'].includes(s.status))return s.status
+ const end=Date.parse(s.starts_at)+Number(s.duration_minutes)*60000
+ if(!Number.isFinite(end))return 'unknown'
+ if(end>now)return Date.parse(s.starts_at)>now?'upcoming':'ongoing'
+ if(s.workout_log_id||s.completed_at||s.attendance_status!=='scheduled')return 'review-results'
+ return 'needs-closure'
+}
+export async function cancelElapsedAppointment(client,session,note,now=Date.now()){
+ if(ptAppointmentState(session,now)!=='needs-closure'||!session.id||!session.updated_at)throw Error('Avtalen kan ikkje avklarast frå denne statusen. Oppdater oversikta.')
+ const message=String(note||'').trim()
+ if(!message||message.length>1000)throw Error('Skriv ei kort melding om kvifor timen utgjekk (maks 1000 teikn).')
+ // Existing staff/assigned-coach RLS and history/notification triggers remain authoritative.
+ // Compare-and-set protects against a simultaneous reschedule or linked result.
+ const result=await client.from('pt_sessions').update({status:'cancelled',cancellation_note:message})
+  .eq('id',session.id).eq('status',session.status).eq('updated_at',session.updated_at)
+  .eq('starts_at',session.starts_at).eq('duration_minutes',session.duration_minutes)
+  .eq('attendance_status','scheduled').is('completed_at',null).is('workout_log_id',null)
+  .select('id,status,cancellation_note').maybeSingle()
+ if(result.error)throw result.error
+ if(result.data?.id!==session.id||result.data.status!=='cancelled'||result.data.cancellation_note!==message)throw Error('Avlysinga vart ikkje stadfesta. Avtalen kan ha blitt endra. Oppdater før nytt forsøk.')
+ return result.data
+}
