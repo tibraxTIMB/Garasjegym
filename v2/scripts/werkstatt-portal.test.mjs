@@ -143,3 +143,25 @@ test('exact approved transfer preserves canonical mobile schema; retry does not 
  assert.equal(changed.entries[0].reviewed,false);assert.equal(changed.entries[0].validated,true)
  assert.throws(()=>replaceProjectWod(changed,transferId,transferWod,p.entries[0]),/anna vindauge/)
 })
+
+import {attachVisibleRefresh} from '../src/lib/visibleRefresh.js'
+test('shared read views refresh only when visible, allowed and outside throttle window',async()=>{
+ let time=0,count=0,allowed=true,interval,cleared=false
+ const doc=new EventTarget(),win=new EventTarget();doc.visibilityState='visible'
+ win.setInterval=fn=>{interval=fn;return 7};win.clearInterval=id=>{assert.equal(id,7);cleared=true}
+ const dispose=attachVisibleRefresh({doc,win,refresh:async()=>{count++},allowed:()=>allowed,now:()=>time})
+ time=9000;doc.visibilityState='hidden';interval();assert.equal(count,0)
+ doc.visibilityState='visible';doc.dispatchEvent(new Event('visibilitychange'));await Promise.resolve();assert.equal(count,1)
+ win.dispatchEvent(new Event('focus'));assert.equal(count,1)
+ time=70000;allowed=false;interval();assert.equal(count,1)
+ allowed=true;interval();await Promise.resolve();assert.equal(count,2)
+ dispose();time=140000;interval();assert.equal(count,2);assert.equal(cleared,true)
+})
+test('plan handoff uses exact saved template identity and no automatic assignment',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ assert.match(read('../src/components/Werkstatt.jsx'),/stableJson\(saved.sessions\)!==stableJson\(payload.sessions\)/)
+ assert.match(read('../src/components/Werkstatt.jsx'),/onOpenSavedPlan\(savedPlan.id\)/)
+ assert.match(read('../src/components/PTStudio.jsx'),/templates.find\(t=>t.id===initialTemplateId\)/)
+ assert.match(read('../src/components/PTStudio.jsx'),/if\(activeProgram\)\{setNotice/)
+ assert.match(read('../src/components/WodBuilder.jsx'),/if\(projectDraft&&officeMode&&!previewOnly\)stageOnly=true/)
+})
