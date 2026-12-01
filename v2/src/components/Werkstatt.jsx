@@ -14,9 +14,9 @@ import {readPlanProject,savePlanProject,clearPlanProject} from '../lib/werkstatt
 import {exchangeRole,werkstattEntryAllowed,MAX_EXCHANGE_BYTES,parsePlanDocument,planCsv,planDocument,planText,wodDocument,wodText,wodCsv,wodImportSource,saveExchange,printExchange} from '../lib/werkstattExchange.js'
 import './werkstatt.css'
 
-export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview}){
+export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview,initialTab='home',desktopPortal=false}){
  const role={...exchangeRole(profile,coachMode),office:werkstattEntryAllowed(profile,profile?.id)}
- const [tab,setTab]=useState('home'),[wods,setWods]=useState([]),[catalog,setCatalog]=useState([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+ const [tab,setTab]=useState(initialTab),[wods,setWods]=useState([]),[catalog,setCatalog]=useState([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [query,setQuery]=useState(''),[selected,setSelected]=useState([]),[source,setSource]=useState(''),[sourceVersion,setSourceVersion]=useState(0)
  const [planSource,setPlanSource]=useState(''),[planFormat,setPlanFormat]=useState('csv'),[planTitle,setPlanTitle]=useState('Importert treningsplan'),[preview,setPreview]=useState(null),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false)
  const [projectRows,setProjectRows]=useState(()=>readPlanProject(profile.id)?.rows||[{week:1,day:1,title:'',wod:'',minutes:45,kind:'training'}]),[projectTitle,setProjectTitle]=useState(()=>readPlanProject(profile.id)?.title||'Ny treningsplan')
@@ -69,7 +69,7 @@ export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibr
  if(!role.office)return <section><p>Werkstatt krev godkjend administrator.</p><button type="button" onClick={onExit}>Tilbake</button></section>
  const tabs=[['home','Arbeidsbord'],['library','WOD-eksport'],...(role.staff?[['catalog','LIBRARIUM']]:[]),...(role.importWod?[['exportwerk','EXPORTWERK'],['warmups','Oppvarming']]:[]),...(role.importWod?[['import','WOD-import']]:[]),...(role.planTemplate?[['project','Plan Studio'],['plan','Planimport']]:[])]
  return <div className="gg-werkstatt">
-  <header className="gg-werkstatt-head"><div><span className="section-kicker">GARASJEGYM 49 · PC COMPANION</span><h2>WERKSTATT</h2><p>Programmering, planlegging og drift. Same GarasjeGym, same data.</p></div><button type="button" className="secondary-button" onClick={onExit}>Til vanleg app</button></header>
+  {!desktopPortal&&<header className="gg-werkstatt-head"><div><span className="section-kicker">GARASJEGYM 49 · PC COMPANION</span><h2>WERKSTATT</h2><p>Programmering, planlegging og drift. Same GarasjeGym, same data.</p></div><button type="button" className="secondary-button" onClick={onExit}>Til vanleg app</button></header>}
   <nav className="gg-werkstatt-tabs" aria-label="Werkstatt"><span><Monitor size={17}/> Arbeidsflate</span>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} className={tab===id?'selected':''} onClick={()=>{setTab(id);invalidateProject();setError('');setNotice('')}}>{label}</button>)}<button type="button" className="secondary-button" onClick={load}><RefreshCw size={15}/> Oppdater</button></nav>
   {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p className="auth-message" role="status">{notice}</p>}
   {tab==='home'&&<div className="gg-werkstatt-grid">
