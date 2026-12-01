@@ -43,3 +43,18 @@ jobs:
             handgelenk/bin/Handgelenk.prg.sha256
           if-no-files-found: error
           retention-days: 14
+
+      - name: Export disposable store beta (distinct identity, no future updates)
+        working-directory: handgelenk
+        run: |
+          cp manifest.xml "$RUNNER_TEMP/manifest-original.xml"
+          trap 'cp "$RUNNER_TEMP/manifest-original.xml" manifest.xml' EXIT
+          sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/26ee89122ee44ff38d22de3f17c99e93/' manifest.xml
+          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H01-Beta.iq
+          test -s bin/Handgelenk-H01-Beta.iq
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-H01-STORE-BETA-DISPOSABLE
+          path: handgelenk/bin/Handgelenk-H01-Beta.iq
+          if-no-files-found: error
+          retention-days: 14
