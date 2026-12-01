@@ -71,3 +71,15 @@ export function suggestResultWeight(item,level,choice=null,{workingWeight=false}
  })
  return changed?{...item,sets,prescribed_sets_prefilled:true}:item
 }
+
+/** Hide unused planned rows without removing explicitly entered work. Keep one editable blank row when none were completed. */
+export function trimUnfinishedEmom(item,count){
+ const cleared=clearUnfinishedPlan(item,count)
+ const actual=(set)=>set.flow_status==='done'||['reps','load_kg','height_cm','time_seconds','time_text','rir','complex_status'].some(field=>entered(set[field]))
+ const sets=cleared.sets.filter((set,index)=>index<count||actual(set))
+ return {...cleared,sets:sets.length?sets:[cleared.sets[0]||{reps:'',load_kg:'',height_cm:'',time_text:'',time_seconds:'',rir:'',planned_fields:[]}]}
+}
+export function completedEmomSlots(elapsed,cycle,target,includeCurrent=false){
+ const period=Math.max(1,Number(cycle)||1),limit=Math.max(0,Math.floor(Number(target)/period)||0),time=Math.max(0,Number(elapsed)||0)
+ return Math.min(limit,Math.floor(time/period)+(includeCurrent&&time%period>0?1:0))
+}
