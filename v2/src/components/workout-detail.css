@@ -128,3 +128,5 @@
 .acta-note-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .workout-detail-dialog:has(.acta-report) .workout-detail-scroll{gap:8px}
 @media(max-width:390px){.acta-summary{gap:7px}.acta-summary-copy{padding-left:7px}.acta-summary-copy>strong{font-size:12px}.acta-summary-time{font-size:14px}.acta-overview{gap:7px 12px}.acta-overview strong{font-size:20px}}
+
+.acta-missing-reps{display:block;color:#b7c6cd!important;font-size:10px;font-weight:500}.acta-summary-status{font-size:10px;color:#d2b48c}.acta-part.acta-accordion[open]{padding:0!important}
