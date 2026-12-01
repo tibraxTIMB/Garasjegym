@@ -129,6 +129,28 @@ jobs:
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           python scripts/responsive-audit.py
+      - name: Install production renderer for isolated release browser verification
+        if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
+        working-directory: v2
+        run: npm run install:renderer
+      - name: Mandatory Werkstatt PC browser audit against synthetic backend
+        if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+          mkdir -p /tmp/werkstatt-audit
+          ln -s "$PWD/dist" /tmp/werkstatt-audit/Garasjegym
+          python -m http.server 4184 --bind 127.0.0.1 --directory /tmp/werkstatt-audit >/tmp/werkstatt-http.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4184/Garasjegym/admin/ >/dev/null && break; sleep 1; done
+          python scripts/werkstatt-portal-browser-test.py
       - name: Test built isolated Tablet Lab before production deploy
         if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
         working-directory: v2
