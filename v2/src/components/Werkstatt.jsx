@@ -12,7 +12,7 @@ import PlanBoard from './PlanBoard.jsx'
 import ProjectControl from './ProjectControl.jsx'
 import {readProjects,persistProjects,checkpoint,restoreRevision,projectSnapshot} from '../lib/meisterwerkProjects.js'
 import {readPlanProject,savePlanProject,clearPlanProject} from '../lib/werkstattProjects.js'
-import {exchangeRole,werkstattEntryAllowed,MAX_EXCHANGE_BYTES,parsePlanDocument,planCsv,planDocument,planText,wodDocument,wodText,wodCsv,wodImportSource,saveExchange,printExchange} from '../lib/werkstattExchange.js'
+import {exchangeRole,werkstattEntryAllowed,MAX_EXCHANGE_BYTES,parsePlanDocument,assertPlanSources,planCsv,planDocument,planText,wodDocument,wodText,wodCsv,wodImportSource,saveExchange,printExchange} from '../lib/werkstattExchange.js'
 import './werkstatt.css'
 
 export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview,onOpenSavedPlan,initialTab='home',desktopPortal=false}){
@@ -60,6 +60,9 @@ export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibr
    const {data:auth,error:a}=await supabase.auth.getUser();if(a||auth?.user?.id!==profile.id)throw Error('Innlogginga er endra.')
    const {data:current,error:e}=await supabase.from('profiles').select('id,role,active,membership_status').eq('id',profile.id).single()
    if(e||!exchangeRole(current).planTemplate)throw Error('Du har ikkje lenger tilgang til planmalar.')
+   const ids=[...new Set(preview.sessions.map(s=>s.wod_id).filter(Boolean))],currentWods=[]
+   for(let i=0;i<ids.length;i+=50){const r=await supabase.from('wods').select('id,name,format,duration_minutes,movements,notes,timer_settings,is_published,is_archived').in('id',ids.slice(i,i+50));if(r.error)throw r.error;currentWods.push(...(r.data||[]))}
+   assertPlanSources(preview.sessions,currentWods)
    const payload={title:planTitle.trim().slice(0,160),description:'Importert og kontrollert i Werkstatt',template_type:'training_plan',weeks:preview.weeks,sessions_per_week:preview.sessions_per_week,focus_areas:[],sessions:preview.sessions,created_by:profile.id}
    const {data:saved,error:failure}=await supabase.from('pt_program_templates').insert(payload).select('id,title,weeks,sessions_per_week,sessions').single()
    if(failure||!saved?.id)throw failure||Error('Lagringa vart ikkje stadfesta.')
