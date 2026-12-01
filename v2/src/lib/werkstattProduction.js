@@ -114,3 +114,13 @@ export async function verifyProjectReceipt(client,entry){
  if(r.error)throw r.error
  return inspectProjectReceipt(entry,r.data)
 }
+
+// Shared by both approval surfaces. A later local edit must not be mislabeled as
+// the already-published revision; retain the new draft and surface the conflict.
+export function recordWodTransfer(project,expected,row){
+ const e=project.entries.find(x=>x.id===row?.id)
+ if(!e||!expected||e.id!==expected.id||!same(entryRecord(e),entryRecord(expected)))throw Error('Lokal kladd endra etter overføring. Kontroller biblioteket.')
+ const review=projectReleaseReview(expected,row.name)
+ if(!Object.entries(review.payload).every(([key,value])=>same(row[key],value)))throw Error('Publisert innhald samsvarar ikkje med godkjend kladd.')
+ return {...project,entries:project.entries.map(x=>x.id===row.id?{...x,receipt:{id:row.id,name:row.name,published:row.is_published}}:x)}
+}
