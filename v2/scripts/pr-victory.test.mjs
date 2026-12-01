@@ -45,3 +45,10 @@ test('team, unknown provenance and explicitly skipped sets cannot supply a PR ba
 })
 
 test('first measured lift is a historical record and equal weight is not a second PR',()=>{const rows=[lift('Deadlift',50,5),lift('Deadlift',50,5)];const v=findPRVictories(rows);assert.equal(v.length,1);assert.equal(v[0].previous_kg,0);assert.equal(workoutPRVictories({result_data:{pr_victories:v},workout_exercises:rows}).length,1);assert.equal(findPRVictories(rows,[{workout_exercises:rows}]).length,0)})
+
+test('bilateral standard lift explicitly coded as none is eligible for first PR',()=>{
+ const result=findPRVictories([{...lift('Deadlift',50,5),side_mode:'none'}])
+ assert.equal(result.length,1)
+ assert.equal(result[0].load_kg,50)
+ assert.equal(findPRVictories([{...lift('Deadlift',50,5),side_mode:'left'}]).length,0)
+})
