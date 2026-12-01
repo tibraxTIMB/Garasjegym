@@ -4,13 +4,14 @@ import WodBuilder from './WodBuilder.jsx'
 import WodLibrary from './WodLibrary.jsx'
 import './wod-compact.css'
 
-export default function WodHub({doseVariant='common',onLaunchWod,staff,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,launchAssignmentId=null,launchClassSessionId=null,initialImportedWod=null,onImportConsumed,initialBuilder=false,onBuilderConsumed,initialEditRequest=null,onEditRequestConsumed,officeMode=false,onPreview,onStage,projectDraft=null,onPrepareSynchron}){
+export default function WodHub({doseVariant='common',onLaunchWod,staff,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,launchAssignmentId=null,launchClassSessionId=null,initialImportedWod=null,onImportConsumed,initialBuilder=false,onBuilderConsumed,initialEditRequest=null,onEditRequestConsumed,officeMode=false,onPreview,onStage,projectDraft=null,onProjectExit,onPrepareSynchron}){
  const [tab,setTab]=useState((initialImportedWod&&isAdmin)||((initialBuilder||initialEditRequest||projectDraft)&&staff)?'builder':'library')
  useEffect(()=>{if(initialBuilder&&staff){setTab('builder');onBuilderConsumed?.()}},[initialBuilder,staff])
  const [editWodId,setEditWodId]=useState(initialEditRequest?.id||null),[copyMode,setCopyMode]=useState(!!initialEditRequest?.copy)
  useEffect(()=>{if(initialEditRequest?.id&&staff){setEditWodId(initialEditRequest.id);setCopyMode(!!initialEditRequest.copy);setTab('builder');onEditRequestConsumed?.()}},[initialEditRequest,staff])
  function editWod(id){setCopyMode(false);setEditWodId(id);setTab('builder')}
  function copyWod(id){setCopyMode(true);setEditWodId(id);setTab('builder')}
+ if(officeMode&&projectDraft)return <WodBuilder officeMode projectDraft={projectDraft} onStage={onStage} onPreview={onPreview} onCancel={onProjectExit}/>;
  function saved(){setCopyMode(false);setEditWodId(null);setTab('library')}
  return <div className={simpleMode?'wod-hub simple-wod-hub':'wod-hub'}>
   {!simpleMode&&<div className="training-heading wod-hub-compact-head"><div><h3>WOD</h3></div>{staff&&<button type="button" className="primary-button" onClick={()=>{setCopyMode(false);setEditWodId(null);setTab("builder")}}><Plus size={15}/> Opprett WOD</button>}</div>}
