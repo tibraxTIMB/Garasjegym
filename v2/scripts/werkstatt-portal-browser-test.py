@@ -138,13 +138,23 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             page.get_by_role("button",name="Marker manuelt gjennomgått",exact=False).click()
             expect(page.get_by_role("row").filter(has_text="Programmeringsprøve")).to_contain_text("Gjennomgått")
             expect(page.get_by_text("2 av 2 planlagde øvingsførekomstar klassifiserte.",exact=False)).to_be_visible()
-            page.get_by_role("button",name="Vel arbeidskopi Bruprøve",exact=True).click()
-            page.get_by_role("textbox",name="Namn i appen",exact=True).fill("Bruprøve i app")
-            page.get_by_role("button",name="Kontroller overføring",exact=True).click()
-            expect(page.get_by_text("Ny publisert WOD: Bruprøve i app",exact=True)).to_be_visible()
-            assert transfer_writes==0
-            page.get_by_role("button",name="Godkjenn og overfør til app",exact=True).click()
-            expect(page.get_by_text("Overført og kontrollert i det felles WOD-biblioteket.",exact=True)).to_be_visible(timeout=15000)
+            if width==1280:
+                nav.get_by_role("button",name="Publisering",exact=True).click()
+                page.get_by_role("button",name="Vel publisering Bruprøve",exact=True).click()
+                page.get_by_role("textbox",name="Publiseringsnamn WOD",exact=True).fill("Bruprøve i app")
+                page.get_by_role("button",name="Kontroller WOD-overføring",exact=True).click()
+                assert transfer_writes==0
+                page.get_by_role("button",name="Godkjenn og overfør WOD",exact=True).click()
+                expect(page.get_by_text("WOD lagra og kontrollert i appbiblioteket.",exact=True)).to_be_visible(timeout=15000)
+                page.get_by_role("button",name="Opna kontroll i WOD Studio",exact=False).click()
+            else:
+                page.get_by_role("button",name="Vel arbeidskopi Bruprøve",exact=True).click()
+                page.get_by_role("textbox",name="Namn i appen",exact=True).fill("Bruprøve i app")
+                page.get_by_role("button",name="Kontroller overføring",exact=True).click()
+                expect(page.get_by_text("Ny publisert WOD: Bruprøve i app",exact=True)).to_be_visible()
+                assert transfer_writes==0
+                page.get_by_role("button",name="Godkjenn og overfør til app",exact=True).click()
+                expect(page.get_by_text("Overført og kontrollert i det felles WOD-biblioteket.",exact=True)).to_be_visible(timeout=15000)
             expect(page.get_by_role("row").filter(has_text="Bruprøve")).to_contain_text("Overført til app")
             assert transfer_writes==1 and transferred["timer_settings"]==transfer_wod["timer_settings"]
             page.get_by_role("button",name="Kontroller gjeldande appversjon",exact=True).click()
