@@ -54,7 +54,7 @@ function Pill({children,tone=''}) { return <span className={'pt2-pill gg-info-st
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function dateLabel(value) { return value ? new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}) : 'Ikkje sett' }
 
-export default function PTStudio({ profile, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null }) {
+export default function PTStudio({ profile, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null, initialTemplateId=null }) {
  const staff = isStaff(profile)
  const canManageClients = staff || coachMode
  const [loading,setLoading] = useState(true)
@@ -151,6 +151,8 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
     return()=>{cancelled=true}
   },[canManageClients,clientId,intakes])
  const activeProgram = programs.filter(p=>p.client_id===clientId&&p.status==='active'&&!p.archived_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
+ const templateHandoffRef=useRef(null)
+ useEffect(()=>{if(!officeMode||!staff||!initialTemplateId||loading||!clientId||!members.some(m=>m.id===clientId))return;const key=initialTemplateId+':'+clientId;if(templateHandoffRef.current===key)return;templateHandoffRef.current=key;const template=templates.find(t=>t.id===initialTemplateId);if(!template){setError('Planmalen er ikkje tilgjengeleg. Oppdater biblioteket.');return}setTab('plan');if(activeProgram){setNotice('Kunden har ein aktiv plan. Set han på pause eller arkiver via den vanlege kontrollen før ny tildeling.');return}setProgramTargetClientId(clientId);setProgramDraft({template_id:template.id,title:'',start_date:osloDate(),notes:'',flow_unlock_mode:template.template_type==='progression'?'sequence':'open',flow_require_all:template.template_type==='progression'});setProgramStep(1);setShowCustomerPicker(false);setShowProgram(true)},[officeMode,staff,initialTemplateId,loading,clientId,members,templates,activeProgram])
  const archivedPrograms = programs.filter(p=>p.client_id===clientId&&p.archived_at)
  const archivedClientSessions = sessions.filter(s=>s.program_id===activeProgram?.id&&s.archived_at)
  const clientGoals = goals.filter(g=>g.member_id===clientId)
