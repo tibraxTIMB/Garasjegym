@@ -5,6 +5,6 @@ export function readPlanProject(memberId,storage=globalThis.localStorage){
 }
 export function savePlanProject(memberId,project,storage=globalThis.localStorage){
  if(!memberId||typeof project?.title!=='string'||!Array.isArray(project.rows)||project.rows.length>364)return false
- try{const rows=project.rows.map(r=>Object.fromEntries(['week','day','title','wod','minutes','kind'].map(k=>[k,r[k]??''])));const data={version:1,title:project.title.slice(0,160),rows};const json=JSON.stringify(data);if(json.length>1000000)return false;storage.setItem(prefix+memberId,json);return storage.getItem(prefix+memberId)===json}catch{return false}
+ try{const rows=project.rows.map(r=>Object.fromEntries(['week','day','title','wod','minutes','kind',...(r.wod_id?['wod_id']:[])].map(k=>[k,r[k]??''])));const data={version:1,title:project.title.slice(0,160),rows};const json=JSON.stringify(data);if(json.length>1000000)return false;storage.setItem(prefix+memberId,json);return storage.getItem(prefix+memberId)===json}catch{return false}
 }
 export function clearPlanProject(memberId,storage=globalThis.localStorage){if(memberId)try{storage.removeItem(prefix+memberId)}catch{}}
