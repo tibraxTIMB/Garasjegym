@@ -6,6 +6,7 @@ Not a substitute for a full local secret scanner or checking unreachable refs.
 import base64
 import collections
 import json
+import os
 import re
 import subprocess
 import sys
@@ -53,7 +54,24 @@ def scan(data, classification=None):
                 hits.add("remote_db_password_candidate")
     return hits
 
+def candidate_context(data):
+    # Context hints only. A candidate is never suppressed by this heuristic.
+    hints = set()
+    for match in PG.finditer(data):
+        password, host = match.groups()
+        if host.lower() in (b"localhost", b"127.0.0.1", b"postgres", b"db") or b"$" in password or password.lower() in (b"password", b"your-password", b"your_password", b"fixture-only", b"postgres"):
+            continue
+        if classify_db_candidate(password, host) == "explicit_documentation_example":
+            continue
+        line = data[max(0,data.rfind(b"\n",0,match.start())+1):data.find(b"\n",match.end()) if data.find(b"\n",match.end()) >= 0 else len(data)].lower()
+        hints.add("contains_placeholder_markers" if any(x in password.lower() for x in (b"example",b"dummy",b"placeholder",b"replace",b"changeme",b"redact",b"sample",b"test",b"fake")) else "no_obvious_placeholder_marker")
+        hints.add("fixture_or_example_context" if any(x in line for x in (b"fixture",b"example",b"dummy",b"synthetic",b"mock",b"test",b"sample")) else "no_explicit_fixture_context_on_line")
+    return hints
+
 def main():
+    locate = "--local-locate" in sys.argv[1:]
+    if locate and (os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS") or not sys.stdout.isatty()):
+        raise SystemExit("Local locate requires a private interactive terminal; disabled in CI.")
     assert "supabase_secret" in scan(b"sb_" + b"secret_" + b"X" * 25)
     assert not scan(b"sb_publishable_" + b"X" * 25)
     objs = subprocess.check_output(["git", "rev-list", "--objects", "--all", "--no-object-names"])
@@ -72,6 +90,7 @@ def main():
                 skipped += 1
     counts = collections.Counter()
     classifications = collections.Counter()
+    context_counts = collections.Counter()
     proc = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         for oid in blobs:
@@ -85,14 +104,20 @@ def main():
             if len(content) != size or proc.stdout.read(1) != b"\n":
                 raise RuntimeError("Incomplete Git blob")
             categories = set()
-            counts.update(scan(content, categories))
+            hits = scan(content, categories)
+            counts.update(hits)
+            if 'remote_db_password_candidate' in hits:
+                context_counts.update(candidate_context(content))
+            if locate and hits:
+                # Object ID only, never its contents. Use git log --all --find-object=<id> locally.
+                print('LOCAL ONLY:',oid.decode('ascii'), ','.join(sorted(hits)))
             classifications.update(categories)
     finally:
         proc.stdin.close()
         proc.wait()
     if proc.returncode:
         raise RuntimeError("Git scan failed")
-    print(json.dumps({"scanned_blobs":len(blobs),"oversize_blobs_not_scanned":skipped,"candidate_blob_counts":dict(counts),"remote_db_classification_blob_counts":dict(classifications)},sort_keys=True))
+    print(json.dumps({"scanned_blobs":len(blobs),"oversize_blobs_not_scanned":skipped,"candidate_blob_counts":dict(counts),"remote_db_classification_blob_counts":dict(classifications),"remote_db_context_hint_counts":dict(context_counts)},sort_keys=True))
     print("Scope: reachable refs in this checkout, high-confidence patterns only; owner review required for any candidate or skipped blob.")
     return 1 if counts else 0
 
