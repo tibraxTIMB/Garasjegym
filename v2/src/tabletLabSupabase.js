@@ -8,10 +8,11 @@ const exercise={id:'werkstatt-lab-exercise',name:'Air squat',category:'Styrke',e
 let wods=[{id:LAB_WOD_ID,name:'Prøveøkt · 4 min',format:'AMRAP',category:'main',duration_minutes:4,movements:'10 Air squat',is_published:true,is_archived:false,created_at:'2026-11-26T00:00:00Z',timer_settings:{workout_schema:{version:6,format:'AMRAP',duration_seconds:240,items:[{exercise_id:exercise.id,exercise_name:exercise.name,sort_order:1,reps:10}]}}}]
 const tables=new Map([['profiles',[profile]],['member_preferences',[{user_id:uid,super_simple_mode:true,preferred_display_mode:'simple'}]],['exercises',[exercise]],['workout_logs',[]]])
 const read=table=>table==='wods'?wods:tables.get(table)||[]
-export function setLabWod(row){wods=[{...row,id:LAB_WOD_ID,created_at:new Date().toISOString()}];const names=new Map();for(const item of row.timer_settings.workout_schema.items||[]){if(item.exercise_id)names.set(item.exercise_id,{id:item.exercise_id,name:item.exercise_name,category:item.category||'Styrke',equipment:item.equipment||'Kroppsvekt',is_active:true})}tables.set('exercises',[exercise,...names.values()])}
+export function setLabWod(row){tables.delete('pt_programs');tables.delete('pt_program_sessions');tables.set('workout_logs',[]);wods=[{...row,id:LAB_WOD_ID,created_at:new Date().toISOString()}];const names=new Map();for(const item of row.timer_settings.workout_schema.items||[]){if(item.exercise_id)names.set(item.exercise_id,{id:item.exercise_id,name:item.exercise_name,category:item.category||'Styrke',equipment:item.equipment||'Kroppsvekt',is_active:true})}tables.set('exercises',[exercise,...names.values()])}
 export function setLabPlan(plan){
  // The sender has reduced the plan to synthetic IDs and planning fields.
  if(plan?.kind!=='plan'||!Array.isArray(plan.sessions)||!Array.isArray(plan.wods)||plan.sessions.length>364||plan.wods.length>364)throw Error('Ugyldig testplan.')
+ tables.set('workout_logs',[])
  wods=plan.wods.map(w=>({...w,is_published:true,is_archived:false,created_at:new Date().toISOString()}))
  tables.set('pt_programs',[{id:'lab-program',client_id:uid,title:plan.title,status:'active',weeks:plan.weeks,start_date:new Date().toISOString().slice(0,10),archived_at:null,flow_unlock_mode:plan.flowMode==='sequence'?'sequence':'open'}])
  tables.set('pt_program_sessions',plan.sessions.map(s=>({...s,program_id:'lab-program',archived_at:null,flow_requires_approval:false,flow_approved:false,flow_override:false})))
