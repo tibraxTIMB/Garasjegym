@@ -23,7 +23,7 @@ export function findPRVictories(rows,logs=[],manualRecords=[]){
  }
  return [...current].flatMap(([key,value])=>{
   const prior=previous.get(key)||0
-  return prior>0&&value>prior?[{name:names.get(key).name,label:names.get(key).label,previous_kg:prior,load_kg:value}]:[]
+  return value>prior?[{name:names.get(key).name,label:names.get(key).label,previous_kg:prior,load_kg:value}]:[]
  })
 }
 // Fail closed for celebration if history cannot be read. A PR lookup must
@@ -53,7 +53,7 @@ export function workoutPRVictories(log){
  const sets=log.workout_exercises
  if(!Array.isArray(sets))return []
  const actual=topLoads(sets.map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),true)
- return saved.filter(p=>names.has(strictKey(p.name))&&positive(p.previous_kg)>0&&positive(p.load_kg)>positive(p.previous_kg)&&actual.get(strictKey(p.name))===Number(p.load_kg))
+ return saved.filter(p=>names.has(strictKey(p.name))&&Number(p.previous_kg)>=0&&positive(p.load_kg)>positive(p.previous_kg)&&actual.get(strictKey(p.name))===Number(p.load_kg))
 }
 export const PR_VICTORY_AUDIO_KEY='garasjegym.timer.pr_victory'
 export function isPRVictorySoundEnabled(storage=globalThis.localStorage){
