@@ -83,7 +83,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(nav).to_be_visible(timeout=20000)
             expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
             expect(page.locator(".wk-metric").first.locator("strong")).to_have_text("4")
-            assert nav.locator("button").count()==11
+            assert nav.locator("button").count()==12
             nav.get_by_role("button",name="Medlemmer",exact=True).click()
             expect(page.get_by_role("heading",name="Medlemmer",exact=True)).to_be_visible()
             expect(page.get_by_role("button",name="Detaljar",exact=True)).to_be_visible(timeout=15000)
