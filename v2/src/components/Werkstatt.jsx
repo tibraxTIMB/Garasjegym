@@ -63,7 +63,7 @@ export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibr
    const payload={title:planTitle.trim().slice(0,160),description:'Importert og kontrollert i Werkstatt',template_type:'training_plan',weeks:preview.weeks,sessions_per_week:preview.sessions_per_week,focus_areas:[],sessions:preview.sessions,created_by:profile.id}
    const {data:saved,error:failure}=await supabase.from('pt_program_templates').insert(payload).select('id,title,weeks,sessions_per_week,sessions').single()
    if(failure||!saved?.id)throw failure||Error('Lagringa vart ikkje stadfesta.')
-   if(saved.title!==payload.title||saved.weeks!==payload.weeks||saved.sessions?.length!==payload.sessions.length)throw Error('Etterkontrollen av planmalen avvik. Hent biblioteket før nytt forsøk.')
+   if(saved.title!==payload.title||saved.weeks!==payload.weeks||saved.sessions_per_week!==payload.sessions_per_week||stableJson(saved.sessions)!==stableJson(payload.sessions))throw Error('Etterkontrollen av planmalen avvik. Hent biblioteket før nytt forsøk.')
    setNotice('Planmalen er lagra. Vel kunden og tildel malen i PT Studio. Ingen kundeplan er oppretta eller endra.');setPreview(null);setConfirmed(false);setPlanSource('')
   }catch(e){setError(e.message||'Kunne ikkje lagra malen.')}finally{lock.current=false;setSaving(false)}
  }
