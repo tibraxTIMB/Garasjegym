@@ -507,3 +507,20 @@ test('standalone warmups require a stored duration and preserve explicit free tr
  assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'warmup',flowPurpose:'build'}),false)
  assert.equal(plannedPrepCountdown({format:'Stoppeklokke',duration_seconds:600},{library_category:'warmup'}),false)
 })
+
+
+test('local warmup addition keeps main blocks, timer duration and original source intact',async()=>{
+ const {appendSessionWarmup,editableWarmupParts}=await import('../src/lib/sessionWarmupEdit.js')
+ const a={block_id:'a',exercise_name:'Dead bug',sort_order:1},b={block_id:'b',exercise_name:'Push Press',sort_order:2}
+ const blocks=[{id:'a',title:'Oppvarming',format:'Eigen økt',minutes:10,flowPurpose:'prep',items:[a]},{id:'b',title:'Hovudøkt',format:'AMRAP',minutes:8,items:[b]}]
+ const wod={format:'Samansett økt',timer_settings:{workout_schema:{items:[a,b],composite_blocks:blocks,wod_engine:{blocks}}}}
+ const before=JSON.stringify(wod), changed=appendSessionWarmup(wod,'a',{id:'x',name:'Bird dog'},6)
+ assert.equal(JSON.stringify(wod),before)
+ const s=changed.wod.timer_settings.workout_schema
+ assert.deepEqual(s.items.map(x=>x.exercise_name),['Dead bug','Bird dog','Push Press'])
+ assert.equal(s.wod_engine.blocks[0].items.length,2)
+ assert.equal(s.wod_engine.blocks[1],blocks[1])
+ assert.equal(s.wod_engine.blocks[0].minutes,10)
+ assert.throws(()=>appendSessionWarmup(wod,'b',{id:'x',name:'Bird dog'},6))
+ assert.equal(editableWarmupParts({...wod,timer_settings:{workout_schema:{...wod.timer_settings.workout_schema,wod_engine:{blocks:[{...blocks[0],format:'EMOM'},blocks[1]]}}}}).length,0)
+})
