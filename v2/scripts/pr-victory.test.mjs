@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs'
 import {findPRVictories,workoutPRVictories,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../src/lib/prVictory.js'
 const lift=(name,kg,reps=1)=>({exercise_name:name,sets:[{load_kg:kg,reps}]})
 const previous={workout_exercises:[lift('Deadlift',80),lift('Kettlebell swing',16),lift('Bench press',60)]}
-test('only strictly higher real weight in Big Seven with existing baseline',()=>{
+test('first measured or strictly higher real weight in Big Seven',()=>{
  const result=findPRVictories([lift('Deadlift',90),lift('Kettlebell swing',20),lift('Bench press',60),lift('Snatch',40),lift('Front squat',70,0)], [previous])
- assert.deepEqual(result.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Deadlift',80,90]])
+ assert.deepEqual(result.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Deadlift',80,90],['Snatch',0,40]])
 })
 test('existing independent PR and any earlier higher registered weight suppress celebration',()=>{
  assert.deepEqual(findPRVictories([lift('Deadlift',90)],[previous],[{exercise_name:'Deadlift',unit:'kg',result:100}]),[])
@@ -43,3 +43,5 @@ test('team, unknown provenance and explicitly skipped sets cannot supply a PR ba
  const victories=findPRVictories([lift('Deadlift',90)],[previous])
  assert.equal(workoutPRVictories({result_data:{...team.result_data,pr_victories:victories},workout_exercises:[lift('Deadlift',90)]}).length,0)
 })
+
+test('first measured lift is a historical record and equal weight is not a second PR',()=>{const rows=[lift('Deadlift',50,5),lift('Deadlift',50,5)];const v=findPRVictories(rows);assert.equal(v.length,1);assert.equal(v[0].previous_kg,0);assert.equal(workoutPRVictories({result_data:{pr_victories:v},workout_exercises:rows}).length,1);assert.equal(findPRVictories(rows,[{workout_exercises:rows}]).length,0)})
