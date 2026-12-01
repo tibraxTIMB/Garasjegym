@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {findPRVictories,workoutPRVictories,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../src/lib/prVictory.js'
+import {findPRVictories,historicalPRVictories,workoutPRVictories,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../src/lib/prVictory.js'
 const lift=(name,kg,reps=1)=>({exercise_name:name,sets:[{load_kg:kg,reps}]})
 const previous={workout_exercises:[lift('Deadlift',80),lift('Kettlebell swing',16),lift('Bench press',60)]}
 test('first measured or strictly higher real weight in Big Seven',()=>{
@@ -51,4 +51,16 @@ test('bilateral standard lift explicitly coded as none is eligible for first PR'
  assert.equal(result.length,1)
  assert.equal(result[0].load_kg,50)
  assert.equal(findPRVictories([{...lift('Deadlift',50,5),side_mode:'left'}]).length,0)
+})
+
+test('historical records are reconstructed in date order without writes or equal weight duplicates',()=>{
+ const older={id:'a',workout_date:'2026-11-30',workout_exercises:[lift('Deadlift',50,5)]}
+ const equal={id:'b',workout_date:'2026-12-01',workout_exercises:[lift('Deadlift',50,5)]}
+ const higher={id:'c',workout_date:'2026-12-02',workout_exercises:[lift('Deadlift',55,5)]}
+ const markers=historicalPRVictories([higher,equal,older])
+ assert.equal(markers.get('a')[0].load_kg,50)
+ assert.equal(markers.has('b'),false)
+ assert.equal(markers.get('c')[0].previous_kg,50)
+ assert.equal(historicalPRVictories([older],[],false).size,0)
+ assert.equal(older.result_data,undefined)
 })
