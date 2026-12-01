@@ -59,9 +59,10 @@ export function compareLinkedPlan(programs,sessions,logs,memberId){
  })
 }
 
-export function replaceProjectWod(project,id,wod){
+export function replaceProjectWod(project,id,wod,expected=null){
  const entry=project.entries.find(e=>e.id===id)
  if(!entry||entry.receipt)throw Error('Arbeidskopien er overført eller finst ikkje. Opprett ein ny variant.')
+ if(expected&&!same(entryRecord(expected),entryRecord(entry)))throw Error('Arbeidskopien er endra i eit anna vindauge. Opna han på nytt.')
  return {...project,entries:project.entries.map(e=>e.id===id?{...e,wod:{...labWod(wod),is_published:false},validated:true,reviewed:false}:e)}
 }
 // Exact canonical payload; transfer is INSERT ONLY. Local review is a workflow aid,
