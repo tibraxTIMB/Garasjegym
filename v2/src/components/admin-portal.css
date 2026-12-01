@@ -23,3 +23,6 @@ body:has(.wk-shell),body:has(.wk-auth){background:var(--wk-bg);margin:0}
 @media(prefers-reduced-motion:reduce){.wk-shell *{scroll-behavior:auto}}
 
 .wk-member-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:14px;align-items:start}.wk-member-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wk-member-filters input{padding:8px 10px;border:1px solid var(--wk-border);background:white;color:var(--wk-ink);border-radius:6px;font:inherit;min-width:0}.wk-member-layout tr[data-selected=true] td{background:#fdf4e8}.wk-member-layout .wk-panel>strong{display:block;font-size:18px}.wk-module>.wk-secondary:first-child{margin-bottom:12px}@media(max-width:1050px){.wk-member-layout{grid-template-columns:1fr}.wk-dashboard>.wk-row{flex-wrap:wrap}}
+
+.wk-select{background:#fff;color:var(--wk-ink);border:1px solid var(--wk-border);padding:8px 10px;border-radius:6px;font:inherit;max-width:100%}
+body:has(.wk-shell)>:is(.gg-architect-issue-backdrop,.wod-library-portal,.gg-flow-confirm-backdrop,.modal-backdrop,.calendar-modal-backdrop,.gg-select-backdrop){color:#f2f1ed;color-scheme:dark;--bg:#111315;--panel:#1b1e20;--panel2:#24282a;--line:#465052;--muted:#b8c2c2;--orange:#f0a33a}
