@@ -280,7 +280,7 @@ test('Eber Donner summary uses four recorded sets, not two weight-only rows',()=
  assert.equal(actual.reps,20)
  assert.equal(actual.volume,1000)
  const interval={format:'Intervall',rows:[{exercise_name:'Sumo Deadlift High Pull',workout_sets:[{load_kg:20,reps:null}]},{exercise_name:'Thruster',workout_sets:[{load_kg:20,reps:null}]}]}
- assert.equal(compactPartResult(interval),'Sumo Deadlift High Pull · 20 kg / Thruster · 20 kg')
+ assert.equal(compactPartResult(interval),'SDHP · 20 kg / Thruster · 20 kg')
  assert.equal(compactExerciseResult(interval.rows[0]).sets,null)
  assert.equal(compactExerciseResult(interval.rows[0]).volume,null)
 })
