@@ -165,3 +165,48 @@ test('plan handoff uses exact saved template identity and no automatic assignmen
  assert.match(read('../src/components/PTStudio.jsx'),/if\(activeProgram\)\{setNotice/)
  assert.match(read('../src/components/WodBuilder.jsx'),/if\(projectDraft&&officeMode&&!previewOnly\)stageOnly=true/)
 })
+
+import {resolveBoardWod} from '../src/lib/werkstattBoard.js'
+import {parsePlanDocument,assertPlanSources} from '../src/lib/werkstattExchange.js'
+import {projectSnapshot} from '../src/lib/meisterwerkProjects.js'
+import {savePlanProject,readPlanProject} from '../src/lib/werkstattProjects.js'
+import {inspectProjectReceipt} from '../src/lib/werkstattProduction.js'
+test('plan board retains exact WOD identity across rename, duplicate names, copy, archive and local revisions',()=>{
+ const w={...transferWod,id:transferId,is_published:true,is_archived:false}
+ const rows=boardAdd([],1,1,w),renamed={...w,name:'Ny tittel'},duplicate={...w,id:'other'}
+ assert.equal(rows[0].wod_id,w.id)
+ assert.equal(resolveBoardWod(rows[0],[renamed,duplicate]),renamed)
+ assert.equal(resolveBoardWod(rows[0],[duplicate]),null)
+ assert.equal(resolveBoardWod(rows[0],[{...w,is_archived:true},duplicate]),null)
+ assert.equal(resolveBoardWod({wod:w.name},[w,duplicate]),null)
+ assert.equal(boardCopyWeek(rows,1,2)[1].wod_id,w.id)
+ const draft={title:'Plan',rows},m=new Map(),storage={setItem:(k,v)=>m.set(k,v),getItem:k=>m.get(k)||null}
+ assert.equal(savePlanProject('a',draft,storage),true)
+ assert.equal(readPlanProject('a',storage).rows[0].wod_id,w.id)
+ assert.equal(projectSnapshot(draft).rows[0].wod_id,w.id)
+ const source=JSON.stringify({type:'garasjegym.plan',version:1,title:'Plan',sessions:rows})
+ const parsed=parsePlanDocument(source,'json',[renamed,duplicate])
+ assert.equal(parsed.sessions[0].wod_id,w.id)
+ assert.equal(parsed.sessions[0].workout_snapshot.wod_title,renamed.name)
+ assert.equal(assertPlanSources(parsed.sessions,[renamed,duplicate]),true)
+ assert.throws(()=>assertPlanSources(parsed.sessions,[{...renamed,timer_settings:{...renamed.timer_settings,work_seconds:90}}]),/endra sidan kontrollen/)
+ assert.throws(()=>assertPlanSources(parsed.sessions,[duplicate]),/ikkje lenger tilgjengeleg/)
+ assert.throws(()=>parsePlanDocument(source,'json',[duplicate]),/WOD-ID/)
+ assert.throws(()=>parsePlanDocument(JSON.stringify({type:'garasjegym.plan',version:1,title:'Plan',sessions:[{...rows[0],kind:'information',wod:''}]}),'json',[w]),/informasjonstime/)
+})
+test('historical release receipt never implies current publication; compare full payload and preview stored version',()=>{
+ const p=addProjectWod({title:'Test',entries:[]},transferWod,transferId,null,true)
+ const e={...p.entries[0],reviewed:true}
+ const r=projectReleaseReview(e,'Ny tittel')
+ const entry={...e,receipt:{id:e.id,name:r.payload.name,published:true}}
+ const row={...r.payload,id:e.id}
+ assert.equal(inspectProjectReceipt(entry,row).status,'matched')
+ const changed=inspectProjectReceipt(entry,{...row,name:'Ny revisjon',timer_settings:{...row.timer_settings,rounds:3}})
+ assert.equal(changed.status,'changed')
+ assert.deepEqual(changed.changed.sort(),['name','timer_settings'])
+ assert.equal(changed.row.timer_settings.rounds,3)
+ assert.equal(inspectProjectReceipt(entry,{...row,is_published:false}).status,'unavailable')
+ assert.equal(inspectProjectReceipt(entry,{...row,is_archived:true}).status,'unavailable')
+ assert.equal(inspectProjectReceipt(entry,null).status,'missing')
+ assert.throws(()=>inspectProjectReceipt(entry,{...row,id:'other'}),/Feil WOD-ID/)
+})
