@@ -20,7 +20,21 @@ PATTERNS = {
 JWT = re.compile(rb"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
 PG = re.compile(rb"postgres(?:ql)?://[^/\s:'\"@]+:([^/\s@'\"<>]+)@([^/\s:'\"<>]+)", re.I)
 
-def scan(data):
+def classify_db_candidate(password, host):
+    # Classification only: never disclose passwords, hosts, paths or object IDs.
+    h = host.lower().rstrip(b".")
+    p = password.lower()
+    example_host = h in (b"host", b"hostname", b"example.com", b"example.org", b"example.net", b"example.test", b"example.invalid") or h.endswith((b".example.com", b".example.org", b".example.net", b".test", b".invalid", b".example"))
+    placeholder = p.strip(b"[]{}<>") in (b"password", b"pass", b"passwd", b"your-password", b"your_password", b"db-password", b"db_password", b"yourpassword", b"database-password", b"database_password", b"fixture-only", b"dummy", b"placeholder", b"changeme")
+    if example_host and placeholder:
+        return "explicit_documentation_example"
+    if h.endswith((b".supabase.co", b".supabase.com", b".pooler.supabase.com")):
+        return "supabase_endpoint_placeholder_like" if placeholder else "supabase_endpoint_unknown_credential"
+    if example_host:
+        return "example_endpoint_unknown_credential"
+    return "other_endpoint_placeholder_like" if placeholder else "other_endpoint_unknown_credential"
+
+def scan(data, classification=None):
     hits = {key for key, regex in PATTERNS.items() if regex.search(data)}
     for token in JWT.findall(data):
         try:
@@ -32,7 +46,11 @@ def scan(data):
             pass
     for password, host in PG.findall(data):
         if host.lower() not in (b"localhost", b"127.0.0.1", b"postgres", b"db") and b"$" not in password and password.lower() not in (b"password", b"your-password", b"your_password", b"fixture-only", b"postgres"):
-            hits.add("remote_db_password_candidate")
+            category = classify_db_candidate(password, host)
+            if classification is not None:
+                classification.add(category)
+            if category != "explicit_documentation_example":
+                hits.add("remote_db_password_candidate")
     return hits
 
 def main():
@@ -53,6 +71,7 @@ def main():
             else:
                 skipped += 1
     counts = collections.Counter()
+    classifications = collections.Counter()
     proc = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     try:
         for oid in blobs:
@@ -65,13 +84,15 @@ def main():
             content = proc.stdout.read(size)
             if len(content) != size or proc.stdout.read(1) != b"\n":
                 raise RuntimeError("Incomplete Git blob")
-            counts.update(scan(content))
+            categories = set()
+            counts.update(scan(content, categories))
+            classifications.update(categories)
     finally:
         proc.stdin.close()
         proc.wait()
     if proc.returncode:
         raise RuntimeError("Git scan failed")
-    print(json.dumps({"scanned_blobs":len(blobs),"oversize_blobs_not_scanned":skipped,"candidate_blob_counts":dict(counts)},sort_keys=True))
+    print(json.dumps({"scanned_blobs":len(blobs),"oversize_blobs_not_scanned":skipped,"candidate_blob_counts":dict(counts),"remote_db_classification_blob_counts":dict(classifications)},sort_keys=True))
     print("Scope: reachable refs in this checkout, high-confidence patterns only; owner review required for any candidate or skipped blob.")
     return 1 if counts else 0
 
