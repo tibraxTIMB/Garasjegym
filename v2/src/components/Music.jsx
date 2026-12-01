@@ -310,11 +310,15 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyError('')
   },[memberId])
 
-  const requireAvailableDevice = useCallback(() => {
-    if (!spotifyDeviceId || !spotifyDevices.some(device=>device.id===spotifyDeviceId)) {
-      throw new Error('Opna Spotify på ei eining, start avspeling og trykk Oppdater einingar. Vel deretter eininga i lista.')
-    }
-  },[spotifyDeviceId,spotifyDevices])
+  const requireAvailableDevice = useCallback(async () => {
+    const response=await spotifyRequest('/me/player/devices')
+    const available=(response?.devices||[]).filter(isUsableSpotifyDevice)
+    setSpotifyDevices(available)
+    const id=chooseSpotifyDevice(available,spotifyDeviceId)
+    setSpotifyDeviceId(id)
+    if(!id)throw new Error('Spotify finn inga tilgjengeleg eining. Opna Spotify på ynskt eining og prøv igjen.')
+    return id
+  },[spotifyDeviceId,spotifyRequest])
 
   const refreshPlayback = useCallback(async()=>{
     const [playback,devices] = await Promise.all([
@@ -337,8 +341,8 @@ export function MusicProvider({ children, memberId = null }) {
         await loadSpotifyData()
         return
       }
-      requireAvailableDevice()
-      const device = '?device_id='+encodeURIComponent(spotifyDeviceId)
+      const id=await requireAvailableDevice()
+      const device = '?device_id='+encodeURIComponent(id)
       if (action==='play') await spotifyRequest('/me/player/play'+device,{method:'PUT'})
       if (action==='pause') await spotifyRequest('/me/player/pause'+device,{method:'PUT'})
       if (action==='next') await spotifyRequest('/me/player/next'+device,{method:'POST'})
@@ -357,8 +361,8 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyBusy(true)
     setSpotifyError('')
     try {
-      requireAvailableDevice()
-      const device='?device_id='+encodeURIComponent(spotifyDeviceId)
+      const id=await requireAvailableDevice()
+      const device='?device_id='+encodeURIComponent(id)
       await spotifyRequest('/me/player/play'+device,{
         method:'PUT',
         body:JSON.stringify({context_uri:playlistUri}),
@@ -366,6 +370,7 @@ export function MusicProvider({ children, memberId = null }) {
       setSelectedPlaylist(playlistUri)
       setActiveGenre(genreId)
       await new Promise(resolve=>window.setTimeout(resolve,500))
+      if(genreId)await spotifyRequest('/me/player/shuffle?state=true&device_id='+encodeURIComponent(id),{method:'PUT'}).catch(()=>{})
       await refreshPlayback()
     } catch(error) {
       setSpotifyError(error.message || 'Klarte ikkje starta spelelista.')
@@ -379,8 +384,8 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyBusy(true)
     setSpotifyError('')
     try {
-      requireAvailableDevice()
-      const device='?device_id='+encodeURIComponent(spotifyDeviceId)
+      const id=await requireAvailableDevice()
+      const device='?device_id='+encodeURIComponent(id)
       await spotifyRequest('/me/player/play'+device,{
         method:'PUT',
         body:JSON.stringify({uris:[track.uri],position_ms:0}),
@@ -440,14 +445,23 @@ export function MusicProvider({ children, memberId = null }) {
     const genre=SPOTIFY_GENRES.find(item=>item.id===genreId)
     setSpotifyBusy(true);setSpotifyError('')
     try{
-      const result=await searchSpotify(queries[genreId]||genre?.label||genreId)
-      if(!result.tracks.length)throw new Error('Fann ingen tilgjengelege låtar i '+(genre?.label||'denne sjangeren')+'.')
-      const candidates=result.tracks.slice(0,Math.min(10,result.tracks.length))
-      const selected=candidates[Math.floor(Math.random()*candidates.length)]
-      await playTrack(selected,genreId)
+      const query=queries[genreId]||genre?.label||genreId
+      const playlistResults=await spotifyRequest('/search?q='+encodeURIComponent(query)+'&type=playlist&limit=10').catch(()=>null)
+      const playlists=(playlistResults?.playlists?.items||[]).filter(p=>p?.uri&&Number(p.tracks?.total??p.items?.total??1)>0)
+      if(playlists.length){await playPlaylist(playlists[Math.floor(Math.random()*playlists.length)].uri,genreId);return}
+      const result=await searchSpotify(query)
+      const uris=[...new Set(result.tracks.map(t=>t.uri).filter(Boolean))]
+      if(uris.length<2)throw new Error('Fann ikkje nok låtar. Vel ei speleliste for '+(genre?.label||'sjangeren')+'.')
+      for(let i=uris.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[uris[i],uris[j]]=[uris[j],uris[i]]}
+      const id=await requireAvailableDevice()
+      await spotifyRequest('/me/player/play?device_id='+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({uris,position_ms:0})})
+      setSelectedPlaylist('')
+      setActiveGenre(genreId)
+      await new Promise(resolve=>window.setTimeout(resolve,500))
+      await refreshPlayback()
     }catch(error){setSpotifyError(error.message||'Klarte ikkje finna ein låt i sjangeren.')}
     finally{setSpotifyBusy(false)}
-  },[genrePlaylists,playPlaylist,searchSpotify,playTrack])
+  },[genrePlaylists,playPlaylist,searchSpotify,spotifyRequest,requireAvailableDevice,refreshPlayback])
 
   const value = useMemo(()=>({
     clientId,
@@ -573,7 +587,7 @@ function GenreButtons({music,compact=false}) {
       const Icon=genre.Icon
       const configured=Boolean(music.genrePlaylists[genre.id])
       const active=music.activeGenre===genre.id
-      return <button type="button" key={genre.id} className={active?'selected':''} title={configured?genre.label:genre.label+' – finn og start ein låt automatisk'} aria-label={genre.label} aria-pressed={active} disabled={!music.spotifyConnected||music.spotifyBusy} onClick={()=>music.playGenre(genre.id)}>
+      return <button type="button" key={genre.id} className={active?'selected':''} title={configured?genre.label:genre.label+' – finn og start ei musikkø automatisk'} aria-label={genre.label} aria-pressed={active} disabled={!music.spotifyConnected||music.spotifyBusy} onClick={()=>music.playGenre(genre.id)}>
         <Icon size={compact?13:16}/><span>{genre.label}</span>
       </button>
     })}
