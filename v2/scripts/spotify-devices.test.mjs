@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseSpotifyDevice, isUsableSpotifyDevice, spotifyErrorMessage } from '../src/lib/spotifyDevices.js'
+import { chooseSpotifyDevice, isUsableSpotifyDevice, spotifyErrorMessage, readSpotifyDeviceState } from '../src/lib/spotifyDevices.js'
 import { clearSpotifyOAuthSession, readSpotifyOAuthSession, writeSpotifyOAuthSession } from '../src/lib/spotifyOAuthStorage.js'
 import { shouldDiscardSpotifyRefreshToken, spotifyRefreshErrorMessage } from '../src/lib/spotifyTokens.js'
 
@@ -84,4 +84,25 @@ test('Spotify refresh errors distinguish reauthorization from temporary failures
   assert.match(spotifyRefreshErrorMessage(400, {error:'invalid_grant'}), /Kople til på nytt/)
   assert.match(spotifyRefreshErrorMessage(429, {error:'rate_limited'}), /rate_limited/)
   assert.match(spotifyRefreshErrorMessage(503, {}), /Prøv igjen om litt/)
+})
+
+test('device discovery preserves actual endpoint failures rather than inventing an empty list',async()=>{
+  await assert.rejects(()=>readSpotifyDeviceState(async()=>{throw Error('403 forbidden')}),/403 forbidden/)
+  await assert.rejects(()=>readSpotifyDeviceState(async()=>({})),/ugyldig einingsliste/)
+  await assert.rejects(()=>readSpotifyDeviceState(async path=>{if(path.endsWith('/devices'))return {devices:[]};throw Error('429 limited')}),/429 limited/)
+})
+test('valid active playback device is recovered without allowing restricted devices',async()=>{
+  const active={id:'phone',name:'Phone',is_active:true,is_restricted:false}
+  const run=(devices,device)=>readSpotifyDeviceState(async path=>path.endsWith('/devices')?{devices}:{device})
+  assert.deepEqual((await run([],active)).availableDevices,[active])
+  assert.deepEqual((await run([active],active)).availableDevices,[active])
+  assert.deepEqual((await run([{...active,is_restricted:true}],active)).availableDevices,[])
+  assert.deepEqual((await run([],{...active,is_restricted:true})).availableDevices,[])
+  assert.deepEqual((await run([],{...active,is_active:false})).availableDevices,[])
+  assert.deepEqual((await run([],null)).availableDevices,[])
+})
+test('working device list survives an unrelated playback status error',async()=>{
+ const device={id:'tablet',is_restricted:false}
+ const state=await readSpotifyDeviceState(async path=>{if(path.endsWith('/devices'))return {devices:[device]};throw Error('Playback status unavailable')})
+ assert.deepEqual(state,{availableDevices:[device],playback:null})
 })
