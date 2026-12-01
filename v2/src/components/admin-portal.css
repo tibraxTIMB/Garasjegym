@@ -35,3 +35,5 @@ body:has(.wk-shell)>:is(.gg-architect-issue-backdrop,.wod-library-portal,.gg-flo
 @media(min-width:1100px) and (max-width:1350px){.wk-shell{grid-template-columns:185px minmax(0,1fr)}.wk-shell.wk-nav-small{grid-template-columns:64px minmax(0,1fr)}.wk-page{padding:18px}.wk-top{padding:10px 12px;gap:8px}.wk-identity{max-width:100px;overflow:hidden}.wk-search kbd{display:none}}
 
 .wk-tablet-pip{box-sizing:border-box;min-width:0}.wk-tablet-pip>header{position:sticky;top:0;z-index:2;background:#202629;flex-wrap:wrap}.wk-tablet-pip .gg-tablet-grip{flex:1 1 110px}.wk-tablet-pip .gg-tablet-controls{flex-wrap:wrap}.wk-tablet-pip .wk-lab-source{overflow-wrap:anywhere}.wk-tablet-pip .gg-tablet-viewport{max-width:100%;flex-shrink:0}
+
+.wk-batch-review{display:grid;gap:8px;padding:10px;background:#fff8e9;border:1px solid #e8c58e;border-radius:6px}.wk-revision-diff{padding:12px;border:1px solid var(--line);border-radius:8px}.wk-revision-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wk-revision-columns section{border:1px solid var(--line);padding:8px;max-height:300px;overflow:auto}.wk-revision-columns section div{padding:5px;border-bottom:1px solid var(--line)}
