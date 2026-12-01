@@ -1,6 +1,7 @@
 import './librarium.css'
 import {cardParts} from '../lib/wodCard.js'
 import DailyWodStrip from './DailyWodStrip.jsx'
+import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {BookOpen,Folder,Search,Eye,EyeOff,LoaderCircle,Clock3,Dumbbell,Play,Layers,UserPlus,Trash2,Archive,Edit3,Star,CalendarDays,Info,MoreHorizontal,ChevronDown,ChevronUp,ChevronRight} from 'lucide-react'
 import WodCard from './WodCard.jsx'
@@ -67,9 +68,9 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onEditWod,o
  const openPlan=id=>{setPlanFilter(id);setQuery('');setCatalogCat('all');setCategoryFilter('all');setFormatFilter('all');setDurationFilter('all');setIntensityFilter('all');setEquipmentFilter('all');setFilter('all');setScope('all');setShowAdvancedFilters(false)}
  useEffect(()=>{let active=true;if(!currentUserId)return;setRecentStatus('loading');async function readRecent(){try{const {data,error}=await supabase.from('workout_logs').select('source_wod_id,workout_date,created_at').eq('member_id',currentUserId).not('source_wod_id','is',null).order('workout_date',{ascending:false}).order('created_at',{ascending:false}).limit(500);if(error)throw error;if(active){setRecentLogs(data||[]);setRecentStatus('ready')}}catch{if(active)setRecentStatus('unavailable')}}readRecent();return()=>{active=false}},[currentUserId,quickFilter])
  const loadSequence=useRef(0)
- async function load(){
+ async function load(silent=false){
   const requestId=++loadSequence.current
-  setLoading(true);setError('')
+  if(!silent)setLoading(true);setError('')
   try{
    const {data:{user},error:userError}=await supabase.auth.getUser()
    if(userError)throw userError
@@ -96,6 +97,7 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onEditWod,o
    if(requestId===loadSequence.current)setLoading(false)
   }
  }
+ useVisibleRefresh(()=>load(true),!staff&&!protectedMode&&!loading&&!busy)
  useEffect(()=>{let active=true;load();async function loadCustomers(){if(!staff){if(active)setCustomersLoading(false);return}if(active)setCustomersLoading(true);try{const {data,error:customerError}=await supabase.from('profiles').select('id,display_name').eq('active',true).order('display_name');if(!active)return;if(customerError)setError('Kundelista kunne ikkje hentast: '+customerError.message);else setCustomers((data||[]).filter(c=>c.id))}catch(e){if(active)setError('Kundelista kunne ikkje hentast: '+(e?.message||'Ukjend feil'))}finally{if(active)setCustomersLoading(false)}}loadCustomers();return()=>{active=false;loadSequence.current++}},[])
  useEffect(()=>{if(focusWodId){setExpanded(focusWodId);onFocusConsumed?.();if(!loading&&!wods.some(w=>w.id===focusWodId)){supabase.from('wods').select('id,name,format,duration_minutes,movements,notes,is_published,is_archived,created_at,timer_settings,created_by,category').eq('id',focusWodId).maybeSingle().then(({data,error:e})=>{if(data&&!e)setWods(rows=>rows.some(w=>w.id===data.id)?rows:[data,...rows]);else if(e)setError('Kunne ikkje opna WOD-kortet: '+e.message)})}}},[focusWodId,loading])
  const filtered=useMemo(()=>wods.filter(w=>{
