@@ -3,11 +3,17 @@ export const BOARD_DAYS=['Måndag','Tysdag','Onsdag','Torsdag','Fredag','Laurdag
 const integer=(v,min,max)=>Number.isInteger(Number(v))&&Number(v)>=min&&Number(v)<=max
 export const validSlot=(week,day)=>integer(week,1,52)&&integer(day,1,7)
 export function boardOrder(rows){return [...rows].sort((a,b)=>(validSlot(a.week,a.day)?Number(a.week)*8+Number(a.day):999)-(validSlot(b.week,b.day)?Number(b.week)*8+Number(b.day):999))}
+export function resolveBoardWod(row,wods=[]){
+ const available=wods.filter(w=>w.is_published===true&&!w.is_archived)
+ const norm=v=>String(v||'').trim().normalize('NFKC').toLowerCase()
+ const hits=row?.wod_id?available.filter(w=>w.id===row.wod_id):row?.wod?available.filter(w=>norm(w.name)===norm(row.wod)):[]
+ return hits.length===1?hits[0]:null
+}
 export function boardAdd(rows,week,day,wod){
  if(!validSlot(week,day))throw Error('Ugyldig plassering.')
  if(rows.length>=364||rows.filter(r=>Number(r.week)===Number(week)).length>=7)throw Error('Maks 7 økter per veke og 364 totalt.')
  if(wod&&(!wod.name||wod.is_published!==true||wod.is_archived))throw Error('Vel ein publisert WOD.')
- const row={week:Number(week),day:Number(day),title:wod?.name||'Ny økt',wod:wod?.name||'',minutes:wod?.duration_minutes||45,kind:'training'}
+ const row={week:Number(week),day:Number(day),title:wod?.name||'Ny økt',wod:wod?.name||'',...(wod?.id?{wod_id:wod.id}:{}),minutes:wod?.duration_minutes||45,kind:'training'}
  return boardOrder([...rows,row])
 }
 export function boardMove(rows,index,week,day,{copy=false}={}){
@@ -49,7 +55,7 @@ export function boardBatch(rows,indices,operation,value){
 }
 /** Exact slot-content multiset comparison, not a guess at identity/moves. */
 export function comparePlanRows(before=[],after=[]){
- const canonical=r=>Object.fromEntries(['week','day','title','wod','minutes','kind'].map(k=>[k,String(r[k]??'')]))
+ const canonical=r=>Object.fromEntries(['week','day','title','wod','wod_id','minutes','kind'].map(k=>[k,String(r[k]??'')]))
  const count=rows=>{const m=new Map();for(const r of rows){const key=JSON.stringify(canonical(r));m.set(key,(m.get(key)||0)+1)}return m}
  const a=count(before),b=count(after),removed=[],added=[]
  for(const k of new Set([...a.keys(),...b.keys()])){const delta=(b.get(k)||0)-(a.get(k)||0);for(let i=0;i<Math.abs(delta);i++)(delta>0?added:removed).push(JSON.parse(k))}
