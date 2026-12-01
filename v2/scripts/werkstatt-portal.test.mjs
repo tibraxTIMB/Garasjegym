@@ -107,3 +107,39 @@ test('plan report joins only exact own unique log links and preserves unknown du
  const r=compareLinkedPlan(p,s,logs,'m')
  assert.equal(r.length,6);assert.equal(r[0].deltaMinutes,-5);assert.equal(r[1].actualSeconds,null);assert.ok(r[2].ambiguous&&!r[2].linked);assert.equal(r[4].linked,false);assert.equal(r[5].actualSeconds,null);assert.equal(r[5].linked,true)
 })
+
+import {replaceProjectWod,projectReleaseReview,transferProjectWod} from '../src/lib/werkstattProduction.js'
+import {stableJson} from '../src/lib/stacheldraht.js'
+import {getWodSchemaItems} from '../src/lib/wodOrdering.js'
+import {normalizeWodEngine} from '../src/lib/wodEngine.js'
+const transferActor={id:'admin',role:'admin',active:true,membership_status:'approved'}
+const transferId='00000000-0000-4000-8000-000000000099'
+const transferWod={name:'Bruprøve',format:'EMOM',category:'main',duration_minutes:8,movements:'Markløft 5 reps',notes:'Test',timer_settings:{duration_seconds:480,work_seconds:120,rounds:4,workout_schema:{version:6,format:'EMOM',duration_seconds:480,interval:{work_every_seconds:120},items:[{sort_order:1,exercise_name:'Deadlift',reps:5,load_kg:50,levels:{rx:{reps:5},scaled:{reps:3},foundation:{reps:2}}}],wod_engine:{version:1,participation:'individual',collaboration:'solo',blocks:[{format:'EMOM',duration_seconds:480}]}}}}
+function fakeTransferClient({admin=true,loseResponse=false,initial=null}={}){
+ let row=initial,inserts=0
+ return {auth:{getUser:async()=>({data:{user:{id:'admin'}}})},rpc:async()=>({data:admin}),get row(){return row},get inserts(){return inserts},from(table){
+  if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:transferActor})})})}
+  assert.equal(table,'wods')
+  return {select:()=>({eq:()=>({maybeSingle:async()=>({data:row})})}),insert:payload=>{inserts++;if(row)throw Error('Duplicate');row=JSON.parse(JSON.stringify(payload));return {select:()=>({single:async()=>loseResponse?{error:Error('Interrupted response')}:{data:row}})}}}
+ }}
+}
+test('exact approved transfer preserves canonical mobile schema; retry does not duplicate',async()=>{
+ const p=addProjectWod({title:'Test',entries:[]},transferWod,transferId,null,true)
+ const entry={...p.entries[0],reviewed:true}
+ const review=projectReleaseReview(entry,'Bruprøve · ny')
+ const client=fakeTransferClient({loseResponse:true})
+ const result=await transferProjectWod(client,transferActor,entry,review,stableJson(review))
+ assert.equal(result.id,transferId);assert.equal(result.is_published,true);assert.deepEqual(result.timer_settings,transferWod.timer_settings)
+ const schema=result.timer_settings.workout_schema
+ assert.deepEqual(getWodSchemaItems(schema),getWodSchemaItems(transferWod.timer_settings.workout_schema))
+ assert.deepEqual(normalizeWodEngine(schema,{format:result.format}),normalizeWodEngine(transferWod.timer_settings.workout_schema,{format:transferWod.format}))
+ await transferProjectWod(client,transferActor,entry,review,stableJson(review));assert.equal(client.inserts,1)
+ await assert.rejects(()=>transferProjectWod(fakeTransferClient({admin:false}),transferActor,entry,review,stableJson(review)),/Administratortilgangen/)
+ await assert.rejects(()=>transferProjectWod(fakeTransferClient({initial:{...result,name:'Anna innhald'}}),transferActor,entry,review,stableJson(review)),/Ingen overskriving/)
+ await assert.rejects(()=>transferProjectWod(client,transferActor,{...entry,reviewed:false},review,stableJson(review)),/gjennomgå/)
+ await assert.rejects(()=>transferProjectWod(client,transferActor,entry,review,'wrong'),/endra/)
+ assert.throws(()=>projectReleaseReview({...entry,validated:false},'Test'),/valider/)
+ const changed=replaceProjectWod(p,transferId,{...transferWod,name:'Variant'},p.entries[0])
+ assert.equal(changed.entries[0].reviewed,false);assert.equal(changed.entries[0].validated,true)
+ assert.throws(()=>replaceProjectWod(changed,transferId,transferWod,p.entries[0]),/anna vindauge/)
+})
