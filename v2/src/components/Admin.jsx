@@ -15,14 +15,14 @@ import {DnaChoice} from './DesignDNA.jsx'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import ExerciseMark from './ExerciseMark.jsx'
 
-export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOpenPTClients=()=>{},onOpenWodLibrary=()=>{},initialTab='oversikt',focusToken=0}){
+export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOpenPTClients=()=>{},onOpenWodLibrary=()=>{},initialTab='oversikt',focusToken=0,initialMemberSearch=''}){
  const [members,setMembers]=useState([]),[wods,setWods]=useState([]),[exercises,setExercises]=useState([]),[rankCounts,setRankCounts]=useState({}),[adminTab,setAdminTab]=useState(initialTab)
  useEffect(()=>setAdminTab(initialTab),[initialTab,focusToken])
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [wodName,setWodName]=useState(''),[wodFormat,setWodFormat]=useState('AMRAP'),[wodMinutes,setWodMinutes]=useState('20'),[wodMoves,setWodMoves]=useState(''),[wodNotes,setWodNotes]=useState(''),[wodWork,setWodWork]=useState('60'),[wodRest,setWodRest]=useState('0'),[wodRounds,setWodRounds]=useState('5'),[editingWod,setEditingWod]=useState(null)
  const [exerciseName,setExerciseName]=useState(''),[category,setCategory]=useState('Styrke'),[equipment,setEquipment]=useState(''),[videoUrl,setVideoUrl]=useState(''),[bodyArea,setBodyArea]=useState('Fullkropp'),[exerciseDescription,setExerciseDescription]=useState(''),[variantLabel,setVariantLabel]=useState(''),[doseDefaults,setDoseDefaults]=useState({rx:{men_kg:'',women_kg:''},scaled:{men_kg:'',women_kg:''},foundation:{men_kg:'',women_kg:''}}),[editingExercise,setEditingExercise]=useState(null),[showExerciseForm,setShowExerciseForm]=useState(false),[exerciseSearch,setExerciseSearch]=useState(''),[exerciseFilter,setExerciseFilter]=useState('all')
  const [wodExerciseSearch,setWodExerciseSearch]=useState(''),[wodSelectedExercises,setWodSelectedExercises]=useState([]),[customWodExercise,setCustomWodExercise]=useState('')
- const [memberSearch,setMemberSearch]=useState(''),[memberFilter,setMemberFilter]=useState('all'),[editingMemberId,setEditingMemberId]=useState(''),[memberNameDraft,setMemberNameDraft]=useState(''),[rankSearch,setRankSearch]=useState(''),[rankCatalogueOpen,setRankCatalogueOpen]=useState(false)
+ const [memberSearch,setMemberSearch]=useState(initialMemberSearch),[memberFilter,setMemberFilter]=useState('all'),[editingMemberId,setEditingMemberId]=useState(''),[memberNameDraft,setMemberNameDraft]=useState(''),[rankSearch,setRankSearch]=useState(''),[rankCatalogueOpen,setRankCatalogueOpen]=useState(false)
  const [inviteEmail,setInviteEmail]=useState('')
  const actionLock=useRef(false),confirmation=useFlowConfirm()
  function beginAction(key){if(actionLock.current)return false;actionLock.current=true;setBusy(key);setError('');setNotice('');return true}
