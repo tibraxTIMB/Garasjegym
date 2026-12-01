@@ -24,6 +24,29 @@ export function compositeIntervalMinutes(format,block=null) {
  return isEmomFormat(format)?emomIntervalSeconds(format,{work_every_seconds:block?.emomIntervalSeconds??block?.interval?.work_every_seconds,work_every_minutes:block?.interval?.work_every_minutes})/60:null
 }
 
+// Keep the editor value and legacy engine interval in agreement.
+export function normalizeCompositeEmom(block) {
+ if(!isEmomFormat(block?.format))return block
+ const seconds=Math.round(compositeIntervalMinutes(block.format,block)*60)
+ const interval={...block.interval,work_every_seconds:seconds,work_every_minutes:seconds/60,work_seconds:seconds,rest_seconds:0,intervalSeconds:seconds,intervalMinutes:seconds/60}
+ const duration=compositeBlockDuration(block,block.itemsCount||1)
+ const slots=Math.floor(duration/seconds)
+ const title=String(block.title||'').replace(/^E\d+(?:\.\d+)?MOM\s+\d+(?:\.\d+)?\s*·\s*\d+\s+sett$/i,()=> (seconds%60===0?'E'+seconds/60+'MOM':'EMOM '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'))+' '+duration/60+' · '+slots+' sett')
+ return {...block,emomIntervalSeconds:seconds,interval,duration_seconds:duration,title}
+}
+export function updateCompositeEmom(block,patch) {
+ const next={...block,...patch}
+ if(!isEmomFormat(next.format))return next
+ if(Object.hasOwn(patch,'emomIntervalSeconds')){
+  const seconds=Number(patch.emomIntervalSeconds)
+  if(!Number.isInteger(seconds)||seconds<5||seconds>3600)return next
+  const oldSeconds=Math.round(compositeIntervalMinutes(block.format,block)*60)
+  const duration=compositeBlockDuration(block,block.itemsCount||1)
+  // For individual training preserve the planned number of intervals; time can be changed separately.
+  if(!block.samspel&&!Object.hasOwn(patch,'minutes')&&oldSeconds>0&&duration>0&&duration%oldSeconds===0)next.minutes=duration/oldSeconds*seconds/60
+ }
+ return normalizeCompositeEmom(next)
+}
 export function compositeBlockDuration(block, itemsCount=1) {
  if(block?.session_timer_settings&&Number.isFinite(block.session_duration_seconds))return Math.max(0,block.session_duration_seconds)
  const format=String(block?.format||'')
@@ -99,7 +122,7 @@ export function compositeBlockForTimer(block,index=0){
  const duration=compositeBlockDuration(block,items.filter(x=>!x.is_rest).length||items.length)
  const slots=every?Math.floor(duration/Math.round(every*60)):0
  return {
-  ...block, ...(block.samspel?{samspel:compositeSamspelConfig(block)||block.samspel}:{}), title:block.title||'Del '+(index+1),
+  ...normalizeCompositeEmom(block), ...(block.samspel?{samspel:compositeSamspelConfig(block)||block.samspel}:{}), title:block.title||'Del '+(index+1),
   duration_seconds:duration,
   items:every&&!block.session_preserve_items&&!samspelDouble(block.samspel)?items.map(item=>({...item,minute_slot:item.minute_slot||Array.from({length:slots},(_,i)=>i+1).join(',')})):items,
  }
@@ -194,12 +217,14 @@ export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=fa
  const block=(blocks||[]).find(part=>part.id===item?.block_id)
  const intervalSeconds=block&&isEmomFormat(block.format)?emomIntervalSeconds(block.format,{work_every_seconds:block.emomIntervalSeconds??block.interval?.work_every_seconds,work_every_minutes:block.interval?.work_every_minutes}):0
  const durationSeconds=Number(block?.duration_seconds)||Number(block?.minutes||0)*60
- const scheduledSets=intervalSeconds?Math.floor(durationSeconds/intervalSeconds):0
+ const slots=intervalSeconds?Math.floor(durationSeconds/intervalSeconds):0
+ const assigned=String(item?.minute_slot??'').split(/[,;\s/]+/).map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<=slots)
+ const scheduledSets=assigned.length?new Set(assigned).size:slots
  const levelReps=item?.levels?.[level]?.reps
  const reps=Number(levelReps!==''&&levelReps!=null?levelReps:item?.reps)
  const configuredSets=Array.isArray(item?.sets)&&item.sets.length?item.sets:[]
  const autoFill=!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
- const sets=autoFill?Array.from({length:Math.max(scheduledSets,configuredSets.length)},(_,i)=>configuredSets[i]||configuredSets[0]||{}):configuredSets
+ const sets=autoFill?Array.from({length:scheduledSets},(_,i)=>configuredSets[i]||configuredSets[0]||{}):configuredSets
  return {autoFill,reps,sets}
 }
 
