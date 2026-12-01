@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Read-only, redacted high-confidence scan of reachable Git blobs.
+Never print matched values, filenames or blob identifiers to public CI logs.
+Not a substitute for a full local secret scanner or checking unreachable refs.
+"""
+import base64
+import collections
+import json
+import re
+import subprocess
+import sys
+
+LIMIT = 8 * 1024 * 1024
+PATTERNS = {
+    "supabase_secret": re.compile(rb"\bsb_secret_[A-Za-z0-9_-]{20,}\b"),
+    "github_token": re.compile(rb"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,})\b"),
+    "private_key_header": re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----"),
+    "aws_access_key": re.compile(rb"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
+}
+JWT = re.compile(rb"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
+PG = re.compile(rb"postgres(?:ql)?://[^/\s:'\"@]+:([^/\s@'\"<>]+)@([^/\s:'\"<>]+)", re.I)
+
+def scan(data):
+    hits = {key for key, regex in PATTERNS.items() if regex.search(data)}
+    for token in JWT.findall(data):
+        try:
+            payload = token.split(b".")[1]
+            obj = json.loads(base64.urlsafe_b64decode(payload + b"=" * (-len(payload) % 4)))
+            if isinstance(obj, dict) and obj.get("role") == "service_role":
+                hits.add("supabase_service_role_jwt")
+        except (ValueError, TypeError, UnicodeError):
+            pass
+    for password, host in PG.findall(data):
+        if host.lower() not in (b"localhost", b"127.0.0.1", b"postgres", b"db") and b"$" not in password and password.lower() not in (b"password", b"your-password", b"your_password", b"fixture-only", b"postgres"):
+            hits.add("remote_db_password_candidate")
+    return hits
+
+def main():
+    assert "supabase_secret" in scan(b"sb_" + b"secret_" + b"X" * 25)
+    assert not scan(b"sb_publishable_" + b"X" * 25)
+    objs = subprocess.check_output(["git", "rev-list", "--objects", "--all", "--no-object-names"])
+    metadata = subprocess.run(["git", "cat-file", "--batch-check"], input=objs, stdout=subprocess.PIPE, check=True).stdout
+    blobs = []
+    skipped = 0
+    for line in metadata.splitlines():
+        fields = line.split()
+        if len(fields) != 3:
+            raise RuntimeError("Unexpected Git object metadata")
+        oid, kind, size = fields
+        if kind == b"blob":
+            if int(size) <= LIMIT:
+                blobs.append(oid)
+            else:
+                skipped += 1
+    counts = collections.Counter()
+    proc = subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        for oid in blobs:
+            proc.stdin.write(oid + b"\n")
+            proc.stdin.flush()
+            header = proc.stdout.readline().split()
+            if len(header) != 3 or header[1] != b"blob":
+                raise RuntimeError("Unexpected Git blob")
+            size = int(header[2])
+            content = proc.stdout.read(size)
+            if len(content) != size or proc.stdout.read(1) != b"\n":
+                raise RuntimeError("Incomplete Git blob")
+            counts.update(scan(content))
+    finally:
+        proc.stdin.close()
+        proc.wait()
+    if proc.returncode:
+        raise RuntimeError("Git scan failed")
+    print(json.dumps({"scanned_blobs":len(blobs),"oversize_blobs_not_scanned":skipped,"candidate_blob_counts":dict(counts)},sort_keys=True))
+    print("Scope: reachable refs in this checkout, high-confidence patterns only; owner review required for any candidate or skipped blob.")
+    return 1 if counts else 0
+
+if __name__ == "__main__":
+    sys.exit(main())
