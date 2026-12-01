@@ -59,3 +59,12 @@ export async function publishReleasePlan(client,profile,entry,approval){
 export function releaseRows(wods=[],plans=[]){
  return [...wods.map(e=>({id:e.id,kind:'wod',title:e.receipt?.name||e.wod.name,state:e.receipt?'sent':e.validated&&e.reviewed?'ready':e.validated?'review':'draft',entry:e})),...plans.map(e=>({id:e.id,kind:'plan',title:e.payload.title,state:e.receipt?'sent':'ready',entry:e}))]
 }
+
+export async function verifyReleasePlan(client,entry){
+ if(!entry?.receipt||!UUID.test(entry.id))throw Error('Planmalen manglar kvittering.')
+ const r=await client.from('pt_program_templates').select(FIELDS).eq('id',entry.id).maybeSingle()
+ if(r.error)throw r.error
+ if(!r.data)return 'missing'
+ if(r.data.id!==entry.id||r.data.is_active!==true)return 'unavailable'
+ return Object.entries(entry.payload).every(([k,v])=>same(r.data[k],v))?'matched':'changed'
+}
