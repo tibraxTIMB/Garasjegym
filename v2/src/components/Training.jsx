@@ -1,4 +1,6 @@
 import ExerciseMark from './ExerciseMark.jsx'
+import SessionStartReview from './SessionStartReview.jsx'
+import {appendSessionWarmup} from '../lib/sessionWarmupEdit.js'
 import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
@@ -1509,9 +1511,9 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setConfirmedPlannedEmom(false)
     // A free session opens the same ready-to-start timer as a saved WOD.
     // Exercises and WOD blocks can be added without resetting the clock.
-    setSessionPrepared(!forResult)
+    setSessionPrepared(!forResult&&!wod)
     setFreeEditorOpen(false)
-    setTimerLaunchId(!forResult&&autoStart ? value => value + 1 : 0)
+    setTimerLaunchId(!forResult&&!wod&&autoStart ? value => value + 1 : 0)
     setClassSessionId(null)
     setLaunchLinkContext(emptyTrainingLaunchContext())
     const nextSaveToken=crypto.randomUUID()
@@ -1604,6 +1606,20 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setMode('active')
     if(retrospective)setFinishOpen(true)
     setError(''); setNotice('')
+  }
+
+  function addReviewWarmup(partId,exercise,dose,unit){
+    if(!source||sessionPrepared||manualEntry||!canLeavePreparedWod(timerSnapshot)||classSessionId)return false
+    try{
+      const change=appendSessionWarmup(source,partId,exercise,dose,unit),row=change.row
+      setSource(change.wod)
+      setItems(old=>{
+        const result={...emptyExercise(),exercise_id:row.exercise_id,exercise_name:row.exercise_name,block_id:row.block_id,warmup_phase:'specific_prep',equipment:row.equipment,description:row.description,uses_load:false,uses_height:false,prescription_levels:row.levels,prescription_label:unit==='s'?dose+' sek':dose+' reps'}
+        const index=row.block_id?old.reduce((last,x,i)=>x.block_id===row.block_id?i:last,-1)+1:old.length
+        return [...old.slice(0,index),result,...old.slice(index)]
+      })
+      setError('');return true
+    }catch(e){setError(e.message);return false}
   }
 
   function startManualWorkout(){
@@ -1890,11 +1906,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     {victoryNotice.length>0&&<div className="gg-pr-victory-notice" role="status"><Trophy size={22}/><div><strong>Ny personleg rekord · The Big Seven</strong>{victoryNotice.map(p=><small key={p.name}>{p.label}: {p.previous_kg} → {p.load_kg} kg</small>)}</div><button type="button" aria-label="Lukk rekordmelding" onClick={()=>setVictoryNotice([])}><X size={18}/></button></div>}
     {mode === 'active' ? <form className="engine-form gg-training-session" onSubmit={saveWorkout} noValidate={finishOpen}>
       <div className="training-heading"><div><div className="section-kicker">{manualEntry?'RESULTAT · ETTERREGISTRERING':'TRENING · AKTIV ØKT'}</div><h3>{source?.name||'Fri trening'}</h3></div><button type="button" className="workout-return-types" disabled={saving} onClick={manualEntry?cancelManualEntry:returnToWorkoutTypes}>{manualEntry?'Avbryt':'← Vel økttype'}</button></div>
+       {source&&!manualEntry&&!sessionPrepared&&!finishOpen?<SessionStartReview wod={source} exercises={exercises} level={wodLevel} levels={!samspelPairedEmom(sessionSamspel)&&flowSchema.items?.some(item=>item.levels)?ACTIVE_WOD_LEVELS:[]} onLevel={chooseResultLevel} onAdd={classSessionId?null:addReviewWarmup} onStart={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}} doseVariant={doseVariant}/>:<>
       {source&&activeWodEngine.participation!=='individual'&&<section className="wod-execution-partner"><div><strong>{formatParticipation(activeWodEngine)}</strong><span>{({free_split:'Del arbeidet fritt',you_go_i_go:'You go – I go',alternate:'Annankvar / vekselvis',synchronized:'Synkroniserte repetisjonar',parallel:'Parallelt arbeid'})[activeWodEngine.collaboration]||'Felles gjennomføring'}</span></div><small>Resultat blir lagra med partner-/teamoppsettet frå WOD-kortet. Scoring: {(activeWodEngine.scoring?.fields||[]).join(' + ')}</small></section>}
       {!samspelPairedEmom(sessionSamspel)&&source?.timer_settings?.workout_schema?.items?.some(item=>item.levels)&&<section className="wod-execution-level"><strong>Doseringsnivå</strong><div className="hub-tabs" role="group" aria-label="Doseringsnivå">{ACTIVE_WOD_LEVELS.map(level=><button type="button" key={level.id} className={wodLevel===level.id?'selected':''} aria-pressed={wodLevel===level.id} disabled={Boolean(timerSnapshot.hasStarted)} onClick={()=>{chooseResultLevel(level.id)}}>{level.label}</button>)}</div></section>}
       <div className="training-session-workspace">
       {!source&&freeEditorOpen&&<section className="free-session-editor-head"><div><span className="section-kicker">FRI TRENING · {timerSnapshot.running?'KLOKKA GÅR':timerSnapshot.hasStarted?'KLOKKA ER PAUSA':'KLAR TIL START'}</span><strong>Legg til øvingar eller WOD-ar</strong><small>Legg til øvingar når du vil. Medgått tid: {clock(timerSnapshot.elapsed)}</small></div><button type="button" className="primary-button" onClick={()=>setFreeEditorOpen(false)}><Play size={16}/> Tilbake til klokka</button></section>}
-      {source&&!manualEntry&&!timerSnapshot.hasStarted&&!finishOpen&&!samspelPairedEmom(sessionSamspel)&&<details className="gg-leonardo-dose-preview" open><summary>Dosering før start · {ACTIVE_WOD_LEVELS.find(x=>x.id===wodLevel)?.label||wodLevel}</summary>{cardParts(source).map((part,i)=><section key={part.id||i}><strong>{part.title||part.format}</strong>{part.items.map((item,j)=><div key={j}><span>{item.exercise_name||item.name||'Øving'}</span><small>{cardDose(item,wodLevel,true,doseVariant)||'Ikkje dosert'}</small></div>)}</section>)}</details>}
+      {source&&!manualEntry&&!timerSnapshot.hasStarted&&!finishOpen&&!samspelPairedEmom(sessionSamspel)&&<details className="gg-leonardo-dose-preview"><summary>Dosering før start · {ACTIVE_WOD_LEVELS.find(x=>x.id===wodLevel)?.label||wodLevel}</summary>{cardParts(source).map((part,i)=><section key={part.id||i}><strong>{part.title||part.format}</strong>{part.items.map((item,j)=><div key={j}><span>{item.exercise_name||item.name||'Øving'}</span><small>{cardDose(item,wodLevel,true,doseVariant)||'Ikkje dosert'}</small></div>)}</section>)}</details>}
       {(!sessionPrepared||source||manualEntry||freeEditorOpen)&&<>
       {!source&&freeEditorOpen&&<div className="free-session-editor-actions"><button type="button" className="secondary-button" onClick={()=>{exerciseSearchRef.current?.focus();exerciseSearchRef.current?.scrollIntoView({behavior:'smooth',block:'center'})}}><Plus size={17}/> Legg til øving</button><button type="button" className="secondary-button" onClick={()=>{setManualWodPickerOpen(true);requestAnimationFrame(()=>document.querySelector('.manual-wod-picker')?.scrollIntoView({behavior:'smooth',block:'start'}))}}><Plus size={17}/> Legg til WOD</button></div>}
       <div className="engine-fields">
@@ -1939,6 +1956,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       {!manualEntry&&!sessionPrepared&&<div className="free-session-setup-bottom"><button type="button" className="primary-button" onClick={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}}><Play size={18}/> Start økta{items.filter(item=>item.exercise_name.trim()).length ? ` med ${items.filter(item=>item.exercise_name.trim()).length} øvingar` : ' utan øvingar'}</button></div>}
       </>}
       </div>
+      </>}
       {finishOpen&&<div className="workout-finish-backdrop" role="presentation">
         <section className="workout-finish-dialog gg-result-wizard" role="dialog" aria-modal="true" aria-labelledby="finish-workout-title">
           <div className="workout-finish-head gg-result-header"><div><span className="section-kicker">RESULTAT</span><h3 id="finish-workout-title">{dedicatedSamspel?samspelTemplateName(sessionSamspel):resultSummary?'Kontroller og lagre':((flowGrid||flowCompact)?resultGroup?.title:resultItem?.exercise_name)||title||'Treningsøkt'}</h3><small>{timerSnapshot.session_ended_early?'Avslutta undervegs · før berre utført arbeid':dedicatedSamspel||resultSummary?title:source&&resultPages.length?'Del '+(resultPageIndex+1)+' av '+resultPages.length+' · '+title:(items.length?'Øving '+(activeExerciseIndex+1)+' av '+items.length:'Resultat')}</small></div><button type="button" className="gg-result-close" aria-label="Tilbake til økta utan å lagra" onClick={()=>setFinishOpen(false)} title="Tilbake til økta" disabled={saving}><X size={20}/></button></div>
