@@ -10,5 +10,6 @@ const shell=fileURLToPath(new URL(engine==='leonardo-c'?'./leonardo/VoltUiShell.
 export default defineConfig({
  base:'/Garasjegym/',
  plugins:[react()],
+ build:{rollupOptions:{input:{app:fileURLToPath(new URL('./index.html',import.meta.url)),admin:fileURLToPath(new URL('./admin/index.html',import.meta.url))}}},
  resolve:{alias:{'@gg-ui-shell':shell},dedupe:['react','react-dom']},
 })
