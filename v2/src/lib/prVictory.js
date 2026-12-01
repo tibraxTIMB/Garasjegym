@@ -70,3 +70,25 @@ export function readPRVictoryAudio(){
   return {enabled:isPRVictorySoundEnabled()&&localStorage.getItem('garasjegym.timer.sound_enabled')!=='off'&&profile!=='silent',profile,volume:raw!==null&&Number.isFinite(number)?Math.max(0,Math.min(100,number)):100}
  }catch{return {enabled:true,profile:'personal',volume:100}}
 }
+
+/** Read-only historical repair: chronological own logs, no duplicate manual PRs. */
+export function historicalPRVictories(logs=[],manualRecords=[],complete=true){
+ const result=new Map()
+ if(!complete)return result
+ const sorted=[...logs].filter(log=>log?.id&&log.workout_date).sort((a,b)=>String(a.workout_date).localeCompare(String(b.workout_date))||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id)))
+ const prior=[]
+ for(const log of sorted){
+  if(!isIndividualPerformance(log))continue
+  const rows=(log.workout_exercises||[]).map((ex,i)=>{
+   const snapshot=performanceSnapshot(log,ex,i)
+   const block=log.result_data?.wod_engine?.blocks?.find(b=>b.id===snapshot?.block_id)
+   const prep=block&&(block.warmup_group||['prep','build','recovery'].includes(block.flowPurpose))
+   return {...ex,side_mode:snapshot?.side_mode||ex.side_mode,is_rest:prep||ex.is_rest,workout_sets:recordedSetsWithStatus(ex,snapshot)}
+  })
+  const manual=manualRecords.filter(record=>record.record_date&&record.record_date<=log.workout_date&&record.workout_log_id!==log.id)
+  const victories=findPRVictories(rows,prior,manual)
+  if(victories.length)result.set(log.id,victories)
+  prior.push(log)
+ }
+ return result
+}
