@@ -41,3 +41,23 @@ test('PC-only entry and real isolated PiP use the selected renderer',()=>{
  assert.match(lab,/<App tabletLab\/>/);assert.match(lab,/initializeUiShell\(\)/)
  assert.match(config,/GG_UI_ENGINE/);assert.match(config,/isolatedBackend\(\)/)
 })
+
+import {boardBatch,comparePlanRows} from '../src/lib/werkstattBoard.js'
+test('bulk operations are atomic, bounded and do not edit source WODs',()=>{
+ const wod={name:'A',duration_minutes:20,is_published:true}
+ const rows=boardAdd(boardAdd([],1,1,wod),1,3,wod)
+ const copy=boardBatch(rows,[0,1],'copy',1)
+ assert.equal(copy.length,4);assert.equal(rows.length,2);assert.equal(copy.filter(r=>r.week===2).length,2)
+ const moved=boardBatch(copy,[0,1],'move',2)
+ assert.equal(moved.filter(r=>r.week===3).length,2)
+ const minutes=boardBatch(rows,[0,1],'minutes',45)
+ assert.equal(minutes[0].minutes,45);assert.equal(rows[0].minutes,20);assert.equal(wod.duration_minutes,20)
+ assert.equal(boardBatch(rows,[0,1],'remove').length,0)
+ assert.throws(()=>boardBatch(rows,[0,1],'copy',52),/utanfor|vekeskift/)
+ assert.throws(()=>boardBatch(Array(7).fill(rows[0]),[0],'copy',0),/vekeskift/)
+ assert.throws(()=>boardBatch([...Array(7).fill(rows[0]),{...rows[0],week:2}],[7],'move',-1),/7 økter/)
+ assert.throws(()=>boardBatch(rows,[8],'remove'),/gyldige/)
+ const diff=comparePlanRows(rows,minutes);assert.equal(diff.added.length,2);assert.equal(diff.removed.length,2);assert.equal(diff.minuteDelta,50)
+ assert.equal(comparePlanRows(rows,[...rows].reverse()).unchanged,2)
+ assert.equal(comparePlanRows([rows[0],rows[0]],[rows[0]]).removed.length,1)
+})
