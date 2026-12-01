@@ -23,7 +23,7 @@
     "test:invitation-flow": "node --test scripts/invitation-flow.test.mjs",
     "test:workout-detail": "node --test scripts/workout-detail.test.mjs scripts/delete-workout.test.mjs",
     "test:calendar-ux": "node --test scripts/calendar-ux.test.mjs",
-    "test:pt-calendar": "node --test scripts/pt-calendar-mobile.test.mjs",
+    "test:pt-calendar": "node --test scripts/pt-calendar-mobile.test.mjs scripts/pt-appointment-followup.test.mjs",
     "test:wod-sides": "node --test scripts/wod-sides.test.mjs",
     "test:mobile-builder-ui": "node --test scripts/mobile-builder-ui.test.mjs scripts/mobile-native-controls.test.mjs scripts/motion-icons.test.mjs",
     "test:member-customer-journey": "node --test scripts/member-customer-journey.test.mjs scripts/free-session.test.mjs scripts/coffee-help.test.mjs",
