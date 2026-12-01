@@ -1,0 +1,9 @@
+import {werkstattEntryAllowed} from './werkstattExchange.js'
+export const PORTAL_ROUTES=[
+ ['home','Kontrollrom','Arbeidsbord og nøkkeltal'],['members','Medlemmer','Register, invitasjonar og tilgang'],['calendar','Kalender','PT-avtalar, gruppetimar og booking'],['pt','PT Studio','Kundar, treningsplanar og oppfølging'],['wod','WOD Studio','Programmering og WOD-bibliotek'],['plans','Plan Studio','Treningsplanar og prosjekt'],['library','Bibliotek','Øvingar, malar og filutveksling'],['reports','Rapportar','Treningsaktivitet og registrerte resultat'],['coffee','Kaffebar','GarasjeGym-bestillingar og meny'],['equipment','Drift og utstyr','Inventar og vedlikehald'],['system','Systemkontroll','Versjon, lokal backup og tryggleik']
+]
+export function portalRoute(value){const name=String(value||'').replace(/^#/,'');return PORTAL_ROUTES.some(r=>r[0]===name)?name:'home'}
+export function portalAdminAllowed(profile,actor,serverAdmin,locks={}){return serverAdmin===true&&werkstattEntryAllowed(profile,actor,locks)}
+export function portalSearch(value){const q=String(value||'').trim().toLocaleLowerCase('nn');return PORTAL_ROUTES.filter(row=>row.slice(1).join(' ').toLocaleLowerCase('nn').includes(q))}
+export function memberCounts(profiles=[]){return {approved:profiles.filter(p=>p.active===true&&p.membership_status==='approved').length,pending:profiles.filter(p=>p.membership_status==='pending').length}}
+export function groupReport(logs=[],members=[]){const names=new Map(members.map(m=>[m.id,m.display_name||'Medlem']));const rows=new Map();for(const log of logs){const id=log.member_id;if(!id)continue;const r=rows.get(id)||{id,name:names.get(id)||'Ukjend medlem',logs:0,last:null};r.logs++;if(log.workout_date&&(!r.last||log.workout_date>r.last))r.last=log.workout_date;rows.set(id,r)}return [...rows.values()].sort((a,b)=>b.logs-a.logs||a.name.localeCompare(b.name,'nn'))}
