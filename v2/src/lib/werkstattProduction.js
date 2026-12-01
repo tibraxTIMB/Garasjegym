@@ -24,9 +24,10 @@ export function addProjectWod(project,wod,id,sourceId=null){
  return {...project,entries:[...project.entries,{id,sourceId,reviewed:false,wod:{...labWod(wod),is_published:false}}]}
 }
 export function plannedCoverage(wods=[]){
- const muscles={},modes={},unknown=new Set();let total=0,classified=0,missing=0
+ const muscles={},modes={},patterns={},unknown=new Set();let total=0,classified=0,missing=0,patternMissing=0
  for(const w of wods){
-  const items=w?.timer_settings?.workout_schema?.items
+  const schema=w?.timer_settings?.workout_schema,items=schema?.items
+  if(Array.isArray(schema?.analysis?.tags)){for(const tag of new Set(schema.analysis.tags.filter(t=>typeof t==='string')))patterns[tag]=(patterns[tag]||0)+1}else patternMissing++
   if(!Array.isArray(items)){missing++;continue}
   for(const row of plannedAnatomyRows(items)){
    total++;const p=anatomyForExercise(row.exerciseName)
@@ -35,7 +36,7 @@ export function plannedCoverage(wods=[]){
    for(const role of ['primary','secondary','stabilizing'])for(const m of p[role]){const r=muscles[m]||{id:m,label:MUSCLE_LABELS[m]||m,primary:0,secondary:0,stabilizing:0};r[role]++;muscles[m]=r}
   }
  }
- return {total,classified,missing,unknown:[...unknown].sort(),modes,muscles:Object.values(muscles).sort((a,b)=>b.primary-a.primary||a.label.localeCompare(b.label,'nn'))}
+ return {total,classified,missing,unknown:[...unknown].sort(),modes,patterns,patternMissing,muscles:Object.values(muscles).sort((a,b)=>b.primary-a.primary||a.label.localeCompare(b.label,'nn'))}
 }
 export function progressionDraft(id,from,to){
  const c=skillConcept(id)
