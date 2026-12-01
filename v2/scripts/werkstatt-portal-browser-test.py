@@ -14,7 +14,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
     transfer_wod={"name":"Bruprøve","format":"EMOM","category":"main","duration_minutes":8,"movements":"5 Deadlift","notes":"","is_published":False,"timer_settings":{"duration_seconds":480,"work_seconds":120,"rounds":4,"workout_schema":{"version":6,"format":"EMOM","duration_seconds":480,"interval":{"work_every_seconds":120},"items":[{"sort_order":1,"exercise_name":"Deadlift","reps":5,"load_kg":50}],"wod_engine":{"version":1,"participation":"individual","collaboration":"solo","blocks":[{"format":"EMOM","duration_seconds":480}]}}}}
     if allowed:
         seeded={"version":1,"title":"Bruprøveprosjekt","entries":[{"id":transfer_id,"reviewed":True,"validated":True,"wod":transfer_wod}]}
-        context.add_init_script("localStorage.setItem("+json.dumps("gg.werkstatt.wod-project.v1."+ACTOR)+","+json.dumps(json.dumps(seeded))+")")
+        context.add_init_script("if(window===window.top){localStorage.setItem("+json.dumps("gg.werkstatt.wod-project.v1."+ACTOR)+","+json.dumps(json.dumps(seeded))+")}")
     user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"admin@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     profile={"id":ACTOR,"display_name":"Testadministrator","role":role,"active":approved,"membership_status":"approved" if approved else "pending"}
