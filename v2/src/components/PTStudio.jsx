@@ -1,3 +1,4 @@
+import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import PlanExchange from './PlanExchange.jsx'
 import {PT_FLOW_PRESETS,getPtFlowPreset} from '../lib/ptFlowPresets.js'
 import {ptFlowRows,ptNextAction,flowStatus,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
@@ -176,7 +177,7 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
   return {total:actionable.length,completed,percent,remaining:Math.max(0,actionable.length-completed)}
  }
 
- async function load() {
+ async function load(preserveOnError=false) {
   const requestId=++loadSequence.current
   setError('')
   try {
@@ -205,7 +206,7 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
    if(requestId!==loadSequence.current)return
    const labels=['medlemslista','innmeldingar','mål','programmalbibliotek','kundeprogram','programøkter','statussjekkar','WOD-bibliotek','treningsrang']
    const loadErrors=results.flatMap((result,index)=>result.error&&!(index===0&&!canManageClients)?[labels[index]+': '+result.error.message]:[])
-   if(loadErrors.length)setError(loadErrors.join(' · '))
+   if(loadErrors.length){setError(loadErrors.join(' · '));if(preserveOnError)return}
    if(results[0].data){
     setMembers(results[0].data)
     // GG-013: Vel kunde eksplisitt når PT Studio ikkje har fått ein kunde frå før.
@@ -219,6 +220,7 @@ export default function PTStudio({ profile, coachMode=false, simpleMode=false, o
    if(requestId===loadSequence.current)setLoading(false)
   }
  }
+ useVisibleRefresh(()=>load(true),!canManageClients&&!officeMode&&!loading&&!busy&&!showIntake&&!showCheckin&&!showGoal)
  useEffect(()=>{load();return()=>{loadSequence.current+=1}},[canManageClients])
  useEffect(()=>{if(!canManageClients)setClientId(profile.id)},[canManageClients,profile.id])
 
