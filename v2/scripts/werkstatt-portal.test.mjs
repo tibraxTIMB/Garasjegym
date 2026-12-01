@@ -210,3 +210,34 @@ test('historical release receipt never implies current publication; compare full
  assert.equal(inspectProjectReceipt(entry,null).status,'missing')
  assert.throws(()=>inspectProjectReceipt(entry,{...row,id:'other'}),/Feil WOD-ID/)
 })
+
+import {planReleasePayload,readReleaseQueue,stageReleasePlan,publishReleasePlan,releaseRows} from '../src/lib/freigabe.js'
+test('FREIGABE stages an exact bounded plan, separate from WODs and customer assignments',async()=>{
+ const memory=new Map(),storage={getItem:k=>memory.get(k)||null,setItem:(k,v)=>memory.set(k,v)}
+ const w={...transferWod,id:transferId,is_published:true,is_archived:false}
+ const draft=parsePlanDocument(JSON.stringify({type:'garasjegym.plan',version:1,title:'Plan A',sessions:[{week:1,day:2,title:'Prøveøkt',wod_id:w.id,wod:w.name,minutes:8,kind:'training'}]}),'json',[w])
+ const id='00000000-0000-4000-8000-000000000098'
+ const rows=stageReleasePlan('admin',draft,'Plan A',id,storage)
+ const entry=readReleaseQueue('admin',storage)[0]
+ assert.deepEqual(entry,rows[0]);assert.equal(readReleaseQueue('other',storage).length,0)
+ assert.deepEqual(entry.payload.sessions,draft.sessions)
+ assert.equal(releaseRows([],rows)[0].state,'ready')
+ assert.throws(()=>stageReleasePlan('admin',draft,'Plan A','00000000-0000-4000-8000-000000000097',storage),/allereie/)
+ assert.throws(()=>planReleasePayload({...draft,sessions_per_week:2},'Plan A'),/frekvens/)
+ let stored=null,inserts=0,currentWod=w
+ const client={auth:{getUser:async()=>({data:{user:{id:'admin'}}})},rpc:async()=>({data:true}),from(table){
+  if(table==='profiles')return {select:()=>({eq:()=>({single:async()=>({data:transferActor})})})}
+  if(table==='wods')return {select:()=>({in:async()=>({data:[currentWod]})})}
+  assert.equal(table,'pt_program_templates')
+  return {select:()=>({eq:()=>({maybeSingle:async()=>({data:stored})})}),insert:p=>{inserts++;stored=JSON.parse(JSON.stringify(p));return {select:()=>({single:async()=>({error:Error('Interrupted response')})})}}}
+ }}
+ currentWod={...w,name:'Endra namn'}
+ await assert.rejects(()=>publishReleasePlan(client,transferActor,entry,stableJson(entry)),/endra sidan kontrollen/)
+ assert.equal(inserts,0)
+ currentWod=w
+ await assert.rejects(()=>publishReleasePlan(client,transferActor,entry,'wrong'),/godkjenning/)
+ const row=await publishReleasePlan(client,transferActor,entry,stableJson(entry))
+ assert.equal(row.id,id);assert.equal(row.created_by,'admin');assert.deepEqual(row.sessions,draft.sessions);assert.equal(row.client_id,undefined)
+ await publishReleasePlan(client,transferActor,entry,stableJson(entry));assert.equal(inserts,1)
+ assert.equal(releaseRows([],[{...entry,receipt:true}])[0].state,'sent')
+})
