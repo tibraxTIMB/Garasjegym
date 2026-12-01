@@ -1,0 +1,45 @@
+name: HANDGELENK H01 - device test build
+on:
+  push:
+    branches: [feature/handgelenk-uhrwerk]
+    paths: ['handgelenk/**', '.github/workflows/handgelenk-device.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fenix7pro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned Garmin SDK and device definitions
+        uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Verify real device profile
+        run: test -s "$HOME/.Garmin/ConnectIQ/Devices/fenix7pro/compiler.json"
+      - name: Create test-only signing key
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
+      - name: Compile Fenix 7 Pro PRG
+        working-directory: handgelenk
+        run: |
+          mkdir -p bin
+          monkeyc -f monkey.jungle -d fenix7pro -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk.prg
+          test -s bin/Handgelenk.prg
+          sha256sum bin/Handgelenk.prg > bin/Handgelenk.prg.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-H01-fenix7pro-TEST
+          path: |
+            handgelenk/bin/Handgelenk.prg
+            handgelenk/bin/Handgelenk.prg.sha256
+          if-no-files-found: error
+          retention-days: 14
