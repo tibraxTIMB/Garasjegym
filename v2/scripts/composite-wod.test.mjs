@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {parseWodImport} from '../src/lib/wodImport.js'
 import {COMPOSITE_FORMAT,COMPOSITE_BLOCK_FORMATS,defaultCompositeBlocks,validateCompositeBlocks,compositeBlockForTimer,compositeTimerConfig,compositeBlockDuration,compositeTotalSeconds,compositeScoredBlocks,parseCompositeScoreTime,isValidRirTarget,plannedFixedEmomSets,normalizeCompositeEmom,updateCompositeEmom} from '../src/lib/compositeWod.js'
 import {deriveBenchmarkRecords} from '../src/lib/prMetrics.js'
+import {plannedPrepCountdown} from '../src/lib/workoutFlow.js'
 
 const catalog=['Strict press','Push Press','Goblet squat','Alternating Dumbbell Push Jerk','Burpee Over Dumbbell','Bear Crawl'].map((name,index)=>({id:String(index+1),name,is_active:true}))
 const painCave=`ØKT 2 · Frå man cave til pain cave
@@ -479,4 +480,30 @@ test('E3MOM to E2MOM retains four slots and synchronizes engine and editor inter
  assert.equal(compositeTimerConfig(updated).timerSettings.rounds,4)
  assert.equal(plannedFixedEmomSets({block_id:'a',reps:5,minute_slot:'1,2,3,4'},[{...updated,id:'a'}]).sets.length,4)
  assert.equal(normalizeCompositeEmom({...part,emomIntervalSeconds:120}).interval.work_every_seconds,120)
+})
+
+
+test('fixed-time open warmups count down for legacy blocks and composed library sessions without changing structured timers',()=>{
+ const prep={id:'warm',title:'Del 0 – Oppvarming',format:'Eigen økt',minutes:10,items:[{exercise_name:'Bird dog'}]}
+ const settings=compositeTimerConfig(prep).timerSettings.workout_schema
+ assert.equal(settings.prep_countdown,true)
+ assert.equal(settings.duration_seconds,600)
+ for(const format of ['EMOM','AMRAP','Intervall','Tabata','For Time','Strength']){
+  assert.equal(compositeTimerConfig({...prep,format}).timerSettings.workout_schema.prep_countdown,false,format)
+ }
+ assert.equal(compositeTimerConfig({...prep,title:'Fri teknisk innøving',flowPurpose:'build'}).timerSettings.workout_schema.prep_countdown,false)
+ assert.equal(compositeTimerConfig({...prep,title:'Hovudøkt',flowPurpose:'perform'}).timerSettings.workout_schema.prep_countdown,false)
+ assert.equal(compositeTimerConfig({...prep,minutes:0}).timerSettings.workout_schema.prep_countdown,false)
+ const original={workout_schema:{format:'Eigen økt',duration_seconds:600,items:prep.items}}
+ const session={...prep,warmup_group:'warm-0',flowPurpose:'prep',session_duration_seconds:600,session_timer_settings:original}
+ assert.equal(compositeTimerConfig(session).timerSettings.workout_schema.prep_countdown,true)
+ assert.equal(original.workout_schema.prep_countdown,undefined)
+})
+
+test('standalone warmups require a stored duration and preserve explicit free training',()=>{
+ assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'warmup'}),true)
+ assert.equal(plannedPrepCountdown({format:'Eigen økt'},{library_category:'warmup'}),false)
+ assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'standard'}),false)
+ assert.equal(plannedPrepCountdown({format:'Eigen økt',duration_seconds:600},{library_category:'warmup',flowPurpose:'build'}),false)
+ assert.equal(plannedPrepCountdown({format:'Stoppeklokke',duration_seconds:600},{library_category:'warmup'}),false)
 })

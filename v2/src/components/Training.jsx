@@ -11,7 +11,7 @@ import {needsWarmupChoice} from '../lib/warmupGuidance.js'
 import {collectResultIssues,resultIssueLabel} from '../lib/resultValidation.js'
 import {ACTIVE_WOD_LEVELS,resultPlan,fillResultPlan,editPlannedSet,refreshResultPlan,trimUnfinishedEmom,completedEmomSlots,suggestResultWeight} from '../lib/compactWorkout.js'
 import {pairedEmomClock,pairedEmomOpportunity,emomExerciseIndices} from '../lib/synchronSchedule.js'
-import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletionRows,flowReporting,hasMeasuredFlowSet,isWarmupResultItem,isWarmupResultBlock} from '../lib/workoutFlow.js'
+import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletionRows,flowReporting,hasMeasuredFlowSet,isWarmupResultItem,isWarmupResultBlock,plannedPrepCountdown} from '../lib/workoutFlow.js'
 import {blockScoreDefinition,explicitBlockResults} from '../lib/compositeWod.js'
 import {retrospectiveBlocks,retrospectiveScoreKind,retrospectiveBlockResults,hasManualEntryChanges} from '../lib/retrospectiveWod.js'
 import {complexResultSummary,plannedComplexCycles,confirmWeightedComplexSets} from '../lib/wodComplexes.js'
@@ -292,7 +292,8 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   const stationPlan = schema?.station_circuit || {}
   const stationList = Array.isArray(stationPlan.stations) && stationPlan.stations.length ? stationPlan.stations : (schema?.items || []).map((item,index)=>({...item,station_number:index+1}))
   const stationCount = Math.max(1, Number(stationPlan.station_count) || stationList.length || 1)
-  const isCountdown = schema?.prep_countdown===true||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
+  const prepCountdown = schema?.prep_countdown===true||plannedPrepCountdown({format,duration_seconds:savedDuration||Number(timerSettings?.duration_seconds)||0},schema||{})
+  const isCountdown = prepCountdown||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isForTime = ['For Time', 'Chipper'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'For Time')
   const plannedForTimeRounds=format==='For Time'&&Number.isInteger(Number(schema?.planned_for_time_rounds))&&Number(schema.planned_for_time_rounds)>0?Number(schema.planned_for_time_rounds):0
   const isDeathBy = format === 'Death By'
@@ -821,7 +822,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
         </div>
         <div className="timer-setup-presets"><span>Snøggval:</span><button type="button" onClick={()=>{setWorkSeconds(20);setRestSeconds(10);setRounds(8)}}>20 / 10 · Tabata</button><button type="button" onClick={()=>{setWorkSeconds(40);setRestSeconds(20);setRounds(8)}}>40 / 20</button><button type="button" onClick={()=>{setWorkSeconds(45);setRestSeconds(15);setRounds(6)}}>45 / 15</button><button type="button" onClick={()=>{setWorkSeconds(60);setRestSeconds(30);setRounds(5)}}>60 / 30</button></div>
       </div>}
-      {!schema?.prep_countdown&&!pairedEmom&&!samspelClockedEmom(samspel)&&!samspelNoncompetitive(samspel)&&(isCountdown || isEMOM || hasTimeCap) && <div className="timer-setup-section">
+      {!prepCountdown&&!pairedEmom&&!samspelClockedEmom(samspel)&&!samspelNoncompetitive(samspel)&&(isCountdown || isEMOM || hasTimeCap) && <div className="timer-setup-section">
         <strong>Varigheit</strong><div className="timer-setup-duration">
           <label>Minutt<input type="number" min="0" max="240" value={Math.floor((durationOverride??target)/60)} onChange={e=>setDurationOverride(Math.max(1,(Math.max(0,Number(e.target.value)||0)*60)+((durationOverride??target)%60)))}/></label>
           <label>Sekund<input type="number" min="0" max="59" value={(durationOverride??target)%60} onChange={e=>setDurationOverride(Math.max(1,Math.floor((durationOverride??target)/60)*60+Math.max(0,Math.min(59,Number(e.target.value)||0))))}/></label>
@@ -885,7 +886,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
       </aside></TimerPanel>:<TimerPanel key={id} id="music" title="MUSIKK" layout={panelLayout.music} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.music)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><MusicMiniPlayer /></TimerPanel>)}
       </div>
 
-    <small>{isStationCircuit ? 'Stasjonssirkel · roterande stasjonar · fast tal rundar' : isTimedInterval ? 'Arbeid / kvile · samla økttid og tid att' : (schema?.prep_countdown||samspelNoncompetitive(samspel))?'Kvalitetsarbeid · avslutt når de er ferdige':isCountdown ? 'AMRAP · registrer kvar fullførte runde' : isEMOM ? `${emomDisplayLabel(emomCycle)} · ${Math.ceil(target/emomCycle)} intervall` : isDeathBy ? `Death By · ${deathByStatus.targetReps} reps på ${deathByStatus.intervalSeconds} sekund · ${deathByCompletedRounds} rundar fullførte` : isLadder ? `Ladder · ${ladderCompletedRounds} av ${ladderProgress.maxRounds} trinn · ${ladderProgress.targetReps} reps neste trinn` : isForTime ? 'Stoppeklokke med eventuell tidsgrense' : 'Stoppeklokke – tel medgått tid'}</small>
+    <small>{isStationCircuit ? 'Stasjonssirkel · roterande stasjonar · fast tal rundar' : isTimedInterval ? 'Arbeid / kvile · samla økttid og tid att' : prepCountdown?'Oppvarming · roleg kvalitetsarbeid til tida er ute':samspelNoncompetitive(samspel)?'Kvalitetsarbeid · avslutt når de er ferdige':isCountdown ? 'AMRAP · registrer kvar fullførte runde' : isEMOM ? `${emomDisplayLabel(emomCycle)} · ${Math.ceil(target/emomCycle)} intervall` : isDeathBy ? `Death By · ${deathByStatus.targetReps} reps på ${deathByStatus.intervalSeconds} sekund · ${deathByCompletedRounds} rundar fullførte` : isLadder ? `Ladder · ${ladderCompletedRounds} av ${ladderProgress.maxRounds} trinn · ${ladderProgress.targetReps} reps neste trinn` : isForTime ? 'Stoppeklokke med eventuell tidsgrense' : 'Stoppeklokke – tel medgått tid'}</small>
   </div>
   </>}
   </div>
