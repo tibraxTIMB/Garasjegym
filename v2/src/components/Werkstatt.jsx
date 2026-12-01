@@ -15,12 +15,12 @@ import {readPlanProject,savePlanProject,clearPlanProject} from '../lib/werkstatt
 import {exchangeRole,werkstattEntryAllowed,MAX_EXCHANGE_BYTES,parsePlanDocument,planCsv,planDocument,planText,wodDocument,wodText,wodCsv,wodImportSource,saveExchange,printExchange} from '../lib/werkstattExchange.js'
 import './werkstatt.css'
 
-export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview,initialTab='home',desktopPortal=false}){
+export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview,onOpenSavedPlan,initialTab='home',desktopPortal=false}){
  const role={...exchangeRole(profile,coachMode),office:werkstattEntryAllowed(profile,profile?.id)}
  const [planView,PlanView]=useState('board')
  const [tab,setTab]=useState(initialTab),[wods,setWods]=useState([]),[catalog,setCatalog]=useState([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [query,setQuery]=useState(''),[selected,setSelected]=useState([]),[source,setSource]=useState(''),[sourceVersion,setSourceVersion]=useState(0)
- const [planSource,setPlanSource]=useState(''),[planFormat,setPlanFormat]=useState('csv'),[planTitle,setPlanTitle]=useState('Importert treningsplan'),[preview,setPreview]=useState(null),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false)
+ const [planSource,setPlanSource]=useState(''),[planFormat,setPlanFormat]=useState('csv'),[planTitle,setPlanTitle]=useState('Importert treningsplan'),[preview,setPreview]=useState(null),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[savedPlan,SetSavedPlan]=useState(null)
  const [projectRows,setProjectRows]=useState(()=>readPlanProject(profile.id)?.rows||[{week:1,day:1,title:'',wod:'',minutes:45,kind:'training'}]),[projectTitle,setProjectTitle]=useState(()=>readPlanProject(profile.id)?.title||'Ny treningsplan')
  const [warmupReview,setWarmupReview]=useState(null),[warmupApproved,setWarmupApproved]=useState(false),[warmupSaving,setWarmupSaving]=useState(false)
  const warmupLock=useRef(false)
@@ -64,7 +64,7 @@ export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibr
    const {data:saved,error:failure}=await supabase.from('pt_program_templates').insert(payload).select('id,title,weeks,sessions_per_week,sessions').single()
    if(failure||!saved?.id)throw failure||Error('Lagringa vart ikkje stadfesta.')
    if(saved.title!==payload.title||saved.weeks!==payload.weeks||saved.sessions_per_week!==payload.sessions_per_week||stableJson(saved.sessions)!==stableJson(payload.sessions))throw Error('Etterkontrollen av planmalen avvik. Hent biblioteket før nytt forsøk.')
-   setNotice('Planmalen er lagra. Vel kunden og tildel malen i PT Studio. Ingen kundeplan er oppretta eller endra.');setPreview(null);setConfirmed(false);setPlanSource('')
+   SetSavedPlan({id:saved.id,title:saved.title});setNotice('Planmalen er lagra. Vel kunden og tildel malen i PT Studio. Ingen kundeplan er oppretta eller endra.');setPreview(null);setConfirmed(false);setPlanSource('')
   }catch(e){setError(e.message||'Kunne ikkje lagra malen.')}finally{lock.current=false;setSaving(false)}
  }
  function exportWods(format){if(!picked.length)return;try{if(format==='pdf')printExchange('GarasjeGym · WOD',wodText(picked));else{const data=format==='json'?JSON.stringify(wodDocument(picked),null,2):format==='csv'?wodCsv(picked):wodText(picked,format==='md');saveExchange('garasjegym-wod.'+format,data,format==='json'?'application/json':format==='csv'?'text/csv;charset=utf-8':undefined)}}catch(e){setError(e.message)}}
@@ -74,6 +74,7 @@ export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibr
   {!desktopPortal&&<header className="gg-werkstatt-head"><div><span className="section-kicker">GARASJEGYM 49 · PC COMPANION</span><h2>WERKSTATT</h2><p>Programmering, planlegging og drift. Same GarasjeGym, same data.</p></div><button type="button" className="secondary-button" onClick={onExit}>Til vanleg app</button></header>}
   <nav className="gg-werkstatt-tabs" aria-label="Werkstatt"><span><Monitor size={17}/> Arbeidsflate</span>{tabs.map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} className={tab===id?'selected':''} onClick={()=>{setTab(id);invalidateProject();setError('');setNotice('')}}>{label}</button>)}<button type="button" className="secondary-button" onClick={load}><RefreshCw size={15}/> Oppdater</button></nav>
   {error&&<p className="auth-error" role="alert">{error}</p>}{notice&&<p className="auth-message" role="status">{notice}</p>}
+  {desktopPortal&&savedPlan&&onOpenSavedPlan&&<section className="gg-werkstatt-panel"><strong>Kontrollert planmal: {savedPlan.title}</strong><p>Heile øktstrukturen er stadfesta i det felles planbiblioteket. Vel mottakar og startdato i PT Studio.</p><button type="button" className="primary-button" onClick={()=>onOpenSavedPlan(savedPlan.id)}>Vel kunde og tildel denne malen</button><button type="button" className="secondary-button" onClick={()=>SetSavedPlan(null)}>Lukk kvittering</button></section>}
   {tab==='home'&&<div className="gg-werkstatt-grid">
     {role.staff&&<button type="button" onClick={onBuildWod}><Dumbbell/><strong>Bygg WOD</strong><span>Original WOD-byggjar · alle format og skaleringar</span></button>}
     <button type="button" onClick={onOpenWod}><FileText/><strong>WOD-bibliotek</strong><span>Finn, sjå og gjenbruk økter</span></button>
