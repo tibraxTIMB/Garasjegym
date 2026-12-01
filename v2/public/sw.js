@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'garasjegym-app-shell-'
 // A fresh cache also discards older shell assets and cached partial media responses.
-const CACHE_NAME = CACHE_PREFIX + 'v26-gazelle-tablet-lab'
+const CACHE_NAME = CACHE_PREFIX + 'v27-werkstatt-admin-boundary'
 const APP_SCOPE = '/Garasjegym/'
 const SHELL_FILES = [
   APP_SCOPE,
@@ -49,6 +49,9 @@ self.addEventListener('fetch', event => {
       request.destination === 'video' || request.destination === 'audio' ||
       /\.(mp4|m4v|webm|mp3|m4a|wav|ogg)$/i.test(url.pathname)) return
 
+  // Admin entry and nested routes are online-only: never cache their HTML as the mobile app shell.
+  if (url.pathname===APP_SCOPE+'admin'||url.pathname.startsWith(APP_SCOPE+'admin/'))return
+
   // Test laboratory must never replace the production app-shell cache.
   if (url.pathname===APP_SCOPE+'tablet-lab.html'||url.pathname.startsWith(APP_SCOPE+'tablet-lab-assets/'))return
 
@@ -56,7 +59,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       try {
         const response = await fetch(request)
-        if (response.ok) {
+        if (response.ok && url.pathname===APP_SCOPE) {
           const cache = await caches.open(CACHE_NAME)
           await cache.put(APP_SCOPE, response.clone())
         }
