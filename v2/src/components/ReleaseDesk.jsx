@@ -2,7 +2,7 @@ import {useState,useRef} from 'react'
 import {ArrowUpRight,Monitor,RefreshCw,CheckCircle2} from 'lucide-react'
 import {readReleaseQueue,saveReleaseQueue,publishReleasePlan,verifyReleasePlan,releaseRows} from '../lib/freigabe.js'
 import {stableJson,same} from '../lib/stacheldraht.js'
-import {readWodProject,projectReleaseReview,transferProjectWod,verifyProjectReceipt} from '../lib/werkstattProduction.js'
+import {readWodProject,projectReleaseReview,transferProjectWod,recordWodTransfer,verifyProjectReceipt} from '../lib/werkstattProduction.js'
 const labels={draft:'Kladd – må validerast',review:'Validert – må gjennomgåast',ready:'Klar til godkjenning',sent:'Tidlegare overført'}
 export default function ReleaseDesk({client,profile,production,onWod,onPlan,onAssign,onPreview}){
  const [plans,P]=useState(()=>{try{return readReleaseQueue(profile.id)}catch{return null}})
@@ -29,7 +29,7 @@ export default function ReleaseDesk({client,profile,production,onWod,onPlan,onAs
  async function sendWod(){if(lock.current||current?.kind!=='wod'||!wodReview)return;lock.current=true;B(true);E('');M('');try{
   const fresh=readWodProject(profile.id).entries.find(e=>e.id===current.id)
   const row=await transferProjectWod(client,profile,fresh,wodReview,stableJson(wodReview))
-  const recorded=production.change(p=>{const e=p.entries.find(x=>x.id===row.id);if(!e||!same(e,fresh))throw Error('Lokal kladd endra etter overføring. Kontroller biblioteket.');return {...p,entries:p.entries.map(x=>x.id===row.id?{...x,receipt:{id:row.id,name:row.name,published:row.is_published}}:x)}})
+  const recorded=production.change(p=>recordWodTransfer(p,fresh,row))
   WR(null);M(recorded?'WOD lagra og kontrollert i appbiblioteket.':'WOD lagra, men lokal kvittering feila. Kontroller biblioteket før ny overføring.')
  }catch(e){E(e.message||'Overføringa feila. Prøv same WOD-ID att.')}finally{B(false);lock.current=false}}
  async function assign(){if(lock.current||current?.kind!=='plan'||current.state!=='sent')return;lock.current=true;B(true);E('');try{const status=await verifyReleasePlan(client,current.entry);if(status!=='matched')throw Error('Planmalen er endra eller ikkje tilgjengeleg. Opna gjeldande mal i PT Studio for ny kontroll.');onAssign(current.id)}catch(e){E(e.message)}finally{B(false);lock.current=false}}
