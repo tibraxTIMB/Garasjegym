@@ -30,6 +30,9 @@ const textFiles = files.filter(file => /\.(html|js|css|webmanifest|json|svg|txt)
 const contents = await Promise.all(textFiles.map(file => readFile(file, 'utf8')))
 const bundle = contents.join('\n')
 const failures = []
+const adminHtml = files.find(file=>path.relative(dist,file).replaceAll(path.sep,'/')==='admin/index.html')
+if(!adminHtml) failures.push('Werkstatt admin entry missing')
+else if(!(await readFile(adminHtml,'utf8')).includes('Werkstatt · GarasjeGym Administration')) failures.push('Werkstatt admin entry identity missing')
 failures.push(...await checkTabletLabDirectory(dist))
 
 if (!bundle.includes(expectedProject)) failures.push(`Expected Supabase project reference is missing: ${expectedProject}`)
