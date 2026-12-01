@@ -35,7 +35,15 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             if method=="HEAD":return r.fulfill(status=200,headers={**headers,"content-range":"*/4"},body="")
             if method=="GET" and p.startswith("/rest/v1/"):
                 fixture={"id":"audit-wod","name":"Programmeringsprøve","format":"AMRAP","category":"main","duration_minutes":4,"movements":"10 Air squat","notes":"","is_published":True,"is_archived":False,"timer_settings":{"workout_schema":{"version":6,"format":"AMRAP","duration_seconds":240,"items":[{"exercise_id":"audit-squat","exercise_name":"Air squat","sort_order":1,"reps":10}]}}}
-                return reply([profile] if p=="/rest/v1/profiles" else [fixture] if p=="/rest/v1/wods" else [],extra={"content-range":"*/1" if p=="/rest/v1/wods" else "*/0"})
+                member={"id":"00000000-0000-4000-8000-000000000002","display_name":"Testkunde","role":"member","active":True,"membership_status":"approved"}
+                query=parse_qs(u.query)
+                if p=="/rest/v1/profiles":
+                    rows=[member] if query.get("role")==["eq.member"] else [profile]
+                elif p=="/rest/v1/wods":rows=[fixture]
+                elif p=="/rest/v1/pt_client_assignments":rows=[{"id":"audit-assignment","member_id":member["id"],"status":"active"}]
+                elif p=="/rest/v1/pt_service_requests":rows=[{"id":"audit-request","member_id":member["id"],"service_title":"PT-prøve","status":"pending","created_at":"2026-11-29T10:00:00Z"}]
+                else:rows=[]
+                return reply(rows,extra={"content-range":"*/"+str(len(rows))})
             return reply({"message":"Synthetic audit denies all mutations"},403)
         return r.abort()
     context.route("**/*",route)
@@ -77,6 +85,15 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             nav.get_by_role("button",name="Kontrollrom",exact=True).click()
             expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
+            nav.get_by_role("button",name="PT Studio",exact=True).click()
+            expect(page.get_by_role("heading",name="PT-arbeidsbord",exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("heading",name="Oppfølgingskø · 1",exact=True)).to_be_visible(timeout=15000)
+            page.get_by_role("button",name="Vel PT-førespurnad: PT-prøve for Testkunde",exact=True).click()
+            expect(page.get_by_role("button",name="Handsama i PT Studio",exact=False)).to_be_visible()
+            page.get_by_role("combobox",name="Oppfølgingstype",exact=True).select_option("checkin")
+            expect(page.get_by_role("heading",name="Oppfølgingskø · 0",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Vel kunde Testkunde",exact=True).click()
+            expect(page.get_by_role("button",name="Treningsplan",exact=True)).to_be_visible()
             nav.get_by_role("button",name="Plan Studio",exact=True).click()
             board=page.get_by_role("region",name="Programmeringsbord")
             expect(board).to_be_visible(timeout=20000)
