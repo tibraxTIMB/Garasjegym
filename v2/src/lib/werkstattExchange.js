@@ -77,6 +77,19 @@ export function parsePlanDocument(source,format,wods=[]){
  if(Object.values(perWeek).some(n=>n>7))throw Error('Maks 7 økter per veke i import.')
  return {title:short(doc.title||'Importert treningsplan',160,'Plannamn'),weeks:Math.max(...sessions.map(s=>s.week_no)),sessions_per_week:Math.max(...Object.values(perWeek)),sessions}
 }
+// Recheck exact approved source snapshots; no name-based fallback for saved IDs.
+export function assertPlanSources(sessions,wods){
+ const byId=new Map(wods.filter(w=>w.is_published===true&&!w.is_archived).map(w=>[w.id,w]))
+ const canonical=value=>JSON.stringify(value,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
+ for(const session of sessions){
+  if(!session.wod_id)continue
+  const w=byId.get(session.wod_id),snapshot=session.workout_snapshot
+  if(!w||!snapshot)throw Error('WOD i «'+session.title+'» er ikkje lenger tilgjengeleg. Kontroller planen på nytt.')
+  const expected={id:w.id,title:w.name,wod_title:w.name,format:w.format,duration_minutes:w.duration_minutes,movements:w.movements,notes:w.notes,timer_settings:w.timer_settings}
+  if(canonical(expected)!==canonical(snapshot))throw Error('WOD i «'+session.title+'» er endra sidan kontrollen. Oppdater biblioteket og kontroller planen på nytt.')
+ }
+ return true
+}
 export function planCsv(doc){return makeCsv(['week','day','title','wod','minutes','kind'],doc.sessions.map(s=>[s.week,s.day,s.title,s.wod,s.minutes,s.kind]))}
 export function planText(doc){return [doc.title,'',...doc.sessions.map(s=>'Veke '+s.week+' · dag '+s.day+' · '+s.title+(s.wod?' · WOD: '+s.wod:'')+' · '+s.minutes+' min')].join('\n')}
 export function wodDocument(rows){return {type:'garasjegym.wods',version:1,wods:rows.filter(w=>w.is_published===true&&!w.is_archived).map(w=>({name:w.name,format:w.format,category:w.category,duration_minutes:w.duration_minutes,movements:w.movements,notes:w.notes,timer_settings:w.timer_settings}))}}
