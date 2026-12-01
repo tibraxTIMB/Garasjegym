@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
 
+const engine=process.env.GG_UI_ENGINE||'leonardo-c'
+if(!['native','leonardo-c'].includes(engine))throw Error('Unsupported GG_UI_ENGINE: '+engine)
+const shell=fileURLToPath(new URL(engine==='leonardo-c'?'./leonardo/VoltUiShell.jsx':'./src/components/NativeUiShell.jsx',import.meta.url))
 const realClient=fileURLToPath(new URL('./src/lib/supabase.js',import.meta.url))
 const labClient=fileURLToPath(new URL('./src/tabletLabSupabase.js',import.meta.url))
 const realSafehouse=fileURLToPath(new URL('./src/components/Safehouse.jsx',import.meta.url))
@@ -48,5 +51,6 @@ export default defineConfig({
   'import.meta.env.VITE_GG_SYNCHRON_RESULT_SAVING_ENABLED':'undefined'
  },
  plugins:[isolatedBackend(),react()],
+ resolve:{alias:{'@gg-ui-shell':shell},dedupe:['react','react-dom']},
  build:{outDir:'dist',emptyOutDir:false,assetsDir:'tablet-lab-assets',rollupOptions:{input:fileURLToPath(new URL('./tablet-lab.html',import.meta.url))}}
 })
