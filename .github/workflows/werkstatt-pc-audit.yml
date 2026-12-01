@@ -40,6 +40,9 @@ jobs:
       - name: Build actual multi-page frontend against synthetic fixture endpoint
         run: |
           npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+          test -f dist/tablet-lab.html
           test -f dist/admin/index.html
           test -f dist/index.html
       - name: Install Chromium
