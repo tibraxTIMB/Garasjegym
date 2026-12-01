@@ -1,0 +1,86 @@
+"""Test the real built /admin/ entry with synthetic auth and REST responses only."""
+import base64,json,time
+from urllib.parse import urlparse,parse_qs
+from playwright.sync_api import sync_playwright,expect
+BASE="http://127.0.0.1:4184/Garasjegym/"
+PROJECT="https://werkstatt-audit.supabase.test"
+ACTOR="00000000-0000-4000-8000-000000000001"
+def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
+def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=False):
+    context=browser.new_context(viewport={"width":width,"height":height},service_workers="block")
+    errors=[]; requests=[]; authenticated=False
+    user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"admin@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
+    token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
+    profile={"id":ACTOR,"display_name":"Testadministrator","role":role,"active":approved,"membership_status":"approved" if approved else "pending"}
+    session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
+    def route(r):
+        nonlocal authenticated
+        u=urlparse(r.request.url)
+        if u.netloc=="127.0.0.1:4184": return r.continue_()
+        if r.request.url.startswith(PROJECT+"/"):
+            p=u.path;method=r.request.method
+            headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-expose-headers":"content-range","access-control-allow-methods":"GET,HEAD,POST,OPTIONS"}
+            def reply(body,status=200,extra=None):r.fulfill(status=status,content_type="application/json",body=json.dumps(body),headers={**headers,**(extra or {})})
+            if method=="OPTIONS":return reply({})
+            requests.append((method,p))
+            if p=="/auth/v1/token" and method=="POST":
+                authenticated=True
+                return reply(session)
+            if p=="/auth/v1/user":return reply(user if authenticated else {"message":"not signed in"},200 if authenticated else 401)
+            if p=="/auth/v1/logout":
+                authenticated=False
+                return reply({})
+            if p=="/rest/v1/rpc/is_admin":return reply(server_admin)
+            if p=="/rest/v1/profiles" and "application/vnd.pgrst.object+json" in r.request.headers.get("accept",""):return reply(profile)
+            if method=="HEAD":return r.fulfill(status=200,headers={**headers,"content-range":"*/4"},body="")
+            if method=="GET" and p.startswith("/rest/v1/"):
+                return reply([profile] if p=="/rest/v1/profiles" else [],extra={"content-range":"*/0"})
+            return reply({"message":"Synthetic audit denies all mutations"},403)
+        return r.abort()
+    context.route("**/*",route)
+    if locked:context.add_init_script(f"localStorage.setItem('garasjegym.workout-draft.v1.{ACTOR}', JSON.stringify({{version:1,memberId:'{ACTOR}',mode:'active'}}))")
+    page=context.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
+    try:
+        page.goto(BASE+"admin/",wait_until="domcontentloaded")
+        expect(page.get_by_role("button",name="Logg inn",exact=True)).to_be_visible(timeout=20000)
+        page.get_by_label("E-post",exact=True).fill("admin@example.test")
+        page.get_by_label("Passord",exact=True).fill("synthetic-only-password")
+        page.get_by_role("button",name="Logg inn",exact=True).click()
+        if allowed:
+            nav=page.get_by_role("navigation",name="Administrasjonsmeny")
+            expect(nav).to_be_visible(timeout=20000)
+            expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
+            expect(page.locator(".wk-metric").first.locator("strong")).to_have_text("4")
+            assert nav.locator("button").count()==11
+            page.keyboard.press("Control+k")
+            expect(page.get_by_role("textbox",name="Søk i administrasjonsmenyen")).to_be_focused()
+            page.get_by_role("textbox",name="Søk i administrasjonsmenyen").fill("rapport")
+            page.locator(".wk-search-results").get_by_role("button",name="Rapportar",exact=False).click()
+            expect(page.get_by_role("heading",name="Rapportar",exact=True)).to_be_visible()
+            expect(page.get_by_role("heading",name="Aktivitet per medlem")).to_be_visible(timeout=15000)
+            nav.get_by_role("button",name="Kontrollrom",exact=True).click()
+            expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
+            page.once("dialog",lambda d:d.accept())
+            page.get_by_role("button",name="Logg ut",exact=True).click()
+            expect(page.get_by_role("button",name="Logg inn",exact=True)).to_be_visible(timeout=15000)
+        else:
+            expect(page.get_by_role("heading",name="Aktiv økt" if locked else "Ingen tilgang",exact=True)).to_be_visible(timeout=20000)
+            expect(page.get_by_role("navigation",name="Administrasjonsmeny")).to_have_count(0)
+            assert not any(p.startswith("/rest/v1/") and p not in ("/rest/v1/profiles","/rest/v1/rpc/is_admin") for m,p in requests),requests
+        assert not errors,errors
+        assert not any(m in ("PATCH","DELETE","PUT") or m=="POST" and p not in ("/auth/v1/token","/auth/v1/logout","/rest/v1/rpc/is_admin") for m,p in requests),requests
+        print("PASS",role,approved,server_admin,"locked",locked,width,height,flush=True)
+    finally:context.close()
+
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    try:
+        run(browser,"admin",True,True,True)
+        run(browser,"admin",True,True,True,1024,768)
+        run(browser,"manager",True,True,False)
+        run(browser,"member",True,False,False)
+        run(browser,"admin",False,False,False)
+        run(browser,"admin",True,False,False)
+        run(browser,"admin",True,True,False,locked=True)
+    finally:browser.close()
