@@ -283,3 +283,15 @@ test('realtime invalidation is coalesced and never reads while hidden or a form 
  time=18000;interval();await Promise.resolve();assert.equal(count,2)
  dispose();assert.equal(unsubscribed,true)
 })
+
+import {receiptLabel} from '../src/lib/ptReceipt.js'
+test('PT receipt distinguishes registered notification from read and acknowledged',()=>{
+ assert.equal(receiptLabel(null),'Ingen registrert mottaksstatus')
+ assert.equal(receiptLabel({sent_at:'2026-12-01'}),'Varsel registrert – ikkje stadfesta')
+ assert.equal(receiptLabel({sent_at:'2026-12-01',read_at:'2026-12-01'}),'Registrert som lese')
+ assert.equal(receiptLabel({sent_at:'2026-12-01',read_at:'2026-12-01',acknowledged_at:'2026-12-01'}),'Stadfesta av kunden')
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ assert.match(read('../src/components/PT.jsx'),/sessionId=\{s.id\} memberId=\{activeClient\}/)
+ assert.match(read('../src/components/PtReceipt.jsx'),/get_pt_appointment_receipt/)
+ assert.doesNotMatch(read('../src/components/PtReceipt.jsx'),/from\(['"]notifications/)
+})
