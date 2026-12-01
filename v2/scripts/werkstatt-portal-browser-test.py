@@ -42,6 +42,9 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 elif p=="/rest/v1/wods":rows=[fixture]
                 elif p=="/rest/v1/pt_client_assignments":rows=[{"id":"audit-assignment","member_id":member["id"],"status":"active"}]
                 elif p=="/rest/v1/pt_service_requests":rows=[{"id":"audit-request","member_id":member["id"],"service_title":"PT-prøve","status":"pending","created_at":"2026-11-29T10:00:00Z"}]
+                elif p=="/rest/v1/pt_programs" and query.get("client_id")==["eq."+ACTOR]:rows=[{"id":"audit-program","client_id":ACTOR,"title":"Samanlikningsprøve","status":"active","archived_at":None}]
+                elif p=="/rest/v1/pt_program_sessions" and "audit-program" in str(query.get("program_id",[])):rows=[{"id":"audit-session","program_id":"audit-program","title":"Samanlikningsøkt","scheduled_date":"2026-11-30","estimated_minutes":20,"status":"completed","session_kind":"training","workout_log_id":"audit-log","archived_at":None}]
+                elif p=="/rest/v1/workout_logs" and "audit-log" in str(query.get("id",[])):rows=[{"id":"audit-log","member_id":ACTOR,"result_data":{"elapsed_seconds":900}}]
                 else:rows=[]
                 return reply(rows,extra={"content-range":"*/"+str(len(rows))})
             return reply({"message":"Synthetic audit denies all mutations"},403)
@@ -82,6 +85,10 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             page.locator(".wk-search-results").get_by_role("button",name="Rapportar",exact=False).click()
             expect(page.get_by_role("heading",name="Rapportar",exact=True)).to_be_visible()
             expect(page.get_by_role("heading",name="Aktivitet per medlem")).to_be_visible(timeout=15000)
+            page.get_by_role("combobox",name="Medlem for plansamanlikning",exact=True).select_option(ACTOR)
+            expect(page.get_by_text("Samanlikningsøkt",exact=True)).to_be_visible(timeout=15000)
+            expect(page.get_by_role("row").filter(has_text="Samanlikningsøkt")).to_contain_text("15:00")
+            expect(page.get_by_role("row").filter(has_text="Samanlikningsøkt")).to_contain_text("-5.0")
             nav.get_by_role("button",name="Kontrollrom",exact=True).click()
             expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
@@ -94,6 +101,17 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(page.get_by_role("heading",name="Oppfølgingskø · 0",exact=True)).to_be_visible()
             page.get_by_role("button",name="Vel kunde Testkunde",exact=True).click()
             expect(page.get_by_role("button",name="Treningsplan",exact=True)).to_be_visible()
+            expect(page.get_by_role("heading",name="Progresjonsverkstad",exact=True)).to_be_visible()
+            page.get_by_role("combobox",name="Progresjonskonsept",exact=True).select_option("clean")
+            expect(page.get_by_text("Startposisjon og hoftehengsel",exact=True).first).to_be_visible()
+            nav.get_by_role("button",name="WOD Studio",exact=True).click()
+            expect(page.get_by_role("heading",name="Prosjektbasert WOD-produksjon",exact=True)).to_be_visible(timeout=15000)
+            page.get_by_role("button",name="Arbeidskopi",exact=True).click()
+            page.get_by_role("button",name="Vel arbeidskopi Programmeringsprøve",exact=True).click()
+            expect(page.get_by_role("button",name="Test i Tablet Lab",exact=False)).to_be_visible()
+            page.get_by_role("button",name="Marker manuelt gjennomgått",exact=False).click()
+            expect(page.get_by_role("row").filter(has_text="Programmeringsprøve")).to_contain_text("Gjennomgått")
+            expect(page.get_by_text("1 av 1 planlagde øvingsførekomstar klassifiserte.",exact=False)).to_be_visible()
             nav.get_by_role("button",name="Plan Studio",exact=True).click()
             board=page.get_by_role("region",name="Programmeringsbord")
             expect(board).to_be_visible(timeout=20000)
@@ -102,6 +120,9 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             board.locator(".wk-board-list button").filter(has_text="Programmeringsprøve").click()
             card=board.locator(".wk-board-card").filter(has_text="Programmeringsprøve")
             expect(card).to_be_visible()
+            card.click(button="right")
+            expect(board.get_by_role("group",name="Snøgghandlingar for økt",exact=True)).to_be_visible()
+            board.get_by_role("button",name="Lukk handlingar",exact=True).click()
             card.click()
             board.get_by_role("button",name="Førehandsvis i Tablet Lab",exact=True).click()
             pip=page.get_by_role("region",name="Nettbrettlaboratorium")
