@@ -1,3 +1,4 @@
+import {recordedSetsWithStatus} from './performanceEvidence.js'
 export function normalizeWorkoutNote(value){
  return String(value||'').replace(/\\n/g,'\n').replace(/\r\n?/g,'\n')
 }
@@ -67,7 +68,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
    const exact=aligned&&snap[i]?.block_id===part.id
    const single=parts.length===1
    if(!exact&&!single)return []
-   used.add(i);return [ex]
+   used.add(i);return [aligned?{...ex,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
   })
   const names=new Set([...part.items.map(i=>norm(i.exercise_name||i.name)),...rows.map(x=>norm(x.exercise_name))])
   const complexes=complex.filter((x,i)=>{const matches=x.block_id?x.block_id===part.id: names.has(norm(x.name))&&parts.filter(p=>p.items.some(y=>norm(y.exercise_name||y.name)===norm(x.name))).length===1;if(matches)usedComplex.add(i);return matches})
@@ -79,4 +80,42 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
   amrap[0].score={roundsCompleted:Number(workout.score_rounds),extra_reps:Number(workout.score_reps),legacy:true}
  }
  return {sections,unassigned:exercises.filter((_,i)=>!used.has(i)),unassignedComplex:complex.filter((_,i)=>!usedComplex.has(i)),showOverall:!amrap.some(p=>p.score&&p.score.roundsCompleted!=null&&p.score.extra_reps!=null),level:data.prescription_level||null}
+}
+
+const measured=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0
+export function reportPartLabels(parts=[]){
+ let main=0,prep=0
+ const count=parts.filter(p=>p.warm||p.purpose==='prep').length
+ return parts.map(p=>p.warm||p.purpose==='prep'?(count>1?'0.'+(++prep):'0'):String.fromCharCode(65+main++))
+}
+export function compactExerciseResult(row={}){
+ const rawName=row.exercise_name||row.name||'Øving'
+ const name=({'deadlift':'Markløft','bench press':'Benkpress','sumo deadlift high pull':'SDHP'}[String(rawName).toLowerCase()]||rawName)
+ const sets=(row.workout_sets||[]).filter(s=>s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete'))
+ const actual=sets.filter(s=>measured(s.reps)&&Number(s.reps)>0)
+ const weights=[...new Set(sets.filter(s=>measured(s.load_kg)).map(s=>Number(s.load_kg)))]
+ if(actual.length){
+  const groups=new Map()
+  for(const s of actual){
+   const label=Number(s.reps)+(measured(s.load_kg)?' @ '+Number(s.load_kg)+' kg':' reps')+(measured(s.height_cm)?' · '+Number(s.height_cm)+' cm':'')
+   groups.set(label,(groups.get(label)||0)+1)
+  }
+  const text=[...groups].map(([label,n])=>n+' × '+label).join(' / ')
+  return {name,text,sets:actual.length,reps:actual.reduce((a,s)=>a+Number(s.reps),0),volume:actual.every(s=>measured(s.load_kg))?actual.reduce((a,s)=>a+Number(s.reps)*Number(s.load_kg),0):null}
+ }
+ if(weights.length)return {name,text:weights.map(w=>w+' kg').join(' / '),sets:null,reps:null,volume:null}
+ const values=sets.map(formatWorkoutSet).filter(t=>t!=='Ingen måleverdiar')
+ return {name,text:values.length?values.join(' / '):measured(row.row_value)?row.row_value+' '+(row.row_unit||''):'Ikkje registrert',sets:null,reps:null,volume:null}
+}
+export function compactPartResult(part){
+ if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
+ const s=part.score,m=part.main
+ if(m&&m.type!=='none'&&m.value!=null&&m.type!=='completion')return m.value+' '+(m.unit||'')
+ if((/amrap/i.test(part.format||'')||s?.combination_mode==='AMRAP')&&measured(s?.roundsCompleted)&&measured(s?.extra_reps))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+ const rows=(part.rows||[]).map(compactExerciseResult).filter(r=>r.text!=='Ikkje registrert')
+ if(rows.length)return rows.map(r=>r.name+' · '+r.text).join(' / ')
+ if(part.complexes?.some(r=>r.best_load_kg!=null))return part.complexes.filter(r=>r.best_load_kg!=null).map(r=>r.name+' · '+r.best_load_kg+' kg').join(' / ')
+ if(part.status)return ({done:'Utført',partial:'Delvis utført',skipped:'Ikkje utført',failed:'Ikkje utført'}[part.status.status]||'')
+ if(/death by|ladder/i.test(part.format||'')&&measured(s?.roundsCompleted))return s.roundsCompleted+' rundar'
+ return part.title||'Sjå detaljar'
 }

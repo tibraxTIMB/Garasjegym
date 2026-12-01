@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normalizeWorkoutNote,splitWorkoutNote,formatWorkoutSeconds,formatWorkoutSet,optionalNumber,buildWorkoutReport,reportRepTotals} from '../src/lib/workoutDetail.js'
+import {normalizeWorkoutNote,splitWorkoutNote,formatWorkoutSeconds,formatWorkoutSet,optionalNumber,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult} from '../src/lib/workoutDetail.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
 
@@ -266,4 +266,31 @@ test('composite Chipper corrections preserve clock and reconcile both progress s
  assert.ok(samspelCorrectionPatch(conflict,draft).issue)
  }
  }
+})
+
+test('compact ACTA uses Del 0 for prep and stable letter sequence for work',()=>{
+ assert.deepEqual(reportPartLabels([{warm:true},{format:'EMOM'},{format:'Intervall'}]),['0','A','B'])
+ assert.deepEqual(reportPartLabels([{warm:true},{purpose:'prep'},{format:'Strength'}]),['0.1','0.2','A'])
+})
+test('Eber Donner summary uses four recorded sets, not two weight-only rows',()=>{
+ const row={exercise_name:'Deadlift',workout_sets:[...Array.from({length:4},()=>({reps:5,load_kg:50})),{reps:null,load_kg:50},{reps:null,load_kg:50}]}
+ const actual=compactExerciseResult(row)
+ assert.equal(actual.text,'4 × 5 @ 50 kg')
+ assert.equal(actual.sets,4)
+ assert.equal(actual.reps,20)
+ assert.equal(actual.volume,1000)
+ const interval={format:'Intervall',rows:[{exercise_name:'Sumo Deadlift High Pull',workout_sets:[{load_kg:20,reps:null}]},{exercise_name:'Thruster',workout_sets:[{load_kg:20,reps:null}]}]}
+ assert.equal(compactPartResult(interval),'SDHP · 20 kg / Thruster · 20 kg')
+ assert.equal(compactExerciseResult(interval.rows[0]).sets,null)
+ assert.equal(compactExerciseResult(interval.rows[0]).volume,null)
+})
+test('compact ACTA preserves measured zero AMRAP score and separates skipped results',()=>{
+ assert.equal(compactPartResult({format:'AMRAP',score:{roundsCompleted:0,extra_reps:0}}),'0 rundar + 0 reps')
+ assert.equal(compactExerciseResult({exercise_name:'Deadlift',workout_sets:[{reps:5,load_kg:50,flow_status:'skipped'}]}).text,'Ikkje registrert')
+ const ui=read('../src/components/WorkoutDetail.jsx')
+ assert.match(ui,/<summary className="acta-summary">/)
+ assert.match(ui,/className="acta-aux"/)
+ assert.match(ui,/reportPartLabels\(report.sections\)/)
+ assert.match(ui,/historicalPRDisplay/)
+ assert.match(ui,/Fullført med tilpassing/)
 })
