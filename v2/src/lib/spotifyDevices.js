@@ -29,3 +29,19 @@ export function spotifyErrorMessage(status, data = {}, retryAfter = '') {
   }
   return data?.error?.message || data?.error_description || 'Spotify-feil (' + status + ').'
 }
+
+// Do not translate failed requests into an empty list. Spotify may omit a
+// currently playing device from the device list; only use a valid active ID.
+export async function readSpotifyDeviceState(request) {
+  const response = await request('/me/player/devices')
+  if (!Array.isArray(response?.devices)) throw new Error('Spotify returnerte ei ugyldig einingsliste. Prøv igjen.')
+  const availableDevices = response.devices.filter(isUsableSpotifyDevice)
+  let playback = null
+  try { playback = await request('/me/player') }
+  catch (error) { if (!availableDevices.length) throw error }
+  const active = playback?.device
+  if (active?.is_active && isUsableSpotifyDevice(active) && !response.devices.some(device => device?.id === active.id)) {
+    availableDevices.push(active)
+  }
+  return {availableDevices,playback}
+}
