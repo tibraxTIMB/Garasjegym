@@ -1,0 +1,57 @@
+name: WERKSTATT PC isolated browser and build
+on:
+  push:
+    branches: ['feat/werkstatt-2-pc']
+    paths: ['v2/**','.github/workflows/werkstatt-pc-audit.yml']
+  pull_request:
+    types: [opened,synchronize,reopened,ready_for_review]
+    paths: ['v2/admin/**','v2/src/components/AdminPortal.jsx','v2/src/components/admin-portal.css','v2/scripts/werkstatt-portal*','.github/workflows/werkstatt-pc-audit.yml']
+permissions:
+  contents: read
+concurrency:
+  group: werkstatt-pc-audit-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  pc:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: v2
+    env:
+      GG_UI_ENGINE: native
+      VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+      VITE_GG_SYNCHRON_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify role and route contract
+        run: npm run test:werkstatt
+      - name: Build actual multi-page frontend against synthetic fixture endpoint
+        run: |
+          npx vite build
+          test -f dist/admin/index.html
+          test -f dist/index.html
+      - name: Install Chromium
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Browser role and navigation audit (no live backend)
+        run: |
+          mkdir -p /tmp/werkstatt-audit
+          ln -s "$PWD/dist" /tmp/werkstatt-audit/Garasjegym
+          python -m http.server 4184 --bind 127.0.0.1 --directory /tmp/werkstatt-audit >/tmp/werkstatt-http.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4184/Garasjegym/admin/ >/dev/null && break; sleep 1; done
+          python scripts/werkstatt-portal-browser-test.py
