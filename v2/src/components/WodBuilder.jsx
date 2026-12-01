@@ -31,7 +31,7 @@ import { applySharedReps, hasIndependentReps } from '../lib/wodReps.js'
 import { WOD_SIDE_OPTIONS, getWodSideLabel, getWodSideMode, isSideSelectableExercise } from '../lib/wodSides.js'
 import { exerciseBrowseCategory } from '../lib/exerciseCategories.js'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
-import {COMPOSITE_FORMAT, COMPOSITE_BLOCK_FORMATS, defaultCompositeBlocks, compositeBlockDuration, compositeTotalSeconds, validateCompositeBlocks, compositeDoubleTracks, compositeIronTwinsDose, compositeChipperTargets, compositeBlockForTimer, isValidRirTarget, COMPOSITE_INTERVAL_FORMATS, COMPOSITE_STRENGTH_FORMATS} from '../lib/compositeWod.js'
+import {COMPOSITE_FORMAT, COMPOSITE_BLOCK_FORMATS, defaultCompositeBlocks, compositeBlockDuration, compositeTotalSeconds, validateCompositeBlocks, compositeDoubleTracks, compositeIronTwinsDose, compositeChipperTargets, normalizeCompositeEmom, updateCompositeEmom, compositeBlockForTimer, isValidRirTarget, COMPOSITE_INTERVAL_FORMATS, COMPOSITE_STRENGTH_FORMATS} from '../lib/compositeWod.js'
 import {prepareLibraryWodPart,prepareLibraryWarmup} from '../lib/compositeLibrary.js'
 import {mainPartFromDraft,singleDraftFromPart} from '../lib/naturalWodComposition.js'
 import './wod-ordering.css'
@@ -313,7 +313,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    const sets=(Array.isArray(item.sets)?item.sets:[]).map(s=>({...newSet(),reps:String(s.reps??''),loadMode:s.load_mode||'none',loadKg:String(s.load_kg??''),percent1rm:String(s.percent_1rm??''),rir:s.rir==null?'':String(s.rir),rpe:s.rpe==null?'':String(s.rpe),restSeconds:String(s.rest_seconds??120),tempo:s.tempo||''}))
    return {...base,prep_unlinked:!!item.prep_unlinked&&!base.id,warmup_phase:item.warmup_phase||'specific_prep',is_rest:!!item.is_rest,is_complex:!!item.is_complex||!!item.complex_steps?.length,complex_family:item.complex_family||null,complex_steps:Array.isArray(item.complex_steps)?item.complex_steps:[],pauseSeconds:String(item.rest_duration_seconds??30),sideMode:getWodSideMode(item),levels:hydrateArchitectLevels(item,makeLevels(String(item.reps??''),{})),prescription:item.prescription||{rx_m:null,rx_f:null,scaled_m:null,scaled_f:null,unit:'kg',source:'manual',overridden:false},reps:String(item.reps??''),rowValue:String(item.row_value??item.meters??item.calories??item.work_seconds??''),rowUnit:item.row_unit||(item.calories?'cal':item.work_seconds?'s':'m'),loadMode:item.load_mode||'none',loadKg:String(item.load_kg??''),percent1rm:String(item.percent_1rm??''),percent_1rm_min:item.percent_1rm_min??null,percent_1rm_max:item.percent_1rm_max??null,reference_rm:item.reference_rm||null,rir:item.rir==null?'':String(item.rir),rpe:item.rpe==null?'':String(item.rpe),restSeconds:String(item.rest_seconds??''),tempo:item.tempo||'',coachNote:item.coach_note||'',minuteSlot:item.minute_slot||'',group:item.superset_group||'A',sets:sets.length?sets:[newSet()]}
   })
-  setCompositeBlocks(Array.isArray(schema.composite_blocks)&&schema.composite_blocks.length?schema.composite_blocks.map(block=>isEmomFormat(block.format)?{...block,format:'EMOM',emomIntervalSeconds:emomIntervalSeconds(block.format,{work_every_seconds:block.emomIntervalSeconds,work_every_minutes:block.interval?.work_every_minutes})}:({...block})):freshCompositeDraft());setActiveBlockId(schema.composite_blocks?.[0]?.id||'a');setSelected(hydrated.map((item,index)=>({...item,blockId:items[index]?.block_id||schema.composite_blocks?.[0]?.id||'a',repsMode:items[index]?.reps_mode||items[index]?.station_reps_mode||'fixed'})));setNotice(planContext?'Tilpassar berre '+planContext.clientName+' si planøkt.':copyMode?'Kopi opna som kladd. Originalen blir ikkje endra.':'WOD-en er opna for redigering. Endringane blir lagra på same WOD.');setLoading(false)
+  setCompositeBlocks(Array.isArray(schema.composite_blocks)&&schema.composite_blocks.length?schema.composite_blocks.map(block=>isEmomFormat(block.format)?{...block,format:'EMOM',emomIntervalSeconds:emomIntervalSeconds(block.format,{work_every_seconds:block.emomIntervalSeconds??block.interval?.work_every_seconds,work_every_minutes:block.interval?.work_every_minutes})}:({...block})):freshCompositeDraft());setActiveBlockId(schema.composite_blocks?.[0]?.id||'a');setSelected(hydrated.map((item,index)=>({...item,blockId:items[index]?.block_id||schema.composite_blocks?.[0]?.id||'a',repsMode:items[index]?.reps_mode||items[index]?.station_reps_mode||'fixed'})));setNotice(planContext?'Tilpassar berre '+planContext.clientName+' si planøkt.':copyMode?'Kopi opna som kladd. Originalen blir ikkje endra.':'WOD-en er opna for redigering. Endringane blir lagra på same WOD.');setLoading(false)
  }
  useEffect(()=>{load();loadWods()},[])
  useEffect(()=>{if(editWodId&&catalogueReady&&publishRoleReady)loadWodForEdit(editWodId)},[editWodId,copyMode,catalogueReady,publishRoleReady,canPublishWod])
@@ -359,7 +359,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const isStationCircuit=format==='Stasjonssirkel'
  const isCustom=format==='Eigen økt'
   const isComposite=format===COMPOSITE_FORMAT
-  const compositeBlocksWithItems=compositeBlocks.map(block=>{const itemsCount=selected.filter(item=>item.blockId===block.id&&!item.is_rest).length;const configured=compositeChipperTargets(compositeIronTwinsDose(compositeDoubleTracks(block,selected),selected,prescription),selected,x=>quickDoseMetricFor(x)||x.sideMode&&x.sideMode!=='none'?0:Number(doseForItem(x).reps),x=>sharedChipperTarget(x,doseForItem(x),quickDoseMetricFor(x)));return {...configured,itemsCount,...((COMPOSITE_INTERVAL_FORMATS.includes(block.format)||block.format==='Stasjonssirkel')&&!Number(block.minutes)?{minutes:compositeBlockDuration(block,itemsCount)/60}:{})}})
+  const compositeBlocksWithItems=compositeBlocks.map(block=>{const itemsCount=selected.filter(item=>item.blockId===block.id&&!item.is_rest).length;const configured=compositeChipperTargets(compositeIronTwinsDose(compositeDoubleTracks(block,selected),selected,prescription),selected,x=>quickDoseMetricFor(x)||x.sideMode&&x.sideMode!=='none'?0:Number(doseForItem(x).reps),x=>sharedChipperTarget(x,doseForItem(x),quickDoseMetricFor(x)));return {...normalizeCompositeEmom(configured),itemsCount,...((COMPOSITE_INTERVAL_FORMATS.includes(block.format)||block.format==='Stasjonssirkel')&&!Number(block.minutes)?{minutes:compositeBlockDuration(block,itemsCount)/60}:{})}})
   const usesSetsForItem=item=>showSets||(isComposite&&COMPOSITE_STRENGTH_FORMATS.includes(compositeBlocks.find(block=>block.id===item.blockId)?.format))
   const isStationItem=item=>isStationCircuit||(isComposite&&compositeBlocks.find(block=>block.id===item.blockId)?.format==='Stasjonssirkel')
   const isOptionalTimedReps=item=>isInterval&&item.repsMode==='amrap'||isComposite&&COMPOSITE_INTERVAL_FORMATS.includes(compositeBlocks.find(block=>block.id===item.blockId)?.format)
@@ -418,7 +418,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   applyRemainingParts(compositeBlocks.filter(b=>b.id!==block.id),selected.filter(x=>x.blockId!==block.id))
  }
   const quickBlock=isComposite?compositeBlocks.find(b=>b.id===partSettings):null
-  const updateQuickBlock=patch=>setCompositeBlocks(rows=>rows.map(b=>b.id===quickBlock?.id?{...b,...patch}:b))
+  const updateQuickBlock=patch=>setCompositeBlocks(rows=>rows.map(b=>b.id===quickBlock?.id?updateCompositeEmom(b,patch):b))
   const warmupBlocks=isComposite?compositeBlocks.filter(b=>b.warmup_group):[]
   const savedWarmups=libraryWods.filter(w=>w.id!==editingWodId&&!w.is_archived&&(w.category==='warmup'||w.timer_settings?.workout_schema?.library_category==='warmup'))
  const itemPart=x=>isComposite?compositeBlocks.find(b=>b.id===x.blockId):{format}
@@ -857,7 +857,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   const exerciseCount=selected.filter(x=>x.blockId===block.id&&!x.is_rest).length
   const isIntervalPart=COMPOSITE_INTERVAL_FORMATS.includes(block.format)||block.format==='Stasjonssirkel'
   const duration=compositeBlockDuration(block,exerciseCount)
-  const updateBlock=patch=>setCompositeBlocks(rows=>rows.map(x=>x.id===block.id?{...x,...patch}:x))
+  const updateBlock=patch=>setCompositeBlocks(rows=>rows.map(x=>x.id===block.id?updateCompositeEmom(x,patch):x))
   return block.id===activeArchitectPart?.id?<details className="gg-composite-block" key={block.id}><summary>Innstillingar · {blockName(block,index)}</summary>
    <div className="gg-composite-block-head"><strong>{blockName(block,index)}</strong><small>{exerciseCount} øvingar · {Math.floor(duration/60)}:{String(duration%60).padStart(2,'0')} total tid</small></div>
    <label className="gg-composite-library-pick">Bruk ferdig WOD frå biblioteket
