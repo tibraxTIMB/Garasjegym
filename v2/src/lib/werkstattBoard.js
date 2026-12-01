@@ -26,3 +26,33 @@ export function boardCopyWeek(rows,source,target){
  if(from.length>7||rows.length+from.length>364||from.some(r=>!validSlot(r.week,r.day)))throw Error('Kontroller planen før kopiering.')
  return boardOrder([...rows,...from.map(r=>({...r,week:Number(target)}))])
 }
+
+/** Atomic draft-only bulk edit. No partial mutation on invalid targets. */
+export function boardBatch(rows,indices,operation,value){
+ const ids=new Set(indices)
+ if(!ids.size||[...ids].some(i=>!Number.isInteger(i)||i<0||i>=rows.length))throw Error('Vel gyldige økter.')
+ if(!['move','copy','minutes','remove'].includes(operation))throw Error('Ukjend handling.')
+ if(operation==='minutes'&&!integer(value,1,300))throw Error('Varigheit må vera 1–300 minutt.')
+ if(['move','copy'].includes(operation)&&(!integer(value,-51,51)||Number(value)===0))throw Error('Vel eit vekeskift mellom -51 og 51, ulikt null.')
+ const changed=rows.filter((_,i)=>ids.has(i)).map(r=>operation==='minutes'?{...r,minutes:Number(value)}:{...r,week:Number(r.week)+Number(value)})
+ let next
+ if(operation==='remove')next=rows.filter((_,i)=>!ids.has(i))
+ else if(operation==='copy')next=[...rows,...changed]
+ else {let n=0;next=rows.map((r,i)=>ids.has(i)?changed[n++]:r)}
+ if(next.length>364)throw Error('Maks 364 økter.')
+ if(['move','copy'].includes(operation)){
+  if(changed.some(r=>!validSlot(r.week,r.day)))throw Error('Flyttinga går utanfor veke 1–52.')
+  const counts=new Map();for(const r of next){const w=Number(r.week);counts.set(w,(counts.get(w)||0)+1)}
+  if([...counts.values()].some(n=>n>7))throw Error('Handlinga ville gjeve meir enn 7 økter i ei veke.')
+ }
+ return operation==='minutes'||operation==='remove'?next:boardOrder(next)
+}
+/** Exact slot-content multiset comparison, not a guess at identity/moves. */
+export function comparePlanRows(before=[],after=[]){
+ const canonical=r=>Object.fromEntries(['week','day','title','wod','minutes','kind'].map(k=>[k,String(r[k]??'')]))
+ const count=rows=>{const m=new Map();for(const r of rows){const key=JSON.stringify(canonical(r));m.set(key,(m.get(key)||0)+1)}return m}
+ const a=count(before),b=count(after),removed=[],added=[]
+ for(const k of new Set([...a.keys(),...b.keys()])){const delta=(b.get(k)||0)-(a.get(k)||0);for(let i=0;i<Math.abs(delta);i++)(delta>0?added:removed).push(JSON.parse(k))}
+ const minutes=rows=>rows.reduce((n,r)=>n+(Number(r.minutes)||0),0)
+ return {added,removed,unchanged:before.length-removed.length,minuteDelta:minutes(after)-minutes(before),sessionDelta:after.length-before.length}
+}
