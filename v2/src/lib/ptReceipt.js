@@ -1,0 +1,1 @@
+export function receiptLabel(row){if(!row)return 'Ingen registrert mottaksstatus';if(row.acknowledged_at)return 'Stadfesta av kunden';if(row.read_at)return 'Registrert som lese';return 'Varsel registrert – ikkje stadfesta'}
