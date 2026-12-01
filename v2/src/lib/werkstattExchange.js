@@ -60,14 +60,15 @@ export function parsePlanDocument(source,format,wods=[]){
  const map=new Map();for(const w of wods.filter(w=>w.is_published===true&&!w.is_archived)){const k=key(w.name);map.set(k,[...(map.get(k)||[]),w])}
  const sessions=doc.sessions.map((s,i)=>{
   const label='Rad '+(i+1)+': '
-  const title=short(s?.title,160,label+'namn'),wod=short(s?.wod,160,label+'WOD')
-  if(!title&&!wod)throw Error(label+'øktnamn eller WOD manglar.')
+  const title=short(s?.title,160,label+'namn'),wod=short(s?.wod,160,label+'WOD'),wodId=short(s?.wod_id,100,label+'WOD-ID')
+  if(!title&&!wod&&!wodId)throw Error(label+'øktnamn eller WOD manglar.')
   const week=integer(s.week,1,52,label+'veke'),day=integer(s.day,1,7,label+'dag')
   const minutes=integer(clean(s.minutes)||45,1,300,label+'minutt')
   const kind=clean(s.kind)||'training'
   if(!['training','information','assessment'].includes(kind))throw Error(label+'ukjend økttype.')
-  if(kind==='information'&&wod)throw Error(label+'informasjonstime kan ikkje ha WOD.')
-  const hits=wod?map.get(key(wod))||[]:[]
+  if(kind==='information'&&(wod||wodId))throw Error(label+'informasjonstime kan ikkje ha WOD.')
+  const hits=wodId?wods.filter(w=>w.id===wodId&&w.is_published===true&&!w.is_archived):wod?map.get(key(wod))||[]:[]
+  if(wodId&&hits.length!==1)throw Error(label+'Vald WOD-ID er ikkje lenger tilgjengeleg. Vel WOD på nytt.');
   if(wod&&hits.length!==1)throw Error(label+'WOD «'+wod+'» må ha eitt eintydig treff i det publiserte biblioteket.')
   const found=hits[0]
   return {sequence_no:i+1,week_no:week,day_no:day,title:title||found.name,session_kind:kind,estimated_minutes:minutes,wod_id:found?.id||null,focus_area:'',workout_snapshot:found?{id:found.id,title:found.name,wod_title:found.name,format:found.format,duration_minutes:found.duration_minutes,movements:found.movements,notes:found.notes,timer_settings:found.timer_settings}:null}
