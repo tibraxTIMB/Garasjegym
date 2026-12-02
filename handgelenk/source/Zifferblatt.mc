@@ -12,6 +12,7 @@ class Zifferblatt {
     function initialize() {}
     function text(dc,x,y,font,value,color) {
         dc.setColor(color,G.COLOR_TRANSPARENT);
+        // Respect the actual width of the central circular display.
         dc.drawText(x,y,font,value,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
     }
     function label(dc,y,value,color) {text(dc,130,y,G.FONT_XTINY,value,color);}
@@ -50,8 +51,9 @@ class Zifferblatt {
             text(dc,130,110,G.FONT_XTINY,"HURTIGTIMER",G.COLOR_BLACK);
             text(dc,130,135,G.FONT_MEDIUM,title,G.COLOR_BLACK);
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
-            button(dc,65,202,130,32,"HISTORIKK",false);
-            label(dc,242,(e.mode+1).toString()+"/"+n.toString()+" · MENU",dim);
+            button(dc,45,202,83,28,"LOGG",false);
+            button(dc,132,202,83,28,"VAL",false);
+            label(dc,241,(e.mode+1).toString()+"/"+n.toString(),dim);
         } else if(screen==1) {
             label(dc,29,title,accent);
             button(dc,70,36,120,29,"TILBAKE",false);
@@ -128,8 +130,8 @@ class Zifferblatt {
             var values=[st.exercises[st.exercise],st.reps.toString()+" REPS",st.kgText(st.load)];
             for(var k=0;k<3;k+=1){
                 var y=56+k*42;
-                button(dc,23,y,42,35,"-",false);
-                button(dc,195,y,42,35,"+",false);
+                button(dc,34,y,38,35,"-",false);
+                button(dc,188,y,38,35,"+",false);
                 text(dc,130,y+17,G.FONT_XTINY,values[k],v.editField==k?accent:G.COLOR_WHITE);
             }
             button(dc,50,190,160,35,"LAGRE SETT",true);
@@ -169,7 +171,7 @@ class Zifferblatt {
         } else if(screen==10) {
             label(dc,48,"SLETT LOKAL KOPI?",red);
             label(dc,85,"GARMIN ER UENDRA",dim);
-            label(dc,105,"KAN IKKJE ANGRast",dim);
+            label(dc,105,"KAN IKKJE ANGRA",dim);
             button(dc,48,125,164,38,"SLETT",true);
             button(dc,48,171,164,36,"TILBAKE",false);
         }

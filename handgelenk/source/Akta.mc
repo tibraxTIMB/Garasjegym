@@ -42,7 +42,9 @@ class Akta {
             if(record!=null){
                 // A final archive may already have been saved before draft deletion.
                 var prior=App.Storage.getValue("hg2Result-"+record["id"]);
-                if(prior!=null && prior["fitStatus"].equals("FIT LAGRA")){App.Storage.deleteValue("hg2Draft");}
+                if(prior!=null && (prior["fitStatus"].equals("FIT LAGRA")||prior["fitStatus"].equals("FIT LAGRA DELVIS"))){
+                    if(!finalize(prior,true)){healthy=false;return false;}
+                }
                 else {
                     if(record["reason"].equals("in_progress")){record["reason"]="interrupted";}
                     record["fitStatus"]="FIT UKJENT";

@@ -8,7 +8,9 @@ class EisenLog {
     var load=-1;
     function initialize(){}
     function reset(){rows=[];exercise=0;reps=5;load=-1;}
-    function beginEdit(){}
+    var priorExercise=0;var priorReps=5;var priorLoad=-1;
+    function beginEdit(){priorExercise=exercise;priorReps=reps;priorLoad=load;}
+    function cancelEdit(){exercise=priorExercise;reps=priorReps;load=priorLoad;}
     function adjust(field,delta){
         if(field==0){
             exercise=(exercise+delta+exercises.size()*5)%exercises.size();reps=5;load=-1;

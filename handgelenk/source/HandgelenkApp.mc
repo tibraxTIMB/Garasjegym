@@ -276,7 +276,7 @@ class HandgelenkView extends Ui.View {
     }
     function back() {
         var now=Sys.getTimer();
-        if(screen==7) {screen=2;Ui.requestUpdate();return true;}
+        if(screen==7) {strength.cancelEdit();screen=2;Ui.requestUpdate();return true;}
         if(screen==10||screen==9) {screen=8;Ui.requestUpdate();return true;}
         if(screen==8) {
             if(archiveFault) {archiveFault=!journal.recover();if(archiveFault){Ui.requestUpdate();return true;}}
@@ -319,7 +319,8 @@ class HandgelenkView extends Ui.View {
             if(y>=49 && y<85 && x>=48 && x<212) {adjust(-1);}
             else if(y>=90 && y<154 && x>=20 && x<240) {select();}
             else if(y>=160 && y<196 && x>=48 && x<212) {adjust(1);}
-            else if(y>=202 && y<234 && x>=65 && x<195) {openHistory();}
+            else if(y>=202 && y<230 && x>=45 && x<128) {openHistory();}
+            else if(y>=202 && y<230 && x>=132 && x<215) {menu();}
         } else if(screen==1) {
             if(y>=102 && y<158 && x>=20 && x<76) {adjust(-1);}
             else if(y>=102 && y<158 && x>=184 && x<240) {adjust(1);}
@@ -347,9 +348,9 @@ class HandgelenkView extends Ui.View {
             if(y>=56 && y<91) {editField=0;}
             else if(y>=98 && y<133) {editField=1;}
             else if(y>=140 && y<175) {editField=2;}
-            if(y>=56 && y<175) {
-                if(x>=23 && x<65) {strength.adjust(editField,-1);}
-                else if(x>=195 && x<237) {strength.adjust(editField,1);}
+            if((y>=56 && y<91)||(y>=98 && y<133)||(y>=140 && y<175)) {
+                if(x>=34 && x<72) {strength.adjust(editField,-1);}
+                else if(x>=188 && x<226) {strength.adjust(editField,1);}
             }
             if(y>=190 && y<225 && x>=50 && x<210) {select();}
         } else if(screen==8) {
@@ -404,8 +405,8 @@ class HandgelenkView extends Ui.View {
             if(y>=98 && y<133) {editField=1;}
             else if(y>=140 && y<175) {editField=2;}
             else {return true;}
-            if(x>=23 && x<65) {strength.adjust(editField,-5);}
-            else if(x>=195 && x<237) {strength.adjust(editField,5);}
+            if(x>=34 && x<72) {strength.adjust(editField,-5);}
+            else if(x>=188 && x<226) {strength.adjust(editField,5);}
             Ui.requestUpdate();return true;
         }
         if(screen!=1 || y<102 || y>=158 || !acceptGesture()) {return true;}
