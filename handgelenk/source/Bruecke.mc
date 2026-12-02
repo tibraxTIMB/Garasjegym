@@ -7,7 +7,7 @@ using Toybox.WatchUi as Ui;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG IKKJE KOPLA";
-    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;
+    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     function initialize(){
         try{
             var u=App.Properties.getValue("bridgeUrl");if(u!=null){endpoint=u as L.String;}
@@ -18,7 +18,7 @@ class Bruecke {
             }
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
-                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];}}
+                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;}}
                 status="GG KOPLA";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
@@ -34,6 +34,10 @@ class Bruecke {
             var name=p["title"];var n=minValue(48,name.length());
             App.Storage.setValue("hgGlancePlan1",{"title"=>name.substring(0,n),"kind"=>p["kind"],"day"=>cachedDay,"scheduled"=>p["scheduledDate"]});
         }catch(e){clearGlance();}
+    }
+    function restoreFirst(){
+        if(pageOffset==0||busy){return;}
+        try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;}}}catch(e){status="GG cachefeil";}
     }
     function homeTitle(){
         if(plans.size()==0){return "Vel treningsøkt";}
@@ -63,7 +67,9 @@ class Bruecke {
         }catch(e){busy=false;status="GG NETTFEIL";return false;}
     }
     function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day()));}
-    function refreshPlans(){
+    function refreshPlans(){loadPage(0);}
+    function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){loadPage(nextOffset);}}
+    function loadPage(offset){
         if(busy){return;}
         // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
         if(!validUrl()){status="GG OPPSETT MANGLAR";return;}
@@ -73,7 +79,7 @@ class Bruecke {
             request("pair",{"code"=>code},method(:paired));return;
         }
         var level=App.Properties.getValue("wodLevel");var variant=App.Properties.getValue("doseVariant");
-        requestedDay=day();lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>level,"variant"=>variant},method(:receivedPlans));
+        requestedDay=day();requestedOffset=offset;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>level,"variant"=>variant,"offset"=>offset},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;
@@ -104,7 +110,9 @@ class Bruecke {
                 }
             }
             var d=requestedDay==null?day():requestedDay;
-            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d});plans=list;cachedDay=d;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=response["hasMore"]==true;status=morePlans?"GG delvis bibliotek":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";publishGlance();
+            var next=response["nextOffset"];if(next!=null&&(!(next instanceof L.Number)||next<=requestedOffset)){status="GG ugyldig side";Ui.requestUpdate();return;}
+            if(requestedOffset==0){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next});}
+            plans=list;cachedDay=d;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0){publishGlance();}
         }catch(e){status="GG PLANFEIL";}
         Ui.requestUpdate();
     }

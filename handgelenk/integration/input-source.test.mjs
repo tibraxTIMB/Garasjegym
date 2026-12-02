@@ -5,7 +5,9 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 const marker='    function tap(x,y) {',end='    function swipe(direction) {';
 const body=source.slice(source.indexOf(marker)+marker.length,source.indexOf(end)).trim().slice(0,-1);
-const tap=vm.runInNewContext('(function(x,y){with(this){'+body+'}})',{Ui:{requestUpdate(){}},minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b),hgHit:(id,x,y)=>{const rects=[[45,188,84,30],[132,188,83,30],[47,177,166,34],[78,213,104,26],[65,188,130,30]],r=rects[id];return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3]}});
+const geometry=source.slice(source.indexOf('function hgRect(id)'),source.indexOf('class Uhrwerk {'));
+const hgHit=vm.runInNewContext(geometry+';hgHit');
+const tap=vm.runInNewContext('(function(x,y){with(this){'+body+'}})',{Ui:{requestUpdate(){}},minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b),hgHit});
 test('20000 actual touch-handler routes on training screen: guarded actions only',()=>{
  for(let i=0;i<20000;i++){
   const x=(i*71)%260,y=(i*137+Math.floor(i/260))%260;

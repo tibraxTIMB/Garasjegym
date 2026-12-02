@@ -264,9 +264,9 @@ class Zifferblatt {
                 label(dc,100,p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"DAGENS":"ELDRE DAGS-WOD"):p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
                 text(dc,130,126,G.FONT_SMALL,p["title"].substring(0,minValue(22,p["title"].length())),G.COLOR_WHITE);
                 label(dc,151,p["scheduledDate"]!=null?p["scheduledDate"]:(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
-            }else{label(dc,124,v.bridge.count()==0?"INGEN LAGRA WOD":"OPPDATER WOD",dim);}
+            }else{label(dc,124,v.programIndex>v.bridge.count()&&v.bridge.morePlans?"Neste side":v.bridge.count()==0?"Ingen lagra WOD":"Oppdater frå GG",dim);}
             button(dc,70,171,120,31,"Neste",false);
-            button(dc,65,207,130,30,"Oppdater",v.programIndex>=v.bridge.count());
+            button(dc,65,207,130,30,v.bridge.morePlans?"Fleire økter":"Oppdater",v.programIndex>=v.bridge.count());
             label(dc,244,"BACK · "+v.bridge.status,dim);
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];

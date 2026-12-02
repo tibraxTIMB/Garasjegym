@@ -31,24 +31,30 @@ export function createBridge({repository,store,clock=Date.now}){
    if(!device||device.revoked||device.expires<=clock()||!(await repository.isActiveMember(device.memberId)))throw fail(403,'Device unavailable');
    return device;
  }
- async function plans(token,{day,level='rx',variant='common'}={}){
+ async function plans(token,{day,level='rx',variant='common',offset=0}={}){
    const d=await auth(token);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
    const entries=await repository.listOwnAvailableWods(d.memberId,day);
-   const available=[],unsupported=[];let omitted=0;
+   if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid offset');
+   const available=[],unsupported=[];let scanned=offset;
    const priority={daily:0,assigned:1,upcoming:2,library:3};
-   const ordered=[...entries].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??'')));
-   for(const row of ordered.slice(0,30)){
+   const ordered=[...entries].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??'')));
+   for(const row of ordered.slice(offset,offset+30)){
+     if(available.length>=4)break;
+     scanned++;
      try{
        if(!['daily','assigned','upcoming','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
        plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
-       await store.putPlan(d.id,plan.planId,plan);
-       const {engine,...wire}=plan;if(JSON.stringify(wire).length>12000)throw Error('Plan too large for watch cache');if(available.length<4&&JSON.stringify([...available,wire]).length<24000)available.push(wire);else omitted++;
+       const {engine,...wire}=plan;
+       const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
+       if(bytes(wire)>12000)throw Error('Plan too large for watch cache');
+       if(bytes([...available,wire])>24000){scanned--;break;}
+       await store.putPlan(d.id,plan.planId,plan);available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
-   return {plans:available.slice(0,4),unsupported,hasMore:omitted>0||ordered.length>30};
+   return {plans:available,unsupported,hasMore:scanned<ordered.length,nextOffset:scanned<ordered.length?scanned:null,offset};
  }
  async function save(token,result){
    const d=await auth(token);
