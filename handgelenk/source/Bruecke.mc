@@ -37,7 +37,7 @@ class Bruecke {
         if(token==null&&status.equals("GG ikkje para")){return "GG ikkje para";}
         return status;
     }
-    function authFresh(){return token!=null&&!authDenied&&authAt>0&&Time.now().value()-authAt<=300;}
+    function authFresh(){var age=Time.now().value()-authAt;return token!=null&&!authDenied&&authAt>0&&age>=0&&age<=300;}
     function authLabel(){
         if(authDenied){return "GG tilgang avvist";}
         if(authFresh()){return "GG verifisert";}

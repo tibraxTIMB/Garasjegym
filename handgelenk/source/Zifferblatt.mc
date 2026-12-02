@@ -260,7 +260,7 @@ class Zifferblatt {
             label(dc,51,context,dim);
             label(dc,69,phase,color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.displaySeconds(now));
-            timerNumber(dc,110,time,e.state==2?dim:G.COLOR_WHITE);
+            boundedText(dc,130,106,G.FONT_NUMBER_HOT,time,e.state==2?dim:G.COLOR_WHITE,226,54);
             var sub="RUNDAR "+e.lapCount().toString();
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
@@ -284,7 +284,7 @@ class Zifferblatt {
                 }else if(e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()&&v.storageOk){
                     workDetail="Sett "+(v.strength.rows.size()+1).toString();
                 }
-                label(dc,e.state==1?178:177,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
+                label(dc,e.state==1?178:169,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
             }
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
