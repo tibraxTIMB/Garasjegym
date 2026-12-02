@@ -8,6 +8,14 @@ class Akta {
     function initialize() {
         try {var data=App.Storage.getValue("hg2Index");if(data!=null){index=data as L.Array;}}catch(e){healthy=false;}
     }
+    function publishGlance(){
+        try{
+            var pendingCount=0;var latest=null;var missing=false;
+            for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r==null){missing=true;continue;}if(latest==null){latest=r;}if(r["syncState"]!=null&&r["syncState"].equals("pending")){pendingCount+=1;}}
+            var title=latest==null?"":latest["mode"];
+            App.Storage.setValue("hgGlanceLog1",{"pending"=>pendingCount,"count"=>index.size(),"last"=>title.substring(0,minValue(48,title.length())),"seconds"=>latest==null?0:latest["seconds"],"incomplete"=>latest!=null&&latest["reason"].equals("interrupted"),"fault"=>missing});
+        }catch(e){try{App.Storage.deleteValue("hgGlanceLog1");}catch(ignore){}}
+    }
     function count(){return index.size();}
     function canStart(){return healthy && (index.size()<12||reclaimable()>=0);}
     function reclaimable(){for(var i=index.size()-1;i>=0;i-=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return i;}}return -1;}
@@ -47,7 +55,7 @@ class Akta {
                 App.Storage.setValue("hg2Index",next);index=next;
             }
             if(clear){App.Storage.deleteValue("hg2Draft");}
-            healthy=true;return true;
+            healthy=true;publishGlance();return true;
         }catch(e){return false;}
     }
     function recover(){
@@ -68,7 +76,7 @@ class Akta {
                     if(!finalize(record,true)){healthy=false;return false;}
                 }
             }
-            healthy=true;return true;
+            healthy=true;publishGlance();return true;
         }catch(e){healthy=false;return false;}
     }
     function readAt(pos){
@@ -86,7 +94,7 @@ class Akta {
             var raw=App.Storage.getValue("hg2Result-"+id);if(raw==null){return false;}
             var row=raw as L.Dictionary;
             row["syncState"]="synced";row["ggLogId"]=logId;
-            App.Storage.setValue("hg2Result-"+id,row);return true;
+            App.Storage.setValue("hg2Result-"+id,row);publishGlance();return true;
         }catch(e){return false;}
     }
     function removeAt(pos){
@@ -99,7 +107,7 @@ class Akta {
             var next=[];
             for(var i=0;i<index.size();i+=1){if(i!=pos){next.add(index[i]);}}
             App.Storage.setValue("hg2Index",next);index=next;
-            App.Storage.deleteValue("hg2Result-"+id);healthy=true;return true;
+            App.Storage.deleteValue("hg2Result-"+id);healthy=true;publishGlance();return true;
         }catch(e){return false;}
     }
 }

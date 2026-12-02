@@ -678,6 +678,8 @@ class HandgelenkDelegate extends Ui.InputDelegate {
 class HandgelenkApp extends App.AppBase {
     var view;
     function initialize(){ AppBase.initialize(); }
+    (:glance)
+    function getGlanceView(){return [new HandgelenkGlance()];}
     function getInitialView(){ view=new HandgelenkView();return [view,new HandgelenkDelegate(view)]; }
     function onStop(state) { if(view!=null) { view.onExit(); } }
 }

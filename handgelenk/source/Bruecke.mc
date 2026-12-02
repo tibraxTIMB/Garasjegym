@@ -19,9 +19,21 @@ class Bruecke {
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
                 if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];}}
-                status="GG KOPLA";
+                status="GG KOPLA";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
+        if(token==null){clearGlance();}
+    }
+    function clearGlance(){try{App.Storage.deleteValue("hgGlancePlan1");}catch(e){}}
+    function publishGlance(){
+        try{
+            var p=null;
+            for(var i=0;i<plans.size();i+=1){if(plans[i]["kind"].equals("daily")){p=plans[i];break;}}
+            if(p==null){for(var j=0;j<plans.size();j+=1){if(plans[j]["kind"].equals("assigned")||plans[j]["kind"].equals("upcoming")){p=plans[j];break;}}}
+            if(p==null){clearGlance();return;}
+            var name=p["title"];var n=minValue(48,name.length());
+            App.Storage.setValue("hgGlancePlan1",{"title"=>name.substring(0,n),"kind"=>p["kind"],"day"=>cachedDay,"scheduled"=>p["scheduledDate"]});
+        }catch(e){clearGlance();}
     }
     function count(){return plans.size();}
     function planAt(i){return i>=0&&i<plans.size()?plans[i]:null;}
@@ -80,7 +92,7 @@ class Bruecke {
                     if(!(b["items"] instanceof L.Array)||b["items"].size()<1||b["items"].size()>12){status="GG UGYLDIG PLAN";return;}
                 }
             }
-            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>day()});plans=list;cachedDay=day();status="GG PLAN LAGRA";
+            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>day()});plans=list;cachedDay=day();status="GG PLAN LAGRA";publishGlance();
         }catch(e){status="GG PLANFEIL";}
         Ui.requestUpdate();
     }

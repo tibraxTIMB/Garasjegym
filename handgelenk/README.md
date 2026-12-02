@@ -25,3 +25,6 @@ See integration/H23.md for P2/P3 scope and acceptance gates.
 
 ## H24
 See integration/H24.md for P4–P8 and release gates.
+
+## H26
+See integration/GLANCE.md.
