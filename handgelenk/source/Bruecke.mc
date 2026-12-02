@@ -6,17 +6,18 @@ using Toybox.Lang as L;
 using Toybox.WatchUi as Ui;
 using Toybox.System as Sys;
 using Toybox.PersistedContent as Pc;
-// Private test endpoint only. No baked-in URL, API key, user password or bearer token.
+// Fixed default GG endpoint; no API key, user password or bearer token in source.
+// Explicit alternate test URL remains possible; credentials are bound to exact URL at launch.
 class Bruecke {
-    var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
+    var endpoint="https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-watch";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
     var favorites=[];var showingFavorites=false;var requestedFavorites=false;var catalogueRevision=null;
-    var authAt=0;var authDenied=false;
+    var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     function initialize(){
         try{
-            var u=App.Properties.getValue("bridgeUrl");if(u!=null){endpoint=u as L.String;}
+            var u=App.Properties.getValue("bridgeUrl");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
             var authRaw=App.Storage.getValue("hgBridgeAuth");
             if(authRaw!=null){
                 var auth=authRaw as L.Dictionary;
@@ -54,9 +55,12 @@ class Bruecke {
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
         if(code==200&&data instanceof L.Dictionary&&data["authenticated"]==true&&data["deviceId"] instanceof L.String&&data["deviceId"].equals(deviceId)){
-            authAt=Time.now().value();authDenied=false;status="GG verifisert";
+            authAt=Time.now().value();authDenied=false;readSaveGate(data);status=saveGate==false?"GG pilot – lokal logg":"GG verifisert";
         }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG statusfeil";}
         Ui.requestUpdate();
+    }
+    function readSaveGate(data){
+        if(data["saveEnabled"]==true||data["saveEnabled"]==false){saveGate=data["saveEnabled"];saveGateAt=Time.now().value();}
     }
     function probeLabel(){
         if(probeBusy){return "Testar nettet…";}
@@ -230,7 +234,7 @@ class Bruecke {
         if(!(response["token"] instanceof L.String)||!(response["deviceId"] instanceof L.String)){status="GG PARING FEILA";return;}
         try{
             App.Storage.setValue("hgBridgeAuth",{"url"=>endpoint,"token"=>response["token"],"deviceId"=>response["deviceId"]});
-            token=response["token"];deviceId=response["deviceId"];plans=[];showingFavorites=false;catalogueRevision=null;loadFavorites();
+            token=response["token"];deviceId=response["deviceId"];saveGate=null;saveGateAt=0;readSaveGate(response);plans=[];showingFavorites=false;catalogueRevision=null;loadFavorites();
             try{App.Properties.setValue("pairCode","");}catch(ignore){}
             refreshPlans();
         }catch(e){status="GG PARING LAGRING";}
@@ -268,6 +272,10 @@ class Bruecke {
         if(busy||token==null||!validUrl()){return;}
         var row=journal.pending(deviceId);
         if(row==null){return;}
+        // A pilot never retries writes while saving is disabled. Recheck the server
+        // gate periodically; no pending local result is acknowledged or deleted.
+        if(saveGate==false){var age=Time.now().value()-saveGateAt;if(age<0||age>=300){checkAuth();}return;}
+        if(saveGate==null){checkAuth();return;}
         pendingJournal=journal;pendingId=row["id"];
         if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;}
     }
@@ -277,7 +285,7 @@ class Bruecke {
             var r=data as L.Dictionary;
             if(r["attemptId"]!=null&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
             else{status="GG SVARFEIL";}
-        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";}
+        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";if(code==503){saveGate=null;saveGateAt=0;}}
         pendingJournal=null;pendingId=null;Ui.requestUpdate();
     }
 }

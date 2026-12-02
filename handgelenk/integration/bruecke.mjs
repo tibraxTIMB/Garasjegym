@@ -27,7 +27,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    // consumePair must atomically check expiry, remove code and insert device.
    const device=await store.consumePair(hash(code),{id:deviceId,tokenHash:hash(token),now:clock(),expires:clock()+90*86400000});
    if(!device)throw fail(401,'Expired or used pairing code');
-   return {deviceId,token,expiresInSeconds:90*86400};
+   return {deviceId,token,expiresInSeconds:90*86400,saveEnabled:saveEnabled===true};
  }
  async function auth(token){
    if(typeof token!=='string'||token.length!==43)throw fail(401,'Pairing required');
