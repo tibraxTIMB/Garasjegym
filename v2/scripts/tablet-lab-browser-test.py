@@ -39,7 +39,13 @@ with sync_playwright() as pw:
   launch=frame.get_by_role('button',name='Utfør WOD',exact=True)
   # A normal pointer click on the scaled viewport, not a forced/JS click.
   launch.click(timeout=15000)
-  # LEONARDO: optional warmup guidance must not gate the main timer.
+  # The real session review is now an explicit step before the timer.
+  review=frame.get_by_role('region',name='Gjennomgang før start',exact=True)
+  review.wait_for(timeout=20000)
+  review.get_by_text('Air squat',exact=True).wait_for(timeout=10000)
+  assert frame.locator('.gg-live-timer').count()==0
+  review.get_by_role('button',name='Til klokka',exact=True).first.click(timeout=15000)
+  # Optional warmup guidance must not gate the main timer.
   preparation=frame.get_by_role('region',name='Førebu hovudøkta')
   preparation.wait_for(timeout=20000)
   guide=preparation.get_by_text('Valfritt oppvarmingsforslag',exact=True)
