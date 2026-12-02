@@ -1,0 +1,6 @@
+# GARMIN NATIV – H12
+GG is authoritative. Isolated export module; no GG schema/app changes. Existing Werkstatt manual export remains unchanged.
+Inputs: original single-session strength-classified FIT (not yet synced/imported); saved individual GG log; reviewed exercise-ID mappings; observed set timing (FIT epoch seconds, duration seconds); matching session start/end; explicit no-prior-import confirmation.
+Output: new FIT with native SET messages and original activity records retained; no changes to source file. Official SDK integrity and roundtrip checks. A missing mapping or timing is reported; partial exports require opt-in. No inferred reps, calories or heart rate. No native SET for complex, AMRAP inference, or team data yet.
+Fail closed for already populated SET messages, non-strength, overlapping sets, unsupported FIT structure, unmatched session times, unrepresentable kg, unknown exercise codes, or CRC errors.
+IMPORTANT: do not upload original AND enriched file. No Garmin account access, no automated upload, no guarantee of native Connect display. The no-prior-import flag is a user confirmation, not a server-side duplicate check. A physical watch FIT capture and manual Garmin Connect import are the acceptance gate. Watch recording and transport of GG event timings remain to be integrated.
