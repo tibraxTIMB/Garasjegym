@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H50 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H51 add implementation points. H51 R119 is localhost synthetic HTTP only; R143 is manifest identity verification, not permanent signing. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -100,7 +100,7 @@
 - [x] R073 — Skil aktiv og komande øving
 - [x] R074 — Oversikt over alle delar
 - [x] R075 — Lagra RX/Scaled/Foundation
-- [ ] R076 — Skil reps og tid
+- [x] R076 — Skil reps og tid
 - [x] R077 — Varsle umålbar øving
 - [x] R078 — Total økttid og deltid
 - [x] R079 — Valfri overgangstid
@@ -155,7 +155,7 @@
 - [x] R116 — Avgrensa plan-cache
 - [ ] R117 — Atomisk paringskode
 - [x] R118 — Avgrensa payload
-- [ ] R119 — Integrasjonstest med syntetiske brukarar
+- [x] R119 — Integrasjonstest med syntetiske brukarar
 - [x] R120 — Skil test og produksjon
 
 ## Tilgjenge og robustheit
@@ -188,7 +188,7 @@
 
 - [ ] R141 — Permanent signering
 - [ ] R142 — Reproduserbart PRG
-- [ ] R143 — Pakkeidentitet
+- [x] R143 — Pakkeidentitet
 - [ ] R144 — Fysisk Fenix-aksept
 - [ ] R145 — Fysisk vivoactive-aksept
 - [ ] R146 — Garmin Connect FIT-vising

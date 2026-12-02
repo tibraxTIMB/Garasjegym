@@ -279,7 +279,8 @@ class Zifferblatt {
             if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)){
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
                 text(dc,130,145,G.FONT_SMALL,nm,G.COLOR_WHITE);
-                label(dc,163,(st.repsKnown?st.reps.toString()+" reps":"Reps ikkje fastsett")+" · "+st.kgText(),accent);
+                var dose=st.repsKnown?st.reps.toString()+" reps":item["durationSeconds"]!=null?item["durationSeconds"].toString()+" s":item["distanceMeters"]!=null?item["distanceMeters"].toString()+" m":item["calories"]!=null?item["calories"].toString()+" cal":"Reps ikkje fastsett";
+                label(dc,163,dose+" · "+st.kgText(),accent);
             }else if(!e.prep&&e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()){
                 text(dc,130,145,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE);
                 label(dc,163,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);

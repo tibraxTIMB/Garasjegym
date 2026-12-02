@@ -23,7 +23,7 @@ class HandgelenkGlance extends Ui.GlanceView {
         var w=dc.getWidth();var h=dc.getHeight();var left=6;var avail=w-12;
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         dc.setColor(0xFFAA00,G.COLOR_TRANSPARENT);dc.fillCircle(3,h/6,2);
-        var main="OPNE TRENING";var context="Ingen WOD lagra";var bottom="LOKAL TIMER";
+        var main="GarasjeGym";var context="Ingen WOD lagra";var bottom="Lokal timer";
         var statusColor=0xAAAAAA;
         try{
             var d=Calendar.info(Time.now(),Time.FORMAT_SHORT);
@@ -48,7 +48,7 @@ class HandgelenkGlance extends Ui.GlanceView {
                     bottom=log["count"].toString()+" LOKALT · "+(sec/60).format("%d")+"m";
                 }else{bottom="INGEN LOKAL LOGG";}
             }
-        }catch(e){main="OPNE HANDGELENK";context="STATUS UKJEND";bottom="KONTROLLER I APP";}
+        }catch(e){main="GarasjeGym";context="STATUS UKJEND";bottom="KONTROLLER I APP";}
         clipped(dc,left,h/6,G.FONT_XTINY,context,0xFFAA00,avail);
         clipped(dc,left,h/2,G.FONT_SMALL,main,G.COLOR_WHITE,avail);
         clipped(dc,left,h*5/6,G.FONT_XTINY,bottom,statusColor,avail);

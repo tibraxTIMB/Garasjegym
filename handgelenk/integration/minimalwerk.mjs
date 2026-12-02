@@ -51,6 +51,9 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const d=x.levels?.[level];if(x.levels&&!d)fail('Missing chosen level');
      const reps=number(d?.reps??x.reps);
      const sets=number(d?.sets??x.sets);
+     const durationSeconds=number(d?.durationSeconds??x.work_seconds);
+     const distanceMeters=number(d?.distanceMeters??x.meters);
+     const calories=number(d?.calories??x.calories);
      const dose=cardDose(x,level,false,variant);
      if(!text(x.exercise_name||x.name)||!dose)fail('Missing exercise display');
      // Only explicitly unambiguous single kg value is a suggestion. Percent/RIR/sex variants stay textual.
@@ -58,11 +61,14 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const previous=previousExerciseResult(previousLogs,x);
      return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
        reps:whole(reps,1,2000)?reps:null,sets:whole(sets,1,60)?sets:null,
+       durationSeconds:whole(durationSeconds,1,86400)?durationSeconds:null,
+       distanceMeters:distanceMeters>0&&Number.isFinite(distanceMeters)?distanceMeters:null,
+       calories:calories>0&&Number.isFinite(calories)?calories:null,
        kg:load!=null&&Number.isFinite(load)&&load>=0?load:null,
        slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
    });
    if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
-   if(mode===0&&!warm&&rows.some(x=>x.reps==null||items[rows.indexOf(x)].meters||items[rows.indexOf(x)].calories||items[rows.indexOf(x)].work_seconds))fail('AMRAP requires fixed rep sequence');
+   if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');
    return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,items:rows};
