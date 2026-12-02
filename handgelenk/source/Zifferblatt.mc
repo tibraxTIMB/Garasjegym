@@ -13,14 +13,22 @@ class Zifferblatt {
     function text(dc,x,y,font,value,color) {
         dc.setColor(color,G.COLOR_TRANSPARENT);
         // Respect the actual width of the central circular display.
-        dc.drawText(x,y,font,value,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+        var safe=value;var width=minValue(226,2*minValue(x,260-x)-8);
+        if(width<20){width=20;}
+        if(dc.getTextWidthInPixels(safe,font)>width&&font!=G.FONT_XTINY){font=G.FONT_XTINY;}
+        var n=safe.length();
+        while(n>1&&dc.getTextWidthInPixels(safe,font)>width){n-=1;safe=value.substring(0,n)+"...";}
+        dc.drawText(x,y,font,safe,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
     }
     function label(dc,y,value,color) {text(dc,130,y,G.FONT_XTINY,value,color);}
     function button(dc,x,y,w,h,value,active) {
         dc.setColor(active?accent:track,G.COLOR_TRANSPARENT);
         if(active) {dc.fillRoundedRectangle(x,y,w,h,7);}
         else {dc.drawRoundedRectangle(x,y,w,h,7);}
-        text(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE);
+        var font=dc.getTextWidthInPixels(value,G.FONT_SMALL)>w-12?G.FONT_XTINY:G.FONT_SMALL;
+        var t=value;var n=t.length();while(n>1&&dc.getTextWidthInPixels(t,font)>w-10){n-=1;t=value.substring(0,n)+"...";}
+        dc.setColor(active?G.COLOR_BLACK:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
+        dc.drawText(x+w/2,y+h/2,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
     }
     function rule(dc,y) {
         dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(49,y,211,y);
@@ -43,7 +51,18 @@ class Zifferblatt {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
         var title=e.mode==6?"STYRKE":v.names[e.mode];
-        if(screen==0) {
+        if(screen==22){
+            label(dc,27,"HANDGELENK",accent);
+            var options=["GG WOD","HURTIGTIMER","HISTORIKK","INNSTILLINGAR"];
+            for(var i=0;i<4;i+=1){button(dc,45,53+i*40,170,34,options[i],v.homeChoice==i);}
+            label(dc,233,"UP/DOWN · START",dim);
+        }else if(screen==23){
+            label(dc,43,v.discardError?"FORKASTING FEILA":"FORKAST OKTA?",red);
+            label(dc,76,"INGEN NY GG-LOGG",dim);
+            label(dc,99,"GARMIN-OKT SLETTAST",dim);
+            button(dc,48,125,164,38,v.discarding?"PROV IGJEN":"FORKAST",v.discardChoice==1||v.discarding);
+            button(dc,48,171,164,36,"TILBAKE",v.discardChoice==0&&!v.discarding);
+        }else if(screen==0) {
             label(dc,30,"HANDGELENK",accent);
             var n=v.names.size();
             button(dc,48,49,164,36,v.names[(e.mode+n-1)%n],false);
@@ -53,7 +72,7 @@ class Zifferblatt {
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
             button(dc,45,202,83,28,"LOGG",false);
             button(dc,132,202,83,28,"GG WOD",false);
-            label(dc,241,"MENU: VAL",dim);
+            label(dc,241,"BACK: HOVUDMENY",dim);
         } else if(screen==1) {
             label(dc,29,title,accent);
             button(dc,70,36,120,29,"TILBAKE",false);
@@ -90,11 +109,11 @@ class Zifferblatt {
                 label(dc,162,(st.repsKnown?st.reps.toString():"?")+" REPS · "+st.kgText(),G.COLOR_WHITE);
             }else{text(dc,130,151,G.FONT_SMALL,sub,color);}
             label(dc,v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?178:169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
-            if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
+            if(e.prep) {if(v.touchTraining){button(dc,65,188,130,30,"AVBRYT",false);}else{label(dc,194,"START: AVBRYT",dim);}}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
-            else if(v.touchTraining) {button(dc,47,188,166,30,v.program.active&&v.program.quickEligible()?"SETT FERDIG":e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE",true);label(dc,230,"SVEIP: PULS / TID",dim);}
-            else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP: SETT FERDIG":"LAP: "+(e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: PULS / TID",dim);}
+            else if(v.touchTraining) {button(dc,45,188,84,30,e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE",true);button(dc,132,188,83,30,"PAUSE",false);label(dc,230,"SVEIP: PULS / TID",dim);}
+            else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP: SETT FERDIG":"LAP: "+(e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE"),color);label(dc,217,"START: PAUSE",dim);}
         } else if(screen==11) {
             var pw=v.pulswerk;var zone=pw.zone();
             var colors=[dim,blue,0x00AA55,green,accent,red,red];
@@ -138,8 +157,8 @@ class Zifferblatt {
         } else if(screen==4) {
             label(dc,48,"AVSLUTT OKTA",red);
             text(dc,130,88,G.FONT_MEDIUM,v.mmss(e.elapsed(now)/1000),G.COLOR_WHITE);
-            label(dc,109,"LAGRAR GARMIN-AKTIVITET",dim);
-            button(dc,48,125,164,38,"LAGRE",true);
+            label(dc,109,"VIDARE TIL RESULTAT",dim);
+            button(dc,48,125,164,38,"AVSLUTT DEL",true);
             button(dc,48,171,164,36,"TILBAKE",false);
         } else if(screen==5) {
             label(dc,38,v.finishReason.equals("interrupted")?"AVBROTE":"FERDIG",accent);
@@ -166,7 +185,7 @@ class Zifferblatt {
                 text(dc,130,y+17,G.FONT_XTINY,values[k],v.editField==k?accent:G.COLOR_WHITE);
             }
             button(dc,50,190,160,35,"LAGRE SETT",true);
-            label(dc,234,"START: LAGRE · BACK: NEI",dim);
+            label(dc,234,"START: VIDARE · BACK",dim);
         } else if(screen==8) {
             label(dc,30,"ACTA · LOKAL LOGG",accent);
             var count=v.journal.count();var row=v.selectedHistory();
@@ -203,8 +222,8 @@ class Zifferblatt {
             label(dc,48,"SLETT LOKAL KOPI?",red);
             label(dc,85,"GARMIN ER UENDRA",dim);
             label(dc,105,"KAN IKKJE ANGRA",dim);
-            button(dc,48,125,164,38,"SLETT",true);
-            button(dc,48,171,164,36,"TILBAKE",false);
+            button(dc,48,125,164,38,"SLETT",v.deleteChoice==1);
+            button(dc,48,171,164,36,"TILBAKE",v.deleteChoice==0);
         } else if(screen==12){
             label(dc,30,"GG WOD · BIBLIOTEK",accent);
             button(dc,70,52,120,31,"FORRIGE",false);
@@ -213,9 +232,9 @@ class Zifferblatt {
                 label(dc,100,p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"DAGENS":"ELDRE DAGS-WOD"):p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
                 text(dc,130,126,G.FONT_SMALL,p["title"].substring(0,minValue(22,p["title"].length())),G.COLOR_WHITE);
                 label(dc,151,p["scheduledDate"]!=null?p["scheduledDate"]:(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
-            }else{label(dc,124,"INGEN LAGRA WOD",dim);}
+            }else{label(dc,124,v.bridge.count()==0?"INGEN LAGRA WOD":"OPPDATER WOD",dim);}
             button(dc,70,171,120,31,"NESTE",false);
-            button(dc,65,207,130,30,"OPPDATER",false);
+            button(dc,65,207,130,30,"OPPDATER",v.programIndex>=v.bridge.count());
             label(dc,244,v.bridge.status,dim);
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
@@ -224,7 +243,7 @@ class Zifferblatt {
             label(dc,97,(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
             text(dc,130,120,G.FONT_SMALL,item["name"].substring(0,minValue(24,item["name"].length())),G.COLOR_WHITE);
             label(dc,146,v.program.detailLine(v.itemIndex,v.dosePage),accent);
-            label(dc,160,(v.dosePage+1).toString()+"/"+v.program.detailPages(v.itemIndex).toString()+" · TRYKK DOSE",dim);
+            label(dc,160,(v.dosePage+1).toString()+"/"+v.program.detailPages(v.itemIndex).toString()+" · UP/DOWN",dim);
             button(dc,70,167,120,28,"NESTE",false);
             button(dc,57,199,146,32,screen==13?"START OKT":"TIMER",true);
         } else if(screen==14){
@@ -256,22 +275,22 @@ class Zifferblatt {
             label(dc,234,"START: OK · BACK: NEI",dim);
         } else if(screen==18){
             label(dc,48,"AVBRYT HEILE OKTA?",red);
-            label(dc,85,"BEHALD LOKALE DATA",dim);
-            label(dc,105,"IKKJE GG-OVERFORING",dim);
+            label(dc,85,"AVSLUTT UTAN LAGRING",dim);
+            label(dc,105,"VEL FORKAST VIDARE",dim);
             button(dc,48,125,164,38,"AVBRYT OKT",true);
             button(dc,48,171,164,36,"TILBAKE",false);
         }else if(screen==19){
             label(dc,33,"PAUSE · VAL",accent);
-            var options=["AVSLUTT DEL","ANGRE SISTE","JUSTERA NESTE","TILBAKE"];
+            var options=["AVSLUTT DEL","ANGRE SISTE","JUSTERA NESTE","FORKAST OKT"];
             for(var i=0;i<4;i+=1){button(dc,45,58+i*40,170,32,options[i],v.pauseChoice==i);}
-            label(dc,236,v.correctionCount>0?"GARMIN RUNDAR UENDRA":"START: VEL",dim);
+            label(dc,236,v.correctionCount>0?"GARMIN RUNDAR UENDRA":"BACK: TIMER",dim);
         }else if(screen==20){
             label(dc,34,"ACTA · STADFEST",accent);
-            text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.totalSeconds()),G.COLOR_WHITE);
-            label(dc,121,v.program.results.size().toString()+" DELAR REGISTRERTE",dim);
-            text(dc,130,148,G.FONT_MEDIUM,v.program.totalSets().toString()+" SETT",accent);
-            label(dc,173,v.correctionCount>0?"KORRIGERT GG-RESULTAT":"BERRE STADFESTA DATA",dim);
-            button(dc,55,193,150,36,"LAGRE OKT",true);
+            text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
+            label(dc,121,v.program.active?v.program.results.size().toString()+" DELAR":v.names[e.mode],dim);
+            text(dc,130,148,G.FONT_MEDIUM,(v.program.active?v.program.totalSets():e.lapCount()).toString()+(e.mode==6||v.program.active?" SETT":" RUNDAR"),accent);
+            button(dc,46,174,168,30,"LAGRE OKT",v.reviewChoice==0);
+            button(dc,65,209,130,30,"FORKAST",v.reviewChoice==1);
         }
     }
 }

@@ -68,6 +68,14 @@ class Doppelakte {
         if(session==null||setField==null||repsField==null||volumeField==null||summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
         try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(correctedSummary(log.summary()));detailsStatus=lapDetailsFault||corrections>0?"FIT FELT DELVIS":"FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
     }
+    function discardWorkout(){
+        if(session==null){status="FIT FORKASTA";return true;}
+        try{
+            if(session.isRecording()&&!session.stop()){status="FIT STOPPFEIL";return false;}
+            if(session.discard()){session=null;status="FIT FORKASTA";return true;}
+        }catch(e){}
+        status="FIT FORKASTINGSFEIL";return false;
+    }
     function finish() {
         if(session==null) { return; }
         try {

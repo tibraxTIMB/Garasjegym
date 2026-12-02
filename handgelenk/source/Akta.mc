@@ -40,6 +40,17 @@ class Akta {
             return epoch.toString()+"-"+n.toString();
         }catch(e){healthy=false;return null;}
     }
+    function markDiscard(id){
+        if(id==null){return true;}
+        try{App.Storage.setValue("hgDiscard1",id);return true;}catch(e){return false;}
+    }
+    function clearDiscard(id){
+        try{
+            var raw=App.Storage.getValue("hg2Draft");
+            if(raw!=null&&(raw as L.Dictionary)["id"].equals(id)){App.Storage.deleteValue("hg2Draft");}
+            App.Storage.deleteValue("hgDiscard1");return true;
+        }catch(e){return false;}
+    }
     function writeDraft(record){
         try{App.Storage.setValue("hg2Draft",record);return true;}catch(e){return false;}
     }
@@ -64,6 +75,8 @@ class Akta {
             var raw=App.Storage.getValue("hg2Draft");
             if(raw!=null){
                 var record=raw as L.Dictionary;
+                var discard=App.Storage.getValue("hgDiscard1");
+                if(discard!=null&&discard.equals(record["id"])){App.Storage.deleteValue("hg2Draft");App.Storage.deleteValue("hgDiscard1");healthy=true;publishGlance();return true;}
                 // A final archive may already have been saved before draft deletion.
                 var priorRaw=App.Storage.getValue("hg2Result-"+record["id"]);
                 var prior=priorRaw==null?null:(priorRaw as L.Dictionary);

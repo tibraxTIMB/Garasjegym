@@ -28,3 +28,6 @@ See integration/H24.md for P4–P8 and release gates.
 
 ## H26
 See integration/GLANCE.md.
+
+## H27
+See integration/H27.md.
