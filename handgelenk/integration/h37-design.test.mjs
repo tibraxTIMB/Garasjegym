@@ -16,12 +16,12 @@ test('ring follows the displayed countdown: AMRAP, EMOM, interval work/rest, pre
  e.mode=2;e.elapsed=()=>10000;assert.equal(fraction(e,0),.5);assert.equal(rest(e,0),false);
  e.elapsed=()=>25000;assert.equal(fraction(e,0),.5);assert.equal(rest(e,0),true);
  e.state=2;assert.equal(rest(e,0),true);assert.equal(fraction(e,0),.5);
- e.prep=true;e.prepUntil=2000;assert.equal(fraction(e,500),.5);
+ e.prep=true;e.prepMillis=3000;e.prepUntil=2000;assert.equal(fraction(e,500),.5);
  e.prep=false;e.state=3;assert.equal(fraction(e,0),0);
 });
 test('countdown geometry bounded across 30000 synthetic states',()=>{
  for(let i=0;i<30000;i++){
-  const e={mode:i%7,state:i%4,prep:i%11===0,prepUntil:3000,every:15+(i%28)*15,work:5+i%90,rest:i%61,elapsed:()=>i*113,limit:()=>i%3===0?0:60000};
+  const e={mode:i%7,state:i%4,prep:i%11===0,prepMillis:3000,prepUntil:3000,every:15+(i%28)*15,work:5+i%90,rest:i%61,elapsed:()=>i*113,limit:()=>i%3===0?0:60000};
   const f=fraction(e,i%5000);assert.ok(Number.isFinite(f)&&f>=0&&f<=1);
  }
 });

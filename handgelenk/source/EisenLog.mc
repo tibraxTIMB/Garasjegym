@@ -6,6 +6,7 @@ class EisenLog {
     var exercise=0;
     var reps=5;
     var load=-1;
+    var weightStep=10;
     function initialize(){}
     function reset(){rows=[];exercise=0;reps=5;load=-1;}
     var priorExercise=0;var priorReps=5;var priorLoad=-1;
@@ -20,10 +21,10 @@ class EisenLog {
         else if(field==2){
             if(load<0 && delta>0){load=0;}
             else if(load==0 && delta<0){load=-1;}
-            else {load=maxValue(0,minValue(1600,load+delta*10));}
+            else {load=maxValue(0,minValue(1600,load+delta*weightStep));}
         }
     }
-    function kgText(q){if(q<0){return "UKJEND";}return (q/4.0).format("%.1f")+" kg";}
+    function kgText(q){if(q<0){return "UKJEND";}return (q/4.0).format(q%4==0?"%.0f":q%2==0?"%.1f":"%.2f")+" kg";}
     // Repeat only an explicitly recorded, unchanged set with a known load.
     function repeatEligible(){
         if(rows.size()==0||rows.size()>=60||load<0){return false;}

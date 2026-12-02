@@ -9,7 +9,7 @@ function method(src,name){const from=src.indexOf('    function '+name+'('),begin
 const args=src.slice(src.indexOf('(',from)+1,src.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+src.slice(begin+1,end-1)+'}})',ctx);}
 test('home opens library directly; empty unpaired recommendation goes to connection',()=>{
  const home=method(app,'homeAction');const actions=[];
- const v={homeChoice:0,screen:22,bridge:{busy:false,count:()=>0,restoreFirst(){},validUrl:()=>false,token:null},openWods:()=>actions.push('library'),openHistory:()=>actions.push('history'),connectionFrom:6,connectionChoice:2};
+ const v={homeChoice:0,screen:22,engine:{mode:0},prefs:{favorite:0},bridge:{busy:false,count:()=>0,restoreFirst(){},validUrl:()=>false,token:null},openWods:()=>actions.push('library'),openHistory:()=>actions.push('history'),connectionFrom:6,connectionChoice:2};
  home.call(v);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);assert.equal(v.connectionChoice,0);
  v.homeChoice=1;home.call(v);assert.deepEqual(actions,['library']);v.homeChoice=2;home.call(v);assert.equal(v.screen,0);v.homeChoice=3;home.call(v);assert.deepEqual(actions,['library','history']);
 });

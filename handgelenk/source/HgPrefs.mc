@@ -3,16 +3,24 @@ using Toybox.Lang as L;
 // Only local UI preferences. Failed writes do not claim persistence.
 class HgPrefs {
     var touch=true;var signal=2;var eco=false;var saved=true;
+    var prepIndex=0;var weightIndex=3;var favorite=0;
     function initialize(){
         try{
             var r=App.Storage.getValue("hgPrefs1");
-            if(r!=null){var p=r as L.Dictionary;touch=p["touch"]==true;eco=p["eco"]==true;signal=p["signal"];if(!(signal instanceof L.Number)||signal<0||signal>2){signal=2;}}
+            if(r!=null){var p=r as L.Dictionary;touch=p["touch"]==true;eco=p["eco"]==true;prepIndex=validIndex(p["prep"],0,2);weightIndex=validIndex(p["weight"],3,4);favorite=validIndex(p["favorite"],0,6);signal=p["signal"];if(!(signal instanceof L.Number)||signal<0||signal>2){signal=2;}}
             else{var prior=App.Storage.getValue("touchTraining");touch=prior==null?true:prior==true;}
         }catch(e){saved=false;}
     }
-    function change(row,delta){
-        if(row==0){touch=!touch;}else if(row==1){signal=(signal+delta+3)%3;}else if(row==2){eco=!eco;}
-        try{App.Storage.setValue("hgPrefs1",{"touch"=>touch,"signal"=>signal,"eco"=>eco});saved=true;}catch(e){saved=false;}
+    function validIndex(v,fallback,high){return v instanceof L.Number&&v>=0&&v<=high?v:fallback;}
+    function prepSeconds(){return [3,5,10][prepIndex];}
+    function weightStep(){return [1,2,4,10,20][weightIndex];}
+    function setFavorite(mode){favorite=validIndex(mode,0,6);persist();}
+    function persist(){
+        try{App.Storage.setValue("hgPrefs1",{"touch"=>touch,"signal"=>signal,"eco"=>eco,"prep"=>prepIndex,"weight"=>weightIndex,"favorite"=>favorite});saved=true;}catch(e){saved=false;}
     }
-    function value(row){if(row==0){return touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}return eco?"SPARING":"STANDARD";}
+    function change(row,delta){
+        if(row==0){touch=!touch;}else if(row==1){signal=(signal+delta+3)%3;}else if(row==2){eco=!eco;}else if(row==4){prepIndex=(prepIndex+delta+3)%3;}else if(row==5){weightIndex=(weightIndex+delta+5)%5;}
+        persist();
+    }
+    function value(row){if(row==0){return touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}if(row==2){return eco?"Sparing":"Standard";}if(row==4){return prepSeconds().toString()+" s";}if(row==5){return ["0,25 kg","0,5 kg","1 kg","2,5 kg","5 kg"][weightIndex];}return "";}
 }

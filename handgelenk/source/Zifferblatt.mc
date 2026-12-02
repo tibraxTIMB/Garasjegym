@@ -108,7 +108,7 @@ class Zifferblatt {
     }
     function phaseFraction(e,now){
         var elapsed=e.elapsed(now);
-        if(e.prep){return maxValue(0.0,minValue(1.0,(e.prepUntil-now)/3000.0));}
+        if(e.prep){return maxValue(0.0,minValue(1.0,(e.prepUntil-now)/(e.prepMillis*1.0)));}
         if(e.state==3){return 0.0;}
         if(e.mode==1&&e.every>0){
             return maxValue(0.0,minValue(1.0,1.0-(elapsed%(e.every*1000))/(e.every*1000.0)));
@@ -221,6 +221,7 @@ class Zifferblatt {
             text(dc,130,133,G.FONT_LARGE,title,accent);
             dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillCircle(38,133,3);dc.fillCircle(222,133,3);
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
+            foot(dc,198,e.mode==v.prefs.favorite?"Favoritt":"MENU · Set favoritt");
             button(dc,65,202,130,33,"Tilbake",false);
         } else if(screen==1) {
             label(dc,25,title,accent);
@@ -326,7 +327,7 @@ class Zifferblatt {
                 rule(dc,y+17);
             }
             var delta=v.ghostDelta();
-            label(dc,177,delta==null?n.toString()+" REGISTRERTE":"GHOST "+(delta>0?"+":"")+delta.toString()+" sek",delta==null?dim:delta>0?accent:green);
+            label(dc,177,delta==null?n.toString()+" registrerte"+(v.correctionCount>0?" · "+v.correctionCount.toString()+" korr.":""):"GHOST "+(delta>0?"+":"")+delta.toString()+" sek",delta==null?dim:delta>0?accent:green);
             button(dc,65,193,130,36,"Timer",true);
         } else if(screen==4) {
             heading(dc,48,v.program.active&&!v.program.lastPart()?"Avslutt del?":"Avslutt økta?",accent);
@@ -344,9 +345,10 @@ class Zifferblatt {
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",accent);
-            var names=["Touch","Signal","Energi","GG-tilkopling"];
-            for(var k=0;k<4;k+=1){focusRow(dc,66+k*39,k==3?names[k]:names[k]+" · "+v.prefs.value(k),v.prefRow==k);}
-            if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}
+            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg"];
+            var first=v.prefWindow();
+            for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
+            if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,6);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==24){
             heading(dc,26,"Tilkopling",accent);

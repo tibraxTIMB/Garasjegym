@@ -5,6 +5,7 @@ using Toybox.Lang as L;
 class Planwerk {
     var plan=null;var deviceId=null;var active=false;var finished=false;var partRecorded=false;
     var partIndex=0;var results=[];var rows=[];var rounds=0;var extra=0;
+    var weightStep=10;
     var ex=0;var reps=1;var kgQuarter=-1;var old=[];var repsKnown=false;var doseEdited=false;
     function initialize(){}
     function reset(){plan=null;deviceId=null;active=false;finished=false;partIndex=0;results=[];rows=[];partRecorded=false;}
@@ -28,7 +29,7 @@ class Planwerk {
         else if(field==2){doseEdited=true;
             if(kgQuarter<0&&delta>0){kgQuarter=0;}
             else if(kgQuarter==0&&delta<0){kgQuarter=-1;}
-            else{kgQuarter=maxValue(0,minValue(4000,kgQuarter+delta*10));}
+            else{kgQuarter=maxValue(0,minValue(4000,kgQuarter+delta*weightStep));}
         }
     }
     function progressText(){var it=currentItem();var n=countFor(it["key"]);var goal=part()["mode"]==1&&part()["items"].size()==1?part()["slots"]:it["sets"];return n.toString()+(goal==null?" sett":"/"+goal.toString()+" sett");}

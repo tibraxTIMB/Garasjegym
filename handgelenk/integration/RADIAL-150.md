@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H43 add selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H44 add selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -35,7 +35,7 @@
 - [x] R023 — Ferskheit på dagens økt
 - [ ] R024 — Glance med kort tittel og status
 - [ ] R025 — Snarveg til siste lokale økt
-- [ ] R026 — Favorittformat på heim
+- [x] R026 — Favorittformat på heim
 - [x] R027 — Snarveg til tildelt økt
 - [ ] R028 — Eintydig tomtilstand
 - [ ] R029 — Hald navigasjonsval ved retur
@@ -60,7 +60,7 @@
 - [x] R042 — Hurtigval EMOM
 - [x] R043 — Hurtigval Tabata
 - [x] R044 — Hugs siste innstilling per format
-- [ ] R045 — Valbar førebuingstid
+- [x] R045 — Valbar førebuingstid
 - [ ] R046 — Rundemarkering med kvittering
 - [ ] R047 — Synleg nedtellingsfase
 - [ ] R048 — Store tal for lang økt
@@ -74,7 +74,7 @@
 - [ ] R053 — Ukjend kontra null kg
 - [x] R054 — Tal sett att
 - [ ] R055 — Neste øving utan autoregistrering
-- [ ] R056 — Valbart vektsteg
+- [x] R056 — Valbart vektsteg
 - [x] R057 — Indikator for redigert dosering
 - [ ] R058 — Samanliknbar lokal beste
 - [ ] R059 — Trygg angre
@@ -123,7 +123,7 @@
 
 - [ ] R091 — Formatsamandrag
 - [ ] R092 — Separate lokale/FIT/GG-statusar
-- [ ] R093 — Synleg korrigerte rundar
+- [x] R093 — Synleg korrigerte rundar
 - [x] R094 — Historikk med dato og varigheit
 - [x] R095 — Ufullført økt
 - [ ] R096 — Gjennomgang før lagring
@@ -180,7 +180,7 @@
 - [ ] R135 — Sirkelgeometri og overlapp
 - [ ] R136 — Simulatorskjermbilete begge mål
 - [ ] R137 — Visuell regresjon med ekte skjermbilete
-- [ ] R138 — 1000 øktsnamn
+- [x] R138 — 1000 øktsnamn
 - [ ] R139 — Minne ved stor plan
 - [ ] R140 — SDK-advarslar
 
