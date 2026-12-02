@@ -219,7 +219,7 @@ class Zifferblatt {
             }
             button(dc,70,166,120,29,"NESTE",false);
             button(dc,57,199,146,31,"SLETT LOKALT",false);
-            label(dc,240,"BACK: HISTORIKK",dim);
+            label(dc,240,"START: SLETT · BACK",dim);
         } else if(screen==10) {
             label(dc,48,"SLETT LOKAL KOPI?",red);
             label(dc,85,"GARMIN ER UENDRA",dim);

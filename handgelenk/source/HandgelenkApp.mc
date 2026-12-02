@@ -454,8 +454,8 @@ class HandgelenkView extends Ui.View {
         if(screen==9) {deleteChoice=0;screen=10;Ui.requestUpdate();return;}
         if(screen==10) {
             if(deleteChoice==0){screen=9;Ui.requestUpdate();return;}
-            archiveFault=!journal.removeAt(historyPos);
-            historyPos=0;screen=8;Ui.requestUpdate();return;
+            if(journal.removeAt(historyPos)){historyPos=0;screen=8;}else{deleteChoice=0;screen=9;vibrate(3);}
+            Ui.requestUpdate();return;
         }
         if (screen==6) {changePref(1);return;}
         if (screen==0) {
@@ -650,7 +650,7 @@ class HandgelenkView extends Ui.View {
     }
     function swipe(direction) {
         if(!acceptGesture()) {return true;}
-        if(screen==22||screen==23||screen==20||screen==10){if(direction==Ui.SWIPE_UP){adjust(-1);}else if(direction==Ui.SWIPE_DOWN){adjust(1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
+        if(screen==22||screen==23||screen==20||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(-1);}else if(direction==Ui.SWIPE_DOWN){adjust(1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==15||screen==17||screen==21){
             var fields=screen==15?2:3;

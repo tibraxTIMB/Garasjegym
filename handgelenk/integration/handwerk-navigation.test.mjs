@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 function method(name,args,next){
- const marker='    function '+name+'('+args+') {', end='    function '+next+'(';
+ const marker='    function '+name+'('+args+')', end='    function '+next+'(';
  const from=source.indexOf(marker);assert.ok(from>=0,name);
- const body=source.slice(from+marker.length,source.indexOf(end,from)).trim().slice(0,-1);
+ const body=source.slice(source.indexOf('{',from)+1,source.indexOf(end,from)).trim().slice(0,-1);
  return vm.runInNewContext('(function('+args+'){with(this){'+body+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
