@@ -10,11 +10,11 @@ function method(name,args,next){
  return vm.runInNewContext('(function('+args+'){with(this){'+body+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
-test('physical keys reach all four home destinations and safe discard defaults',()=>{
+test('physical keys reach all five home destinations and safe discard defaults',()=>{
  let opened=[];
  const v={screen:22,homeChoice:0,homeAction(){opened.push(this.homeChoice)},discarding:false,discardChoice:0,discardWorkout(){opened.push('discard')},back(){opened.push('cancel')},reviewChoice:0,askDiscard(){opened.push('ask')},finishRecording(){opened.push('save')}};
- for(let i=0;i<4;i++){select.call(v);adjust.call(v,1)}
- assert.deepEqual(opened,[0,1,2,3]);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
+ for(let i=0;i<5;i++){select.call(v);adjust.call(v,1)}
+ assert.deepEqual(opened,[0,1,2,3,4]);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
  v.screen=20;v.reviewChoice=0;adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'ask');
 });
 test('physical START advances through set fields and never requires MENU',()=>{

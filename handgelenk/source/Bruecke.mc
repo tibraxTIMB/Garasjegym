@@ -79,11 +79,11 @@ class Bruecke {
         try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;}}}catch(e){status="GG cachefeil";}
     }
     function homeTitle(){
-        if(plans.size()==0){return "Vel treningsøkt";}
+        if(plans.size()==0){return !validUrl()||token==null?"Kople til GG":"Hent økter";}
         return plans[0]["title"];
     }
     function homeSubtitle(){
-        if(plans.size()==0){return token==null?"IKKJE KOPLA TIL GG":"INGEN LAGRA WOD";}
+        if(plans.size()==0){return token==null||!validUrl()?"GARASJEGYM":"INGEN LAGRA WOD";}
         var p=plans[0];if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD":"ELDRE DAGS-WOD";}
         if(p["kind"].equals("assigned")){return "TILDELT OKT";}
         return p["kind"].equals("upcoming")?"KOMANDE OKT":"WOD-BIBLIOTEK";

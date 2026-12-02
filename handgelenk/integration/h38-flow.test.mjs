@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
+const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8');
+const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,Sys:{getTimer:()=>10000}});
+function method(src,name){const from=src.indexOf('    function '+name+'('),begin=src.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++;}
+const args=src.slice(src.indexOf('(',from)+1,src.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+src.slice(begin+1,end-1)+'}})',ctx);}
+test('home opens library directly; empty unpaired recommendation goes to connection',()=>{
+ const home=method(app,'homeAction');const actions=[];
+ const v={homeChoice:0,screen:22,bridge:{busy:false,count:()=>0,restoreFirst(){},validUrl:()=>false,token:null},openWods:()=>actions.push('library'),openHistory:()=>actions.push('history'),connectionFrom:6,connectionChoice:2};
+ home.call(v);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);assert.equal(v.connectionChoice,0);
+ v.homeChoice=1;home.call(v);assert.deepEqual(actions,['library']);v.homeChoice=2;home.call(v);assert.equal(v.screen,0);v.homeChoice=3;home.call(v);assert.deepEqual(actions,['library','history']);
+});
+test('preview explicitly starts countdown once, never on archive failure or already active countdown',()=>{
+ const start=method(app,'startPreview');let calls=0;const v={screen:13,program:{active:false},engine:{state:0,prep:false},beginPlan(){v.screen=2;v.program.active=true;},select(){calls++;v.engine.prep=true;}};
+ start.call(v);assert.equal(calls,1);start.call(v);assert.equal(calls,1);
+ v.engine.prep=false;v.beginPlan=()=>{v.screen=8;v.program.active=false};start.call(v);assert.equal(calls,1);
+});
+test('library lists all plans, refresh and next page without wrapping or phantom entry',()=>{
+ const max=method(app,'libraryMax'),label=method(app,'libraryLabel');const plans=[{title:'A'},{title:'B'}];
+ const v={bridge:{count:()=>plans.length,morePlans:true,planAt:i=>plans[i]??null}};v.libraryMax=max.bind(v);
+ assert.equal(v.libraryMax(),3);assert.deepEqual([-1,0,1,2,3,4].map(i=>label.call(v,i)),['','A','B','Oppdater frå GG','Neste side','']);
+ v.bridge.morePlans=false;assert.equal(v.libraryMax(),2);assert.equal(label.call(v,3),'');
+});
+test('home touch and physical navigation use the same five choices',()=>{
+ assert.match(app,/homeChoice=\(homeChoice\+delta\+5\)%5/);
+ assert.match(app,/homeChoice=idiv\(y-110,27\)\+1/);
+ assert.match(face,/focusRow\(dc,123\+i\*27/);
+ for(let y=110;y<218;y++){const row=Math.floor((y-110)/27)+1;assert.ok(row>=1&&row<=4);}
+});

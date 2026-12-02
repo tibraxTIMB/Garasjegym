@@ -126,6 +126,21 @@ class Zifferblatt {
         else{dc.drawLine(124,y-6,136,y+6);dc.drawLine(136,y-6,124,y+6);}
         dc.setPenWidth(1);
     }
+    // Wrap long titles at a word boundary, using measured native font widths.
+    function titlePair(dc,y,value,color){
+        var font=G.FONT_MEDIUM;
+        if(dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){
+            text(dc,130,y,font,value,color);return;
+        }
+        font=G.FONT_SMALL;
+        var width=minValue(safeWidth(dc,130,y-12,font),safeWidth(dc,130,y+12,font));
+        var end=value.length();var cut=0;
+        while(end>0&&dc.getTextWidthInPixels(value.substring(0,end),font)>width){end-=1;}
+        for(var i=1;i<=end;i+=1){if(value.substring(i-1,i).equals(" ")){cut=i;}}
+        if(cut==0){cut=maxValue(1,end);}
+        text(dc,130,y-12,font,value.substring(0,cut),color);
+        if(cut<value.length()){text(dc,130,y+12,font,value.substring(cut,value.length()),color);}
+    }
     function phoneMark(dc,x,y,connected){
         dc.setColor(connected?green:dim,G.COLOR_TRANSPARENT);
         dc.drawRoundedRectangle(x-4,y-7,8,14,2);dc.fillCircle(x,y+4,1);
@@ -168,11 +183,11 @@ class Zifferblatt {
             phoneMark(dc,82,28,v.bridge.phoneConnected());
             text(dc,140,28,G.FONT_XTINY,v.bridge.phoneConnected()?"Telefon":"Offline",v.bridge.phoneConnected()?green:dim);
             label(dc,55,v.homeSubtitle(),v.homeChoice==0?accent:dim);
-            text(dc,130,81,G.FONT_MEDIUM,v.homeTitle(),v.homeChoice==0?accent:G.COLOR_WHITE);
-            if(v.homeChoice==0){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(105,102,155,102);dc.setPenWidth(1);}
-            var options=["Hurtigtimer","Historikk","Innstillingar"];
-            for(var i=0;i<3;i+=1){focusRow(dc,129+i*34,options[i],v.homeChoice==i+1);}
-            pager(dc,229,v.homeChoice,4);
+            titlePair(dc,81,v.homeTitle(),v.homeChoice==0?accent:G.COLOR_WHITE);
+            if(v.homeChoice==0){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(116,105,144,105);dc.setPenWidth(1);}
+            var options=["WOD-bibliotek","Hurtigtimer","Historikk","Innstillingar"];
+            for(var i=0;i<4;i+=1){focusRow(dc,123+i*27,options[i],v.homeChoice==i+1);}
+            pager(dc,233,v.homeChoice,5);
         }else if(screen==23){
             label(dc,43,v.discardError?"Forkasting feila":"Forkast økta?",red);
             label(dc,76,"Ikkje lagra økt",dim);
@@ -359,27 +374,37 @@ class Zifferblatt {
             button(dc,48,171,164,36,"Tilbake",v.deleteChoice==0);
         } else if(screen==12){
             label(dc,30,"WOD-bibliotek",accent);
-            button(dc,70,52,120,31,"Førre",false);
             var p=v.bridge.planAt(v.programIndex);
-            if(p!=null){
-                label(dc,100,p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"DAGENS":"ELDRE DAGS-WOD"):p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
-                text(dc,130,126,G.FONT_MEDIUM,p["title"],G.COLOR_WHITE);
-                label(dc,151,p["scheduledDate"]!=null?p["scheduledDate"]:(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
-            }else{label(dc,124,v.programIndex>v.bridge.count()&&v.bridge.morePlans?"Neste side":v.bridge.count()==0?"Ingen lagra WOD":"Oppdater frå GG",dim);}
-            button(dc,70,171,120,31,"Neste",false);
-            button(dc,65,207,130,30,v.bridge.morePlans?"Fleire økter":"Oppdater",v.programIndex>=v.bridge.count());
-            label(dc,239,v.bridge.ggLabel(),dim);
+            var prev=v.libraryLabel(v.programIndex-1);var next=v.libraryLabel(v.programIndex+1);
+            if(prev.length()>0){arrow(dc,130,52,true,dim);label(dc,71,prev,dim);}
+            if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
+            else if(p!=null){
+                var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
+                label(dc,93,kind,accent);
+                titlePair(dc,122,p["title"],G.COLOR_WHITE);
+                var parts=p["parts"].size();
+                label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"],accent);
+            }else{
+                label(dc,94,v.bridge.count()==0?"Ingen lagra økt":"Bibliotek",dim);
+                titlePair(dc,124,v.libraryLabel(v.programIndex),accent);
+                label(dc,154,v.bridge.ggLabel(),dim);
+            }
+            if(next.length()>0){label(dc,181,next,dim);arrow(dc,130,196,false,dim);}
+            if(!v.bridge.busy){
+                button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
+            }
+            pager(dc,239,v.programIndex,v.libraryMax()+1);
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString()+" · "+b["format"],accent);
-            button(dc,70,55,120,30,"Førre",false);
-            label(dc,97,(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
-            text(dc,130,120,G.FONT_MEDIUM,item["name"],G.COLOR_WHITE);
-            label(dc,146,v.program.detailLine(v.itemIndex,v.dosePage),accent);
-            label(dc,160,(v.dosePage+1).toString()+"/"+v.program.detailPages(v.itemIndex).toString()+" · UP/DOWN",dim);
-            button(dc,70,167,120,28,"Neste",false);
+            arrow(dc,130,66,true,dim);
+            pager(dc,89,v.itemIndex,items.size());
+            titlePair(dc,117,item["name"],G.COLOR_WHITE);
+            text(dc,130,151,G.FONT_SMALL,v.program.detailLine(v.itemIndex,v.dosePage),accent);
+            pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
+            arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
-            label(dc,239,screen==13?"← Bibliotek":"UP/DOWN: Bla",dim);
+            label(dc,239,screen==13?"BACK · Bibliotek":"BACK · Timer",dim);
         } else if(screen==14){
             label(dc,35,"Del ferdig",green);
             verdict(dc,65,true,green);
