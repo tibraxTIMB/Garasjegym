@@ -1,5 +1,6 @@
 using Toybox.Activity as Activity;
 using Toybox.UserProfile as Profile;
+using Toybox.Sensor as Sensor;
 // Read the active Garmin HR source, never pair directly or assert which sensor supplied HR.
 // Native session stats remain authoritative; graph is a bounded 60-second visual sample.
 class Pulswerk {
@@ -10,9 +11,18 @@ class Pulswerk {
     var samples=[];
     var validSamples=0;
     var lastSample=-1000;
+    var preflightAt=-1000;
+    var restAt=-1;var restStart=null;var restEnd=null;var restLastAt=-1;var restChange=null;var restSeconds=0;
     function initialize(){reset();}
+    function enable(){try{Sensor.enableSensorType(Sensor.SENSOR_HEARTRATE);}catch(e){}}
+    function preflight(now){if(now-preflightAt<1000&&now>=preflightAt){return;}preflightAt=now;current=null;try{var i=Sensor.getInfo();if(i!=null&&valid(i.heartRate)){current=i.heartRate;}}catch(e){}}
+    function recovery(rest,now){
+        if(rest){if(restAt<0){restAt=now;restStart=current;restEnd=null;restLastAt=-1;restChange=null;restSeconds=0;}
+            if(current!=null){if(restStart==null&&now-restAt<=2000){restStart=current;}restEnd=current;restLastAt=now;}}
+        else if(restAt>=0){if(restStart!=null&&restEnd!=null&&now-restLastAt<=2000&&now-restAt>=5000){restChange=restStart-restEnd;restSeconds=(now-restAt)/1000;}restAt=-1;restStart=null;restEnd=null;}
+    }
     function reset(){
-        current=null;average=null;maximum=null;samples=[];validSamples=0;lastSample=-1000;zones=null;
+        current=null;average=null;maximum=null;samples=[];validSamples=0;lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
         try{
             var z=Profile.getHeartRateZones(Profile.HR_ZONE_SPORT_GENERIC);
             if(z!=null && z.size()==6){

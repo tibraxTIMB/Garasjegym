@@ -4,6 +4,7 @@ import {getWodSchemaItems,sortWodItems} from '../../v2/src/lib/wodOrdering.js';
 import {isEmomFormat,emomIntervalSeconds} from '../../v2/src/lib/wodEngine.js';
 import {compositeBlockForTimer,compositeTimerConfig} from '../../v2/src/lib/compositeWod.js';
 import {cardDose} from '../../v2/src/lib/wodCard.js';
+import {prescribedKg} from '../../v2/src/lib/doseProfile.js';
 import {previousExerciseResult} from '../../v2/src/lib/previousResult.js';
 const fail=m=>{throw new Error(m)};
 const whole=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
@@ -52,7 +53,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const dose=cardDose(x,level,false,variant);
      if(!text(x.exercise_name||x.name)||!dose)fail('Missing exercise display');
      // Only explicitly unambiguous single kg value is a suggestion. Percent/RIR/sex variants stay textual.
-     const load=d?.loadMode==='kg'?null:!d?number(x.load_kg):null;
+     const load=d?.loadMode==='kg'?number(prescribedKg(d,variant)):!d?number(x.load_kg):null;
      const previous=previousExerciseResult(previousLogs,x);
      return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
        reps:whole(reps,1,2000)?reps:null,sets:whole(sets,1,60)?sets:null,
@@ -97,7 +98,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    }
  }
  if(!measured||!exercises.length)fail('No measured individual results');
- const allDone=result.parts.length===plan.parts.length&&result.parts.every(r=>r.status==='completed'||r.status==='time_cap');
+ const allDone=result.parts.length===plan.parts.length&&result.parts.every((r,i)=>r.status==='completed'||r.status==='time_cap'&&plan.parts[i].mode!==4);
  const lastAmrap=[...summary].reverse().find(x=>x.roundsCompleted!==null);
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),

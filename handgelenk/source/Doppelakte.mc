@@ -13,12 +13,12 @@ class Doppelakte {
     function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";setField=null;repsField=null;volumeField=null;summaryField=null; } }
     function isActive() { try{return session!=null && session.isRecording();}catch(e){recordingFault=true;return false;} }
     function needsSave() { return session!=null; }
-    function begin(name,strength) {
+    function begin(name,strength,captureDetails) {
         if(session!=null) { status="FIT OPPTATT"; return; }
         recordingFault=false;
         try {
             session=R.createSession({:name=>"GG "+name,:sport=>Activity.SPORT_TRAINING,:subSport=>strength?Activity.SUB_SPORT_STRENGTH_TRAINING:Activity.SUB_SPORT_GENERIC});
-            if(strength) {
+            if(captureDetails) {
                 try {
                     setField=session.createField("GG sets",0,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"sets"});
                     repsField=session.createField("GG reps",1,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"reps"});
@@ -56,6 +56,10 @@ class Doppelakte {
             setField.setData(log.rows.size());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());
             summaryField.setData(log.summary());detailsStatus="FIT FELT SETT";
         }catch(e){detailsStatus="FIT FELT FEIL";}
+    }
+    function setProgramSummary(log){
+        if(session==null||setField==null||repsField==null||volumeField==null||summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
+        try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(log.summary());detailsStatus="FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function finish() {
         if(session==null) { return; }

@@ -115,7 +115,7 @@ class Zifferblatt {
                 }
             }
             dc.setPenWidth(1);
-            label(dc,184,"SNITT "+pw.bpm(pw.average)+"   MAKS "+pw.bpm(pw.maximum),dim);
+            label(dc,184,pw.restChange==null?"SNITT "+pw.bpm(pw.average)+"   MAKS "+pw.bpm(pw.maximum):"KVILE "+pw.restChange.toString()+" BPM / "+pw.restSeconds.toString()+"s",dim);
             button(dc,65,193,130,36,"TIMER",true);
         } else if(screen==3) {
             label(dc,33,"RUNDETIDER",accent);
@@ -170,7 +170,7 @@ class Zifferblatt {
             if(row!=null){
                 text(dc,130,105,G.FONT_MEDIUM,row["mode"],G.COLOR_WHITE);
                 text(dc,130,136,G.FONT_LARGE,v.mmss(row["seconds"]),accent);
-                label(dc,157,row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
+                label(dc,157,row["syncState"]!=null&&row["syncState"].equals("pending")?"GG VENTAR":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG LAGRA":row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
             button(dc,70,171,120,31,"ELDRE",false);
             button(dc,70,207,120,30,"TILBAKE",false);
@@ -218,7 +218,8 @@ class Zifferblatt {
             button(dc,70,55,120,30,"FORRIGE",false);
             label(dc,97,(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
             text(dc,130,120,G.FONT_SMALL,item["name"].substring(0,minValue(24,item["name"].length())),G.COLOR_WHITE);
-            var dose=item["dose"];label(dc,146,dose.substring(0,minValue(29,dose.length())),accent);
+            label(dc,146,v.program.detailLine(v.itemIndex,v.dosePage),accent);
+            label(dc,160,(v.dosePage+1).toString()+"/"+v.program.detailPages(v.itemIndex).toString()+" · TRYKK DOSE",dim);
             button(dc,70,167,120,28,"NESTE",false);
             button(dc,57,199,146,32,screen==13?"START OKT":"TIMER",true);
         } else if(screen==14){
@@ -227,6 +228,7 @@ class Zifferblatt {
             var sec=v.transitionUntil>0?maxValue(0,(v.transitionUntil-now+999)/1000):0;
             label(dc,150,sec>0?"KVILE "+v.mmss(sec):"KLAR FOR NESTE",accent);
             button(dc,65,193,130,36,"NESTE DEL",sec==0);
+            label(dc,242,"BACK: AVSLUTT",dim);
         } else if(screen==15){
             label(dc,31,"STADFEST AMRAP",accent);
             var values=[v.program.rounds.toString(),v.program.extra.toString()];
@@ -247,6 +249,12 @@ class Zifferblatt {
             }
             button(dc,50,190,160,35,"LAGRE SETT",true);
             label(dc,234,"START: LAGRE · BACK: NEI",dim);
+        } else if(screen==18){
+            label(dc,48,"AVBRYT HEILE OKTA?",red);
+            label(dc,85,"BEHALD LOKALE DATA",dim);
+            label(dc,105,"IKKJE GG-OVERFORING",dim);
+            button(dc,48,125,164,38,"AVBRYT OKT",true);
+            button(dc,48,171,164,36,"TILBAKE",false);
         }
     }
 }

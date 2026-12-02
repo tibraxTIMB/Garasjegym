@@ -11,5 +11,8 @@ Real devices: touch, physical key aliases, timer accuracy, native HR, save/retry
 ## PULSWERK H20
 During native recording, current Garmin activity HR is read once per second. Dedicated HR page accessible via UP/DOWN or swipes, with native average/max, generic profile HR zones (not age-estimated), and bounded 60-s live graph with missing values as gaps. Values are cleared when recording is paused or unavailable. HR summary in local journal. No sensor source assertion, no direct belt pairing, no prestart HR acquisition, no recovery metric yet. Native activity retains original HR. Real-device wrist and paired belt tests required.
 
-## H20 candidate
+## H21 candidate
 Watch library / plan runner / queue use a configurable private HTTPS endpoint. No endpoint or credentials are bundled. Transport uses official Communications API via Garmin Connect. One-time code, scoped token, local plan snapshot and attempt identity; no production deployment. P0 integration is a test candidate only: exact wire/runtime behavior, real GG RLS adapter, secure durable store, result reconciliation, PT assignment completion and device acceptance are outstanding. Full complex/side-specific/team WODs explicitly unsupported. The local queue does not delete pending records. Before any release fix/verify archive capacity, interrupted plan handling, screen visibility and source bindings. See integration/H20.md.
+
+## H21 review
+Corrects final draft overwrite and archive status, explicit abort, local retention of interrupted progress, selected dose variant and previous result detail pages, program FIT custom summary, native preflight HR and interval rest change, prep and transition vibrations. No deployed GG endpoint, real device acceptance, or native Garmin strength table guarantee.

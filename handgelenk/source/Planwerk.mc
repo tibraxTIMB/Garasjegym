@@ -17,7 +17,7 @@ class Planwerk {
     function currentItem(){return part()["items"][ex];}
     function prefill(){
         var item=currentItem();reps=item["reps"]==null?1:minValue(2000,item["reps"]);kgQuarter=-1;
-        if(item["kg"]!=null){kgQuarter=(item["kg"]*4).toNumber();}
+        if(item["kg"]!=null&&item["kg"]>=0&&item["kg"]<=1000&&item["kg"]*4==(item["kg"]*4).toNumber()){kgQuarter=(item["kg"]*4).toNumber();}
         for(var i=rows.size()-1;i>=0;i-=1){if(rows[i]["key"].equals(item["key"])){reps=rows[i]["reps"];kgQuarter=rows[i]["kg"]==null?-1:(rows[i]["kg"]*4).toNumber();break;}}
     }
     function beginEdit(){old=[ex,reps,kgQuarter];}
@@ -34,6 +34,28 @@ class Planwerk {
     function kgText(){return kgQuarter<0?"UKJEND":(kgQuarter/4.0).format("%.2f")+" kg";}
     function confirmSet(){rows.add({"key"=>currentItem()["key"],"reps"=>reps,"kg"=>kgQuarter<0?null:kgQuarter/4.0,"confirmed"=>true});}
     function record(seconds,status){if(partRecorded){return;}results.add({"id"=>part()["id"],"elapsed"=>seconds,"status"=>status,"sets"=>rows,"rounds"=>rounds,"extra"=>extra});partRecorded=true;}
+    function isStrengthOnly(){for(var i=0;i<plan["parts"].size();i+=1){var p=plan["parts"][i];if(!p["warm"]&&p["mode"]!=6){return false;}}return true;}
+    function progress(){return {"planId"=>plan["planId"],"partIndex"=>partIndex,"parts"=>results,"currentSets"=>rows,"partRecorded"=>partRecorded};}
+    function allSets(){
+        var all=[];for(var i=0;i<results.size();i+=1){for(var j=0;j<results[i]["sets"].size();j+=1){all.add(results[i]["sets"][j]);}}
+        if(!partRecorded){for(var k=0;k<rows.size();k+=1){all.add(rows[k]);}}return all;
+    }
+    function totalSets(){return allSets().size();}
+    function totalReps(){var a=allSets();var n=0;for(var i=0;i<a.size();i+=1){n+=a[i]["reps"];}return n;}
+    function knownVolume(){var a=allSets();var n=0.0;for(var i=0;i<a.size();i+=1){if(a[i]["kg"]!=null){n+=a[i]["reps"]*a[i]["kg"];}}return n;}
+    function summary(){
+        var a=allSets();var out="";
+        for(var i=0;i<a.size();i+=1){
+            var r=a[i];var name="SETT";
+            for(var j=0;j<plan["parts"].size();j+=1){var items=plan["parts"][j]["items"];for(var k=0;k<items.size();k+=1){if(items[k]["key"].equals(r["key"])){name=items[k]["name"];}}}
+            var entry=name+" "+r["reps"].toString()+"x"+(r["kg"]==null?"?":r["kg"].format("%.2f"))+"; ";
+            if(out.length()+entry.length()>100){return out+"...";}out+=entry;
+        }return out;
+    }
+    function hasMeasured(){for(var i=0;i<results.size();i+=1){var p=plan["parts"][i];var r=results[i];if(!p["warm"]&&(r["sets"].size()>0||p["mode"]==0||(p["mode"]==4&&r["status"].equals("completed")&&r["elapsed"]>0))){return true;}}return false;}
+    function detailText(idx){var i=part()["items"][idx];return i["dose"]+(i["previous"]==null?"":" | SIST: "+i["previous"]);}
+    function detailPages(idx){return maxValue(1,(detailText(idx).length()+27)/28);}
+    function detailLine(idx,page){var d=detailText(idx);var start=page*28;return d.substring(start,minValue(d.length(),start+28));}
     function totalSeconds(){var sum=0;for(var i=0;i<results.size();i+=1){sum+=results[i]["elapsed"];}return sum;}
     function result(attempt,epoch){
         if(!finished||attempt==null||epoch<=0){return null;}

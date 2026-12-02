@@ -42,7 +42,7 @@ export function createBridge({repository,store,clock=Date.now}){
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
        plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        await store.putPlan(d.id,plan.planId,plan);
-       const {engine,...wire}=plan;available.push(wire);
+       const {engine,...wire}=plan;if(JSON.stringify(wire).length>12000)throw Error('Plan too large for watch cache');if(available.length<4&&JSON.stringify([...available,wire]).length<24000)available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
    return {plans:available.slice(0,4),unsupported};
