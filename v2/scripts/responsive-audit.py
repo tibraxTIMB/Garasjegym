@@ -240,7 +240,7 @@ with sync_playwright() as pw:
                     panel.get_by_label("Tilgjengeleg · Sykkel",exact=True).fill("1")
                     check(page,"architect-samspel",w,h)
                 if screen=="builder":
-                    direct,direct_errors=open_page(context,"/ui-audit.html?scenario=audit-admin&screen=direct-edit")
+                    direct,direct_errors=open_page(context,"/ui-audit.html?scenario=audit-direct-edit&screen=direct-edit")
                     try:
                         editor=direct.get_by_role("region",name="Direkte WOD-redigering")
                         expect(editor).to_be_visible(timeout=15000)
