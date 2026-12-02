@@ -23,6 +23,7 @@ jobs:
         working-directory: handgelenk
         env:
           HG_KEY: ${{ secrets.HANDGELENK_DEVELOPER_KEY_B64 }}
+          EXPECTED_SIGNER: ${{ vars.HANDGELENK_SIGNER_SHA256 }}
         run: |
           set -euo pipefail
           umask 077
@@ -32,12 +33,21 @@ jobs:
           printf '%s' "$HG_KEY" | base64 -d > "$key"
           unset HG_KEY
           openssl pkey -inform DER -in "$key" -check -noout
+          [[ "$EXPECTED_SIGNER" =~ ^[0-9a-f]{64}$ ]] || { echo "Pinned public signer fingerprint missing"; exit 1; }
+          signer="$(openssl pkey -inform DER -in "$key" -pubout -outform DER | sha256sum | cut -d ' ' -f 1)"
+          test "$signer" = "$EXPECTED_SIGNER" || { echo "Developer key does not match pinned signer"; exit 1; }
+          grep -q 'id="c74d37e31cd84edbb5bcc31a662cbe95"' manifest.xml
           mkdir -p bin
-          monkeyc -e -f monkey.jungle -y "$key" -o bin/Handgelenk-private.iq
-          test -s bin/Handgelenk-private.iq
+          monkeyc -e -f monkey.jungle -y "$key" -o bin/GarasjeGym-private.iq
+          test -s bin/GarasjeGym-private.iq
+          (cd bin && sha256sum GarasjeGym-private.iq > GarasjeGym-private.iq.sha256)
+          printf 'appId=c74d37e31cd84edbb5bcc31a662cbe95\nsource=%s\nsigner=%s\n' "$GITHUB_SHA" "$signer" > bin/GarasjeGym-release.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-PRIVATE-SIGNED
-          path: handgelenk/bin/Handgelenk-private.iq
+          name: GARASJEGYM-PRIVATE-SIGNED
+          path: |
+            handgelenk/bin/GarasjeGym-private.iq
+            handgelenk/bin/GarasjeGym-private.iq.sha256
+            handgelenk/bin/GarasjeGym-release.txt
           if-no-files-found: error
           retention-days: 7
