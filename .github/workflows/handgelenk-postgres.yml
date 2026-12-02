@@ -1,0 +1,37 @@
+name: GarasjeGym isolated PostgreSQL contract
+on:
+  push:
+    branches: [feature/handgelenk-uhrwerk]
+    paths: ['handgelenk/integration/**', '.github/workflows/handgelenk-postgres.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: gg_watch_fixture
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U postgres -d gg_watch_fixture" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute real PostgreSQL candidate against synthetic fixture
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          psql -X -h 127.0.0.1 -U postgres -d gg_watch_fixture -v ON_ERROR_STOP=1 -f handgelenk/integration/watch-pg-fixture.sql -f v2/supabase/migrations/20261118212320_workout_save_idempotency.sql -f v2/supabase/migrations/20261119095912_atomic_workout_pt_linkage.sql -f handgelenk/integration/watch-pg-candidate.sql -f handgelenk/integration/watch-pg-check.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: v2
+      - name: Compile web pairing panel (no deploy)
+        working-directory: v2
+        run: npx --no-install vite build --outDir /tmp/gg-watch-web
