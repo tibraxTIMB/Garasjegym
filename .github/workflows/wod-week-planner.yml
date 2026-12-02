@@ -1,0 +1,24 @@
+name: GG WOD weekly planner validation
+on:
+  push:
+    branches: [fix/weekly-wod-planner-20261202]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/wod-week-planner.test.mjs scripts/pt-schedule.test.mjs scripts/calendar-ux.test.mjs
+      - run: npm run install:renderer
+      - run: npx vite build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_placeholder_test
