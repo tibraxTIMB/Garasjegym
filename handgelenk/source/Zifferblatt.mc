@@ -50,8 +50,8 @@ class Zifferblatt {
             text(dc,130,110,G.FONT_XTINY,"HURTIGTIMER",G.COLOR_BLACK);
             text(dc,130,135,G.FONT_MEDIUM,title,G.COLOR_BLACK);
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
-            button(dc,65,202,130,32,"INNSTILLING",false);
-            label(dc,244,(e.mode+1).toString()+"/"+n.toString(),dim);
+            button(dc,65,202,130,32,"HISTORIKK",false);
+            label(dc,242,(e.mode+1).toString()+"/"+n.toString()+" · MENU",dim);
         } else if(screen==1) {
             label(dc,29,title,accent);
             button(dc,70,36,120,29,"TILBAKE",false);
@@ -83,10 +83,10 @@ class Zifferblatt {
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             text(dc,130,151,G.FONT_SMALL,sub,color);
-            label(dc,169,v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",dim);
+            label(dc,169,!v.storageOk?"LOKAL FEIL":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
-            else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);label(dc,225,"AVSLUTT",red);}
+            else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
             else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"SVEIP: TIDER",dim);}
             else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: TIDER",dim);}
         } else if(screen==3) {
@@ -109,11 +109,12 @@ class Zifferblatt {
             button(dc,48,125,164,38,"LAGRE",true);
             button(dc,48,171,164,36,"TILBAKE",false);
         } else if(screen==5) {
-            label(dc,38,"FERDIG",accent);
+            label(dc,38,v.finishReason.equals("interrupted")?"AVBROTE":"FERDIG",accent);
             text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(e.accumulated/1000),G.COLOR_WHITE);
             text(dc,130,128,G.FONT_SMALL,e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
             label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
+            if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"PROV IGJEN":"NY OKT",true);
         } else if(screen==6) {
             label(dc,39,"HANDWERK",accent);
@@ -121,6 +122,56 @@ class Zifferblatt {
             button(dc,38,102,184,51,v.touchTraining?"RUNDE PA TOUCH":"LAP-KNAPP",true);
             label(dc,165,"SVEIP BYTER VISNING",dim);
             button(dc,55,177,150,38,"TILBAKE",false);
+        } else if(screen==7) {
+            label(dc,32,"LAGRE SETT "+(v.strength.rows.size()+1).toString(),accent);
+            var st=v.strength;
+            var values=[st.exercises[st.exercise],st.reps.toString()+" REPS",st.kgText(st.load)];
+            for(var k=0;k<3;k+=1){
+                var y=56+k*42;
+                button(dc,23,y,42,35,"-",false);
+                button(dc,195,y,42,35,"+",false);
+                text(dc,130,y+17,G.FONT_XTINY,values[k],v.editField==k?accent:G.COLOR_WHITE);
+            }
+            button(dc,50,190,160,35,"LAGRE SETT",true);
+            label(dc,234,"START: LAGRE · BACK: NEI",dim);
+        } else if(screen==8) {
+            label(dc,30,"ACTA · LOKAL LOGG",accent);
+            var count=v.journal.count();var row=v.selectedHistory();
+            if(v.archiveFault){label(dc,43,"LAGRINGSFEIL",red);}
+            button(dc,70,52,120,31,"NYARE",false);
+            if(row!=null){
+                text(dc,130,105,G.FONT_MEDIUM,row["mode"],G.COLOR_WHITE);
+                text(dc,130,136,G.FONT_LARGE,v.mmss(row["seconds"]),accent);
+                label(dc,157,row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
+            }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
+            button(dc,70,171,120,31,"ELDRE",false);
+            button(dc,70,207,120,30,"TILBAKE",false);
+            label(dc,246,count.toString()+"/12 LOKALT",count>=12?red:dim);
+        } else if(screen==9) {
+            var row=v.selectedHistory();
+            label(dc,31,"OKTDETALJ",accent);
+            button(dc,70,55,120,30,"FORRIGE",false);
+            if(row!=null){
+                var items=row["sets"];
+                if(items.size()>0){
+                    var set=items[v.detailPos];
+                    label(dc,98,(v.detailPos+1).toString()+"/"+items.size().toString(),dim);
+                    text(dc,130,120,G.FONT_SMALL,v.strength.exercises[set[0]],G.COLOR_WHITE);
+                    text(dc,130,145,G.FONT_MEDIUM,set[1].toString()+" x "+v.strength.kgText(set[2]),accent);
+                }else{
+                    text(dc,130,115,G.FONT_MEDIUM,v.mmss(row["seconds"]),G.COLOR_WHITE);
+                    label(dc,143,row["laps"].size().toString()+" RUNDAR",accent);
+                }
+            }
+            button(dc,70,166,120,29,"NESTE",false);
+            button(dc,57,199,146,31,"SLETT LOKALT",false);
+            label(dc,240,"BACK: HISTORIKK",dim);
+        } else if(screen==10) {
+            label(dc,48,"SLETT LOKAL KOPI?",red);
+            label(dc,85,"GARMIN ER UENDRA",dim);
+            label(dc,105,"KAN IKKJE ANGRast",dim);
+            button(dc,48,125,164,38,"SLETT",true);
+            button(dc,48,171,164,36,"TILBAKE",false);
         }
     }
 }

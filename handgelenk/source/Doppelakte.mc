@@ -1,20 +1,32 @@
 using Toybox.ActivityRecording as R;
 using Toybox.Activity as Activity;
+using Toybox.FitContributor as F;
 // One session per individual quick timer. No manual file export or account access.
 // Only report FIT saved after the native API confirms success.
 class Doppelakte {
     var session=null;
     var status="FIT KLAR";
     var recordingFault=false;
+    var detailsStatus="IKKJE AKTUELL";
+    var setField=null;var repsField=null;var volumeField=null;var summaryField=null;
     function initialize() {}
-    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false; } }
-    function isActive() { return session!=null && session.isRecording(); }
+    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";setField=null;repsField=null;volumeField=null;summaryField=null; } }
+    function isActive() { try{return session!=null && session.isRecording();}catch(e){recordingFault=true;return false;} }
     function needsSave() { return session!=null; }
     function begin(name,strength) {
         if(session!=null) { status="FIT OPPTATT"; return; }
         recordingFault=false;
         try {
             session=R.createSession({:name=>"GG "+name,:sport=>Activity.SPORT_TRAINING,:subSport=>strength?Activity.SUB_SPORT_STRENGTH_TRAINING:Activity.SUB_SPORT_GENERIC});
+            if(strength) {
+                try {
+                    setField=session.createField("GG sets",0,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"sets"});
+                    repsField=session.createField("GG reps",1,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"reps"});
+                    volumeField=session.createField("GG known volume",2,F.DATA_TYPE_FLOAT,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"kg"});
+                    summaryField=session.createField("GG exercise sets",3,F.DATA_TYPE_STRING,{:mesgType=>F.MESG_TYPE_SESSION,:count=>224});
+                    detailsStatus="FIT FELT KLAR";
+                }catch(e){detailsStatus="FIT FELT FEIL";}
+            }
             if(session.start()) { status="FIT AKTIV"; } else { recordingFault=true; status="FIT STARTFEIL"; }
         } catch(e) { recordingFault=true; status="FIT STARTFEIL"; }
     }
@@ -37,6 +49,13 @@ class Doppelakte {
         try {
             if(!session.isRecording() || !session.addLap()) { recordingFault=true; status="FIT RUNDEFEIL"; }
         } catch(e) { recordingFault=true; status="FIT RUNDEFEIL"; }
+    }
+    function setStrengthSummary(log) {
+        if(session==null || setField==null || repsField==null || volumeField==null || summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
+        try{
+            setField.setData(log.rows.size());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());
+            summaryField.setData(log.summary());detailsStatus="FIT FELT SETT";
+        }catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function finish() {
         if(session==null) { return; }

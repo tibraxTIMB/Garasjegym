@@ -1,14 +1,9 @@
-# HANDGELENK — H01 Uhrwerk
-Isolated Garmin Connect IQ prototype for Fenix 7 Pro (fenix7pro). No production web changes.
-Status: source only until Garmin compiler succeeds; physical watch acceptance required.
-## Build for device
-Install Garmin's official Connect IQ SDK Manager, accept license, download current SDK and Fenix 7 Pro device profile. Install Java and Monkey C VS Code extension. Open this folder and use Monkey C: Generate Developer Key (retain it privately), then Monkey C: Build for Device > fenix7pro. Copy resulting PRG to GARMIN/APPS over USB, safely eject. Start from activities. See https://developer.garmin.com/connect-iq/connect-iq-basics/your-first-app/
-Alternatively from this folder with SDK on PATH:
-```sh
-monkeyc -f monkey.jungle -d fenix7pro -y /secure/path/developer_key.der -o Handgelenk.prg
-```
-Do not commit developer keys.
-## Controls
-UP/DOWN select or adjust; START confirms and starts/pauses/resumes. BACK/LAP registers AMRAP, For Time and stopwatch laps (2-second debounce), or while paused opens end confirmation. START confirms end. UP/DOWN toggles live timer/lap screen. Timed intervals automatically end. Three-second start delay. Latest completed timer saved locally only. This prototype does NOT include live session recovery, WOD download, exercises, Garmin FIT or GG result sync. It has not been compiled or device tested.
-## Acceptance before use
-AMRAP 1 min: verify 3-second start, laps, pause/resume, finish. EMOM 3 minutes with 45-second interval: four intervals. Tabata 8 x 20/10: four minutes including final rest. Check back/lap button mappings, fonts, vibration and timer accuracy on physical watch. Do not use for production training until verified.
+# HANDGELENK H18 — individual device candidate
+Supported targets fenix7pro and vivoactive4 (not 4S). No production web or database changes. Private testing only.
+## Included
+Offline quick timers: AMRAP, count × seconds EMOM, Tabata, intervals, For Time, stopwatch, strength. Native Garmin recording. Touch and key navigation. Explicit strength set capture with a small local list, actual reps, external kg (unknown distinct from zero). LAP opens editor, START confirms; edit/cancel does not count. Max 60 strength sets. Local history 12 records (no silent eviction). Draft checkpoints at start, pause/resume, lap and 30 seconds. Interrupted drafts recovered as interrupted with unknown FIT status; never regenerate Garmin activity automatically. Delete local archive only after explicit confirmation. No network sync implemented.
+FIT custom session fields: confirmed set count, reps, known external load volume and bounded human-readable set summary (224 bytes, explicit ellipsis when truncated). Garmin native strength SET rows not supported by public Connect IQ API. Private beta display not verified, FIT fields may not appear in Connect. Full individual set records stay local. No GG identity or catalogue claim for the quick strength list.
+## Build
+GitHub H18 workflow compiles both real device profiles and exports a disposable multi-device beta. Keep private signing key securely for stable updates; CI ephemeral signatures are not production releases.
+## Acceptance gate
+Real devices: touch, physical key aliases, timer accuracy, native HR, save/retry, physical exit/reopen, 12-record archive capacity, interrupted draft recovery, strength confirm/cancel and Garmin Connect visible fields. Test no duplicate activities. Compiler/JS tests are not physical acceptance. WOD download, authenticated GG result sync, full GG exercises and compound WOD runtime remain unfinished.
