@@ -12,6 +12,17 @@ class Akta {
     function canStart(){return healthy && (index.size()<12||reclaimable()>=0);}
     function reclaimable(){for(var i=index.size()-1;i>=0;i-=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return i;}}return -1;}
     function ghostFor(deviceId,signature){if(signature==null||deviceId==null){return null;}for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r!=null&&r["deviceId"]!=null&&r["deviceId"].equals(deviceId)&&r["ghostSignature"]!=null&&r["ghostSignature"].equals(signature)&&r["programResult"]!=null&&r["reason"]!=null&&!r["reason"].equals("interrupted")){return r["programResult"];}}return null;}
+    // Local quick-strength reference only, same exercise index and exact rep count.
+    // Never call this a lifetime GG PR; archive is a bounded cache.
+    function localBest(ex,reps){
+        var best=null;
+        for(var i=0;i<index.size();i+=1){
+            var row=readAt(i);
+            if(row==null||row["exerciseVersion"]!=1||row["reason"]==null||row["reason"].equals("interrupted")||row["deviceId"]!=null){continue;}
+            var sets=row["sets"];if(sets==null){continue;}
+            for(var j=0;j<sets.size();j+=1){var s=sets[j];if(s[0]==ex&&s[1]==reps&&s[2]>0&&(best==null||s[2]>best)){best=s[2];}}
+        }return best;
+    }
     function newId(epoch){
         if(!canStart()){return null;}
         if(index.size()>=12){var p=reclaimable();if(p<0||!removeAt(p)){return null;}}

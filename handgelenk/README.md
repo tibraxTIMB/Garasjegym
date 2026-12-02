@@ -19,3 +19,6 @@ Corrects final draft overwrite and archive status, explicit abort, local retenti
 
 ## H22 — P1/P2
 Review workflow for explicit Garmin mapping approvals validated against the installed official FIT profile; no automatic approval. Per-lap developer text field for confirmed exercise/reps/load, with explicit non-set markers. Native SET table and private Connect IQ display remain unverified; firmware write timing must be tested. GHOST compares locally stored observed AMRAP splits only for identical prescription fingerprint and device identity. Synced local cache may roll over when full; unacknowledged data are never automatically removed. HR zone sample counts are observations, not exact seconds. No live endpoint or background closed-app sync. Individual sessions only.
+
+## H23
+See integration/H23.md for P2/P3 scope and acceptance gates.

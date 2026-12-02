@@ -36,12 +36,14 @@ export function createBridge({repository,store,clock=Date.now}){
    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw fail(400,'Invalid day');
    const entries=await repository.listOwnAvailableWods(d.memberId,day);
    const available=[],unsupported=[];
-   for(const row of entries.slice(0,30)){
+   const priority={daily:0,assigned:1,upcoming:2,library:3};
+   const ordered=[...entries].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??'')));
+   for(const row of ordered.slice(0,30)){
      try{
-       if(!['daily','assigned','library'].includes(row.kind))continue;
+       if(!['daily','assigned','upcoming','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
-       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        await store.putPlan(d.id,plan.planId,plan);
        const {engine,...wire}=plan;if(JSON.stringify(wire).length>12000)throw Error('Plan too large for watch cache');if(available.length<4&&JSON.stringify([...available,wire]).length<24000)available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}

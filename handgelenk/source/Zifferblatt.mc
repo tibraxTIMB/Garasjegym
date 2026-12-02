@@ -53,7 +53,7 @@ class Zifferblatt {
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
             button(dc,45,202,83,28,"LOGG",false);
             button(dc,132,202,83,28,"GG WOD",false);
-            label(dc,241,(e.mode+1).toString()+"/"+n.toString(),dim);
+            label(dc,241,"MENU: VAL",dim);
         } else if(screen==1) {
             label(dc,29,title,accent);
             button(dc,70,36,120,29,"TILBAKE",false);
@@ -72,7 +72,7 @@ class Zifferblatt {
             var color=rest?blue:accent;
             var progress=limit>0?minValue(1.0,elapsed.toFloat()/limit):0.0;
             if(e.prep) {progress=maxValue(0.0,minValue(1.0,(e.prepUntil-now)/3000.0));}
-            ring(dc,progress,color);
+            if(!v.prefs.eco||e.prep){ring(dc,progress,color);}
             label(dc,39,v.program.active?"DEL "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():title,dim);
             label(dc,61,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
             var time=v.mmss(e.displaySeconds(now));
@@ -143,14 +143,14 @@ class Zifferblatt {
             text(dc,130,128,G.FONT_SMALL,e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
             label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
-            if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
+            if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(v.recordNotice!=null){label(dc,183,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"PROV IGJEN":"NY OKT",true);
         } else if(screen==6) {
-            label(dc,39,"HANDWERK",accent);
-            label(dc,69,"TOUCH UNDER TRENING",dim);
-            button(dc,38,102,184,51,v.touchTraining?"RUNDE PA TOUCH":"LAP-KNAPP",true);
-            label(dc,165,"SVEIP BYTER VISNING",dim);
-            button(dc,55,177,150,38,"TILBAKE",false);
+            label(dc,33,"PERSONLEG OPPSETT",accent);
+            var names=["TOUCH","SIGNAL","ENERGI"];
+            for(var k=0;k<3;k+=1){var y=65+k*40;label(dc,y-5,names[k],dim);button(dc,40,y+3,180,30,v.prefs.value(k),v.prefRow==k);}
+            label(dc,183,v.prefs.saved?"LOKALT LAGRA":"IKKJE LAGRA",v.prefs.saved?dim:red);
+            button(dc,65,193,130,36,"TILBAKE",false);
         } else if(screen==7) {
             label(dc,32,"LAGRE SETT "+(v.strength.rows.size()+1).toString(),accent);
             var st=v.strength;
@@ -206,9 +206,9 @@ class Zifferblatt {
             button(dc,70,52,120,31,"FORRIGE",false);
             var p=v.bridge.planAt(v.programIndex);
             if(p!=null){
-                label(dc,100,p["kind"].equals("daily")?"DAGENS":p["kind"].equals("assigned")?"TILDELT":"BIBLIOTEK",accent);
+                label(dc,100,p["kind"].equals("daily")?"DAGENS":p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
                 text(dc,130,126,G.FONT_SMALL,p["title"].substring(0,minValue(22,p["title"].length())),G.COLOR_WHITE);
-                label(dc,151,(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
+                label(dc,151,p["scheduledDate"]!=null?p["scheduledDate"]:(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
             }else{label(dc,124,"INGEN LAGRA WOD",dim);}
             button(dc,70,171,120,31,"NESTE",false);
             button(dc,65,207,130,30,"OPPDATER",false);

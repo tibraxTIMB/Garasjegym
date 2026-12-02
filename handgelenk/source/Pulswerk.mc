@@ -15,7 +15,11 @@ class Pulswerk {
     var preflightAt=-1000;
     var restAt=-1;var restStart=null;var restEnd=null;var restLastAt=-1;var restChange=null;var restSeconds=0;
     function initialize(){reset();}
-    function enable(){try{Sensor.enableSensorType(Sensor.SENSOR_HEARTRATE);}catch(e){}}
+    var sensorOn=false;
+    function preflightEnabled(wanted){
+        if(wanted==sensorOn){return;}
+        try{if(wanted){Sensor.enableSensorType(Sensor.SENSOR_HEARTRATE);}else{Sensor.disableSensorType(Sensor.SENSOR_HEARTRATE);}sensorOn=wanted;}catch(e){}
+    }
     function preflight(now){if(now-preflightAt<1000&&now>=preflightAt){return;}preflightAt=now;current=null;try{var i=Sensor.getInfo();if(i!=null&&valid(i.heartRate)){current=i.heartRate;}}catch(e){}}
     function recovery(rest,now){
         if(rest){if(restAt<0){restAt=now;restStart=current;restEnd=null;restLastAt=-1;restChange=null;restSeconds=0;}

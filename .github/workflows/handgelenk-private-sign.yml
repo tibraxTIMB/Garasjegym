@@ -1,0 +1,43 @@
+name: HANDGELENK private signed package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/feature/handgelenk-uhrwerk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Check permanent developer key and build
+        working-directory: handgelenk
+        env:
+          HG_KEY: ${{ secrets.HANDGELENK_DEVELOPER_KEY_B64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$HG_KEY" || { echo "Permanent developer key missing"; exit 1; }
+          key="$RUNNER_TEMP/hg-permanent.der"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$HG_KEY" | base64 -d > "$key"
+          unset HG_KEY
+          openssl pkey -inform DER -in "$key" -check -noout
+          mkdir -p bin
+          monkeyc -e -f monkey.jungle -y "$key" -o bin/Handgelenk-private.iq
+          test -s bin/Handgelenk-private.iq
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-PRIVATE-SIGNED
+          path: handgelenk/bin/Handgelenk-private.iq
+          if-no-files-found: error
+          retention-days: 7
