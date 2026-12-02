@@ -84,7 +84,7 @@ class Akta {
                     if(!finalize(prior,true)){healthy=false;return false;}
                 }
                 else {
-                    if(record["reason"].equals("in_progress")){record["reason"]="interrupted";}
+                    if(record["reason"].equals("in_progress")){record["reason"]="interrupted";record["syncState"]="local";}
                     record["fitStatus"]="FIT UKJENT";
                     if(!finalize(record,true)){healthy=false;return false;}
                 }

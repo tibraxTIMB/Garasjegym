@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
+function method(name,args,next){
+ const marker='    function '+name+'('+args+') {', end='    function '+next+'(';
+ const from=source.indexOf(marker);assert.ok(from>=0,name);
+ const body=source.slice(from+marker.length,source.indexOf(end,from)).trim().slice(0,-1);
+ return vm.runInNewContext('(function('+args+'){with(this){'+body+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
+}
+const adjust=method('adjust','delta','select'),select=method('select','','back');
+test('physical keys reach all four home destinations and safe discard defaults',()=>{
+ let opened=[];
+ const v={screen:22,homeChoice:0,homeAction(){opened.push(this.homeChoice)},discarding:false,discardChoice:0,discardWorkout(){opened.push('discard')},back(){opened.push('cancel')},reviewChoice:0,askDiscard(){opened.push('ask')},finishRecording(){opened.push('save')}};
+ for(let i=0;i<4;i++){select.call(v);adjust.call(v,1)}
+ assert.deepEqual(opened,[0,1,2,3]);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
+ v.screen=20;v.reviewChoice=0;adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'ask');
+});
+test('physical START advances through set fields and never requires MENU',()=>{
+ let saved=0;const v={screen:17,editField:0,confirmPlanSet(){saved++}};
+ select.call(v);assert.equal(v.editField,1);select.call(v);assert.equal(v.editField,2);assert.equal(saved,0);select.call(v);assert.equal(saved,1);
+});
+test('discard intent precedes native discard and failed discard never resets or saves',()=>{
+ const discard=method('discardWorkout','','undoLast');
+ const events=[];
+ const v={sessionId:'a',discarding:false,discardError:false,reviewReady:true,journal:{markDiscard(){events.push('intent');return true},clearDiscard(){events.push('clear');return true}},fit:{discardWorkout(){events.push('native');return false}},};
+ discard.call(v);assert.deepEqual(events,['intent','native']);assert.equal(v.discarding,true);assert.equal(v.discardError,true);assert.equal(v.sessionId,'a');
+});

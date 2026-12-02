@@ -92,13 +92,15 @@ class Zifferblatt {
             var progress=limit>0?minValue(1.0,elapsed.toFloat()/limit):0.0;
             if(e.prep) {progress=maxValue(0.0,minValue(1.0,(e.prepUntil-now)/3000.0));}
             if(!v.prefs.eco||e.prep){ring(dc,progress,color);}
-            label(dc,39,v.program.active?"DEL "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():title,dim);
-            label(dc,61,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
+            label(dc,33,v.program.active?v.program.plan["title"]:title,accent);
+            label(dc,48,v.program.active?"DEL "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():e.mode==6?"STYRKE · INDIVIDUELL":"HURTIGTIMER",dim);
+            label(dc,66,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
             var time=v.mmss(e.displaySeconds(now));
             var font=G.FONT_NUMBER_HOT;
             if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_NUMBER_MEDIUM;}
             if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_LARGE;}
-            text(dc,130,113,font,time,G.COLOR_WHITE);
+            if(dc.getFontHeight(font)>66){font=G.FONT_NUMBER_MEDIUM;}
+            text(dc,130,108,font,time,G.COLOR_WHITE);
             var sub="RUNDAR "+e.lapCount().toString();
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
@@ -110,7 +112,7 @@ class Zifferblatt {
             }else{text(dc,130,151,G.FONT_SMALL,sub,color);}
             label(dc,v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?178:169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {if(v.touchTraining){button(dc,65,188,130,30,"AVBRYT",false);}else{label(dc,194,"START: AVBRYT",dim);}}
-            else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
+            else if(e.state==0) {button(dc,47,177,166,34,"START",true);button(dc,78,213,104,26,"TILBAKE",false);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
             else if(v.touchTraining) {button(dc,45,188,84,30,e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE",true);button(dc,132,188,83,30,"PAUSE",false);label(dc,230,"SVEIP: PULS / TID",dim);}
             else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP: SETT FERDIG":"LAP: "+(e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE"),color);label(dc,217,"START: PAUSE",dim);}
@@ -235,7 +237,7 @@ class Zifferblatt {
             }else{label(dc,124,v.bridge.count()==0?"INGEN LAGRA WOD":"OPPDATER WOD",dim);}
             button(dc,70,171,120,31,"NESTE",false);
             button(dc,65,207,130,30,"OPPDATER",v.programIndex>=v.bridge.count());
-            label(dc,244,v.bridge.status,dim);
+            label(dc,244,"BACK · "+v.bridge.status,dim);
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,"DEL "+(v.program.partIndex+1).toString()+" · "+b["format"],accent);
@@ -246,6 +248,7 @@ class Zifferblatt {
             label(dc,160,(v.dosePage+1).toString()+"/"+v.program.detailPages(v.itemIndex).toString()+" · UP/DOWN",dim);
             button(dc,70,167,120,28,"NESTE",false);
             button(dc,57,199,146,32,screen==13?"START OKT":"TIMER",true);
+            label(dc,242,screen==13?"BACK: WOD":"UP/DOWN: BLA",dim);
         } else if(screen==14){
             label(dc,35,"DEL FERDIG",green);
             text(dc,130,105,G.FONT_LARGE,(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);

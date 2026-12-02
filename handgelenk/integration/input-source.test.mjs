@@ -14,11 +14,11 @@ test('20000 actual touch-handler routes on training screen: guarded actions only
   const v={screen:2,engine:{state,prep},touchTraining,acceptGesture:()=>i%11!==0,back(){lap++},select(){start++}};
   tap.call(v,x,y);
   let a=0,b=0;
-  if(i%11!==0&&prep){b=Number(touchTraining&&y>=188&&y<218);}
+  if(i%11!==0&&prep){b=Number(touchTraining&&y>=188&&y<218&&x>=65&&x<195);}
   if(i%11!==0&&!prep){
    if(state===1){a=Number(touchTraining&&y>=188&&y<218&&x>=45&&x<129);b=Number(touchTraining&&y>=188&&y<218&&x>=132&&x<215);}
    else if(y>=177&&y<211&&x>=47&&x<213)b=1;
-   else if(state===2&&y>=214&&y<238&&x>=78&&x<182)a=1;
+   else if((state===0||state===2)&&y>=214&&y<238&&x>=78&&x<182)a=1;
   }
   assert.equal(lap,a);assert.equal(start,b);
  }
