@@ -76,6 +76,10 @@ class Bruecke {
         if(pageOffset==0||busy){return;}
         try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;}}}catch(e){status="GG cachefeil";}
     }
+    function assignedIndex(){
+        for(var i=0;i<plans.size();i+=1){if(plans[i]["kind"].equals("assigned")){return i;}}
+        return -1;
+    }
     function recommendedIndex(){
         var best=0;var score=-1;var today=day();
         for(var i=0;i<plans.size();i+=1){

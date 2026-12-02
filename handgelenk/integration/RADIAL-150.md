@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42 adds selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H43 add selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -59,7 +59,7 @@
 - [x] R041 — Hurtigval AMRAP
 - [x] R042 — Hurtigval EMOM
 - [x] R043 — Hurtigval Tabata
-- [ ] R044 — Hugs siste innstilling per format
+- [x] R044 — Hugs siste innstilling per format
 - [ ] R045 — Valbar førebuingstid
 - [ ] R046 — Rundemarkering med kvittering
 - [ ] R047 — Synleg nedtellingsfase
@@ -89,7 +89,7 @@
 - [ ] R065 — Sider utan duplikat
 - [ ] R066 — Returner til vald økt
 - [x] R067 — Vis format som ikkje er støtta
-- [x] R068 — Tidspunkt for komande økt
+- [ ] R068 — Tidspunkt for komande økt (dato vist; klokkeslett står att)
 - [x] R069 — Vis oppvarming separat
 - [ ] R070 — Favorittliste med stabil ID
 
@@ -125,7 +125,7 @@
 - [ ] R092 — Separate lokale/FIT/GG-statusar
 - [ ] R093 — Synleg korrigerte rundar
 - [x] R094 — Historikk med dato og varigheit
-- [ ] R095 — Ufullført økt
+- [x] R095 — Ufullført økt
 - [ ] R096 — Gjennomgang før lagring
 - [ ] R097 — Ventande synk
 - [ ] R098 — Gjenoppretting etter appstopp

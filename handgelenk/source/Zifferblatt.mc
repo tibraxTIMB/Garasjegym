@@ -378,7 +378,7 @@ class Zifferblatt {
                 label(dc,89,v.historyDate(row),dim);
                 titlePair(dc,114,row["mode"],G.COLOR_WHITE);
                 text(dc,130,145,G.FONT_MEDIUM,v.mmss(row["seconds"]),accent);
-                label(dc,164,row["syncState"]!=null&&row["syncState"].equals("pending")?"GG VENTAR":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG LAGRA":row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
+                label(dc,164,row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG lagra":row["fitStatus"],row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?accent:dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);

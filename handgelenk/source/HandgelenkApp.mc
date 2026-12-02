@@ -8,6 +8,7 @@ using Toybox.Math as M;
 using Toybox.Activity as Activity;
 using Toybox.Time as Time;
 using Toybox.Time.Gregorian as Calendar;
+using Toybox.Lang as L;
 
 // H01: offline watch-local timer. No credentials, network or production mutations.
 function minValue(a,b) { return a<b?a:b; }
@@ -234,6 +235,38 @@ class HandgelenkView extends Ui.View {
         if(row==null||row["startedAt"]==null||row["startedAt"]<=0){return "Dato ukjend";}
         var d=Calendar.info(new Time.Moment(row["startedAt"]),Time.FORMAT_SHORT);
         return d.day.format("%02d")+"."+d.month.format("%02d")+"."+d.year.format("%04d");
+    }
+    // Store only explicitly accepted local timer settings. Each format has an independent key.
+    function boundedQuick(value,fallback,low,high){
+        return value instanceof L.Number&&value>=low&&value<=high?value:fallback;
+    }
+    function restoreQuick(){
+        var m=engine.mode;
+        if(m<0||m>3){return;}
+        // Defaults never inherit a programmed WOD's dose.
+        engine.minutes=12;engine.emomSets=12;engine.every=60;engine.work=20;engine.rest=10;engine.slots=8;
+        try{
+            var raw=App.Storage.getValue("hgQuick"+m.toString());
+            if(raw==null||!(raw instanceof L.Dictionary)){return;}
+            engine.minutes=boundedQuick(raw["minutes"],12,1,180);
+            engine.emomSets=boundedQuick(raw["sets"],12,1,180);
+            engine.every=boundedQuick(raw["every"],60,15,420);
+            engine.work=boundedQuick(raw["work"],20,5,600);
+            engine.rest=boundedQuick(raw["rest"],10,0,600);
+            engine.slots=boundedQuick(raw["slots"],8,1,60);
+        }catch(e){}
+    }
+    function saveQuick(){
+        if(engine.mode<0||engine.mode>3){return;}
+        try{App.Storage.setValue("hgQuick"+engine.mode.toString(),{"minutes"=>engine.minutes,"sets"=>engine.emomSets,"every"=>engine.every,"work"=>engine.work,"rest"=>engine.rest,"slots"=>engine.slots});}
+        catch(e){vibrate(3);}
+    }
+    function assignedShortcut(){
+        if(bridge.busy){return;}
+        bridge.restoreFirst();
+        var index=bridge.assignedIndex();
+        if(index>=0){programIndex=index;selectPlan();}
+        else{openWods();}
     }
     function quickPreset(){
         if(screen!=1||engine.state!=0||engine.prep){return;}
@@ -561,13 +594,13 @@ class HandgelenkView extends Ui.View {
         if (screen==0) {
             if(!journal.canStart()) {openHistory();return;}
             program.reset();ghost=null;recordNotice=null;correctionCount=0;reviewReady=false;saveIntent=false;partialFinish=false;engine.reset(); fit.reset(); strength.reset(); pulswerk.reset(); sessionId=null; finishReason="stopped";field=0; pulse=null; startedAt=0; storageOk=true;
-            if (engine.mode==2) { engine.work=20; engine.rest=10; engine.slots=8; }
+            restoreQuick();
             if (engine.mode>=4) { screen=2; } else { screen=1; }
         } else if (screen==1) {
             var last=engine.mode==1?1:(engine.mode==2||engine.mode==3?2:0);
             if (field<last) { field+=1; }
             else {
-                screen=2;
+                saveQuick();screen=2;
             }
         } else if(screen==3||screen==11) {screen=2;}
         else if (screen==2) {
@@ -630,7 +663,7 @@ class HandgelenkView extends Ui.View {
         if(discarding||engine.prep){return opts;}
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");
         }else if(screen==2||screen==3||screen==11||screen==16){
             opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");
             if(program.active){opts.add("Øvingsoversikt");}
@@ -670,6 +703,7 @@ class HandgelenkView extends Ui.View {
         if(choice.equals("Tilbake")){return;}
         if(choice.equals("Heim")){if(!archiveFault){goHome();}}
         else if(choice.equals("Dagens økt")){homeChoice=0;homeAction();}
+        else if(choice.equals("Tildelte økter")){assignedShortcut();}
         else if(choice.equals("WOD-bibliotek")){if(screen==13){program.reset();}openWods();}
         else if(choice.equals("Hurtigtimer")){screen=0;}
         else if(choice.equals("Historikk")){openHistory();}
