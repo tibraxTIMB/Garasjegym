@@ -167,12 +167,30 @@ jobs:
       - name: Verify application and owner bootstrap
         working-directory: v2
         run: npm test
+      - name: Verify hosted Garmin pilot before approved release
+        if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
+        run: |
+          set -euo pipefail
+          url='https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-watch'
+          origin='https://tibraxtimb.github.io'
+          # Deliberately unauthenticated and nonmutating checks. No member or device data.
+          status="$(curl -sS --max-time 30 -o /tmp/watch-status.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{"action":"status","body":{}}' "$url")"
+          test "$status" = 401
+          status="$(curl -sS --max-time 30 -o /tmp/watch-member.json -w '%{http_code}' -H "Origin: $origin" -H 'Content-Type: application/json' -d '{"action":"devices","body":{}}' "$url/member")"
+          test "$status" = 401
+          status="$(curl -sS --max-time 30 -D /tmp/watch-cors.txt -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $origin" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization, apikey, content-type' "$url/member")"
+          test "$status" = 204
+          grep -iq '^access-control-allow-origin: https://tibraxtimb.github.io' /tmp/watch-cors.txt
+          status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://untrusted.invalid' "$url/member")"
+          test "$status" = 403
+          echo 'Hosted pilot authentication boundary and CORS passed'
       - name: Build mobile web app
         working-directory: v2
         env:
           VITE_SUPABASE_URL: https://izwzwvlexqxqewzijhhd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_jZyaYhD8_jZgpgutKF7lRg_EcJ0EGSQ
           VITE_OWNER_BOOTSTRAP_SIGNUP: 'false'
+          VITE_GG_WATCH_ENABLED: 'true'
           VITE_GG_SYNCHRON_ENABLED: ${{ (steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true)) && 'true' || 'false' }}
           VITE_GG_SYNCHRON_RESULT_SAVING_ENABLED: ${{ (steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true)) && 'true' || 'false' }}
           VITE_HELP_VIDEO_REV: ${{ github.sha }}
