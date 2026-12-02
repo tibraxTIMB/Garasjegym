@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in H41 source, pending build and physical acceptance. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42 adds selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -30,16 +30,16 @@
 
 ## Heim og glance
 
-- [ ] R021 — Prioritert heim etter dagsstatus
+- [x] R021 — Prioritert heim etter dagsstatus
 - [ ] R022 — Offline-status utan å blokkera lokal trening
-- [ ] R023 — Ferskheit på dagens økt
+- [x] R023 — Ferskheit på dagens økt
 - [ ] R024 — Glance med kort tittel og status
 - [ ] R025 — Snarveg til siste lokale økt
 - [ ] R026 — Favorittformat på heim
-- [ ] R027 — Snarveg til tildelt økt
+- [x] R027 — Snarveg til tildelt økt
 - [ ] R028 — Eintydig tomtilstand
 - [ ] R029 — Hald navigasjonsval ved retur
-- [ ] R030 — Status for ventande loggar
+- [x] R030 — Status for ventande loggar
 
 ## KOMMANDOWERK
 
@@ -48,7 +48,7 @@
 - [ ] R033 — Synleggjer Endre sett
 - [ ] R034 — Kortare kommandoetikettar
 - [ ] R035 — Trygt standardval i menyar
-- [ ] R036 — Overlay med timerindikator
+- [x] R036 — Overlay med timerindikator
 - [ ] R037 — Avbryt utan endra treningstilstand
 - [ ] R038 — Separat destruktiv stadfesting
 - [ ] R039 — Test nøkkelalias fysisk
@@ -56,9 +56,9 @@
 
 ## Timer og dosering
 
-- [ ] R041 — Hurtigval AMRAP
-- [ ] R042 — Hurtigval EMOM
-- [ ] R043 — Hurtigval Tabata
+- [x] R041 — Hurtigval AMRAP
+- [x] R042 — Hurtigval EMOM
+- [x] R043 — Hurtigval Tabata
 - [ ] R044 — Hugs siste innstilling per format
 - [ ] R045 — Valbar førebuingstid
 - [ ] R046 — Rundemarkering med kvittering
@@ -72,10 +72,10 @@
 - [ ] R051 — Repetisjon av identisk stadfesta sett
 - [ ] R052 — Synleg last før LAP
 - [ ] R053 — Ukjend kontra null kg
-- [ ] R054 — Tal sett att
+- [x] R054 — Tal sett att
 - [ ] R055 — Neste øving utan autoregistrering
 - [ ] R056 — Valbart vektsteg
-- [ ] R057 — Indikator for redigert dosering
+- [x] R057 — Indikator for redigert dosering
 - [ ] R058 — Samanliknbar lokal beste
 - [ ] R059 — Trygg angre
 - [ ] R060 — Historikk med last og reps
@@ -88,9 +88,9 @@
 - [ ] R064 — Vis format og deltal
 - [ ] R065 — Sider utan duplikat
 - [ ] R066 — Returner til vald økt
-- [ ] R067 — Vis format som ikkje er støtta
-- [ ] R068 — Tidspunkt for komande økt
-- [ ] R069 — Vis oppvarming separat
+- [x] R067 — Vis format som ikkje er støtta
+- [x] R068 — Tidspunkt for komande økt
+- [x] R069 — Vis oppvarming separat
 - [ ] R070 — Favorittliste med stabil ID
 
 ## Programflyt
@@ -124,7 +124,7 @@
 - [ ] R091 — Formatsamandrag
 - [ ] R092 — Separate lokale/FIT/GG-statusar
 - [ ] R093 — Synleg korrigerte rundar
-- [ ] R094 — Historikk med dato og varigheit
+- [x] R094 — Historikk med dato og varigheit
 - [ ] R095 — Ufullført økt
 - [ ] R096 — Gjennomgang før lagring
 - [ ] R097 — Ventande synk

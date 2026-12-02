@@ -1,4 +1,4 @@
-name: HANDGELENK H41 - Fenix and vivoactive test build
+name: HANDGELENK H42 - Fenix and vivoactive test build
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Test KOMMANDOWERK source routing
-        run: node --test handgelenk/integration/h41-flow.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h39-smart.test.mjs handgelenk/integration/h38-flow.test.mjs handgelenk/integration/h37-design.test.mjs handgelenk/integration/h36-source.test.mjs handgelenk/integration/kommandowerk.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs
+        run: node --test handgelenk/integration/h42-radial.test.mjs handgelenk/integration/h41-flow.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h39-smart.test.mjs handgelenk/integration/h38-flow.test.mjs handgelenk/integration/h37-design.test.mjs handgelenk/integration/h36-source.test.mjs handgelenk/integration/kommandowerk.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs
       - name: Install pinned Garmin SDK and device definitions
         uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
@@ -41,7 +41,7 @@ jobs:
           sha256sum bin/Handgelenk.prg > bin/Handgelenk.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H41-fenix7pro-TEST
+          name: HANDGELENK-H42-fenix7pro-TEST
           path: |
             handgelenk/bin/Handgelenk.prg
             handgelenk/bin/Handgelenk.prg.sha256
@@ -56,7 +56,7 @@ jobs:
           sha256sum bin/Handgelenk-vivoactive4.prg > bin/Handgelenk-vivoactive4.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H41-vivoactive4-TEST
+          name: HANDGELENK-H42-vivoactive4-TEST
           path: |
             handgelenk/bin/Handgelenk-vivoactive4.prg
             handgelenk/bin/Handgelenk-vivoactive4.prg.sha256
@@ -69,11 +69,11 @@ jobs:
           cp manifest.xml "$RUNNER_TEMP/manifest-original.xml"
           trap 'cp "$RUNNER_TEMP/manifest-original.xml" manifest.xml' EXIT
           sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/b4d936a06f06455b8f0edb860fe3a529/' manifest.xml
-          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H41-Beta.iq
-          test -s bin/Handgelenk-H41-Beta.iq
+          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H42-Beta.iq
+          test -s bin/Handgelenk-H42-Beta.iq
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H41-STORE-BETA-DISPOSABLE
-          path: handgelenk/bin/Handgelenk-H41-Beta.iq
+          name: HANDGELENK-H42-STORE-BETA-DISPOSABLE
+          path: handgelenk/bin/Handgelenk-H42-Beta.iq
           if-no-files-found: error
           retention-days: 14

@@ -66,10 +66,8 @@ class Bruecke {
     function clearGlance(){try{App.Storage.deleteValue("hgGlancePlan1");}catch(e){}}
     function publishGlance(){
         try{
-            var p=null;
-            for(var i=0;i<plans.size();i+=1){if(plans[i]["kind"].equals("daily")){p=plans[i];break;}}
-            if(p==null){for(var j=0;j<plans.size();j+=1){if(plans[j]["kind"].equals("assigned")||plans[j]["kind"].equals("upcoming")){p=plans[j];break;}}}
-            if(p==null){clearGlance();return;}
+            var p=plans.size()==0?null:plans[recommendedIndex()];
+            if(p==null||p["kind"].equals("library")){clearGlance();return;}
             var name=p["title"];var n=minValue(48,name.length());
             App.Storage.setValue("hgGlancePlan1",{"title"=>name.substring(0,n),"kind"=>p["kind"],"day"=>cachedDay,"scheduled"=>p["scheduledDate"]});
         }catch(e){clearGlance();}
@@ -78,15 +76,27 @@ class Bruecke {
         if(pageOffset==0||busy){return;}
         try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;}}}catch(e){status="GG cachefeil";}
     }
+    function recommendedIndex(){
+        var best=0;var score=-1;var today=day();
+        for(var i=0;i<plans.size();i+=1){
+            var p=plans[i];var kind=p["kind"];var rank=0;
+            if(kind.equals("daily")){rank=cachedDay!=null&&cachedDay.equals(today)?4:0;}
+            else if(kind.equals("assigned")){rank=3;}
+            else if(kind.equals("upcoming")){rank=2;}
+            else{rank=1;}
+            if(rank>score){score=rank;best=i;}
+        }
+        return best;
+    }
     function homeTitle(){
         if(plans.size()==0){return !validUrl()||token==null?"Kople til GG":"Hent økter";}
-        return plans[0]["title"];
+        return plans[recommendedIndex()]["title"];
     }
     function homeSubtitle(){
         if(plans.size()==0){return token==null||!validUrl()?"GARASJEGYM":"INGEN LAGRA WOD";}
-        var p=plans[0];if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD":"ELDRE DAGS-WOD";}
-        if(p["kind"].equals("assigned")){return "TILDELT OKT";}
-        return p["kind"].equals("upcoming")?"KOMANDE OKT":"WOD-BIBLIOTEK";
+        var p=plans[recommendedIndex()];if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD · LAGRA":"ELDRE DAGS-WOD";}
+        if(p["kind"].equals("assigned")){return "TILDELT · LAGRA";}
+        return p["kind"].equals("upcoming")?"KOMANDE · LAGRA":"WOD-BIBLIOTEK · LAGRA";
     }
     function count(){return plans.size();}
     function planAt(i){return i>=0&&i<plans.size()?plans[i]:null;}

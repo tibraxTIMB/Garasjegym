@@ -7,6 +7,7 @@ using Toybox.Attention as A;
 using Toybox.Math as M;
 using Toybox.Activity as Activity;
 using Toybox.Time as Time;
+using Toybox.Time.Gregorian as Calendar;
 
 // H01: offline watch-local timer. No credentials, network or production mutations.
 function minValue(a,b) { return a<b?a:b; }
@@ -211,7 +212,7 @@ class HandgelenkView extends Ui.View {
         if(homeChoice==0){
             if(bridge.busy){return;}
             bridge.restoreFirst();
-            if(bridge.count()>0){programIndex=0;selectPlan();}
+            if(bridge.count()>0){programIndex=bridge.recommendedIndex();selectPlan();}
             else if(!bridge.validUrl()||bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;}
             else{openWods();}
         }else if(homeChoice==1){openWods();}
@@ -229,6 +230,28 @@ class HandgelenkView extends Ui.View {
         return index>bridge.count()?"Neste side":"Oppdater frå GG";
     }
     function homeTitle(){return bridge.homeTitle();}
+    function historyDate(row){
+        if(row==null||row["startedAt"]==null||row["startedAt"]<=0){return "Dato ukjend";}
+        var d=Calendar.info(new Time.Moment(row["startedAt"]),Time.FORMAT_SHORT);
+        return d.day.format("%02d")+"."+d.month.format("%02d")+"."+d.year.format("%04d");
+    }
+    function quickPreset(){
+        if(screen!=1||engine.state!=0||engine.prep){return;}
+        var values=[];var current=0;
+        if(engine.mode==0){values=[5,8,10,12,15,20,30];current=engine.minutes;}
+        else if(engine.mode==1&&field==0){values=[5,8,10,12,15,20];current=engine.emomSets;}
+        else if(engine.mode==1){values=[30,45,60,90,120,180];current=engine.every;}
+        else if(engine.mode==2||engine.mode==3){
+            if(field==0){values=[20,30,40,45,60,90,120];current=engine.work;}
+            else if(field==1){values=[0,10,15,20,30,60];current=engine.rest;}
+            else{values=[4,6,8,10,12,16];current=engine.slots;}
+        }else{return;}
+        var next=values[0];for(var i=0;i<values.size();i+=1){if(values[i]>current){next=values[i];break;}}
+        if(engine.mode==0){engine.minutes=next;}
+        else if(engine.mode==1){if(field==0){engine.emomSets=next;}else{engine.every=next;}}
+        else{if(field==0){engine.work=next;}else if(field==1){engine.rest=next;}else{engine.slots=next;}}
+        Ui.requestUpdate();
+    }
     function homeSubtitle(){return bridge.homeSubtitle();}
     function pauseOptions(){var opts=["FORTSET","AVSLUTT DEL"];if(program.active&&!program.lastPart()){opts.add("AVSLUTT OKT");}if(engine.lapCount()>0){opts.add("ANGRE SISTE");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("JUSTER NESTE");}opts.add("FORKAST");return opts;}
     function pauseWindow(){return maxValue(0,minValue(pauseChoice-2,pauseOptions().size()-3));}
@@ -618,7 +641,7 @@ class HandgelenkView extends Ui.View {
             }
             else if(engine.state==2){opts.add("Pausemeny");}
         }else if(screen==19){opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");}
-        else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");}
+        else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Hurtigval");}}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
         else if(screen==6){opts.add("GG-tilkopling");}
         else if(screen==24){opts.add("Test nett");opts.add("Oppdater WOD");opts.add("Send ventande");}
@@ -665,6 +688,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(choice.equals("Pause")&&engine.state==1){screen=2;select();}
         else if(choice.equals("Pausemeny")&&engine.state==2){pauseChoice=0;screen=19;}
+        else if(choice.equals("Hurtigval")&&screen==1){quickPreset();}
         else if(choice.equals("Neste felt")||choice.equals("Førre felt")){
             var delta=choice.equals("Neste felt")?1:-1;
             if(screen==15){resultField=(resultField+delta+2)%2;}

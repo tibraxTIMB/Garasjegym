@@ -193,7 +193,7 @@ class Zifferblatt {
             for(var j=0;j<3&&first+j<commands.size();j+=1){
                 focusRow(dc,79+j*48,commands[first+j],first+j==v.commandChoice);
             }
-            label(dc,215,"UP/DOWN · START",dim);
+            label(dc,215,e.state==1?"Timer · "+v.mmss(e.displaySeconds(now)):e.state==2?"Timer på pause":"UP/DOWN · START",dim);
             label(dc,236,"BACK · Lukk",dim);
             return;
         }
@@ -205,7 +205,8 @@ class Zifferblatt {
             if(v.homeChoice==0){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(116,105,144,105);dc.setPenWidth(1);}
             var options=["WOD-bibliotek","Hurtigtimer","Historikk","Innstillingar"];
             for(var i=0;i<4;i+=1){focusRow(dc,123+i*27,options[i],v.homeChoice==i+1);}
-            pager(dc,233,v.homeChoice,5);
+            var waiting=v.journal.pendingCount();
+            if(waiting>0){label(dc,233,"GG ventar: "+waiting.toString(),accent);}else{pager(dc,233,v.homeChoice,5);}
         }else if(screen==23){
             heading(dc,43,v.discardError?"Forkasting feila":"Forkast økta?",red);
             label(dc,76,"Ikkje lagra økt",dim);
@@ -233,6 +234,7 @@ class Zifferblatt {
             text(dc,130,130,G.FONT_LARGE,value.toString(),G.COLOR_WHITE);
             pager(dc,165,v.field,count);
             button(dc,45,180,170,36,v.field==count-1?"Klar":"Vidare",true);
+            foot(dc,234,"MENU · Hurtigval");
         } else if(screen==2) {
             var elapsed=e.elapsed(now);var limit=e.limit();
             var rest=phaseRest(e,now);
@@ -269,7 +271,7 @@ class Zifferblatt {
                 var workDetail=v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)&&e.state==1?v.program.progressText()+" · "+hr:hr;
                 if(e.state==1&&e.mode==6&&v.program.active&&!v.program.part()["warm"]&&v.storageOk){
                     var next=v.program.nextName();var remaining=v.program.remainingSets();
-                    workDetail=next!=null&&remaining==1?"Neste: "+next:v.program.progressText();
+                    workDetail=next!=null&&remaining==1?"Neste: "+next:remaining!=null?remaining.toString()+" sett att":v.program.progressText();
                 }else if(e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()&&v.storageOk){
                     workDetail="Sett "+(v.strength.rows.size()+1).toString();
                 }
@@ -295,7 +297,7 @@ class Zifferblatt {
             if(e.state==2){ztext="Pause";}
             label(dc,55,ztext,color);
             timerNumber(dc,94,pw.bpm(pw.current),color);
-            label(dc,126,"BPM",dim);
+            label(dc,126,e.state==0?"BPM · Før start":"BPM",dim);
             // Last 60 active one-second observations; fixed 40–220 bpm scale, gaps are not interpolated.
             dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(48,169,212,169);
             dc.drawLine(48,136,212,136);
@@ -373,9 +375,10 @@ class Zifferblatt {
             if(v.archiveFault){label(dc,43,"LAGRINGSFEIL",red);}
             button(dc,70,52,120,31,"Nyare",false);
             if(row!=null){
-                text(dc,130,105,G.FONT_MEDIUM,row["mode"],G.COLOR_WHITE);
-                text(dc,130,136,G.FONT_LARGE,v.mmss(row["seconds"]),accent);
-                label(dc,157,row["syncState"]!=null&&row["syncState"].equals("pending")?"GG VENTAR":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG LAGRA":row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
+                label(dc,89,v.historyDate(row),dim);
+                titlePair(dc,114,row["mode"],G.COLOR_WHITE);
+                text(dc,130,145,G.FONT_MEDIUM,v.mmss(row["seconds"]),accent);
+                label(dc,164,row["syncState"]!=null&&row["syncState"].equals("pending")?"GG VENTAR":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG LAGRA":row["reason"].equals("interrupted")?"AVBROTE":row["fitStatus"],dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);
@@ -413,7 +416,7 @@ class Zifferblatt {
             if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
             else if(p!=null){
                 var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
-                label(dc,93,kind,accent);
+                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]:kind+" · Lagra",accent);
                 titlePair(dc,122,p["title"],G.COLOR_WHITE);
                 var parts=p["parts"].size();
                 label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"],accent);
@@ -426,10 +429,10 @@ class Zifferblatt {
             if(!v.bridge.busy){
                 button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
             }
-            pager(dc,239,v.programIndex,v.libraryMax()+1);
+            if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}else{pager(dc,239,v.programIndex,v.libraryMax()+1);}
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
-            label(dc,30,"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString()+" · "+b["format"],accent);
+            label(dc,30,(b["warm"]?"Oppvarming":"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString())+" · "+b["format"],accent);
             arrow(dc,130,66,true,dim);
             pager(dc,89,v.itemIndex,items.size());
             titlePair(dc,117,item["name"],screen==16&&v.itemIndex==v.program.ex?accent:G.COLOR_WHITE);
@@ -471,7 +474,7 @@ class Zifferblatt {
                 fieldValue(dc,y+17,values[k],v.editField==k);
             }
             button(dc,50,190,160,35,screen==21?"Bruk dosering":"Lagre sett",true);
-            foot(dc,234,v.editField==2?"START · Stadfest":"START · Neste");
+            foot(dc,234,st.doseEdited?"Justert · "+(v.editField==2?"Stadfest":"Neste felt"):v.editField==2?"START · Stadfest":"START · Neste");
         } else if(screen==18){
             heading(dc,48,"Avslutt heile økta?",accent);
             label(dc,85,"Behald stadfesta arbeid",dim);
