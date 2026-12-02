@@ -136,6 +136,7 @@ class HandgelenkView extends Ui.View {
     var storageOk=true;
     var startedAt=0;
     var pulse=null;
+    var pulseZones=false;
     var pulswerk;
     var bridge;
     var program;
@@ -305,10 +306,23 @@ class HandgelenkView extends Ui.View {
         else { A.vibrate([new A.VibeProfile(75,cue==1?250:120)]); }
         }catch(e){}
     }
+    function drawInterval(){
+        if(engine.prep){return 200;}
+        if(commandOpen&&engine.state==1){return 1000;}
+        if(screen==2&&engine.state==1){return prefs.eco?1000:200;}
+        if(screen==22||screen==24||screen==14||screen==11||screen==2&&engine.state==0){return 1000;}
+        if(engine.state==1&&(screen==3||screen==16)){return 1000;}
+        return 0;
+    }
+    function sessionWorkSeconds(now){
+        var elapsed=idiv(engine.elapsed(now),1000);
+        if(!program.active){return elapsed;}
+        return program.totalSeconds()+(program.partRecorded?0:elapsed);
+    }
     function refresh() {
         if(discarding){return;}
         var tickNow=Sys.getTimer();
-        var wantPreflight=engine.state==0&&!engine.prep&&(screen==2||screen==11||screen==16);
+        var wantPreflight=engine.state==0&&!engine.prep&&(screen==11||!prefs.eco&&(screen==2||screen==16));
         if(engine.state==0&&!engine.prep){pulswerk.preflightEnabled(wantPreflight);}
         if(engine.prep){var n=engine.displaySeconds(tickNow);if(n>0&&n<=3&&n!=lastPrepCue){lastPrepCue=n;vibrate(5);}}else{lastPrepCue=-1;}
         var cue=engine.tick(tickNow);
@@ -329,7 +343,7 @@ class HandgelenkView extends Ui.View {
             pulswerk.sample(Sys.getTimer());
             pulse=pulswerk.current;
             pulswerk.recovery((engine.mode==2||engine.mode==3)&&engine.elapsed(tickNow)%((engine.work+engine.rest)*1000)>=engine.work*1000,tickNow);
-        } else if(engine.state==0&&!engine.prep&&(screen==2||screen==11||screen==16)) {
+        } else if(wantPreflight) {
             pulswerk.preflight(tickNow);pulse=pulswerk.current;
         } else if(engine.state!=3) {
             pulse=null;pulswerk.current=null;pulswerk.recovery(false,tickNow);
@@ -344,7 +358,8 @@ class HandgelenkView extends Ui.View {
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         var now=Sys.getTimer();
-        if(cue!=0 || screen!=lastScreen || ((screen==22||screen==24)&&now-lastDraw>=1000) || ((engine.state==1||engine.prep||screen==14)&&now-lastDraw>=(prefs.eco&&!engine.prep?1000:200))||((screen==2||screen==11)&&engine.state==0&&now-lastDraw>=1000)) {
+        var interval=drawInterval();
+        if(cue!=0||screen!=lastScreen||(interval>0&&tickDelta(now,lastDraw)>=interval)) {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
     }
@@ -668,14 +683,16 @@ class HandgelenkView extends Ui.View {
             if(screen!=22){opts.add("Heim");}
             opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}
         }else if(screen==2||screen==3||screen==11||screen==16){
-            opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");
-            if(program.active){opts.add("Øvingsoversikt");}
+            // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
                 if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
                 opts.add("Pause");
-            }
-            else if(engine.state==2){opts.add("Pausemeny");}
+            }else if(engine.state==2){opts.add("Pausemeny");}
+            if(screen!=2){opts.add("Timer");}
+            if(screen!=11){opts.add("Puls");}else{opts.add(pulseZones?"Pulsgraf":"Soneoversikt");}
+            if(screen!=3){opts.add("Rundar / sett");}
+            if(program.active&&screen!=16){opts.add("Øvingsoversikt");}
         }else if(screen==19){opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Hurtigval");}}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
@@ -718,7 +735,9 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
         else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
         else if(choice.equals("Timer")){screen=2;}
-        else if(choice.equals("Puls")){screen=11;}
+        else if(choice.equals("Puls")){pulseZones=false;screen=11;}
+        else if(choice.equals("Soneoversikt")&&screen==11){pulseZones=true;}
+        else if(choice.equals("Pulsgraf")&&screen==11){pulseZones=false;}
         else if(choice.equals("Rundar / sett")){screen=3;lapScroll=0;}
         else if(choice.equals("Øvingsoversikt")&&program.active){openLiveOverview();}
         else if(choice.equals("Endre sett")&&engine.state==1&&!engine.prep){

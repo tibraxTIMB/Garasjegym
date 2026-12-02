@@ -182,6 +182,14 @@ class Zifferblatt {
         }
         dc.setPenWidth(1);
     }
+    function compactCommand(value){
+        if(value.equals("Øvingsoversikt")){return "Øvingar";}
+        if(value.equals("Rundar / sett")){return "Rundar / sett";}
+        if(value.equals("Neste øving / dose")){return "Neste øving";}
+        if(value.equals("Førre øving / dose")){return "Førre øving";}
+        if(value.equals("GG-tilkopling")){return "GG-kopling";}
+        return value;
+    }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
@@ -191,7 +199,7 @@ class Zifferblatt {
             heading(dc,27,"Kommandoar",accent);
             pager(dc,45,v.commandChoice,commands.size());
             for(var j=0;j<3&&first+j<commands.size();j+=1){
-                focusRow(dc,79+j*48,commands[first+j],first+j==v.commandChoice);
+                focusRow(dc,79+j*48,compactCommand(commands[first+j]),first+j==v.commandChoice);
             }
             label(dc,215,e.state==1?"Timer · "+v.mmss(e.displaySeconds(now)):e.state==2?"Timer på pause":"UP/DOWN · START",dim);
             label(dc,236,"BACK · Lukk",dim);
@@ -257,10 +265,10 @@ class Zifferblatt {
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
-            if(e.state==1&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)){
+            if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)){
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
                 text(dc,130,145,G.FONT_SMALL,nm,G.COLOR_WHITE);
-                label(dc,163,(st.repsKnown?st.reps.toString():"?")+" reps · "+st.kgText(),accent);
+                label(dc,163,(st.repsKnown?st.reps.toString()+" reps":"Reps ikkje fastsett")+" · "+st.kgText(),accent);
             }else if(!e.prep&&e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()){
                 text(dc,130,145,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE);
                 label(dc,163,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
@@ -276,7 +284,7 @@ class Zifferblatt {
                 }else if(e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()&&v.storageOk){
                     workDetail="Sett "+(v.strength.rows.size()+1).toString();
                 }
-                label(dc,e.state==1?178:163,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
+                label(dc,e.state==1?178:177,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
             }
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
@@ -293,8 +301,21 @@ class Zifferblatt {
             var pw=v.pulswerk;var zone=pw.zone();
             var colors=[dim,blue,0x00AA55,green,accent,red,red];
             var color=zone<0?G.COLOR_WHITE:colors[zone];
-            heading(dc,34,"Puls",accent);
-            var ztext=zone<0?(pw.current==null?"VENTAR PA PULS":"SONE UKJEND"):zone==0?"UNDER SONE 1":zone==6?"OVER SONE 5":"SONE "+zone.toString();
+            heading(dc,34,v.pulseZones?"Pulssoner":"Puls",accent);
+            if(v.pulseZones){
+                var total=pw.zoneTotal();
+                label(dc,55,total.toString()+" målingar i soner",dim);
+                for(var i=1;i<=5;i+=1){
+                    var y=75+i*20;var share=total>0?pw.zoneSamples[i]/(total*1.0):0;
+                    text(dc,69,y,G.FONT_TINY,"S"+i.toString(),G.COLOR_WHITE);
+                    dc.setColor(track,G.COLOR_TRANSPARENT);dc.setPenWidth(4);dc.drawLine(86,y,160,y);
+                    if(share>0){dc.setColor(colors[i],G.COLOR_TRANSPARENT);dc.drawLine(86,y,86+share*74,y);}
+                    dc.setPenWidth(1);text(dc,188,y,G.FONT_TINY,(share*100).toNumber().toString()+"%",G.COLOR_WHITE);
+                }
+                label(dc,191,total>0?"Av målingar med kjend sone":"Ingen sonedata",dim);
+                button(dc,65,193,130,36,"Timer",true);return;
+            }
+            var ztext=zone<0?(pw.current==null?pw.signalLabel():"SONE UKJEND"):zone==0?"UNDER SONE 1":zone==6?"OVER SONE 5":"SONE "+zone.toString();
             if(e.state==2){ztext="Pause";}
             label(dc,55,ztext,color);
             timerNumber(dc,94,pw.bpm(pw.current),color);
@@ -442,7 +463,7 @@ class Zifferblatt {
             pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
-            label(dc,239,screen==13?"BACK · Bibliotek":v.itemIndex==v.program.ex?"Aktuell øving":"BACK · Timer",dim);
+            label(dc,239,screen==13?"BACK · Bibliotek":"Totalt arbeid "+v.mmss(v.sessionWorkSeconds(now)),dim);
         } else if(screen==14){
             heading(dc,35,"Del ferdig",green);
             verdict(dc,65,true,green);

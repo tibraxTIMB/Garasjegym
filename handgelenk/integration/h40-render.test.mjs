@@ -36,10 +36,10 @@ function fixture(screen){
  return {screen:${screen},commandOpen:false,engine:{mode:6,state:1,prep:false,prepMillis:3000,elapsed:()=>42000,limit:()=>60000,every:60,work:20,rest:10,slots:8,emomSets:8,lapCount:()=>2,laps:[10,20],displaySeconds:()=>42,minutes:12,accumulated:42000},
  names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,ex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,lastPart:()=>false,rounds:2,extra:4},
  bridge:{phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
- pulswerk:{zone:()=>3,current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
+ pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true},
  prefs:{eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
- homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
+ pulseZones:false,sessionWorkSeconds:()=>42,homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
  mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
  pauseOptions:()=>['FORTSET','AVSLUTT DEL','FORKAST'],pauseChoice:0,pauseWindow:()=>0,
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
@@ -73,3 +73,5 @@ test('editor touch disabled during active workout and destructive choices use re
 });
 
 test('1000 variable-length titles fit synthetic circular bounds',()=>{for(let i=0;i<1000;i++){const dc=makeDc();const title=('Øving '+i+' '+('Benkpress med stang '.repeat(i%12+1)));painter.titlePair(dc,117,title,0xffffff);assert.ok(dc.records.length>0);}});
+
+test('zone distribution renders without clipping',()=>{const v=fixture(11);v.pulseZones=true;painter.render(makeDc(),v,1000);});

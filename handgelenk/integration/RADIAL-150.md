@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H45 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H46 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -43,10 +43,10 @@
 
 ## KOMMANDOWERK
 
-- [ ] R031 — Skjul irrelevante kommandoar
-- [ ] R032 — Ordne etter bruksfrekvens
+- [x] R031 — Skjul irrelevante kommandoar
+- [x] R032 — Ordne etter bruksfrekvens
 - [x] R033 — Synleggjer Endre sett
-- [ ] R034 — Kortare kommandoetikettar
+- [x] R034 — Kortare kommandoetikettar
 - [x] R035 — Trygt standardval i menyar
 - [x] R036 — Overlay med timerindikator
 - [x] R037 — Avbryt utan endra treningstilstand
@@ -96,28 +96,28 @@
 ## Programflyt
 
 - [x] R071 — Oppvarming utan resultatplikt
-- [ ] R072 — Kontekstinstruks før arbeid
+- [x] R072 — Kontekstinstruks før arbeid
 - [x] R073 — Skil aktiv og komande øving
 - [x] R074 — Oversikt over alle delar
 - [ ] R075 — Lagra RX/Scaled/Foundation
 - [ ] R076 — Skil reps og tid
-- [ ] R077 — Varsle umålbar øving
-- [ ] R078 — Total økttid og deltid
+- [x] R077 — Varsle umålbar øving
+- [x] R078 — Total økttid og deltid
 - [x] R079 — Valfri overgangstid
 - [ ] R080 — Fullført og avbroten del
 
 ## Puls og sensor
 
 - [x] R081 — Større BPM og sone
-- [ ] R082 — Soneband med tekst
+- [x] R082 — Soneband med tekst
 - [x] R083 — Kjelde berre ved SDK-stadfesting
 - [x] R084 — Signalhol som tomrom
 - [x] R085 — Skil førstart og aktiv måling
-- [ ] R086 — Sonehistorikk med observasjonar
+- [x] R086 — Sonehistorikk med observasjonar
 - [x] R087 — Snitt og maks utan falsk presisjon
-- [ ] R088 — Sensorfråkoplingsdiagnose
+- [x] R088 — Sensorfråkoplingsdiagnose
 - [ ] R089 — Test belte og optisk puls
-- [ ] R090 — Energisparing ved sensorbruk
+- [x] R090 — Energisparing ved sensorbruk
 
 ## Resultat og journal
 
@@ -175,7 +175,7 @@
 
 - [ ] R131 — Mål fysisk frame-rate
 - [ ] R132 — Batteribruk lang økt
-- [ ] R133 — Avgrens redraw
+- [x] R133 — Avgrens redraw
 - [ ] R134 — 25 skjermar med native fontar
 - [x] R135 — Sirkelgeometri og overlapp
 - [ ] R136 — Simulatorskjermbilete begge mål

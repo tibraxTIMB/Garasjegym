@@ -10,6 +10,7 @@ class Pulswerk {
     var zones=null;
     var samples=[];
     var validSamples=0;
+    var missingSamples=0;
     var zoneSamples=[0,0,0,0,0,0,0];
     var lastSample=-1000;
     var preflightAt=-1000;
@@ -27,7 +28,7 @@ class Pulswerk {
         else if(restAt>=0){if(restStart!=null&&restEnd!=null&&now-restLastAt<=2000&&now-restAt>=5000){restChange=restStart-restEnd;restSeconds=(now-restAt)/1000;}restAt=-1;restStart=null;restEnd=null;}
     }
     function reset(){
-        current=null;average=null;maximum=null;samples=[];validSamples=0;zoneSamples=[0,0,0,0,0,0,0];lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
+        current=null;average=null;maximum=null;samples=[];validSamples=0;missingSamples=0;zoneSamples=[0,0,0,0,0,0,0];lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
         try{
             var z=Profile.getHeartRateZones(Profile.HR_ZONE_SPORT_GENERIC);
             if(z!=null && z.size()==6){
@@ -55,8 +56,15 @@ class Pulswerk {
         if(samples.size()>=60){
             var next=[];for(var i=1;i<samples.size();i+=1){next.add(samples[i]);}samples=next;
         }
+        if(current==null){missingSamples+=1;}else{missingSamples=0;}
         samples.add(current);var z=zone();if(z>=0){zoneSamples[z]+=1;}
     }
+    function signalLabel(){
+        if(current!=null){return "Pulsdata";}
+        if(missingSamples>=5){return "Ingen pulsdata";}
+        return "Ventar på puls";
+    }
+    function zoneTotal(){var total=0;for(var i=0;i<zoneSamples.size();i+=1){total+=zoneSamples[i];}return total;}
     function zone(){
         if(current==null || zones==null){return -1;}
         if(current<zones[0]){return 0;}

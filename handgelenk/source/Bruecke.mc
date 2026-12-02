@@ -41,6 +41,7 @@ class Bruecke {
     function authLabel(){
         if(authDenied){return "GG tilgang avvist";}
         if(authFresh()){return "GG verifisert";}
+        if(status.equals("GG verifisert")){return "GG status eldre";}
         return ggLabel();
     }
     function checkAuth(){
