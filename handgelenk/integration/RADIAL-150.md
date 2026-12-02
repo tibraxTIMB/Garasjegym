@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H46 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H47 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -84,7 +84,7 @@
 
 - [x] R061 — Avgrens markør etter asynkron oppdatering
 - [x] R062 — Skil tildelt, dagens og bibliotek
-- [ ] R063 — Vis lagra eller nyhenta økt
+- [x] R063 — Vis lagra eller nyhenta økt
 - [x] R064 — Vis format og deltal
 - [ ] R065 — Sider utan duplikat
 - [x] R066 — Returner til vald økt
@@ -99,7 +99,7 @@
 - [x] R072 — Kontekstinstruks før arbeid
 - [x] R073 — Skil aktiv og komande øving
 - [x] R074 — Oversikt over alle delar
-- [ ] R075 — Lagra RX/Scaled/Foundation
+- [x] R075 — Lagra RX/Scaled/Foundation
 - [ ] R076 — Skil reps og tid
 - [x] R077 — Varsle umålbar øving
 - [x] R078 — Total økttid og deltid
@@ -128,8 +128,8 @@
 - [x] R095 — Ufullført økt
 - [x] R096 — Gjennomgang før lagring
 - [x] R097 — Ventande synk
-- [ ] R098 — Gjenoppretting etter appstopp
-- [ ] R099 — Dublettsperre ved retry
+- [x] R098 — Gjenoppretting etter appstopp
+- [x] R099 — Dublettsperre ved retry
 - [x] R100 — Eksplisitt lokal sletting
 
 ## GG-tilkopling
@@ -156,7 +156,7 @@
 - [ ] R117 — Atomisk paringskode
 - [x] R118 — Avgrensa payload
 - [ ] R119 — Integrasjonstest med syntetiske brukarar
-- [ ] R120 — Skil test og produksjon
+- [x] R120 — Skil test og produksjon
 
 ## Tilgjenge og robustheit
 

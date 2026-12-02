@@ -10,6 +10,7 @@ using Toybox.PersistedContent as Pc;
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
     var authAt=0;var authDenied=false;
+    var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     function initialize(){
@@ -22,7 +23,7 @@ class Bruecke {
             }
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
-                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;}}
+                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];cachedLevel=cache["level"];cachedVariant=cache["variant"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;fetchedAt=0;}}
                 status="GG nøkkel lagra";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
@@ -93,7 +94,7 @@ class Bruecke {
     }
     function restoreFirst(){
         if(pageOffset==0||busy){return;}
-        try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;}}}catch(e){status="GG cachefeil";}
+        try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];cachedLevel=cache["level"];cachedVariant=cache["variant"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;fetchedAt=0;}}}catch(e){status="GG cachefeil";}
     }
     function assignedIndex(){
         for(var i=0;i<plans.size();i+=1){if(plans[i]["kind"].equals("assigned")){return i;}}
@@ -139,7 +140,33 @@ class Bruecke {
             return true;
         }catch(e){busy=false;status="GG NETTFEIL";return false;}
     }
-    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day()));}
+    function selectedLevel(){
+        var level=App.Properties.getValue("wodLevel");
+        if(level instanceof L.String&&(level.equals("rx")||level.equals("scaled")||level.equals("foundation"))){return level;}
+        return "rx";
+    }
+    function selectedVariant(){
+        var value=App.Properties.getValue("doseVariant");
+        if(value instanceof L.String&&(value.equals("common")||value.equals("men")||value.equals("women"))){return value;}
+        return "common";
+    }
+    function levelLabel(level){
+        if(level==null){return "Nivå ukjend";}
+        return level.equals("rx")?"RX":level.equals("scaled")?"Scaled":level.equals("foundation")?"Foundation":"Nivå ukjend";
+    }
+    function cacheLabel(){
+        var age=Time.now().value()-fetchedAt;
+        return fetchedAt>0&&age>=0&&age<=300?"Nyhenta":"Lagra";
+    }
+    function cycleLevel(){
+        if(busy){return;}
+        var level=selectedLevel();
+        var next=level.equals("rx")?"scaled":level.equals("scaled")?"foundation":"rx";
+        try{App.Properties.setValue("wodLevel",next);status="Vald "+levelLabel(next);if(token!=null&&validUrl()){refreshPlans();}}
+        catch(e){status="Nivå ikkje lagra";}
+        Ui.requestUpdate();
+    }
+    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day())||cachedLevel==null||!cachedLevel.equals(selectedLevel())||cachedVariant==null||!cachedVariant.equals(selectedVariant()));}
     function refreshPlans(){loadPage(0);}
     function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){loadPage(nextOffset);}}
     function loadPage(offset){
@@ -151,8 +178,9 @@ class Bruecke {
             if(code==null||!(code instanceof L.String)||code.length()!=43){status="GG kode manglar";Ui.requestUpdate();return;}
             request("pair",{"code"=>code},method(:paired));return;
         }
-        var level=App.Properties.getValue("wodLevel");var variant=App.Properties.getValue("doseVariant");
-        requestedDay=day();requestedOffset=offset;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>level,"variant"=>variant,"offset"=>offset},method(:receivedPlans));
+        requestedLevel=selectedLevel();requestedVariant=selectedVariant();
+        if(offset>0&&(cachedLevel==null||!cachedLevel.equals(requestedLevel)||cachedVariant==null||!cachedVariant.equals(requestedVariant))){offset=0;}
+        requestedDay=day();requestedOffset=offset;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;
@@ -178,6 +206,7 @@ class Bruecke {
             for(var i=0;i<list.size();i+=1){
                 var p=list[i] as L.Dictionary;
                 if(p["version"]!=1||!(p["planId"] instanceof L.String)||!(p["title"] instanceof L.String)||!(p["kind"] instanceof L.String)||!(p["parts"] instanceof L.Array)||p["parts"].size()<1||p["parts"].size()>8||seen[p["planId"]]!=null){authAt=0;status="GG UGYLDIG PLAN";Ui.requestUpdate();return;}
+                if(!(p["level"] instanceof L.String)||!p["level"].equals(requestedLevel)||!(p["variant"] instanceof L.String)||!p["variant"].equals(requestedVariant)){authAt=0;status="GG feil nivå";Ui.requestUpdate();return;}
                 seen[p["planId"]]=true;
                 for(var j=0;j<p["parts"].size();j+=1){
                     var b=p["parts"][j] as L.Dictionary;
@@ -186,8 +215,8 @@ class Bruecke {
             }
             var d=requestedDay==null?day():requestedDay;
             var next=response["nextOffset"];if(next!=null&&(!(next instanceof L.Number)||next<=requestedOffset)){status="GG ugyldig side";Ui.requestUpdate();return;}
-            if(requestedOffset==0){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next});}
-            authAt=Time.now().value();authDenied=false;plans=list;cachedDay=d;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0){publishGlance();}
+            if(requestedOffset==0){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next,"level"=>requestedLevel,"variant"=>requestedVariant});}
+            authAt=Time.now().value();authDenied=false;fetchedAt=authAt;plans=list;cachedDay=d;cachedLevel=requestedLevel;cachedVariant=requestedVariant;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0){publishGlance();}
         }catch(e){authAt=0;status="GG PLANFEIL";}
         Ui.requestUpdate();
     }

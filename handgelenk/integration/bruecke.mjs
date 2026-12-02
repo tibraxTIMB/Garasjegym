@@ -38,7 +38,9 @@ export function createBridge({repository,store,clock=Date.now}){
    if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid offset');
    const available=[],unsupported=[];let scanned=offset;
    const priority={daily:0,assigned:1,upcoming:2,library:3};
-   const ordered=[...entries].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??'')));
+   // Collapse identical catalogue entries; distinct assignments and schedules stay distinct.
+   const unique=new Map();for(const row of entries){const key=JSON.stringify([row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null]);if(!unique.has(key))unique.set(key,row);}
+   const ordered=[...unique.values()].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??'')));
    for(const row of ordered.slice(offset,offset+30)){
      if(available.length>=4)break;
      scanned++;
@@ -46,7 +48,7 @@ export function createBridge({repository,store,clock=Date.now}){
        if(!['daily','assigned','upcoming','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
-       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        const {engine,...wire}=plan;
        const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
        if(bytes(wire)>12000)throw Error('Plan too large for watch cache');

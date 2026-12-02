@@ -439,10 +439,10 @@ class Zifferblatt {
             if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
             else if(p!=null){
                 var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
-                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]:kind+" · Lagra",accent);
+                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel(),accent);
                 titlePair(dc,122,p["title"],G.COLOR_WHITE);
                 var parts=p["parts"].size();
-                label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"],accent);
+                label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"]+" · "+v.bridge.levelLabel(p["level"]),accent);
             }else{
                 label(dc,94,v.bridge.count()==0?"Ingen lagra økt":"Bibliotek",dim);
                 titlePair(dc,124,v.libraryLabel(v.programIndex),accent);
@@ -452,10 +452,11 @@ class Zifferblatt {
             if(!v.bridge.busy){
                 button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
             }
-            if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}else{pager(dc,239,v.programIndex,v.libraryMax()+1);}
+            if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,(b["warm"]?"Oppvarming":"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString())+" · "+b["format"],accent);
+            label(dc,49,v.bridge.levelLabel(v.program.plan["level"]),dim);
             arrow(dc,130,66,true,dim);
             pager(dc,89,v.itemIndex,items.size());
             titlePair(dc,117,item["name"],screen==16&&v.itemIndex==v.program.ex?accent:G.COLOR_WHITE);
