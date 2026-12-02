@@ -13,10 +13,11 @@ function Step({label,value,onChange,min=1,max=600,step=1}){
 }
 export default function KlarwerkEditSurface({name,parts,blocks,selected,format,level,initialKey,initialPart,exercises,summary,metricFor,fieldsFor,isRow,allowSets,isPrep,canAlternative,alternativeIdentity,cardio,updateLevel,updateItem,updateRow,updatePart,changePartFormat,formats,onAdd,onReplace,onDuplicate,onRemove,onMove,canReplace,canDuplicate,onAdvanced,onSave,onCancel,onNotes,onAddPart,onWarmup,error,busy,undo,onUndo,issues,notes,stimulus,intensity,setNotes,setStimulus,setIntensity,setName}){
  const [panel,setPanel]=useState(()=>initialKey?{kind:'dose',key:initialKey}:initialPart?{kind:'part',id:initialPart}:null)
+ const [prepMetric,setPrepMetric]=useState(null)
  const [doseLevel,setDoseLevel]=useState(level||'rx'),[showLevels,setShowLevels]=useState(false),[query,setQuery]=useState('')
  const dialog=useRef(null)
  useEffect(()=>{const el=dialog.current;if(panel&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[!!panel])
- function open(value){setShowLevels(false);setDoseLevel('rx');setQuery('');setPanel(value)}
+ function open(value){setPrepMetric(null);setShowLevels(false);setDoseLevel('rx');setQuery('');setPanel(value)}
  function close(){setPanel(null)}
  const item=panel?.key?selected.find(x=>x.key===panel.key):null
  const block=blocks.find(b=>b.id===panel?.id)
@@ -26,9 +27,9 @@ export default function KlarwerkEditSurface({name,parts,blocks,selected,format,l
  const fields=item?fieldsFor(item):{}
  const prep=item&&isPrep(item)
  const selectedMetric=rowMetric?null:primaryMetric==='distance'?'distanceMeters':primaryMetric==='calories'?'calories':primaryMetric==='time'?'durationSeconds':'reps'
- const activeMetric=prep&&Number(dose.reps)>0?'reps':selectedMetric
+ const activeMetric=prep?(prepMetric||(Number(dose.reps)>0?'reps':selectedMetric)):selectedMetric
  function changeDose(patch){if(!item)return;updateLevel(item.key,doseLevel,patch)}
- function choosePrepMetric(key){if(!item)return;const patch=Object.fromEntries(metrics.map(([id])=>[id,id===key?(dose[id]||''):'' ]));changeDose(patch)}
+ function choosePrepMetric(key){setPrepMetric(key)}
  const quantity=activeMetric==='durationSeconds'?dose.durationSeconds:activeMetric==='distanceMeters'?dose.distanceMeters:activeMetric==='calories'?dose.calories:dose.reps
  const panelTitle=panel?.kind==='dose'?item?.name:panel?.kind==='actions'?item?.name:panel?.kind==='part'?'Treningsdel':panel?.kind==='add'?'Legg til øving':panel?.kind==='replace'?'Byt øving':panel?.kind==='notes'?'Mål og instruksjon':'WOD-innstillingar'
  return <section className="gg-direct-editor" aria-label="Direkte WOD-redigering">
@@ -47,13 +48,13 @@ export default function KlarwerkEditSurface({name,parts,blocks,selected,format,l
      {rowMetric?<><Step label={item.rowUnit==='min'?'Minutt':item.rowUnit==='s'?'Sekund':item.rowUnit==='cal'?'Kaloriar':'Meter'} value={item.rowValue} max={100000} onChange={v=>updateRow(item,item.rowUnit||'m',v)}/><div className="gg-direct-options" role="group" aria-label="Måleining">{[['min','Min'],['s','Sek'],['m','Meter'],['cal','Cal']].map(([id,label])=><button type="button" key={id} aria-pressed={item.rowUnit===id} onClick={()=>{if(item.rowUnit!==id)updateRow(item,id,'')}}>{label}</button>)}</div></>:<>
       {prep&&!item.is_complex&&<div className="gg-direct-options" role="group" aria-label="Doseringstype">{[['reps','Reps'],['durationSeconds','Tid']].map(([id,label])=><button type="button" key={id} aria-pressed={activeMetric===id} onClick={()=>choosePrepMetric(id)}>{label}</button>)}</div>}
       {activeMetric==='reps'&&allowSets(item)&&<Step label="Sett" value={dose.sets||'1'} max={30} onChange={v=>changeDose({sets:v})}/>}
-      {activeMetric==='reps'?<label className="gg-direct-reps"><span>Repetisjonar</span><input aria-label="Repetisjonar" inputMode="numeric" value={dose.reps??''} onChange={e=>changeDose({reps:e.target.value,...(prep?{durationSeconds:'',distanceMeters:'',calories:''}:{})})}/><div className="gg-direct-options">{[5,6,8,10,12,15,20].map(n=><button type="button" key={n} aria-pressed={Number(dose.reps)===n} onClick={()=>changeDose({reps:String(n),...(prep?{durationSeconds:'',distanceMeters:'',calories:''}:{})})}>{n}</button>)}</div></label>:<Step label={activeMetric==='durationSeconds'?'Sekund':activeMetric==='distanceMeters'?'Meter':'Kaloriar'} value={quantity} max={100000} onChange={v=>changeDose({[activeMetric]:v,...(prep?{reps:''}:{})})}/>}
+      {activeMetric==='reps'?<label className="gg-direct-reps"><span>Repetisjonar</span><input aria-label="Repetisjonar" inputMode="numeric" value={dose.reps??''} onChange={e=>changeDose({reps:e.target.value,...(prep?{durationSeconds:'',distanceMeters:'',calories:''}:{})})}/><div className="gg-direct-options">{[5,6,8,10,12,15,20].map(n=><button type="button" key={n} aria-pressed={Number(dose.reps)===n} onClick={()=>changeDose({reps:String(n),...(prep?{durationSeconds:'',distanceMeters:'',calories:''}:{})})}>{n}</button>)}</div></label>:<Step label={activeMetric==='durationSeconds'?'Sekund':activeMetric==='distanceMeters'?'Meter':'Kaloriar'} value={quantity} max={100000} onChange={v=>changeDose({...Object.fromEntries(prep?metrics.filter(([id])=>id!==activeMetric).map(([id])=>[id,'']):[]),[activeMetric]:v})}/>}
       {fields.height&&<Step label="Høgd (cm)" value={dose.heightCm} max={200} onChange={v=>changeDose({heightCm:v})}/>}
       {fields.load&&<><label className="gg-direct-select">Belastning<select value={dose.loadMode||'none'} onChange={e=>changeDose({loadMode:e.target.value})}><option value="none">Fri / ikkje oppgitt</option><option value="kg">Kg</option><option value="percent">% av 1RM</option><option value="rir">RIR</option><option value="bodyweight">Kroppsvekt</option></select></label>{dose.loadMode==='kg'&&<div className="gg-direct-two"><Step label="M (kg)" value={dose.loadKgMen} min={0} max={500} step={2.5} onChange={v=>changeDose({loadKgMen:v,loadKg:''})}/><Step label="K (kg)" value={dose.loadKgWomen} min={0} max={500} step={2.5} onChange={v=>changeDose({loadKgWomen:v,loadKg:''})}/></div>}{dose.loadMode==='percent'&&<Step label="% av 1RM" value={dose.percent1rm} max={150} onChange={v=>changeDose({percent1rm:v})}/>} {dose.loadMode==='rir'&&<label>RIR<input value={dose.rirRange||dose.rir||''} onChange={e=>changeDose({rirRange:e.target.value,rir:''})}/></label>}</>}
      </>}
      {canAlternative(item)&&<div className="gg-direct-alts"><strong>Alternativ øving</strong>{item.prepAlternatives?.length?item.prepAlternatives.map(a=><div key={a.exercise_id}><span>{a.exercise_name}</span><button type="button" onClick={()=>updateItem(item.key,{prepAlternatives:item.prepAlternatives.filter(v=>v.exercise_id!==a.exercise_id)})}>Fjern</button></div>):exercises.filter(a=>a.is_active!==false&&a.id!==item.id&&cardio(a)&&!isRow(a)).slice(0,5).map(a=><button key={a.id} type="button" onClick={()=>updateItem(item.key,{prepAlternatives:[alternativeIdentity(a)]})}>+ {a.name}</button>)}</div>}
      {!rowMetric&&<button type="button" className="gg-direct-minor" onClick={()=>setShowLevels(v=>!v)}>{showLevels?'Skjul nivå':'Tilpass andre nivå'}</button>}
-     {showLevels&&<div className="gg-direct-options" role="group" aria-label="Doseringsnivå">{Object.entries(levelNames).map(([id,label])=><button key={id} type="button" aria-pressed={doseLevel===id} onClick={()=>setDoseLevel(id)}>{label}</button>)}</div>}
+     {showLevels&&<div className="gg-direct-options" role="group" aria-label="Doseringsnivå">{Object.entries(levelNames).map(([id,label])=><button key={id} type="button" aria-pressed={doseLevel===id} onClick={()=>{setPrepMetric(null);setDoseLevel(id)}}>{label}</button>)}</div>}
      <button type="button" className="gg-direct-minor" onClick={()=>onAdvanced(item.blockId,item.key)}>Fleire doseringsval</button>
     </>}
    </>}
