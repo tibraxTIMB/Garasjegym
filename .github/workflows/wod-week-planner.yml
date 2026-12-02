@@ -17,6 +17,7 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: node --test scripts/wod-week-planner.test.mjs scripts/pt-schedule.test.mjs scripts/calendar-ux.test.mjs
+      - run: npm run install:renderer
       - run: npx vite build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co

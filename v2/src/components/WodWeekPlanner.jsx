@@ -7,30 +7,30 @@ import './wod-week-planner.css'
 export default function WodWeekPlanner({initialDate=osloDay(),initialWod=null,initialMode='daily',onClose,onSaved}){
  const [date,setDate]=useState(initialDate),[mode,setMode]=useState(initialMode),[wods,setWods]=useState([]),[clients,setClients]=useState([]),[classes,setClasses]=useState([]),[daily,setDaily]=useState([]),[assignments,setAssignments]=useState([])
  const [wodId,setWodId]=useState(initialWod?.id||''),[clientId,setClientId]=useState(''),[classId,setClassId]=useState(''),[time,setTime]=useState(''),[deadline,setDeadline]=useState(''),[note,setNote]=useState(''),[published,setPublished]=useState(true),[replace,setReplace]=useState(false),[search,setSearch]=useState(''),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[reload,setReload]=useState(0)
- const lock=useRef(false),requestId=useRef(null)
+ const lock=useRef(false),requestId=useRef(null),loadedWeek=useRef('')
  const days=useMemo(()=>weekDates(date),[date]),start=days[0],end=days[6],today=osloDay()
- useEffect(()=>{let live=true;setLoading(true);setError('');(async()=>{
+ useEffect(()=>{let live=true;setLoading(true);setError('');loadedWeek.current='';(async()=>{
   try{
    const [w,m,d,a,c]=await Promise.all([
     supabase.from('wods').select('id,name,format,is_published,is_archived').eq('is_archived',false).order('name'),
     supabase.from('profiles').select('id,display_name').eq('active',true).eq('membership_status','approved').order('display_name'),
     supabase.from('wod_daily_schedules').select('id,wod_id,scheduled_date,target_class_id,is_published,updated_at,wods(name)').gte('scheduled_date',start).lte('scheduled_date',end),
     supabase.from('pt_wod_assignments').select('id,member_id,wod_id,scheduled_date,scheduled_time,status,wods(name)').gte('scheduled_date',start).lte('scheduled_date',end).in('status',['assigned','in_progress','completed']),
-    supabase.from('classes').select('id,title,starts_at').eq('published',true).is('cancelled_at',null).gte('starts_at',new Date(start+'T00:00:00').toISOString()).lt('starts_at',new Date(addDays(end,1)+'T00:00:00').toISOString()).order('starts_at')
+    supabase.from('classes').select('id,title,starts_at').eq('published',true).is('cancelled_at',null).gte('starts_at',new Date(addDays(start,-1)+'T00:00:00Z').toISOString()).lt('starts_at',new Date(addDays(end,2)+'T00:00:00Z').toISOString()).order('starts_at')
    ])
    const failed=[w,m,d,a,c].find(r=>r.error);if(failed)throw failed.error
-   if(live){setWods(w.data||[]);setClients(m.data||[]);setDaily(d.data||[]);setAssignments(a.data||[]);setClasses(c.data||[])}
+   if(live){loadedWeek.current=start;setWods(w.data||[]);setClients(m.data||[]);setDaily(d.data||[]);setAssignments(a.data||[]);setClasses(c.data||[])}
   }catch(e){if(live)setError(e.message||'Kunne ikkje henta vekeplanen.')}
   finally{if(live)setLoading(false)}
  })();return()=>{live=false}},[start,end,reload])
  const current=daily.find(r=>r.scheduled_date===date&&(r.target_class_id||'')===classId)
  const selected=wods.find(w=>w.id===wodId)
  const replaceNeeded=!!current&&(current.wod_id!==wodId||current.is_published!==published)
- function chooseDay(d){setDate(d);setReplace(false);setClassId('');setNotice('');requestId.current=null}
+ function chooseDay(d){setDate(d);setReplace(false);setClassId('');setNotice('');requestId.current=null;if(!initialWod&&mode==='daily'){const row=daily.find(x=>x.scheduled_date===d&&!x.target_class_id);setWodId(row?.wod_id||'');setPublished(row?.is_published??true)}}
  function changeMode(m){setMode(m);setReplace(false);setClassId('');requestId.current=null}
  function chooseWod(id){setWodId(id);setReplace(false);requestId.current=null}
  async function save(e){
-  e.preventDefault();if(lock.current||loading||!selected||date<today)return
+  e.preventDefault();if(lock.current||loading||loadedWeek.current!==start||!selected||date<today)return
   lock.current=true;setBusy(true);setError('');setNotice('')
   try{
    if(mode==='daily')await savePlannedDaily(supabase,{wod:selected,date,targetClassId:classId||null,published,expected:current||null,confirmed:replace})
@@ -56,6 +56,6 @@ export default function WodWeekPlanner({initialDate=osloDay(),initialWod=null,in
  <label>Vel WOD<select required value={wodId} disabled={busy||loading} onChange={e=>chooseWod(e.target.value)}><option value="">Vel WOD …</option>{filtered.map(w=><option key={w.id} value={w.id}>{w.name} · {w.format}</option>)}</select></label>
  {mode==='daily'?<><label>Synleg for<select disabled={busy} value={classId} onChange={e=>{setClassId(e.target.value);setReplace(false)}}><option value="">Alle medlemmar</option>{classes.filter(c=>osloDay(c.starts_at)===date).map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label><label className="inline-check"><input type="checkbox" checked={published} disabled={busy} onChange={e=>{setPublished(e.target.checked);setReplace(false)}}/> Publisert plan (blir dagens WOD på vald dato)</label>{replaceNeeded&&<label className="inline-check"><input type="checkbox" checked={replace} disabled={busy} onChange={e=>setReplace(e.target.checked)}/> Erstatt {current.wods?.name||'eksisterande WOD'} på denne datoen</label>}</>:<><label>Kunde<select required value={clientId} disabled={busy} onChange={e=>{setClientId(e.target.value);requestId.current=null}}><option value="">Vel kunde …</option>{clients.map(c=><option key={c.id} value={c.id}>{c.display_name||'Medlem'}</option>)}</select></label><div className="engine-fields"><label>Klokkeslett (valfritt)<input type="time" value={time} disabled={busy} onChange={e=>{setTime(e.target.value);requestId.current=null}}/></label><label>Frist (valfri)<input type="date" min={date} value={deadline} disabled={busy} onChange={e=>{setDeadline(e.target.value);requestId.current=null}}/></label></div><label>PT-notat<textarea rows="2" value={note} disabled={busy} onChange={e=>{setNote(e.target.value);requestId.current=null}}/></label><small>Kunden får tildelinga no, med planlagd dato. Dette er ikkje ein PT-time.</small></>}
  {loading&&<small role="status">Hentar veka …</small>}{error&&<p role="alert" className="auth-error">{error} <button type="button" disabled={busy} onClick={()=>setReload(n=>n+1)}>Oppdater</button></p>}{notice&&<p role="status" className="auth-message">{notice}</p>}
- <button type="submit" className="primary-button" disabled={busy||loading||!!error&&!wods.length||!selected||date<today||mode==='daily'&&(!selected.is_published||replaceNeeded&&!replace)||mode==='assign'&&!clientId}><CalendarDays size={17}/>{busy?'Lagrar …':mode==='daily'?'Lagre dags-WOD':'Tildel økt'}</button>
+ <button type="submit" className="primary-button" disabled={busy||loading||loadedWeek.current!==start||!selected||date<today||mode==='daily'&&(!selected.is_published||replaceNeeded&&!replace)||mode==='assign'&&!clientId}><CalendarDays size={17}/>{busy?'Lagrar …':mode==='daily'?'Lagre dags-WOD':'Tildel økt'}</button>
  </form></section></div>
 }
