@@ -13,8 +13,7 @@ class Zifferblatt {
     function text(dc,x,y,font,value,color) {
         dc.setColor(color,G.COLOR_TRANSPARENT);
         // Respect the actual width of the central circular display.
-        var safe=value;var width=minValue(226,2*minValue(x,260-x)-8);
-        if(width<20){width=20;}
+        var safe=value;var edge=maxValue(0,M.abs(y-130)+dc.getFontHeight(font)/2);var chord=edge>=125?20:(2*M.sqrt(15625-edge*edge)).toNumber();var width=maxValue(20,minValue(226,chord-2*M.abs(x-130)-8));
         if(dc.getTextWidthInPixels(safe,font)>width&&font!=G.FONT_XTINY){font=G.FONT_XTINY;}
         var n=safe.length();
         while(n>1&&dc.getTextWidthInPixels(safe,font)>width){n-=1;safe=value.substring(0,n)+"...";}
@@ -23,8 +22,8 @@ class Zifferblatt {
     function label(dc,y,value,color) {text(dc,130,y,G.FONT_XTINY,value,color);}
     function button(dc,x,y,w,h,value,active) {
         dc.setColor(active?accent:track,G.COLOR_TRANSPARENT);
-        if(active) {dc.fillRoundedRectangle(x,y,w,h,7);}
-        else {dc.drawRoundedRectangle(x,y,w,h,7);}
+        if(active) {dc.fillRoundedRectangle(x,y,w,h,12);}
+        else {dc.drawRoundedRectangle(x,y,w,h,12);}
         var font=dc.getTextWidthInPixels(value,G.FONT_SMALL)>w-12?G.FONT_XTINY:G.FONT_SMALL;
         var t=value;var n=t.length();while(n>1&&dc.getTextWidthInPixels(t,font)>w-10){n-=1;t=value.substring(0,n)+"...";}
         dc.setColor(active?G.COLOR_BLACK:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
@@ -53,14 +52,19 @@ class Zifferblatt {
         var title=e.mode==6?"STYRKE":v.names[e.mode];
         if(screen==22){
             label(dc,27,"HANDGELENK",accent);
-            var options=["GG WOD","HURTIGTIMER","HISTORIKK","INNSTILLINGAR"];
-            for(var i=0;i<4;i+=1){button(dc,45,53+i*40,170,34,options[i],v.homeChoice==i);}
+            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
+            if(v.homeChoice==0){dc.fillRoundedRectangle(36,48,188,60,15);}else{dc.drawRoundedRectangle(36,48,188,60,15);}
+            label(dc,65,v.homeSubtitle(),v.homeChoice==0?G.COLOR_BLACK:accent);
+            text(dc,130,87,G.FONT_SMALL,v.homeTitle(),v.homeChoice==0?G.COLOR_BLACK:G.COLOR_WHITE);
+            var options=["HURTIGTIMER","HISTORIKK","INNSTILLINGAR"];
+            for(var i=0;i<3;i+=1){button(dc,45,114+i*34,170,30,options[i],v.homeChoice==i+1);}
             label(dc,233,"UP/DOWN · START",dim);
         }else if(screen==23){
             label(dc,43,v.discardError?"FORKASTING FEILA":"FORKAST OKTA?",red);
-            label(dc,76,"INGEN NY GG-LOGG",dim);
-            label(dc,99,"GARMIN-OKT SLETTAST",dim);
-            button(dc,48,125,164,38,v.discarding?"PROV IGJEN":"FORKAST",v.discardChoice==1||v.discarding);
+            label(dc,76,"IKKJE LAGRA OKT",dim);
+            label(dc,99,"INGEN NY GG-LOGG",dim);
+            button(dc,48,125,164,38,v.discarding?"PROV IGJEN":"FORKAST",false);
+            if(v.discardChoice==1||v.discarding){dc.setColor(red,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(48,125,164,38,12);}
             button(dc,48,171,164,36,"TILBAKE",v.discardChoice==0&&!v.discarding);
         }else if(screen==0) {
             label(dc,30,"HANDGELENK",accent);
@@ -95,7 +99,7 @@ class Zifferblatt {
             label(dc,33,v.program.active?v.program.plan["title"]:title,accent);
             label(dc,48,v.program.active?"DEL "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():e.mode==6?"STYRKE · INDIVIDUELL":"HURTIGTIMER",dim);
             label(dc,66,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
-            var time=v.mmss(e.displaySeconds(now));
+            var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.displaySeconds(now));
             var font=G.FONT_NUMBER_HOT;
             if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_NUMBER_MEDIUM;}
             if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_LARGE;}
@@ -113,7 +117,7 @@ class Zifferblatt {
             label(dc,v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?178:169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {if(v.touchTraining){button(dc,65,188,130,30,"AVBRYT",false);}else{label(dc,194,"START: AVBRYT",dim);}}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);button(dc,78,213,104,26,"TILBAKE",false);}
-            else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
+            else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"VAL",false);}
             else if(v.touchTraining) {button(dc,45,188,84,30,e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE",true);button(dc,132,188,83,30,"PAUSE",false);label(dc,230,"SVEIP: PULS / TID",dim);}
             else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP: SETT FERDIG":"LAP: "+(e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE"),color);label(dc,217,"START: PAUSE",dim);}
         } else if(screen==11) {
@@ -164,8 +168,8 @@ class Zifferblatt {
             button(dc,48,171,164,36,"TILBAKE",false);
         } else if(screen==5) {
             label(dc,38,v.finishReason.equals("interrupted")?"AVBROTE":"FERDIG",accent);
-            text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(e.accumulated/1000),G.COLOR_WHITE);
-            text(dc,130,128,G.FONT_SMALL,e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
+            text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
+            text(dc,130,128,G.FONT_SMALL,v.program.active?v.program.results.size().toString()+" DELAR":e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
             label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
             if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(v.recordNotice!=null){label(dc,183,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
@@ -284,9 +288,10 @@ class Zifferblatt {
             button(dc,48,171,164,36,"TILBAKE",false);
         }else if(screen==19){
             label(dc,33,"PAUSE · VAL",accent);
-            var options=["AVSLUTT DEL","ANGRE SISTE","JUSTERA NESTE","FORKAST OKT"];
-            for(var i=0;i<4;i+=1){button(dc,45,58+i*40,170,32,options[i],v.pauseChoice==i);}
-            label(dc,236,v.correctionCount>0?"GARMIN RUNDAR UENDRA":"BACK: TIMER",dim);
+            var options=v.pauseOptions();var first=v.pauseWindow();
+            for(var i=0;i<3&&first+i<options.size();i+=1){button(dc,45,58+i*48,170,42,options[first+i],v.pauseChoice==first+i);}
+            label(dc,209,(v.pauseChoice+1).toString()+"/"+options.size().toString(),dim);
+            label(dc,232,"BACK: TIMER",dim);
         }else if(screen==20){
             label(dc,34,"ACTA · STADFEST",accent);
             text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);

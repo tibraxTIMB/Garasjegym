@@ -27,3 +27,14 @@ test('discard intent precedes native discard and failed discard never resets or 
  const v={sessionId:'a',discarding:false,discardError:false,reviewReady:true,journal:{markDiscard(){events.push('intent');return true},clearDiscard(){events.push('clear');return true}},fit:{discardWorkout(){events.push('native');return false}},};
  discard.call(v);assert.deepEqual(events,['intent','native']);assert.equal(v.discarding,true);assert.equal(v.discardError,true);assert.equal(v.sessionId,'a');
 });
+
+test('pause options omit impossible actions and default to resume',()=>{
+ const options=method('pauseOptions','','pauseWindow');
+ const v={engine:{lapCount:()=>0,mode:0},program:{active:false}};
+ // Monkey C array add/size are shimmed only for this method.
+ const raw=source.slice(source.indexOf('function pauseOptions(){')+'function pauseOptions(){'.length,source.indexOf('function pauseWindow(){')).trim().slice(0,-1);
+ const fn=vm.runInNewContext('(function(){with(this){'+raw.replaceAll('.add(','.push(')+'}})');
+ assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT DEL','FORKAST']);
+ v.engine.lapCount=()=>1;v.engine.mode=6;v.program={active:true,part:()=>({warm:false})};
+ assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT DEL','ANGRE SISTE','JUSTER NESTE','FORKAST']);
+});

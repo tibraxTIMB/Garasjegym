@@ -35,6 +35,16 @@ class Bruecke {
             App.Storage.setValue("hgGlancePlan1",{"title"=>name.substring(0,n),"kind"=>p["kind"],"day"=>cachedDay,"scheduled"=>p["scheduledDate"]});
         }catch(e){clearGlance();}
     }
+    function homeTitle(){
+        if(plans.size()==0){return "Vel treningsokt";}
+        return plans[0]["title"];
+    }
+    function homeSubtitle(){
+        if(plans.size()==0){return token==null?"IKKJE KOPLA TIL GG":"INGEN LAGRA WOD";}
+        var p=plans[0];if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD":"ELDRE DAGS-WOD";}
+        if(p["kind"].equals("assigned")){return "TILDELT OKT";}
+        return p["kind"].equals("upcoming")?"KOMANDE OKT":"WOD-BIBLIOTEK";
+    }
     function count(){return plans.size();}
     function planAt(i){return i>=0&&i<plans.size()?plans[i]:null;}
     function validUrl(){return endpoint.length()>8&&endpoint.substring(0,8).equals("https://")&&endpoint.find("?")==null&&endpoint.find("#")==null&&endpoint.find("@")==null;}
