@@ -429,3 +429,17 @@ test('FREIWERK ancillary screens preserve safe interaction and local failure rec
  assert.match(app,/catch\{setFullscreenNotice\('Fullskjerm/)
  assert.match(app,/displayModeLock\.current\|\|!session\?\.user\?\.id/)
 })
+
+
+test('KLARWERK edits existing WOD directly and keeps one active detail level',()=>{
+ const builder=source('../src/components/WodBuilder.jsx')
+ const css=source('../src/components/klarwerk-wod.css')
+ assert.match(builder,/setWizardStep\(!officeMode\?2:0\)/)
+ assert.match(builder,/compact=\{mobileFlow\} activeLevel=\{level\}/)
+ assert.match(builder,/renderDose\(activeLevel\)/)
+ assert.match(builder,/strength:usesSetsForItem\(ex\)\|\|canUsePrepSets\(ex\)/)
+ assert.match(builder,/shoulder pass\.through\|thread/)
+ assert.match(builder,/gg-klar-part-sheet/)
+ assert.match(css,/\.gg-klar-part-sheet \.gg-emom-presets button\[aria-pressed=true\]/)
+ assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/)
+})
