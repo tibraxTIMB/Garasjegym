@@ -1,18 +1,18 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H44 add selected implementation points. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H45 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
-- [ ] R001 — Typografisk skala per skjerm
-- [ ] R002 — To-linjers titlar med native fontmåling
-- [ ] R003 — Kontekstspesifikk hovudverdi
-- [ ] R004 — Felles sirkelmargin
-- [ ] R005 — Dynamisk fokus utan kort
-- [ ] R006 — Diskrete navigasjonsprikkar
+- [x] R001 — Typografisk skala per skjerm
+- [x] R002 — To-linjers titlar med native fontmåling
+- [x] R003 — Kontekstspesifikk hovudverdi
+- [x] R004 — Felles sirkelmargin
+- [x] R005 — Dynamisk fokus utan kort
+- [x] R006 — Diskrete navigasjonsprikkar
 - [ ] R007 — Runde kontrollar med romsleg trefflate
-- [ ] R008 — MIP-optimalisert bakgrunn
-- [ ] R009 — Presise tilstandsfargar
+- [x] R008 — MIP-optimalisert bakgrunn
+- [x] R009 — Presise tilstandsfargar
 - [ ] R010 — Lesbarheit i direkte sol
 
 ## Fluid navigasjon
@@ -31,26 +31,26 @@
 ## Heim og glance
 
 - [x] R021 — Prioritert heim etter dagsstatus
-- [ ] R022 — Offline-status utan å blokkera lokal trening
+- [x] R022 — Offline-status utan å blokkera lokal trening
 - [x] R023 — Ferskheit på dagens økt
-- [ ] R024 — Glance med kort tittel og status
-- [ ] R025 — Snarveg til siste lokale økt
+- [x] R024 — Glance med kort tittel og status
+- [x] R025 — Snarveg til siste lokale økt
 - [x] R026 — Favorittformat på heim
 - [x] R027 — Snarveg til tildelt økt
-- [ ] R028 — Eintydig tomtilstand
-- [ ] R029 — Hald navigasjonsval ved retur
+- [x] R028 — Eintydig tomtilstand
+- [x] R029 — Hald navigasjonsval ved retur
 - [x] R030 — Status for ventande loggar
 
 ## KOMMANDOWERK
 
 - [ ] R031 — Skjul irrelevante kommandoar
 - [ ] R032 — Ordne etter bruksfrekvens
-- [ ] R033 — Synleggjer Endre sett
+- [x] R033 — Synleggjer Endre sett
 - [ ] R034 — Kortare kommandoetikettar
-- [ ] R035 — Trygt standardval i menyar
+- [x] R035 — Trygt standardval i menyar
 - [x] R036 — Overlay med timerindikator
-- [ ] R037 — Avbryt utan endra treningstilstand
-- [ ] R038 — Separat destruktiv stadfesting
+- [x] R037 — Avbryt utan endra treningstilstand
+- [x] R038 — Separat destruktiv stadfesting
 - [ ] R039 — Test nøkkelalias fysisk
 - [ ] R040 — Verifiser langtrykk på firmware
 
@@ -61,33 +61,33 @@
 - [x] R043 — Hurtigval Tabata
 - [x] R044 — Hugs siste innstilling per format
 - [x] R045 — Valbar førebuingstid
-- [ ] R046 — Rundemarkering med kvittering
-- [ ] R047 — Synleg nedtellingsfase
-- [ ] R048 — Store tal for lang økt
-- [ ] R049 — Felles pauseindikator
+- [x] R046 — Rundemarkering med kvittering
+- [x] R047 — Synleg nedtellingsfase
+- [x] R048 — Store tal for lang økt
+- [x] R049 — Felles pauseindikator
 - [ ] R050 — Test tidsgrense ved dvale
 
 ## Styrke
 
-- [ ] R051 — Repetisjon av identisk stadfesta sett
-- [ ] R052 — Synleg last før LAP
-- [ ] R053 — Ukjend kontra null kg
+- [x] R051 — Repetisjon av identisk stadfesta sett
+- [x] R052 — Synleg last før LAP
+- [x] R053 — Ukjend kontra null kg
 - [x] R054 — Tal sett att
-- [ ] R055 — Neste øving utan autoregistrering
+- [x] R055 — Neste øving utan autoregistrering
 - [x] R056 — Valbart vektsteg
 - [x] R057 — Indikator for redigert dosering
-- [ ] R058 — Samanliknbar lokal beste
-- [ ] R059 — Trygg angre
-- [ ] R060 — Historikk med last og reps
+- [x] R058 — Samanliknbar lokal beste
+- [x] R059 — Trygg angre
+- [x] R060 — Historikk med last og reps
 
 ## WOD-bibliotek
 
 - [x] R061 — Avgrens markør etter asynkron oppdatering
-- [ ] R062 — Skil tildelt, dagens og bibliotek
+- [x] R062 — Skil tildelt, dagens og bibliotek
 - [ ] R063 — Vis lagra eller nyhenta økt
-- [ ] R064 — Vis format og deltal
+- [x] R064 — Vis format og deltal
 - [ ] R065 — Sider utan duplikat
-- [ ] R066 — Returner til vald økt
+- [x] R066 — Returner til vald økt
 - [x] R067 — Vis format som ikkje er støtta
 - [ ] R068 — Tidspunkt for komande økt (dato vist; klokkeslett står att)
 - [x] R069 — Vis oppvarming separat
@@ -95,42 +95,42 @@
 
 ## Programflyt
 
-- [ ] R071 — Oppvarming utan resultatplikt
+- [x] R071 — Oppvarming utan resultatplikt
 - [ ] R072 — Kontekstinstruks før arbeid
-- [ ] R073 — Skil aktiv og komande øving
-- [ ] R074 — Oversikt over alle delar
+- [x] R073 — Skil aktiv og komande øving
+- [x] R074 — Oversikt over alle delar
 - [ ] R075 — Lagra RX/Scaled/Foundation
 - [ ] R076 — Skil reps og tid
 - [ ] R077 — Varsle umålbar øving
 - [ ] R078 — Total økttid og deltid
-- [ ] R079 — Valfri overgangstid
+- [x] R079 — Valfri overgangstid
 - [ ] R080 — Fullført og avbroten del
 
 ## Puls og sensor
 
-- [ ] R081 — Større BPM og sone
+- [x] R081 — Større BPM og sone
 - [ ] R082 — Soneband med tekst
-- [ ] R083 — Kjelde berre ved SDK-stadfesting
-- [ ] R084 — Signalhol som tomrom
-- [ ] R085 — Skil førstart og aktiv måling
+- [x] R083 — Kjelde berre ved SDK-stadfesting
+- [x] R084 — Signalhol som tomrom
+- [x] R085 — Skil førstart og aktiv måling
 - [ ] R086 — Sonehistorikk med observasjonar
-- [ ] R087 — Snitt og maks utan falsk presisjon
+- [x] R087 — Snitt og maks utan falsk presisjon
 - [ ] R088 — Sensorfråkoplingsdiagnose
 - [ ] R089 — Test belte og optisk puls
 - [ ] R090 — Energisparing ved sensorbruk
 
 ## Resultat og journal
 
-- [ ] R091 — Formatsamandrag
-- [ ] R092 — Separate lokale/FIT/GG-statusar
+- [x] R091 — Formatsamandrag
+- [x] R092 — Separate lokale/FIT/GG-statusar
 - [x] R093 — Synleg korrigerte rundar
 - [x] R094 — Historikk med dato og varigheit
 - [x] R095 — Ufullført økt
-- [ ] R096 — Gjennomgang før lagring
-- [ ] R097 — Ventande synk
+- [x] R096 — Gjennomgang før lagring
+- [x] R097 — Ventande synk
 - [ ] R098 — Gjenoppretting etter appstopp
 - [ ] R099 — Dublettsperre ved retry
-- [ ] R100 — Eksplisitt lokal sletting
+- [x] R100 — Eksplisitt lokal sletting
 
 ## GG-tilkopling
 
@@ -138,9 +138,9 @@
 - [ ] R102 — Eingongskode i GG
 - [ ] R103 — Sikker einingsregistrering
 - [ ] R104 — Tokenutløp og sperring
-- [ ] R105 — Faktisk telefonstatus
-- [ ] R106 — Separat HTTPS-status
-- [ ] R107 — Autentisert GG-status
+- [x] R105 — Faktisk telefonstatus
+- [x] R106 — Separat HTTPS-status
+- [x] R107 — Autentisert GG-status
 - [ ] R108 — Dagens økt frå konto
 - [ ] R109 — Tildelt økt med tilgangskontroll
 - [ ] R110 — Idempotent resultatsynk
@@ -150,22 +150,22 @@
 - [ ] R111 — RLS-test to brukarar
 - [ ] R112 — Verifiser medlemsstatus
 - [ ] R113 — Berre eigne data
-- [ ] R114 — Ingen service-rolle på klokke
+- [x] R114 — Ingen service-rolle på klokke
 - [ ] R115 — Tilbakekall mista eining
-- [ ] R116 — Avgrensa plan-cache
+- [x] R116 — Avgrensa plan-cache
 - [ ] R117 — Atomisk paringskode
-- [ ] R118 — Avgrensa payload
+- [x] R118 — Avgrensa payload
 - [ ] R119 — Integrasjonstest med syntetiske brukarar
 - [ ] R120 — Skil test og produksjon
 
 ## Tilgjenge og robustheit
 
-- [ ] R121 — Lange namn og doseringar
+- [x] R121 — Lange namn og doseringar
 - [ ] R122 — Minstekontrast
-- [ ] R123 — Menyar utan touch
+- [x] R123 — Menyar utan touch
 - [ ] R124 — Vivoactive-sveip og knappar
 - [ ] R125 — Tilbakemelding ved feil
-- [ ] R126 — Kritisk status med tekst og farge
+- [x] R126 — Kritisk status med tekst og farge
 - [ ] R127 — Unngå usynlege treffsoner
 - [ ] R128 — Dobbelttrykk og langtrykk
 - [ ] R129 — Våt skjerm og sveitte
@@ -177,7 +177,7 @@
 - [ ] R132 — Batteribruk lang økt
 - [ ] R133 — Avgrens redraw
 - [ ] R134 — 25 skjermar med native fontar
-- [ ] R135 — Sirkelgeometri og overlapp
+- [x] R135 — Sirkelgeometri og overlapp
 - [ ] R136 — Simulatorskjermbilete begge mål
 - [ ] R137 — Visuell regresjon med ekte skjermbilete
 - [x] R138 — 1000 øktsnamn

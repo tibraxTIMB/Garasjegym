@@ -355,7 +355,7 @@ class Zifferblatt {
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
             label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
-            label(dc,97,v.bridge.ggLabel(),accent);
+            label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
             var opts=["Test nett","Hent økter","Send resultat","Tilbake"];
             for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
             label(dc,235,"Ventande: "+v.journal.pendingCount().toString(),dim);

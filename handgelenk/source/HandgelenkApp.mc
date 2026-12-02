@@ -680,7 +680,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Hurtigval");}}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
         else if(screen==6){opts.add("GG-tilkopling");}
-        else if(screen==24){opts.add("Test nett");opts.add("Oppdater WOD");opts.add("Send ventande");}
+        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");}
         else if(screen==8||screen==9){opts.add("Heim");}
         return opts;
     }
@@ -714,6 +714,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}
         else if(choice.equals("Test nett")){bridge.probe();}
+        else if(choice.equals("Verifiser GG")){bridge.checkAuth();}
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
         else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
         else if(choice.equals("Timer")){screen=2;}

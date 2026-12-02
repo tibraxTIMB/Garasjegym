@@ -76,6 +76,7 @@ export function createBridge({repository,store,clock=Date.now}){
  async function handle({action,token,body}){
    switch(action){
      case 'pair':return pair(body?.code);
+     case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id};}
      case 'plans':return plans(token,body);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}
@@ -85,13 +86,27 @@ export function createBridge({repository,store,clock=Date.now}){
  return {enroll,pair,plans,save,handle};
 }
 
+// Bound incoming bytes before parsing; Content-Length is only an early hint.
+async function boundedJson(req,limit=65536){
+ const declared=req.headers.get('Content-Length');
+ if(declared!==null&&Number(declared)>limit)throw fail(413,'Payload too large');
+ if(!req.body)throw fail(400,'Missing body');
+ const reader=req.body.getReader(),chunks=[];let length=0;
+ try{
+   while(true){const {done,value}=await reader.read();if(done)break;length+=value.byteLength;
+     if(length>limit){await reader.cancel();throw fail(413,'Payload too large');}chunks.push(value);}
+ }finally{reader.releaseLock();}
+ const bytes=new Uint8Array(length);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ if(!data||typeof data!=='object'||Array.isArray(data)||typeof data.action!=='string')throw fail(400,'Invalid request');
+ return data;
+}
 export function createHttpHandler(bridge){
  return async req=>{
    const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
    if(req.method!=='POST')return json(405,{error:'POST required'});
    try{
-     const raw=await req.text();if(new TextEncoder().encode(raw).length>65536)return json(413,{error:'Payload too large'});
-     const body=JSON.parse(raw),auth=req.headers.get('Authorization')||'';
+     const body=await boundedJson(req),auth=req.headers.get('Authorization')||'';
      const token=auth.startsWith('Bearer ')?auth.slice(7):null;
      return json(200,await bridge.handle({action:body.action,token,body:body.body}));
    }catch(e){return json(e.status||400,{error:e.status?e.message:'Request rejected'});}

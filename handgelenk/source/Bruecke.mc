@@ -9,6 +9,7 @@ using Toybox.PersistedContent as Pc;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
+    var authAt=0;var authDenied=false;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     function initialize(){
@@ -35,6 +36,23 @@ class Bruecke {
         if(!validUrl()){return "GG adresse manglar";}
         if(token==null&&status.equals("GG ikkje para")){return "GG ikkje para";}
         return status;
+    }
+    function authFresh(){return token!=null&&!authDenied&&authAt>0&&Time.now().value()-authAt<=300;}
+    function authLabel(){
+        if(authDenied){return "GG tilgang avvist";}
+        if(authFresh()){return "GG verifisert";}
+        return ggLabel();
+    }
+    function checkAuth(){
+        if(busy||token==null){return;}
+        request("status",{},method(:authDone));
+    }
+    function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
+        busy=false;
+        if(code==200&&data instanceof L.Dictionary&&data["authenticated"]==true&&data["deviceId"] instanceof L.String&&data["deviceId"].equals(deviceId)){
+            authAt=Time.now().value();authDenied=false;status="GG verifisert";
+        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG statusfeil";}
+        Ui.requestUpdate();
     }
     function probeLabel(){
         if(probeBusy){return "Testar nettet…";}
@@ -150,14 +168,16 @@ class Bruecke {
     }
     function receivedPlans(code,data){
         busy=false;
-        if(code!=200||!(data instanceof L.Dictionary)){status=code==401||code==403?"GG tilgang utløpt":"GG offline / feil";Ui.requestUpdate();return;}
+        if(code!=200||!(data instanceof L.Dictionary)){authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang utløpt":"GG offline / feil";Ui.requestUpdate();return;}
         var response=data as L.Dictionary;var list=response["plans"];
-        if(!(list instanceof L.Array)||list.size()>4){status="GG UGYLDIG PLAN";return;}
+        if(!(list instanceof L.Array)||list.size()>4){authAt=0;status="GG UGYLDIG PLAN";Ui.requestUpdate();return;}
         // Shape validation before persistence. The server validates semantics.
         try{
+            var seen={};
             for(var i=0;i<list.size();i+=1){
                 var p=list[i] as L.Dictionary;
-                if(p["version"]!=1||!(p["planId"] instanceof L.String)||!(p["parts"] instanceof L.Array)||p["parts"].size()<1||p["parts"].size()>8){status="GG UGYLDIG PLAN";return;}
+                if(p["version"]!=1||!(p["planId"] instanceof L.String)||!(p["title"] instanceof L.String)||!(p["kind"] instanceof L.String)||!(p["parts"] instanceof L.Array)||p["parts"].size()<1||p["parts"].size()>8||seen[p["planId"]]!=null){authAt=0;status="GG UGYLDIG PLAN";Ui.requestUpdate();return;}
+                seen[p["planId"]]=true;
                 for(var j=0;j<p["parts"].size();j+=1){
                     var b=p["parts"][j] as L.Dictionary;
                     if(!(b["items"] instanceof L.Array)||b["items"].size()<1||b["items"].size()>12){status="GG UGYLDIG PLAN";return;}
@@ -166,8 +186,8 @@ class Bruecke {
             var d=requestedDay==null?day():requestedDay;
             var next=response["nextOffset"];if(next!=null&&(!(next instanceof L.Number)||next<=requestedOffset)){status="GG ugyldig side";Ui.requestUpdate();return;}
             if(requestedOffset==0){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next});}
-            plans=list;cachedDay=d;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0){publishGlance();}
-        }catch(e){status="GG PLANFEIL";}
+            authAt=Time.now().value();authDenied=false;plans=list;cachedDay=d;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0){publishGlance();}
+        }catch(e){authAt=0;status="GG PLANFEIL";}
         Ui.requestUpdate();
     }
     function sendPending(journal){
@@ -181,9 +201,9 @@ class Bruecke {
         busy=false;
         if(code==200&&data instanceof L.Dictionary){
             var r=data as L.Dictionary;
-            if(r["attemptId"]!=null&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){status="GG LAGRA";}
+            if(r["attemptId"]!=null&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
             else{status="GG SVARFEIL";}
-        }else{status="GG VENTAR PA NETT";}
+        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";}
         pendingJournal=null;pendingId=null;Ui.requestUpdate();
     }
 }
