@@ -5,6 +5,7 @@ using Toybox.Time.Gregorian as Calendar;
 using Toybox.Lang as L;
 using Toybox.WatchUi as Ui;
 using Toybox.System as Sys;
+using Toybox.PersistedContent as Pc;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
@@ -55,7 +56,7 @@ class Bruecke {
                 {:method=>C.HTTP_REQUEST_METHOD_GET,:headers=>{"Accept"=>"application/json"},:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:probeDone));
         }catch(e){probeBusy=false;busy=false;probeStatus="Nettfeil";probeAt=Time.now().value();Ui.requestUpdate();}
     }
-    function probeDone(code,data){
+    function probeDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;probeBusy=false;probeCode=code;probeAt=Time.now().value();
         if(code==200&&data instanceof L.Dictionary&&data["path"] instanceof L.String&&data["path"].equals("handgelenk/integration/phone-probe.json")){
             probeStatus="Nett svarar";
