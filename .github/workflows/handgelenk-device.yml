@@ -1,4 +1,4 @@
-name: HANDGELENK H49 - Fenix and vivoactive test build
+name: HANDGELENK H50 - Fenix and vivoactive test build
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -41,7 +41,7 @@ jobs:
           sha256sum bin/Handgelenk.prg > bin/Handgelenk.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H49-fenix7pro-TEST
+          name: HANDGELENK-H50-fenix7pro-TEST
           path: |
             handgelenk/bin/Handgelenk.prg
             handgelenk/bin/Handgelenk.prg.sha256
@@ -56,7 +56,7 @@ jobs:
           sha256sum bin/Handgelenk-vivoactive4.prg > bin/Handgelenk-vivoactive4.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H49-vivoactive4-TEST
+          name: HANDGELENK-H50-vivoactive4-TEST
           path: |
             handgelenk/bin/Handgelenk-vivoactive4.prg
             handgelenk/bin/Handgelenk-vivoactive4.prg.sha256
@@ -69,11 +69,11 @@ jobs:
           cp manifest.xml "$RUNNER_TEMP/manifest-original.xml"
           trap 'cp "$RUNNER_TEMP/manifest-original.xml" manifest.xml' EXIT
           sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/b4d936a06f06455b8f0edb860fe3a529/' manifest.xml
-          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H49-Beta.iq
-          test -s bin/Handgelenk-H49-Beta.iq
+          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H50-Beta.iq
+          test -s bin/Handgelenk-H50-Beta.iq
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H49-STORE-BETA-DISPOSABLE
-          path: handgelenk/bin/Handgelenk-H49-Beta.iq
+          name: HANDGELENK-H50-STORE-BETA-DISPOSABLE
+          path: handgelenk/bin/Handgelenk-H50-Beta.iq
           if-no-files-found: error
           retention-days: 14

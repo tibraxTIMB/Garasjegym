@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H49 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H50 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -164,7 +164,7 @@
 - [x] R122 — Minstekontrast
 - [x] R123 — Menyar utan touch
 - [ ] R124 — Vivoactive-sveip og knappar
-- [ ] R125 — Tilbakemelding ved feil
+- [x] R125 — Tilbakemelding ved feil
 - [x] R126 — Kritisk status med tekst og farge
 - [ ] R127 — Unngå usynlege treffsoner
 - [x] R128 — Dobbelttrykk og langtrykk
@@ -194,5 +194,5 @@
 - [ ] R146 — Garmin Connect FIT-vising
 - [ ] R147 — Reell styrkeøkt
 - [ ] R148 — EMOM og samansett WOD
-- [ ] R149 — Tilbakerullingsplan
+- [x] R149 — Tilbakerullingsplan
 - [ ] R150 — Privat publisering etter aksept

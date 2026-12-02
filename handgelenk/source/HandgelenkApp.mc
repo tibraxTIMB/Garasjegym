@@ -373,6 +373,7 @@ class HandgelenkView extends Ui.View {
         vibrate(cue);
         if (cue==4) { if(program.active){endPart("time_cap");}else{finishReason="time_cap";fit.pause();openReview();} }
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
+        if(screen==22&&!bridge.busy&&bridge.showingFavorites){bridge.restoreFirst();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}
         }
@@ -752,7 +753,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Byt nivå")&&screen==12){bridge.cycleLevel();}
         else if(choice.equals("Favorittar")&&screen==12){bridge.openFavorites();}
         else if(choice.equals("Merk / fjern favoritt")&&screen==12){bridge.toggleFavorite(bridge.planAt(programIndex));}
-        else if(choice.equals("Alle økter")&&screen==12){bridge.restoreFirst();programIndex=0;if(bridge.count()==0){bridge.refreshPlans();}}
+        else if(choice.equals("Alle økter")&&screen==12&&!bridge.busy){bridge.restoreFirst();programIndex=0;if(bridge.count()==0){bridge.refreshPlans();}}
         else if(choice.equals("Historikk")){openHistory();}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}

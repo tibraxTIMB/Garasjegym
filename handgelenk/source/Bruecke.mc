@@ -47,8 +47,9 @@ class Bruecke {
         return ggLabel();
     }
     function checkAuth(){
-        if(busy||token==null){return;}
-        request("status",{},method(:authDone));
+        if(busy){return;}
+        if(token==null){status="GG ikkje para";Ui.requestUpdate();return;}
+        if(!request("status",{},method(:authDone))){Ui.requestUpdate();}
     }
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
@@ -62,7 +63,7 @@ class Bruecke {
         if(probeAt>0&&Time.now().value()-probeAt>300){return "Nett: eldre test";}
         return probeStatus;
     }
-    function probeFresh(){return !probeBusy&&probeAt>0&&Time.now().value()-probeAt<=300&&probeStatus.equals("Nett svarar");}
+    function probeFresh(){var age=Time.now().value()-probeAt;return !probeBusy&&probeAt>0&&age>=0&&age<=300&&probeStatus.equals("Nett svarar");}
     function probeReady(){
         if(busy||probeBusy){return false;}
         if(!networkAvailable()){probeStatus="Ingen nettveg";probeCode=null;probeAt=Time.now().value();Ui.requestUpdate();return false;}
@@ -115,9 +116,20 @@ class Bruecke {
         if(idx<0&&favorites.size()>=24){status="24 favorittar – fullt";Ui.requestUpdate();return;}
         for(var i=0;i<favorites.size();i+=1){if(i!=idx){next.add(favorites[i]);}}
         if(idx<0){next.add(id);}
-        try{App.Storage.setValue("hgFav1",{"device"=>deviceId,"ids"=>next});favorites=next;status=idx<0?"Favoritt lagra":"Favoritt fjerna";}
+        try{
+            App.Storage.setValue("hgFav1",{"device"=>deviceId,"ids"=>next});favorites=next;status=idx<0?"Favoritt lagra":"Favoritt fjerna";
+            if(showingFavorites&&idx>=0){
+                var remaining=[];
+                for(var j=0;j<plans.size();j+=1){if(!plans[j]["wodId"].equals(id)){remaining.add(plans[j]);}}
+                plans=remaining;nextOffset=null;morePlans=false;catalogueRevision=null;
+            }
+        }
         catch(e){status="Favoritt ikkje lagra";}
         Ui.requestUpdate();
+    }
+    function libraryNotice(){
+        if(status.equals("GG plan lagra")||status.equals("GG fleire økter")){return "";}
+        return status;
     }
     function openFavorites(){
         if(busy){return;}
@@ -196,7 +208,7 @@ class Bruecke {
     }
     function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day())||cachedLevel==null||!cachedLevel.equals(selectedLevel())||cachedVariant==null||!cachedVariant.equals(selectedVariant()));}
     function refreshPlans(){loadPage(0);}
-    function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){loadPage(nextOffset);}}
+    function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){if(catalogueRevision==null||cachedDay==null||!cachedDay.equals(day())){loadPage(0);}else{loadPage(nextOffset);}}}
     function loadPage(offset){loadPageFiltered(offset,showingFavorites);}
     function loadPageFiltered(offset,onlyFavorites){
         if(busy){return;}

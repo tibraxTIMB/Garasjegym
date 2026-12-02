@@ -462,7 +462,11 @@ class Zifferblatt {
             if(!v.bridge.busy){
                 button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
             }
-            if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
+            var notice=v.bridge.libraryNotice();
+            if(v.bridge.busy){label(dc,239,"Vent på GG",dim);}
+            else if(notice.length()>0){label(dc,239,notice,accent);}
+            else if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}
+            else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
         } else if(screen==13||screen==16){
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,(b["warm"]?"Oppvarming":"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString())+" · "+b["format"],accent);
