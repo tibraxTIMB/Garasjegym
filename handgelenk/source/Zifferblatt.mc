@@ -63,6 +63,17 @@ class Zifferblatt {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
         var title=e.mode==6?"STYRKE":v.names[e.mode];
+        if(v.commandOpen&&v.commandValid()){
+            var commands=v.commandOptions();var first=v.commandWindow();
+            label(dc,27,"KOMMANDOWERK",accent);
+            label(dc,45,(v.commandChoice+1).toString()+" / "+commands.size().toString(),dim);
+            for(var j=0;j<3&&first+j<commands.size();j+=1){
+                button(dc,45,58+j*48,170,42,commands[first+j],first+j==v.commandChoice);
+            }
+            label(dc,215,"UP/DOWN · START",dim);
+            label(dc,236,"BACK · Lukk",dim);
+            return;
+        }
         if(screen==22){
             label(dc,27,"HANDGELENK",accent);
             dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);

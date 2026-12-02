@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
+const code=source.slice(source.indexOf('    function commandOptions()'),source.indexOf('    function acceptGesture()'));
+const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b)});
+vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(x){this.push(x)};String.prototype.equals=function(x){return this==x};',ctx);
+const methods={};
+// Extract actual Monkey C methods with balanced braces.
+for(const name of ['commandOptions','closeCommand','commandValid','openCommand','commandWindow','commandAdjust','commandSelect','commandTap']){
+ const from=code.indexOf('    function '+name+'('),begin=code.indexOf('{',from);
+ let depth=1,end=begin+1;while(depth){if(code[end]==='{')depth++;else if(code[end]==='}')depth--;end++;}
+ const args=code.slice(code.indexOf('(',from)+1,code.indexOf(')',from));
+ methods[name]=vm.runInContext('(function('+args+'){with(this){'+code.slice(begin+1,end-1)+'}})',ctx);
+}
+function view(screen=22,state=0){
+ const v={...methods,screen,engine:{state,prep:false,mode:1},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true};
+ // Monkey C implicit self calls require bound JS methods.
+ for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
+ return v;
+}
+test('default is non-mutating return across all contexts',()=>{
+ for(let s=0;s<=24;s++)for(let state=0;state<=3;state++){
+  const v=view(s,state);v.openCommand();
+  if(v.commandOpen){assert.equal(v.commandChoice,0);v.commandSelect();assert.equal(v.commandOpen,false);assert.equal(v.screen,s);assert.equal(v.engine.state,state);}
+ }
+});
+test('MENU does not register lap, pause or change timer; explicit pause only',()=>{
+ const v=view(2,1);let paused=0;v.select=()=>{paused++;v.engine.state=2};
+ v.openCommand();assert.equal(paused,0);assert.ok(!Array.from(v.commandOptions()).includes('FORKAST'));
+ v.commandChoice=Array.from(v.commandOptions()).indexOf('Pause');v.commandSelect();assert.equal(paused,1);
+ v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Pausemeny');v.commandSelect();assert.equal(v.screen,19);
+});
+test('automatic timer transition invalidates old menu and prevents stale action',()=>{
+ const v=view(2,1);let paused=0;v.select=()=>paused++;
+ v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Pause');v.screen=20;v.engine.state=3;
+ v.commandSelect();assert.equal(paused,0);assert.equal(v.commandOpen,false);assert.equal(v.screen,20);
+});
+test('preparation, transition, destructive confirmation and save stay exclusive',()=>{
+ for(const s of [4,5,10,14,18,20,23]){const v=view(s);v.openCommand();assert.equal(v.commandOpen,false);}
+ const v=view(2);v.engine.prep=true;v.openCommand();assert.equal(v.commandOpen,false);
+});
+test('field navigation wraps without saving a set or starting a workout',()=>{
+ const v=view(17,1);v.editField=2;v.openCommand();v.commandAdjust(1);v.commandSelect();assert.equal(v.editField,0);
+ v.openCommand();v.commandAdjust(-1);v.commandSelect();assert.equal(v.editField,2);
+});
+test('input routes overlay before underlying START and LAP',()=>{
+ const d=source.slice(source.indexOf('class HandgelenkDelegate'));
+ assert.match(d,/if\(view.commandOpen\)[\s\S]*?view.closeCommand\(\)[\s\S]*?view.commandSelect\(\)[\s\S]*?view.select\(\)/);
+ assert.match(d,/if\(key==Ui.KEY_MENU\) \{view.openCommand\(\);return true;\}/);
+});
