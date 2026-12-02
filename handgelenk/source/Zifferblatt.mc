@@ -236,7 +236,7 @@ class Zifferblatt {
             label(dc,26,"TILKOPLING",accent);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             text(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim);
-            label(dc,76,v.bridge.probeLabel(),v.bridge.probeStatus.equals("Nett svarar")?green:dim);
+            label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
             label(dc,97,v.bridge.ggLabel(),accent);
             var opts=["Test nett","Hent økter","Send resultat","Tilbake"];
             for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}

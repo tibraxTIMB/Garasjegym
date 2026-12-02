@@ -32,7 +32,7 @@ class Bruecke {
     function phoneLabel(){return phoneConnected()?"Telefon tilkopla":"Telefon fråkopla";}
     function ggLabel(){
         if(!validUrl()){return "GG adresse manglar";}
-        if(token==null){return "GG ikkje para";}
+        if(token==null&&status.equals("GG ikkje para")){return "GG ikkje para";}
         return status;
     }
     function probeLabel(){
@@ -40,9 +40,14 @@ class Bruecke {
         if(probeAt>0&&Time.now().value()-probeAt>300){return "Nett: eldre test";}
         return probeStatus;
     }
+    function probeFresh(){return !probeBusy&&probeAt>0&&Time.now().value()-probeAt<=300&&probeStatus.equals("Nett svarar");}
+    function probeReady(){
+        if(busy||probeBusy){return false;}
+        if(!networkAvailable()){probeStatus="Ingen nettveg";probeCode=null;probeAt=Time.now().value();Ui.requestUpdate();return false;}
+        return true;
+    }
     function probe(){
-        if(busy||probeBusy){return;}
-        if(!networkAvailable()){probeStatus="Ingen nettveg";probeCode=null;probeAt=Time.now().value();Ui.requestUpdate();return;}
+        if(!probeReady()){return;}
         probeBusy=true;busy=true;probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
         // Deliberately public, read-only, small JSON; never use GG headers or device credentials.
         try{
