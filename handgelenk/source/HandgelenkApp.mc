@@ -5,6 +5,8 @@ using Toybox.System as Sys;
 using Toybox.Timer as T;
 using Toybox.Attention as A;
 using Toybox.Math as M;
+using Toybox.Activity as Activity;
+using Toybox.Time as Time;
 
 // H01: offline watch-local timer. No credentials, network or production mutations.
 function minValue(a,b) { return a<b?a:b; }
@@ -13,6 +15,7 @@ class Uhrwerk {
     var mode = 0; // AMRAP, EMOM, TABATA, INTERVALL, FOR TIME, STOPPEKLOKKE
     var minutes = 12;
     var every = 60;
+    var emomSets = 12;
     var work = 20;
     var rest = 10;
     var slots = 8;
@@ -32,7 +35,8 @@ class Uhrwerk {
         return accumulated;
     }
     function limit() {
-        if (mode == 0 || mode == 1) { return minutes * 60000; }
+        if (mode == 0) { return minutes * 60000; }
+        if (mode == 1) { return every * emomSets * 1000; }
         if (mode == 2 || mode == 3) { return (work+rest)*slots*1000; }
         return 0;
     }
@@ -57,13 +61,13 @@ class Uhrwerk {
     }
     function registerLap(now) {
         if (state!=1 || prep || now-lastLap<2000 || (limit()>0 && elapsed(now)>=limit())) { return false; }
-        if (mode==1 || mode==2 || mode==3 || laps.size()>=120) { return false; }
+        if (laps.size()>=120) { return false; }
         laps.add(elapsed(now)/1000); lastLap=now; return true;
     }
     // Return cue: 1 start, 2 work, 3 rest, 4 finish.
     function tick(now) {
         if (prep && now>=prepUntil) {
-            prep=false; state=1; anchor=prepUntil; lastSlot=0; lastPhase=0; return 1;
+            prep=false; state=1; anchor=now; lastSlot=0; lastPhase=0; return 1;
         }
         if (state!=1) { return 0; }
         var e=elapsed(now);
@@ -103,12 +107,17 @@ class HandgelenkView extends Ui.View {
     var refreshTimer;
     var screen=0; // 0 mode, 1 settings, 2 live, 3 laps, 4 finish-confirm, 5 result
     var field=0;
-    var names=["AMRAP","EMOM","TABATA","INTERVALL","FOR TIME","STOPPEKLOKKE"];
+    var names=["AMRAP","EMOM","TABATA","INTERVALL","FOR TIME","STOPPEKLOKKE","STYRKE"];
+    var fit;
+    var storageOk=true;
+    var startedAt=0;
+    var pulse=null;
     var orange=0xFFAA44;
     var grey=0xAAAAAA;
     function initialize() {
         View.initialize();
         engine=new Uhrwerk();
+        fit=new Doppelakte();
         refreshTimer=new T.Timer();
     }
     function onShow() { refreshTimer.start(method(:refresh),200,true); }
@@ -121,19 +130,36 @@ class HandgelenkView extends Ui.View {
     }
     function refresh() {
         var cue=engine.tick(Sys.getTimer());
+        if(cue==1) {
+            startedAt=Time.now().value();
+            fit.begin(names[engine.mode],engine.mode==6);
+        }
+        if(engine.state==1 && fit.isActive()) {
+            var info=Activity.getActivityInfo();
+            if(info!=null) { pulse=info.currentHeartRate; }
+        }
         vibrate(cue);
-        if (cue==4) { screen=5; saveResult(); }
+        if (cue==4) { finishRecording(); }
         Ui.requestUpdate();
     }
     function saveResult() {
-        App.Storage.setValue("lastResult",{"mode"=>names[engine.mode],"seconds"=>engine.accumulated/1000,"laps"=>engine.laps});
+        try {
+            App.Storage.setValue("lastResult",{"mode"=>names[engine.mode],"seconds"=>engine.accumulated/1000,"laps"=>engine.laps,"startedAt"=>startedAt,"fitStatus"=>fit.status,"individual"=>true});
+            storageOk=true;
+        } catch(e) { storageOk=false; }
+    }
+    function finishRecording() {
+        fit.finish(); saveResult(); screen=5;
+    }
+    function onExit() {
+        if(engine.state==1 || engine.state==2) { engine.finish(Sys.getTimer()); finishRecording(); }
     }
     function adjust(delta) {
         if (screen==0) { engine.mode=(engine.mode+delta+names.size())%names.size(); }
         else if (screen==1) {
             if (engine.mode==0) { engine.minutes=maxValue(1,minValue(180,engine.minutes+delta)); }
             else if (engine.mode==1) {
-                if (field==0) { engine.minutes=maxValue(1,minValue(180,engine.minutes+delta)); }
+                if (field==0) { engine.emomSets=maxValue(1,minValue(180,engine.emomSets+delta)); }
                 else { engine.every=maxValue(15,minValue(420,engine.every+delta*15)); }
             } else if (engine.mode==2 || engine.mode==3) {
                 if (field==0) { engine.work=maxValue(5,minValue(600,engine.work+delta*5)); }
@@ -146,25 +172,26 @@ class HandgelenkView extends Ui.View {
     function select() {
         var now=Sys.getTimer();
         if (screen==0) {
-            engine.reset(); field=0;
+            engine.reset(); fit.reset(); field=0; pulse=null; startedAt=0; storageOk=true;
             if (engine.mode==2) { engine.work=20; engine.rest=10; engine.slots=8; }
             if (engine.mode>=4) { screen=2; } else { screen=1; }
         } else if (screen==1) {
             var last=engine.mode==1?1:(engine.mode==2||engine.mode==3?2:0);
             if (field<last) { field+=1; }
             else {
-                if (engine.mode==1 && engine.minutes*60%engine.every!=0) {
-                    // Keep exact interval grid; round duration up to whole minutes
-                    // only when the user chooses a compatible minute count.
-                    vibrate(3); field=0; Ui.requestUpdate(); return;
-                }
                 screen=2;
             }
         } else if (screen==2 || screen==3) {
+            if(engine.state==1 && !engine.prep) { fit.pause(); }
+            else if(engine.state==2) { fit.resume(); }
             engine.toggle(now); screen=2;
         } else if (screen==4) {
-            engine.finish(now); saveResult(); screen=5;
-        } else if (screen==5) { engine.reset(); screen=0; }
+            engine.finish(now); finishRecording();
+        } else if (screen==5) {
+            if(fit.needsSave()) { fit.finish(); saveResult(); }
+            else if(!storageOk) { saveResult(); }
+            else { engine.reset(); screen=0; }
+        }
         Ui.requestUpdate();
     }
     function back() {
@@ -175,9 +202,9 @@ class HandgelenkView extends Ui.View {
             if (engine.prep) { engine.prep=false; }
             else if (engine.state==0) { screen=1; if (engine.mode>=4) { screen=0; } }
             else if (engine.state==2) { screen=4; }
-            else if (engine.state==1 && engine.registerLap(now)) { vibrate(2); }
+            else if (engine.state==1 && engine.registerLap(now)) { fit.lap(); vibrate(2); }
         } else if (screen==4) { screen=2; }
-        else if (screen==5) { engine.reset(); screen=0; }
+        else if (screen==5) { if(!fit.needsSave() && storageOk) { engine.reset(); screen=0; } }
         Ui.requestUpdate(); return true;
     }
     function mmss(value) {
@@ -199,7 +226,7 @@ class HandgelenkView extends Ui.View {
         } else if (screen==1) {
             line(dc,65,G.FONT_SMALL,names[engine.mode],G.COLOR_WHITE);
             var label="MINUTT";var val=engine.minutes;
-            if (engine.mode==1 && field==1) { label="INTERVALL (sek)";val=engine.every; }
+            if (engine.mode==1) { if(field==0) {label="TAL SETT";val=engine.emomSets;} else {label="INTERVALL (sek)";val=engine.every;} }
             if (engine.mode==2 || engine.mode==3) {
                 if (field==0) { label="ARBEID (sek)";val=engine.work; }
                 if (field==1) { label="KVILE (sek)";val=engine.rest; }
@@ -221,10 +248,13 @@ class HandgelenkView extends Ui.View {
             line(dc,88,G.FONT_XTINY,phase,orange);
             line(dc,135,G.FONT_NUMBER_MEDIUM,mmss(engine.displaySeconds(now)),G.COLOR_WHITE);
             var sub="RUNDAR "+engine.lapCount().toString();
-            if (engine.mode==1) { sub="INTERVALL "+minValue(engine.minutes*60/engine.every,engine.elapsed(now)/(engine.every*1000)+1).toString()+"/"+(engine.minutes*60/engine.every).toString(); }
+            if (engine.mode==1) { sub="INTERVALL "+minValue(engine.emomSets,engine.elapsed(now)/(engine.every*1000)+1).toString()+"/"+(engine.emomSets).toString(); }
             else if (engine.mode==2||engine.mode==3) { sub="INTERVALL "+minValue(engine.slots,engine.elapsed(now)/((engine.work+engine.rest)*1000)+1).toString()+"/"+engine.slots.toString(); }
-            line(dc,181,G.FONT_SMALL,sub,orange);
-            line(dc,211,G.FONT_XTINY,engine.state==2?"LAP: avslutt":"START: pause / start",grey);
+            line(dc,177,G.FONT_SMALL,sub,orange);
+            var signal=fit.status;
+            if(pulse!=null && engine.state==1) { signal=pulse.toString()+" BPM | "+fit.status; }
+            line(dc,196,G.FONT_XTINY,signal,grey);
+            line(dc,215,G.FONT_XTINY,engine.state==2?"LAP: avslutt":"START: pause / start",grey);
         } else if (screen==3) {
             line(dc,60,G.FONT_SMALL,"RUNDETIDER",orange);
             var n=engine.laps.size(); var first=maxValue(0,n-4);
@@ -242,7 +272,9 @@ class HandgelenkView extends Ui.View {
             line(dc,72,G.FONT_MEDIUM,"FERDIG",orange);
             line(dc,120,G.FONT_NUMBER_MEDIUM,mmss(engine.accumulated/1000),G.COLOR_WHITE);
             line(dc,163,G.FONT_SMALL,"RUNDAR "+engine.lapCount().toString(),G.COLOR_WHITE);
-            line(dc,207,G.FONT_SMALL,"START: ny okt",grey);
+            line(dc,185,G.FONT_XTINY,fit.status,fit.status.equals("FIT LAGRA")?0x64BD85:orange);
+            line(dc,202,G.FONT_XTINY,storageOk?"LOKALT LAGRA":"LOKAL LAGRINGSFEIL",grey);
+            line(dc,220,G.FONT_XTINY,fit.needsSave()||!storageOk?"START: prov igjen":"START: ny okt",grey);
         }
     }
 }
@@ -259,6 +291,8 @@ class HandgelenkDelegate extends Ui.InputDelegate {
     }
 }
 class HandgelenkApp extends App.AppBase {
+    var view;
     function initialize(){ AppBase.initialize(); }
-    function getInitialView(){ var v=new HandgelenkView();return [v,new HandgelenkDelegate(v)]; }
+    function getInitialView(){ view=new HandgelenkView();return [view,new HandgelenkDelegate(view)]; }
+    function onStop(state) { if(view!=null) { view.onExit(); } }
 }
