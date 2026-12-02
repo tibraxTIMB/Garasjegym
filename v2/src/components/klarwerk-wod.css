@@ -1,0 +1,42 @@
+/* KLARWERK: one active dose level, one readable part panel.
+   Scope portal styles explicitly: the portal is mounted outside the WOD shell. */
+.gg-klar-part-sheet.gg-compact-settings{width:min(100%,440px);max-width:100%;min-width:0;padding:16px;gap:10px;overflow-x:hidden;color:#edf3f8;background:#1b242e}
+.gg-klar-part-sheet>header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gg-klar-part-sheet>header button{width:44px;min-height:44px;flex:0 0 44px;border:1px solid #536171;border-radius:10px;background:#283442!important;color:#edf3f8!important}
+.gg-klar-part-sheet label,.gg-klar-part-sheet summary{min-width:0;overflow-wrap:anywhere}
+.gg-klar-part-sheet select,.gg-klar-part-sheet input{color:#edf3f8!important;background:#222e3a!important;border:1px solid #536171!important;border-radius:8px!important;padding:8px!important}
+.gg-klar-part-sheet .gg-emom-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;min-width:0}
+.gg-klar-part-sheet .gg-emom-presets button,.gg-klar-levels button{min-height:44px;min-width:0;padding:7px 3px;border:1px solid #536171!important;border-radius:8px!important;background:#293645!important;color:#edf3f8!important;font-variant-numeric:tabular-nums}
+.gg-klar-part-sheet .gg-emom-presets button[aria-pressed=true],.gg-klar-levels button[aria-pressed=true]{border-color:#ff9e48!important;background:#483223!important;color:#ffbc80!important;box-shadow:inset 0 -2px #ff9e48}
+.gg-klar-part-sheet .gg-work-intent,.gg-klar-part-actions{min-width:0;border-top:1px solid #3c4856;padding:8px 0}
+.gg-klar-part-sheet .gg-work-intent summary,.gg-klar-part-actions summary{display:list-item;list-style-position:inside;white-space:normal;line-height:1.4;font-size:14px;color:#cbd6e0;cursor:pointer}
+.gg-klar-part-sheet .gg-quick-intervals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gg-klar-part-sheet .gg-quick-intervals label{min-width:0}
+.gg-klar-time-caption{font-size:13px;color:#cbd6e0}
+.gg-klar-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.gg-klar-sets{display:grid;grid-template-columns:1fr minmax(70px,110px);align-items:center;gap:8px}
+.gg-klar-sets input{width:100%;min-height:44px;min-width:0}
+.gg-three-stage .gg-quick-dosage:has(.gg-klar-levels){gap:8px}
+.gg-three-stage .gg-quick-dosage:has(.gg-klar-levels) .gg-level-row{padding:6px 0;border:0;background:none;box-shadow:none}
+.gg-three-stage .gg-quick-dosage:has(.gg-klar-levels) .gg-level-row>strong{display:none}
+.gg-three-stage .gg-quick-dosage:has(.gg-klar-levels) .gg-copy-rx{min-height:44px;font-size:12px}
+@media(max-width:350px){.gg-klar-part-sheet .gg-emom-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.gg-klar-alternative{display:grid;gap:8px;border-top:1px solid #465361;padding-top:10px}
+.gg-klar-alternative>div,.gg-klar-review-dose{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gg-klar-alternative button,.gg-klar-review-options button{min-height:44px}
+.gg-klar-review-row{display:grid;gap:6px;padding:6px 0;border-bottom:1px solid #36434d}
+.gg-klar-review-dose>span{min-width:0;overflow-wrap:anywhere}
+.gg-klar-review-dose>small{text-align:right;flex-shrink:0;color:#ffc08b}
+.gg-klar-review-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.gg-klar-card-value{max-width:48%;min-width:44px;min-height:44px;border:1px solid #976034!important;border-radius:9px;padding:5px 9px;background:#3c3028!important;color:#ffc18c!important;font:inherit;font-size:.84rem;font-weight:600;white-space:normal;text-align:right;overflow-wrap:anywhere;flex-shrink:0}
+.gg-klar-card-value:focus-visible,.gg-klar-actions button:focus-visible,.gg-klar-undo button:focus-visible{outline:2px solid #ffd18e;outline-offset:2px}
+.gg-three-stage .gg-klar-actions{display:flex;flex-wrap:wrap;gap:6px}
+.gg-three-stage .gg-klar-actions button{flex:1 1 88px;min-height:44px;min-width:0;padding:6px;font-size:.78rem;white-space:normal}
+.gg-klar-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#293642;border-left:3px solid #ff9e48;border-radius:6px;color:#edf3f8}
+.gg-klar-undo button{min-height:44px}
+
+.gg-klar-save{display:grid;gap:4px;padding:8px 0}
+.gg-klar-save>button{min-height:48px;width:100%}
+.gg-klar-save>small{color:#b9c6d1;text-align:center;font-size:12px}

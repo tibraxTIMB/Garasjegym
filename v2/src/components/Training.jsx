@@ -2,6 +2,7 @@ import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
 import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
 import {appendSessionWarmup} from '../lib/sessionWarmupEdit.js'
+import {choosePrepAlternative} from '../lib/prepAlternatives.js'
 import {doseProfile,prescribedKgLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
@@ -639,7 +640,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     const reps=isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
     const side=getWodSideLabel(item,activePrescription)
     const details=item.is_rest?[`${Number(item.rest_duration_seconds)||30} sek`]:[
-      reps ? `${reps} reps${side==='per side'?' per side':''}` : '',
+      reps ? `${!isEMOM&&!isDeathBy&&!isLadder&&['Eigen økt','Stoppeklokke','Strength','Superset','Pyramid'].includes(format)&&Number(savedLevel?.sets)>1?savedLevel.sets+' × ':''}${reps} reps${side==='per side'?' per side':''}` : '',
       savedLevel?.heightCm ? `${savedLevel.heightCm} cm` : '',
       savedLevel?.durationSeconds ? `${savedLevel.durationSeconds} sek` : '',
       savedLevel?.distanceMeters ? `${savedLevel.distanceMeters} m` : '',
@@ -1610,6 +1611,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         return ({
         ...emptyExercise(),
         exercise_id: item.exercise_id || '',
+        prep_choice_id:item.prep_choice_id||null,
         block_id:item.block_id||null,
         exercise_name: item.exercise_name || '',
         minute_slot: item.minute_slot ?? '',
@@ -1667,6 +1669,17 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setMode('active')
     if(retrospective)setFinishOpen(true)
     setError(''); setNotice('')
+  }
+
+  function selectReviewAlternative(choiceId,exerciseId){
+    if(!source||sessionPrepared||manualEntry||classSessionId||!canLeavePreparedWod(timerSnapshot))return false
+    try{
+      const change=choosePrepAlternative(source,choiceId,exerciseId),row=change.row
+      if(items.filter(x=>x.prep_choice_id===choiceId).length!==1)throw Error('Øvingsvalet er ikkje eintydig i økta.')
+      setSource(change.wod)
+      setItems(old=>old.map(x=>x.prep_choice_id===choiceId?{...x,exercise_id:row.exercise_id,exercise_name:row.exercise_name,equipment:row.equipment,description:row.description,uses_load:false,uses_height:false,prescription_levels:row.levels,prescription_label:doseLabel(row,wodLevel,doseVariant),rowValue:'',rowUnit:'s',workSeconds:'',sets:emptyExercise().sets}:x))
+      setError('');return true
+    }catch(e){setError(e.message);return false}
   }
 
   function addReviewWarmup(partId,exercise,dose,unit){
@@ -1967,7 +1980,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     {victoryNotice.length>0&&<div className="gg-pr-victory-notice" role="status"><Trophy size={22}/><div><strong>Ny personleg rekord · The Big Seven</strong>{victoryNotice.map(p=><small key={p.name}>{p.label}: {p.previous_kg} → {p.load_kg} kg</small>)}</div><button type="button" aria-label="Lukk rekordmelding" onClick={()=>setVictoryNotice([])}><X size={18}/></button></div>}
     {mode === 'active' ? <form className="engine-form gg-training-session" onSubmit={saveWorkout} noValidate={finishOpen}>
       <div className="training-heading"><div><div className="section-kicker">{manualEntry?'RESULTAT · ETTERREGISTRERING':'TRENING · AKTIV ØKT'}</div><h3>{source?.name||'Fri trening'}</h3></div><button type="button" className="workout-return-types" disabled={saving} onClick={manualEntry?cancelManualEntry:returnToWorkoutTypes}>{manualEntry?'Avbryt':'← Vel økttype'}</button></div>
-       {source&&!manualEntry&&!sessionPrepared&&!finishOpen?<SessionStartReview wod={source} exercises={exercises} level={wodLevel} levels={!samspelPairedEmom(sessionSamspel)&&flowSchema.items?.some(item=>item.levels)?ACTIVE_WOD_LEVELS:[]} onLevel={chooseResultLevel} onAdd={classSessionId?null:addReviewWarmup} onStart={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}} doseVariant={doseVariant}/>:<>
+       {source&&!manualEntry&&!sessionPrepared&&!finishOpen?<SessionStartReview wod={source} exercises={exercises} level={wodLevel} levels={!samspelPairedEmom(sessionSamspel)&&flowSchema.items?.some(item=>item.levels)?ACTIVE_WOD_LEVELS:[]} onLevel={chooseResultLevel} onAdd={classSessionId?null:addReviewWarmup} onChooseAlternative={classSessionId?null:selectReviewAlternative} onStart={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}} doseVariant={doseVariant}/>:<>
       {source&&activeWodEngine.participation!=='individual'&&<section className="wod-execution-partner"><div><strong>{formatParticipation(activeWodEngine)}</strong><span>{({free_split:'Del arbeidet fritt',you_go_i_go:'You go – I go',alternate:'Annankvar / vekselvis',synchronized:'Synkroniserte repetisjonar',parallel:'Parallelt arbeid'})[activeWodEngine.collaboration]||'Felles gjennomføring'}</span></div><small>Resultat blir lagra med partner-/teamoppsettet frå WOD-kortet. Scoring: {(activeWodEngine.scoring?.fields||[]).join(' + ')}</small></section>}
       {!samspelPairedEmom(sessionSamspel)&&source?.timer_settings?.workout_schema?.items?.some(item=>item.levels)&&<section className="wod-execution-level"><strong>Doseringsnivå</strong><div className="hub-tabs" role="group" aria-label="Doseringsnivå">{ACTIVE_WOD_LEVELS.map(level=><button type="button" key={level.id} className={wodLevel===level.id?'selected':''} aria-pressed={wodLevel===level.id} disabled={Boolean(timerSnapshot.hasStarted)} onClick={()=>{chooseResultLevel(level.id)}}>{level.label}</button>)}</div></section>}
       <div className="training-session-workspace">
