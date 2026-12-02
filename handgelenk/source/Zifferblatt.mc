@@ -226,6 +226,7 @@ class Zifferblatt {
             label(dc,33,v.program.active?v.program.plan["title"]:title,dim);
             var phase=e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
+            if(e.mode==6&&e.state==1){context=v.pulse==null?"Styrke":v.pulse.toString()+" bpm";}
             if(e.mode==1){context="Intervall "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             label(dc,51,context,dim);
@@ -240,19 +241,33 @@ class Zifferblatt {
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
                 text(dc,130,145,G.FONT_SMALL,nm,G.COLOR_WHITE);
                 label(dc,163,(st.repsKnown?st.reps.toString():"?")+" reps · "+st.kgText(),accent);
+            }else if(!e.prep&&e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()){
+                text(dc,130,145,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE);
+                label(dc,163,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
             }else if(!e.prep){
                 text(dc,130,145,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color);
             }
             if(!e.prep){
                 var hr=v.pulse==null?(e.state==0?"Vent på puls":v.fit.status):v.pulse.toString()+" bpm";
                 var workDetail=v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)&&e.state==1?v.program.progressText()+" · "+hr:hr;
+                if(e.state==1&&e.mode==6&&v.program.active&&!v.program.part()["warm"]&&v.storageOk){
+                    var next=v.program.nextName();var remaining=v.program.remainingSets();
+                    workDetail=next!=null&&remaining==1?"Neste: "+next:v.program.progressText();
+                }else if(e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()&&v.storageOk){
+                    workDetail="Sett "+(v.strength.rows.size()+1).toString();
+                }
                 label(dc,e.state==1?178:163,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
             }
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START: AVBRYT",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
-            else if(v.touchTraining) {liveButton(dc,0,e.mode==6||v.program.active&&(e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde",true);liveButton(dc,1,"Pause",false);label(dc,230,"SVEIP: PULS / TID",dim);}
-            else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP · Sett ferdig":"LAP · "+(e.mode==6||v.program.active&&(e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde"),accent);label(dc,217,"START · Pause",dim);}
+            else if(v.touchTraining) {liveButton(dc,0,e.mode==6&&!v.program.active&&v.strength.repeatEligible()?"Same sett":e.mode==6||v.program.active&&(e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde",true);liveButton(dc,1,"Pause",false);label(dc,230,"SVEIP: PULS / TID",dim);}
+            else {
+                var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
+                var quick=v.program.active&&!v.program.part()["warm"]&&v.program.quickEligible();
+                label(dc,198,repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":"LAP · "+(e.mode==6||v.program.active&&(e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde"),accent);
+                label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);
+            }
         } else if(screen==11) {
             var pw=v.pulswerk;var zone=pw.zone();
             var colors=[dim,blue,0x00AA55,green,accent,red,red];

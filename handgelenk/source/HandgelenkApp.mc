@@ -387,7 +387,7 @@ class HandgelenkView extends Ui.View {
         program.beginEdit();editField=0;screen=17;Ui.requestUpdate();
     }
     function confirmPlanSet(){
-        if(engine.state!=1||!program.repsKnown||!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
+        if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown||!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
         program.confirmSet();fit.lapWithDetail(program.lapText());program.advanceSet();checkpoint();screen=2;vibrate(2);
     }
     function openReview(){reviewReady=true;saveIntent=false;reviewChoice=0;screen=20;checkpoint();Ui.requestUpdate();}
@@ -409,7 +409,7 @@ class HandgelenkView extends Ui.View {
             if(program.rows.size()==0){return;}program.undoSet();
         }else if(!program.active&&engine.mode==6){
             if(strength.rows.size()==0){return;}
-            var next=[];for(var i=0;i<strength.rows.size()-1;i+=1){next.add(strength.rows[i]);}strength.rows=next;recordNotice=null;
+            var next=[];for(var i=0;i<strength.rows.size()-1;i+=1){next.add(strength.rows[i]);}strength.rows=next;strength.restoreLast();recordNotice=null;
         }
         if(engine.undoLap()){correctionCount+=1;fit.noteCorrection();checkpoint();vibrate(2);}
     }
@@ -437,9 +437,14 @@ class HandgelenkView extends Ui.View {
         if(strength.rows.size()>=60) {vibrate(3);return;}
         editField=0;strength.beginEdit();screen=7;Ui.requestUpdate();
     }
+    function localSetAction(){
+        if(engine.state!=1||engine.prep){return;}
+        if(strength.repeatEligible()){confirmStrength();}
+        else{openStrength();}
+    }
     function confirmStrength() {
         var now=Sys.getTimer();
-        if(engine.state!=1 || !engine.registerLap(now)) {vibrate(3);return;}
+        if(engine.state!=1 || strength.rows.size()>=60 || !engine.registerLap(now)) {vibrate(3);return;}
         bestBefore=journal.localBest(strength.exercise,strength.reps);
         strength.confirm(engine.elapsed(now)/1000);
         if(strength.load>0&&bestBefore!=null&&strength.load>bestBefore){recordNotice=strength.exercises[strength.exercise]+" "+strength.kgText(strength.load);vibrate(7);}
@@ -574,7 +579,7 @@ class HandgelenkView extends Ui.View {
             else if(engine.state==0){if(program.active){if(sessionId==null){program.active=false;screen=13;}else{askDiscard();}}else{screen=1;if(engine.mode>=4){screen=0;}}}
             else if (engine.state==2) { pauseChoice=0;screen=19; }
             else if(engine.state==1&&program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){fastSet();}
-            else if(engine.state==1 && engine.mode==6&&!program.active) {openStrength();}
+            else if(engine.state==1 && engine.mode==6&&!program.active) {localSetAction();}
             else if (engine.state==1 && engine.registerLap(now)) { fit.lap(); checkpoint();vibrate(2); }
         } else if (screen==4) { screen=2; }
         else if(screen==5){if(!fit.needsSave()&&storageOk){engine.reset();program.reset();sessionId=null;goHome();}}
@@ -594,7 +599,11 @@ class HandgelenkView extends Ui.View {
         }else if(screen==2||screen==3||screen==11||screen==16){
             opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");
             if(program.active){opts.add("Øvingsoversikt");}
-            if(engine.state==1){opts.add("Pause");}
+            if(engine.state==1){
+                if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
+                else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
+                opts.add("Pause");
+            }
             else if(engine.state==2){opts.add("Pausemeny");}
         }else if(screen==19){opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");}
@@ -638,6 +647,10 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Puls")){screen=11;}
         else if(choice.equals("Rundar / sett")){screen=3;lapScroll=0;}
         else if(choice.equals("Øvingsoversikt")&&program.active){screen=16;itemIndex=0;dosePage=0;}
+        else if(choice.equals("Endre sett")&&engine.state==1&&!engine.prep){
+            if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){openPlanSet();}
+            else if(!program.active&&engine.mode==6){openStrength();}
+        }
         else if(choice.equals("Pause")&&engine.state==1){screen=2;select();}
         else if(choice.equals("Pausemeny")&&engine.state==2){pauseChoice=0;screen=19;}
         else if(choice.equals("Neste felt")||choice.equals("Førre felt")){

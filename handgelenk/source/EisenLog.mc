@@ -24,6 +24,16 @@ class EisenLog {
         }
     }
     function kgText(q){if(q<0){return "UKJEND";}return (q/4.0).format("%.1f")+" kg";}
+    // Repeat only an explicitly recorded, unchanged set with a known load.
+    function repeatEligible(){
+        if(rows.size()==0||rows.size()>=60||load<0){return false;}
+        var last=rows[rows.size()-1];
+        return last[0]==exercise&&last[1]==reps&&last[2]==load;
+    }
+    function restoreLast(){
+        if(rows.size()==0){exercise=0;reps=5;load=-1;return;}
+        var last=rows[rows.size()-1];exercise=last[0];reps=last[1];load=last[2];
+    }
     function confirm(seconds){rows.add([exercise,reps,load,seconds]);}
     function totalReps(){var n=0;for(var i=0;i<rows.size();i+=1){n+=rows[i][1];}return n;}
     function knownVolume(){var n=0.0;for(var i=0;i<rows.size();i+=1){if(rows[i][2]>=0){n+=rows[i][1]*rows[i][2]/4.0;}}return n;}

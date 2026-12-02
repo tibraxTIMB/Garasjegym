@@ -32,7 +32,19 @@ class Planwerk {
         }
     }
     function progressText(){var it=currentItem();var n=countFor(it["key"]);var goal=part()["mode"]==1&&part()["items"].size()==1?part()["slots"]:it["sets"];return n.toString()+(goal==null?" sett":"/"+goal.toString()+" sett");}
-    function nextName(){var items=part()["items"];if(part()["mode"]==6&&ex+1<items.size()){return items[ex+1]["name"];}return null;}
+    function nextName(){
+        var p=part();var items=p["items"];
+        // Only predict automatic progression for an explicit strength prescription.
+        if(p["mode"]==6&&!p["warm"]&&ex+1<items.size()&&currentItem()["sets"]!=null){
+            return items[ex+1]["name"];
+        }
+        return null;
+    }
+    function remainingSets(){
+        var item=currentItem();
+        if(part()["mode"]!=6||item["sets"]==null){return null;}
+        return maxValue(0,item["sets"]-countFor(item["key"]));
+    }
     function countFor(key){var n=0;for(var i=0;i<rows.size();i+=1){if(rows[i]["key"].equals(key)){n+=1;}}return n;}
     function quickEligible(){
         var p=part();var it=currentItem();
