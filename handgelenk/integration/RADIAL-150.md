@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H48 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H49 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -86,12 +86,12 @@
 - [x] R062 — Skil tildelt, dagens og bibliotek
 - [x] R063 — Vis lagra eller nyhenta økt
 - [x] R064 — Vis format og deltal
-- [ ] R065 — Sider utan duplikat
+- [x] R065 — Sider utan duplikat
 - [x] R066 — Returner til vald økt
 - [x] R067 — Vis format som ikkje er støtta
 - [ ] R068 — Tidspunkt for komande økt (dato vist; klokkeslett står att)
 - [x] R069 — Vis oppvarming separat
-- [ ] R070 — Favorittliste med stabil ID
+- [x] R070 — Favorittliste med stabil ID
 
 ## Programflyt
 

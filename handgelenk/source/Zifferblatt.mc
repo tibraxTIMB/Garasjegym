@@ -442,14 +442,14 @@ class Zifferblatt {
             button(dc,48,125,164,38,"Slett",v.deleteChoice==1);
             button(dc,48,171,164,36,"Tilbake",v.deleteChoice==0);
         } else if(screen==12){
-            heading(dc,30,"WOD-bibliotek",accent);
+            heading(dc,30,v.bridge.showingFavorites?"Favorittar":"WOD-bibliotek",accent);
             var p=v.bridge.planAt(v.programIndex);
             var prev=v.libraryLabel(v.programIndex-1);var next=v.libraryLabel(v.programIndex+1);
             if(prev.length()>0){arrow(dc,130,52,true,dim);label(dc,71,prev,dim);}
             if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
             else if(p!=null){
                 var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
-                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel(),accent);
+                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel()+(v.bridge.isFavorite(p)?" · Fav":""),accent);
                 titlePair(dc,122,p["title"],G.COLOR_WHITE);
                 var parts=p["parts"].size();
                 label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"]+" · "+v.bridge.levelLabel(p["level"]),accent);

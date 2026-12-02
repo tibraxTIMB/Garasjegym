@@ -703,7 +703,7 @@ class HandgelenkView extends Ui.View {
         if(discarding||engine.prep){return opts;}
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");}
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
         }else if(screen==2||screen==3||screen==11||screen==16){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
@@ -750,6 +750,9 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Hurtigtimer")){engine.mode=prefs.favorite;screen=0;}
         else if(choice.equals("Set favoritt")&&screen==0){prefs.setFavorite(engine.mode);}
         else if(choice.equals("Byt nivå")&&screen==12){bridge.cycleLevel();}
+        else if(choice.equals("Favorittar")&&screen==12){bridge.openFavorites();}
+        else if(choice.equals("Merk / fjern favoritt")&&screen==12){bridge.toggleFavorite(bridge.planAt(programIndex));}
+        else if(choice.equals("Alle økter")&&screen==12){bridge.restoreFirst();programIndex=0;if(bridge.count()==0){bridge.refreshPlans();}}
         else if(choice.equals("Historikk")){openHistory();}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}

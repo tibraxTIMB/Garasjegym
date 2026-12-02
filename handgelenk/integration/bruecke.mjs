@@ -31,16 +31,20 @@ export function createBridge({repository,store,clock=Date.now}){
    if(!device||device.revoked||device.expires<=clock()||!(await repository.isActiveMember(device.memberId)))throw fail(403,'Device unavailable');
    return device;
  }
- async function plans(token,{day,level='rx',variant='common',offset=0}={}){
+ async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null}={}){
    const d=await auth(token);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
+   if(favorites!==null&&(!Array.isArray(favorites)||favorites.length>24||favorites.some(x=>typeof x!=='string'||!/^[0-9a-fA-F-]{36}$/.test(x))))throw fail(400,'Invalid favorites');
    const entries=await repository.listOwnAvailableWods(d.memberId,day);
+   const allowed=favorites===null?null:new Set(favorites);
    if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid offset');
    const available=[],unsupported=[];let scanned=offset;
    const priority={daily:0,assigned:1,upcoming:2,library:3};
    // Collapse identical catalogue entries; distinct assignments and schedules stay distinct.
-   const unique=new Map();for(const row of entries){const key=JSON.stringify([row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null]);if(!unique.has(key))unique.set(key,row);}
-   const ordered=[...unique.values()].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??'')));
+   const unique=new Map();for(const row of entries){if(allowed&&!allowed.has(row.wod?.id))continue;const key=JSON.stringify([row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null]);if(!unique.has(key))unique.set(key,row);}
+   const ordered=[...unique.values()].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??''))||String(a.scheduledTime??'').localeCompare(String(b.scheduledTime??'')));
+   const catalogueRevision=hash(JSON.stringify([day,level,variant,ordered.map(row=>[row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null])])).slice(0,32);
+   if(offset>0&&revision!==null&&revision!==catalogueRevision)throw fail(409,'Catalogue changed; refresh first page');
    for(const row of ordered.slice(offset,offset+30)){
      if(available.length>=4)break;
      scanned++;
@@ -56,7 +60,7 @@ export function createBridge({repository,store,clock=Date.now}){
        await store.putPlan(d.id,plan.planId,plan);available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
-   return {plans:available,unsupported,hasMore:scanned<ordered.length,nextOffset:scanned<ordered.length?scanned:null,offset};
+   return {plans:available,unsupported,hasMore:scanned<ordered.length,nextOffset:scanned<ordered.length?scanned:null,offset,revision:catalogueRevision};
  }
  async function save(token,result){
    const d=await auth(token);
