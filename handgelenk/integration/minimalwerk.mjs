@@ -100,7 +100,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    }
  }
  if(!measured||!exercises.length)fail('No measured individual results');
- const allDone=result.parts.length===plan.parts.length&&result.parts.every((r,i)=>{const p=plan.parts[i];if(r.status==='incomplete'||r.status==='time_cap'&&p.mode===4)return false;if(p.mode===6&&!p.warm){return p.items.every(x=>r.sets.filter(s=>s.key===x.key).length>=x.sets);}return r.status==='completed'||r.status==='time_cap';});
+ const allDone=result.parts.length===plan.parts.length&&result.parts.every((r,i)=>{const p=plan.parts[i];if(r.status==='incomplete'||r.status==='time_cap'&&p.mode===4)return false;if(p.mode===6&&!p.warm){return p.items.every(x=>r.sets.filter(s=>s.key===x.key).length>=x.sets);}if(p.mode===1&&!p.warm&&p.items.length===1){return r.sets.filter(s=>s.key===p.items[0].key).length>=p.slots;}if((p.mode===1||p.mode===2||p.mode===3)&&!p.warm){return false;}return r.status==='completed'||r.status==='time_cap';});
  const lastAmrap=[...summary].reverse().find(x=>x.roundsCompleted!==null);
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),

@@ -6,7 +6,7 @@ class HgPrefs {
     function initialize(){
         try{
             var r=App.Storage.getValue("hgPrefs1");
-            if(r!=null){var p=r as L.Dictionary;touch=p["touch"]==true;eco=p["eco"]==true;signal=p["signal"];if(signal<0||signal>2){signal=2;}}
+            if(r!=null){var p=r as L.Dictionary;touch=p["touch"]==true;eco=p["eco"]==true;signal=p["signal"];if(!(signal instanceof L.Number)||signal<0||signal>2){signal=2;}}
             else{var prior=App.Storage.getValue("touchTraining");touch=prior==null?true:prior==true;}
         }catch(e){saved=false;}
     }

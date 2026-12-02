@@ -16,6 +16,7 @@ class Akta {
             App.Storage.setValue("hgGlanceLog1",{"pending"=>pendingCount,"count"=>index.size(),"last"=>title.substring(0,minValue(48,title.length())),"seconds"=>latest==null?0:latest["seconds"],"incomplete"=>latest!=null&&latest["reason"].equals("interrupted"),"fault"=>missing});
         }catch(e){try{App.Storage.deleteValue("hgGlanceLog1");}catch(ignore){}}
     }
+    function pendingCount(){var n=0;for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("pending")){n+=1;}}return n;}
     function count(){return index.size();}
     function canStart(){return healthy && (index.size()<12||reclaimable()>=0);}
     function reclaimable(){for(var i=index.size()-1;i>=0;i-=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return i;}}return -1;}

@@ -21,7 +21,7 @@ class Doppelakte {
             if(captureDetails) {
                 try {
                     setField=session.createField("GG sets",0,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"sets"});
-                    repsField=session.createField("GG reps",1,F.DATA_TYPE_UINT16,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"reps"});
+                    repsField=session.createField("GG reps",1,F.DATA_TYPE_UINT32,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"reps"});
                     volumeField=session.createField("GG known volume",2,F.DATA_TYPE_FLOAT,{:mesgType=>F.MESG_TYPE_SESSION,:units=>"kg"});
                     summaryField=session.createField("GG exercise sets",3,F.DATA_TYPE_STRING,{:mesgType=>F.MESG_TYPE_SESSION,:count=>224});
                     detailsStatus="FIT FELT KLAR";

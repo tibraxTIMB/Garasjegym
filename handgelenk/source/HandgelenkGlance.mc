@@ -49,7 +49,7 @@ class HandgelenkGlance extends Ui.GlanceView {
                 }else{bottom="INGEN LOKAL LOGG";}
             }
         }catch(e){main="OPNE HANDGELENK";context="STATUS UKJEND";bottom="KONTROLLER I APP";}
-        clipped(dc,left,h/6,G.FONT_XTINY,"HANDGELENK · "+context,0xFFAA00,avail);
+        clipped(dc,left,h/6,G.FONT_XTINY,context,0xFFAA00,avail);
         clipped(dc,left,h/2,G.FONT_SMALL,main,G.COLOR_WHITE,avail);
         clipped(dc,left,h*5/6,G.FONT_XTINY,bottom,statusColor,avail);
     }

@@ -7,7 +7,7 @@ using Toybox.WatchUi as Ui;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG IKKJE KOPLA";
-    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;
+    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;
     function initialize(){
         try{
             var u=App.Properties.getValue("bridgeUrl");if(u!=null){endpoint=u as L.String;}
@@ -62,6 +62,7 @@ class Bruecke {
             return true;
         }catch(e){busy=false;status="GG NETTFEIL";return false;}
     }
+    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day()));}
     function refreshPlans(){
         if(busy){return;}
         // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
@@ -72,7 +73,7 @@ class Bruecke {
             request("pair",{"code"=>code},method(:paired));return;
         }
         var level=App.Properties.getValue("wodLevel");var variant=App.Properties.getValue("doseVariant");
-        request("plans",{"day"=>day(),"level"=>level,"variant"=>variant},method(:receivedPlans));
+        requestedDay=day();lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>level,"variant"=>variant},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;
@@ -82,14 +83,14 @@ class Bruecke {
         try{
             App.Storage.setValue("hgBridgeAuth",{"url"=>endpoint,"token"=>response["token"],"deviceId"=>response["deviceId"]});
             token=response["token"];deviceId=response["deviceId"];plans=[];
-            App.Properties.setValue("pairCode","");
+            try{App.Properties.setValue("pairCode","");}catch(ignore){}
             refreshPlans();
         }catch(e){status="GG PARING LAGRING";}
         Ui.requestUpdate();
     }
     function receivedPlans(code,data){
         busy=false;
-        if(code!=200||!(data instanceof L.Dictionary)){status="GG OFFLINE / FEIL";Ui.requestUpdate();return;}
+        if(code!=200||!(data instanceof L.Dictionary)){status=code==401||code==403?"GG tilgang utløpt":"GG offline / feil";Ui.requestUpdate();return;}
         var response=data as L.Dictionary;var list=response["plans"];
         if(!(list instanceof L.Array)||list.size()>4){status="GG UGYLDIG PLAN";return;}
         // Shape validation before persistence. The server validates semantics.
@@ -102,7 +103,8 @@ class Bruecke {
                     if(!(b["items"] instanceof L.Array)||b["items"].size()<1||b["items"].size()>12){status="GG UGYLDIG PLAN";return;}
                 }
             }
-            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>day()});plans=list;cachedDay=day();status="GG PLAN LAGRA";publishGlance();
+            var d=requestedDay==null?day():requestedDay;
+            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d});plans=list;cachedDay=d;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=response["hasMore"]==true;status=morePlans?"GG delvis bibliotek":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";publishGlance();
         }catch(e){status="GG PLANFEIL";}
         Ui.requestUpdate();
     }
