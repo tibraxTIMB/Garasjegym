@@ -680,6 +680,7 @@ class HandgelenkView extends Ui.View {
     }
     function tap(x,y) {
         if(!acceptGesture()) {return true;}
+        if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         // All rendered controls use the same normalized rectangles as hit testing.
         if(screen==22){
             if(x>=70&&x<190&&y>=15&&y<44){connectionFrom=22;connectionChoice=0;screen=24;}
@@ -798,6 +799,7 @@ class HandgelenkView extends Ui.View {
     }
     function swipe(direction) {
         if(!acceptGesture()) {return true;}
+        if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(screen==22||screen==23||screen==20||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==15||screen==17||screen==21){
@@ -847,6 +849,7 @@ class HandgelenkView extends Ui.View {
         Ui.requestUpdate();return true;
     }
     function hold(x,y) {
+        if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(screen==0&&x>=65&&x<195&&y>=202&&y<235&&acceptGesture()){goHome();return true;}
         if((screen==17||screen==21)&&acceptGesture()){
             if(y>=98&&y<133){editField=1;}else if(y>=140&&y<175){editField=2;}else{return true;}

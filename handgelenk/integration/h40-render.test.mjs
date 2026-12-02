@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8');
+const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
+const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
+const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
+const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
+vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Array.prototype.size=function(){return this.length};String.prototype.equals=function(v){return this==v};',context);
+const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
+vm.runInContext(geometry,context);
+const painter={accent:0xffaa00,dim:0xaaaaaa,track:0x555555,blue:0x00aaff,green:0x00ff55,red:0xff5555};
+for(const match of face.matchAll(/^    function (\w+)\(([^)]*)\)\s*\{/gm)){
+ const [,name,args]=match;const begin=face.indexOf('{',match.index);let depth=1,end=begin+1;
+ while(depth){if(face[end]==='{')depth++;else if(face[end]==='}')depth--;end++;}
+ painter[name]=vm.runInContext('(function('+args+'){with(this){'+face.slice(begin+1,end-1)+'}})',context).bind(painter);
+}
+// This is a source-driven rendering harness with synthetic font metrics, not Garmin simulator or screenshots.
+const makeDc=()=>{
+ const records=[];const w=(s,f)=>Array.from(s).length*fonts[f]*.50;
+ const dc={records,getFontHeight:f=>fonts[f],getTextWidthInPixels:w,setColor(){},clear(){},setPenWidth(){},
+ drawText(x,y,f,t){assert.ok(typeof t==='string');assert.ok(Number.isFinite(x+y));const half=w(t,f)/2,hh=fonts[f]/2;
+ assert.ok(Math.hypot(Math.abs(x-130)+half,Math.abs(y-130)+hh)<=127.5,`clipped text: ${t} @ ${x},${y}`);records.push({type:'text',x,y,f,t,w:w(t,f)});},
+ drawLine(x,y,x2,y2){for(const [a,b] of [[x,y],[x2,y2]])assert.ok(Math.hypot(a-130,b-130)<=127.5);},
+ drawCircle(x,y,r){assert.ok(Math.hypot(x-130,y-130)+r<=127.5);},fillCircle(x,y,r){this.drawCircle(x,y,r);},
+ fillRoundedRectangle(x,y,w,h,r){assert.ok(w>=0&&h>=0&&r>=0);for(const a of [x,x+w])for(const b of [y,y+h])assert.ok(Math.hypot(a-130,b-130)<=127.5);},drawRoundedRectangle(x,y,w,h,r){this.fillRoundedRectangle(x,y,w,h,r);}
+ };return dc;
+};
+function fixture(screen){
+ return vm.runInContext(`(()=>{
+ const item={name:'Langt øvingsnamn med fleire ord',sets:3,reps:6};
+ const part={title:'Styrke',format:'EMOM',mode:6,warm:false,items:[item,item]};
+ const p={title:'Lang økt med fleire ord og øvingar',kind:'daily',parts:[part,part],scheduledDate:null};
+ const row={mode:'Styrke',seconds:424,sets:[[0,5,100]],laps:[10,20],syncState:'pending',reason:'stopped',fitStatus:'FIT LAGRA'};
+ return {screen:${screen},commandOpen:false,engine:{mode:6,state:1,prep:false,elapsed:()=>42000,limit:()=>60000,every:60,work:20,rest:10,slots:8,emomSets:8,lapCount:()=>2,laps:[10,20],displaySeconds:()=>42,minutes:12,accumulated:42000},
+ names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,lastPart:()=>false,rounds:2,extra:4},
+ bridge:{phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false},
+ pulswerk:{zone:()=>3,current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
+ strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true},
+ prefs:{eco:false,value:()=> 'På',saved:true},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
+ homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
+ mmss:()=> '00:42',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
+ pauseOptions:()=>['FORTSET','AVSLUTT DEL','FORKAST'],pauseChoice:0,pauseWindow:()=>0,
+ commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
+ })()`,context);
+}
+test('all 25 actual rendering branches execute with bounded synthetic text and shapes',()=>{
+ for(let screen=0;screen<=24;screen++){
+  const v=fixture(screen),dc=makeDc();painter.render(dc,v,1000);
+  assert.ok(dc.records.length>=2,'screen '+screen);
+ }
+});
+test('timer, menu, confirmation and dense list variants render within the circle',()=>{
+ for(const screen of [2,5,7,10,17,19,20,21,22,23,24]){
+  for(let i=0;i<12;i++){
+   const v=fixture(screen);v.engine.state=i%3;v.engine.mode=i%7;v.engine.prep=i%4===0;v.engine.prepUntil=4000;
+   v.program.active=i%2===0;v.touchTraining=i%2===1;v.homeChoice=i%5;v.connectionChoice=i%4;v.discardChoice=i%2;v.deleteChoice=i%2;v.reviewChoice=i%2;v.editField=i%3;
+   v.commandOpen=screen===19&&i%2===0;v.commandChoice=i%3;
+   painter.render(makeDc(),v,1000);
+  }
+ }
+});
+test('field text stays out of +/- touch columns even for long exercise names',()=>{
+ const dc=makeDc();painter.fieldValue(dc,73,'A very long exercise name that would overlap buttons',true);
+ assert.ok(dc.records.length===1);assert.ok(dc.records[0].w<=108);
+});
+test('editor touch disabled during active workout and destructive choices use red',()=>{
+ assert.match(app,/function tap\(x,y\)[\s\S]*?if\(engine.state==1&&!touchTraining&&\(screen==7\|\|screen==17\)\)/);
+ assert.match(app,/function swipe\(direction\)[\s\S]*?if\(engine.state==1&&!touchTraining&&\(screen==7\|\|screen==17\)\)/);
+ assert.match(app,/function hold\(x,y\)[\s\S]*?if\(engine.state==1&&!touchTraining&&\(screen==7\|\|screen==17\)\)/);
+ assert.equal(painter.actionColor('Forkast'),painter.red);assert.equal(painter.actionColor('Slett'),painter.red);assert.equal(painter.actionColor('Start'),painter.accent);
+});
