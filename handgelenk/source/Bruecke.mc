@@ -7,7 +7,7 @@ using Toybox.WatchUi as Ui;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
     var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG IKKJE KOPLA";
-    var busy=false;var pendingJournal=null;var pendingId=null;
+    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;
     function initialize(){
         try{
             var u=App.Properties.getValue("bridgeUrl");if(u!=null){endpoint=u as L.String;}
@@ -18,7 +18,7 @@ class Bruecke {
             }
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
-                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;}}
+                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];}}
                 status="GG KOPLA";
             }
         }catch(e){status="GG OPPSETTFEIL";}
@@ -80,7 +80,7 @@ class Bruecke {
                     if(!(b["items"] instanceof L.Array)||b["items"].size()<1||b["items"].size()>12){status="GG UGYLDIG PLAN";return;}
                 }
             }
-            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list});plans=list;status="GG PLAN LAGRA";
+            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>day()});plans=list;cachedDay=day();status="GG PLAN LAGRA";
         }catch(e){status="GG PLANFEIL";}
         Ui.requestUpdate();
     }

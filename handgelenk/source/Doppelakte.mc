@@ -8,9 +8,9 @@ class Doppelakte {
     var status="FIT KLAR";
     var recordingFault=false;
     var detailsStatus="IKKJE AKTUELL";
-    var lapDetail=null;var lapDetailsFault=false;var setField=null;var repsField=null;var volumeField=null;var summaryField=null;
+    var corrections=0;var lapDetail=null;var lapDetailsFault=false;var setField=null;var repsField=null;var volumeField=null;var summaryField=null;
     function initialize() {}
-    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";lapDetail=null;lapDetailsFault=false;setField=null;repsField=null;volumeField=null;summaryField=null; } }
+    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";corrections=0;lapDetail=null;lapDetailsFault=false;setField=null;repsField=null;volumeField=null;summaryField=null; } }
     function isActive() { try{return session!=null && session.isRecording();}catch(e){recordingFault=true;return false;} }
     function needsSave() { return session!=null; }
     function begin(name,strength,captureDetails) {
@@ -55,16 +55,18 @@ class Doppelakte {
             if(lapDetail!=null){try{lapDetail.setData("NO SET");}catch(e){lapDetailsFault=true;}}
         } catch(e) { recordingFault=true; status="FIT RUNDEFEIL"; }
     }
+    function noteCorrection(){corrections+=1;}
+    function correctedSummary(s){return corrections>0?"CORR "+corrections.toString()+" (laps raw); "+s:s;}
     function setStrengthSummary(log) {
         if(session==null || setField==null || repsField==null || volumeField==null || summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
         try{
             setField.setData(log.rows.size());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());
-            summaryField.setData(log.summary());detailsStatus=lapDetailsFault?"FIT FELT DELVIS":"FIT FELT SETT";
+            summaryField.setData(correctedSummary(log.summary()));detailsStatus=lapDetailsFault||corrections>0?"FIT FELT DELVIS":"FIT FELT SETT";
         }catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function setProgramSummary(log){
         if(session==null||setField==null||repsField==null||volumeField==null||summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
-        try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(log.summary());detailsStatus=lapDetailsFault?"FIT FELT DELVIS":"FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
+        try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(correctedSummary(log.summary()));detailsStatus=lapDetailsFault||corrections>0?"FIT FELT DELVIS":"FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function finish() {
         if(session==null) { return; }

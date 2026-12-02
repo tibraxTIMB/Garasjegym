@@ -5,7 +5,7 @@ using Toybox.Lang as L;
 class Planwerk {
     var plan=null;var deviceId=null;var active=false;var finished=false;var partRecorded=false;
     var partIndex=0;var results=[];var rows=[];var rounds=0;var extra=0;
-    var ex=0;var reps=1;var kgQuarter=-1;var old=[];
+    var ex=0;var reps=1;var kgQuarter=-1;var old=[];var repsKnown=false;var doseEdited=false;
     function initialize(){}
     function reset(){plan=null;deviceId=null;active=false;finished=false;partIndex=0;results=[];rows=[];partRecorded=false;}
     function load(p,d){reset();plan=p;deviceId=d;}
@@ -16,20 +16,40 @@ class Planwerk {
     function maxExtra(){var n=0;var list=part()["items"];for(var i=0;i<list.size();i+=1){if(list[i]["reps"]!=null){n+=list[i]["reps"];}}return maxValue(0,n-1);}
     function currentItem(){return part()["items"][ex];}
     function prefill(){
-        var item=currentItem();reps=item["reps"]==null?1:minValue(2000,item["reps"]);kgQuarter=-1;
+        var item=currentItem();repsKnown=item["reps"]!=null;reps=repsKnown?minValue(2000,item["reps"]):1;kgQuarter=-1;doseEdited=false;
         if(item["kg"]!=null&&item["kg"]>=0&&item["kg"]<=1000&&item["kg"]*4==(item["kg"]*4).toNumber()){kgQuarter=(item["kg"]*4).toNumber();}
-        for(var i=rows.size()-1;i>=0;i-=1){if(rows[i]["key"].equals(item["key"])){reps=rows[i]["reps"];kgQuarter=rows[i]["kg"]==null?-1:(rows[i]["kg"]*4).toNumber();break;}}
+        for(var i=rows.size()-1;i>=0;i-=1){if(rows[i]["key"].equals(item["key"])){reps=rows[i]["reps"];repsKnown=true;kgQuarter=rows[i]["kg"]==null?-1:(rows[i]["kg"]*4).toNumber();break;}}
     }
-    function beginEdit(){old=[ex,reps,kgQuarter];}
-    function cancelEdit(){ex=old[0];reps=old[1];kgQuarter=old[2];}
+    function beginEdit(){old=[ex,reps,kgQuarter,repsKnown,doseEdited];}
+    function cancelEdit(){ex=old[0];reps=old[1];kgQuarter=old[2];repsKnown=old[3];doseEdited=old[4];}
     function adjustSet(field,delta){
         if(field==0){var n=part()["items"].size();ex=(ex+delta+n)%n;prefill();}
-        else if(field==1){reps=maxValue(1,minValue(2000,reps+delta));}
-        else if(field==2){
+        else if(field==1){reps=maxValue(1,minValue(2000,reps+delta));repsKnown=true;doseEdited=true;}
+        else if(field==2){doseEdited=true;
             if(kgQuarter<0&&delta>0){kgQuarter=0;}
             else if(kgQuarter==0&&delta<0){kgQuarter=-1;}
             else{kgQuarter=maxValue(0,minValue(4000,kgQuarter+delta*10));}
         }
+    }
+    function countFor(key){var n=0;for(var i=0;i<rows.size();i+=1){if(rows[i]["key"].equals(key)){n+=1;}}return n;}
+    function quickEligible(){
+        var p=part();var it=currentItem();
+        if(p["warm"]||!repsKnown||kgQuarter<0||totalSets()>=60){return false;}
+        if(p["mode"]==1&&p["items"].size()==1){return rows.size()<p["slots"];}
+        if(p["mode"]==6&&it["sets"]!=null){return countFor(it["key"])<it["sets"];}
+        return false;
+    }
+    function advanceSet(){
+        if(part()["mode"]!=6){return;}
+        var items=part()["items"];
+        if(currentItem()["sets"]!=null&&countFor(currentItem()["key"])>=currentItem()["sets"]&&ex+1<items.size()){ex+=1;prefill();}
+    }
+    function undoSet(){
+        if(rows.size()==0){return;}
+        var last=rows[rows.size()-1];var next=[];
+        for(var i=0;i<rows.size()-1;i+=1){next.add(rows[i]);}rows=next;
+        var items=part()["items"];for(var j=0;j<items.size();j+=1){if(items[j]["key"].equals(last["key"])){ex=j;}}
+        prefill();
     }
     function kgText(){return kgQuarter<0?"UKJEND":(kgQuarter/4.0).format("%.2f")+" kg";}
     function confirmSet(){rows.add({"key"=>currentItem()["key"],"reps"=>reps,"kg"=>kgQuarter<0?null:kgQuarter/4.0,"confirmed"=>true});}

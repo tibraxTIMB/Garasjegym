@@ -33,7 +33,7 @@ export function createBridge({repository,store,clock=Date.now}){
  }
  async function plans(token,{day,level='rx',variant='common'}={}){
    const d=await auth(token);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw fail(400,'Invalid day');
+   if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
    const entries=await repository.listOwnAvailableWods(d.memberId,day);
    const available=[],unsupported=[];
    const priority={daily:0,assigned:1,upcoming:2,library:3};
@@ -62,7 +62,7 @@ export function createBridge({repository,store,clock=Date.now}){
    const claim=await store.claimAttempt(d.id,result.attemptId,digest);
    if(!claim)throw fail(409,'Attempt payload changed');
    if(claim.logId)return {logId:claim.logId,attemptId:result.attemptId};
-   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload,{assignmentId:plan.kind==='assigned'?plan.assignmentId:null});
+   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload,{assignmentId:plan.kind==='assigned'&&payload.result_data.completed?plan.assignmentId:null});
    if(!logId)throw fail(503,'GG save not acknowledged');
    await store.ackAttempt(d.id,result.attemptId,digest,logId);
    return {logId,attemptId:result.attemptId};
@@ -83,7 +83,7 @@ export function createHttpHandler(bridge){
    const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
    if(req.method!=='POST')return json(405,{error:'POST required'});
    try{
-     const raw=await req.text();if(raw.length>65536)return json(413,{error:'Payload too large'});
+     const raw=await req.text();if(new TextEncoder().encode(raw).length>65536)return json(413,{error:'Payload too large'});
      const body=JSON.parse(raw),auth=req.headers.get('Authorization')||'';
      const token=auth.startsWith('Bearer ')?auth.slice(7):null;
      return json(200,await bridge.handle({action:body.action,token,body:body.body}));

@@ -22,3 +22,6 @@ Review workflow for explicit Garmin mapping approvals validated against the inst
 
 ## H23
 See integration/H23.md for P2/P3 scope and acceptance gates.
+
+## H24
+See integration/H24.md for P4–P8 and release gates.

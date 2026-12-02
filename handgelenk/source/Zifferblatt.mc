@@ -84,13 +84,17 @@ class Zifferblatt {
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
-            text(dc,130,151,G.FONT_SMALL,sub,color);
-            label(dc,169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
+            if(v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)){
+                var st=v.program;var item=st.currentItem();var nm=item["name"];
+                text(dc,130,145,G.FONT_SMALL,nm.substring(0,minValue(21,nm.length())),color);
+                label(dc,162,(st.repsKnown?st.reps.toString():"?")+" REPS · "+st.kgText(),G.COLOR_WHITE);
+            }else{text(dc,130,151,G.FONT_SMALL,sub,color);}
+            label(dc,v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?178:169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
-            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"SVEIP: PULS / TID",dim);}
-            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: PULS / TID",dim);}
+            else if(v.touchTraining) {button(dc,47,188,166,30,v.program.active&&v.program.quickEligible()?"SETT FERDIG":e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE",true);label(dc,230,"SVEIP: PULS / TID",dim);}
+            else {label(dc,198,v.program.active&&v.program.quickEligible()?"LAP: SETT FERDIG":"LAP: "+(e.mode==6||v.program.active&&e.mode==1?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: PULS / TID",dim);}
         } else if(screen==11) {
             var pw=v.pulswerk;var zone=pw.zone();
             var colors=[dim,blue,0x00AA55,green,accent,red,red];
@@ -206,7 +210,7 @@ class Zifferblatt {
             button(dc,70,52,120,31,"FORRIGE",false);
             var p=v.bridge.planAt(v.programIndex);
             if(p!=null){
-                label(dc,100,p["kind"].equals("daily")?"DAGENS":p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
+                label(dc,100,p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"DAGENS":"ELDRE DAGS-WOD"):p["kind"].equals("assigned")?"TILDELT":p["kind"].equals("upcoming")?"KOMANDE":"BIBLIOTEK",accent);
                 text(dc,130,126,G.FONT_SMALL,p["title"].substring(0,minValue(22,p["title"].length())),G.COLOR_WHITE);
                 label(dc,151,p["scheduledDate"]!=null?p["scheduledDate"]:(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
             }else{label(dc,124,"INGEN LAGRA WOD",dim);}
@@ -239,23 +243,35 @@ class Zifferblatt {
                 text(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE);
             }
             button(dc,65,193,130,36,"STADFEST",true);
-        } else if(screen==17){
-            label(dc,32,"STADFEST SETT",accent);
+        } else if(screen==17||screen==21){
+            label(dc,32,screen==21?"JUSTERT NESTE SETT":"STADFEST SETT",accent);
             var st=v.program;var name=st.currentItem()["name"];
-            var values=[name.substring(0,minValue(14,name.length())),st.reps.toString()+" REPS",st.kgText()];
+            var values=[name.substring(0,minValue(14,name.length())),(st.repsKnown?st.reps.toString():"VEL REPS")+" REPS",st.kgText()];
             for(var k=0;k<3;k+=1){
                 var y=56+k*42;
                 button(dc,34,y,38,35,"-",false);button(dc,188,y,38,35,"+",false);
                 text(dc,130,y+17,G.FONT_XTINY,values[k],v.editField==k?accent:G.COLOR_WHITE);
             }
-            button(dc,50,190,160,35,"LAGRE SETT",true);
-            label(dc,234,"START: LAGRE · BACK: NEI",dim);
+            button(dc,50,190,160,35,screen==21?"BRUK DOSERING":"LAGRE SETT",true);
+            label(dc,234,"START: OK · BACK: NEI",dim);
         } else if(screen==18){
             label(dc,48,"AVBRYT HEILE OKTA?",red);
             label(dc,85,"BEHALD LOKALE DATA",dim);
             label(dc,105,"IKKJE GG-OVERFORING",dim);
             button(dc,48,125,164,38,"AVBRYT OKT",true);
             button(dc,48,171,164,36,"TILBAKE",false);
+        }else if(screen==19){
+            label(dc,33,"PAUSE · VAL",accent);
+            var options=["AVSLUTT DEL","ANGRE SISTE","JUSTERA NESTE","TILBAKE"];
+            for(var i=0;i<4;i+=1){button(dc,45,58+i*40,170,32,options[i],v.pauseChoice==i);}
+            label(dc,236,v.correctionCount>0?"GARMIN RUNDAR UENDRA":"START: VEL",dim);
+        }else if(screen==20){
+            label(dc,34,"ACTA · STADFEST",accent);
+            text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.totalSeconds()),G.COLOR_WHITE);
+            label(dc,121,v.program.results.size().toString()+" DELAR REGISTRERTE",dim);
+            text(dc,130,148,G.FONT_MEDIUM,v.program.totalSets().toString()+" SETT",accent);
+            label(dc,173,v.correctionCount>0?"KORRIGERT GG-RESULTAT":"BERRE STADFESTA DATA",dim);
+            button(dc,55,193,150,36,"LAGRE OKT",true);
         }
     }
 }
