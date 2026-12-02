@@ -640,7 +640,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     const reps=isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
     const side=getWodSideLabel(item,activePrescription)
     const details=item.is_rest?[`${Number(item.rest_duration_seconds)||30} sek`]:[
-      reps ? `${reps} reps${side==='per side'?' per side':''}` : '',
+      reps ? `${!isEMOM&&!isDeathBy&&!isLadder&&['Eigen økt','Stoppeklokke','Strength','Superset','Pyramid'].includes(format)&&Number(savedLevel?.sets)>1?savedLevel.sets+' × ':''}${reps} reps${side==='per side'?' per side':''}` : '',
       savedLevel?.heightCm ? `${savedLevel.heightCm} cm` : '',
       savedLevel?.durationSeconds ? `${savedLevel.durationSeconds} sek` : '',
       savedLevel?.distanceMeters ? `${savedLevel.distanceMeters} m` : '',
