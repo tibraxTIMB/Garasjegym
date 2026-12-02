@@ -39,7 +39,7 @@ export function createBridge({repository,store,clock=Date.now}){
    const d=await auth(token);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
    if(favorites!==null&&(!Array.isArray(favorites)||favorites.length>24||favorites.some(x=>typeof x!=='string'||!/^[0-9a-fA-F-]{36}$/.test(x))))throw fail(400,'Invalid favorites');
-   const entries=await repository.listOwnAvailableWods(d.memberId,day);
+   const entries=await repository.listOwnAvailableWods(d.memberId,day,d);
    const allowed=favorites===null?null:new Set(favorites);
    if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid offset');
    const available=[],unsupported=[];let scanned=offset;
@@ -78,7 +78,7 @@ export function createBridge({repository,store,clock=Date.now}){
    const claim=await store.claimAttempt(d.id,result.attemptId,digest);
    if(!claim)throw fail(409,'Attempt payload changed');
    if(claim.logId)return {logId:claim.logId,attemptId:result.attemptId};
-   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload,{assignmentId:plan.kind==='assigned'&&payload.result_data.completed?plan.assignmentId:null});
+   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload,{assignmentId:['assigned','upcoming'].includes(plan.kind)&&payload.result_data.completed?plan.assignmentId:null,device:d,planId:plan.planId,attemptId:result.attemptId,digest});
    if(!logId)throw fail(503,'GG save not acknowledged');
    await store.ackAttempt(d.id,result.attemptId,digest,logId);
    return {logId,attemptId:result.attemptId};

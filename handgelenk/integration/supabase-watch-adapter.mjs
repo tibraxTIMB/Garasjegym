@@ -1,0 +1,63 @@
+// Production-shaped adapter; never instantiated with browser credentials.
+// Enabled only on a trusted server. Every RPC has a fixed operation and explicit scope.
+import {createBridge,createHttpHandler,createMemberHttpHandler} from './bruecke.mjs';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const hex=/^[0-9a-f]{64}$/;
+const jwt=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
+ if(typeof client?.rpc!=='function'||typeof client?.auth?.getUser!=='function'||typeof issuer!=='string'||!issuer.startsWith('https://'))throw Error('Trusted server configuration required');
+ const rpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_edge_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG operation unavailable'),{status:503});return data;};
+ const active=async id=>uuid.test(id)&&await rpc('active',{member:id})===true;
+ const verifyMember=async token=>{
+  if(typeof token!=='string'||token.length>8192||!jwt.test(token))return null;
+  try{
+   const {data,error}=await client.auth.getUser(token),u=data?.user;
+   if(error||!u||u.is_anonymous===true||!uuid.test(u.id))return null;
+   const raw=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+   const c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(raw),x=>x.charCodeAt(0))));
+   if(c.sub!==u.id||c.iss!==issuer||c.role!=='authenticated'||c.aud!=='authenticated'||!uuid.test(c.session_id)||!Number.isSafeInteger(c.exp)||c.exp<=Math.floor(clock()/1000))return null;
+   if(await rpc('session',{member:u.id,session:c.session_id})!==true)return null;
+   return {id:u.id,active:true};
+  }catch{return null;}
+ };
+ const repository={
+  verifyMember,isActiveMember:active,
+  async listOwnAvailableWods(memberId,day,d){
+   if(!uuid.test(memberId)||!uuid.test(d?.id)||!hex.test(d?.tokenHash))throw Error('Unbound device');
+   const rows=await rpc('catalogue',{member:memberId,device:d.id,tokenHash:d.tokenHash,day});
+   if(!Array.isArray(rows))throw Error('Invalid catalogue');
+   return rows;
+  },
+  async saveOwnWorkoutAtomic(member,payload,ctx){
+   if(!uuid.test(member)||!uuid.test(ctx?.device?.id)||!hex.test(ctx?.device?.tokenHash)||!hex.test(ctx?.digest))throw Error('Unbound device result');
+   return rpc('save',{member,device:ctx.device.id,tokenHash:ctx.device.tokenHash,planId:ctx.planId,attemptId:ctx.attemptId,digest:ctx.digest,payload,assignmentId:ctx.assignmentId});
+  }
+ };
+ const store={
+  issuePair:(key,value)=>rpc('issuePair',{key,value}),
+  consumePair:(key,value)=>rpc('consumePair',{key,value}),
+  findDevice:key=>rpc('findDevice',{key}),
+  revoke:key=>rpc('revoke',{key}),
+  putPlan:(device,key,value)=>rpc('putPlan',{device,key,value}),
+  getPlan:(device,key)=>rpc('getPlan',{device,key}),
+  claimAttempt:(device,key,digest)=>rpc('claim',{device,key,digest}),
+  ackAttempt:(device,key,digest,logId)=>rpc('ack',{device,key,digest,logId}),
+  listMemberDevices:member=>rpc('devices',{member}),
+  revokeMemberDevice:(member,device)=>rpc('memberRevoke',{member,device})
+ };
+ return {repository,store};
+}
+export function createWatchCandidate({client,issuer,enabled=false,allowedOrigins=[],clock=Date.now}={}){
+ if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+ const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock});
+ const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge);
+ return async req=>{
+  const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
+  if(isMember&&origin&&!allowedOrigins.includes(origin))return new Response(null,{status:403});
+  const cors=isMember&&origin?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type, apikey, x-client-info','Vary':'Origin'}:{};
+  if(req.method==='OPTIONS'&&isMember)return new Response(null,{status:204,headers:cors});
+  const response=await (isMember?member:watch)(req);
+  const headers=new Headers(response.headers);for(const [k,v] of Object.entries(cors))headers.set(k,v);
+  return new Response(response.body,{status:response.status,headers});
+ };
+}

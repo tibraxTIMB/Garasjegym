@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H52 add implementation points. R104/R115/R117 are reference HTTP/SQLite and synthetic tests, not a live GG member integration. H51 R119 is localhost synthetic HTTP only; R143 is manifest identity verification, not permanent signing. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H53 add implementation points. R104/R115/R117 are reference HTTP/SQLite and synthetic tests, not a live GG member integration. H51 R119 is localhost synthetic HTTP only; R143 is manifest identity verification, not permanent signing. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
