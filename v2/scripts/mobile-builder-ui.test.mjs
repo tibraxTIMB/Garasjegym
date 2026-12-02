@@ -443,3 +443,18 @@ test('KLARWERK edits existing WOD directly and keeps one active detail level',()
  assert.match(css,/\.gg-klar-part-sheet \.gg-emom-presets button\[aria-pressed=true\]/)
  assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/)
 })
+
+
+test('KLARWERK card shortcuts and local structural edits use the existing editor',()=>{
+ const builder=source('../src/components/WodBuilder.jsx'),hub=source('../src/components/WodHub.jsx'),card=source('../src/components/WodCard.jsx'),library=source('../src/components/WodLibrary.jsx')
+ assert.match(card,/onEditTarget\(\{kind:'exercise',sortOrder:Number\(item.sort_order\)/)
+ assert.match(card,/onEditTarget\(\{kind:'part',partId:part.id\}\)/)
+ assert.match(library,/onEditTarget=\{isAdmin&&!protectedMode\?/)
+ assert.match(hub,/editTarget=\{editTarget\}/)
+ assert.match(builder,/matches.length===1/)
+ assert.match(builder,/structuralUndo\?\.after!==selected/)
+ assert.match(builder,/key:original.key,blockId:original.blockId/)
+ assert.match(builder,/key:crypto.randomUUID\(\)/)
+ assert.match(builder,/function canDuplicateItem/)
+ assert.match(builder,/function canReplaceItem/)
+})
