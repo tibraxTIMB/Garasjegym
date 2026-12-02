@@ -22,7 +22,7 @@ class HandgelenkGlance extends Ui.GlanceView {
     function onUpdate(dc){
         var w=dc.getWidth();var h=dc.getHeight();var left=6;var avail=w-12;
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
-        dc.setColor(0xFFAA00,G.COLOR_TRANSPARENT);dc.fillRectangle(0,4,3,h-8);
+        dc.setColor(0xFFAA00,G.COLOR_TRANSPARENT);dc.fillCircle(3,h/6,2);
         var main="OPNE TRENING";var context="Ingen WOD lagra";var bottom="LOKAL TIMER";
         var statusColor=0xAAAAAA;
         try{
