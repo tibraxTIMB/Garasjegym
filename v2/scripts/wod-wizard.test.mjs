@@ -42,8 +42,8 @@ test('dosage and review both reorder by stable exercise occurrence keys', () => 
   assert.match(code, /WodReviewOrder selected=\{selected\} onMove=\{moveByKey\}/)
 })
 
-test('PT plan edits start in the workspace; other edits retain stored order and desktop flow', () => {
-  assert.match(code, /setScaledNotes\(schema\.scaled_notes\|\|''\);setWizardStep\(planContext&&!officeMode\?2:0\)/)
+test('All mobile edits start in the workspace; stored order and desktop flow are retained', () => {
+  assert.match(code, /setScaledNotes\(schema\.scaled_notes\|\|''\);setWizardStep\(!officeMode\?2:0\)/)
   assert.match(code, /sortWodItems\(getWodSchemaItems\(schema\)\)/)
   assert.match(code, /if\(editWodId\)setWizardStep\(wodFormatNeedsTime\(item\)&&item!==COMPOSITE_FORMAT\?1:2\)/)
   assert.match(code, /onClick=\{\(\)=>chooseFormat\(format\)\}>Behald/)
