@@ -1,4 +1,4 @@
-name: GarasjeGym H55 edge package verification
+name: GarasjeGym H56 edge package verification
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -20,10 +20,10 @@ jobs:
       - name: Package review-only function graph
         run: node handgelenk/integration/package-watch-edge.mjs "$RUNNER_TEMP/gg-watch"
       - name: Verify actual Deno runtime module graph
-        run: deno check --no-config --no-lock "$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/index.ts"
+        run: deno check --no-config --lock="$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/deno.lock" "$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/index.ts"
       - name: Disabled-by-default HTTP runtime smoke
         run: |
-          env -u GG_WATCH_ENABLED -u SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY -u GG_WATCH_ORIGINS deno run --no-config --no-lock --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GG_WATCH_ENABLED,GG_WATCH_ORIGINS --allow-net=0.0.0.0:8000 "$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/index.ts" > "$RUNNER_TEMP/watch-deno.log" 2>&1 &
+          env -u GG_WATCH_ENABLED -u SUPABASE_URL -u SUPABASE_SERVICE_ROLE_KEY -u GG_WATCH_ORIGINS deno run --no-config --lock="$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/deno.lock" --frozen --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,GG_WATCH_ENABLED,GG_WATCH_ORIGINS --allow-net=0.0.0.0:8000 "$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/index.ts" > "$RUNNER_TEMP/watch-deno.log" 2>&1 &
           PID=$!
           trap 'kill "$PID" 2>/dev/null || true; cat "$RUNNER_TEMP/watch-deno.log"' EXIT
           for i in $(seq 1 20); do
@@ -32,9 +32,14 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Record final verified package hashes
+        run: |
+          cd "$RUNNER_TEMP/gg-watch"
+          find functions REVIEW-SQL -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: GARASJEGYM-H55-EDGE-REVIEW-CANDIDATE
+          name: GARASJEGYM-H56-EDGE-REVIEW-CANDIDATE
           path: ${{ runner.temp }}/gg-watch
           if-no-files-found: error
           retention-days: 14

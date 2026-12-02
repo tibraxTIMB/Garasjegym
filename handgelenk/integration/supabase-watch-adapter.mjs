@@ -47,7 +47,7 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  };
  return {repository,store};
 }
-export function createWatchCandidate({client,issuer,enabled=false,allowedOrigins=[],clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,allowedOrigins=/** @type {string[]} */ ([]),clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock});
  const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge);
