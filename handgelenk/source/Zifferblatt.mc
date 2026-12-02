@@ -89,8 +89,34 @@ class Zifferblatt {
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
-            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"SVEIP: TIDER",dim);}
-            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: TIDER",dim);}
+            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"SVEIP: PULS / TID",dim);}
+            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: PULS / TID",dim);}
+        } else if(screen==11) {
+            var pw=v.pulswerk;var zone=pw.zone();
+            var colors=[dim,blue,0x00AA55,green,accent,red,red];
+            var color=zone<0?G.COLOR_WHITE:colors[zone];
+            label(dc,34,"PULSWERK",accent);
+            var ztext=zone<0?(pw.current==null?"VENTAR PA PULS":"SONE UKJEND"):zone==0?"UNDER SONE 1":zone==6?"OVER SONE 5":"SONE "+zone.toString();
+            if(e.state==2){ztext="PAUSE";}
+            label(dc,55,ztext,color);
+            text(dc,130,94,G.FONT_NUMBER_HOT,pw.bpm(pw.current),color);
+            label(dc,130,"BPM",dim);
+            // Last 60 active one-second observations; fixed 40–220 bpm scale, gaps are not interpolated.
+            dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(48,169,212,169);
+            dc.drawLine(48,136,212,136);
+            dc.setColor(red,G.COLOR_TRANSPARENT);dc.setPenWidth(2);
+            for(var i=1;i<pw.samples.size();i+=1){
+                var a=pw.samples[i-1];var b=pw.samples[i];
+                if(a!=null && b!=null){
+                    var x1=48+(i-1)*164/59;var x2=48+i*164/59;
+                    var y1=169-(minValue(220,maxValue(40,a))-40)*33/180;
+                    var y2=169-(minValue(220,maxValue(40,b))-40)*33/180;
+                    dc.drawLine(x1,y1,x2,y2);
+                }
+            }
+            dc.setPenWidth(1);
+            label(dc,184,"SNITT "+pw.bpm(pw.average)+"   MAKS "+pw.bpm(pw.maximum),dim);
+            button(dc,65,193,130,36,"TIMER",true);
         } else if(screen==3) {
             label(dc,33,"RUNDETIDER",accent);
             var n=e.lapCount();var last=maxValue(0,n-v.lapScroll);var first=maxValue(0,last-3);

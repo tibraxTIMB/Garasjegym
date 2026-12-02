@@ -112,6 +112,7 @@ class HandgelenkView extends Ui.View {
     var storageOk=true;
     var startedAt=0;
     var pulse=null;
+    var pulswerk;
     var face;
     var touchTraining=false;
     var lastGesture=-1000;
@@ -136,6 +137,7 @@ class HandgelenkView extends Ui.View {
         fit=new Doppelakte();
         face=new Zifferblatt();
         strength=new EisenLog();
+        pulswerk=new Pulswerk();
         journal=new Akta();
         archiveFault=!journal.recover();
         if(archiveFault) {screen=8;}
@@ -164,8 +166,10 @@ class HandgelenkView extends Ui.View {
             checkpoint();
         }
         if(engine.state==1 && fit.isActive()) {
-            var info=Activity.getActivityInfo();
-            if(info!=null) { pulse=info.currentHeartRate; }
+            pulswerk.sample(Sys.getTimer());
+            pulse=pulswerk.current;
+        } else if(engine.state!=3) {
+            pulse=null;pulswerk.current=null;
         }
         vibrate(cue);
         if (cue==4) { finishReason="time_cap";finishRecording(); }
@@ -178,6 +182,7 @@ class HandgelenkView extends Ui.View {
     function resultSnapshot(reason) {
         return {"schema"=>2,"id"=>sessionId,"mode"=>names[engine.mode],"seconds"=>engine.elapsed(Sys.getTimer())/1000,
             "laps"=>engine.laps,"sets"=>strength.rows,"exerciseVersion"=>1,"startedAt"=>startedAt,
+            "pulseAverage"=>pulswerk.average,"pulseMax"=>pulswerk.maximum,"pulseSamples"=>pulswerk.validSamples,
             "fitStatus"=>fit.status,"fitDetails"=>fit.detailsStatus,"reason"=>reason,"individual"=>true};
     }
     function checkpoint() {
@@ -230,12 +235,13 @@ class HandgelenkView extends Ui.View {
                 else if (field==1) { engine.rest=maxValue(0,minValue(600,engine.rest+delta*5)); }
                 else { engine.slots=maxValue(1,minValue(60,engine.slots+delta)); }
             }
-        } else if (screen==2) {screen=3;lapScroll=0;}
+        } else if (screen==2) {screen=delta<0?11:3;lapScroll=0;}
+        else if(screen==11){screen=delta<0?3:2;lapScroll=0;}
         else if (screen==3) {
             var maxScroll=maxValue(0,engine.lapCount()-3);
             if(delta<0 && lapScroll<maxScroll) {lapScroll+=1;}
             else if(delta>0 && lapScroll>0) {lapScroll-=1;}
-            else {screen=2;}
+            else {screen=delta<0?11:2;}
         }
         Ui.requestUpdate();
     }
@@ -251,7 +257,7 @@ class HandgelenkView extends Ui.View {
         if (screen==6) {toggleTouch();Ui.requestUpdate();return;}
         if (screen==0) {
             if(!journal.canStart()) {openHistory();return;}
-            engine.reset(); fit.reset(); strength.reset(); sessionId=null; finishReason="stopped";field=0; pulse=null; startedAt=0; storageOk=true;
+            engine.reset(); fit.reset(); strength.reset(); pulswerk.reset(); sessionId=null; finishReason="stopped";field=0; pulse=null; startedAt=0; storageOk=true;
             if (engine.mode==2) { engine.work=20; engine.rest=10; engine.slots=8; }
             if (engine.mode>=4) { screen=2; } else { screen=1; }
         } else if (screen==1) {
@@ -260,7 +266,7 @@ class HandgelenkView extends Ui.View {
             else {
                 screen=2;
             }
-        } else if (screen==2 || screen==3) {
+        } else if (screen==2 || screen==3 || screen==11) {
             if(engine.state==1 && !engine.prep) { fit.pause(); }
             else if(engine.state==2) { fit.resume(); }
             engine.toggle(now); screen=2;
@@ -285,7 +291,7 @@ class HandgelenkView extends Ui.View {
         if (screen==6) {screen=helpFrom;Ui.requestUpdate();return true;}
         if (screen==0) { return false; }
         if (screen==1) { if (field>0) { field-=1; } else { screen=0; } }
-        else if (screen==2 || screen==3) {
+        else if (screen==2 || screen==3 || screen==11) {
             if (engine.prep) { engine.prep=false; }
             else if (engine.state==0) { screen=1; if (engine.mode>=4) { screen=0; } }
             else if (engine.state==2) { screen=4; }
@@ -334,6 +340,8 @@ class HandgelenkView extends Ui.View {
                 if(y>=177 && y<211 && x>=47 && x<213) {select();}
                 else if(engine.state==2 && y>=214 && y<238 && x>=78 && x<182) {back();}
             }
+        } else if(screen==11) {
+            if(y>=193 && y<229 && x>=65 && x<195) {screen=2;}
         } else if(screen==3) {
             if(y>=193 && y<229 && x>=65 && x<195) {screen=2;}
         } else if(screen==4) {
@@ -384,16 +392,20 @@ class HandgelenkView extends Ui.View {
             else if(direction==Ui.SWIPE_DOWN) {adjust(-1);}
             else if(direction==Ui.SWIPE_RIGHT && screen==1) {back();}
             else if(direction==Ui.SWIPE_LEFT && screen==1) {select();}
-        } else if(screen==2 || screen==3) {
+        } else if(screen==2 || screen==3 || screen==11) {
             // Vertical navigation is essential on two-button vivoactive 4.
             // Swipes never register a set, pause or finish an activity.
-            if(direction==Ui.SWIPE_LEFT || direction==Ui.SWIPE_RIGHT) {
-                screen=screen==2?3:2;lapScroll=0;
-            } else if(screen==2 && (direction==Ui.SWIPE_UP || direction==Ui.SWIPE_DOWN)) {
-                screen=3;lapScroll=0;
+            if(direction==Ui.SWIPE_LEFT) {
+                screen=screen==2?3:screen==3?11:2;lapScroll=0;
+            } else if(direction==Ui.SWIPE_RIGHT) {
+                screen=screen==2?11:screen==11?3:2;lapScroll=0;
+            } else if(screen==2) {
+                screen=direction==Ui.SWIPE_UP?3:11;lapScroll=0;
+            } else if(screen==11) {
+                screen=direction==Ui.SWIPE_UP?2:3;lapScroll=0;
             } else if(screen==3) {
                 if(direction==Ui.SWIPE_UP) {
-                    if(lapScroll==0) {screen=2;} else {lapScroll-=1;}
+                    if(lapScroll==0) {screen=11;} else {lapScroll-=1;}
                 }
                 else if(direction==Ui.SWIPE_DOWN) {lapScroll=minValue(maxValue(0,engine.lapCount()-3),lapScroll+1);}
             }
