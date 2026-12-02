@@ -264,7 +264,7 @@ class HandgelenkView extends Ui.View {
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
         if(commandOpen&&!commandValid()){closeCommand();}
         var now=Sys.getTimer();
-        if(cue!=0 || screen!=lastScreen || ((engine.state==1||engine.prep||screen==14)&&now-lastDraw>=(prefs.eco&&!engine.prep?1000:200))||((screen==2||screen==11)&&engine.state==0&&now-lastDraw>=1000)) {
+        if(cue!=0 || screen!=lastScreen || ((screen==22||screen==24)&&now-lastDraw>=1000) || ((engine.state==1||engine.prep||screen==14)&&now-lastDraw>=(prefs.eco&&!engine.prep?1000:200))||((screen==2||screen==11)&&engine.state==0&&now-lastDraw>=1000)) {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
     }
@@ -427,7 +427,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==10){deleteChoice=(deleteChoice+delta+2)%2;}
         else if(screen==19){var n=pauseOptions().size();pauseChoice=(pauseChoice+delta+n)%n;}
         else if(screen==21){program.adjustSet(editField,delta);}
-        else if(screen==24){connectionChoice=(connectionChoice+delta+3)%3;}
+        else if(screen==24){connectionChoice=(connectionChoice+delta+4)%4;}
         else if(screen==6){prefRow=(prefRow+delta+4)%4;}
         else if(screen==17){program.adjustSet(editField,delta);}
         else if(screen==15){if(resultField==0){program.rounds=maxValue(0,minValue(10000,program.rounds+delta));}else{program.extra=maxValue(0,minValue(program.maxExtra(),program.extra+delta));}}
@@ -491,7 +491,7 @@ class HandgelenkView extends Ui.View {
             if(journal.removeAt(historyPos)){historyPos=0;screen=8;}else{deleteChoice=0;screen=9;vibrate(3);}
             Ui.requestUpdate();return;
         }
-        if(screen==24){if(connectionChoice==0){bridge.refreshPlans();}else if(connectionChoice==1){bridge.sendPending(journal);}else{screen=6;}Ui.requestUpdate();return;}
+        if(screen==24){if(connectionChoice==0){bridge.probe();}else if(connectionChoice==1){bridge.refreshPlans();}else if(connectionChoice==2){bridge.sendPending(journal);}else{screen=6;}Ui.requestUpdate();return;}
         if (screen==6) {if(prefRow==3){screen=24;connectionChoice=0;Ui.requestUpdate();}else{changePref(1);}return;}
         if (screen==0) {
             if(!journal.canStart()) {openHistory();return;}
@@ -563,7 +563,7 @@ class HandgelenkView extends Ui.View {
         if(discarding||engine.prep){return opts;}
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("Innstillingar");
+            opts.add("Dagens økt");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");
         }else if(screen==2||screen==3||screen==11||screen==16){
             opts.add("Timer");opts.add("Puls");opts.add("Rundar / sett");
             if(program.active){opts.add("Øvingsoversikt");}
@@ -573,7 +573,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
         else if(screen==6){opts.add("GG-tilkopling");}
-        else if(screen==24){opts.add("Oppdater WOD");opts.add("Send ventande");}
+        else if(screen==24){opts.add("Test nett");opts.add("Oppdater WOD");opts.add("Send ventande");}
         else if(screen==8||screen==9){opts.add("Heim");}
         return opts;
     }
@@ -603,7 +603,8 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Hurtigtimer")){screen=0;}
         else if(choice.equals("Historikk")){openHistory();}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
-        else if(choice.equals("GG-tilkopling")){connectionChoice=0;screen=24;}
+        else if(choice.equals("GG-tilkopling")){if(screen!=6){helpFrom=screen;prefRow=3;}connectionChoice=0;screen=24;}
+        else if(choice.equals("Test nett")){bridge.probe();}
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
         else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
         else if(choice.equals("Timer")){screen=2;}
@@ -641,7 +642,8 @@ class HandgelenkView extends Ui.View {
         if(!acceptGesture()) {return true;}
         // All rendered controls use the same normalized rectangles as hit testing.
         if(screen==22){
-            if(x>=36&&x<224&&y>=48&&y<108){homeChoice=0;homeAction();}
+            if(x>=70&&x<190&&y>=15&&y<44){helpFrom=22;prefRow=3;connectionChoice=0;screen=24;}
+            else if(x>=36&&x<224&&y>=48&&y<108){homeChoice=0;homeAction();}
             else if(x>=45&&x<215&&y>=114&&y<216){var row=idiv(y-114,34);if((y-114)%34<30){homeChoice=row+1;homeAction();}}
         }else if(screen==23){
             if(x>=48&&x<212&&y>=125&&y<163){discardChoice=1;select();}
@@ -691,7 +693,7 @@ class HandgelenkView extends Ui.View {
             if(x>=45&&x<215&&y>=49&&y<205){prefRow=minValue(3,idiv(y-49,39));select();}
             else if(y>=212&&y<239&&x>=65&&x<195){back();}
         }else if(screen==24){
-            if(x>=50&&x<210&&y>=119&&y<224){connectionChoice=minValue(2,idiv(y-119,35));select();}
+            if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}
         } else if(screen==7) {
             if(y>=56 && y<91) {editField=0;}
             else if(y>=98 && y<133) {editField=1;}

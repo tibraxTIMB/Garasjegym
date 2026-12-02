@@ -4,9 +4,11 @@ using Toybox.Time as Time;
 using Toybox.Time.Gregorian as Calendar;
 using Toybox.Lang as L;
 using Toybox.WatchUi as Ui;
+using Toybox.System as Sys;
 // Private test endpoint only. No baked-in URL, API key, user password or bearer token.
 class Bruecke {
-    var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG IKKJE KOPLA";
+    var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
+    var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     function initialize(){
         try{
@@ -19,10 +21,41 @@ class Bruecke {
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
                 if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;}}
-                status="GG KOPLA";publishGlance();
+                status="GG nøkkel lagra";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
         if(token==null){clearGlance();}
+    }
+    // Independent states: paired phone, available transport, HTTP probe, and GG authentication.
+    function phoneConnected(){try{return Sys.getDeviceSettings().phoneConnected;}catch(e){return false;}}
+    function networkAvailable(){try{return Sys.getDeviceSettings().connectionAvailable;}catch(e){return false;}}
+    function phoneLabel(){return phoneConnected()?"Telefon tilkopla":"Telefon fråkopla";}
+    function ggLabel(){
+        if(!validUrl()){return "GG adresse manglar";}
+        if(token==null){return "GG ikkje para";}
+        return status;
+    }
+    function probeLabel(){
+        if(probeBusy){return "Testar nettet…";}
+        if(probeAt>0&&Time.now().value()-probeAt>300){return "Nett: eldre test";}
+        return probeStatus;
+    }
+    function probe(){
+        if(busy||probeBusy){return;}
+        if(!networkAvailable()){probeStatus="Ingen nettveg";probeCode=null;probeAt=Time.now().value();Ui.requestUpdate();return;}
+        probeBusy=true;busy=true;probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
+        // Deliberately public, read-only, small JSON; never use GG headers or device credentials.
+        try{
+            C.makeWebRequest("https://api.github.com/repos/tibraxTIMB/Garasjegym/contents/handgelenk/integration/phone-probe.json?ref=feature%2Fhandgelenk-uhrwerk",null,
+                {:method=>C.HTTP_REQUEST_METHOD_GET,:headers=>{"Accept"=>"application/json"},:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:probeDone));
+        }catch(e){probeBusy=false;busy=false;probeStatus="Nettfeil";probeAt=Time.now().value();Ui.requestUpdate();}
+    }
+    function probeDone(code,data){
+        busy=false;probeBusy=false;probeCode=code;probeAt=Time.now().value();
+        if(code==200&&data instanceof L.Dictionary&&data["path"] instanceof L.String&&data["path"].equals("handgelenk/integration/phone-probe.json")){
+            probeStatus="Nett svarar";
+        }else{probeStatus="Nettfeil "+code.toString();}
+        Ui.requestUpdate();
     }
     function clearGlance(){try{App.Storage.deleteValue("hgGlancePlan1");}catch(e){}}
     function publishGlance(){
@@ -58,6 +91,7 @@ class Bruecke {
     }
     function request(action,body,callback){
         if(busy||!validUrl()){return false;}
+        if(!networkAvailable()){status="GG ingen nettveg";return false;}
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json"};
         if(token!=null){headers["Authorization"]="Bearer "+token;}
         busy=true;status="GG VENTAR";
@@ -72,10 +106,10 @@ class Bruecke {
     function loadPage(offset){
         if(busy){return;}
         // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
-        if(!validUrl()){status="GG OPPSETT MANGLAR";return;}
+        if(!validUrl()){status="GG adresse manglar";Ui.requestUpdate();return;}
         if(token==null){
             var code=App.Properties.getValue("pairCode");
-            if(code==null||!(code instanceof L.String)||code.length()!=43){status="GG PARING MANGLAR";return;}
+            if(code==null||!(code instanceof L.String)||code.length()!=43){status="GG kode manglar";Ui.requestUpdate();return;}
             request("pair",{"code"=>code},method(:paired));return;
         }
         var level=App.Properties.getValue("wodLevel");var variant=App.Properties.getValue("doseVariant");

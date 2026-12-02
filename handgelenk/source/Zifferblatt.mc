@@ -29,17 +29,40 @@ class Zifferblatt {
     }
     function label(dc,y,value,color) {text(dc,130,y,G.FONT_XTINY,value,color);}
     function button(dc,x,y,w,h,value,active) {
-        dc.setColor(active?accent:track,G.COLOR_TRANSPARENT);
-        if(active) {dc.fillRoundedRectangle(x,y,w,h,12);}
-        else {dc.drawRoundedRectangle(x,y,w,h,12);}
+        var cx=x+w/2;var cy=y+h/2;
         var font=G.FONT_SMALL;
-        var width=minValue(w-10,safeWidth(dc,x+w/2,y+h/2,font));
-        if(dc.getTextWidthInPixels(value,font)>width||dc.getFontHeight(font)>h-4){font=G.FONT_TINY;width=minValue(w-10,safeWidth(dc,x+w/2,y+h/2,font));}
-        if(dc.getTextWidthInPixels(value,font)>width||dc.getFontHeight(font)>h-4){font=G.FONT_XTINY;width=minValue(w-10,safeWidth(dc,x+w/2,y+h/2,font));}
+        var width=minValue(w-12,safeWidth(dc,cx,cy,font));
+        if(dc.getTextWidthInPixels(value,font)>width||dc.getFontHeight(font)>h-4){font=G.FONT_TINY;width=minValue(w-12,safeWidth(dc,cx,cy,font));}
+        if(dc.getTextWidthInPixels(value,font)>width||dc.getFontHeight(font)>h-4){font=G.FONT_XTINY;width=minValue(w-12,safeWidth(dc,cx,cy,font));}
         var t=value;var n=t.length();while(n>0&&dc.getTextWidthInPixels(t,font)>width){n-=1;t=value.substring(0,n)+"…";}
         if(dc.getTextWidthInPixels(t,font)>width){return;}
+        if(value.equals("+")||value.equals("-")){
+            var radius=minValue(w,h)/2-3;
+            dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawCircle(cx,cy,radius);
+            dc.setColor(active?accent:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
+            dc.setPenWidth(2);dc.drawLine(cx-6,cy,cx+6,cy);
+            if(value.equals("+")){dc.drawLine(cx,cy-6,cx,cy+6);}
+            dc.setPenWidth(1);return;
+        }
+        if(active){
+            // Compact capsule follows label width, not the entire screen.
+            var pill=minValue(w-4,dc.getTextWidthInPixels(t,font)+26);
+            var ph=minValue(h-2,dc.getFontHeight(font)+12);
+            dc.setColor(accent,G.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(cx-pill/2,cy-ph/2,pill,ph,ph/2);
+        }
         dc.setColor(active?G.COLOR_BLACK:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
-        dc.drawText(x+w/2,y+h/2,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(cx,cy,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+    }
+    function focusRow(dc,y,value,active){
+        // Minimal selection marker, no boxes. Shared touch geometry remains unchanged.
+        text(dc,130,y,active?G.FONT_MEDIUM:G.FONT_SMALL,value,active?accent:G.COLOR_WHITE);
+        if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillCircle(43,y,3);dc.fillCircle(217,y,3);}
+    }
+    function phoneMark(dc,x,y,connected){
+        dc.setColor(connected?green:dim,G.COLOR_TRANSPARENT);
+        dc.drawRoundedRectangle(x-4,y-7,8,14,2);dc.fillCircle(x,y+4,1);
+        if(!connected){dc.drawLine(x-7,y+7,x+7,y-7);}
     }
     function liveButton(dc,id,value,active){var r=hgRect(id);button(dc,r[0],r[1],r[2],r[3],value,active);}
     function rule(dc,y) {
@@ -51,9 +74,9 @@ class Zifferblatt {
         if(fraction>=0.999) {dc.drawCircle(130,130,122);}
         else if(fraction>0) {
             // Draw a segmented clockwise arc without angle wrap ambiguity.
-            var segments=(fraction*60).toNumber();
+            var segments=(fraction*120).toNumber();
             for(var i=0;i<segments;i+=1) {
-                var a=(i*6-90)*M.PI/180.0;var b=((i+1)*6-90)*M.PI/180.0;
+                var a=(i*3-90)*M.PI/180.0;var b=((i+1)*3-90)*M.PI/180.0;
                 dc.drawLine(130+122*M.cos(a),130+122*M.sin(a),130+122*M.cos(b),130+122*M.sin(b));
             }
         }
@@ -68,21 +91,21 @@ class Zifferblatt {
             label(dc,27,"KOMMANDOWERK",accent);
             label(dc,45,(v.commandChoice+1).toString()+" / "+commands.size().toString(),dim);
             for(var j=0;j<3&&first+j<commands.size();j+=1){
-                button(dc,45,58+j*48,170,42,commands[first+j],first+j==v.commandChoice);
+                focusRow(dc,79+j*48,commands[first+j],first+j==v.commandChoice);
             }
             label(dc,215,"UP/DOWN · START",dim);
             label(dc,236,"BACK · Lukk",dim);
             return;
         }
         if(screen==22){
-            label(dc,27,"HANDGELENK",accent);
-            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
-            if(v.homeChoice==0){dc.fillRoundedRectangle(36,48,188,60,15);}else{dc.drawRoundedRectangle(36,48,188,60,15);}
-            label(dc,65,v.homeSubtitle(),v.homeChoice==0?G.COLOR_BLACK:accent);
-            text(dc,130,87,G.FONT_SMALL,v.homeTitle(),v.homeChoice==0?G.COLOR_BLACK:G.COLOR_WHITE);
+            phoneMark(dc,82,28,v.bridge.phoneConnected());
+            text(dc,140,28,G.FONT_XTINY,v.bridge.phoneConnected()?"Telefon":"Offline",v.bridge.phoneConnected()?green:dim);
+            label(dc,55,v.homeSubtitle(),v.homeChoice==0?accent:dim);
+            text(dc,130,81,G.FONT_MEDIUM,v.homeTitle(),v.homeChoice==0?accent:G.COLOR_WHITE);
+            if(v.homeChoice==0){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(105,102,155,102);dc.setPenWidth(1);}
             var options=["Hurtigtimer","Historikk","Innstillingar"];
-            for(var i=0;i<3;i+=1){button(dc,45,114+i*34,170,30,options[i],v.homeChoice==i+1);}
-            label(dc,233,"UP/DOWN · START",dim);
+            for(var i=0;i<3;i+=1){focusRow(dc,129+i*34,options[i],v.homeChoice==i+1);}
+            label(dc,233,"UP / DOWN · START",dim);
         }else if(screen==23){
             label(dc,43,v.discardError?"Forkasting feila":"Forkast økta?",red);
             label(dc,76,"Ikkje lagra økt",dim);
@@ -94,9 +117,9 @@ class Zifferblatt {
             label(dc,30,"Hurtigtimer",accent);
             var n=v.names.size();
             button(dc,48,49,164,36,v.names[(e.mode+n-1)%n],false);
-            dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(20,90,220,64,9);
-            text(dc,130,110,G.FONT_XTINY,(e.mode+1).toString()+" / "+n.toString(),G.COLOR_BLACK);
-            text(dc,130,135,G.FONT_MEDIUM,title,G.COLOR_BLACK);
+            text(dc,130,103,G.FONT_XTINY,(e.mode+1).toString()+" / "+n.toString(),dim);
+            text(dc,130,133,G.FONT_LARGE,title,accent);
+            dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillCircle(38,133,3);dc.fillCircle(222,133,3);
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
             button(dc,65,202,130,33,"Tilbake",false);
         } else if(screen==1) {
@@ -206,17 +229,18 @@ class Zifferblatt {
         } else if(screen==6) {
             label(dc,33,"Innstillingar",accent);
             var names=["Touch","Signal","Energi","GG-tilkopling"];
-            for(var k=0;k<4;k+=1){button(dc,45,49+k*39,170,35,k==3?names[k]:names[k]+" · "+v.prefs.value(k),v.prefRow==k);}
+            for(var k=0;k<4;k+=1){focusRow(dc,66+k*39,k==3?names[k]:names[k]+" · "+v.prefs.value(k),v.prefRow==k);}
             if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==24){
-            label(dc,28,"GG-tilkopling",accent);
-            text(dc,130,57,G.FONT_SMALL,v.bridge.status,G.COLOR_WHITE);
-            label(dc,80,v.bridge.cachedDay==null?"Ingen lagra plan":"Plan: "+v.bridge.cachedDay,dim);
-            label(dc,101,"Ventande loggar: "+v.journal.pendingCount().toString(),dim);
-            var opts=["Oppdater økter","Send resultat","Tilbake"];
-            for(var k=0;k<3;k+=1){button(dc,50,119+k*35,160,31,opts[k],v.connectionChoice==k);}
-            label(dc,238,"Garmin-synk ukjend",dim);
+            label(dc,26,"TILKOPLING",accent);
+            phoneMark(dc,56,53,v.bridge.phoneConnected());
+            text(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim);
+            label(dc,76,v.bridge.probeLabel(),v.bridge.probeStatus.equals("Nett svarar")?green:dim);
+            label(dc,97,v.bridge.ggLabel(),accent);
+            var opts=["Test nett","Hent økter","Send resultat","Tilbake"];
+            for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
+            label(dc,235,"Ventande: "+v.journal.pendingCount().toString(),dim);
         } else if(screen==7) {
             label(dc,32,"LAGRE SETT "+(v.strength.rows.size()+1).toString(),accent);
             var st=v.strength;
@@ -326,7 +350,7 @@ class Zifferblatt {
         }else if(screen==19){
             label(dc,33,"Pause",accent);
             var options=v.pauseOptions();var first=v.pauseWindow();
-            for(var i=0;i<3&&first+i<options.size();i+=1){var option=options[first+i];var labelText=option.equals("FORTSET")?"Fortset":option.equals("AVSLUTT DEL")?(!v.program.active||v.program.lastPart()?"Avslutt økt":"Avslutt del"):option.equals("AVSLUTT OKT")?"Avslutt heile økta":option.equals("ANGRE SISTE")?"Angre siste":option.equals("JUSTER NESTE")?"Juster neste":"Forkast økt";button(dc,45,58+i*48,170,42,labelText,v.pauseChoice==first+i);}
+            for(var i=0;i<3&&first+i<options.size();i+=1){var option=options[first+i];var labelText=option.equals("FORTSET")?"Fortset":option.equals("AVSLUTT DEL")?(!v.program.active||v.program.lastPart()?"Avslutt økt":"Avslutt del"):option.equals("AVSLUTT OKT")?"Avslutt heile økta":option.equals("ANGRE SISTE")?"Angre siste":option.equals("JUSTER NESTE")?"Juster neste":"Forkast økt";focusRow(dc,79+i*48,labelText,v.pauseChoice==first+i);}
             label(dc,209,(v.pauseChoice+1).toString()+"/"+options.size().toString(),dim);
             label(dc,232,"BACK: TIMER",dim);
         }else if(screen==20){
