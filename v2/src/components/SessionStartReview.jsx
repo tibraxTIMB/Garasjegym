@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import './klarwerk-wod.css'
 import {Plus,Search} from 'lucide-react'
 import {cardParts,cardDose,formatCardTime} from '../lib/wodCard.js'
 import {editableWarmupParts} from '../lib/sessionWarmupEdit.js'
