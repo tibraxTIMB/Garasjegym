@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   capture:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +22,7 @@ jobs:
       - name: Install display tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xdotool imagemagick dbus-x11 libgtk-3-0t64 libwebkit2gtk-4.1-0
+          sudo apt-get install -y -qq xvfb xdotool imagemagick dbus-x11 libgtk-3-0 libwebkit2gtk-4.0-37
       - name: Compile unchanged H32
         working-directory: handgelenk
         run: |
@@ -45,7 +45,11 @@ jobs:
             done
             monkeydo bin/Handgelenk.prg fenix7pro > captures/app.log 2>&1 &
             sleep 12
-            xdotool search --onlyvisible --name "Connect IQ" > captures/windows.txt || true
+            xdotool search --onlyvisible --name ".*" > captures/windows.txt || true
+            for w in $(cat captures/windows.txt); do echo "$w $(xdotool getwindowname "$w" 2>/dev/null || true)"; done
+            cat captures/simulator.log captures/app.log
+            import -window root captures/00-desktop.png
+            xdotool search --onlyvisible --name "[Cc]onnect.?[Ii][Qq]|[Ss]imulator" > captures/windows.txt || true
             wid=$(head -1 captures/windows.txt)
             test -n "$wid"
             shot(){ sleep 1; import -window "$wid" "captures/$1.png"; }
