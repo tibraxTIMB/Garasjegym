@@ -1,0 +1,126 @@
+using Toybox.Graphics as G;
+using Toybox.Math as M;
+// Native 260 x 260 Fenix 7 Pro MIP layout. Palette uses 64-colour RGB levels.
+// All controls are visible, with corresponding physical-key alternatives.
+class Zifferblatt {
+    var accent=0xFFAA00;
+    var dim=0xAAAAAA;
+    var track=0x555555;
+    var blue=0x00AAFF;
+    var green=0x00FF55;
+    var red=0xFF5555;
+    function initialize() {}
+    function text(dc,x,y,font,value,color) {
+        dc.setColor(color,G.COLOR_TRANSPARENT);
+        dc.drawText(x,y,font,value,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+    }
+    function label(dc,y,value,color) {text(dc,130,y,G.FONT_XTINY,value,color);}
+    function button(dc,x,y,w,h,value,active) {
+        dc.setColor(active?accent:track,G.COLOR_TRANSPARENT);
+        if(active) {dc.fillRoundedRectangle(x,y,w,h,7);}
+        else {dc.drawRoundedRectangle(x,y,w,h,7);}
+        text(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE);
+    }
+    function rule(dc,y) {
+        dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(49,y,211,y);
+    }
+    function ring(dc,fraction,color) {
+        dc.setColor(track,G.COLOR_TRANSPARENT);dc.setPenWidth(5);dc.drawCircle(130,130,122);
+        dc.setColor(color,G.COLOR_TRANSPARENT);
+        if(fraction>=0.999) {dc.drawCircle(130,130,122);}
+        else if(fraction>0) {
+            // Draw a segmented clockwise arc without angle wrap ambiguity.
+            var segments=(fraction*60).toNumber();
+            for(var i=0;i<segments;i+=1) {
+                var a=(i*6-90)*M.PI/180.0;var b=((i+1)*6-90)*M.PI/180.0;
+                dc.drawLine(130+122*M.cos(a),130+122*M.sin(a),130+122*M.cos(b),130+122*M.sin(b));
+            }
+        }
+        dc.setPenWidth(1);
+    }
+    function render(dc,v,now) {
+        dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
+        var e=v.engine;var screen=v.screen;
+        var title=e.mode==6?"STYRKE":v.names[e.mode];
+        if(screen==0) {
+            label(dc,30,"HANDGELENK",accent);
+            var n=v.names.size();
+            button(dc,48,49,164,36,v.names[(e.mode+n-1)%n],false);
+            dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(20,90,220,64,9);
+            text(dc,130,110,G.FONT_XTINY,"HURTIGTIMER",G.COLOR_BLACK);
+            text(dc,130,135,G.FONT_MEDIUM,title,G.COLOR_BLACK);
+            button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
+            button(dc,65,202,130,32,"INNSTILLING",false);
+            label(dc,244,(e.mode+1).toString()+"/"+n.toString(),dim);
+        } else if(screen==1) {
+            label(dc,29,title,accent);
+            button(dc,70,36,120,29,"TILBAKE",false);
+            var value=e.minutes;var unit="MINUTT";var count=1;
+            if(e.mode==1) {count=2;if(v.field==0){value=e.emomSets;unit="TAL SETT";}else{value=e.every;unit="SEK / SETT";}}
+            if(e.mode==2||e.mode==3) {count=3;if(v.field==0){value=e.work;unit="ARBEID · SEK";}else if(v.field==1){value=e.rest;unit="KVILE · SEK";}else{value=e.slots;unit="TAL INTERVALL";}}
+            label(dc,84,unit,dim);
+            button(dc,20,102,56,56,"-",false);
+            button(dc,184,102,56,56,"+",false);
+            text(dc,130,130,G.FONT_LARGE,value.toString(),G.COLOR_WHITE);
+            label(dc,166,(v.field+1).toString()+"/"+count.toString()+"  |  HALD: x5",dim);
+            button(dc,45,180,170,36,v.field==count-1?"KLAR":"VIDARE",true);
+        } else if(screen==2) {
+            var elapsed=e.elapsed(now);var limit=e.limit();
+            var rest=e.state==1&&(e.mode==2||e.mode==3)&&elapsed%((e.work+e.rest)*1000)>=e.work*1000;
+            var color=rest?blue:accent;
+            var progress=limit>0?minValue(1.0,elapsed.toFloat()/limit):0.0;
+            if(e.prep) {progress=maxValue(0.0,minValue(1.0,(e.prepUntil-now)/3000.0));}
+            ring(dc,progress,color);
+            label(dc,39,title,dim);
+            label(dc,61,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
+            var time=v.mmss(e.displaySeconds(now));
+            var font=G.FONT_NUMBER_HOT;
+            if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_NUMBER_MEDIUM;}
+            if(dc.getTextWidthInPixels(time,font)>216) {font=G.FONT_LARGE;}
+            text(dc,130,113,font,time,G.COLOR_WHITE);
+            var sub="RUNDAR "+e.lapCount().toString();
+            if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
+            if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
+            if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
+            text(dc,130,151,G.FONT_SMALL,sub,color);
+            label(dc,169,v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",dim);
+            if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
+            else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
+            else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);label(dc,225,"AVSLUTT",red);}
+            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"START: PAUSE",dim);}
+            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"START: PAUSE",dim);}
+        } else if(screen==3) {
+            label(dc,33,"RUNDETIDER",accent);
+            var n=e.lapCount();var last=maxValue(0,n-v.lapScroll);var first=maxValue(0,last-3);
+            if(n==0) {text(dc,130,116,G.FONT_SMALL,"Ingen rundar",dim);}
+            for(var i=first;i<last;i+=1) {
+                var prev=i==0?0:e.laps[i-1];
+                var y=76+(i-first)*38;
+                text(dc,68,y,G.FONT_SMALL,(i+1).toString(),accent);
+                text(dc,152,y,G.FONT_MEDIUM,v.mmss(e.laps[i]-prev),G.COLOR_WHITE);
+                rule(dc,y+17);
+            }
+            label(dc,177,n.toString()+" REGISTRERTE",dim);
+            button(dc,65,193,130,36,"TIMER",true);
+        } else if(screen==4) {
+            label(dc,48,"AVSLUTT OKTA",red);
+            text(dc,130,88,G.FONT_MEDIUM,v.mmss(e.elapsed(now)/1000),G.COLOR_WHITE);
+            label(dc,109,"LAGRAR GARMIN-AKTIVITET",dim);
+            button(dc,48,125,164,38,"LAGRE",true);
+            button(dc,48,171,164,36,"TILBAKE",false);
+        } else if(screen==5) {
+            label(dc,38,"FERDIG",accent);
+            text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(e.accumulated/1000),G.COLOR_WHITE);
+            text(dc,130,128,G.FONT_SMALL,e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
+            label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
+            label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
+            button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"PROV IGJEN":"NY OKT",true);
+        } else if(screen==6) {
+            label(dc,39,"HANDWERK",accent);
+            label(dc,69,"TOUCH UNDER TRENING",dim);
+            button(dc,38,102,184,51,v.touchTraining?"RUNDE PA TOUCH":"BERRE KNAPPAR",true);
+            label(dc,165,"SVEIP BYTER VISNING",dim);
+            button(dc,55,177,150,38,"TILBAKE",false);
+        }
+    }
+}

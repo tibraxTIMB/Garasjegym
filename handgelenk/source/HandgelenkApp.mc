@@ -112,12 +112,21 @@ class HandgelenkView extends Ui.View {
     var storageOk=true;
     var startedAt=0;
     var pulse=null;
+    var face;
+    var touchTraining=false;
+    var lastGesture=-1000;
+    var lapScroll=0;
+    var helpFrom=0;
+    var lastDraw=-1;
+    var lastScreen=-1;
     var orange=0xFFAA44;
     var grey=0xAAAAAA;
     function initialize() {
         View.initialize();
         engine=new Uhrwerk();
         fit=new Doppelakte();
+        face=new Zifferblatt();
+        try { touchTraining=App.Storage.getValue("touchTraining")==true; } catch(e) {}
         refreshTimer=new T.Timer();
     }
     function onShow() { refreshTimer.start(method(:refresh),200,true); }
@@ -140,7 +149,10 @@ class HandgelenkView extends Ui.View {
         }
         vibrate(cue);
         if (cue==4) { finishRecording(); }
-        Ui.requestUpdate();
+        var now=Sys.getTimer();
+        if(cue!=0 || screen!=lastScreen || ((engine.state==1||engine.prep)&&now-lastDraw>=200)) {
+            lastDraw=now;lastScreen=screen;Ui.requestUpdate();
+        }
     }
     function saveResult() {
         try {
@@ -166,11 +178,18 @@ class HandgelenkView extends Ui.View {
                 else if (field==1) { engine.rest=maxValue(0,minValue(600,engine.rest+delta*5)); }
                 else { engine.slots=maxValue(1,minValue(60,engine.slots+delta)); }
             }
-        } else if (screen==2 || screen==3) { screen=screen==2?3:2; }
+        } else if (screen==2) {screen=3;lapScroll=0;}
+        else if (screen==3) {
+            var maxScroll=maxValue(0,engine.lapCount()-3);
+            if(delta<0 && lapScroll<maxScroll) {lapScroll+=1;}
+            else if(delta>0 && lapScroll>0) {lapScroll-=1;}
+            else {screen=2;}
+        }
         Ui.requestUpdate();
     }
     function select() {
         var now=Sys.getTimer();
+        if (screen==6) {toggleTouch();Ui.requestUpdate();return;}
         if (screen==0) {
             engine.reset(); fit.reset(); field=0; pulse=null; startedAt=0; storageOk=true;
             if (engine.mode==2) { engine.work=20; engine.rest=10; engine.slots=8; }
@@ -196,6 +215,7 @@ class HandgelenkView extends Ui.View {
     }
     function back() {
         var now=Sys.getTimer();
+        if (screen==6) {screen=helpFrom;Ui.requestUpdate();return true;}
         if (screen==0) { return false; }
         if (screen==1) { if (field>0) { field-=1; } else { screen=0; } }
         else if (screen==2 || screen==3) {
@@ -210,85 +230,95 @@ class HandgelenkView extends Ui.View {
     function mmss(value) {
         return (value/60).format("%02d")+":"+(value%60).format("%02d");
     }
-    function line(dc,y,font,txt,color) {
-        dc.setColor(color,G.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth()/2,y,font,txt,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+    function toggleTouch() {
+        touchTraining=!touchTraining;
+        try { App.Storage.setValue("touchTraining",touchTraining); } catch(e) {}
     }
-    function onUpdate(dc) {
-        dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
+    function menu() {
+        if(engine.state==1 || engine.prep || screen==4 || screen==5) {return;}
+        if(screen==6) {screen=helpFrom;} else {helpFrom=screen;screen=6;}
+        Ui.requestUpdate();
+    }
+    function acceptGesture() {
         var now=Sys.getTimer();
-        line(dc,32,G.FONT_XTINY,"HANDGELENK",orange);
-        if (screen==0) {
-            line(dc,70,G.FONT_SMALL,"HURTIGTIMER",grey);
-            line(dc,124,G.FONT_MEDIUM,names[engine.mode],G.COLOR_WHITE);
-            line(dc,164,G.FONT_SMALL,"UP / DOWN",grey);
-            line(dc,196,G.FONT_SMALL,"START: vel",orange);
-        } else if (screen==1) {
-            line(dc,65,G.FONT_SMALL,names[engine.mode],G.COLOR_WHITE);
-            var label="MINUTT";var val=engine.minutes;
-            if (engine.mode==1) { if(field==0) {label="TAL SETT";val=engine.emomSets;} else {label="INTERVALL (sek)";val=engine.every;} }
-            if (engine.mode==2 || engine.mode==3) {
-                if (field==0) { label="ARBEID (sek)";val=engine.work; }
-                if (field==1) { label="KVILE (sek)";val=engine.rest; }
-                if (field==2) { label="INTERVALL";val=engine.slots; }
-            }
-            line(dc,94,G.FONT_SMALL,label,grey);
-            line(dc,137,G.FONT_LARGE,val.toString(),G.COLOR_WHITE);
-            line(dc,179,G.FONT_SMALL,"UP - / DOWN +",grey);
-            line(dc,207,G.FONT_SMALL,"START: vidare",orange);
-        } else if (screen==2) {
-            line(dc,64,G.FONT_SMALL,names[engine.mode],grey);
-            var phase="KLAR";
-            if (engine.prep) { phase="GJER DEG KLAR"; }
-            else if (engine.state==2) { phase="PAUSE"; }
-            else if (engine.state==1) {
-                phase="ARBEID";
-                if ((engine.mode==2||engine.mode==3) && engine.elapsed(now)%((engine.work+engine.rest)*1000)>=engine.work*1000) { phase="KVILE"; }
-            }
-            line(dc,88,G.FONT_XTINY,phase,orange);
-            line(dc,135,G.FONT_NUMBER_MEDIUM,mmss(engine.displaySeconds(now)),G.COLOR_WHITE);
-            var sub="RUNDAR "+engine.lapCount().toString();
-            if (engine.mode==1) { sub="INTERVALL "+minValue(engine.emomSets,engine.elapsed(now)/(engine.every*1000)+1).toString()+"/"+(engine.emomSets).toString(); }
-            else if (engine.mode==2||engine.mode==3) { sub="INTERVALL "+minValue(engine.slots,engine.elapsed(now)/((engine.work+engine.rest)*1000)+1).toString()+"/"+engine.slots.toString(); }
-            line(dc,177,G.FONT_SMALL,sub,orange);
-            var signal=fit.status;
-            if(pulse!=null && engine.state==1) { signal=pulse.toString()+" BPM | "+fit.status; }
-            line(dc,196,G.FONT_XTINY,signal,grey);
-            line(dc,215,G.FONT_XTINY,engine.state==2?"LAP: avslutt":"START: pause / start",grey);
-        } else if (screen==3) {
-            line(dc,60,G.FONT_SMALL,"RUNDETIDER",orange);
-            var n=engine.laps.size(); var first=maxValue(0,n-4);
-            for(var i=first;i<n;i+=1) {
-                var prev=i==0?0:engine.laps[i-1];
-                line(dc,90+(i-first)*26,G.FONT_SMALL,(i+1).toString()+"   "+mmss(engine.laps[i]-prev),G.COLOR_WHITE);
-            }
-            if(n==0){line(dc,130,G.FONT_SMALL,"Ingen rundar",grey);}
-            line(dc,208,G.FONT_XTINY,"UP/DOWN: timer",grey);
-        } else if(screen==4) {
-            line(dc,104,G.FONT_MEDIUM,"Avslutt?",G.COLOR_WHITE);
-            line(dc,149,G.FONT_SMALL,"START: ja",orange);
-            line(dc,179,G.FONT_SMALL,"BACK: nei",grey);
-        } else {
-            line(dc,72,G.FONT_MEDIUM,"FERDIG",orange);
-            line(dc,120,G.FONT_NUMBER_MEDIUM,mmss(engine.accumulated/1000),G.COLOR_WHITE);
-            line(dc,163,G.FONT_SMALL,"RUNDAR "+engine.lapCount().toString(),G.COLOR_WHITE);
-            line(dc,185,G.FONT_XTINY,fit.status,fit.status.equals("FIT LAGRA")?0x64BD85:orange);
-            line(dc,202,G.FONT_XTINY,storageOk?"LOKALT LAGRA":"LOKAL LAGRINGSFEIL",grey);
-            line(dc,220,G.FONT_XTINY,fit.needsSave()||!storageOk?"START: prov igjen":"START: ny okt",grey);
-        }
+        if(now-lastGesture<300) {return false;}
+        lastGesture=now;return true;
     }
+    function tap(x,y) {
+        if(!acceptGesture()) {return true;}
+        // All rendered controls use the same normalized rectangles as hit testing.
+        if(screen==0) {
+            if(y>=49 && y<85 && x>=48 && x<212) {adjust(-1);}
+            else if(y>=90 && y<154 && x>=20 && x<240) {select();}
+            else if(y>=160 && y<196 && x>=48 && x<212) {adjust(1);}
+            else if(y>=202 && y<234 && x>=65 && x<195) {menu();}
+        } else if(screen==1) {
+            if(y>=102 && y<158 && x>=20 && x<76) {adjust(-1);}
+            else if(y>=102 && y<158 && x>=184 && x<240) {adjust(1);}
+            else if(y>=180 && y<216 && x>=45 && x<215) {select();}
+            else if(y>=35 && y<65 && x>=70 && x<190) {back();}
+        } else if(screen==2) {
+            if(engine.prep) {return true;}
+            if(engine.state==1) {
+                if(touchTraining && y>=177 && y<211 && x>=47 && x<213) {back();}
+            } else {
+                if(y>=177 && y<211 && x>=47 && x<213) {select();}
+                else if(engine.state==2 && y>=214 && y<238 && x>=78 && x<182) {back();}
+            }
+        } else if(screen==3) {
+            if(y>=193 && y<229 && x>=65 && x<195) {screen=2;}
+        } else if(screen==4) {
+            if(y>=125 && y<163 && x>=48 && x<212) {select();}
+            else if(y>=171 && y<207 && x>=48 && x<212) {back();}
+        } else if(screen==5) {
+            if(y>=193 && y<229 && x>=56 && x<204) {select();}
+        } else if(screen==6) {
+            if(y>=102 && y<153 && x>=38 && x<222) {toggleTouch();}
+            else if(y>=177 && y<215 && x>=55 && x<205) {back();}
+        }
+        Ui.requestUpdate();return true;
+    }
+    function swipe(direction) {
+        if(!acceptGesture()) {return true;}
+        if(screen==0 || screen==1) {
+            if(direction==Ui.SWIPE_UP) {adjust(1);}
+            else if(direction==Ui.SWIPE_DOWN) {adjust(-1);}
+            else if(direction==Ui.SWIPE_RIGHT && screen==1) {back();}
+            else if(direction==Ui.SWIPE_LEFT && screen==1) {select();}
+        } else if(screen==2 || screen==3) {
+            if(direction==Ui.SWIPE_LEFT || direction==Ui.SWIPE_RIGHT) {
+                screen=screen==2?3:2;lapScroll=0;
+            } else if(screen==3) {
+                if(direction==Ui.SWIPE_UP) {lapScroll=maxValue(0,lapScroll-1);}
+                else if(direction==Ui.SWIPE_DOWN) {lapScroll=minValue(maxValue(0,engine.lapCount()-3),lapScroll+1);}
+            }
+        } else if(screen==6 && direction==Ui.SWIPE_RIGHT) {back();}
+        Ui.requestUpdate();return true;
+    }
+    function hold(x,y) {
+        if(screen!=1 || y<102 || y>=158 || !acceptGesture()) {return true;}
+        if(x>=20 && x<76) {adjust(-5);}
+        else if(x>=184 && x<240) {adjust(5);}
+        return true;
+    }
+    function onUpdate(dc) {face.render(dc,self,Sys.getTimer());}
+
 }
 class HandgelenkDelegate extends Ui.InputDelegate {
     var view;
     function initialize(v) { InputDelegate.initialize();view=v; }
     function onKey(event) {
         var key=event.getKey();
-        if(key==Ui.KEY_ENTER) {view.select();return true;}
+        if(key==Ui.KEY_ENTER || key==Ui.KEY_START) {view.select();return true;}
         if(key==Ui.KEY_ESC||key==Ui.KEY_LAP) {return view.back();}
+        if(key==Ui.KEY_MENU) {view.menu();return true;}
         if(key==Ui.KEY_UP) {view.adjust(-1);return true;}
         if(key==Ui.KEY_DOWN) {view.adjust(1);return true;}
         return false;
     }
+    function onTap(event) {var p=event.getCoordinates();return view.tap(p[0],p[1]);}
+    function onSwipe(event) {return view.swipe(event.getDirection());}
+    function onHold(event) {var p=event.getCoordinates();return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;
