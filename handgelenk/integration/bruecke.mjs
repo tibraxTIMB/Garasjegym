@@ -48,7 +48,7 @@ export function createBridge({repository,store,clock=Date.now}){
        if(!['daily','assigned','upcoming','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
-       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        const {engine,...wire}=plan;
        const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
        if(bytes(wire)>12000)throw Error('Plan too large for watch cache');
