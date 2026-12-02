@@ -1,0 +1,2 @@
+# H58 pairing panel candidate
+Based on the current production commit 5ebc2e92c8f1e16e7c185b993eb8d755602389fd. Only adds the already reviewed member pairing panel, an explicitly disabled-by-default menu item and a fixture-only build workflow. No production release order, no Pages deployment, no live data or credentials. Actual hosted watch endpoint exists but is hard-disabled. Pilot activation requires real member sign-in and physical pairing; permanent Garmin signing is separate.

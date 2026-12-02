@@ -1,0 +1,35 @@
+name: GarasjeGym H58 pairing panel production-base candidate
+on:
+  push:
+    branches: [feature/watch-pairing-h58]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: v2
+      - run: npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+        working-directory: v2
+      - name: Check integration and membership panel regression
+        working-directory: v2
+        run: |
+          node --test scripts/watch-pairing-candidate.test.mjs
+          npm run test:membership-access
+          npm run test:member-customer-journey
+      - name: Build pairing-enabled fixture without any production deployment
+        working-directory: v2
+        env:
+          VITE_GG_WATCH_ENABLED: 'true'
+          VITE_SUPABASE_URL: https://fixture.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+        run: npx --no-install vite build --outDir /tmp/gg-watch-pairing-candidate
