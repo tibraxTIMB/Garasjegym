@@ -51,7 +51,7 @@ class Planwerk {
         var items=part()["items"];for(var j=0;j<items.size();j+=1){if(items[j]["key"].equals(last["key"])){ex=j;}}
         prefill();
     }
-    function kgText(){return kgQuarter<0?"UKJEND":(kgQuarter/4.0).format("%.2f")+" kg";}
+    function kgText(){if(kgQuarter<0){return "Ukjend";}var kg=kgQuarter/4.0;return kg.format(kgQuarter%4==0?"%.0f":kgQuarter%2==0?"%.1f":"%.2f")+" kg";}
     function confirmSet(){rows.add({"key"=>currentItem()["key"],"reps"=>reps,"kg"=>kgQuarter<0?null:kgQuarter/4.0,"confirmed"=>true});}
     function record(seconds,status,splits){if(partRecorded){return;}results.add({"id"=>part()["id"],"elapsed"=>seconds,"status"=>status,"sets"=>rows,"rounds"=>rounds,"extra"=>extra,"splits"=>splits});partRecorded=true;}
     function lapText(){var n=currentItem()["name"];n=n.substring(0,minValue(18,n.length()));return "SET "+totalSets().toString()+" "+n+" "+reps.toString()+" reps "+kgText();}

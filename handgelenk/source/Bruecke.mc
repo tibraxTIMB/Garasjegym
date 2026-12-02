@@ -36,7 +36,7 @@ class Bruecke {
         }catch(e){clearGlance();}
     }
     function homeTitle(){
-        if(plans.size()==0){return "Vel treningsokt";}
+        if(plans.size()==0){return "Vel treningsøkt";}
         return plans[0]["title"];
     }
     function homeSubtitle(){

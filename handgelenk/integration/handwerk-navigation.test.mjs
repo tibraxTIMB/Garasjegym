@@ -37,3 +37,20 @@ test('pause options omit impossible actions and default to resume',()=>{
  v.engine.lapCount=()=>1;v.engine.mode=6;v.program={active:true,part:()=>({warm:false})};
  assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT DEL','ANGRE SISTE','JUSTER NESTE','FORKAST']);
 });
+
+test('preview browses every part, not only first; start resets part index',()=>{
+ const parts=[{items:[{},{}]},{items:[{}]},{items:[{},{}]}];
+ const v={screen:13,itemIndex:0,dosePage:0,program:{partIndex:0,part(){return parts[this.partIndex]},lastPart(){return this.partIndex===parts.length-1},next(){this.partIndex++},detailPages:()=>1}};
+ // Monkey C array size() is the sole VM compatibility shim for this branch.
+ for(const p of parts)p.items.size=()=>p.items.length;
+ for(let i=0;i<4;i++)adjust.call(v,1);
+ assert.equal(v.program.partIndex,2);assert.equal(v.itemIndex,1);
+ for(let i=0;i<4;i++)adjust.call(v,-1);
+ assert.equal(v.program.partIndex,0);assert.equal(v.itemIndex,0);
+ assert.match(source,/program\.partIndex=0;program\.active=true;configurePart/);
+});
+test('discard confirmation freezes scheduled automatic transition',()=>{
+ const ask=method('askDiscard','','discardWorkout');
+ const v={screen:14,transitionUntil:15000,discardRest:0,discardChoice:1,discardError:false};
+ ask.call(v);assert.equal(v.screen,23);assert.equal(v.transitionUntil,0);assert.equal(v.discardRest,5000);assert.equal(v.discardChoice,0);
+});
