@@ -1,0 +1,103 @@
+using Toybox.Application as App;
+using Toybox.Communications as C;
+using Toybox.Time as Time;
+using Toybox.Time.Gregorian as Calendar;
+using Toybox.Lang as L;
+using Toybox.WatchUi as Ui;
+// Private test endpoint only. No baked-in URL, API key, user password or bearer token.
+class Bruecke {
+    var endpoint="";var token=null;var deviceId=null;var plans=[];var status="GG IKKJE KOPLA";
+    var busy=false;var pendingJournal=null;var pendingId=null;
+    function initialize(){
+        try{
+            var u=App.Properties.getValue("bridgeUrl");if(u!=null){endpoint=u as L.String;}
+            var authRaw=App.Storage.getValue("hgBridgeAuth");
+            if(authRaw!=null){
+                var auth=authRaw as L.Dictionary;
+                if(auth["url"].equals(endpoint)){token=auth["token"];deviceId=auth["deviceId"];}
+            }
+            if(token!=null){
+                var raw=App.Storage.getValue("hgBridgePlans");
+                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;}}
+                status="GG KOPLA";
+            }
+        }catch(e){status="GG OPPSETTFEIL";}
+    }
+    function count(){return plans.size();}
+    function planAt(i){return i>=0&&i<plans.size()?plans[i]:null;}
+    function validUrl(){return endpoint.length()>8&&endpoint.substring(0,8).equals("https://")&&endpoint.find("?")==null&&endpoint.find("#")==null&&endpoint.find("@")==null;}
+    function day(){
+        var d=Calendar.info(Time.now(),Time.FORMAT_SHORT);
+        return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
+    }
+    function request(action,body,callback){
+        if(busy||!validUrl()){return false;}
+        var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json"};
+        if(token!=null){headers["Authorization"]="Bearer "+token;}
+        busy=true;status="GG VENTAR";
+        try{
+            C.makeWebRequest(endpoint,{"action"=>action,"body"=>body},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},callback);
+            return true;
+        }catch(e){busy=false;status="GG NETTFEIL";return false;}
+    }
+    function refreshPlans(){
+        if(busy){return;}
+        // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
+        if(!validUrl()){status="GG OPPSETT MANGLAR";return;}
+        if(token==null){
+            var code=App.Properties.getValue("pairCode");
+            if(code==null||!(code instanceof L.String)||code.length()!=43){status="GG PARING MANGLAR";return;}
+            request("pair",{"code"=>code},method(:paired));return;
+        }
+        var level=App.Properties.getValue("wodLevel");var variant=App.Properties.getValue("doseVariant");
+        request("plans",{"day"=>day(),"level"=>level,"variant"=>variant},method(:receivedPlans));
+    }
+    function paired(code,data){
+        busy=false;
+        if(code!=200||!(data instanceof L.Dictionary)){status="GG PARING FEILA";Ui.requestUpdate();return;}
+        var response=data as L.Dictionary;
+        if(!(response["token"] instanceof L.String)||!(response["deviceId"] instanceof L.String)){status="GG PARING FEILA";return;}
+        try{
+            App.Storage.setValue("hgBridgeAuth",{"url"=>endpoint,"token"=>response["token"],"deviceId"=>response["deviceId"]});
+            token=response["token"];deviceId=response["deviceId"];plans=[];
+            App.Properties.setValue("pairCode","");
+            refreshPlans();
+        }catch(e){status="GG PARING LAGRING";}
+        Ui.requestUpdate();
+    }
+    function receivedPlans(code,data){
+        busy=false;
+        if(code!=200||!(data instanceof L.Dictionary)){status="GG OFFLINE / FEIL";Ui.requestUpdate();return;}
+        var response=data as L.Dictionary;var list=response["plans"];
+        if(!(list instanceof L.Array)||list.size()>4){status="GG UGYLDIG PLAN";return;}
+        // Shape validation before persistence. The server validates semantics.
+        try{
+            for(var i=0;i<list.size();i+=1){
+                var p=list[i] as L.Dictionary;
+                if(p["version"]!=1||!(p["planId"] instanceof L.String)||!(p["parts"] instanceof L.Array)||p["parts"].size()<1||p["parts"].size()>8){status="GG UGYLDIG PLAN";return;}
+                for(var j=0;j<p["parts"].size();j+=1){
+                    var b=p["parts"][j] as L.Dictionary;
+                    if(!(b["items"] instanceof L.Array)||b["items"].size()<1||b["items"].size()>12){status="GG UGYLDIG PLAN";return;}
+                }
+            }
+            App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list});plans=list;status="GG PLAN LAGRA";
+        }catch(e){status="GG PLANFEIL";}
+        Ui.requestUpdate();
+    }
+    function sendPending(journal){
+        if(busy||token==null||!validUrl()){return;}
+        var row=journal.pending(deviceId);
+        if(row==null){return;}
+        pendingJournal=journal;pendingId=row["id"];
+        if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;}
+    }
+    function saved(code,data){
+        busy=false;
+        if(code==200&&data instanceof L.Dictionary){
+            var r=data as L.Dictionary;
+            if(r["attemptId"]!=null&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){status="GG LAGRA";}
+            else{status="GG SVARFEIL";}
+        }else{status="GG VENTAR PA NETT";}
+        pendingJournal=null;pendingId=null;Ui.requestUpdate();
+    }
+}

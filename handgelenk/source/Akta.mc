@@ -61,12 +61,28 @@ class Akta {
         if(pos<0||pos>=index.size()){return null;}
         try{var raw=App.Storage.getValue("hg2Result-"+index[pos]);return raw==null?null:(raw as L.Dictionary);}catch(e){return null;}
     }
+    function pending(deviceId){
+        for(var i=index.size()-1;i>=0;i-=1){
+            var row=readAt(i);
+            if(row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending")&&row["deviceId"]!=null&&row["deviceId"].equals(deviceId)&&row["programResult"]!=null){return row;}
+        }return null;
+    }
+    function ack(id,logId){
+        try{
+            var raw=App.Storage.getValue("hg2Result-"+id);if(raw==null){return false;}
+            var row=raw as L.Dictionary;
+            row["syncState"]="synced";row["ggLogId"]=logId;
+            App.Storage.setValue("hg2Result-"+id,row);return true;
+        }catch(e){return false;}
+    }
     function removeAt(pos){
         if(pos<0||pos>=index.size()){return false;}
         try {
             var raw=App.Storage.getValue("hg2Draft");
             if(raw!=null && (raw as L.Dictionary)["id"].equals(index[pos])){return false;}
-            var id=index[pos];var next=[];
+            var id=index[pos];var record=readAt(pos);
+            if(record!=null&&record["syncState"]!=null&&record["syncState"].equals("pending")){return false;}
+            var next=[];
             for(var i=0;i<index.size();i+=1){if(i!=pos){next.add(index[i]);}}
             App.Storage.setValue("hg2Index",next);index=next;
             App.Storage.deleteValue("hg2Result-"+id);healthy=true;return true;

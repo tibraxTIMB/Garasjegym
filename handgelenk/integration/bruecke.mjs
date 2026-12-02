@@ -42,7 +42,7 @@ export function createBridge({repository,store,clock=Date.now}){
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
        plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        await store.putPlan(d.id,plan.planId,plan);
-       available.push(plan);
+       const {engine,...wire}=plan;available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
    return {plans:available.slice(0,4),unsupported};
@@ -73,4 +73,17 @@ export function createBridge({repository,store,clock=Date.now}){
    }
  }
  return {enroll,pair,plans,save,handle};
+}
+
+export function createHttpHandler(bridge){
+ return async req=>{
+   const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+   if(req.method!=='POST')return json(405,{error:'POST required'});
+   try{
+     const raw=await req.text();if(raw.length>65536)return json(413,{error:'Payload too large'});
+     const body=JSON.parse(raw),auth=req.headers.get('Authorization')||'';
+     const token=auth.startsWith('Bearer ')?auth.slice(7):null;
+     return json(200,await bridge.handle({action:body.action,token,body:body.body}));
+   }catch(e){return json(e.status||400,{error:e.status?e.message:'Request rejected'});}
+ };
 }

@@ -52,7 +52,7 @@ class Zifferblatt {
             text(dc,130,135,G.FONT_MEDIUM,title,G.COLOR_BLACK);
             button(dc,48,160,164,36,v.names[(e.mode+1)%n],false);
             button(dc,45,202,83,28,"LOGG",false);
-            button(dc,132,202,83,28,"VAL",false);
+            button(dc,132,202,83,28,"GG WOD",false);
             label(dc,241,(e.mode+1).toString()+"/"+n.toString(),dim);
         } else if(screen==1) {
             label(dc,29,title,accent);
@@ -73,7 +73,7 @@ class Zifferblatt {
             var progress=limit>0?minValue(1.0,elapsed.toFloat()/limit):0.0;
             if(e.prep) {progress=maxValue(0.0,minValue(1.0,(e.prepUntil-now)/3000.0));}
             ring(dc,progress,color);
-            label(dc,39,title,dim);
+            label(dc,39,v.program.active?"DEL "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():title,dim);
             label(dc,61,e.prep?"GJER DEG KLAR":e.state==0?"KLAR":e.state==2?"PAUSE":rest?"KVILE":"ARBEID",color);
             var time=v.mmss(e.displaySeconds(now));
             var font=G.FONT_NUMBER_HOT;
@@ -85,7 +85,7 @@ class Zifferblatt {
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             text(dc,130,151,G.FONT_SMALL,sub,color);
-            label(dc,169,!v.storageOk?"LOKAL FEIL":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
+            label(dc,169,v.program.active&&v.program.part()["warm"]?"OPPVARMING":!v.storageOk?"LOKAL FEIL":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
@@ -142,7 +142,7 @@ class Zifferblatt {
             text(dc,130,128,G.FONT_SMALL,e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
             label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
-            if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
+            if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"PROV IGJEN":"NY OKT",true);
         } else if(screen==6) {
             label(dc,39,"HANDWERK",accent);
@@ -200,6 +200,53 @@ class Zifferblatt {
             label(dc,105,"KAN IKKJE ANGRA",dim);
             button(dc,48,125,164,38,"SLETT",true);
             button(dc,48,171,164,36,"TILBAKE",false);
+        } else if(screen==12){
+            label(dc,30,"GG WOD · BIBLIOTEK",accent);
+            button(dc,70,52,120,31,"FORRIGE",false);
+            var p=v.bridge.planAt(v.programIndex);
+            if(p!=null){
+                label(dc,100,p["kind"].equals("daily")?"DAGENS":p["kind"].equals("assigned")?"TILDELT":"BIBLIOTEK",accent);
+                text(dc,130,126,G.FONT_SMALL,p["title"].substring(0,minValue(22,p["title"].length())),G.COLOR_WHITE);
+                label(dc,151,(v.programIndex+1).toString()+"/"+v.bridge.count().toString()+" · START: VEL",dim);
+            }else{label(dc,124,"INGEN LAGRA WOD",dim);}
+            button(dc,70,171,120,31,"NESTE",false);
+            button(dc,65,207,130,30,"OPPDATER",false);
+            label(dc,244,v.bridge.status,dim);
+        } else if(screen==13||screen==16){
+            var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
+            label(dc,30,"DEL "+(v.program.partIndex+1).toString()+" · "+b["format"],accent);
+            button(dc,70,55,120,30,"FORRIGE",false);
+            label(dc,97,(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
+            text(dc,130,120,G.FONT_SMALL,item["name"].substring(0,minValue(24,item["name"].length())),G.COLOR_WHITE);
+            var dose=item["dose"];label(dc,146,dose.substring(0,minValue(29,dose.length())),accent);
+            button(dc,70,167,120,28,"NESTE",false);
+            button(dc,57,199,146,32,screen==13?"START OKT":"TIMER",true);
+        } else if(screen==14){
+            label(dc,35,"DEL FERDIG",green);
+            text(dc,130,105,G.FONT_LARGE,(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);
+            var sec=v.transitionUntil>0?maxValue(0,(v.transitionUntil-now+999)/1000):0;
+            label(dc,150,sec>0?"KVILE "+v.mmss(sec):"KLAR FOR NESTE",accent);
+            button(dc,65,193,130,36,"NESTE DEL",sec==0);
+        } else if(screen==15){
+            label(dc,31,"STADFEST AMRAP",accent);
+            var values=[v.program.rounds.toString(),v.program.extra.toString()];
+            for(var k=0;k<2;k+=1){
+                var y=65+k*63;label(dc,y-10,k==0?"RUNDAR":"EKSTRA REPS",dim);
+                button(dc,34,y,38,40,"-",false);button(dc,188,y,38,40,"+",false);
+                text(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE);
+            }
+            button(dc,65,193,130,36,"STADFEST",true);
+        } else if(screen==17){
+            label(dc,32,"STADFEST SETT",accent);
+            var st=v.program;var name=st.currentItem()["name"];
+            var values=[name.substring(0,minValue(14,name.length())),st.reps.toString()+" REPS",st.kgText()];
+            for(var k=0;k<3;k+=1){
+                var y=56+k*42;
+                button(dc,34,y,38,35,"-",false);button(dc,188,y,38,35,"+",false);
+                text(dc,130,y+17,G.FONT_XTINY,values[k],v.editField==k?accent:G.COLOR_WHITE);
+            }
+            button(dc,50,190,160,35,"LAGRE SETT",true);
+            label(dc,234,"START: LAGRE · BACK: NEI",dim);
         }
     }
 }
