@@ -1,4 +1,4 @@
-name: GarasjeGym H56 edge package verification
+name: GarasjeGym H57 edge package verification
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -32,6 +32,12 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Verify enabled handler on Deno without external access
+        run: |
+          MODULE="$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/handgelenk/integration/supabase-watch-adapter.mjs"
+          cp handgelenk/integration/watch-deno-smoke.mjs "$(dirname "$MODULE")/watch-deno-smoke.mjs"
+          deno test --no-config --lock="$RUNNER_TEMP/gg-watch/functions/garasjegym-watch/deno.lock" --frozen "$(dirname "$MODULE")/watch-deno-smoke.mjs"
+          rm "$(dirname "$MODULE")/watch-deno-smoke.mjs"
       - name: Record final verified package hashes
         run: |
           cd "$RUNNER_TEMP/gg-watch"
@@ -39,7 +45,7 @@ jobs:
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: GARASJEGYM-H56-EDGE-REVIEW-CANDIDATE
+          name: GARASJEGYM-H57-EDGE-REVIEW-CANDIDATE
           path: ${{ runner.temp }}/gg-watch
           if-no-files-found: error
           retention-days: 14

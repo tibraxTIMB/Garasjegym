@@ -1,0 +1,20 @@
+import {createWatchCandidate} from './supabase-watch-adapter.mjs';
+const origin='https://fixture.invalid';
+const assert=(value,message)=>{if(!value)throw Error(message)};
+const post=(path,body,headers={})=>new Request(origin+path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+Deno.test('enabled route fails closed without valid member or watch credentials',async()=>{
+ let rpcCalls=0,authCalls=0;
+ const client={rpc:async()=>{rpcCalls++;return {data:null}},auth:{getUser:async()=>{authCalls++;return {error:{message:'Invalid synthetic session'}}}}};
+ const h=createWatchCandidate({client,issuer:origin+'/auth/v1',enabled:true,allowedOrigins:[origin]});
+ assert((await h(post('/member',{action:'enroll'}))).status===401,'missing member token');
+ assert((await h(post('/member',{action:'enroll'},{Authorization:'Bearer e30.e30.invalid',Origin:origin}))).status===403,'unverified member');
+ assert(authCalls===1,'member credential verification');
+ assert((await h(post('/member',{action:'enroll'},{Authorization:'Bearer e30.e30.invalid',Origin:'https://untrusted.invalid'}))).status===403,'disallowed origin');
+ assert(authCalls===1,'origin rejected before auth');
+ assert((await h(post('/',{action:'status'}))).status===401,'missing watch token');
+ assert((await h(post('/',{action:'status'},{Authorization:'Bearer '+'x'.repeat(43)}))).status===403,'unknown watch token');
+ assert(rpcCalls===1,'only hashed watch credential lookup');
+ const preflight=await h(new Request(origin+'/member',{method:'OPTIONS',headers:{Origin:origin}}));
+ assert(preflight.status===204&&preflight.headers.get('Access-Control-Allow-Origin')===origin,'exact origin allowed');
+ assert((await h(post('/',{action:'pair',body:{code:'bad'}}))).status===401,'invalid pairing code');
+});
