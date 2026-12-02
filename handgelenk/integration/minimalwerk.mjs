@@ -1,0 +1,106 @@
+// MINIMALWERK: conservative watch projection of GG's persisted WOD schema.
+// Never modify the source plan. Unsupported features are explicit, not silently flattened.
+import {getWodSchemaItems,sortWodItems} from '../../v2/src/lib/wodOrdering.js';
+import {isEmomFormat,emomIntervalSeconds} from '../../v2/src/lib/wodEngine.js';
+import {compositeBlockForTimer,compositeTimerConfig} from '../../v2/src/lib/compositeWod.js';
+import {cardDose} from '../../v2/src/lib/wodCard.js';
+import {previousExerciseResult} from '../../v2/src/lib/previousResult.js';
+const fail=m=>{throw new Error(m)};
+const whole=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+const number=v=>v==null||String(v).trim()===''?null:Number(v);
+const text=(v,n=120)=>String(v??'').trim().slice(0,n);
+const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const solo=x=>!x?.samspel&&!x?.session_contains_partner&&(!x?.participation||x.participation==='individual')&&(!x?.participant_count||Number(x.participant_count)===1)&&(!x?.collaboration||x.collaboration==='solo');
+const immutable=x=>JSON.parse(JSON.stringify(x));
+export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[]}={}){
+ if(!uuid(wod?.id)||wod.is_archived||!['rx','scaled','foundation'].includes(level)||!['common','men','women'].includes(variant))fail('Invalid WOD or prescription');
+ const s=wod.timer_settings?.workout_schema;
+ if(!s||!solo(s)||!solo(s.wod_engine)||!solo(wod))fail('Only individual saved WODs');
+ const all=sortWodItems(getWodSchemaItems(s)), stored=s.wod_engine?.blocks;
+ const composite=wod.format==='Samansett økt';
+ const blocks=composite?(stored?.length?stored:s.composite_blocks):[{id:'main',title:wod.name,format:wod.format,items:all}];
+ if(!Array.isArray(blocks)||!whole(blocks.length,1,8)||(!composite&&stored?.length>1))fail('Unsupported block structure');
+ const ids=new Set();let count=0;
+ const parts=blocks.map((b,bi)=>{
+   if(!solo(b)||!solo(b.session_timer_settings?.workout_schema)||!solo(b.session_timer_settings?.workout_schema?.wod_engine)||!b.id||ids.has(b.id))fail('Nonindividual or invalid block');
+   ids.add(b.id);
+   const items=sortWodItems(composite?all.filter(x=>(x.block_id||x.blockId)===b.id):all);
+   if(!items.length||items.length>12||items.some(x=>x.is_rest||!uuid(x.exercise_id)))fail('Unresolved exercise or embedded rest');
+   count+=items.length;
+   const settings=composite?compositeTimerConfig(compositeBlockForTimer({...b,items},bi)).timerSettings:wod.timer_settings;
+   const bs=settings.workout_schema||{}, warm=!!b.warmup_group||b.flowPurpose==='prep'||b.flowReporting==='done'||bs.prep_only===true||wod.category==='warmup'||s.library_category==='warmup';
+   const f=b.format;let mode,seconds=0,every=0,work=0,rest=0,slots=0,includeFinalRest=false;
+   const duration=number(bs.duration_seconds??settings.duration_seconds??(composite?b.duration_seconds:null)??(number(wod.duration_minutes)==null?null:Number(wod.duration_minutes)*60));
+   if(f==='AMRAP'){mode=0;seconds=duration;if(!whole(seconds,1,10800))fail('AMRAP duration required');}
+   else if(isEmomFormat(f)){mode=1;every=emomIntervalSeconds(f,bs.interval||{});seconds=duration;
+     if(!whole(seconds,1,10800)||!whole(every,5,3600)||seconds%every!==0)fail('Exact EMOM duration required');slots=seconds/every;}
+   else if(f==='Tabata'||f==='Intervall'){
+     mode=f==='Tabata'?2:3;work=number(bs.interval?.work_seconds??settings.work_seconds);rest=number(bs.interval?.rest_seconds??settings.rest_seconds);
+     const rounds=number(bs.rounds??settings.rounds);includeFinalRest=bs.include_final_rest===true;
+     if(!whole(work,1,600)||!whole(rest,0,600)||!whole(rounds,1,60))fail('Explicit interval timing required');
+     slots=rounds*items.length;if(slots>180)fail('Too many intervals');
+     seconds=work*slots+rest*(slots-(includeFinalRest?0:1));if(duration!=null&&duration!==seconds)fail('Ambiguous interval duration');
+   }else if(f==='For Time'||f==='Chipper'){mode=4;seconds=number(bs.time_cap_seconds)??0;if(!whole(seconds,0,10800))fail('Invalid cap');}
+   else if(f==='Strength'){mode=6;seconds=0;}
+   else if(warm&&f==='Eigen økt'){mode=5;seconds=0;}
+   else fail('Unsupported watch format: '+f);
+   const rows=items.map((x,i)=>{
+     if(x.is_complex||x.side_mode&&x.side_mode!=='both'&&x.side_mode!=='none'||x.load_per_implement||x.reps_mode&&x.reps_mode!=='fixed')fail('Complex, side-specific or variable dosage not yet supported');
+     const d=x.levels?.[level];if(x.levels&&!d)fail('Missing chosen level');
+     const reps=number(d?.reps??x.reps);
+     const sets=number(d?.sets??x.sets);
+     const dose=cardDose(x,level,false,variant);
+     if(!text(x.exercise_name||x.name)||!dose)fail('Missing exercise display');
+     // Only explicitly unambiguous single kg value is a suggestion. Percent/RIR/sex variants stay textual.
+     const load=d?.loadMode==='kg'?null:!d?number(x.load_kg):null;
+     const previous=previousExerciseResult(previousLogs,x);
+     return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
+       reps:whole(reps,1,2000)?reps:null,sets:whole(sets,1,60)?sets:null,
+       kg:load!=null&&Number.isFinite(load)&&load>=0?load:null,
+       slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
+   });
+   if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
+   if(mode===0&&!warm&&rows.some(x=>x.reps==null||items[rows.indexOf(x)].meters||items[rows.indexOf(x)].calories||items[rows.indexOf(x)].work_seconds))fail('AMRAP requires fixed rep sequence');
+   const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
+   if(!whole(transition,0,3600))fail('Invalid transition');
+   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,items:rows};
+ });
+ if(count>32||(composite&&count!==all.length))fail('Plan exceeds watch limit or has unassigned exercises');
+ return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,engine:s.wod_engine??null});
+}
+export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
+ if(!uuid(saveToken)||!/^\d{4}-\d{2}-\d{2}$/.test(workoutDate)||!plan?.parts?.length||result?.planId!==plan.planId||!Array.isArray(result.parts)||result.parts.length>plan.parts.length)fail('Invalid result identity');
+ const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false;
+ for(const [i,part] of plan.parts.entries()){
+   const r=result.parts[i];if(!r)break;
+   if(r.id!==part.id||!whole(r.elapsed,0,86400)||!['completed','time_cap','incomplete'].includes(r.status)||!Array.isArray(r.sets)||r.sets.length>120)fail('Invalid part result');
+   if(part.seconds&&r.elapsed>part.seconds)fail('Part exceeds time limit');
+   elapsed+=r.elapsed;
+   if(part.warm&&r.sets.length)fail('Warmup cannot produce performance sets');
+   const actual=new Map(part.items.map(x=>[x.key,[]]));
+   for(const set of r.sets){
+     if(!actual.has(set.key)||set.confirmed!==true||!whole(set.reps,1,2000))fail('Only confirmed planned-exercise sets');
+     const kg=set.kg;if(kg!==null&&(!Number.isFinite(kg)||kg<0||kg>1000))fail('Invalid load');
+     actual.get(set.key).push({reps:set.reps,load_kg:kg??null});measured=true;
+   }
+   let rounds=null,extra=null;
+   if(part.mode===0&&!part.warm){
+     const perRound=part.items.reduce((a,x)=>a+x.reps,0);
+     if(!whole(r.rounds,0,10000)||!whole(r.extra,0,perRound-1))fail('AMRAP score must be confirmed');rounds=r.rounds;extra=r.extra;measured=true;
+   }
+   if(part.mode===4&&!part.warm&&r.status==='completed'&&r.elapsed>0)measured=true;
+   summary.push({id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
+   if(!part.warm)for(const item of part.items){
+     const sets=actual.get(item.key);
+     exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets});
+     snapshots.push({block_id:part.id,exercise_name:item.name,sets});
+   }
+ }
+ if(!measured||!exercises.length)fail('No measured individual results');
+ const allDone=result.parts.length===plan.parts.length&&result.parts.every(r=>r.status==='completed'||r.status==='time_cap');
+ const lastAmrap=[...summary].reverse().find(x=>x.roundsCompleted!==null);
+ const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
+ return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
+   score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
+   result_data:{version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
+}

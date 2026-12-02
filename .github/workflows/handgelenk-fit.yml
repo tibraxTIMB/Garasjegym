@@ -16,4 +16,4 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
         working-directory: v2
-      - run: node --test handgelenk/integration/garmin-native-fit.test.mjs v2/scripts/exportwerk-fit.test.mjs
+      - run: node --test handgelenk/integration/*.test.mjs v2/scripts/exportwerk-fit.test.mjs

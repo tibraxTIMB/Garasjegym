@@ -1,0 +1,76 @@
+// BRÜCKE: authenticated transport core, not a deployed endpoint.
+// The supplied store must be transactional/durable and the repository must use
+// verified user-scoped authorization (RLS) for every query and atomic save.
+import {randomBytes,randomUUID,createHash} from 'node:crypto';
+import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const secret=()=>randomBytes(32).toString('base64url');
+const fail=(status,message)=>Object.assign(new Error(message),{status});
+const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
+export function createBridge({repository,store,clock=Date.now}){
+ if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
+ async function enroll(verifiedSession){
+   const member=await repository.verifyMember(verifiedSession);
+   if(!member?.id||member.active!==true)throw fail(403,'Active membership required');
+   const code=secret();
+   await store.issuePair(hash(code),{memberId:member.id,expires:clock()+600000});
+   return {code,expiresInSeconds:600};
+ }
+ async function pair(code){
+   if(typeof code!=='string'||code.length!==43)throw fail(401,'Invalid pairing code');
+   const token=secret(),deviceId=randomUUID();
+   // consumePair must atomically check expiry, remove code and insert device.
+   const device=await store.consumePair(hash(code),{id:deviceId,tokenHash:hash(token),now:clock(),expires:clock()+90*86400000});
+   if(!device)throw fail(401,'Expired or used pairing code');
+   return {deviceId,token,expiresInSeconds:90*86400};
+ }
+ async function auth(token){
+   if(typeof token!=='string'||token.length!==43)throw fail(401,'Pairing required');
+   const device=await store.findDevice(hash(token));
+   if(!device||device.revoked||device.expires<=clock()||!(await repository.isActiveMember(device.memberId)))throw fail(403,'Device unavailable');
+   return device;
+ }
+ async function plans(token,{day,level='rx',variant='common'}={}){
+   const d=await auth(token);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw fail(400,'Invalid day');
+   const entries=await repository.listOwnAvailableWods(d.memberId,day);
+   const available=[],unsupported=[];
+   for(const row of entries.slice(0,30)){
+     try{
+       if(!['daily','assigned','library'].includes(row.kind))continue;
+       // Assignment completion is separate from result save and requires the real GG PT flow.
+       const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
+       plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       await store.putPlan(d.id,plan.planId,plan);
+       available.push(plan);
+     }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
+   }
+   return {plans:available.slice(0,4),unsupported};
+ }
+ async function save(token,result){
+   const d=await auth(token);
+   if(!result||typeof result.attemptId!=='string'||!/^\d{1,12}-\d{1,9}$/.test(result.attemptId))throw fail(400,'Invalid attempt identity');
+   const plan=await store.getPlan(d.id,result.planId);
+   if(!plan)throw fail(409,'Unknown issued plan');
+   const saveToken=uuidFrom(d.id+':'+result.attemptId);
+   const payload=makeWatchPayload(plan,result,{saveToken,workoutDate:result.workoutDate});
+   const digest=hash(JSON.stringify(payload));
+   // claimAttempt atomically rejects conflicting reuse and permits same-payload retry.
+   const claim=await store.claimAttempt(d.id,result.attemptId,digest);
+   if(!claim)throw fail(409,'Attempt payload changed');
+   if(claim.logId)return {logId:claim.logId,attemptId:result.attemptId};
+   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload);
+   if(!logId)throw fail(503,'GG save not acknowledged');
+   await store.ackAttempt(d.id,result.attemptId,digest,logId);
+   return {logId,attemptId:result.attemptId};
+ }
+ async function handle({action,token,body}){
+   switch(action){
+     case 'pair':return pair(body?.code);
+     case 'plans':return plans(token,body);
+     case 'save':return save(token,body);
+     default:throw fail(404,'Unknown action');
+   }
+ }
+ return {enroll,pair,plans,save,handle};
+}
