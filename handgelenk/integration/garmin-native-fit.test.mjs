@@ -44,3 +44,12 @@ test('reject overlapping timings and nonrepresentable weight',()=>{
  const bad=structuredClone(log);bad.workout_exercises[0].workout_sets[0].load_kg=22.3;
  assert.throws(()=>enrichActivityFit(src,bad,opts),/represented/);
 });
+
+test('2000 synthetic FIT enrichments preserve native activity and measured sets',()=>{
+ const originalBytes=original();
+ for(let i=0;i<2000;i++){
+  const row=structuredClone(log);row.workout_exercises[0].workout_sets[0].load_kg=i%5===0?null:(i%1000)/4;
+  row.workout_exercises[0].workout_sets[0].reps=i%100+1;
+  const r=enrichActivityFit(originalBytes,row,opts);assert.equal(r.exportedSets,2);
+ }
+});

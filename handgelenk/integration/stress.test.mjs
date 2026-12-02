@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
 import {watchGhostSignature} from './ghost.mjs';
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-test('1000 deterministic individual plan/result cases, plus corrupt input checks',()=>{
+test('10000 deterministic individual plan/result cases, plus corrupt input checks',()=>{
  const formats=['AMRAP','E1.25MOM','EMOM','Tabata','Intervall','For Time','Chipper','Strength'];
- for(let i=0;i<1000;i++){
+ for(let i=0;i<10000;i++){
    const f=formats[i%formats.length],n=1+i%5,reps=1+i%19,kg=i%3===0?null:(i%61)*2.5;
    const items=Array.from({length:n},(_,j)=>({exercise_id:id(j+2),exercise_name:'Exercise '+j,reps:reps+j,sets:1+i%6,load_kg:50}));
    const every=f==='E1.25MOM'?75:60, rounds=1+i%8,work=20+i%8,rest=i%10,interval=f==='Tabata'||f==='Intervall';
