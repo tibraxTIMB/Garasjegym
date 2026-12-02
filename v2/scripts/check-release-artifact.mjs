@@ -45,8 +45,17 @@ if (bundle.includes('service_role')) failures.push('service_role literal found i
 if (/sb_secret_[A-Za-z0-9_-]{20,}/.test(bundle)) failures.push('Potential Supabase secret key value found in client artifact')
 if (!bundle.includes(releaseName)) failures.push(`Release label missing: ${releaseName}`)
 
-for (const moduleName of ['WodBuilder-', 'PTStudio-', 'Training-', 'Admin-']) {
-  if (!files.some(file => path.basename(file).startsWith(moduleName) && file.endsWith('.js'))) {
+/* Rollup may merge the WOD builder into a shared chunk (e.g. WodWeekPlanner).
+ * Check its actual UI implementation in production assets, not a generated name.
+ * The isolated Tablet Lab must not satisfy the production module checks. */
+const productionScripts = files.filter(file => path.relative(dist, file).split(path.sep)[0] === 'assets' && file.endsWith('.js'))
+const productionCode = await Promise.all(productionScripts.map(file => readFile(file, 'utf8')))
+const builderMarkers = ['gg-mobile-step-nav', 'gg-architect-overview', 'WOD prosjektoversikt']
+if (!productionCode.some(code => builderMarkers.every(marker => code.includes(marker)))) {
+  failures.push('Expected WOD builder implementation missing from production assets')
+}
+for (const moduleName of ['WodHub-', 'WodWeekPlanner-', 'PTStudio-', 'Training-', 'Admin-']) {
+  if (!productionScripts.some(file => path.basename(file).startsWith(moduleName))) {
     failures.push(`Expected application module missing: ${moduleName}`)
   }
 }
