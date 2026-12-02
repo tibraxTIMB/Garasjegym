@@ -1,0 +1,29 @@
+/* Existing WOD editor: a flat list, a contextual dialog, a persistent save action. */
+.gg-direct-editor{color:#eef2f7;min-width:0;display:grid;gap:12px;padding:12px 12px 84px;max-width:850px;margin:auto}
+.gg-direct-editor button,.gg-direct-dialog button{font:inherit;min-height:44px;min-width:0;cursor:pointer}
+.gg-direct-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:9px;padding:4px 0 10px;border-bottom:1px solid #3c4654}
+.gg-direct-head h2{margin:2px 0;font-size:1.2rem;overflow-wrap:anywhere}.gg-direct-head small{color:#aeb9c6;font-size:.68rem;letter-spacing:.1em}
+.gg-direct-head>button,.gg-direct-more,.gg-direct-dialog header>button{display:grid;place-items:center;border:0;background:transparent;color:#e2e8ef}
+.gg-direct-part{display:grid;min-width:0;gap:0;border-bottom:1px solid #3d4756;padding-bottom:6px}
+.gg-direct-part>header{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;color:#ffb36d}
+.gg-direct-part>header>div{display:grid;gap:3px;min-width:0}.gg-direct-part>header small{color:#abb6c3;font-size:.74rem}
+.gg-direct-exercise{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,auto) 36px;gap:5px;align-items:center;border-top:1px solid #34404e;padding:3px 0;min-width:0}
+.gg-direct-name{display:flex;align-items:center;text-align:left;gap:8px;padding:5px 0;background:transparent;border:0;color:#e8edf4;min-width:0}
+.gg-direct-name>span{overflow-wrap:anywhere;min-width:0;font-size:.9rem;font-weight:600}.gg-direct-name svg{flex-shrink:0}
+.gg-direct-value{display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid #725037;background:#352b26;color:#ffc38a;border-radius:8px;padding:5px 7px;font-size:.84rem!important;font-weight:600!important;white-space:normal;max-width:120px;overflow-wrap:anywhere;text-align:right}
+.gg-direct-more{min-height:44px;min-width:36px}.gg-direct-add{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:#ffb36d;padding:5px 0;text-align:left}
+.gg-direct-extra{display:flex;flex-wrap:wrap;gap:4px}.gg-direct-extra button,.gg-direct-minor{border:0;background:transparent;color:#ffb36d;text-align:left;padding:5px 8px}
+.gg-direct-footer{position:sticky;bottom:0;z-index:8;background:#141e2d;padding:8px 0 max(8px,env(safe-area-inset-bottom));border-top:1px solid #4b5664}
+.gg-direct-footer button,.gg-direct-dialog footer button{width:100%;min-height:48px;background:#ff9e48!important;color:#161616!important;font-weight:700;border-radius:9px;border:0}
+.gg-direct-error{color:#ffd5d5;background:#572b2b;padding:9px;border-radius:6px;overflow-wrap:anywhere}.gg-direct-undo{display:flex;justify-content:space-between;align-items:center;background:#253543;padding:6px 10px}
+.gg-direct-dialog{box-sizing:border-box;width:min(94vw,460px);max-width:94vw;max-height:calc(100dvh - 24px);padding:0;background:#1b2634;color:#eef2f7;border:1px solid #556171;border-radius:17px;overflow:auto;margin:auto;box-shadow:0 12px 40px #0008}
+.gg-direct-dialog::backdrop{background:#070d15b8}.gg-direct-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #485361;position:sticky;top:0;background:#1b2634;z-index:2}.gg-direct-dialog h3{font-size:1.1rem;margin:0}.gg-direct-dialog header button{width:44px;font-size:1.6rem}
+.gg-direct-dialog-body{display:grid;gap:12px;padding:14px;min-width:0}.gg-direct-dialog footer{position:sticky;bottom:0;padding:10px 14px;background:#1b2634;border-top:1px solid #485361}
+.gg-direct-dialog label{display:grid;gap:5px;color:#d3dce7;font-size:.88rem;min-width:0}.gg-direct-dialog input,.gg-direct-dialog select,.gg-direct-dialog textarea{box-sizing:border-box;width:100%;min-width:0;min-height:44px;color:#fff;background:#233143;border:1px solid #566477;border-radius:8px;padding:8px;font:inherit}
+.gg-direct-step>div{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px}.gg-direct-step input{text-align:center;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.gg-direct-step button,.gg-direct-options button,.gg-direct-action-list button,.gg-direct-alts button{background:#253443;border:1px solid #546273;border-radius:8px;color:#eef2f7;padding:5px 8px}
+.gg-direct-options{display:flex;flex-wrap:wrap;gap:5px}.gg-direct-options button{flex:1 1 58px;min-width:44px}.gg-direct-options button[aria-pressed=true]{color:#ffd09f;background:#493426;border-color:#ff9e48}
+.gg-direct-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gg-direct-two .gg-direct-step>div{grid-template-columns:36px minmax(0,1fr) 36px;gap:3px}
+.gg-direct-action-list{display:grid;gap:6px}.gg-direct-action-list button{text-align:left}.gg-direct-action-list .gg-direct-danger{color:#ffc2c2}.gg-direct-alts{display:grid;gap:6px;border-top:1px solid #546273;padding-top:10px}.gg-direct-alts>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gg-direct-dialog button:focus-visible,.gg-direct-editor button:focus-visible{outline:2px solid #ffbb7f;outline-offset:2px}
+@media(max-width:360px){.gg-direct-editor{padding-inline:8px}.gg-direct-exercise{grid-template-columns:minmax(0,1fr) minmax(65px,auto) 30px}.gg-direct-value{max-width:94px}.gg-direct-two{grid-template-columns:1fr}}
