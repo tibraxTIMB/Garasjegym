@@ -43,3 +43,7 @@ INSERT INTO auth.sessions VALUES ('20000000-0000-4000-8000-000000000001','100000
 INSERT INTO public.wods(id,name,format,is_published) VALUES ('30000000-0000-4000-8000-000000000001','Shared daily','AMRAP',true),('30000000-0000-4000-8000-000000000002','A private','Strength',false),('30000000-0000-4000-8000-000000000003','B private','Strength',false);
 INSERT INTO public.wod_daily_schedules(wod_id,scheduled_date,target_class_id,is_published) VALUES ('30000000-0000-4000-8000-000000000001','2026-12-02',null,true);
 INSERT INTO public.pt_wod_assignments(id,member_id,wod_id,status,scheduled_date,scheduled_time) VALUES ('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','30000000-0000-4000-8000-000000000002','assigned','2026-12-03','19:00'),('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003','assigned','2026-12-02','20:00');
+
+-- Explicit executable prescriptions for the subsequent HTTP adapter contract.
+UPDATE public.wods SET timer_settings='{"workout_schema":{"duration_seconds":120,"items":[{"exercise_id":"70000000-0000-4000-8000-000000000001","exercise_name":"Bench","reps":5,"load_kg":50}]}}'::jsonb WHERE id='30000000-0000-4000-8000-000000000001';
+UPDATE public.wods SET timer_settings='{"workout_schema":{"items":[{"exercise_id":"70000000-0000-4000-8000-000000000001","exercise_name":"Bench","reps":5,"sets":2,"load_kg":50}]}}'::jsonb WHERE format='Strength';

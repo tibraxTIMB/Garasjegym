@@ -32,6 +32,17 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
         working-directory: v2
-      - name: Compile web pairing panel (no deploy)
+      - name: End-to-end watch HTTP adapter and real isolated PostgreSQL
+        env:
+          PGPASSWORD: fixture-only
+        run: node handgelenk/integration/watch-pg-http-check.mjs
+      - name: Install locked Leonardo renderer
         working-directory: v2
+        run: npm ci --prefix leonardo --ignore-scripts --no-audit --no-fund
+      - name: Compile web pairing panel enabled in fixture build (no deploy)
+        working-directory: v2
+        env:
+          VITE_GG_WATCH_ENABLED: 'true'
+          VITE_SUPABASE_URL: 'https://fixture.invalid'
+          VITE_SUPABASE_ANON_KEY: 'fixture-only'
         run: npx --no-install vite build --outDir /tmp/gg-watch-web

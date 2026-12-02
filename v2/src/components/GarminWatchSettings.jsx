@@ -5,6 +5,7 @@ import {supabase} from '../lib/supabase.js'
 // Disabled in production builds unless an explicit reviewed flag is set.
 const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch'
+const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const watchPanelEnabled=enabled
 export default function GarminWatchSettings({memberId}){
  const [devices,setDevices]=useState([]),[code,setCode]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[remaining,setRemaining]=useState(0)
@@ -12,12 +13,12 @@ export default function GarminWatchSettings({memberId}){
  useEffect(()=>{generation.current++;setDevices([]);setCode(null);setNotice('');setConfirm(null);return()=>{generation.current++}},[memberId])
  useEffect(()=>{if(!code)return;const tick=()=>{const n=Math.max(0,Math.ceil((code.expires-Date.now())/1000));setRemaining(n);if(n===0)setCode(null)};tick();const t=setInterval(tick,1000);return()=>clearInterval(t)},[code])
  async function request(action,body={}){
-  if(!enabled||!supabase||lock.current)return
+  if(!enabled||!supabase||!publicKey||lock.current)return
   const seq=generation.current;lock.current=true;setBusy(true);setNotice('')
   try{
    const {data,error}=await supabase.auth.getSession()
    if(error||data?.session?.user?.id!==memberId)throw Error('Logg inn på nytt.')
-   const r=await fetch(endpoint+'/member',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,body}),cache:'no-store',credentials:'omit',redirect:'error'})
+   const r=await fetch(endpoint+'/member',{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,body}),cache:'no-store',credentials:'omit',redirect:'error'})
    if(!r.ok)throw Error(r.status===503?'Klokketenesta er ikkje aktivert.':'Tilkoplinga kunne ikkje stadfestast.')
    const value=await r.json();if(seq!==generation.current)return
    if(action==='enroll'){if(typeof value.code!=='string'||value.code.length!==43||value.expiresInSeconds!==600)throw Error('Ugyldig kode.');setCode({value:value.code,expires:Date.now()+600000});setRemaining(600);setNotice('Eingongskode klar.')}
