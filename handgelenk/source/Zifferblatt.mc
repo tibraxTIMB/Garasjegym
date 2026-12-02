@@ -190,6 +190,17 @@ class Zifferblatt {
         if(value.equals("GG-tilkopling")){return "GG-kopling";}
         return value;
     }
+    function editorButtons(dc,field,result){
+        var a=hgEditorRect(field,-1,result);var b=hgEditorRect(field,1,result);
+        button(dc,a[0],a[1],a[2],a[3],"-",false);
+        button(dc,b[0],b[1],b[2],b[3],"+",false);
+    }
+    function mainClock(dc,y,value,color){
+        var font=G.FONT_NUMBER_HOT;
+        if(dc.getFontHeight(font)>54||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_NUMBER_MEDIUM;}
+        if(dc.getFontHeight(font)>54||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_LARGE;}
+        boundedText(dc,130,y,font,value,color,226,54);
+    }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
@@ -260,7 +271,7 @@ class Zifferblatt {
             label(dc,51,context,dim);
             label(dc,69,phase,color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.displaySeconds(now));
-            boundedText(dc,130,106,G.FONT_NUMBER_HOT,time,e.state==2?dim:G.COLOR_WHITE,226,54);
+            mainClock(dc,106,time,G.COLOR_WHITE);
             var sub="RUNDAR "+e.lapCount().toString();
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
@@ -386,8 +397,7 @@ class Zifferblatt {
             var values=[st.exercises[st.exercise],st.reps.toString()+" REPS",st.kgText(st.load)];
             for(var k=0;k<3;k+=1){
                 var y=56+k*42;
-                button(dc,34,y,38,35,"-",false);
-                button(dc,188,y,38,35,"+",false);
+                editorButtons(dc,k,false);
                 fieldValue(dc,y+17,values[k],v.editField==k);
             }
             button(dc,50,190,160,35,"Lagre sett",true);
@@ -466,8 +476,9 @@ class Zifferblatt {
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
             label(dc,239,screen==13?"BACK · Bibliotek":"Totalt arbeid "+v.mmss(v.sessionWorkSeconds(now)),dim);
         } else if(screen==14){
-            heading(dc,35,"Del ferdig",green);
-            verdict(dc,65,true,green);
+            var status=v.partStatusLabel();
+            heading(dc,35,status,status.equals("Del avslutta")?green:accent);
+            if(status.equals("Del avslutta")){verdict(dc,65,true,green);}else{label(dc,65,"Registrert arbeid",dim);}
             var sec=v.transitionUntil>0?maxValue(0,(v.transitionUntil-now+999)/1000):0;
             timerNumber(dc,106,sec>0?v.mmss(sec):(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);
             var next=v.program.partIndex+1;
@@ -484,7 +495,7 @@ class Zifferblatt {
             var values=[v.program.rounds.toString(),v.program.extra.toString()];
             for(var k=0;k<2;k+=1){
                 var y=65+k*63;label(dc,y-10,k==0?"RUNDAR":"EKSTRA REPS",dim);
-                button(dc,34,y,38,40,"-",false);button(dc,188,y,38,40,"+",false);
+                editorButtons(dc,k,true);
                 text(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE);
             }
             button(dc,65,193,130,36,"Stadfest",true);
@@ -494,7 +505,7 @@ class Zifferblatt {
             var values=[name,(st.repsKnown?st.reps.toString():"VEL REPS")+" REPS",st.kgText()];
             for(var k=0;k<3;k+=1){
                 var y=56+k*42;
-                button(dc,34,y,38,35,"-",false);button(dc,188,y,38,35,"+",false);
+                editorButtons(dc,k,false);
                 fieldValue(dc,y+17,values[k],v.editField==k);
             }
             button(dc,50,190,160,35,screen==21?"Bruk dosering":"Lagre sett",true);

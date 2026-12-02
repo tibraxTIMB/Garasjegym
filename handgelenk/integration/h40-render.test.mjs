@@ -39,7 +39,7 @@ function fixture(screen){
  pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true},
  prefs:{eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
- pulseZones:false,sessionWorkSeconds:()=>42,homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
+ pulseZones:false,sessionWorkSeconds:()=>42,partStatusLabel:()=> 'Del avslutta',homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
  mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
  pauseOptions:()=>['FORTSET','AVSLUTT DEL','FORKAST'],pauseChoice:0,pauseWindow:()=>0,
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
@@ -75,3 +75,6 @@ test('editor touch disabled during active workout and destructive choices use re
 test('1000 variable-length titles fit synthetic circular bounds',()=>{for(let i=0;i<1000;i++){const dc=makeDc();const title=('Øving '+i+' '+('Benkpress med stang '.repeat(i%12+1)));painter.titlePair(dc,117,title,0xffffff);assert.ok(dc.records.length>0);}});
 
 test('zone distribution renders without clipping',()=>{const v=fixture(11);v.pulseZones=true;painter.render(makeDc(),v,1000);});
+
+test('primary clock selects actual largest permitted number font',()=>{const dc=makeDc();painter.mainClock(dc,106,'00:42',0xffffff);assert.equal(dc.records[0].f,G.FONT_NUMBER_MEDIUM);});
+test('editor button geometry within circle across all fields',()=>{for(const result of [false,true])for(let i=0;i<(result?2:3);i++){painter.editorButtons(makeDc(),i,result);}});

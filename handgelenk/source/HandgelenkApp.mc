@@ -26,6 +26,23 @@ function hgRect(id){
     return [0,0,0,0];
 }
 function hgHit(id,x,y){var r=hgRect(id);return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];}
+// Shared editor geometry. Side hit targets are identical to rendered rows.
+function hgEditorRect(field,side,result){
+    var y=result?65+field*63:54+field*42;
+    return [side<0?28:184,y,48,result?44:40];
+}
+function hgEditorContains(r,x,y){return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];}
+function hgEditorField(x,y,result){
+    if(x<28||x>=232){return -1;}
+    var n=result?2:3;
+    for(var i=0;i<n;i+=1){var r=hgEditorRect(i,-1,result);if(y>=r[1]&&y<r[1]+r[3]){return i;}}
+    return -1;
+}
+function hgEditorDirection(field,x,y,result){
+    if(hgEditorContains(hgEditorRect(field,-1,result),x,y)){return -1;}
+    if(hgEditorContains(hgEditorRect(field,1,result),x,y)){return 1;}
+    return 0;
+}
 class Uhrwerk {
     var mode = 0; // AMRAP, EMOM, TABATA, INTERVALL, FOR TIME, STOPPEKLOKKE
     var minutes = 12;
@@ -313,6 +330,11 @@ class HandgelenkView extends Ui.View {
         if(screen==22||screen==24||screen==14||screen==11||screen==2&&engine.state==0){return 1000;}
         if(engine.state==1&&(screen==3||screen==16)){return 1000;}
         return 0;
+    }
+    function partStatusLabel(){
+        if(!program.active||program.results.size()==0){return "Del avslutta";}
+        var r=program.results[program.results.size()-1];
+        return r["status"]!=null&&r["status"].equals("incomplete")?"Del avbroten":r["status"]!=null&&r["status"].equals("time_cap")?"Tid ute":"Del avslutta";
     }
     function sessionWorkSeconds(now){
         var elapsed=idiv(engine.elapsed(now),1000);
@@ -770,8 +792,21 @@ class HandgelenkView extends Ui.View {
     }
     function acceptGesture() {
         var now=Sys.getTimer();
-        if(now-lastGesture<300) {return false;}
+        if(tickDelta(now,lastGesture)<300) {return false;}
         lastGesture=now;return true;
+    }
+    function editTouch(x,y,multiplier,allowFocus){
+        var result=screen==15;
+        var f=hgEditorField(x,y,result);
+        if(f<0){return false;}
+        var delta=hgEditorDirection(f,x,y,result)*multiplier;
+        if(delta==0&&!allowFocus){return false;}
+        if(result){resultField=f;if(delta!=0){adjust(delta);}}
+        else{
+            editField=f;
+            if(delta!=0){if(screen==7){strength.adjust(f,delta);}else{program.adjustSet(f,delta);}}
+        }
+        Ui.requestUpdate();return true;
     }
     function tap(x,y) {
         if(!acceptGesture()) {return true;}
@@ -790,13 +825,11 @@ class HandgelenkView extends Ui.View {
         }else if(screen==20){
             if(x>=46&&x<214&&y>=174&&y<204){reviewChoice=0;select();}
             else if(x>=65&&x<195&&y>=209&&y<239){reviewChoice=1;select();}
-        }else if(screen==21){
-            if(y>=56&&y<91){editField=0;}else if(y>=98&&y<133){editField=1;}else if(y>=140&&y<175){editField=2;}
-            if((y>=56&&y<91)||(y>=98&&y<133)||(y>=140&&y<175)){
-                if(x>=34&&x<72){program.adjustSet(editField,-1);}else if(x>=188&&x<226){program.adjustSet(editField,1);}
+         }else if(screen==21){
+            if(!editTouch(x,y,1,true)){
+                if(y>=190&&y<225&&x>=50&&x<210){screen=19;}
+                else if(y>=229&&x>=65&&x<195){back();}
             }
-            if(y>=190&&y<225&&x>=50&&x<210){screen=19;}
-            else if(y>=229){back();}
         }else if(screen==0) {
             if(y>=49 && y<85 && x>=48 && x<212) {adjust(-1);}
             else if(y>=90 && y<154 && x>=20 && x<240) {select();}
@@ -831,15 +864,10 @@ class HandgelenkView extends Ui.View {
         }else if(screen==24){
             if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}
         } else if(screen==7) {
-            if(y>=56 && y<91) {editField=0;}
-            else if(y>=98 && y<133) {editField=1;}
-            else if(y>=140 && y<175) {editField=2;}
-            if((y>=56 && y<91)||(y>=98 && y<133)||(y>=140 && y<175)) {
-                if(x>=34 && x<72) {strength.adjust(editField,-1);}
-                else if(x>=188 && x<226) {strength.adjust(editField,1);}
+            if(!editTouch(x,y,1,true)){
+                if(y>=190&&y<225&&x>=50&&x<210){confirmStrength();}
+                else if(y>=229&&x>=65&&x<195){back();}
             }
-            if(y>=190 && y<225 && x>=50 && x<210) {confirmStrength();}
-            else if(y>=229){back();}
         } else if(screen==8) {
             if(y>=52 && y<83) {adjust(-1);}
             else if(y>=88 && y<166) {select();}
@@ -867,25 +895,20 @@ class HandgelenkView extends Ui.View {
             if(y>=125&&y<163){select();}
             else if(y>=171&&y<207){back();}
         } else if(screen==15){
-            if(y>=65&&y<110){resultField=0;if(x<75){adjust(-1);}else if(x>185){adjust(1);}}
-            else if(y>=128&&y<173){resultField=1;if(x<75){adjust(-1);}else if(x>185){adjust(1);}}
-            else if(y>=193&&y<229){recordPart();}
-            else if(y>=230){back();}
+            if(!editTouch(x,y,1,true)){
+                if(y>=193&&y<229&&x>=65&&x<195){recordPart();}
+                else if(y>=230&&x>=65&&x<195){back();}
+            }
         } else if(screen==16){
             if(y>=55&&y<85){adjust(-1);}
             else if(y>=105&&y<166){dosePage=(dosePage+1)%program.detailPages(itemIndex);}
             else if(y>=167&&y<195){adjust(1);}
             else if(y>=199&&y<231){screen=2;}
         } else if(screen==17){
-            if(y>=56&&y<91){editField=0;}
-            else if(y>=98&&y<133){editField=1;}
-            else if(y>=140&&y<175){editField=2;}
-            if((y>=56&&y<91)||(y>=98&&y<133)||(y>=140&&y<175)){
-                if(x>=34&&x<72){program.adjustSet(editField,-1);}
-                else if(x>=188&&x<226){program.adjustSet(editField,1);}
+            if(!editTouch(x,y,1,true)){
+                if(y>=190&&y<225&&x>=50&&x<210){confirmPlanSet();}
+                else if(y>=229&&x>=65&&x<195){back();}
             }
-            if(y>=190&&y<225&&x>=50&&x<210){confirmPlanSet();}
-            else if(y>=229){back();}
         } else if(screen==10) {
             if(y>=125 && y<163 && x>=48 && x<212) {deleteChoice=1;select();}
             else if(y>=171 && y<207 && x>=48 && x<212) {back();}
@@ -933,17 +956,9 @@ class HandgelenkView extends Ui.View {
     function hold(x,y) {
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(screen==0&&x>=65&&x<195&&y>=202&&y<235&&acceptGesture()){goHome();return true;}
-        if((screen==17||screen==21)&&acceptGesture()){
-            if(y>=98&&y<133){editField=1;}else if(y>=140&&y<175){editField=2;}else{return true;}
-            if(x>=34&&x<72){program.adjustSet(editField,-5);}else if(x>=188&&x<226){program.adjustSet(editField,5);}Ui.requestUpdate();return true;
-        }
-        if(screen==7 && acceptGesture()) {
-            if(y>=98 && y<133) {editField=1;}
-            else if(y>=140 && y<175) {editField=2;}
-            else {return true;}
-            if(x>=34 && x<72) {strength.adjust(editField,-5);}
-            else if(x>=188 && x<226) {strength.adjust(editField,5);}
-            Ui.requestUpdate();return true;
+        if(screen==7||screen==17||screen==21||screen==15){
+            if(acceptGesture()){editTouch(x,y,5,false);}
+            return true;
         }
         if(screen!=1 || y<102 || y>=158 || !acceptGesture()) {return true;}
         if(x>=20 && x<76) {adjust(-5);}

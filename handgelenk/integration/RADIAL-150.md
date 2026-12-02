@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H47 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H48 add implementation points. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -10,7 +10,7 @@
 - [x] R004 — Felles sirkelmargin
 - [x] R005 — Dynamisk fokus utan kort
 - [x] R006 — Diskrete navigasjonsprikkar
-- [ ] R007 — Runde kontrollar med romsleg trefflate
+- [x] R007 — Runde kontrollar med romsleg trefflate
 - [x] R008 — MIP-optimalisert bakgrunn
 - [x] R009 — Presise tilstandsfargar
 - [ ] R010 — Lesbarheit i direkte sol
@@ -104,7 +104,7 @@
 - [x] R077 — Varsle umålbar øving
 - [x] R078 — Total økttid og deltid
 - [x] R079 — Valfri overgangstid
-- [ ] R080 — Fullført og avbroten del
+- [x] R080 — Fullført og avbroten del
 
 ## Puls og sensor
 
@@ -161,13 +161,13 @@
 ## Tilgjenge og robustheit
 
 - [x] R121 — Lange namn og doseringar
-- [ ] R122 — Minstekontrast
+- [x] R122 — Minstekontrast
 - [x] R123 — Menyar utan touch
 - [ ] R124 — Vivoactive-sveip og knappar
 - [ ] R125 — Tilbakemelding ved feil
 - [x] R126 — Kritisk status med tekst og farge
 - [ ] R127 — Unngå usynlege treffsoner
-- [ ] R128 — Dobbelttrykk og langtrykk
+- [x] R128 — Dobbelttrykk og langtrykk
 - [ ] R129 — Våt skjerm og sveitte
 - [ ] R130 — Gjenopning aktiv økt
 
