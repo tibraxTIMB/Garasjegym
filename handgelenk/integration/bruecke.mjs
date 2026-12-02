@@ -10,9 +10,13 @@ const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
 export function createBridge({repository,store,clock=Date.now}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
- async function enroll(verifiedSession){
+ async function memberAuth(verifiedSession){
    const member=await repository.verifyMember(verifiedSession);
-   if(!member?.id||member.active!==true)throw fail(403,'Active membership required');
+   if(!member?.id||member.active!==true||!(await repository.isActiveMember(member.id)))throw fail(403,'Active membership required');
+   return member;
+ }
+ async function enroll(verifiedSession){
+   const member=await memberAuth(verifiedSession);
    const code=secret();
    await store.issuePair(hash(code),{memberId:member.id,expires:clock()+600000});
    return {code,expiresInSeconds:600};
@@ -79,6 +83,20 @@ export function createBridge({repository,store,clock=Date.now}){
    await store.ackAttempt(d.id,result.attemptId,digest,logId);
    return {logId,attemptId:result.attemptId};
  }
+ // Member-side controls do not require the lost watch's device token.
+ async function memberDevices(verifiedSession){
+   const m=await memberAuth(verifiedSession);
+   if(typeof store.listMemberDevices!=='function')throw fail(503,'Device management unavailable');
+   const rows=await store.listMemberDevices(m.id);
+   return {devices:rows.map(d=>({deviceId:d.id,issuedAt:d.now,expiresAt:d.expires,revoked:d.revoked===true,expired:d.expires<=clock()}))};
+ }
+ async function memberRevoke(verifiedSession,deviceId){
+   const m=await memberAuth(verifiedSession);
+   if(typeof deviceId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(deviceId))throw fail(400,'Invalid device identity');
+   if(typeof store.revokeMemberDevice!=='function')throw fail(503,'Device management unavailable');
+   if(!(await store.revokeMemberDevice(m.id,deviceId)))throw fail(404,'Device unavailable');
+   return {revoked:true,deviceId};
+ }
  async function handle({action,token,body}){
    switch(action){
      case 'pair':return pair(body?.code);
@@ -89,7 +107,7 @@ export function createBridge({repository,store,clock=Date.now}){
      default:throw fail(404,'Unknown action');
    }
  }
- return {enroll,pair,plans,save,handle};
+ return {enroll,pair,plans,save,handle,memberDevices,memberRevoke};
 }
 
 // Bound incoming bytes before parsing; Content-Length is only an early hint.
@@ -115,6 +133,24 @@ export function createHttpHandler(bridge){
      const body=await boundedJson(req),auth=req.headers.get('Authorization')||'';
      const token=auth.startsWith('Bearer ')?auth.slice(7):null;
      return json(200,await bridge.handle({action:body.action,token,body:body.body}));
+   }catch(e){return json(e.status||400,{error:e.status?e.message:'Request rejected'});}
+ };
+}
+
+// Separate authenticated member endpoint for the GG web UI. No watch credential accepted
+// unless the supplied repository incorrectly validates it as a real active member session.
+export function createMemberHttpHandler(bridge){
+ return async req=>{
+   const json=(status,data)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+   if(req.method!=='POST')return json(405,{error:'POST required'});
+   try{
+     const auth=req.headers.get('Authorization')||'';
+     if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
+     const body=await boundedJson(req,8192),session=auth.slice(7);
+     if(body.action==='enroll')return json(200,await bridge.enroll(session));
+     if(body.action==='devices')return json(200,await bridge.memberDevices(session));
+     if(body.action==='revokeDevice')return json(200,await bridge.memberRevoke(session,body.body?.deviceId));
+     return json(404,{error:'Unknown action'});
    }catch(e){return json(e.status||400,{error:e.status?e.message:'Request rejected'});}
  };
 }

@@ -11,6 +11,14 @@ export function openBridgeStore(path){
  issuePair(k,v){db.prepare('INSERT INTO pair VALUES (?,?)').run(k,JSON.stringify(v));},
  consumePair(k,v){return tx(()=>{const p=get('pair',k);if(!p||p.expires<=v.now)return null;const d={...v,memberId:p.memberId};db.prepare('DELETE FROM pair WHERE k=?').run(k);db.prepare('INSERT INTO device VALUES (?,?)').run(v.tokenHash,JSON.stringify(d));return d;});},
  findDevice(k){return get('device',k);},
+ listMemberDevices(memberId){
+   return db.prepare("SELECT value FROM device WHERE json_extract(value,'$.memberId')=? ORDER BY json_extract(value,'$.now') DESC LIMIT 100").all(memberId).map(r=>JSON.parse(r.value));
+ },
+ revokeMemberDevice(memberId,id){return tx(()=>{
+   const row=db.prepare("SELECT k,value FROM device WHERE json_extract(value,'$.memberId')=? AND json_extract(value,'$.id')=?").get(memberId,id);
+   if(!row)return false;
+   const d=JSON.parse(row.value);db.prepare('UPDATE device SET value=? WHERE k=?').run(JSON.stringify({...d,revoked:true}),row.k);return true;
+ });},
  revoke(k){return tx(()=>{const d=get('device',k);if(d)db.prepare('UPDATE device SET value=? WHERE k=?').run(JSON.stringify({...d,revoked:true}),k);});},
  putPlan(d,k,p){db.prepare('INSERT OR REPLACE INTO plan VALUES (?,?,?)').run(d,k,JSON.stringify(p));},
  getPlan(d,k){const r=db.prepare('SELECT value FROM plan WHERE d=? AND k=?').get(d,k);return r?JSON.parse(r.value):null;},

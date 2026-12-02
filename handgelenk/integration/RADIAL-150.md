@@ -1,6 +1,6 @@
 # HANDGELENK — RADIAL 150
 
-150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H51 add implementation points. H51 R119 is localhost synthetic HTTP only; R143 is manifest identity verification, not permanent signing. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
+150 numbered work items, including improvement/verification of existing foundations. Checked = implemented in source, pending physical acceptance; H41 build passed. H42–H52 add implementation points. R104/R115/R117 are reference HTTP/SQLite and synthetic tests, not a live GG member integration. H51 R119 is localhost synthetic HTTP only; R143 is manifest identity verification, not permanent signing. H45 also reconciles already present source foundations with the checklist; checked does not mean hardware accepted or GG deployed. See H45.md for evidence and scope. Other items are proposed, not completed. Keep production isolated. No paid services. Never claim synthetic geometry is real hardware rendering.
 
 ## Radial design
 
@@ -137,7 +137,7 @@
 - [ ] R101 — Autentisert test-endepunkt
 - [ ] R102 — Eingongskode i GG
 - [ ] R103 — Sikker einingsregistrering
-- [ ] R104 — Tokenutløp og sperring
+- [x] R104 — Tokenutløp og sperring
 - [x] R105 — Faktisk telefonstatus
 - [x] R106 — Separat HTTPS-status
 - [x] R107 — Autentisert GG-status
@@ -151,9 +151,9 @@
 - [ ] R112 — Verifiser medlemsstatus
 - [ ] R113 — Berre eigne data
 - [x] R114 — Ingen service-rolle på klokke
-- [ ] R115 — Tilbakekall mista eining
+- [x] R115 — Tilbakekall mista eining
 - [x] R116 — Avgrensa plan-cache
-- [ ] R117 — Atomisk paringskode
+- [x] R117 — Atomisk paringskode
 - [x] R118 — Avgrensa payload
 - [x] R119 — Integrasjonstest med syntetiske brukarar
 - [x] R120 — Skil test og produksjon
