@@ -18,3 +18,11 @@ Deno.test('enabled route fails closed without valid member or watch credentials'
  assert(preflight.status===204&&preflight.headers.get('Access-Control-Allow-Origin')===origin,'exact origin allowed');
  assert((await h(post('/',{action:'pair',body:{code:'bad'}}))).status===401,'invalid pairing code');
 });
+
+Deno.test('pilot authenticates a registered device but rejects save before any result mutation',async()=>{
+ const token='x'.repeat(43),device='00000000-0000-4000-8000-000000000004',member='00000000-0000-4000-8000-000000000005';
+ const ops=[];const client={rpc:async(_name,args)=>{const op=args.p_request.op;ops.push(op);if(op==='findDevice')return {data:{id:device,memberId:member,expires:Date.now()+600000}};if(op==='active')return {data:true};throw Error('Unexpected RPC '+op)},auth:{getUser:async()=>{throw Error('Unexpected member auth')}}};
+ const h=createWatchCandidate({client,issuer:origin+'/auth/v1',enabled:true,allowedOrigins:[origin]});
+ const headers={Authorization:'Bearer '+token};const status=await h(post('/',{action:'status'},headers));assert(status.status===200,'status accepted');assert((await status.json()).saveEnabled===false,'pilot reports save disabled');
+ const save=await h(post('/',{action:'save',body:{attemptId:'1-1'}},headers));assert(save.status===503,'save blocked');assert((await save.json()).error.includes('keep local result'),'explicit retryable message');assert(ops.join(',')==='findDevice,active,findDevice,active','no claim, plan lookup, or save RPC');
+});

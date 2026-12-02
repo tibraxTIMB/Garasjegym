@@ -8,7 +8,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
-export function createBridge({repository,store,clock=Date.now}){
+export function createBridge({repository,store,clock=Date.now,saveEnabled=true}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
  async function memberAuth(verifiedSession){
    const member=await repository.verifyMember(verifiedSession);
@@ -68,6 +68,7 @@ export function createBridge({repository,store,clock=Date.now}){
  }
  async function save(token,result){
    const d=await auth(token);
+   if(saveEnabled!==true)throw fail(503,'Result sync disabled; keep local result');
    if(!result||typeof result.attemptId!=='string'||!/^\d{1,12}-\d{1,9}$/.test(result.attemptId))throw fail(400,'Invalid attempt identity');
    const plan=await store.getPlan(d.id,result.planId);
    if(!plan)throw fail(409,'Unknown issued plan');
@@ -100,7 +101,7 @@ export function createBridge({repository,store,clock=Date.now}){
  async function handle({action,token,body}){
    switch(action){
      case 'pair':return pair(body?.code);
-     case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id};}
+     case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true};}
      case 'plans':return plans(token,body);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}

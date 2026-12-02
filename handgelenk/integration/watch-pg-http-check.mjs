@@ -20,7 +20,7 @@ const client={
   }catch{return {error:{message:'fixture RPC rejected'}}}
  }
 };
-const handler=createWatchCandidate({client,issuer,enabled:true,allowedOrigins:[origin]});
+const handler=createWatchCandidate({client,issuer,enabled:true,saveEnabled:true,allowedOrigins:[origin]});
 const call=async(action,body={},token=null,member=false)=>{
  const req=new Request(origin+'/functions/v1/garasjegym-watch'+(member?'/member':''),{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(member?{Origin:origin}:{})},body:JSON.stringify({action,body})});
  const r=await handler(req);return {status:r.status,data:await r.json()};

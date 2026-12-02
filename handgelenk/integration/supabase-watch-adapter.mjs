@@ -50,11 +50,11 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
 /**
  * Configuration boundary. The server client is validated by createSupabaseWatchAdapter
  * when enabled. Disabled mode intentionally requires no client or credentials.
- * @param {{client?: any, issuer?: string, enabled?: boolean, allowedOrigins?: string[], clock?: () => number}} [options]
+ * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], clock?: () => number}} [options]
  */
-export function createWatchCandidate({client,issuer,enabled=false,allowedOrigins=[],clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock});
+ const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled});
  const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge);
  return async req=>{
   const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
