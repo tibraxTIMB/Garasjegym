@@ -36,3 +36,7 @@
 .gg-three-stage .gg-klar-actions button{flex:1 1 88px;min-height:44px;min-width:0;padding:6px;font-size:.78rem;white-space:normal}
 .gg-klar-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#293642;border-left:3px solid #ff9e48;border-radius:6px;color:#edf3f8}
 .gg-klar-undo button{min-height:44px}
+
+.gg-klar-save{display:grid;gap:4px;padding:8px 0}
+.gg-klar-save>button{min-height:48px;width:100%}
+.gg-klar-save>small{color:#b9c6d1;text-align:center;font-size:12px}
