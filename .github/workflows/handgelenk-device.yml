@@ -1,4 +1,4 @@
-name: HANDGELENK H01 - device test build
+name: HANDGELENK H17 - Fenix and vivoactive test build
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  fenix7pro:
+  devices:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -23,7 +23,9 @@ jobs:
         with:
           sdk-version: '9.2.0'
       - name: Verify real device profile
-        run: test -s "$HOME/.Garmin/ConnectIQ/Devices/fenix7pro/compiler.json"
+        run: |
+          test -s "$HOME/.Garmin/ConnectIQ/Devices/fenix7pro/compiler.json"
+          test -s "$HOME/.Garmin/ConnectIQ/Devices/vivoactive4/compiler.json"
       - name: Create test-only signing key
         run: |
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
@@ -37,10 +39,25 @@ jobs:
           sha256sum bin/Handgelenk.prg > bin/Handgelenk.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H01-fenix7pro-TEST
+          name: HANDGELENK-H17-fenix7pro-TEST
           path: |
             handgelenk/bin/Handgelenk.prg
             handgelenk/bin/Handgelenk.prg.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Compile vivoactive 4 PRG
+        working-directory: handgelenk
+        run: |
+          monkeyc -f monkey.jungle -d vivoactive4 -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-vivoactive4.prg
+          test -s bin/Handgelenk-vivoactive4.prg
+          sha256sum bin/Handgelenk-vivoactive4.prg > bin/Handgelenk-vivoactive4.prg.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-H17-vivoactive4-TEST
+          path: |
+            handgelenk/bin/Handgelenk-vivoactive4.prg
+            handgelenk/bin/Handgelenk-vivoactive4.prg.sha256
           if-no-files-found: error
           retention-days: 14
 
@@ -49,12 +66,12 @@ jobs:
         run: |
           cp manifest.xml "$RUNNER_TEMP/manifest-original.xml"
           trap 'cp "$RUNNER_TEMP/manifest-original.xml" manifest.xml' EXIT
-          sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/26ee89122ee44ff38d22de3f17c99e93/' manifest.xml
-          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H01-Beta.iq
-          test -s bin/Handgelenk-H01-Beta.iq
+          sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/4a1905689f6548e98f0d7a419ba92b4c/' manifest.xml
+          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/Handgelenk-H17-Beta.iq
+          test -s bin/Handgelenk-H17-Beta.iq
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-H01-STORE-BETA-DISPOSABLE
-          path: handgelenk/bin/Handgelenk-H01-Beta.iq
+          name: HANDGELENK-H17-STORE-BETA-DISPOSABLE
+          path: handgelenk/bin/Handgelenk-H17-Beta.iq
           if-no-files-found: error
           retention-days: 14

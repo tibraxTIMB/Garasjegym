@@ -87,8 +87,8 @@ class Zifferblatt {
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);label(dc,225,"AVSLUTT",red);}
-            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"START: PAUSE",dim);}
-            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"START: PAUSE",dim);}
+            else if(v.touchTraining) {button(dc,47,177,166,34,e.mode==6?"SETT":"RUNDE",true);label(dc,225,"SVEIP: TIDER",dim);}
+            else {label(dc,194,"LAP: "+(e.mode==6?"SETT":"RUNDE"),color);label(dc,217,"SVEIP: TIDER",dim);}
         } else if(screen==3) {
             label(dc,33,"RUNDETIDER",accent);
             var n=e.lapCount();var last=maxValue(0,n-v.lapScroll);var first=maxValue(0,last-3);
@@ -118,7 +118,7 @@ class Zifferblatt {
         } else if(screen==6) {
             label(dc,39,"HANDWERK",accent);
             label(dc,69,"TOUCH UNDER TRENING",dim);
-            button(dc,38,102,184,51,v.touchTraining?"RUNDE PA TOUCH":"BERRE KNAPPAR",true);
+            button(dc,38,102,184,51,v.touchTraining?"RUNDE PA TOUCH":"LAP-KNAPP",true);
             label(dc,165,"SVEIP BYTER VISNING",dim);
             button(dc,55,177,150,38,"TILBAKE",false);
         }

@@ -286,10 +286,16 @@ class HandgelenkView extends Ui.View {
             else if(direction==Ui.SWIPE_RIGHT && screen==1) {back();}
             else if(direction==Ui.SWIPE_LEFT && screen==1) {select();}
         } else if(screen==2 || screen==3) {
+            // Vertical navigation is essential on two-button vivoactive 4.
+            // Swipes never register a set, pause or finish an activity.
             if(direction==Ui.SWIPE_LEFT || direction==Ui.SWIPE_RIGHT) {
                 screen=screen==2?3:2;lapScroll=0;
+            } else if(screen==2 && (direction==Ui.SWIPE_UP || direction==Ui.SWIPE_DOWN)) {
+                screen=3;lapScroll=0;
             } else if(screen==3) {
-                if(direction==Ui.SWIPE_UP) {lapScroll=maxValue(0,lapScroll-1);}
+                if(direction==Ui.SWIPE_UP) {
+                    if(lapScroll==0) {screen=2;} else {lapScroll-=1;}
+                }
                 else if(direction==Ui.SWIPE_DOWN) {lapScroll=minValue(maxValue(0,engine.lapCount()-3),lapScroll+1);}
             }
         } else if(screen==6 && direction==Ui.SWIPE_RIGHT) {back();}
