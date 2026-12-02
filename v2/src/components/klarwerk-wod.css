@@ -29,3 +29,10 @@
 .gg-klar-review-dose>span{min-width:0;overflow-wrap:anywhere}
 .gg-klar-review-dose>small{text-align:right;flex-shrink:0;color:#ffc08b}
 .gg-klar-review-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.gg-klar-card-value{max-width:48%;min-width:44px;min-height:44px;border:1px solid #976034!important;border-radius:9px;padding:5px 9px;background:#3c3028!important;color:#ffc18c!important;font:inherit;font-size:.84rem;font-weight:600;white-space:normal;text-align:right;overflow-wrap:anywhere;flex-shrink:0}
+.gg-klar-card-value:focus-visible,.gg-klar-actions button:focus-visible,.gg-klar-undo button:focus-visible{outline:2px solid #ffd18e;outline-offset:2px}
+.gg-three-stage .gg-klar-actions{display:flex;flex-wrap:wrap;gap:6px}
+.gg-three-stage .gg-klar-actions button{flex:1 1 88px;min-height:44px;min-width:0;padding:6px;font-size:.78rem;white-space:normal}
+.gg-klar-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#293642;border-left:3px solid #ff9e48;border-radius:6px;color:#edf3f8}
+.gg-klar-undo button{min-height:44px}
