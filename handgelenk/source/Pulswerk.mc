@@ -10,6 +10,7 @@ class Pulswerk {
     var zones=null;
     var samples=[];
     var validSamples=0;
+    var zoneSamples=[0,0,0,0,0,0,0];
     var lastSample=-1000;
     var preflightAt=-1000;
     var restAt=-1;var restStart=null;var restEnd=null;var restLastAt=-1;var restChange=null;var restSeconds=0;
@@ -22,7 +23,7 @@ class Pulswerk {
         else if(restAt>=0){if(restStart!=null&&restEnd!=null&&now-restLastAt<=2000&&now-restAt>=5000){restChange=restStart-restEnd;restSeconds=(now-restAt)/1000;}restAt=-1;restStart=null;restEnd=null;}
     }
     function reset(){
-        current=null;average=null;maximum=null;samples=[];validSamples=0;lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
+        current=null;average=null;maximum=null;samples=[];validSamples=0;zoneSamples=[0,0,0,0,0,0,0];lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
         try{
             var z=Profile.getHeartRateZones(Profile.HR_ZONE_SPORT_GENERIC);
             if(z!=null && z.size()==6){
@@ -50,7 +51,7 @@ class Pulswerk {
         if(samples.size()>=60){
             var next=[];for(var i=1;i<samples.size();i+=1){next.add(samples[i]);}samples=next;
         }
-        samples.add(current);
+        samples.add(current);var z=zone();if(z>=0){zoneSamples[z]+=1;}
     }
     function zone(){
         if(current==null || zones==null){return -1;}

@@ -16,3 +16,6 @@ Watch library / plan runner / queue use a configurable private HTTPS endpoint. N
 
 ## H21 review
 Corrects final draft overwrite and archive status, explicit abort, local retention of interrupted progress, selected dose variant and previous result detail pages, program FIT custom summary, native preflight HR and interval rest change, prep and transition vibrations. No deployed GG endpoint, real device acceptance, or native Garmin strength table guarantee.
+
+## H22 — P1/P2
+Review workflow for explicit Garmin mapping approvals validated against the installed official FIT profile; no automatic approval. Per-lap developer text field for confirmed exercise/reps/load, with explicit non-set markers. Native SET table and private Connect IQ display remain unverified; firmware write timing must be tested. GHOST compares locally stored observed AMRAP splits only for identical prescription fingerprint and device identity. Synced local cache may roll over when full; unacknowledged data are never automatically removed. HR zone sample counts are observations, not exact seconds. No live endpoint or background closed-app sync. Individual sessions only.

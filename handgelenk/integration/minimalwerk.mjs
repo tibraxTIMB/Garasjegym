@@ -3,6 +3,7 @@
 import {getWodSchemaItems,sortWodItems} from '../../v2/src/lib/wodOrdering.js';
 import {isEmomFormat,emomIntervalSeconds} from '../../v2/src/lib/wodEngine.js';
 import {compositeBlockForTimer,compositeTimerConfig} from '../../v2/src/lib/compositeWod.js';
+import {validateSplits} from './ghost.mjs';
 import {cardDose} from '../../v2/src/lib/wodCard.js';
 import {prescribedKg} from '../../v2/src/lib/doseProfile.js';
 import {previousExerciseResult} from '../../v2/src/lib/previousResult.js';
@@ -90,7 +91,8 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      if(!whole(r.rounds,0,10000)||!whole(r.extra,0,perRound-1))fail('AMRAP score must be confirmed');rounds=r.rounds;extra=r.extra;measured=true;
    }
    if(part.mode===4&&!part.warm&&r.status==='completed'&&r.elapsed>0)measured=true;
-   summary.push({id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
+   const splits=validateSplits(r.splits??[],r.elapsed);
+   summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
    if(!part.warm)for(const item of part.items){
      const sets=actual.get(item.key);
      exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets});

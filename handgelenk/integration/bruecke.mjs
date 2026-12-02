@@ -3,6 +3,7 @@
 // verified user-scoped authorization (RLS) for every query and atomic save.
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
+import {watchGhostSignature} from './ghost.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -40,7 +41,7 @@ export function createBridge({repository,store,clock=Date.now}){
        if(!['daily','assigned','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
-       plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        await store.putPlan(d.id,plan.planId,plan);
        const {engine,...wire}=plan;if(JSON.stringify(wire).length>12000)throw Error('Plan too large for watch cache');if(available.length<4&&JSON.stringify([...available,wire]).length<24000)available.push(wire);
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
@@ -59,7 +60,7 @@ export function createBridge({repository,store,clock=Date.now}){
    const claim=await store.claimAttempt(d.id,result.attemptId,digest);
    if(!claim)throw fail(409,'Attempt payload changed');
    if(claim.logId)return {logId:claim.logId,attemptId:result.attemptId};
-   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload);
+   const logId=await repository.saveOwnWorkoutAtomic(d.memberId,payload,{assignmentId:plan.kind==='assigned'?plan.assignmentId:null});
    if(!logId)throw fail(503,'GG save not acknowledged');
    await store.ackAttempt(d.id,result.attemptId,digest,logId);
    return {logId,attemptId:result.attemptId};

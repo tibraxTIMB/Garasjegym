@@ -9,9 +9,12 @@ class Akta {
         try {var data=App.Storage.getValue("hg2Index");if(data!=null){index=data as L.Array;}}catch(e){healthy=false;}
     }
     function count(){return index.size();}
-    function canStart(){return healthy && index.size()<12;}
+    function canStart(){return healthy && (index.size()<12||reclaimable()>=0);}
+    function reclaimable(){for(var i=index.size()-1;i>=0;i-=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return i;}}return -1;}
+    function ghostFor(deviceId,signature){if(signature==null||deviceId==null){return null;}for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r!=null&&r["deviceId"]!=null&&r["deviceId"].equals(deviceId)&&r["ghostSignature"]!=null&&r["ghostSignature"].equals(signature)&&r["programResult"]!=null&&r["reason"]!=null&&!r["reason"].equals("interrupted")){return r["programResult"];}}return null;}
     function newId(epoch){
         if(!canStart()){return null;}
+        if(index.size()>=12){var p=reclaimable();if(p<0||!removeAt(p)){return null;}}
         try {
             var raw=App.Storage.getValue("hg2Serial");var n=raw==null?0:(raw as L.Number);n+=1;
             App.Storage.setValue("hg2Serial",n);

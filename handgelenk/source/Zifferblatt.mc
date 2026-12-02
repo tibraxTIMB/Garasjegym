@@ -85,7 +85,7 @@ class Zifferblatt {
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             text(dc,130,151,G.FONT_SMALL,sub,color);
-            label(dc,169,v.program.active&&v.program.part()["warm"]?"OPPVARMING":!v.storageOk?"LOKAL FEIL":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
+            label(dc,169,!v.storageOk?"LOKAL FEIL":v.program.active&&v.program.part()["warm"]?"OPPVARMING":v.pulse==null?v.fit.status:v.pulse.toString()+" BPM",!v.storageOk?red:dim);
             if(e.prep) {label(dc,194,"START: AVBRYT",dim);}
             else if(e.state==0) {button(dc,47,177,166,34,"START",true);}
             else if(e.state==2) {button(dc,47,177,166,34,"FORTSET",true);button(dc,78,213,104,26,"AVSLUTT",false);}
@@ -128,7 +128,8 @@ class Zifferblatt {
                 text(dc,152,y,G.FONT_MEDIUM,v.mmss(e.laps[i]-prev),G.COLOR_WHITE);
                 rule(dc,y+17);
             }
-            label(dc,177,n.toString()+" REGISTRERTE",dim);
+            var delta=v.ghostDelta();
+            label(dc,177,delta==null?n.toString()+" REGISTRERTE":"GHOST "+(delta>0?"+":"")+delta.toString()+" sek",delta==null?dim:delta>0?accent:green);
             button(dc,65,193,130,36,"TIMER",true);
         } else if(screen==4) {
             label(dc,48,"AVSLUTT OKTA",red);
@@ -174,7 +175,7 @@ class Zifferblatt {
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
             button(dc,70,171,120,31,"ELDRE",false);
             button(dc,70,207,120,30,"TILBAKE",false);
-            label(dc,246,count.toString()+"/12 LOKALT",count>=12?red:dim);
+            label(dc,246,count.toString()+"/12 LOKALT",count>=12&&!v.journal.canStart()?red:dim);
         } else if(screen==9) {
             var row=v.selectedHistory();
             label(dc,31,"OKTDETALJ",accent);

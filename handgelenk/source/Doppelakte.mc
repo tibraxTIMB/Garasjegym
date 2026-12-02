@@ -8,9 +8,9 @@ class Doppelakte {
     var status="FIT KLAR";
     var recordingFault=false;
     var detailsStatus="IKKJE AKTUELL";
-    var setField=null;var repsField=null;var volumeField=null;var summaryField=null;
+    var lapDetail=null;var lapDetailsFault=false;var setField=null;var repsField=null;var volumeField=null;var summaryField=null;
     function initialize() {}
-    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";setField=null;repsField=null;volumeField=null;summaryField=null; } }
+    function reset() { if(session==null) { status="FIT KLAR"; recordingFault=false;detailsStatus="IKKJE AKTUELL";lapDetail=null;lapDetailsFault=false;setField=null;repsField=null;volumeField=null;summaryField=null; } }
     function isActive() { try{return session!=null && session.isRecording();}catch(e){recordingFault=true;return false;} }
     function needsSave() { return session!=null; }
     function begin(name,strength,captureDetails) {
@@ -27,6 +27,7 @@ class Doppelakte {
                     detailsStatus="FIT FELT KLAR";
                 }catch(e){detailsStatus="FIT FELT FEIL";}
             }
+            if(captureDetails){try{lapDetail=session.createField("GG lap detail",4,F.DATA_TYPE_STRING,{:mesgType=>F.MESG_TYPE_LAP,:count=>120,:units=>"set"});lapDetail.setData("NO SET");}catch(e){lapDetailsFault=true;}}
             if(session.start()) { status="FIT AKTIV"; } else { recordingFault=true; status="FIT STARTFEIL"; }
         } catch(e) { recordingFault=true; status="FIT STARTFEIL"; }
     }
@@ -44,22 +45,26 @@ class Doppelakte {
             status="FIT AKTIV";
         } catch(e) { recordingFault=true; status="FIT STARTFEIL"; }
     }
-    function lap() {
+    function lap() {lapWithDetail("ROUND / NO SET");}
+    function lapWithDetail(detail) {
         if(session==null) {return;}
         try {
+            if(lapDetail!=null){try{lapDetail.setData(detail);}catch(e){lapDetailsFault=true;}}
             if(!session.isRecording() || !session.addLap()) { recordingFault=true; status="FIT RUNDEFEIL"; }
+            // Do not claim a trailing automatic lap is a performed set.
+            if(lapDetail!=null){try{lapDetail.setData("NO SET");}catch(e){lapDetailsFault=true;}}
         } catch(e) { recordingFault=true; status="FIT RUNDEFEIL"; }
     }
     function setStrengthSummary(log) {
         if(session==null || setField==null || repsField==null || volumeField==null || summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
         try{
             setField.setData(log.rows.size());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());
-            summaryField.setData(log.summary());detailsStatus="FIT FELT SETT";
+            summaryField.setData(log.summary());detailsStatus=lapDetailsFault?"FIT FELT DELVIS":"FIT FELT SETT";
         }catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function setProgramSummary(log){
         if(session==null||setField==null||repsField==null||volumeField==null||summaryField==null){detailsStatus="FIT FELT MANGLAR";return;}
-        try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(log.summary());detailsStatus="FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
+        try{setField.setData(log.totalSets());repsField.setData(log.totalReps());volumeField.setData(log.knownVolume());summaryField.setData(log.summary());detailsStatus=lapDetailsFault?"FIT FELT DELVIS":"FIT FELT SETT";}catch(e){detailsStatus="FIT FELT FEIL";}
     }
     function finish() {
         if(session==null) { return; }

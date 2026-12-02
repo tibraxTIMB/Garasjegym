@@ -33,7 +33,8 @@ class Planwerk {
     }
     function kgText(){return kgQuarter<0?"UKJEND":(kgQuarter/4.0).format("%.2f")+" kg";}
     function confirmSet(){rows.add({"key"=>currentItem()["key"],"reps"=>reps,"kg"=>kgQuarter<0?null:kgQuarter/4.0,"confirmed"=>true});}
-    function record(seconds,status){if(partRecorded){return;}results.add({"id"=>part()["id"],"elapsed"=>seconds,"status"=>status,"sets"=>rows,"rounds"=>rounds,"extra"=>extra});partRecorded=true;}
+    function record(seconds,status,splits){if(partRecorded){return;}results.add({"id"=>part()["id"],"elapsed"=>seconds,"status"=>status,"sets"=>rows,"rounds"=>rounds,"extra"=>extra,"splits"=>splits});partRecorded=true;}
+    function lapText(){var n=currentItem()["name"];n=n.substring(0,minValue(18,n.length()));return "SET "+totalSets().toString()+" "+n+" "+reps.toString()+" reps "+kgText();}
     function isStrengthOnly(){for(var i=0;i<plan["parts"].size();i+=1){var p=plan["parts"][i];if(!p["warm"]&&p["mode"]!=6){return false;}}return true;}
     function progress(){return {"planId"=>plan["planId"],"partIndex"=>partIndex,"parts"=>results,"currentSets"=>rows,"partRecorded"=>partRecorded};}
     function allSets(){
