@@ -1,18 +1,19 @@
 using Toybox.Application as App;
+using Toybox.Lang as L;
 // A bounded, explicit local journal. No auto deletion, no guessed sync status.
 // Separate records keep the older vivoactive heap from loading all detailed sets.
 class Akta {
     var index=[];
     var healthy=true;
     function initialize() {
-        try {var data=App.Storage.getValue("hg2Index");if(data!=null){index=data;}}catch(e){healthy=false;}
+        try {var data=App.Storage.getValue("hg2Index");if(data!=null){index=data as L.Array;}}catch(e){healthy=false;}
     }
     function count(){return index.size();}
     function canStart(){return healthy && index.size()<12;}
     function newId(epoch){
         if(!canStart()){return null;}
         try {
-            var n=App.Storage.getValue("hg2Serial");if(n==null){n=0;}n+=1;
+            var raw=App.Storage.getValue("hg2Serial");var n=raw==null?0:(raw as L.Number);n+=1;
             App.Storage.setValue("hg2Serial",n);
             return epoch.toString()+"-"+n.toString();
         }catch(e){healthy=false;return null;}
@@ -37,11 +38,13 @@ class Akta {
     }
     function recover(){
         try{
-            var saved=App.Storage.getValue("hg2Index");index=saved==null?[]:saved;
-            var record=App.Storage.getValue("hg2Draft");
-            if(record!=null){
+            var saved=App.Storage.getValue("hg2Index");index=saved==null?[]:(saved as L.Array);
+            var raw=App.Storage.getValue("hg2Draft");
+            if(raw!=null){
+                var record=raw as L.Dictionary;
                 // A final archive may already have been saved before draft deletion.
-                var prior=App.Storage.getValue("hg2Result-"+record["id"]);
+                var priorRaw=App.Storage.getValue("hg2Result-"+record["id"]);
+                var prior=priorRaw==null?null:(priorRaw as L.Dictionary);
                 if(prior!=null && (prior["fitStatus"].equals("FIT LAGRA")||prior["fitStatus"].equals("FIT LAGRA DELVIS"))){
                     if(!finalize(prior,true)){healthy=false;return false;}
                 }
@@ -56,13 +59,13 @@ class Akta {
     }
     function readAt(pos){
         if(pos<0||pos>=index.size()){return null;}
-        try{return App.Storage.getValue("hg2Result-"+index[pos]);}catch(e){return null;}
+        try{var raw=App.Storage.getValue("hg2Result-"+index[pos]);return raw==null?null:(raw as L.Dictionary);}catch(e){return null;}
     }
     function removeAt(pos){
         if(pos<0||pos>=index.size()){return false;}
         try {
-            var draft=App.Storage.getValue("hg2Draft");
-            if(draft!=null && draft["id"].equals(index[pos])){return false;}
+            var raw=App.Storage.getValue("hg2Draft");
+            if(raw!=null && (raw as L.Dictionary)["id"].equals(index[pos])){return false;}
             var id=index[pos];var next=[];
             for(var i=0;i<index.size();i+=1){if(i!=pos){next.add(index[i]);}}
             App.Storage.setValue("hg2Index",next);index=next;
