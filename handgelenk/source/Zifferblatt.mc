@@ -275,7 +275,7 @@ class Zifferblatt {
                 }
                 label(dc,e.state==1?178:163,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);
             }
-            if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START: AVBRYT",dim);}}
+            if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
             else if(v.touchTraining) {liveButton(dc,0,e.mode==6&&!v.program.active&&v.strength.repeatEligible()?"Same sett":e.mode==6&&!v.program.active||v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde",true);liveButton(dc,1,"Pause",false);foot(dc,230,"Sveip · Puls / tid");}
@@ -432,19 +432,25 @@ class Zifferblatt {
             label(dc,30,"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString()+" · "+b["format"],accent);
             arrow(dc,130,66,true,dim);
             pager(dc,89,v.itemIndex,items.size());
-            titlePair(dc,117,item["name"],G.COLOR_WHITE);
+            titlePair(dc,117,item["name"],screen==16&&v.itemIndex==v.program.ex?accent:G.COLOR_WHITE);
             text(dc,130,151,G.FONT_SMALL,v.program.detailLine(v.itemIndex,v.dosePage),accent);
             pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
-            label(dc,239,screen==13?"BACK · Bibliotek":"BACK · Timer",dim);
+            label(dc,239,screen==13?"BACK · Bibliotek":v.itemIndex==v.program.ex?"Aktuell øving":"BACK · Timer",dim);
         } else if(screen==14){
             heading(dc,35,"Del ferdig",green);
             verdict(dc,65,true,green);
-            text(dc,130,111,G.FONT_LARGE,(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);
             var sec=v.transitionUntil>0?maxValue(0,(v.transitionUntil-now+999)/1000):0;
-            label(dc,150,sec>0?"KVILE "+v.mmss(sec):"KLAR FOR NESTE",accent);
-            button(dc,65,193,130,36,"Neste del",sec==0);
+            timerNumber(dc,106,sec>0?v.mmss(sec):(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);
+            var next=v.program.partIndex+1;
+            label(dc,144,sec>0?"Kvile · Auto vidare":"Klar for neste",sec>0?blue:accent);
+            if(next<v.program.plan["parts"].size()){
+                var part=v.program.plan["parts"][next];
+                titlePair(dc,168,part["title"],G.COLOR_WHITE);
+            }
+            if(sec==0){button(dc,65,193,130,36,"Start neste",true);}
+            else{label(dc,211,"Startar etter kvila",dim);}
             foot(dc,238,"BACK · Avslutt");
         } else if(screen==15){
             heading(dc,31,"Stadfest AMRAP",accent);

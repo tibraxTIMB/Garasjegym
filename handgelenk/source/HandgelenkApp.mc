@@ -277,11 +277,12 @@ class HandgelenkView extends Ui.View {
         }
         vibrate(cue);
         if (cue==4) { if(program.active){endPart("time_cap");}else{finishReason="time_cap";fit.pause();openReview();} }
-        if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();engine.start(Sys.getTimer());}
+        if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}
         }
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
+        if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         var now=Sys.getTimer();
         if(cue!=0 || screen!=lastScreen || ((screen==22||screen==24)&&now-lastDraw>=1000) || ((engine.state==1||engine.prep||screen==14)&&now-lastDraw>=(prefs.eco&&!engine.prep?1000:200))||((screen==2||screen==11)&&engine.state==0&&now-lastDraw>=1000)) {
@@ -343,6 +344,7 @@ class HandgelenkView extends Ui.View {
         correctionCount=0;reviewReady=false;saveIntent=false;partialFinish=false;program.partIndex=0;program.active=true;configurePart();screen=2;Ui.requestUpdate();
     }
     function startPreview(){
+        if(screen!=13){return;}
         // Explicit START from preview starts the normal cancellable 3-second countdown.
         beginPlan();
         if(screen==2&&program.active&&engine.state==0&&!engine.prep){select();}
@@ -375,8 +377,25 @@ class HandgelenkView extends Ui.View {
         }
     }
     function startNextPart(){
-        if(transitionUntil>0){return;}
-        program.next();configurePart();screen=2;Ui.requestUpdate();
+        if(screen!=14||transitionUntil>0||!program.active||program.lastPart()){return;}
+        program.next();configurePart();screen=2;engine.start(Sys.getTimer());Ui.requestUpdate();
+    }
+    function openLiveOverview(){
+        if(!program.active||engine.prep){return;}
+        var count=program.part()["items"].size();
+        itemIndex=maxValue(0,minValue(count-1,program.ex));dosePage=0;screen=16;lapScroll=0;
+    }
+    function livePage(delta){
+        if(engine.prep){return;}
+        if(screen==2){
+            if(delta<0){screen=11;}else if(program.active){openLiveOverview();}else{screen=3;}
+        }else if(screen==11){screen=delta<0?3:2;}
+        else if(screen==3){
+            if(delta<0&&lapScroll<maxValue(0,engine.lapCount()-3)){lapScroll+=1;return;}
+            if(delta>0&&lapScroll>0){lapScroll-=1;return;}
+            if(delta<0&&program.active){openLiveOverview();}else{screen=delta<0?2:11;}
+        }
+        lapScroll=0;
     }
     function fastSet(){
         if(!program.quickEligible()||program.totalSets()>=60){openPlanSet();return;}
@@ -489,14 +508,7 @@ class HandgelenkView extends Ui.View {
                 else if (field==1) { engine.rest=maxValue(0,minValue(600,engine.rest+delta*5)); }
                 else { engine.slots=maxValue(1,minValue(60,engine.slots+delta)); }
             }
-        } else if (screen==2) {screen=delta<0?11:(program.active?16:3);lapScroll=0;}
-        else if(screen==11){screen=delta<0?3:2;lapScroll=0;}
-        else if (screen==3) {
-            var maxScroll=maxValue(0,engine.lapCount()-3);
-            if(delta<0 && lapScroll<maxScroll) {lapScroll+=1;}
-            else if(delta>0 && lapScroll>0) {lapScroll-=1;}
-            else {screen=delta<0?(program.active?16:2):11;}
-        }
+        } else if (screen==2||screen==11||screen==3) {livePage(delta);}
         Ui.requestUpdate();
     }
     function select() {
@@ -646,7 +658,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Timer")){screen=2;}
         else if(choice.equals("Puls")){screen=11;}
         else if(choice.equals("Rundar / sett")){screen=3;lapScroll=0;}
-        else if(choice.equals("Øvingsoversikt")&&program.active){screen=16;itemIndex=0;dosePage=0;}
+        else if(choice.equals("Øvingsoversikt")&&program.active){openLiveOverview();}
         else if(choice.equals("Endre sett")&&engine.state==1&&!engine.prep){
             if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){openPlanSet();}
             else if(!program.active&&engine.mode==6){openStrength();}
@@ -800,6 +812,7 @@ class HandgelenkView extends Ui.View {
     function swipe(direction) {
         if(!acceptGesture()) {return true;}
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
+        if(engine.prep){return true;}
         if(screen==22||screen==23||screen==20||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==15||screen==17||screen==21){
@@ -828,22 +841,8 @@ class HandgelenkView extends Ui.View {
             else if(direction==Ui.SWIPE_RIGHT) {back();}
             else if(direction==Ui.SWIPE_LEFT && screen==1) {select();}
         } else if(screen==2 || screen==3 || screen==11) {
-            // Vertical navigation is essential on two-button vivoactive 4.
-            // Swipes never register a set, pause or finish an activity.
-            if(direction==Ui.SWIPE_LEFT) {
-                screen=screen==2?(program.active?16:3):screen==3?11:2;lapScroll=0;
-            } else if(direction==Ui.SWIPE_RIGHT) {
-                screen=screen==2?11:screen==11?3:2;lapScroll=0;
-            } else if(screen==2) {
-                screen=direction==Ui.SWIPE_UP?(program.active?16:3):11;lapScroll=0;
-            } else if(screen==11) {
-                screen=direction==Ui.SWIPE_UP?2:3;lapScroll=0;
-            } else if(screen==3) {
-                if(direction==Ui.SWIPE_UP) {
-                    if(lapScroll==0) {screen=11;} else {lapScroll-=1;}
-                }
-                else if(direction==Ui.SWIPE_DOWN) {lapScroll=minValue(maxValue(0,engine.lapCount()-3),lapScroll+1);}
-            }
+            if(direction==Ui.SWIPE_LEFT||direction==Ui.SWIPE_UP){livePage(1);}
+            else if(direction==Ui.SWIPE_RIGHT||direction==Ui.SWIPE_DOWN){livePage(-1);}
         } else if(screen==4||screen==14||screen==18||screen==5){if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==6||screen==24){if(direction==Ui.SWIPE_RIGHT){back();}else if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}}
         Ui.requestUpdate();return true;
