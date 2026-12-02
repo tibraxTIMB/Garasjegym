@@ -26,6 +26,6 @@ test('SQL is service-only and scoped, UI is disabled by default and not configur
  const sql=readFileSync(new URL('./watch-pg-candidate.sql',import.meta.url),'utf8'),ui=readFileSync(new URL('../../v2/src/components/GarminWatchSettings.jsx',import.meta.url),'utf8');
  for(const name of ['pairs','devices','plans','attempts'])assert.match(sql,new RegExp('ALTER TABLE gg_watch_private\\.'+name+' ENABLE ROW LEVEL SECURITY'));
  assert.match(sql,/REVOKE ALL ON FUNCTION public.gg_watch_edge_query\(jsonb\) FROM PUBLIC,anon,authenticated/);
- assert.match(sql,/a.member_id=m AND a.status IN/);assert.match(sql,/row_value->>'memberId'<>m::text/);assert.match(sql,/public.save_workout_with_pt_links\(v,assignment_value,NULL\)/);
+ assert.match(sql,/a.member_id=m AND a.status IN/);assert.match(sql,/row_value->>'memberId'<>m::text/);assert.match(sql,/SET LOCAL ROLE authenticated;\s+log_id_value:=public.save_workout_with_pt_links\(v,assignment_value,NULL\);\s+SET LOCAL ROLE service_role;/);
  assert.match(ui,/VITE_GG_WATCH_ENABLED==='true'/);assert.match(ui,/VITE_SUPABASE_URL/);assert.match(ui,/redirect:'error'/);
 });

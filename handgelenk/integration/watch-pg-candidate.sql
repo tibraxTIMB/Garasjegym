@@ -67,6 +67,10 @@ BEGIN
  CASE op
  WHEN 'catalogue' THEN
   date_value:=(p_request->>'day')::date;
+  old_claims:=current_setting('request.jwt.claims',true);old_sub:=current_setting('request.jwt.claim.sub',true);
+  PERFORM set_config('request.jwt.claim.sub',m::text,true);
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
   -- Conservative subset: global daily, own active assignments, published library.
   -- No group/class plans and no other member's private WOD.
   SELECT coalesce(jsonb_agg(entry),'[]'::jsonb) INTO result FROM (
@@ -79,7 +83,10 @@ BEGIN
     WHERE a.member_id=m AND a.status IN ('assigned','in_progress') AND NOT coalesce(w.is_archived,false)
     UNION ALL
     SELECT jsonb_build_object('kind','library','wod',to_jsonb(w)) FROM public.wods w WHERE w.is_published AND NOT coalesce(w.is_archived,false)
-  ) q; RETURN result;
+  ) q;
+  SET LOCAL ROLE service_role;
+  PERFORM set_config('request.jwt.claims',coalesce(old_claims,''),true);PERFORM set_config('request.jwt.claim.sub',coalesce(old_sub,''),true);
+  RETURN result;
  WHEN 'putPlan' THEN
   IF k IS NULL OR k !~ '^[a-f0-9]{32}$' OR length(v::text)>64000 THEN RAISE EXCEPTION 'Invalid plan'; END IF;
   INSERT INTO gg_watch_private.plans VALUES(d,k,v) ON CONFLICT(device,key) DO UPDATE SET value=excluded.value; RETURN 'true'::jsonb;
@@ -105,7 +112,9 @@ BEGIN
   old_claims:=current_setting('request.jwt.claims',true);old_sub:=current_setting('request.jwt.claim.sub',true);
   PERFORM set_config('request.jwt.claim.sub',m::text,true);
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',m,'role','authenticated')::text,true);
+  SET LOCAL ROLE authenticated;
   log_id_value:=public.save_workout_with_pt_links(v,assignment_value,NULL);
+  SET LOCAL ROLE service_role;
   PERFORM set_config('request.jwt.claims',coalesce(old_claims,''),true);PERFORM set_config('request.jwt.claim.sub',coalesce(old_sub,''),true);
   UPDATE gg_watch_private.attempts SET log_id=log_id_value WHERE device=d AND key=k AND digest=digest_value;
   RETURN to_jsonb(log_id_value);
@@ -114,5 +123,4 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.gg_watch_edge_query(jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.gg_watch_edge_query(jsonb) TO service_role;
-GRANT EXECUTE ON FUNCTION public.save_workout_with_pt_links(jsonb,uuid,uuid), public.save_workout_atomic(jsonb) TO service_role;
 COMMIT;

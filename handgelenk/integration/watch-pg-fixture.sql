@@ -20,7 +20,9 @@ CREATE TABLE public.pt_program_sessions(id uuid PRIMARY KEY,program_id uuid,wod_
 CREATE FUNCTION public.is_active_user() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT EXISTS(SELECT 1 FROM public.profiles WHERE id=auth.uid() AND active AND membership_status='approved') $$;
 CREATE FUNCTION public.is_admin_or_manager() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO service_role;
-GRANT SELECT ON public.profiles,public.wods,public.pt_wod_assignments,public.wod_daily_schedules,public.workout_logs TO authenticated;
+GRANT SELECT ON public.profiles,public.wods,public.pt_wod_assignments,public.wod_daily_schedules,public.workout_logs,public.workout_exercises,public.workout_sets,public.pt_program_sessions,public.pt_programs,public.class_live_sessions,public.class_bookings TO authenticated;
+GRANT INSERT ON public.workout_logs,public.workout_exercises,public.workout_sets TO authenticated;
+GRANT UPDATE ON public.workout_logs,public.pt_wod_assignments,public.pt_program_sessions TO authenticated;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pt_wod_assignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.wods ENABLE ROW LEVEL SECURITY;
@@ -29,6 +31,13 @@ CREATE POLICY own_profile ON public.profiles FOR SELECT TO authenticated USING(i
 CREATE POLICY own_assignment ON public.pt_wod_assignments FOR SELECT TO authenticated USING(member_id=auth.uid() AND is_active_user());
 CREATE POLICY own_wod ON public.wods FOR SELECT TO authenticated USING(is_active_user() AND (is_published OR EXISTS(SELECT 1 FROM public.pt_wod_assignments a WHERE a.member_id=auth.uid() AND a.wod_id=wods.id)));
 CREATE POLICY own_log ON public.workout_logs FOR SELECT TO authenticated USING(member_id=auth.uid() AND is_active_user());
+CREATE POLICY own_log_insert ON public.workout_logs FOR INSERT TO authenticated WITH CHECK(member_id=auth.uid() AND is_active_user());
+CREATE POLICY own_log_update ON public.workout_logs FOR UPDATE TO authenticated USING(member_id=auth.uid() AND is_active_user()) WITH CHECK(member_id=auth.uid() AND is_active_user());
+CREATE POLICY own_assignment_update ON public.pt_wod_assignments FOR UPDATE TO authenticated USING(member_id=auth.uid() AND is_active_user()) WITH CHECK(member_id=auth.uid() AND is_active_user());
+ALTER TABLE public.workout_exercises ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.workout_sets ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_exercise ON public.workout_exercises TO authenticated USING(EXISTS(SELECT 1 FROM public.workout_logs l WHERE l.id=workout_log_id AND l.member_id=auth.uid())) WITH CHECK(EXISTS(SELECT 1 FROM public.workout_logs l WHERE l.id=workout_log_id AND l.member_id=auth.uid()));
+CREATE POLICY own_set ON public.workout_sets TO authenticated USING(EXISTS(SELECT 1 FROM public.workout_exercises e WHERE e.id=workout_exercise_id)) WITH CHECK(EXISTS(SELECT 1 FROM public.workout_exercises e WHERE e.id=workout_exercise_id));
 INSERT INTO public.profiles VALUES ('10000000-0000-4000-8000-000000000001',true,'approved'),('10000000-0000-4000-8000-000000000002',true,'approved'),('10000000-0000-4000-8000-000000000003',false,'approved');
 INSERT INTO auth.sessions VALUES ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',null),('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',null);
 INSERT INTO public.wods(id,name,format,is_published) VALUES ('30000000-0000-4000-8000-000000000001','Shared daily','AMRAP',true),('30000000-0000-4000-8000-000000000002','A private','Strength',false),('30000000-0000-4000-8000-000000000003','B private','Strength',false);
