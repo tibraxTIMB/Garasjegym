@@ -325,8 +325,22 @@ with sync_playwright() as pw:
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==2
                         warm.locator(".gg-compact-dose-row").last.get_by_role("button",name="Detaljar for",exact=False).tap()
+                        detail=warm.locator(".gg-compact-advanced-exercises .wizard-dose-card")
+                        expect(detail.locator(".gg-level-row")).to_have_count(1)
+                        levels=detail.get_by_role("group",name="Rediger doseringsnivå")
+                        levels.get_by_role("button",name="Scaled",exact=True).tap()
+                        expect(detail.locator(".gg-level-row")).to_have_count(1)
+                        expect(levels.get_by_role("button",name="Scaled",exact=True)).to_have_attribute("aria-pressed","true")
+                        detail.get_by_role("button",name="Dupliser",exact=True).tap()
+                        expect(warm.locator(".gg-compact-dose-row")).to_have_count(3)
+                        warm.get_by_role("button",name="Angra",exact=True).tap()
+                        expect(warm.locator(".gg-compact-dose-row")).to_have_count(2)
+                        warm.locator(".gg-compact-dose-row").last.get_by_role("button",name="Detaljar for",exact=False).tap()
+                        warm.once("dialog",lambda d:d.accept())
                         warm.locator(".gg-compact-advanced-exercises button[title=\"Fjern øving\"]").tap()
-                        assert warm.locator(".gg-compact-dose-row").count()==1
+                        expect(warm.locator(".gg-compact-dose-row")).to_have_count(1)
+                        warm.get_by_role("button",name="Angra",exact=True).tap()
+                        expect(warm.locator(".gg-compact-dose-row")).to_have_count(2)
                         warm.get_by_role("button",name="Del A · Chipper",exact=True).tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
                         assert warm.locator(".gg-active-part-context strong").inner_text()=="Del A"
