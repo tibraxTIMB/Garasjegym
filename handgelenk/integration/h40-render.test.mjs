@@ -14,7 +14,7 @@ const painter={accent:0xffaa00,dim:0xaaaaaa,track:0x555555,blue:0x00aaff,green:0
 for(const match of face.matchAll(/^    function (\w+)\(([^)]*)\)\s*\{/gm)){
  const [,name,args]=match;const begin=face.indexOf('{',match.index);let depth=1,end=begin+1;
  while(depth){if(face[end]==='{')depth++;else if(face[end]==='}')depth--;end++;}
- painter[name]=vm.runInContext('(function('+args+'){with(this){'+face.slice(begin+1,end-1)+'}})',context).bind(painter);
+ painter[name]=vm.runInContext('(function('+args+'){with(this){'+face.slice(begin+1,end-1).replaceAll('.length()','.length')+'}})',context).bind(painter);
 }
 // This is a source-driven rendering harness with synthetic font metrics, not Garmin simulator or screenshots.
 const makeDc=()=>{
