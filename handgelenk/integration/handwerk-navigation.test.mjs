@@ -29,7 +29,6 @@ test('discard intent precedes native discard and failed discard never resets or 
 });
 
 test('pause options omit impossible actions and default to resume',()=>{
- const options=method('pauseOptions','','pauseWindow');
  const v={engine:{lapCount:()=>0,mode:0},program:{active:false}};
  // Monkey C array add/size are shimmed only for this method.
  const raw=source.slice(source.indexOf('function pauseOptions(){')+'function pauseOptions(){'.length,source.indexOf('function pauseWindow(){')).trim().slice(0,-1);

@@ -13,7 +13,7 @@ class Zifferblatt {
     function text(dc,x,y,font,value,color) {
         dc.setColor(color,G.COLOR_TRANSPARENT);
         // Respect the actual width of the central circular display.
-        var safe=value;var edge=maxValue(0,M.abs(y-130)+dc.getFontHeight(font)/2);var chord=edge>=125?20:(2*M.sqrt(15625-edge*edge)).toNumber();var width=maxValue(20,minValue(226,chord-2*M.abs(x-130)-8));
+        var safe=value;var edge=maxValue(0,maxValue(y-130,130-y)+dc.getFontHeight(font)/2);var chord=edge>=125?20:(2*M.sqrt(15625-edge*edge)).toNumber();var width=maxValue(20,minValue(226,chord-2*maxValue(x-130,130-x)-8));
         if(dc.getTextWidthInPixels(safe,font)>width&&font!=G.FONT_XTINY){font=G.FONT_XTINY;}
         var n=safe.length();
         while(n>1&&dc.getTextWidthInPixels(safe,font)>width){n-=1;safe=value.substring(0,n)+"...";}
