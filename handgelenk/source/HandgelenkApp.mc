@@ -625,6 +625,7 @@ class HandgelenkView extends Ui.View {
     function commandTap(x,y){
         if(!acceptGesture()){return true;}
         if(!commandValid()){closeCommand();return true;}
+        if(engine.state==1&&!touchTraining){return true;}
         if(x>=45&&x<215&&y>=58&&y<202){
             var row=idiv(y-58,48);
             if((y-58)%48<42&&commandWindow()+row<commandOptions().size()){commandChoice=commandWindow()+row;commandSelect();}
@@ -847,7 +848,7 @@ class HandgelenkDelegate extends Ui.InputDelegate {
     }
     function onTap(event) {var p=event.getCoordinates();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
     function onSwipe(event) {var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
-    function onHold(event) {var p=event.getCoordinates();if(view.commandOpen){return true;}if(p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
+    function onHold(event) {var p=event.getCoordinates();if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;

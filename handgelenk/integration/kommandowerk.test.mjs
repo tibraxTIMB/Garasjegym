@@ -50,3 +50,9 @@ test('input routes overlay before underlying START and LAP',()=>{
  assert.match(d,/if\(view.commandOpen\)[\s\S]*?view.closeCommand\(\)[\s\S]*?view.commandSelect\(\)[\s\S]*?view.select\(\)/);
  assert.match(d,/if\(key==Ui.KEY_MENU\) \{view.openCommand\(\);return true;\}/);
 });
+
+test('disabled training touch cannot execute a live command',()=>{
+ const v=view(2,1);v.touchTraining=false;let paused=0;v.select=()=>paused++;
+ v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Pause');
+ v.commandTap(130,110);assert.equal(paused,0);assert.equal(v.commandOpen,true);
+});
