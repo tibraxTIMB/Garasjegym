@@ -557,7 +557,7 @@ class HandgelenkView extends Ui.View {
         if(choice.equals("FORTSET")){screen=2;select();}
         else if(choice.equals("AVSLUTT DEL")){screen=4;}
         else if(choice.equals("AVSLUTT OKT")){
-            if(program.active){partialFinish=!program.lastPart();endPart(engine.limit()>0&&engine.elapsed(Sys.getTimer())<engine.limit()?"incomplete":partialFinish?"incomplete":"completed");}
+            if(program.active){partialFinish=!program.lastPart();endPart(engine.mode<=3&&engine.limit()>0&&engine.elapsed(Sys.getTimer())<engine.limit()?"incomplete":partialFinish?"incomplete":"completed");}
             else{finishReason="stopped";engine.finish(Sys.getTimer());openReview();}
         }
         Ui.requestUpdate();
@@ -676,7 +676,7 @@ class HandgelenkView extends Ui.View {
             engine.toggle(now); screen=2;
             if(sessionId!=null) {checkpoint();}
         } else if (screen==4) {
-            if(program.active){endPart(engine.limit()>0&&engine.elapsed(now)<engine.limit()?"incomplete":"completed");}
+            if(program.active){endPart(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()?"incomplete":"completed");}
             else{finishReason="stopped";engine.finish(now);openReview();}
         } else if (screen==5) {
             if(fit.needsSave()||!storageOk) {finishRecording();}

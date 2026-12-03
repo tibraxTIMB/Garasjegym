@@ -31,13 +31,13 @@ test('focus marks fit circular inner safe area at all used row heights',()=>{
   assert.ok(Math.hypot(h,dy)<=115);assert.ok(h>=16);
  }
 });
-test('START and BACK from informational screens do not register a lap or pause the workout',()=>{
+test('START pauses and LAP registers from every active data page',()=>{
  const select=method(app,'select'),back=method(app,'back');
- for(const screen of [3,11,16]){
-  for(const key of [select,back]){
-   const v={screen,engine:{state:1},program:{active:true}};
-   key.call(v);assert.equal(v.screen,2);assert.equal(v.engine.state,1);
-  }
+ for(const screen of [2,3,11,16,26,27]){
+  let paused=0,laps=0,checkpoints=0;
+  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
+  v.back=back.bind(v);select.call(v);assert.equal(v.screen,19);assert.equal(v.engine.state,2);assert.equal(paused,1);assert.equal(laps,0);assert.equal(checkpoints,1);assert.equal(v.pauseChoice,0);
+  v.screen=screen;v.engine.state=1;back.call(v);assert.equal(v.screen,2);assert.equal(v.engine.state,1);assert.equal(laps,1);assert.equal(paused,1);
  }
 });
 test('connection returns to origin instead of forcing entry through settings',()=>{
