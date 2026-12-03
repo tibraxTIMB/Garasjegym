@@ -13,3 +13,6 @@ Target: 95% of practical MIP design quality, measured only after physical review
 - G11 build both actual device profiles via pinned SDK. Font metrics differ; verify device-specific results.
 - G12 synthetic circle/profile tests and native compilation required; physical screenshots and 95% acceptance not yet achieved.
 Deployment: KZ SQL remains staged, no production changes, no private signing or OTA claims. Existing older watch config remains valid. Test account scope and revocation in isolated database before enabling.
+
+## G12 release gate refinement
+Remote data page profiles added (local, focus, performance, complete). Timer is mandatory and non-applicable plan pages filtered. Local configuration is retained as fallback; remote settings are read only while applicable. No new production deploy. Real device display acceptance, stable private signing and production enablement remain separate gates.

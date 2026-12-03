@@ -39,7 +39,7 @@ class Bruecke {
         busy=false;
         if(designRequestDevice==null||deviceId==null||!deviceId.equals(designRequestDevice)){return;}
         if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>remoteRevision&&validDesign(data["design"])){pendingDesign=data["design"];pendingRevision=data["revision"];}
-        if(code==200){status="GG verifisert";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
+        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number){status="GG design henta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
     }
     function initialize(){
         try{

@@ -505,10 +505,12 @@ class HandgelenkView extends Ui.View {
         lapScroll=0;pulseZones=false;
     }
     function liveScreen(){return screen==2||screen==3||screen==11||screen==16||screen==26||screen==27;}
+    function dataPageProfile(){return bridge.designValue("pageProfile","local");}
     function dataPages(){
-        var pages=[2];
-        for(var i=0;i<prefs.pageOrder.size();i+=1){
-            var id=prefs.pageOrder[i];
+        var pages=[2];var profile=dataPageProfile();
+        var order=profile.equals("focus")?[16,26]:profile.equals("performance")?[16,11,26]:profile.equals("complete")?[16,11,3,26,27]:prefs.pageOrder;
+        for(var i=0;i<order.size();i+=1){
+            var id=order[i];
             if(id>0&&(program.active||(id!=16&&id!=27))){pages.add(id);}
         }
         return pages;
@@ -674,7 +676,7 @@ class HandgelenkView extends Ui.View {
             Ui.requestUpdate();return;
         }
         if(screen==24){if(bridge.pairDisplay!=null){bridge.pollChallenge();}else if(connectionChoice==0){if(bridge.token==null){bridge.refreshPlans();}else{bridge.checkAuth();}}else if(connectionChoice==1){bridge.refreshPlans();}else if(connectionChoice==2){if(bridge.token==null){bridge.refreshPlans();}else if(journal.pendingCount()==0){bridge.status="Ingen ventande resultat";}else{bridge.sendPending(journal);}}else{screen=connectionFrom;}Ui.requestUpdate();return;}
-        if (screen==6) {if(prefRow==3){connectionFrom=6;screen=24;connectionChoice=0;Ui.requestUpdate();}else if(prefRow==6){pageChoice=0;screen=28;Ui.requestUpdate();}else{changePref(1);}return;}
+        if (screen==6) {if(prefRow==3){connectionFrom=6;screen=24;connectionChoice=0;Ui.requestUpdate();}else if(prefRow==6){if(!dataPageProfile().equals("local")){connectionFrom=6;connectionChoice=0;screen=24;}else{pageChoice=0;screen=28;}Ui.requestUpdate();}else{changePref(1);}return;}
         if(screen==28){prefs.togglePage(pageChoice);Ui.requestUpdate();return;}
         if (screen==0) {
             if(!journal.canStart()) {openHistory();return;}

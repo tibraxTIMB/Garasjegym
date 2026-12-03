@@ -508,7 +508,7 @@ class Zifferblatt {
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
-            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg","Datasider"];
+            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg",v.bridge.designValue("pageProfile","local").equals("local")?"Datasider":"Datasider i GG"];
             var first=v.prefWindow();
             for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3||i==6?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
             if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,7);}
@@ -524,7 +524,7 @@ class Zifferblatt {
         }else if(screen==24){
             if(v.bridge.pairDisplay!=null){
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
-                label(dc,58,"Mi side · Garmin-klokke",dim);
+                label(dc,58,"Mi side · Kommando Zentrale",dim);
                 var code=v.bridge.pairDisplay;
                 boundedText(dc,130,84,G.FONT_LARGE,code.substring(0,4),G.COLOR_WHITE,168,38);
                 boundedText(dc,130,121,G.FONT_LARGE,code.substring(4,8),G.COLOR_WHITE,205,38);
