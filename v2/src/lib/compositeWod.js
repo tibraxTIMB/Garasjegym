@@ -1,3 +1,4 @@
+import {sharedRoundReps} from './roundReps.js'
 import {chipperConfirmedTotals} from './chipperProgress.js'
 import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEmomComplete,samspelDouble,samspelClockedEmom,doubleEmomComplete,samspelStrength,samspelStrengthComplete,samspelRelay,relayTotal,samspelChipper,teamChipperComplete,teamChipperProgress,teamChipperTotals,samspelIssue,samspelParticipantResults,samspelResultIssue,normalizeSamspelSwaps} from './samspel.js'
 import {complexResultSummary} from './wodComplexes.js'
@@ -146,7 +147,8 @@ export function compositeTimerConfig(block) {
   stations:items.map((item,i)=>({...item,station_number:i+1})),
  }:null
  const timedCap=current.format==='AMRAP'||deathBy||every!==null||(['Couplet','Triplet'].includes(current.format)?current.combinationMode!=='Open':COMPOSITE_FOR_TIME_FORMATS.includes(current.format))
- const plannedRounds=current.format==='For Time'&&Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null
+ const roundSequence=!current.samspel&&['For Time','AMRAP','EMOM'].includes(current.format)?sharedRoundReps(items):[]
+ const plannedRounds=current.format==='For Time'?(roundSequence.length||(Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null)):null
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
@@ -155,6 +157,7 @@ export function compositeTimerConfig(block) {
   format:current.format,
   include_final_rest:interval&&current.includeFinalRest===true,
   planned_for_time_rounds:plannedRounds,
+  ...(roundSequence.length?{round_rep_sequence:roundSequence}:{}),
   wod_engine:{version:2,participation:samspel?(samspel.participant_count===2?'partner':'team'):current.participation||'individual',participant_count:samspel?.participant_count||Number(current.participant_count)||1,collaboration:samspelChipper(samspel)?'free_split':samspelRelay(samspel)?'you_go_i_go':samspel?'parallel':current.collaboration||'solo',scoring:current.scoring||{type:'reps',fields:['reps']},blocks:[]},
   duration_seconds:current.duration_seconds,
   time_cap_seconds:timedCap ? current.duration_seconds:null,
