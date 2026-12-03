@@ -278,13 +278,37 @@ class Zifferblatt {
         if(!focused){dc.setColor(danger?red:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,18);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,focused?G.COLOR_BLACK:danger?red:G.COLOR_WHITE,w-14,h-6);
     }
+    // UHRWERK UI 2: shared component geometry, focus, semantic colors.
+    function homeTile(dc,id,value,active){
+        var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
+        dc.setColor(active?accent:0x333333,G.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(x,y,w,h,8);
+        if(!active){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,8);}
+        boundedText(dc,x+w/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-8);
+    }
+    function homeDashboard(dc,v){
+        phoneMark(dc,82,28,v.bridge.phoneConnected());
+        boundedText(dc,145,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,18);
+        label(dc,46,v.homeSubtitle(),G.COLOR_WHITE);
+        var r=hgHomeRect(0);var selected=v.homeChoice==0;
+        dc.setColor(selected?accent:0x333333,G.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],12);
+        if(!selected){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],12);}
+        heroTitle(dc,v.homeTitle(),selected?G.COLOR_BLACK:G.COLOR_WHITE);
+        boundedText(dc,130,111,G.FONT_XTINY,"START · Opne",selected?G.COLOR_BLACK:accent,144,15);
+        var options=["Økter","Hurtigtimer","Historikk","Oppsett"];
+        for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
+        var waiting=v.journal.pendingCount();
+        label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
+        label(dc,242,"R6 · UI 2",dim);
+    }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
         var theme=v.bridge.designValue("accent","orange");
         dim=v.bridge.designValue("highContrast",false)?0xFFFFFF:0xAAAAAA;
-        accent=theme.equals("blue")?0x00AAFF:theme.equals("white")?0xFFFFFF:0xFFAA00;
+        accent=theme.equals("blue")?0x00AAFF:theme.equals("white")?0xFFFFFF:theme.equals("red")?0xFF5555:0xFFAA00;
         var title=e.mode==6?"STYRKE":v.names[e.mode];
         if(v.commandOpen&&v.commandValid()){
             var commands=v.commandOptions();var first=v.commandWindow();
@@ -298,16 +322,7 @@ class Zifferblatt {
             return;
         }
         if(screen==22){
-            phoneMark(dc,82,28,v.bridge.phoneConnected());
-            boundedText(dc,145,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,18);
-            label(dc,47,v.homeSubtitle(),v.homeChoice==0?accent:dim);
-            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(42,59,176,48,16);
-            heroTitle(dc,v.homeTitle(),v.homeChoice==0?G.COLOR_BLACK:G.COLOR_WHITE);
-            var options=["Økter","Hurtigtimer","Historikk","Innstillingar"];
-            for(var i=0;i<4;i+=1){focusRow(dc,123+i*27,options[i],v.homeChoice==i+1);}
-            var waiting=v.journal.pendingCount();
-            if(waiting>0){label(dc,233,"GG ventar: "+waiting.toString(),accent);}else{label(dc,233,"START · Opne",dim);}
+            homeDashboard(dc,v);
         }else if(screen==23){
             heading(dc,43,v.discardError?"Forkasting feila":"Forkast økta?",red);
             label(dc,76,"Ikkje lagra økt",dim);
