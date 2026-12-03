@@ -103,3 +103,5 @@ html .gg-wod-screen .gg-wod-part .gg-wod-movement>.gg-klar-card-value{
  background:transparent!important;border-color:transparent!important;min-height:44px!important;color:#ffc18c!important;
 }
 html .gg-wod-screen .gg-wod-part-top>.gg-klar-card-value{background:transparent!important;border-color:transparent!important;padding:4px 6px!important;}
+
+.gg-watch-send{display:flex;align-items:flex-start;flex-direction:column;gap:5px;margin:0 0 12px}.gg-watch-send button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #576369;border-radius:12px;background:#202b30;color:#f3f5f5;font-weight:650}.gg-watch-send button:disabled{opacity:.55}.gg-watch-send small{font-size:12px;line-height:1.4;color:#d5dcdf;overflow-wrap:anywhere}
