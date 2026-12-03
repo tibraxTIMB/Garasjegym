@@ -1,4 +1,4 @@
-import {prescribedKgLabel} from './doseProfile.js'
+import {prescribedKgLabel,prescribedHeightLabel} from './doseProfile.js'
 import {compositePartLabel} from './zuendung.js'
 import {muscleProfile,MUSCLE_LABELS} from './muscleProfile.js'
 import {exerciseMuscleProfile} from './exerciseMuscleProfiles.js'
@@ -26,7 +26,7 @@ export function cardDose(item,level='rx',compact=false,variant='common'){
  if(v.durationSeconds||item.work_seconds)p.push(formatCardTime(v.durationSeconds||item.work_seconds))
  if(v.distanceMeters||item.meters)p.push((v.distanceMeters||item.meters)+' m')
  if(v.calories||item.calories)p.push((v.calories||item.calories)+' cal')
- if(v.heightCm)p.push(v.heightCm+' cm')
+ const height=prescribedHeightLabel(v,variant);if(height)p.push(height)
  const val=x=>x!=null&&String(x).trim()!==''&&Number.isFinite(Number(x))
  if(v.loadMode==='kg'){const kg=prescribedKgLabel(v,variant);if(kg)p.push((item.load_per_implement?'2 × (':'')+kg+(item.load_per_implement?') per manual':''));}
  else if(v.loadMode==='percent'&&(val(v.percent1rm)||val(v.percentMin)&&val(v.percentMax)))p.push((val(v.percentMin)&&val(v.percentMax)?v.percentMin+'–'+v.percentMax:v.percent1rm)+' % 1RM'+(v.referenceRm?' '+v.referenceRm:''))

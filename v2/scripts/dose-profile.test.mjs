@@ -28,3 +28,27 @@ test('save preference only to currently authenticated own account and validate a
  await assert.rejects(saveDoseProfile(auth,'own','invalid'))
  assert.equal(calls.length,2)
 })
+
+import {boxHeightDefaults,prescribedHeight,prescribedHeightLabel} from '../src/lib/doseProfile.js'
+import {refreshResultPlan,suggestResultWeight} from '../src/lib/compactWorkout.js'
+import {compactDoseRows} from '../src/lib/compactDoseRows.js'
+test('box heights: configurable defaults, explicit profile, no inferred sex or retroactive changes',()=>{
+ const ex={name:'Box jump over'},rx=boxHeightDefaults(ex,'rx')
+ assert.deepEqual(rx,{heightCm:'',heightCmMen:'60',heightCmWomen:'50'})
+ assert.equal(boxHeightDefaults(ex,'scaled').heightCmWomen,'40')
+ assert.equal(boxHeightDefaults(ex,'foundation').heightCmMen,'30')
+ assert.equal(boxHeightDefaults({name:'Front squat'},'rx').heightCmMen,'')
+ assert.equal(boxHeightDefaults({...ex,prescription_profiles:{levels:{rx:{men_cm:55,women_cm:45}}}},'rx').heightCmMen,'55')
+ assert.equal(prescribedHeight(rx,'common'),null)
+ assert.equal(prescribedHeight(rx,'women'),'50')
+ assert.equal(prescribedHeightLabel(rx),'M 60 cm / K 50 cm')
+ assert.equal(prescribedHeight({heightCm:'45'},'women'),'45')
+ assert.match(cardDose({levels:{rx}},'rx',true,'women'),/50 cm/)
+ assert.deepEqual(compactDoseRows([{ex:{key:'b',name:ex.name},dose:rx,fields:{height:true},metric:'height'}],'rx')[0].cells.map(x=>x.id),['reps','heightMen','heightWomen'])
+ const item={uses_height:true,prescription_levels:{rx:{...rx,reps:10},scaled:{...boxHeightDefaults(ex,'scaled'),reps:8}},sets:[{reps:'10',height_cm:''},{reps:'10',height_cm:'42'},{reps:'10',height_cm:'60',flow_status:'done'}]}
+ const filled=fillResultPlan(item,'rx','women')
+ assert.deepEqual(filled.sets.map(s=>s.height_cm),['50','42','60'])
+ assert.deepEqual(refreshResultPlan(filled,'scaled','women').sets.map(s=>s.height_cm),['40','42','60'])
+ assert.equal(refreshResultPlan(filled,'rx','common').sets[0].height_cm,'')
+ assert.equal(suggestResultWeight(item,'rx','men').sets[0].height_cm,'60')
+})

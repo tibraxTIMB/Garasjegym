@@ -1,3 +1,4 @@
+import {boxHeightExercise} from './doseProfile.js'
 import {isMobilityExercise} from './exerciseQuality.js'
 const HEIGHT_MOVEMENT = /box\s*(?:jump|step.?up|step.?over)|burpee\s*box|box\s*over/i;
 const BODYWEIGHT_MOVEMENT = /air squat|burpee|double under|single under|toes-to-bar|pull-up|push-up|handstand push-up/i;
@@ -15,7 +16,7 @@ export function isErgExercise(exercise = {}) {
 }
 
 const hasValue = value => value !== null && value !== undefined && String(value).trim() !== '';
-const hasHeight = item => hasValue(item?.height_cm) || hasValue(item?.heightCm);
+const hasHeight = item => hasValue(item?.height_cm) || hasValue(item?.heightCm) || hasValue(item?.heightCmMen) || hasValue(item?.heightCmWomen);
 const hasLoad = item => hasValue(item?.load_kg) || hasValue(item?.loadKg)
   || ['kg', 'percent', 'rir', 'bodyweight'].includes(String(item?.load_mode || item?.loadMode || '').toLowerCase());
 
@@ -39,7 +40,7 @@ export function getExerciseMeasurementFlags(exercise = {}) {
     || schemaSets.some(set => hasLoad(set));
 
   const boxEquipment = BOX_EQUIPMENT.test(equipment);
-  const usesHeight = HEIGHT_MOVEMENT.test(name)
+  const usesHeight = boxHeightExercise(exercise) || HEIGHT_MOVEMENT.test(name)
     || (boxEquipment && /step.?up|step.?over/i.test(name))
     || hasSavedHeight;
   const externalLoad = EXTERNAL_LOAD.test(equipment) || EXTERNAL_LOAD.test(name);

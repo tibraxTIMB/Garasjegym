@@ -26,3 +26,20 @@ export async function saveDoseProfile(auth,actorId,variant){
  if(result.error||result.data?.user?.id!==actorId||userDoseProfile(result.data.user)!==variant)throw Error('Doseringsprofilen kunne ikkje lagrast.')
  return result.data.user
 }
+
+const validHeight=v=>has(v)&&Number(v)>0&&Number(v)<=300
+export function boxHeightExercise(ex={}){return /box[\s-]*(?:jump|step[\s-]*up|step[\s-]*over|over)|burpee[\s-]*box|(?:boks|kasse)[\s-]*(?:hopp|steg)|(?:step[\s-]*up|step[\s-]*over).*?(?:box|boks|kasse)/i.test(ex.name||ex.exercise_name||'')||(/box|boks|kasse/i.test(ex.equipment||'')&&/step.?up|step.?over/i.test(ex.name||ex.exercise_name||''))}
+const heightDefaults={rx:[60,50],scaled:[50,40],foundation:[30,30]}
+export function boxHeightDefaults(ex,level){
+ if(!boxHeightExercise(ex)||!heightDefaults[level])return {heightCm:'',heightCmMen:'',heightCmWomen:''}
+ const profile=ex.prescription_profiles?.levels?.[level]||{},[m,k]=heightDefaults[level]
+ return {heightCm:'',heightCmMen:String(validHeight(profile.men_cm)?Number(profile.men_cm):m),heightCmWomen:String(validHeight(profile.women_cm)?Number(profile.women_cm):k)}
+}
+export function heightChoices(dose){
+ if(!dose)return []
+ const m=validHeight(dose.heightCmMen)?String(Number(dose.heightCmMen)):null,k=validHeight(dose.heightCmWomen)?String(Number(dose.heightCmWomen)):null
+ if(m!==null||k!==null){if(m!==null&&m===k)return [{id:'common',value:m,label:m+' cm'}];return [...(m!==null?[{id:'men',value:m,label:'M '+m+' cm'}]:[]),...(k!==null?[{id:'women',value:k,label:'K '+k+' cm'}]:[])]}
+ return validHeight(dose.heightCm)?[{id:'common',value:String(Number(dose.heightCm)),label:Number(dose.heightCm)+' cm'}]:[]
+}
+export function prescribedHeight(dose,variant='common'){const choices=heightChoices(dose);return (choices.find(x=>x.id===variant)||choices.find(x=>x.id==='common'))?.value??null}
+export function prescribedHeightLabel(dose,variant='common'){const h=prescribedHeight(dose,variant);return h!==null?h+' cm':variant==='common'?heightChoices(dose).map(x=>x.label).join(' / '):''}

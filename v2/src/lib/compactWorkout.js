@@ -1,3 +1,4 @@
+import {heightChoices,prescribedHeight} from './doseProfile.js'
 export const ACTIVE_WOD_LEVELS=Object.freeze([{id:'rx',label:'RX'},{id:'scaled',label:'Scaled'},{id:'foundation',label:'Foundation'}])
 const entered=v=>v!=null&&String(v).trim()!==''
 const positive=v=>entered(v)&&Number.isFinite(Number(v))&&Number(v)>0
@@ -8,7 +9,8 @@ export function resultPlan(item,level){
  if(!dose||item?.is_rest||item?.is_complex)return null
  const values={}
  if(item.reps_mode!=='amrap'&&positive(dose.reps)&&Number.isInteger(Number(dose.reps)))values.reps=String(Number(dose.reps))
- if(item.uses_height&&positive(dose.heightCm))values.height_cm=String(Number(dose.heightCm))
+ const heights=item.uses_height?heightChoices(dose):[]
+ const commonHeight=heights.find(x=>x.id==='common');if(commonHeight)values.height_cm=commonHeight.value
  const loads=[]
  if(item.uses_load&&dose.loadMode==='kg'){
   const m=nonnegative(dose.loadKgMen)?String(Number(dose.loadKgMen)):null
@@ -20,12 +22,12 @@ export function resultPlan(item,level){
   }
   if(!loads.length&&nonnegative(dose.loadKg))loads.push({id:'common',label:Number(dose.loadKg)+' kg',value:String(Number(dose.loadKg))})
  }
- return Object.keys(values).length||loads.length?{values,loads}:null
+ return Object.keys(values).length||loads.length||heights.length?{values,loads,...(heights.length?{heights}:{})}:null
 }
 export function fillResultPlan(item,level,choice=null,{count=Infinity,replace=false}={}){
  const plan=resultPlan(item,level)
  if(!plan||!Array.isArray(item.sets))return item
- const fields={...plan.values}
+ const fields={...plan.values};const height=plan.heights?.find(x=>x.id===choice)||plan.heights?.find(x=>x.id==='common');if(height)fields.height_cm=height.value
  const load=plan.loads.find(x=>x.id===choice)||plan.loads.find(x=>x.id==='common')
  if(load)fields.load_kg=load.value
  let changed=false
@@ -34,7 +36,7 @@ export function fillResultPlan(item,level,choice=null,{count=Infinity,replace=fa
   const patch={}
   // A different or unselected profile must not retain a previous suggested kg.
   // Explicitly edited weights and completed sets remain untouched.
-  if(!load&&item.uses_load&&set.planned_fields?.includes('load_kg')&&entered(set.load_kg))patch.load_kg=''
+  if(!load&&item.uses_load&&set.planned_fields?.includes('load_kg')&&entered(set.load_kg))patch.load_kg='';if(!height&&item.uses_height&&set.planned_fields?.includes('height_cm')&&entered(set.height_cm))patch.height_cm=''
   for(const [field,value] of Object.entries(fields))if(replace||!entered(set[field])||set.planned_fields?.includes(field))patch[field]=value
   if(!Object.keys(patch).length)return set
   changed=true
@@ -52,7 +54,7 @@ export function refreshResultPlan(item,level,choice=null){
  return {...item,sets:(item.sets||[]).map(set=>{
   if(set.flow_status==='done')return set
   const patch={}
-  for(const field of set.planned_fields||[])patch[field]=plan?.values[field]??(field==='load_kg'?(plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common'))?.value??'':'')
+  for(const field of set.planned_fields||[])patch[field]=plan?.values[field]??(field==='load_kg'?(plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common'))?.value??'':field==='height_cm'?(plan?.heights?.find(x=>x.id===choice)||plan?.heights?.find(x=>x.id==='common'))?.value??'':'')
   return {...set,...patch}
  })}
 }
@@ -62,12 +64,14 @@ export function clearUnfinishedPlan(item,count){return {...item,sets:(item.sets|
 // Preserve explicit edits and never fill unperformed empty sets with repetitions.
 export function suggestResultWeight(item,level,choice=null,{workingWeight=false}={}){
  const plan=resultPlan(item,level),load=plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common')
- if(!load||!item.uses_load||!Array.isArray(item.sets))return item
+ const height=item.uses_height?(plan?.heights?.find(x=>x.id===choice)||plan?.heights?.find(x=>x.id==='common')):null
+ if((!load&&!height)||!Array.isArray(item.sets))return item
  let changed=false
  const sets=item.sets.map((set,index)=>{
-  if(set.flow_status==='done'||(!positive(set.reps)&&!(workingWeight&&index===0))||(entered(set.load_kg)&&!set.planned_fields?.includes('load_kg')))return set
+  if(set.flow_status==='done'||(!positive(set.reps)&&!(workingWeight&&index===0)))return set
+  const patch={};if(load&&item.uses_load&&(!entered(set.load_kg)||set.planned_fields?.includes('load_kg')))patch.load_kg=load.value;if(height&&(!entered(set.height_cm)||set.planned_fields?.includes('height_cm')))patch.height_cm=height.value;if(!Object.keys(patch).length)return set;
   changed=true
-  return {...set,load_kg:load.value,planned_fields:[...new Set([...(set.planned_fields||[]),'load_kg'])]}
+  return {...set,...patch,planned_fields:[...new Set([...(set.planned_fields||[]),...Object.keys(patch)])]}
  })
  return changed?{...item,sets,prescribed_sets_prefilled:true}:item
 }

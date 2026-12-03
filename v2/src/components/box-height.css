@@ -1,0 +1,1 @@
+.gg-height-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}.gg-height-pair label{min-width:0;font-size:.8rem}.gg-height-pair input{min-width:0;width:100%;box-sizing:border-box}
