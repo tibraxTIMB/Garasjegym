@@ -11,6 +11,7 @@ using Toybox.PersistedContent as Pc;
 class Bruecke {
     var endpoint="https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-watch";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
     var favorites=[];var showingFavorites=false;var requestedFavorites=false;var catalogueRevision=null;
+    var pairDisplay=null;var pairSecret=null;var pairDeadline=0;var lastPairPoll=0;
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
@@ -29,7 +30,55 @@ class Bruecke {
                 loadFavorites();status="GG nøkkel lagra";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
-        if(token==null){clearGlance();}
+        if(token==null){clearGlance();restoreChallenge();}
+    }
+    function restoreChallenge(){
+        try{
+            var raw=App.Storage.getValue("hgPairPending1");
+            if(raw instanceof L.Dictionary&&raw["url"] instanceof L.String&&raw["url"].equals(endpoint)&&raw["code"] instanceof L.String&&raw["code"].length()==12&&raw["secret"] instanceof L.String&&raw["secret"].length()==43){
+                pairDisplay=raw["code"];pairSecret=raw["secret"];pairDeadline=raw["deadline"];lastPairPoll=0;
+            }
+        }catch(e){}
+    }
+    function clearChallenge(){
+        pairDisplay=null;pairSecret=null;pairDeadline=0;lastPairPoll=0;
+        try{App.Storage.deleteValue("hgPairPending1");}catch(e){}
+    }
+    function beginChallenge(){
+        if(busy){return;}
+        if(pairSecret!=null){pollChallenge();return;}
+        if(request("pairStart",{},method(:challengeStarted))){status="Lagar kode";}
+        Ui.requestUpdate();
+    }
+    function challengeStarted(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
+        busy=false;
+        if(code==200&&data instanceof L.Dictionary&&data["code"] instanceof L.String&&data["code"].length()==12&&data["pollToken"] instanceof L.String&&data["pollToken"].length()==43){
+            try{
+                pairDisplay=data["code"];pairSecret=data["pollToken"];pairDeadline=Time.now().value()+600;lastPairPoll=0;
+                App.Storage.setValue("hgPairPending1",{"url"=>endpoint,"code"=>pairDisplay,"secret"=>pairSecret,"deadline"=>pairDeadline});
+                status="Stadfest i GG";
+            }catch(e){clearChallenge();status="Kode ikkje lagra";}
+        }else{status="Paring feil "+code.toString();}
+        Ui.requestUpdate();
+    }
+    function pollChallenge(){
+        if(busy||pairSecret==null){return;}
+        lastPairPoll=Time.now().value();
+        request("pairPoll",{"pollToken"=>pairSecret},method(:challengePolled));
+        Ui.requestUpdate();
+    }
+    function challengePolled(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
+        busy=false;
+        if(code==200&&data instanceof L.Dictionary){
+            if(data["pending"]==true){status="Vent på stadfesting";}
+            else if(data["token"] instanceof L.String&&data["token"].equals(pairSecret)&&data["deviceId"] instanceof L.String){paired(code,data);if(token!=null){clearChallenge();}return;}
+            else{status="GG svarfeil";}
+        }else if(code==404||code==403){clearChallenge();status="Kode utløpt / sperra";}
+        else{status="Paring feil "+code.toString();}
+        Ui.requestUpdate();
+    }
+    function pairingTick(){
+        if(token==null&&pairSecret!=null&&!busy&&Time.now().value()-lastPairPoll>=5){pollChallenge();}
     }
     // Independent states: paired phone, available transport, HTTP probe, and GG authentication.
     function phoneConnected(){try{return Sys.getDeviceSettings().phoneConnected;}catch(e){return false;}}
@@ -175,14 +224,14 @@ class Bruecke {
     }
     function request(action,body,callback){
         if(busy||!validUrl()){return false;}
-        if(!networkAvailable()){status="GG ingen nettveg";return false;}
+        // The network callback is authoritative; some devices report a false transport hint.
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json"};
         if(token!=null){headers["Authorization"]="Bearer "+token;}
-        busy=true;status="GG VENTAR";
+        busy=true;status="GG VENTAR";Ui.requestUpdate();
         try{
             C.makeWebRequest(endpoint,{"action"=>action,"body"=>body},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},callback);
             return true;
-        }catch(e){busy=false;status="GG NETTFEIL";return false;}
+        }catch(e){busy=false;status="GG NETTFEIL";Ui.requestUpdate();return false;}
     }
     function selectedLevel(){
         var level=App.Properties.getValue("wodLevel");
@@ -220,7 +269,7 @@ class Bruecke {
         if(!validUrl()){status="GG adresse manglar";Ui.requestUpdate();return;}
         if(token==null){
             var code=App.Properties.getValue("pairCode");
-            if(code==null||!(code instanceof L.String)||code.length()!=43){status="GG kode manglar";Ui.requestUpdate();return;}
+            if(code==null||!(code instanceof L.String)||code.length()!=43){beginChallenge();return;}
             request("pair",{"code"=>code},method(:paired));return;
         }
         requestedLevel=selectedLevel();requestedVariant=selectedVariant();
@@ -229,9 +278,9 @@ class Bruecke {
     }
     function paired(code,data){
         busy=false;
-        if(code!=200||!(data instanceof L.Dictionary)){status="GG PARING FEILA";Ui.requestUpdate();return;}
+        if(code!=200||!(data instanceof L.Dictionary)){status="Paring feil "+code.toString();Ui.requestUpdate();return;}
         var response=data as L.Dictionary;
-        if(!(response["token"] instanceof L.String)||!(response["deviceId"] instanceof L.String)){status="GG PARING FEILA";return;}
+        if(!(response["token"] instanceof L.String)||!(response["deviceId"] instanceof L.String)){status="GG svarfeil";Ui.requestUpdate();return;}
         try{
             App.Storage.setValue("hgBridgeAuth",{"url"=>endpoint,"token"=>response["token"],"deviceId"=>response["deviceId"]});
             token=response["token"];deviceId=response["deviceId"];saveGate=null;saveGateAt=0;readSaveGate(response);plans=[];showingFavorites=false;catalogueRevision=null;loadFavorites();
@@ -243,7 +292,7 @@ class Bruecke {
     function receivedPlans(code,data){
         busy=false;
         if(code==409){nextOffset=null;morePlans=false;status="Bibliotek endra – oppdater";Ui.requestUpdate();return;}
-        if(code!=200||!(data instanceof L.Dictionary)){authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang utløpt":"GG offline / feil";Ui.requestUpdate();return;}
+        if(code!=200||!(data instanceof L.Dictionary)){authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang utløpt":"GG feil "+code.toString();Ui.requestUpdate();return;}
         var response=data as L.Dictionary;var list=response["plans"];
         if(!(list instanceof L.Array)||list.size()>4){authAt=0;status="GG UGYLDIG PLAN";Ui.requestUpdate();return;}
         // Shape validation before persistence. The server validates semantics.

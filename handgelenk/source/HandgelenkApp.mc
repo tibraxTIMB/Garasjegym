@@ -373,6 +373,7 @@ class HandgelenkView extends Ui.View {
         vibrate(cue);
         if (cue==4) { if(program.active){endPart("time_cap");}else{finishReason="time_cap";fit.pause();openReview();} }
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
+        if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
         if(screen==22&&!bridge.busy&&bridge.showingFavorites){bridge.restoreFirst();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}
@@ -630,7 +631,7 @@ class HandgelenkView extends Ui.View {
             if(journal.removeAt(historyPos)){historyPos=0;screen=8;}else{deleteChoice=0;screen=9;vibrate(3);}
             Ui.requestUpdate();return;
         }
-        if(screen==24){if(connectionChoice==0){bridge.probe();}else if(connectionChoice==1){bridge.refreshPlans();}else if(connectionChoice==2){bridge.sendPending(journal);}else{screen=connectionFrom;}Ui.requestUpdate();return;}
+        if(screen==24){if(bridge.pairDisplay!=null){bridge.pollChallenge();}else if(connectionChoice==0){if(bridge.token==null){bridge.refreshPlans();}else{bridge.checkAuth();}}else if(connectionChoice==1){bridge.refreshPlans();}else if(connectionChoice==2){if(bridge.token==null){bridge.refreshPlans();}else if(journal.pendingCount()==0){bridge.status="Ingen ventande resultat";}else{bridge.sendPending(journal);}}else{screen=connectionFrom;}Ui.requestUpdate();return;}
         if (screen==6) {if(prefRow==3){connectionFrom=6;screen=24;connectionChoice=0;Ui.requestUpdate();}else{changePref(1);}return;}
         if (screen==0) {
             if(!journal.canStart()) {openHistory();return;}
@@ -866,7 +867,7 @@ class HandgelenkView extends Ui.View {
             if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42&&prefWindow()+row<6){prefRow=prefWindow()+row;select();}}
             else if(y>=212&&y<239&&x>=65&&x<195){back();}
         }else if(screen==24){
-            if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}
+            if(bridge.pairDisplay!=null){if(x>=65&&x<195&&y>=193&&y<229){select();}}else if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}
         } else if(screen==7) {
             if(!editTouch(x,y,1,true)){
                 if(y>=190&&y<225&&x>=50&&x<210){confirmStrength();}

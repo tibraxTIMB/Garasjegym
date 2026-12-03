@@ -4,19 +4,21 @@ using Toybox.Lang as L;
 // Separate records keep the older vivoactive heap from loading all detailed sets.
 class Akta {
     var index=[];
-    var healthy=true;
+    var healthy=true;var pendingCache=-1;
     function initialize() {
         try {var data=App.Storage.getValue("hg2Index");if(data!=null){index=data as L.Array;}}catch(e){healthy=false;}
     }
     function publishGlance(){
+        pendingCache=-1;
         try{
             var pendingCount=0;var latest=null;var missing=false;
             for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r==null){missing=true;continue;}if(latest==null){latest=r;}if(r["syncState"]!=null&&r["syncState"].equals("pending")){pendingCount+=1;}}
+            pendingCache=pendingCount;
             var title=latest==null?"":latest["mode"];
             App.Storage.setValue("hgGlanceLog1",{"pending"=>pendingCount,"count"=>index.size(),"last"=>title.substring(0,minValue(48,title.length())),"seconds"=>latest==null?0:latest["seconds"],"incomplete"=>latest!=null&&latest["reason"].equals("interrupted"),"fault"=>missing});
         }catch(e){try{App.Storage.deleteValue("hgGlanceLog1");}catch(ignore){}}
     }
-    function pendingCount(){var n=0;for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("pending")){n+=1;}}return n;}
+    function pendingCount(){if(pendingCache>=0){return pendingCache;}var n=0;for(var i=0;i<index.size();i+=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("pending")){n+=1;}}pendingCache=n;return n;}
     function count(){return index.size();}
     function canStart(){return healthy && (index.size()<12||reclaimable()>=0);}
     function reclaimable(){for(var i=index.size()-1;i>=0;i-=1){var r=readAt(i);if(r!=null&&r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return i;}}return -1;}
@@ -71,6 +73,7 @@ class Akta {
         }catch(e){return false;}
     }
     function recover(){
+        pendingCache=-1;
         try{
             var saved=App.Storage.getValue("hg2Index");index=saved==null?[]:(saved as L.Array);
             var raw=App.Storage.getValue("hg2Draft");

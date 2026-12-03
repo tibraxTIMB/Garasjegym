@@ -238,8 +238,8 @@ class Zifferblatt {
             return;
         }
         if(screen==22){
-            phoneMark(dc,82,28,v.bridge.phoneConnected());
-            text(dc,140,28,G.FONT_XTINY,v.bridge.phoneConnected()?"Telefon":"Offline",v.bridge.phoneConnected()?green:dim);
+            phoneMark(dc,65,28,v.bridge.phoneConnected());
+            boundedText(dc,143,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,136,18);
             label(dc,47,v.homeSubtitle(),v.homeChoice==0?accent:dim);
             dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(42,59,176,48,16);
@@ -406,12 +406,23 @@ class Zifferblatt {
             if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,6);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==24){
+            if(v.bridge.pairDisplay!=null){
+                heading(dc,35,"Kople til GG",G.COLOR_WHITE);
+                label(dc,58,"Mi side · Garmin-klokke",dim);
+                var code=v.bridge.pairDisplay;
+                text(dc,130,84,G.FONT_MEDIUM,code.substring(0,4),accent);
+                text(dc,130,121,G.FONT_MEDIUM,code.substring(4,8),accent);
+                text(dc,130,158,G.FONT_MEDIUM,code.substring(8,12),accent);
+                label(dc,181,v.bridge.status,dim);
+                button(dc,65,193,130,36,"Sjekk",true);
+                foot(dc,238,"BACK · Tilbake");return;
+            }
             heading(dc,26,"Tilkopling",G.COLOR_WHITE);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
             label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
             label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
-            var opts=["Test nett","Hent økter","Send resultat","Tilbake"];
+            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk GG","Hent økter","Send resultat","Tilbake"];
             for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
             label(dc,235,"Ventande: "+v.journal.pendingCount().toString(),dim);
         } else if(screen==7) {
@@ -426,7 +437,7 @@ class Zifferblatt {
             button(dc,50,190,160,35,"Lagre sett",true);
             foot(dc,234,v.editField==2?"START · Lagre":"START · Neste");
         } else if(screen==8) {
-            heading(dc,30,"Treningshistorikk",G.COLOR_WHITE);
+            heading(dc,30,"Lokal historikk",G.COLOR_WHITE);
             var count=v.journal.count();var row=v.selectedHistory();
             if(v.archiveFault){label(dc,43,"LAGRINGSFEIL",red);}
             button(dc,70,52,120,31,"Nyare",false);
@@ -435,7 +446,7 @@ class Zifferblatt {
                 titlePair(dc,114,row["mode"],G.COLOR_WHITE);
                 text(dc,130,145,G.FONT_MEDIUM,v.mmss(row["seconds"]),accent);
                 label(dc,164,row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG lagra":row["fitStatus"],row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?accent:dim);
-            }else{text(dc,130,120,G.FONT_SMALL,"Ingen lokal logg",dim);}
+            }else{text(dc,130,120,G.FONT_SMALL,"Ingen klokkeøkter enno",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);
             label(dc,239,count.toString()+"/12 lokalt",count>=12&&!v.journal.canStart()?red:dim);

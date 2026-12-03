@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const r=n=>readFileSync(new URL('../source/'+n+'.mc',import.meta.url),'utf8');const b=r('Bruecke'),a=r('HandgelenkApp'),f=r('Zifferblatt'),j=r('Akta');
+test('unpaired watch starts claim flow without relying on Store settings',()=>{assert.match(b,/beginChallenge\(\);return;/);assert.match(b,/request\("pairStart",\{\}/);assert.match(b,/request\("pairPoll",\{"pollToken"=>pairSecret\}/);assert.match(b,/hgPairPending1/);assert.match(a,/bridge.pairingTick\(\)/);assert.match(f,/code.substring\(8,12\)/);assert.match(f,/v.bridge.authLabel\(\)/);});
+test('nonblocking request feedback, own local history label and cached pending count',()=>{assert.match(b,/busy=true;status="GG VENTAR";Ui.requestUpdate\(\)/);assert.match(f,/Lokal historikk/);assert.match(j,/if\(pendingCache>=0\)\{return pendingCache;\}/);assert.match(j,/function publishGlance\(\)\{\s*pendingCache=-1/);});
