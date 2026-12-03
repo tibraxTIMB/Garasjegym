@@ -15,6 +15,7 @@ import ExerciseMark from './ExerciseMark.jsx'
 import {partWorkOptions,partWorkIntent,partWorkPatch,partWorkLabel} from '../lib/partWorkIntent.js'
 import './wod-architect.css'
 import './klarwerk-wod.css'
+import './wod-picker-repair.css'
 import KlarwerkEditSurface from './KlarwerkEditSurface.jsx'
 import RoundRepControl from './RoundRepControl.jsx'
 import {sharedRoundReps,applyRoundReps} from '../lib/roundReps.js'
@@ -293,6 +294,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[canPublishWod,setCanPublishWod]=useState(false),[publishRoleReady,setPublishRoleReady]=useState(false)
  const [prescription,setPrescription]=useState('rx'),[customInstructions,setCustomInstructions]=useState(''),[customUseSets,setCustomUseSets]=useState(false),[combinationMode,setCombinationMode]=useState('For Time')
  const [wizardStep,setWizardStep]=useState(0),[libraryOpen,setLibraryOpen]=useState(false),[pickerFeedback,setPickerFeedback]=useState(null),[rxNotes,setRxNotes]=useState(''),[scaledNotes,setScaledNotes]=useState(''),[intensity,setIntensity]=useState('2')
+ useEffect(()=>{if(!libraryOpen||!window.visualViewport)return;const viewport=window.visualViewport;const root=document.documentElement;const update=()=>{root.style.setProperty('--gg-picker-viewport',Math.round(viewport.height)+'px')};update();viewport.addEventListener('resize',update);return()=>{viewport.removeEventListener('resize',update);root.style.removeProperty('--gg-picker-viewport')}},[libraryOpen])
  const [complexSelection,setComplexSelection]=useState({})
  const [fullEditor,setFullEditor]=useState(false)
  const [actionKey,setActionKey]=useState(null),[movePartOpen,setMovePartOpen]=useState(false)
@@ -962,7 +964,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  })}
 
  </section>}</>
- function canRoundPattern(part){return !!part&&['For Time','AMRAP','EMOM','Ladder'].includes(part.format)&&!part.warmup_group&&!part.samspel&&!samspel&&part.group.length>0&&part.group.every(x=>!x.is_rest&&!x.is_complex&&!isRow(x)&&!quickDoseMetricFor(x)&&x.repsMode!=='amrap')}
+ function canRoundPattern(part){return !!part&&['For Time','AMRAP','EMOM','Ladder'].includes(part.format)&&!part.warmup_group&&!part.samspel&&!samspel&&part.group.length>0&&part.group.every(x=>!x.is_rest&&!x.is_complex&&!isRow(x)&&!['rowing','time','distance','calories'].includes(quickDoseMetricFor(x))&&x.repsMode!=='amrap')}
  function applyPartRoundPattern(part,sequence){if(!canRoundPattern(part))return false;const keys=new Set(part.group.map(x=>x.key));setSelected(rows=>rows.map(x=>keys.has(x.key)?applyRoundReps({...x,levels:x.levels||makeLevels(x.reps,x.prescription_profiles||{})},sequence,applySharedReps):x));if(isComposite){setCompositeBlocks(rows=>rows.map(b=>b.id===part.id?{...b,format:b.format==='Ladder'?'For Time':b.format,...(['For Time','Ladder'].includes(b.format)?{rounds:String(sequence.length)}:{}),...(b.format==='EMOM'?{emomLayout:'all'}:{})}:b))}else{if(format==='Ladder')setFormat('For Time');if(['For Time','Ladder'].includes(format))setRounds(String(sequence.length));if(format==='EMOM')setEmomLayout('all')}setError('');setNotice('Reps per runde: '+sequence.join('–'));return true}
  const directEdit=mobileFlow&&editingWodId&&canPublishWod&&!copyMode&&!assignedClientId&&!planContext&&!fullEditor&&!loading
  function openFullEditor(blockId,key,part=false){setFullEditor(true);setLibraryOpen(false);setEditingSelectedKey(key||null);setWizardStep(part&&!isComposite?0:2);if(blockId)setActiveBlockId(blockId);if(part&&isComposite&&blockId)setPartSettings(blockId)}
