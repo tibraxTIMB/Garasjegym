@@ -50,7 +50,7 @@ function hgHomeRect(id){
         var col=(id-1)%2;var row=idiv(id-1,2);
         return [42+col*90,137+row*37,86,33];
     }
-    if(id==5){return [70,15,120,27];}
+    if(id==5){return [76,17,108,25];}
     return [0,0,0,0];
 }
 function hgHomeHit(x,y){
