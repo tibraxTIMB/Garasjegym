@@ -374,7 +374,15 @@ with sync_playwright() as pw:
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==2
                         row=warm.locator(".gg-compact-dose-row").last
-                        row.get_by_role("button",name="Detaljar for",exact=False).tap()
+                        dose_button=row.get_by_role("button",name="Detaljar for",exact=False)
+                        action_button=row.get_by_role("button",name="Handlingar for",exact=False)
+                        for control in (dose_button,action_button):
+                            expect(control).to_be_visible()
+                            box=control.bounding_box()
+                            assert box["width"]>=43 and box["height"]>=43, (w,h,box)
+                        a,b=dose_button.bounding_box(),action_button.bounding_box()
+                        assert a["x"]+a["width"]<=b["x"]+0.5 or b["x"]+b["width"]<=a["x"]+0.5 or a["y"]+a["height"]<=b["y"]+0.5 or b["y"]+b["height"]<=a["y"]+0.5, (w,h,a,b)
+                        dose_button.tap()
                         detail=warm.get_by_role("dialog",name="Dosering ·",exact=False)
                         expect(detail).to_be_visible()
                         expect(detail.locator(".gg-level-row")).to_have_count(1)
