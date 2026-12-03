@@ -1602,7 +1602,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     if (orderedSchemaItems.length) {
       setItems(orderedSchemaItems.map((item,itemIndex) => {
         const customComplex=item.is_complex&&item.complex_family==='custom'
-        const {autoFill:fillFixedEmom,reps:prescribedReps,sets:preparedSets}=plannedFixedEmomSets(item,schema?.composite_blocks,selectedLevel,forResult&&!customComplex&&!retrospective)
+        const {autoFill:fillFixedEmom,reps:prescribedReps,sets:preparedSets}=plannedFixedEmomSets(item,schema?.composite_blocks,selectedLevel,forResult&&!customComplex&&!retrospective,orderedSchemaItems.filter(x=>x.block_id===item.block_id))
         const standaloneReps=Number(item.levels?.[selectedLevel]?.reps ?? item.reps)
         const standaloneSlots=!samspelPairedEmom(samspelConfig(schema))&&!samspelClockedEmom(samspelConfig(schema))&&(!forResult||customComplex||retrospective)&&isEmomFormat(wod?.format)&&wod?.format!==COMPOSITE_FORMAT?emomPrescribedSetCount({format:wod.format,interval:schema?.interval,durationSeconds:schema?.duration_seconds,minuteSlot:item.minute_slot,exerciseIndex:itemIndex,exerciseCount:orderedSchemaItems.length}):0
         const fillStandaloneEmom=standaloneSlots>0&&Number.isInteger(standaloneReps)&&standaloneReps>0&&!item.is_rest&&item.reps_mode!=='amrap'

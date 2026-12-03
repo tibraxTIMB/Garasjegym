@@ -3,7 +3,7 @@ import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEm
 import {complexResultSummary} from './wodComplexes.js'
 // Multi-part workouts reuse the existing WOD engine and Timer for each part.
 // No separate timer is introduced. Blocks, pauses and outcomes live in the WOD schema.
-import { emomIntervalSeconds, isEmomFormat, emomLayoutSlots } from './wodEngine.js'
+import { emomIntervalSeconds, isEmomFormat, emomLayoutSlots, emomPrescribedSetCount } from './wodEngine.js'
 export const COMPOSITE_FORMAT = 'Samansett økt'
 export const COMPOSITE_BLOCK_FORMATS = [
  'AMRAP','For Time','Chipper','Couplet','Triplet','Ladder','Death By',
@@ -213,13 +213,13 @@ export function compositeScoredBlocks(blockSummary=[],overrides={}) {
 
 
 /** Result entry for fixed E3MOM-style parts: scheduled reps are editable, not AMRAP scores. */
-export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=false) {
+export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=false, group=[]) {
  const block=(blocks||[]).find(part=>part.id===item?.block_id)
  const intervalSeconds=block&&isEmomFormat(block.format)?emomIntervalSeconds(block.format,{work_every_seconds:block.emomIntervalSeconds??block.interval?.work_every_seconds,work_every_minutes:block.interval?.work_every_minutes}):0
  const durationSeconds=Number(block?.duration_seconds)||Number(block?.minutes||0)*60
  const slots=intervalSeconds?Math.floor(durationSeconds/intervalSeconds):0
  const assigned=String(item?.minute_slot??'').split(/[,;\s/]+/).map(Number).filter(n=>Number.isInteger(n)&&n>0&&n<=slots)
- const scheduledSets=assigned.length?new Set(assigned).size:slots
+ const scheduledSets=block?.emomLayout==='rotate'&&!block.samspel&&group.includes(item)?emomPrescribedSetCount({format:block.format,interval:{work_every_seconds:intervalSeconds},durationSeconds,exerciseIndex:group.indexOf(item),exerciseCount:group.length}):assigned.length?new Set(assigned).size:slots
  const levelReps=item?.levels?.[level]?.reps
  const reps=Number(levelReps!==''&&levelReps!=null?levelReps:item?.reps)
  const configuredSets=Array.isArray(item?.sets)&&item.sets.length?item.sets:[]

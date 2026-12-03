@@ -49,7 +49,7 @@ import './compact-dose-grid.css'
 import './klarwerk-focus.css'
 import './klarwerk-emom.css'
 
-const compositeIntervalMinutesForEditor=b=>emomIntervalSeconds(b.format,{work_every_seconds:b.emomIntervalSeconds??b.interval?.work_every_seconds,work_every_minutes:b.interval?.work_every_minutes})
+const compositeIntervalSecondsForEditor=b=>emomIntervalSeconds(b.format,{work_every_seconds:b.emomIntervalSeconds??b.interval?.work_every_seconds,work_every_minutes:b.interval?.work_every_minutes})
 const newDraftPart=(id='a',title='Del A')=>({id,title,format:'',minutes:'',transitionMode:'manual',transitionSeconds:0})
 const freshCompositeDraft=()=>[newDraftPart()]
 const MOBILE_WOD_STEPS=[0,2,4]
@@ -780,7 +780,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
       reps:usesSetsForItem(x)||x.is_rest||isDeathBy?null:(isStationItem(x)&&(x.repsMode||'fixed')==='amrap'?null:Number(doseForItem(x).reps)||null),reps_mode:isStationItem(x)||isInterval||isOptionalTimedReps(x)?(x.repsMode||'fixed'):null,load_mode:usesSetsForItem(x)?null:doseForItem(x).loadMode,load_kg:doseForItem(x).loadMode==='kg'?(doseForItem(x).loadKgMen?Number(doseForItem(x).loadKgMen):(doseForItem(x).loadKgWomen?Number(doseForItem(x).loadKgWomen):null)):null,percent_1rm:doseForItem(x).percent1rm?Number(doseForItem(x).percent1rm):null,rir:doseForItem(x).rir!==''?Number(doseForItem(x).rir):null,rpe:null,
      row_value:isRow(x)?Number(x.rowValue):null,row_unit:isRow(x)?x.rowUnit:null,meters:isRow(x)&&x.rowUnit==='m'?Number(x.rowValue):null,calories:isRow(x)&&x.rowUnit==='cal'?Number(x.rowValue):null,work_seconds:isRow(x)&&x.rowUnit==='s'?Number(x.rowValue):null,
      rest_seconds:usesSetsForItem(x)?null:Number(x.restSeconds)||null,tempo:x.tempo||null,coach_note:x.coachNote||null,
-     percent_1rm_min:x.percent_1rm_min??null,percent_1rm_max:x.percent_1rm_max??null,reference_rm:x.reference_rm||null,minute_slot:(()=>{const b=isComposite?compositeBlocksWithItems.find(b=>b.id===x.blockId):null;return b&&isEmomFormat(b.format)&&!b.samspel&&!b.session_timer_settings?emomLayoutSlots(b.emomLayout,compositeBlockDuration(b,b.itemsCount),Math.round(compositeIntervalMinutesForEditor(b)),x.minuteSlot):isTimed&&!samspel?emomLayoutSlots(emomLayout,emomTotalSeconds,emomEverySeconds,x.minuteSlot):x.minuteSlot||null})(),superset_group:x.group||'A',prescription:x.prescription||null,levels:x.levels||makeLevels(x.reps,x.prescription_profiles||{})
+     percent_1rm_min:x.percent_1rm_min??null,percent_1rm_max:x.percent_1rm_max??null,reference_rm:x.reference_rm||null,minute_slot:(()=>{const b=isComposite?compositeBlocksWithItems.find(b=>b.id===x.blockId):null;return b&&isEmomFormat(b.format)&&!b.samspel&&!b.session_timer_settings?emomLayoutSlots(b.emomLayout,compositeBlockDuration(b,b.itemsCount),Math.round(compositeIntervalSecondsForEditor(b)),x.minuteSlot):isTimed&&!samspel?emomLayoutSlots(emomLayout,emomTotalSeconds,emomEverySeconds,x.minuteSlot):x.minuteSlot||null})(),superset_group:x.group||'A',prescription:x.prescription||null,levels:x.levels||makeLevels(x.reps,x.prescription_profiles||{})
     }))
    }
    const engineConfig=createWodEngineConfig({participation:isComposite?'individual':participation,collaboration:isComposite?'solo':collaboration,partnerCount:Number(partnerCount),scoreType:samspelScoring(samspelForSave,automaticScoring).type,scoreFields:samspelScoring(samspelForSave,automaticScoring).fields})
