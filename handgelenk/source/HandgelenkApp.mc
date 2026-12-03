@@ -489,6 +489,9 @@ class HandgelenkView extends Ui.View {
         if(!program.active||engine.prep){return;}
         var count=program.part()["items"].size();
         itemIndex=maxValue(0,minValue(count-1,program.ex));dosePage=0;screen=16;lapScroll=0;
+        if(engine.mode==2||engine.mode==3){
+            var slot=minValue(engine.slots-1,idiv(engine.elapsed(Sys.getTimer()),(engine.work+engine.rest)*1000));itemIndex=maxValue(0,slot%count);
+        }
     }
     function livePage(delta){
         if(engine.prep){return;}
@@ -522,7 +525,12 @@ class HandgelenkView extends Ui.View {
     }
     function openPlanSet(){
         if(program.part()["warm"]||program.totalSets()>=60){vibrate(3);return;}
-        program.beginEdit();editField=0;screen=17;Ui.requestUpdate();
+        program.beginEdit();
+        if((engine.mode==2||engine.mode==3)&&engine.slots>0&&engine.work>0){
+            var count=program.part()["items"].size();var slot=minValue(engine.slots-1,idiv(engine.elapsed(Sys.getTimer()),(engine.work+engine.rest)*1000));
+            var index=slot%count;if(index!=program.ex){program.ex=index;program.prefill();}
+        }
+        editField=0;screen=17;Ui.requestUpdate();
     }
     function confirmPlanSet(){
         if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown||!engine.registerLap(Sys.getTimer())){vibrate(3);return;}

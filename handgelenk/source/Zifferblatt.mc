@@ -216,11 +216,24 @@ class Zifferblatt {
         button(dc,a[0],a[1],a[2],a[3],"-",false);
         button(dc,b[0],b[1],b[2],b[3],"+",false);
     }
+    // Resolve only schedules that are unambiguous in the existing wire plan.
+    function plannedIndex(part,e,now){
+        var n=part["items"].size();
+        if(n==1){return 0;}
+        if(n<1){return -1;}
+        if((e.mode==2||e.mode==3)&&e.work>0&&e.slots>0){
+            return minValue(e.slots-1,idiv(e.elapsed(now),(e.work+e.rest)*1000))%n;
+        }
+        return -1;
+    }
+    function planDose(item){
+        return item["dose"]!=null?item["dose"]:"Sjå øvingsplan";
+    }
     function mainClock(dc,y,value,color){
         var font=G.FONT_NUMBER_HOT;
-        if(dc.getFontHeight(font)>54||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_NUMBER_MEDIUM;}
-        if(dc.getFontHeight(font)>54||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_LARGE;}
-        boundedText(dc,130,y,font,value,color,226,54);
+        if(dc.getFontHeight(font)>66||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_NUMBER_MEDIUM;}
+        if(dc.getFontHeight(font)>66||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_LARGE;}
+        boundedText(dc,130,y,font,value,color,226,66);
     }
     function pauseButton(dc,x,y,w,h,value,focused,danger){
         var col=danger?red:accent;
@@ -298,15 +311,26 @@ class Zifferblatt {
             if(e.mode==6&&e.state==1){context=v.pulse==null?"Styrke":v.pulse.toString()+" bpm";}
             if(e.mode==1){context="EMOM "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
-            label(dc,51,context,dim);
-            label(dc,69,phase,color);
-            var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.displaySeconds(now));
-            mainClock(dc,108,time,G.COLOR_WHITE);
+            label(dc,50,context,dim);
+            label(dc,66,e.mode==4&&!e.prep&&e.state==1?"Medgått":phase,color);
+            var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
+            mainClock(dc,105,time,G.COLOR_WHITE);
             var sub="RUNDAR "+e.lapCount().toString();
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
-            if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)){
+            if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&e.mode!=6){
+                var part=v.program.part();var idx=plannedIndex(part,e,now);var rows=part["items"];
+                if(idx>=0){
+                    var row=rows[idx];var name=row["name"];
+                    if(rest&&idx+1<rows.size()){name="Neste: "+rows[idx+1]["name"];}
+                    boundedText(dc,130,145,G.FONT_SMALL,name,G.COLOR_WHITE,214,24);
+                    boundedText(dc,130,163,G.FONT_TINY,rest?"Kvile":planDose(row),accent,205,18);
+                }else{
+                    boundedText(dc,130,145,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,24);
+                    label(dc,163,rows.size().toString()+" øvingar · sjå øvingsside",accent);
+                }
+            }else if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&e.mode==6){
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
                 text(dc,130,145,G.FONT_SMALL,nm,G.COLOR_WHITE);
                 var dose=st.repsKnown?st.reps.toString()+" reps":item["durationSeconds"]!=null?item["durationSeconds"].toString()+" s":item["distanceMeters"]!=null?item["distanceMeters"].toString()+" m":item["calories"]!=null?item["calories"].toString()+" cal":"Reps ikkje fastsett";
@@ -319,7 +343,13 @@ class Zifferblatt {
             }
             if(!e.prep){
                 var hr=v.pulse==null?(e.state==0?"Vent på puls":v.fit.status):v.pulse.toString()+" bpm";
-                var workDetail=v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)&&e.state==1?v.program.progressText()+" · "+hr:hr;
+                var workDetail=v.program.active&&!v.program.part()["warm"]&&e.mode==6&&e.state==1?v.program.progressText()+" · "+hr:hr;
+                if(e.mode==4&&limit>0){workDetail="Tid att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000)));}
+                else if(v.program.active&&e.mode==0){workDetail=e.lapCount().toString()+" rundar · "+hr;}
+                else if(v.program.active&&(e.mode==2||e.mode==3)&&e.slots>0&&!rest){
+                    var scheduled=minValue(e.slots-1,idiv(elapsed,(e.work+e.rest)*1000));var list=v.program.part()["items"];
+                    if(scheduled+1<e.slots){workDetail="Neste: "+list[(scheduled+1)%list.size()]["name"];}
+                }
                 if(e.state==1&&e.mode==6&&v.program.active&&!v.program.part()["warm"]&&v.storageOk){
                     var next=v.program.nextName();var remaining=v.program.remainingSets();
                     workDetail=next!=null&&remaining==1?"Neste: "+next:remaining!=null?remaining.toString()+" sett att":v.program.progressText();
@@ -398,8 +428,8 @@ class Zifferblatt {
             var count=e.mode==1?e.emomSets:e.mode==2||e.mode==3?e.slots:0;
             var completed=e.mode==1?minValue(count,idiv(elapsed,e.every*1000)):e.mode==2||e.mode==3?minValue(count,idiv(elapsed,(e.work+e.rest)*1000)):e.lapCount();
             if((e.mode==2||e.mode==3)&&!e.finalRest&&limit>0&&elapsed>=limit){completed=count;}
-            timerNumber(dc,83,completed.toString()+(count>0?"/"+count.toString():""),G.COLOR_WHITE);
-            label(dc,112,count>0?"HEILE INTERVALL":e.mode==6?"REGISTRERTE SETT":"REGISTRERTE RUNDAR",accent);
+            mainClock(dc,84,completed.toString()+(count>0?"/"+count.toString():""),G.COLOR_WHITE);
+            label(dc,118,count>0?"HEILE INTERVALL":e.mode==6?"REGISTRERTE SETT":"REGISTRERTE RUNDAR",accent);
             label(dc,140,"Medgått "+v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE);
             label(dc,163,limit>0?"Del att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000))):"Utan tidsgrense",dim);
             button(dc,65,193,130,36,"Timer",true);livePager(dc,v);
@@ -438,9 +468,9 @@ class Zifferblatt {
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
                 label(dc,58,"Mi side · Garmin-klokke",dim);
                 var code=v.bridge.pairDisplay;
-                text(dc,130,84,G.FONT_MEDIUM,code.substring(0,4),accent);
-                text(dc,130,121,G.FONT_MEDIUM,code.substring(4,8),accent);
-                text(dc,130,158,G.FONT_MEDIUM,code.substring(8,12),accent);
+                boundedText(dc,130,84,G.FONT_LARGE,code.substring(0,4),G.COLOR_WHITE,168,38);
+                boundedText(dc,130,121,G.FONT_LARGE,code.substring(4,8),G.COLOR_WHITE,205,38);
+                boundedText(dc,130,158,G.FONT_LARGE,code.substring(8,12),G.COLOR_WHITE,168,38);
                 label(dc,181,v.bridge.status,dim);
                 button(dc,65,193,130,36,"Sjekk",true);
                 foot(dc,238,"BACK · Tilbake");return;
@@ -552,7 +582,7 @@ class Zifferblatt {
             label(dc,49,v.bridge.levelLabel(v.program.plan["level"]),dim);
             arrow(dc,130,66,true,dim);
             pager(dc,89,v.itemIndex,items.size());
-            titlePair(dc,117,item["name"],screen==16&&v.itemIndex==v.program.ex?accent:G.COLOR_WHITE);
+            titlePair(dc,117,item["name"],screen==16&&((b["mode"]==6&&!b["warm"]&&v.itemIndex==v.program.ex)||(b["mode"]!=6&&v.itemIndex==plannedIndex(b,e,now)))?accent:G.COLOR_WHITE);
             boundedText(dc,130,151,G.FONT_TINY,v.program.detailLine(v.itemIndex,v.dosePage),accent,205,20);
             pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);

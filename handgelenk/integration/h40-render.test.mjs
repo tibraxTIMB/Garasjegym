@@ -29,7 +29,7 @@ const makeDc=()=>{
 };
 function fixture(screen){
  return vm.runInContext(`(()=>{
- const item={name:'Langt øvingsnamn med fleire ord',sets:3,reps:6};
+ const item={name:'Langt øvingsnamn med fleire ord',sets:3,reps:6,dose:'6 reps · 50 kg'};
  const part={title:'Styrke',format:'EMOM',mode:6,warm:false,items:[item,item]};
  const p={title:'Lang økt med fleire ord og øvingar',kind:'daily',parts:[part,part],scheduledDate:null};
  const row={mode:'Styrke',seconds:424,sets:[[0,5,100]],laps:[10,20],syncState:'pending',reason:'stopped',fitStatus:'FIT LAGRA'};
@@ -76,9 +76,11 @@ test('1000 variable-length titles fit synthetic circular bounds',()=>{for(let i=
 
 test('zone distribution renders without clipping',()=>{const v=fixture(11);v.pulseZones=true;painter.render(makeDc(),v,1000);});
 
-test('primary clock selects actual largest permitted number font',()=>{const dc=makeDc();painter.mainClock(dc,106,'00:42',0xffffff);assert.equal(dc.records[0].f,G.FONT_NUMBER_MEDIUM);});
+test('primary clock selects actual largest permitted number font',()=>{const dc=makeDc();painter.mainClock(dc,106,'00:42',0xffffff);assert.equal(dc.records[0].f,G.FONT_NUMBER_HOT);});
 test('editor button geometry within circle across all fields',()=>{for(const result of [false,true])for(let i=0;i<(result?2:3);i++){painter.editorButtons(makeDc(),i,result);}});
 
 test('pairing code and status fit the circular screen',()=>{const v=fixture(24);v.bridge.pairDisplay='7A3F92BC4D10';v.bridge.status='Vent på stadfesting';const dc=makeDc();painter.render(dc,v,1000);for(const group of ['7A3F','92BC','4D10'])assert.ok(dc.records.some(x=>x.t===group));});
 
 test('GG history uses read-only summary and local-log destination',()=>{const v=fixture(25),dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==='GG-historikk'));assert.ok(dc.records.some(x=>x.t==='Klokkelogg'));v.bridge.ggHistoryRow=()=>null;v.bridge.ggHistoryStatus='Ingen GG-økter';painter.render(makeDc(),v,1000);});
+
+test('interval plan uses clock slot and never editable set cursor, including final rest',()=>{for(let n=1;n<=12;n++){const p=vm.runInContext('({items:Array.from({length:'+n+'},()=>({}))})',context);for(let k=0;k<100;k++){const e={mode:3,work:20,rest:10,slots:2*n,elapsed:()=>k*12345};assert.equal(painter.plannedIndex(p,e,0),Math.min(2*n-1,Math.floor(k*12345/30000))%n);}assert.equal(painter.plannedIndex(p,{mode:1},0),n===1?0:-1);}});
