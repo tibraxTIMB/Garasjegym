@@ -50,6 +50,7 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
   issuePair:(key,value)=>rpc('issuePair',{key,value}),
   consumePair:(key,value)=>rpc('consumePair',{key,value}),
   findDevice:key=>rpc('findDevice',{key}),
+  touchDevice:async(key,device,member)=>{const {data,error}=await client.rpc('gg_watch_touch_device',{p_key:key,p_device:device,p_member:member});if(error)throw Error('Contact unavailable');return data===true;},
   revoke:key=>rpc('revoke',{key}),
   putPlan:(device,key,value)=>rpc('putPlan',{device,key,value}),
   getPlan:(device,key)=>rpc('getPlan',{device,key}),

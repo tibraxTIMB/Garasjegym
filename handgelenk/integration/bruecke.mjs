@@ -63,6 +63,13 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    if(typeof token!=='string'||token.length!==43)throw fail(401,'Pairing required');
    const device=await store.findDevice(hash(token));
    if(!device||device.revoked||device.expires<=clock()||!(await repository.isActiveMember(device.memberId)))throw fail(403,'Device unavailable');
+   // Renew only a valid device identity after authenticated contact.
+   const now=clock();
+   if(typeof store.touchDevice==='function'&&(!Number.isSafeInteger(device.lastSeen)||now-device.lastSeen>=60000||device.expires-now<30*86400000)){
+     let touched;
+     try{touched=await store.touchDevice(hash(token),device.id,device.memberId);}catch{/* Do not block existing workout transport on telemetry outage. */}
+     if(touched===false)throw fail(403,'Device unavailable');
+   }
    return device;
  }
  async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false}={}){
@@ -147,7 +154,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    const m=await memberAuth(verifiedSession);
    if(typeof store.listMemberDevices!=='function')throw fail(503,'Device management unavailable');
    const rows=await store.listMemberDevices(m.id);
-   return {devices:rows.map(d=>({deviceId:d.id,issuedAt:d.now,expiresAt:d.expires,revoked:d.revoked===true,expired:d.expires<=clock()}))};
+   return {devices:rows.map(d=>({deviceId:d.id,issuedAt:d.now,lastSeenAt:Number.isSafeInteger(d.lastSeen)?d.lastSeen:null,expiresAt:d.expires,revoked:d.revoked===true,expired:d.expires<=clock()}))};
  }
  async function memberRevoke(verifiedSession,deviceId){
    const m=await memberAuth(verifiedSession);

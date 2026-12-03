@@ -38,3 +38,5 @@ test('one-time pairing, revocation, scoped plans, idempotent save and conflictin
  r.parts[0].sets[0].reps=6;await assert.rejects(()=>bridge.save(device.token,r),/changed/);
  time+=91*86400000;await assert.rejects(()=>bridge.plans(device.token,{day:'2026-11-01'}),/unavailable/);
 });
+
+test('valid device contact renews without pairing, expired or revoked devices never renew',async()=>{let now=1000000,touches=0;const d={id:'device',memberId:'member',expires:now+1000,revoked:false};const store={findDevice:async()=>d,touchDevice:async(k,id,m)=>{assert.equal(id,'device');assert.equal(m,'member');touches++;d.lastSeen=now;d.expires=now+90*86400000;return true;}};const b=createBridge({store,repository:{isActiveMember:async()=>true},clock:()=>now});assert.equal((await b.handle('status','a'.repeat(43),{})).deviceId,'device');assert.equal(touches,1);now+=1000;await b.handle('status','a'.repeat(43),{});assert.equal(touches,1);d.revoked=true;await assert.rejects(()=>b.handle('status','a'.repeat(43),{}));d.revoked=false;now=d.expires+1;await assert.rejects(()=>b.handle('status','a'.repeat(43),{}));assert.equal(touches,1);});
