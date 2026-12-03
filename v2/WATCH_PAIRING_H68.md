@@ -1,0 +1,2 @@
+# H68 Garmin pairing UI
+Production Edge v4 ACTIVE with reviewed H67 pairing RPC. H67 Deno and isolated PostgreSQL passed; real database challenge creation, pending, claim, replay rejection, identity and private access tested with rollback. Existing result sync preserved. New member claim UI preserves account session boundary and clears codes on identity change. Requires new H68 native PRG for on-watch code. Physical pairing and history/push features not yet verified or complete. OTA deferred.
