@@ -43,6 +43,20 @@ function hgEditorDirection(field,x,y,result){
     if(hgEditorContains(hgEditorRect(field,1,result),x,y)){return 1;}
     return 0;
 }
+// UHRWERK UI 2: one layout contract for painting and input, normalized by the view.
+function hgHomeRect(id){
+    if(id==0){return [40,57,180,66];}
+    if(id>=1&&id<=4){
+        var col=(id-1)%2;var row=idiv(id-1,2);
+        return [42+col*90,137+row*37,86,33];
+    }
+    if(id==5){return [70,15,120,27];}
+    return [0,0,0,0];
+}
+function hgHomeHit(x,y){
+    for(var i=0;i<6;i+=1){if(hgEditorContains(hgHomeRect(i),x,y)){return i;}}
+    return -1;
+}
 class Uhrwerk {
     var mode = 0; // AMRAP, EMOM, TABATA, INTERVALL, FOR TIME, STOPPEKLOKKE
     var minutes = 12;
@@ -878,9 +892,9 @@ class HandgelenkView extends Ui.View {
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         // All rendered controls use the same normalized rectangles as hit testing.
         if(screen==22){
-            if(x>=70&&x<190&&y>=15&&y<44){connectionFrom=22;connectionChoice=0;screen=24;}
-            else if(x>=42&&x<218&&y>=59&&y<107){homeChoice=0;homeAction();}
-            else if(x>=45&&x<215&&y>=111&&y<216){var row=idiv(y-111,27);if(row<4&&(y-111)%27<24){homeChoice=row+1;homeAction();}}
+            var hit=hgHomeHit(x,y);
+            if(hit==5){connectionFrom=22;connectionChoice=0;screen=24;}
+            else if(hit>=0&&hit<5){homeChoice=hit;homeAction();}
         }else if(screen==23){
             if(x>=48&&x<212&&y>=125&&y<163){discardChoice=1;select();}
             else if(x>=48&&x<212&&y>=171&&y<207){back();}
