@@ -42,6 +42,7 @@ import { exerciseRecordType } from '../lib/prMetrics.js'
 import { deathByTimerState } from '../lib/deathBy.js'
 import { equivalentLibraryWodSource } from '../lib/compositeLibrary.js'
 import { ladderStatus } from '../lib/ladder.js'
+import {sharedRoundReps,repsAtRound} from '../lib/roundReps.js'
 import { getWodSideLabel, isSideSelectableExercise, WOD_SIDE_OPTIONS } from '../lib/wodSides.js'
 import { captureTrainingLaunchContext, emptyTrainingLaunchContext } from '../lib/trainingLaunchContext.js'
 import { readOfflineLibrary, writeOfflineLibrary, isOffline } from '../lib/offlineTraining.js'
@@ -299,7 +300,8 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   const prepCountdown = schema?.prep_countdown===true
   const isCountdown = prepCountdown||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isForTime = ['For Time', 'Chipper'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'For Time')
-  const plannedForTimeRounds=format==='For Time'&&Number.isInteger(Number(schema?.planned_for_time_rounds))&&Number(schema.planned_for_time_rounds)>0?Number(schema.planned_for_time_rounds):0
+  const roundSequence=!samspel&&['For Time','AMRAP','EMOM'].includes(format)?sharedRoundReps(schema?.items?.length?schema.items:exerciseList):[]
+  const plannedForTimeRounds=format==='For Time'?(roundSequence.length||(Number.isInteger(Number(schema?.planned_for_time_rounds))&&Number(schema.planned_for_time_rounds)>0?Number(schema.planned_for_time_rounds):0)):0
   const isDeathBy = format === 'Death By'
   const isLadder = format === 'Ladder'
     const ladderProgress=ladderStatus(ladderCompletedRounds,schema?.ladder,schema?.rounds??timerSettings?.rounds)
@@ -637,7 +639,8 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     const missingLevel=!!(item.prescription_levels||item.levels)&&!savedLevel
     const setReps=(item.sets||[]).map(set=>String(set.reps??'').trim()).filter(Boolean)
     const uniqueReps=[...new Set(setReps)]
-    const reps=isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
+    const rawReps=savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
+    const reps=isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : roundSequence.length?repsAtRound(rawReps,isEMOM?currentEmomRound-1:laps.length,{cycle:format==='AMRAP'||isEMOM}):rawReps
     const side=getWodSideLabel(item,activePrescription)
     const details=item.is_rest?[`${Number(item.rest_duration_seconds)||30} sek`]:[
       reps ? `${!isEMOM&&!isDeathBy&&!isLadder&&['Eigen økt','Stoppeklokke','Strength','Superset','Pyramid'].includes(format)&&Number(savedLevel?.sets)>1?savedLevel.sets+' × ':''}${reps} reps${side==='per side'?' per side':''}` : '',
@@ -663,7 +666,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     }
   })
   const canSkipWarmup=Boolean(onSkipWarmup)&&!hasStarted&&!running&&elapsed===0&&countdownDeadline===null&&!laps.length
-  const activeStageRows=guidedChipper?[stageRows.find(row=>row.name===currentTarget?.exercise_name)].filter(Boolean):pairedSlot?[stageRows[pairedSlot.exerciseIndex]].filter(Boolean):samspelDouble(samspel)?stageRows:isEMOM?emomExerciseIndices(exerciseList,currentEmomRound).map(i=>stageRows[i]).filter(Boolean):isStationCircuit?[stageRows[visibleStationIndex]].filter(Boolean):isTimedInterval?[stageRows[intervalExerciseIndex]].filter(Boolean):[stageRows.find(row=>row.name===stageExerciseName)].filter(Boolean)
+  const activeStageRows=guidedChipper?[stageRows.find(row=>row.name===currentTarget?.exercise_name)].filter(Boolean):pairedSlot?[stageRows[pairedSlot.exerciseIndex]].filter(Boolean):samspelDouble(samspel)?stageRows:isEMOM?emomExerciseIndices(exerciseList,currentEmomRound).map(i=>stageRows[i]).filter(Boolean):isStationCircuit?[stageRows[visibleStationIndex]].filter(Boolean):isTimedInterval?[stageRows[intervalExerciseIndex]].filter(Boolean):roundSequence.length?stageRows:[stageRows.find(row=>row.name===stageExerciseName)].filter(Boolean)
   const pairedDoseSetup=pairedEmom&&onPairedLevelChange&&!hasStarted&&countdownDeadline===null&&<div className="gg-paired-dose-setup" aria-label="Doseringsval før start">{[1,2].map(slot=><div key={slot}><strong>P{slot}</strong><div className="gg-flow-level-buttons" role="group" aria-label={'Startdosering P'+slot}>{ACTIVE_WOD_LEVELS.map(level=><button type="button" key={level.id} aria-pressed={(pairedLevels[slot]?.level||prescriptionLevel)===level.id} className={(pairedLevels[slot]?.level||prescriptionLevel)===level.id?'selected':''} onClick={()=>onPairedLevelChange(slot,level.id)}>{level.label}</button>)}</div></div>)}</div>
   const canExitBeforeStart=Boolean(onCancelBeforeStart)&&!hasStarted&&!running&&elapsed===0&&!laps.length
   const cancelBeforeStart=()=>{
