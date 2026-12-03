@@ -32,7 +32,7 @@ assert.equal(method('probeReady').call(v),false);assert.equal(v.probeStatus,'Ing
 });
 test('connection screen exposes four key-selectable choices, shared touch rows and focus rendering',()=>{
 assert.match(app,/connectionChoice=\(connectionChoice\+delta\+4\)%4/);
-assert.match(app,/connectionChoice==0\)\{bridge\.probe\(\)/);
+assert.match(app,/connectionChoice==0\)\{if\(bridge\.token==null\)\{bridge\.refreshPlans\(\);\}else\{bridge\.checkAuth\(\);\}/);
 assert.match(app,/y>=112&&y<224.*idiv\(y-112,28\)/);
 assert.match(face,/focusRow\(dc,126\+k\*28,opts\[k\]/);
 assert.match(face,/phoneMark\(dc,56,53,v\.bridge\.phoneConnected\(\)\)/);

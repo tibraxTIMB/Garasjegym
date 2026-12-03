@@ -243,7 +243,7 @@ class HandgelenkView extends Ui.View {
         else{helpFrom=22;prefRow=0;screen=6;}
         Ui.requestUpdate();
     }
-    function openWods(){programIndex=0;screen=12;if(bridge.count()==0){bridge.refreshPlans();}Ui.requestUpdate();}
+    function openWods(){programIndex=0;if(bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;bridge.refreshPlans();}else{screen=12;if(bridge.count()==0){bridge.refreshPlans();}}Ui.requestUpdate();}
     function libraryMax(){return bridge.count()+(bridge.morePlans?1:0);}
     function libraryLabel(index){
         if(index<0||index>libraryMax()){return "";}

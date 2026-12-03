@@ -238,8 +238,8 @@ class Zifferblatt {
             return;
         }
         if(screen==22){
-            phoneMark(dc,65,28,v.bridge.phoneConnected());
-            boundedText(dc,143,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,136,18);
+            phoneMark(dc,82,28,v.bridge.phoneConnected());
+            boundedText(dc,145,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,18);
             label(dc,47,v.homeSubtitle(),v.homeChoice==0?accent:dim);
             dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(42,59,176,48,16);
