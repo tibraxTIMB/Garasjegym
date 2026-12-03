@@ -79,3 +79,27 @@ html[data-gg-design="freiwerk"] .gg-wod-part .gg-wod-movement>small{padding-left
  .gg-wod-screen .gg-wod-tabs button>span{font-size:11px;line-height:1.1;white-space:nowrap;overflow-wrap:normal;word-break:normal}
  .gg-wod-screen .gg-wod-tabs svg{width:14px;height:14px;flex:none}
 }
+
+
+/* KLARWERK II: compact read-only card and admin shortcut use identical row geometry.
+   The shortcut must not inherit its old percentage max-width in a grid auto track. */
+html .gg-wod-screen .gg-wod-part .gg-wod-part-top{
+ display:grid!important;grid-template-columns:30px minmax(0,1fr) max-content!important;gap:8px!important;align-items:center!important;
+}
+html .gg-wod-screen .gg-wod-part-top>.gg-klar-card-value,
+html .gg-wod-screen .gg-wod-part-top>b{
+ width:auto!important;max-width:none!important;min-width:52px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;justify-self:end;text-align:right;font-variant-numeric:tabular-nums;
+}
+html .gg-wod-screen .gg-wod-part .gg-wod-movement{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,40%)!important;align-items:center!important;gap:8px!important;padding:3px 0!important;min-height:44px;border-bottom:1px solid #ffffff12;
+}
+html .gg-wod-screen .gg-wod-part .gg-wod-movement-name{min-width:0;display:flex!important;align-items:center!important;gap:6px!important;}
+html .gg-wod-screen .gg-wod-part .gg-wod-movement-name>svg{flex:none}
+html .gg-wod-screen .gg-wod-part .gg-wod-movement>.gg-klar-card-value,
+html .gg-wod-screen .gg-wod-part .gg-wod-movement>small{
+ width:100%!important;max-width:none!important;min-width:0!important;padding:5px 6px!important;box-sizing:border-box!important;text-align:right!important;overflow-wrap:break-word!important;word-break:normal!important;white-space:normal!important;justify-self:end!important;font-size:12px!important;line-height:1.25!important;
+}
+html .gg-wod-screen .gg-wod-part .gg-wod-movement>.gg-klar-card-value{
+ background:transparent!important;border-color:transparent!important;min-height:44px!important;color:#ffc18c!important;
+}
+html .gg-wod-screen .gg-wod-part-top>.gg-klar-card-value{background:transparent!important;border-color:transparent!important;padding:4px 6px!important;}
