@@ -7,7 +7,7 @@ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'ut
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
-vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Array.prototype.size=function(){return this.length};String.prototype.equals=function(v){return this==v};',context);
+vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
 const painter={accent:0xffaa00,dim:0xaaaaaa,track:0x555555,blue:0x00aaff,green:0x00ff55,red:0xff5555};
@@ -83,4 +83,6 @@ test('pairing code and status fit the circular screen',()=>{const v=fixture(24);
 
 test('GG history uses read-only summary and local-log destination',()=>{const v=fixture(25),dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==='GG-historikk'));assert.ok(dc.records.some(x=>x.t==='Klokkelogg'));v.bridge.ggHistoryRow=()=>null;v.bridge.ggHistoryStatus='Ingen GG-økter';painter.render(makeDc(),v,1000);});
 
-test('interval plan uses clock slot and never editable set cursor, including final rest',()=>{for(let n=1;n<=12;n++){const p=vm.runInContext('({items:Array.from({length:'+n+'},()=>({}))})',context);for(let k=0;k<100;k++){const e={mode:3,work:20,rest:10,slots:2*n,elapsed:()=>k*12345};assert.equal(painter.plannedIndex(p,e,0),Math.min(2*n-1,Math.floor(k*12345/30000))%n);}assert.equal(painter.plannedIndex(p,{mode:1},0),n===1?0:-1);}});
+test('interval plan uses clock slot and never editable set cursor, including final rest',()=>{for(let n=1;n<=12;n++){const p=vm.runInContext('({items:Array.from({length:'+n+'},()=>({}))})',context);for(let k=0;k<100;k++){const e={mode:3,work:20,rest:10,slots:2*n,elapsed:()=>k*12345};assert.equal(painter.plannedIndex(p,e,0),Math.min(2*n-1,Math.floor(k*12345/30000))%n);}assert.equal(painter.plannedIndex(p,{mode:1,every:60,emomSets:12,elapsed:()=>0},0),0);}});
+
+test('EMOM explicit slot groups, gaps, and rotations follow mobile semantics',()=>{const p=vm.runInContext('({items:[{slot:"1, 3 / 5"},{slot:"1;2"},{slot:""}]})',context);const e={mode:1,every:60,emomSets:6,elapsed:()=>0};for(const [slot,expect] of [[1,[0,1]],[2,[1]],[3,[0]],[4,[]],[5,[0]],[6,[]]]){e.elapsed=()=>60000*(slot-1);assert.deepEqual(Array.from(painter.plannedRows(p,e,0)),expect);}const q=vm.runInContext('({items:[{slot:""},{slot:""},{slot:""}]})',context);for(let k=0;k<6;k++){e.elapsed=()=>k*60000;assert.deepEqual(Array.from(painter.plannedRows(q,e,0)),[k%3]);}});

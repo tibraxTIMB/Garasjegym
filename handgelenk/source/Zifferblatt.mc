@@ -217,14 +217,37 @@ class Zifferblatt {
         button(dc,b[0],b[1],b[2],b[3],"+",false);
     }
     // Resolve only schedules that are unambiguous in the existing wire plan.
-    function plannedIndex(part,e,now){
-        var n=part["items"].size();
-        if(n==1){return 0;}
-        if(n<1){return -1;}
-        if((e.mode==2||e.mode==3)&&e.work>0&&e.slots>0){
-            return minValue(e.slots-1,idiv(e.elapsed(now),(e.work+e.rest)*1000))%n;
+    function slotMatches(value,slot){
+        if(value==null){return false;}
+        var number=0;var seen=false;var valid=true;
+        for(var i=0;i<=value.length();i+=1){
+            var ch=i==value.length()?",":value.substring(i,i+1);
+            if(ch.equals(",")||ch.equals(";")||ch.equals("/")||ch.equals(" ")||ch.equals("\t")||ch.equals("\n")||ch.equals("\r")){
+                if(seen&&valid&&number==slot){return true;}
+                number=0;seen=false;valid=true;
+            }else{
+                var digit="0123456789".find(ch);
+                if(digit==null){valid=false;}else{seen=true;number=minValue(100000,number*10+digit);}
+            }
         }
-        return -1;
+        return false;
+    }
+    function plannedRows(part,e,now){
+        var rows=part["items"];var n=rows.size();var out=[];
+        if(n<1){return out;}
+        if(e.mode==1&&e.every>0&&e.emomSets>0){
+            var slot=minValue(e.emomSets,idiv(e.elapsed(now),e.every*1000)+1);
+            var explicit=false;
+            for(var i=0;i<n;i+=1){var token=rows[i]["slot"];if(token!=null&&token.length()>0){explicit=true;}}
+            if(explicit){for(var k=0;k<n;k+=1){if(slotMatches(rows[k]["slot"],slot)){out.add(k);}}}
+            else{out.add((slot-1)%n);}
+        }else if((e.mode==2||e.mode==3)&&e.work>0&&e.slots>0){
+            out.add(minValue(e.slots-1,idiv(e.elapsed(now),(e.work+e.rest)*1000))%n);
+        }else if(n==1){out.add(0);}
+        return out;
+    }
+    function plannedIndex(part,e,now){
+        var rows=plannedRows(part,e,now);return rows.size()==1?rows[0]:-1;
     }
     function planDose(item){
         return item["dose"]!=null?item["dose"]:"Sjå øvingsplan";
@@ -320,15 +343,16 @@ class Zifferblatt {
             if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&e.mode!=6){
-                var part=v.program.part();var idx=plannedIndex(part,e,now);var rows=part["items"];
+                var part=v.program.part();var scheduledRows=plannedRows(part,e,now);var idx=scheduledRows.size()==1?scheduledRows[0]:-1;var rows=part["items"];
                 if(idx>=0){
                     var row=rows[idx];var name=row["name"];
-                    if(rest&&idx+1<rows.size()){name="Neste: "+rows[idx+1]["name"];}
+                    if(rest){var slot=minValue(e.slots-1,idiv(elapsed,(e.work+e.rest)*1000));if(slot+1<e.slots){name="Neste: "+rows[(slot+1)%rows.size()]["name"];}else{name="Siste kvile";}}
                     boundedText(dc,130,145,G.FONT_SMALL,name,G.COLOR_WHITE,214,24);
                     boundedText(dc,130,163,G.FONT_TINY,rest?"Kvile":planDose(row),accent,205,18);
                 }else{
                     boundedText(dc,130,145,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,24);
-                    label(dc,163,rows.size().toString()+" øvingar · sjå øvingsside",accent);
+                    if(e.mode==1){label(dc,163,scheduledRows.size()==0?"Ingen øving planlagd":scheduledRows.size().toString()+" øvingar i minuttet",accent);}
+                    else{label(dc,163,rows.size().toString()+" øvingar · sjå øvingsside",accent);}
                 }
             }else if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&e.mode==6){
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
@@ -345,6 +369,7 @@ class Zifferblatt {
                 var hr=v.pulse==null?(e.state==0?"Vent på puls":v.fit.status):v.pulse.toString()+" bpm";
                 var workDetail=v.program.active&&!v.program.part()["warm"]&&e.mode==6&&e.state==1?v.program.progressText()+" · "+hr:hr;
                 if(e.mode==4&&limit>0){workDetail="Tid att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000)));}
+                else if(e.mode==6&&e.state==1&&e.lapCount()>0){workDetail="Sidan sett "+v.mmss(maxValue(0,idiv(elapsed,1000)-e.laps[e.lapCount()-1]));}
                 else if(v.program.active&&e.mode==0){workDetail=e.lapCount().toString()+" rundar · "+hr;}
                 else if(v.program.active&&(e.mode==2||e.mode==3)&&e.slots>0&&!rest){
                     var scheduled=minValue(e.slots-1,idiv(elapsed,(e.work+e.rest)*1000));var list=v.program.part()["items"];
@@ -431,7 +456,7 @@ class Zifferblatt {
             mainClock(dc,84,completed.toString()+(count>0?"/"+count.toString():""),G.COLOR_WHITE);
             label(dc,118,count>0?"HEILE INTERVALL":e.mode==6?"REGISTRERTE SETT":"REGISTRERTE RUNDAR",accent);
             label(dc,140,"Medgått "+v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE);
-            label(dc,163,limit>0?"Del att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000))):"Utan tidsgrense",dim);
+            label(dc,163,e.mode==6&&e.lapCount()>0?"Sidan sett "+v.mmss(maxValue(0,idiv(elapsed,1000)-e.laps[e.lapCount()-1])):limit>0?"Del att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000))):"Utan tidsgrense",dim);
             button(dc,65,193,130,36,"Timer",true);livePager(dc,v);
         } else if(screen==27){
             heading(dc,34,"Øktplan",accent);
@@ -582,7 +607,12 @@ class Zifferblatt {
             label(dc,49,v.bridge.levelLabel(v.program.plan["level"]),dim);
             arrow(dc,130,66,true,dim);
             pager(dc,89,v.itemIndex,items.size());
-            titlePair(dc,117,item["name"],screen==16&&((b["mode"]==6&&!b["warm"]&&v.itemIndex==v.program.ex)||(b["mode"]!=6&&v.itemIndex==plannedIndex(b,e,now)))?accent:G.COLOR_WHITE);
+            var activeItem=false;
+            if(screen==16){
+                if(b["mode"]==6&&!b["warm"]){activeItem=v.itemIndex==v.program.ex;}
+                else{var schedule=plannedRows(b,e,now);for(var si=0;si<schedule.size();si+=1){if(schedule[si]==v.itemIndex){activeItem=true;}}}
+            }
+            titlePair(dc,117,item["name"],activeItem?accent:G.COLOR_WHITE);
             boundedText(dc,130,151,G.FONT_TINY,v.program.detailLine(v.itemIndex,v.dosePage),accent,205,20);
             pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);

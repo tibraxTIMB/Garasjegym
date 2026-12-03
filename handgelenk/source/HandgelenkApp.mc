@@ -489,8 +489,8 @@ class HandgelenkView extends Ui.View {
         if(!program.active||engine.prep){return;}
         var count=program.part()["items"].size();
         itemIndex=maxValue(0,minValue(count-1,program.ex));dosePage=0;screen=16;lapScroll=0;
-        if(engine.mode==2||engine.mode==3){
-            var slot=minValue(engine.slots-1,idiv(engine.elapsed(Sys.getTimer()),(engine.work+engine.rest)*1000));itemIndex=maxValue(0,slot%count);
+        if(engine.mode==1||engine.mode==2||engine.mode==3){
+            var scheduled=face.plannedRows(program.part(),engine,Sys.getTimer());if(scheduled.size()>0){itemIndex=scheduled[0];}
         }
     }
     function livePage(delta){
@@ -526,9 +526,8 @@ class HandgelenkView extends Ui.View {
     function openPlanSet(){
         if(program.part()["warm"]||program.totalSets()>=60){vibrate(3);return;}
         program.beginEdit();
-        if((engine.mode==2||engine.mode==3)&&engine.slots>0&&engine.work>0){
-            var count=program.part()["items"].size();var slot=minValue(engine.slots-1,idiv(engine.elapsed(Sys.getTimer()),(engine.work+engine.rest)*1000));
-            var index=slot%count;if(index!=program.ex){program.ex=index;program.prefill();}
+        if(engine.mode==1||engine.mode==2||engine.mode==3){
+            var index=face.plannedIndex(program.part(),engine,Sys.getTimer());if(index>=0&&index!=program.ex){program.ex=index;program.prefill();}
         }
         editField=0;screen=17;Ui.requestUpdate();
     }
