@@ -21,3 +21,6 @@
 .gg-picker-mobile-status{display:none}.gg-picker-warning{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--fw-warning,#e6ba70);font-size:.82rem}.gg-picker-warning button{min-height:44px}
 html[data-gg-design="freiwerk"] .wod-picker :is(.wod-picker-option-main b,.wod-picker-option-main small,.wod-picker-selected-names){overflow-wrap:break-word!important;word-break:normal!important}
 @media(max-width:620px){.wod-picker .gg-picker-mobile-status{display:inline!important}}
+
+.wod-library-portal .gg-search-done{min-height:44px;flex:0 0 auto;padding:4px 8px;border-radius:8px}
+@media(max-width:720px){.wod-library-portal:has(.wod-search input:focus) .gg-picker-step-header,.wod-library-portal:has(.wod-search input:focus) .gg-picker-part-context,.wod-library-portal:has(.wod-search input:focus) .wod-filter-toolbar,.wod-library-portal:has(.wod-search input:focus) .wod-pause-insert,.wod-library-portal:has(.wod-search input:focus) .engine-section-title{display:none!important}.wod-library-portal .wod-search{display:flex!important;align-items:center;gap:5px}.wod-library-portal .wod-search input{flex:1;min-width:0}}
