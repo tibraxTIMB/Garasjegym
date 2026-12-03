@@ -27,15 +27,16 @@ test('library lists all plans, refresh and next page without wrapping or phantom
 test('home touch and physical navigation use the same five choices and reject gaps',()=>{
  const tap=method(app,'tap'),adjust=method(app,'adjust');
  ctx.idiv=(a,b)=>Math.trunc(a/b);
+ vm.runInContext(app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {')),ctx);
  const opened=[];
  const v={screen:22,homeChoice:0,connectionFrom:6,connectionChoice:2,engine:{state:0},acceptGesture:()=>true,homeAction(){opened.push(this.homeChoice)}};
  for(let i=0;i<5;i++){assert.equal(v.homeChoice,i);adjust.call(v,1);}
  assert.equal(v.homeChoice,0);
  tap.call(v,130,83);
- for(let i=0;i<4;i++)tap.call(v,130,123+i*27);
+ for(const [x,y] of [[85,153],[175,153],[85,190],[175,190]])tap.call(v,x,y);
  assert.deepEqual(opened,[0,1,2,3,4]);
- for(const [x,y] of [[130,55],[130,108],[130,135],[130,162],[130,189],[130,216],[25,123],[235,150],[130,235]])tap.call(v,x,y);
+ for(const [x,y] of [[130,55],[130,128],[130,135],[130,162],[130,189],[130,216],[25,123],[235,150],[130,235]])tap.call(v,x,y);
  assert.deepEqual(opened,[0,1,2,3,4]);
  tap.call(v,130,28);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);
- assert.match(face,/focusRow\(dc,123\+i\*27/);
+ assert.match(face,/homeTile\(dc,i\+1,options\[i\]/);
 });
