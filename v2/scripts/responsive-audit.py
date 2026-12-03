@@ -185,6 +185,15 @@ with sync_playwright() as pw:
                     assert page.get_by_label("Lagringsforsøk").inner_text()=="2"
                     check(page,"picker-journey-recovered",w,h)
                 if screen=="card":
+                    time=page.locator(".gg-wod-part-top > .gg-klar-card-value").first
+                    expect(time).to_have_text("8:00")
+                    assert time.evaluate("(el)=>getComputedStyle(el).whiteSpace")=="nowrap"
+                    assert time.bounding_box()["height"]<=56, time.bounding_box()
+                    row=page.locator(".gg-wod-part .gg-wod-movement").first
+                    name=row.locator(".gg-wod-movement-name").bounding_box()
+                    dose=row.locator(".gg-klar-card-value").bounding_box()
+                    assert name and dose and dose["x"]>=name["x"]+name["width"]-1,(w,h,name,dose)
+                    assert abs((name["y"]+name["height"]/2)-(dose["y"]+dose["height"]/2))<=4,(w,h,name,dose)
                     page.get_by_role("button",name="Dosering",exact=True).tap()
                     check(page,"card-dose",w,h)
                 if screen=="builder":
@@ -240,6 +249,46 @@ with sync_playwright() as pw:
                     panel.get_by_label("Tilgjengeleg · Sykkel",exact=True).fill("1")
                     check(page,"architect-samspel",w,h)
                 if screen=="builder":
+                    direct,direct_errors=open_page(context,"/ui-audit.html?scenario=audit-direct-edit&screen=direct-edit")
+                    try:
+                        card=direct.get_by_role("dialog",name="WOD-kort: Introkurs 4 · redigeringsprøve")
+                        expect(card).to_be_visible(timeout=15000)
+                        card.get_by_role("button",name="Rediger WOD",exact=True).tap()
+                        expect(card).to_have_count(0)
+                        editor=direct.get_by_role("region",name="Direkte WOD-redigering")
+                        expect(editor).to_be_visible(timeout=15000)
+                        expect(editor.locator(".gg-direct-part")).to_have_count(2)
+                        expect(direct.locator(".gg-mobile-step-nav")).to_have_count(0)
+                        expect(direct.get_by_role("button",name="Lagre endringar",exact=True)).to_have_count(1)
+                        row=editor.get_by_role("button",name="Dosering · Row",exact=True)
+                        expect(row).to_have_text("4:00")
+                        row.tap()
+                        panel=direct.get_by_role("dialog",name="Row",exact=True)
+                        expect(panel).to_be_visible()
+                        expect(panel.get_by_label("Minutt",exact=True)).to_have_value("4")
+                        expect(panel.get_by_text("Belastning",exact=True)).to_have_count(0)
+                        expect(panel.get_by_role("group",name="Doseringsnivå")).to_have_count(0)
+                        expect(panel.get_by_text("Alternativ øving",exact=True)).to_be_visible()
+                        panel.get_by_role("button",name="Minutt meir",exact=True).tap()
+                        panel.get_by_role("button",name="Ferdig",exact=True).tap()
+                        expect(row).to_have_text("5:00")
+                        squat=editor.get_by_role("button",name="Dosering · Front squat",exact=True)
+                        squat.tap()
+                        panel=direct.get_by_role("dialog",name="Front squat",exact=True)
+                        expect(panel.get_by_label("Sett",exact=True)).to_have_value("1")
+                        panel.get_by_label("Sett",exact=True).fill("3")
+                        panel.get_by_role("button",name="Ferdig",exact=True).tap()
+                        expect(squat).to_contain_text("3 × 5")
+                        editor.get_by_role("button",name="Dosering · Shoulder pass-through",exact=True).tap()
+                        panel=direct.get_by_role("dialog",name="Shoulder pass-through",exact=True)
+                        expect(panel.get_by_label("Repetisjonar",exact=True)).to_have_value("6")
+                        panel.get_by_role("button",name="8",exact=True).tap()
+                        panel.get_by_role("button",name="Ferdig",exact=True).tap()
+                        expect(editor.get_by_role("button",name="Dosering · Shoulder pass-through",exact=True)).to_have_text("8 reps")
+                        check(direct,"klarwerk-direct-edit",w,h)
+                        assert not direct_errors,direct_errors
+                    finally:
+                        direct.close()
                     warm, warm_errors=open_page(context,"/ui-audit.html?scenario=audit-builder-warmup&screen=builder")
                     try:
                         assert warm.get_by_text("BENCHMARK COLLECTION",exact=True).count()==0
