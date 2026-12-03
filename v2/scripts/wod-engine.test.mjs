@@ -63,3 +63,25 @@ test('block model preserves independent scoring fields', () => {
   const block = buildLegacyCompatibleBlock({ format: 'Partner EMOM35', items: [], engine });
   assert.deepEqual(block.scoring.fields, ['rounds_reps', 'distance']);
 });
+
+import {parseRoundReps,sharedRoundReps,repsAtRound,applyRoundReps} from '../src/lib/roundReps.js';
+import {applySharedReps} from '../src/lib/wodReps.js';
+import {compositeTimerConfig} from '../src/lib/compositeWod.js';
+test('Fran: complete both exercises before reducing reps',()=>{
+ const rows=['Thruster','Pull-up'].map(exercise_name=>applyRoundReps({exercise_name,levels:{rx:{reps:'10',loadKg:'30'},scaled:{reps:'10',loadKg:'20'}}},parseRoundReps('21–15–9'),applySharedReps));
+ assert.deepEqual(sharedRoundReps(rows),[21,15,9]);
+ assert.deepEqual([0,1,2].flatMap(i=>rows.map(r=>[r.exercise_name,Number(repsAtRound(r.levels.rx.reps,i))])),[['Thruster',21],['Pull-up',21],['Thruster',15],['Pull-up',15],['Thruster',9],['Pull-up',9]]);
+ assert.equal(rows[0].levels.rx.loadKg,'30');
+ assert.equal(rows[0].levels.scaled.loadKg,'20');
+ assert.equal(repsAtRound(rows[0].levels.rx.reps,3,{cycle:true}),'21');
+ const config=compositeTimerConfig({id:'a',format:'For Time',minutes:10,rounds:3,items:rows});
+ assert.equal(config.timerSettings.workout_schema.planned_for_time_rounds,3);
+ assert.deepEqual(config.timerSettings.workout_schema.round_rep_sequence,[21,15,9]);
+});
+test('round patterns support increasing and custom sequences, reject malformed and inconsistent targets',()=>{
+ assert.deepEqual(parseRoundReps('3-6-9-12'),[3,6,9,12]);
+ assert.deepEqual(parseRoundReps('21-0-9'),[]);
+ assert.deepEqual(parseRoundReps('21-15-'),[]);
+ assert.deepEqual(sharedRoundReps([{reps:'21-15-9'},{reps:'10'}]),[]);
+ assert.equal(repsAtRound('7',3,{cycle:true}),'7');
+});
