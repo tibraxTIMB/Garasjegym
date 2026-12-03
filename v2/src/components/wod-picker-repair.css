@@ -24,3 +24,5 @@ html[data-gg-design="freiwerk"] .wod-picker :is(.wod-picker-option-main b,.wod-p
 
 .wod-library-portal .gg-search-done{min-height:44px;flex:0 0 auto;padding:4px 8px;border-radius:8px}
 @media(max-width:720px){.wod-library-portal:has(.wod-search input:focus) .gg-picker-step-header,.wod-library-portal:has(.wod-search input:focus) .gg-picker-part-context,.wod-library-portal:has(.wod-search input:focus) .wod-filter-toolbar,.wod-library-portal:has(.wod-search input:focus) .wod-pause-insert,.wod-library-portal:has(.wod-search input:focus) .engine-section-title{display:none!important}.wod-library-portal .wod-search{display:flex!important;align-items:center;gap:5px}.wod-library-portal .wod-search input{flex:1;min-width:0}}
+
+@media(max-width:720px){html body .wod-library-portal:has(.wod-search input:focus){height:var(--gg-picker-viewport,100dvh)!important;max-height:var(--gg-picker-viewport,100dvh)!important;bottom:auto!important;overflow-y:auto!important;box-sizing:border-box!important}html body .wod-library-portal:has(.wod-search input:focus) .wod-exercise-grid{min-height:0!important}}
