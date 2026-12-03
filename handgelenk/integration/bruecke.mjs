@@ -60,11 +60,12 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    if(!device||device.revoked||device.expires<=clock()||!(await repository.isActiveMember(device.memberId)))throw fail(403,'Device unavailable');
    return device;
  }
- async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null}={}){
+ async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false}={}){
    const d=await auth(token);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
    if(favorites!==null&&(!Array.isArray(favorites)||favorites.length>24||favorites.some(x=>typeof x!=='string'||!/^[0-9a-fA-F-]{36}$/.test(x))))throw fail(400,'Invalid favorites');
    const entries=await repository.listOwnAvailableWods(d.memberId,day,d);
+   const delivery=inbox===true&&favorites===null&&typeof repository.inbox==='function'?await repository.inbox(d):null;
    const allowed=favorites===null?null:new Set(favorites);
    if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid offset');
    const available=[],unsupported=[];let scanned=offset;
@@ -72,7 +73,9 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    // Collapse identical catalogue entries; distinct assignments and schedules stay distinct.
    const unique=new Map();for(const row of entries){if(allowed&&!allowed.has(row.wod?.id))continue;const key=JSON.stringify([row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null]);if(!unique.has(key))unique.set(key,row);}
    const ordered=[...unique.values()].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??''))||String(a.scheduledTime??'').localeCompare(String(b.scheduledTime??'')));
-   const catalogueRevision=hash(JSON.stringify([day,level,variant,ordered.map(row=>[row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null])])).slice(0,32);
+   // Preserve the existing assignment kind and authorization; promote one matching entry.
+   if(delivery){const i=ordered.findIndex(row=>row.wod?.id===delivery.wodId);if(i>=0){ordered.unshift(ordered.splice(i,1)[0]);}}
+   const catalogueRevision=hash(JSON.stringify([day,level,variant,delivery?.deliveryId??null,ordered.map(row=>[row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null])])).slice(0,32);
    if(offset>0&&revision!==null&&revision!==catalogueRevision)throw fail(409,'Catalogue changed; refresh first page');
    for(const row of ordered.slice(offset,offset+30)){
      if(available.length>=4)break;
@@ -83,6 +86,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
        const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
        plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        const {engine,...wire}=plan;
+       if(delivery&&row===ordered[0]&&row.wod?.id===delivery.wodId){wire.sent=true;wire.deliveryId=delivery.deliveryId;}
        const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
        if(bytes(wire)>12000)throw Error('Plan too large for watch cache');
        if(bytes([...available,wire])>24000){scanned--;break;}
@@ -90,6 +94,30 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
    return {plans:available,unsupported,hasMore:scanned<ordered.length,nextOffset:scanned<ordered.length?scanned:null,offset,revision:catalogueRevision};
+ }
+ async function memberSend(session,wodId){
+   const m=await memberAuth(session);
+   if(typeof wodId!=='string'||!/^[0-9a-f-]{36}$/i.test(wodId))throw fail(400,'Invalid WOD');
+   if(typeof repository.previewSend!=='function')throw fail(503,'Watch inbox unavailable');
+   const wod=await repository.previewSend(m.id,wodId);
+   if(!wod)throw fail(404,'WOD unavailable for your watch');
+   try{compileWatchPlan(wod,{level:'rx',variant:'common'});}catch{throw fail(422,'WOD not supported by watch');}
+   const result=await repository.sendWod(m.id,wodId,randomUUID());
+   if(!result)throw fail(404,'WOD unavailable for your watch');
+   if(!result.queued)throw fail(409,'Pair a watch first');
+   return result;
+ }
+ async function history(token,offset=0){
+   const d=await auth(token);
+   if(!Number.isInteger(offset)||offset<0||offset>10000)throw fail(400,'Invalid history offset');
+   if(typeof repository.history!=='function')throw fail(503,'History unavailable');
+   return repository.history(d,offset);
+ }
+ async function received(token,deliveryId){
+   const d=await auth(token);
+   if(typeof deliveryId!=='string'||!/^[0-9a-f-]{36}$/i.test(deliveryId))throw fail(400,'Invalid delivery');
+   if(typeof repository.received!=='function')throw fail(503,'Inbox unavailable');
+   return {received:await repository.received(d,deliveryId)===true};
  }
  async function save(token,result){
    const d=await auth(token);
@@ -130,12 +158,14 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      case 'pairPoll':return pairPoll(body?.pollToken);
      case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true};}
      case 'plans':return plans(token,body);
+     case 'history':return history(token,body?.offset??0);
+     case 'received':return received(token,body?.deliveryId);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}
      default:throw fail(404,'Unknown action');
    }
  }
- return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode};
+ return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode,memberSend};
 }
 
 // Bound incoming bytes before parsing; Content-Length is only an early hint.
@@ -175,6 +205,7 @@ export function createMemberHttpHandler(bridge){
      const auth=req.headers.get('Authorization')||'';
      if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
      const body=await boundedJson(req,8192),session=auth.slice(7);
+     if(body.action==='sendWod')return json(200,await bridge.memberSend(session,body.body?.wodId));
      if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));
      if(body.action==='devices')return json(200,await bridge.memberDevices(session));

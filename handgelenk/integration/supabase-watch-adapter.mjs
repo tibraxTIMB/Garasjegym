@@ -8,6 +8,8 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  if(typeof client?.rpc!=='function'||typeof client?.auth?.getUser!=='function'||typeof issuer!=='string'||!issuer.startsWith('https://'))throw Error('Trusted server configuration required');
  const rpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_edge_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG operation unavailable'),{status:503});return data;};
  const pairRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_pairing_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG pairing unavailable'),{status:503});return data;};
+ const syncRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_sync_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG sync unavailable'),{status:503});return data;};
+ const bound=d=>({member:d.memberId,device:d.id,tokenHash:d.tokenHash});
  const active=async id=>uuid.test(id)&&await rpc('active',{member:id})===true;
  const verifyMember=async token=>{
   if(typeof token!=='string'||token.length>8192||!jwt.test(token))return null;
@@ -23,6 +25,11 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  };
  const repository={
   verifyMember,isActiveMember:active,
+  previewSend:(member,wodId)=>syncRpc('preview',{member,wodId}),
+  sendWod:(member,wodId,deliveryId)=>syncRpc('send',{member,wodId,deliveryId}),
+  inbox:d=>syncRpc('inbox',bound(d)),
+  received:(d,deliveryId)=>syncRpc('received',{...bound(d),deliveryId}),
+  history:(d,offset)=>syncRpc('history',{...bound(d),offset}),
   async listOwnAvailableWods(memberId,day,d){
    if(!uuid.test(memberId)||!uuid.test(d?.id)||!hex.test(d?.tokenHash))throw Error('Unbound device');
    const rows=await rpc('catalogue',{member:memberId,device:d.id,tokenHash:d.tokenHash,day});

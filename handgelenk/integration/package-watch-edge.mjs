@@ -29,6 +29,7 @@ const all=new Map([...files].map(([name,source])=>[prefix+name,source]));
 all.set(prefix+'index.ts',"import './"+entry+"'\n");
 all.set('REVIEW-SQL/watch-pg-candidate.sql',readFileSync(resolve(root,'handgelenk/integration/watch-pg-candidate.sql'),'utf8'));
 all.set('REVIEW-SQL/h67-device-pairing.sql',readFileSync(resolve(root,'handgelenk/integration/h67-device-pairing.sql'),'utf8'));
+all.set('REVIEW-SQL/h69-sync.sql',readFileSync(resolve(root,'handgelenk/integration/h69-sync.sql'),'utf8'));
 all.set('READ-ME.txt',[
  'GarasjeGym watch deployment candidate — no credentials or production data.',
  'Supabase function garasjegym-watch: gateway JWT verification must be disabled only for this function because the watch uses opaque device tokens. Member HTTP handler verifies Supabase Auth JWT; watch HTTP handler verifies device token, except one-time pairing.',

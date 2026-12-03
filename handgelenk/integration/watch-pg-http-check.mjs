@@ -12,7 +12,7 @@ const sessions=new Map([[ta,a],[tb,b]]);
 const client={
  auth:{getUser:async token=>sessions.has(token)?{data:{user:{id:sessions.get(token)}}}:{error:{message:'invalid fixture auth'}}},
  async rpc(name,{p_request}){
-  assert.ok(['gg_watch_edge_query','gg_watch_pairing_query'].includes(name));
+  assert.ok(['gg_watch_edge_query','gg_watch_pairing_query','gg_watch_sync_query'].includes(name));
   const encoded=Buffer.from(JSON.stringify(p_request)).toString('base64');
   try{
    const raw=pg("SET ROLE service_role; SELECT public."+name+"(convert_from(decode('"+encoded+"','base64'),'UTF8')::jsonb);");
@@ -49,6 +49,15 @@ assert.ok(!pa.data.plans.some(p=>p.title==='B private'));
 assert.ok(!pb.data.plans.some(p=>p.title==='A private'));
 const plan=pb.data.plans.find(p=>p.title==='B private'&&p.kind==='assigned');
 assert.ok(plan,JSON.stringify(pb));assert.equal(plan.scheduledTime,'20:00');
+const mine=pa.data.plans.find(p=>p.title==='A private'&&p.kind==='assigned');assert.ok(mine);
+assert.equal((await call('sendWod',{wodId:mine.wodId},tb,true)).status,404);
+assert.equal((await call('sendWod',{wodId:mine.wodId},null,true)).status,401);
+const queued=await call('sendWod',{wodId:mine.wodId},ta,true);assert.equal(queued.status,200,JSON.stringify(queued));assert.equal(queued.data.queued,1);
+const inbox=await call('plans',{day,inbox:true},da.token);assert.equal(inbox.status,200,JSON.stringify(inbox));assert.equal(inbox.data.plans[0].wodId,mine.wodId);assert.equal(inbox.data.plans[0].sent,true);
+assert.equal((await call('plans',{day,inbox:true},db.token)).data.plans.some(p=>p.sent),false);
+assert.equal((await call('received',{deliveryId:queued.data.deliveryId},db.token)).data.received,false);
+assert.equal((await call('received',{deliveryId:queued.data.deliveryId},da.token)).data.received,true);
+assert.equal((await call('history',{},null)).status,401);
 const result={attemptId:'222-1',planId:plan.planId,workoutDate:day,parts:[{id:'main',elapsed:120,status:'completed',sets:[{key:'0-0',confirmed:true,reps:5,kg:50},{key:'0-0',confirmed:true,reps:5,kg:50}],splits:[]}]};
 assert.equal((await call('save',result,da.token)).status,409);
 const saved=await call('save',result,db.token);assert.equal(saved.status,200,JSON.stringify(saved));
@@ -57,6 +66,9 @@ assert.equal((await call('save',{...result,parts:[{...result.parts[0],elapsed:11
 assert.equal(pg("SELECT count(*) FROM public.workout_logs WHERE member_id='"+b+"'"),'1');
 assert.equal(pg("SELECT status FROM public.pt_wod_assignments WHERE member_id='"+b+"'"),'completed');
 assert.equal(pg("SELECT count(*) FROM public.workout_sets s JOIN public.workout_exercises e ON e.id=s.workout_exercise_id JOIN public.workout_logs l ON l.id=e.workout_log_id WHERE l.member_id='"+b+"'"),'2');
+const hb=await call('history',{offset:0},db.token),ha=await call('history',{offset:0},da.token);
+assert.equal(hb.status,200,JSON.stringify(hb));assert.ok(hb.data.rows.some(x=>x.id===saved.data.logId));assert.ok(!ha.data.rows.some(x=>x.id===saved.data.logId));
+assert.equal((await call('history',{offset:-1},db.token)).status,400);
 assert.equal((await call('revokeDevice',{deviceId:db.deviceId},ta,true)).status,404);
 assert.equal((await call('revokeDevice',{deviceId:db.deviceId},tb,true)).status,200);
 assert.equal((await call('status',{},db.token)).status,403);
