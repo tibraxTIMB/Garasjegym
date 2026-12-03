@@ -29,7 +29,8 @@ export async function saveDoseProfile(auth,actorId,variant){
 
 const validHeight=v=>has(v)&&Number(v)>0&&Number(v)<=300
 export function boxHeightExercise(ex={}){return /box[\s-]*(?:jump|step[\s-]*up|step[\s-]*over|over)|burpee[\s-]*box|(?:boks|kasse)[\s-]*(?:hopp|steg)|(?:step[\s-]*up|step[\s-]*over).*?(?:box|boks|kasse)/i.test(ex.name||ex.exercise_name||'')||(/box|boks|kasse/i.test(ex.equipment||'')&&/step.?up|step.?over/i.test(ex.name||ex.exercise_name||''))}
-const heightDefaults={rx:[60,50],scaled:[50,40],foundation:[30,30]}
+export const BOX_HEIGHT_PRESETS=Object.freeze([50,60,75])
+const heightDefaults={rx:[60,50],scaled:[50,50],foundation:[50,50]}
 export function boxHeightDefaults(ex,level){
  if(!boxHeightExercise(ex)||!heightDefaults[level])return {heightCm:'',heightCmMen:'',heightCmWomen:''}
  const profile=ex.prescription_profiles?.levels?.[level]||{},[m,k]=heightDefaults[level]
