@@ -49,7 +49,7 @@ assert.ok(!pa.data.plans.some(p=>p.title==='B private'));
 assert.ok(!pb.data.plans.some(p=>p.title==='A private'));
 const plan=pb.data.plans.find(p=>p.title==='B private'&&p.kind==='assigned');
 assert.ok(plan,JSON.stringify(pb));assert.equal(plan.scheduledTime,'20:00');
-const mine=pa.data.plans.find(p=>p.title==='A private'&&p.kind==='assigned');assert.ok(mine);
+const mine=pa.data.plans.find(p=>p.title==='A private'&&p.kind==='upcoming');assert.ok(mine);
 assert.equal((await call('sendWod',{wodId:mine.wodId},tb,true)).status,404);
 assert.equal((await call('sendWod',{wodId:mine.wodId},null,true)).status,401);
 const queued=await call('sendWod',{wodId:mine.wodId},ta,true);assert.equal(queued.status,200,JSON.stringify(queued));assert.equal(queued.data.queued,1);
