@@ -185,6 +185,15 @@ with sync_playwright() as pw:
                     assert page.get_by_label("Lagringsforsøk").inner_text()=="2"
                     check(page,"picker-journey-recovered",w,h)
                 if screen=="card":
+                    time=page.locator(".gg-wod-part-top > .gg-klar-card-value").first
+                    expect(time).to_have_text("8:00")
+                    assert time.evaluate("(el)=>getComputedStyle(el).whiteSpace")=="nowrap"
+                    assert time.bounding_box()["height"]<=56, time.bounding_box()
+                    row=page.locator(".gg-wod-part .gg-wod-movement").first
+                    name=row.locator(".gg-wod-movement-name").bounding_box()
+                    dose=row.locator(".gg-klar-card-value").bounding_box()
+                    assert name and dose and dose["x"]>=name["x"]+name["width"]-1,(w,h,name,dose)
+                    assert abs((name["y"]+name["height"]/2)-(dose["y"]+dose["height"]/2))<=4,(w,h,name,dose)
                     page.get_by_role("button",name="Dosering",exact=True).tap()
                     check(page,"card-dose",w,h)
                 if screen=="builder":
