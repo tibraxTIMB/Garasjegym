@@ -402,8 +402,7 @@ class Zifferblatt {
                     workDetail="Sett "+(v.strength.rows.size()+1).toString();
                 }
                 // Ready/paused actions own the lower slots; never print over them.
-                if(e.state==1&&!v.touchTraining){label(dc,184,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?"Oppvarming · "+hr:workDetail,!v.storageOk?red:dim);}
-                else if(e.state==1&&v.touchTraining&&!v.storageOk){label(dc,179,"Lagringsfeil",red);}
+                if(e.state==1){boundedText(dc,130,181,G.FONT_XTINY,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?(hr.length()>0?"Oppvarming · "+hr:"Oppvarming"):workDetail,!v.storageOk?red:dim,200,14);}
             }
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
@@ -421,7 +420,6 @@ class Zifferblatt {
             var colors=[dim,blue,0x00AA55,green,accent,red,red];
             var color=zone<0?G.COLOR_WHITE:colors[zone];
             heading(dc,34,v.pulseZones?"Pulssoner":"Puls",accent);
-            pulseMark(dc,79,56,color);
             if(v.pulseZones){
                 var total=pw.zoneTotal();
                 label(dc,55,total.toString()+" målingar i soner",dim);
@@ -438,6 +436,7 @@ class Zifferblatt {
             var ztext=zone<0?(pw.current==null?pw.signalLabel():"SONE UKJEND"):zone==0?"UNDER SONE 1":zone==6?"OVER SONE 5":"SONE "+zone.toString();
             if(e.state==2){ztext="Pause";}
             label(dc,55,ztext,color);
+            pulseMark(dc,57,94,color);
             timerNumber(dc,94,pw.bpm(pw.current),color);
             label(dc,126,e.state==0?"BPM · Før start":"BPM",dim);
             // Last 60 active one-second observations; fixed 40–220 bpm scale, gaps are not interpolated.
