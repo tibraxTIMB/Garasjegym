@@ -90,8 +90,17 @@ class Planwerk {
     }
     function hasMeasured(){for(var i=0;i<results.size();i+=1){var p=plan["parts"][i];var r=results[i];if(!p["warm"]&&(r["sets"].size()>0||p["mode"]==0||(p["mode"]==4&&r["status"].equals("completed")&&r["elapsed"]>0))){return true;}}return false;}
     function detailText(idx){var i=part()["items"][idx];return i["dose"]+(i["previous"]==null?"":" | SIST: "+i["previous"]);}
-    function detailPages(idx){return maxValue(1,idiv(detailText(idx).length()+27,28));}
-    function detailLine(idx,page){var d=detailText(idx);var start=page*28;return d.substring(start,minValue(d.length(),start+28));}
+    function detailChunks(idx){
+        var d=detailText(idx);var out=[];var start=0;
+        while(start<d.length()){
+            var end=minValue(d.length(),start+20);var cut=end;
+            if(end<d.length()){for(var i=end;i>start+7;i-=1){if(d.substring(i-1,i).equals(" ")){cut=i;break;}}}
+            out.add(d.substring(start,cut));start=cut;
+        }
+        if(out.size()==0){out.add("");}return out;
+    }
+    function detailPages(idx){return detailChunks(idx).size();}
+    function detailLine(idx,page){var chunks=detailChunks(idx);return chunks[maxValue(0,minValue(chunks.size()-1,page))];}
     function totalSeconds(){var sum=0;for(var i=0;i<results.size();i+=1){sum+=results[i]["elapsed"];}return sum;}
     function result(attempt,epoch){
         if(!finished||attempt==null||epoch<=0){return null;}

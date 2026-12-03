@@ -690,7 +690,7 @@ class HandgelenkView extends Ui.View {
         else if (screen==2) {
             if(engine.state==1 && !engine.prep) { fit.pause(); }
             else if(engine.state==2) { fit.resume(); }
-            engine.toggle(now); screen=2;
+            var wasPaused=engine.state==2;engine.toggle(now); screen=wasPaused&&engine.state==1?pausedPage:2;
             if(sessionId!=null) {checkpoint();}
         } else if (screen==4) {
             if(program.active){endPart(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()?"incomplete":"completed");}
