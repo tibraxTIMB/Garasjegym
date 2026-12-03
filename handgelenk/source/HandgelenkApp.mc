@@ -382,6 +382,7 @@ class HandgelenkView extends Ui.View {
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
         if(screen==25){bridge.historyTick();}
+        if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk){bridge.designTick();}
         if(screen==22&&!bridge.busy&&bridge.showingFavorites){bridge.restoreFirst();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}

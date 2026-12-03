@@ -10,6 +10,10 @@ const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
 export function createBridge({repository,store,clock=Date.now,saveEnabled=true}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
+ const designKeys=['accent','largeTimer','ring','showPulse','showNext'];
+ function validateDesign(v){if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==5||!['orange','blue','white','red'].includes(v.accent)||designKeys.slice(1).some(k=>typeof v[k]!=='boolean'))throw fail(400,'Invalid design');return Object.fromEntries(designKeys.map(k=>[k,v[k]]));}
+ async function memberDesign(session,body,write){const m=await memberAuth(session);if(typeof repository.memberDesign!=='function')throw fail(503,'Design unavailable');if(!write)return repository.memberDesign(m.id,null,null);if(!Number.isSafeInteger(body?.expectedRevision)||body.expectedRevision<0||body.expectedRevision>2147483646)throw fail(400,'Invalid revision');return repository.memberDesign(m.id,validateDesign(body.design),body.expectedRevision);}
+ async function watchDesign(token,body){const d=await auth(token);if(typeof repository.watchDesign!=='function')throw fail(503,'Design unavailable');const ack=body?.appliedRevision??0;if(!Number.isSafeInteger(ack)||ack<0||ack>2147483646)throw fail(400,'Invalid revision');return repository.watchDesign(d,ack);}
  async function memberAuth(verifiedSession){
    const member=await repository.verifyMember(verifiedSession);
    if(!member?.id||member.active!==true||!(await repository.isActiveMember(member.id)))throw fail(403,'Active membership required');
@@ -157,6 +161,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      case 'pairStart':return pairStart();
      case 'pairPoll':return pairPoll(body?.pollToken);
      case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true};}
+     case 'design':return watchDesign(token,body);
      case 'plans':return plans(token,body);
      case 'history':return history(token,body?.offset??0);
      case 'received':return received(token,body?.deliveryId);
@@ -165,7 +170,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      default:throw fail(404,'Unknown action');
    }
  }
- return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode,memberSend};
+ return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode,memberSend,memberDesign};
 }
 
 // Bound incoming bytes before parsing; Content-Length is only an early hint.
@@ -205,6 +210,7 @@ export function createMemberHttpHandler(bridge){
      const auth=req.headers.get('Authorization')||'';
      if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
      const body=await boundedJson(req,8192),session=auth.slice(7);
+     if(body.action==='designGet'||body.action==='designSet')return json(200,await bridge.memberDesign(session,body.body,body.action==='designSet'));
      if(body.action==='sendWod')return json(200,await bridge.memberSend(session,body.body?.wodId));
      if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));

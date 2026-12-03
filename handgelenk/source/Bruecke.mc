@@ -17,6 +17,29 @@ class Bruecke {
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;
+    function validDesign(d){
+        return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean;
+    }
+    function designValue(key,fallback){return token!=null&&deviceId!=null&&designDevice!=null&&deviceId.equals(designDevice)&&remoteDesign!=null?remoteDesign[key]:fallback;}
+    function designTick(){
+        if(token==null||deviceId==null){return;}
+        if(designDevice==null||!deviceId.equals(designDevice)){
+            remoteDesign=null;remoteRevision=0;pendingDesign=null;pendingRevision=0;designAt=0;designDevice=deviceId;
+            try{var r=App.Storage.getValue("hgRemoteDesign1");if(r instanceof L.Dictionary&&r["device"] instanceof L.String&&r["device"].equals(deviceId)&&r["revision"] instanceof L.Number&&r["revision"]>0&&validDesign(r["design"])){remoteDesign=r["design"];remoteRevision=r["revision"];}}catch(e){}
+        }
+        if(pendingDesign!=null&&pendingRevision>remoteRevision){
+            try{App.Storage.setValue("hgRemoteDesign1",{"device"=>deviceId,"revision"=>pendingRevision,"design"=>pendingDesign});remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;}catch(e){}
+            pendingDesign=null;pendingRevision=0;Ui.requestUpdate();
+        }
+        var now=Time.now().value();
+        if(!busy&&(designAt==0||now-designAt>=60)){designAt=now;request("design",{"appliedRevision"=>remoteRevision},method(:designDone));}
+    }
+    function designDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
+        busy=false;
+        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>remoteRevision&&validDesign(data["design"])){pendingDesign=data["design"];pendingRevision=data["revision"];}
+        status=code==200?"GG design henta":"GG design ikkje tilgjengeleg";Ui.requestUpdate();
+    }
     function initialize(){
         try{
             var u=App.Properties.getValue("bridgeUrl");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
