@@ -28,7 +28,7 @@ test('home touch and physical navigation use the same five choices and reject ga
  const tap=method(app,'tap'),adjust=method(app,'adjust');
  ctx.idiv=(a,b)=>Math.trunc(a/b);
  const opened=[];
- const v={screen:22,homeChoice:0,engine:{state:0},acceptGesture:()=>true,homeAction(){opened.push(this.homeChoice)}};
+ const v={screen:22,homeChoice:0,connectionFrom:6,connectionChoice:2,engine:{state:0},acceptGesture:()=>true,homeAction(){opened.push(this.homeChoice)}};
  for(let i=0;i<5;i++){assert.equal(v.homeChoice,i);adjust.call(v,1);}
  assert.equal(v.homeChoice,0);
  tap.call(v,130,83);
