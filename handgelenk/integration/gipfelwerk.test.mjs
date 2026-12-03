@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const face=read('../source/Zifferblatt.mc'),app=read('../source/HandgelenkApp.mc'),bridge=read('../source/Bruecke.mc'),ui=read('../../v2/src/components/KommandoZentrale.jsx');
+test('GIPFELWERK design choices stay in the phone control center and apply at idle home',()=>{for(const k of ['accent','largeTimer','ring','showPulse','showNext','showGraph','highContrast']){assert.ok(ui.includes(k),k);assert.ok(face.includes('designValue("'+k+'"'),k);}assert.match(app,/screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave\(\)&&sessionId==null&&storageOk\)\{bridge.designTick\(\)/);assert.match(bridge,/App.Storage.setValue\("hgRemoteDesign1"/);});
+test('MIP typography preserves distinct timer, exercise, dose and action slots',()=>{assert.match(face,/mainClock\(dc,101,time/);assert.match(face,/trainingTitle\(dc,146/);assert.match(face,/meta\(dc,168/);assert.match(face,/e.state==1&&!v.touchTraining/);assert.match(face,/function progressBar/);assert.match(face,/function pulseMark/);});
