@@ -38,15 +38,15 @@ function fixture(screen){
  bridge:{ggHistoryRow:()=>({title:'Langt namn på ei treningsøkt',date:'2026-12-02',format:'Styrke',seconds:120,kg:50,reps:5}),ggHistoryStatus:'GG historikk',ggHistoryPos:0,ggHistoryOffset:0,token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
  pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true},
- prefs:{eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
+ prefs:{pageOrder:[16,11,3,26,27],eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
  pulseZones:false,sessionWorkSeconds:()=>42,partStatusLabel:()=> 'Del avslutta',homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
  mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
- dataPageIndex(){return ({2:0,16:1,11:2,3:3,26:4,27:5})[this.screen]||0},pauseOptions:()=>['FORTSET','AVSLUTT DEL','AVSLUTT OKT'],pauseChoice:0,pauseWindow:()=>0,
+ dataPages(){return this.program.active?[2,16,11,3,26,27]:[2,11,3,26]},dataPageIndex(){return this.dataPages().indexOf(this.screen)},dataPageName(id){return ({16:"Øvingar",11:"Puls",3:"Rundar / sett",26:"Framdrift",27:"Øktplan"})[Math.abs(id)]},pageChoice:0,pageWindow:()=>0,pauseOptions:()=>['FORTSET','AVSLUTT DEL','AVSLUTT OKT'],pauseChoice:0,pauseWindow:()=>0,
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
  })()`,context);
 }
-test('all 28 actual rendering branches execute with bounded synthetic text and shapes',()=>{
- for(let screen=0;screen<=27;screen++){
+test('all 29 actual rendering branches execute with bounded synthetic text and shapes',()=>{
+ for(let screen=0;screen<=28;screen++){
   const v=fixture(screen),dc=makeDc();painter.render(dc,v,1000);
   assert.ok(dc.records.length>=2,'screen '+screen);
  }

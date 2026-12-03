@@ -265,7 +265,7 @@ class Zifferblatt {
         if(!focused){dc.setColor(danger?red:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,18);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,focused?G.COLOR_BLACK:danger?red:G.COLOR_WHITE,w-14,h-6);
     }
-    function livePager(dc,v){pager(dc,239,v.dataPageIndex(),v.program.active?6:4);}
+    function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
@@ -483,11 +483,19 @@ class Zifferblatt {
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
-            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg"];
+            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg","Datasider"];
             var first=v.prefWindow();
-            for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
-            if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,6);}
+            for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3||i==6?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
+            if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,7);}
             button(dc,65,212,130,27,"Tilbake",false);
+        }else if(screen==28){
+            heading(dc,33,"Datasider",G.COLOR_WHITE);
+            label(dc,50,"Timer alltid først",dim);
+            var first=v.pageWindow();
+            for(var k=0;k<3;k+=1){var i=first+k;var id=v.prefs.pageOrder[i];focusRow(dc,79+k*48,(id>0?"+ ":"- ")+v.dataPageName(id),v.pageChoice==i);}
+            label(dc,196,v.prefs.saved?"START · Vis/skjul":"Ikkje lagra",v.prefs.saved?dim:red);
+            label(dc,210,"MENU · Flytt",dim);
+            button(dc,65,219,130,23,"Tilbake",false);
         }else if(screen==24){
             if(v.bridge.pairDisplay!=null){
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
