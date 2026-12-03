@@ -251,6 +251,10 @@ with sync_playwright() as pw:
                 if screen=="builder":
                     direct,direct_errors=open_page(context,"/ui-audit.html?scenario=audit-direct-edit&screen=direct-edit")
                     try:
+                        card=direct.get_by_role("dialog",name="WOD-kort: Introkurs 4 · redigeringsprøve")
+                        expect(card).to_be_visible(timeout=15000)
+                        card.get_by_role("button",name="Rediger WOD",exact=True).tap()
+                        expect(card).to_have_count(0)
                         editor=direct.get_by_role("region",name="Direkte WOD-redigering")
                         expect(editor).to_be_visible(timeout=15000)
                         expect(editor.locator(".gg-direct-part")).to_have_count(2)
