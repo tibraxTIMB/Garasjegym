@@ -33,9 +33,9 @@ test('pause options omit impossible actions and default to resume',()=>{
  // Monkey C array add/size are shimmed only for this method.
  const raw=source.slice(source.indexOf('function pauseOptions(){')+'function pauseOptions(){'.length,source.indexOf('function pauseWindow(){')).trim().slice(0,-1);
  const fn=vm.runInNewContext('(function(){with(this){'+raw.replaceAll('.add(','.push(')+'}})');
- assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT DEL','FORKAST']);
+ assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT OKT']);
  v.engine.lapCount=()=>1;v.engine.mode=6;v.program={active:true,lastPart:()=>true,part:()=>({warm:false})};
- assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT DEL','ANGRE SISTE','JUSTER NESTE','FORKAST']);v.program.lastPart=()=>false;assert.ok(Array.from(fn.call(v)).includes('AVSLUTT OKT'));
+ assert.deepEqual(Array.from(fn.call(v)),['FORTSET','AVSLUTT OKT']);v.program.lastPart=()=>false;assert.ok(Array.from(fn.call(v)).includes('AVSLUTT OKT'));
 });
 
 test('preview browses every part, not only first; start resets part index',()=>{
