@@ -1,4 +1,4 @@
-import {heightChoices,prescribedHeight} from './doseProfile.js'
+import {heightChoices} from './doseProfile.js'
 export const ACTIVE_WOD_LEVELS=Object.freeze([{id:'rx',label:'RX'},{id:'scaled',label:'Scaled'},{id:'foundation',label:'Foundation'}])
 const entered=v=>v!=null&&String(v).trim()!==''
 const positive=v=>entered(v)&&Number.isFinite(Number(v))&&Number(v)>0

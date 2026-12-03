@@ -1646,7 +1646,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         }).usesLoad,
         sets: setsForResult.length ? setsForResult.map(set => ({
           reps: customComplex||retrospective?'':(fillFixedEmom||fillStandaloneEmom) ? String(plannedReps) : clearPlannedResults ? '' : set.reps == null ? '' : String(set.reps),
-          planned_fields:!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom)?['reps']:[],
+          planned_fields:[...(!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom)?['reps']:[]),...(!clearPlannedResults&&set.height_cm==null&&prescribedHeight(item.levels?.[selectedLevel],doseVariant)!==null?['height_cm']:[])],
           load_kg: clearPlannedResults ? '' : customComplex ? '' : set.load_kg == null ? '' : String(set.load_kg),
           time_text: clearPlannedResults ? '' : set.tempo || '',
           time_seconds: '',
@@ -1659,6 +1659,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           time_seconds: '',
           rir:'',
           height_cm: clearPlannedResults ? '' : String(prescribedHeight(item.levels?.[selectedLevel],doseVariant)??item.height_cm??''),
+          planned_fields:!clearPlannedResults&&prescribedHeight(item.levels?.[selectedLevel],doseVariant)!==null?['height_cm']:[],
         }],
       })}))
     } else if (wod?.movements) {

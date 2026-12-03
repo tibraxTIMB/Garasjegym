@@ -16,7 +16,7 @@ export function compactDoseRows(items,level){
    if(metric==='time')add('time','Sekund',d.durationSeconds,v=>({durationSeconds:v}))
    if(metric==='distance')add('distance','Meter',d.distanceMeters,v=>({distanceMeters:v}))
    if(metric==='calories')add('cal','Kaloriar',d.calories,v=>({calories:v}))
-   if(fields.height){if(d.heightCmMen||d.heightCmWomen){add('heightMen','M cm',d.heightCmMen,v=>({heightCmMen:v,heightCm:''}),{max:300});add('heightWomen','K cm',d.heightCmWomen,v=>({heightCmWomen:v,heightCm:''}),{max:300})}else add('height','Høgd (cm)',d.heightCm,v=>({heightCm:v}),{max:300})}
+   if(fields.height){if(Object.hasOwn(d,'heightCmMen')||Object.hasOwn(d,'heightCmWomen')){add('heightMen','M cm',d.heightCmMen,v=>({heightCmMen:v,heightCm:''}),{max:300});add('heightWomen','K cm',d.heightCmWomen,v=>({heightCmWomen:v,heightCm:''}),{max:300})}else add('height','Høgd (cm)',d.heightCm,v=>({heightCm:v}),{max:300})}
    if(fields.load&&!['percent','rir','bodyweight'].includes(d.loadMode)){
     add('men','♂ kg',d.loadKgMen,v=>({loadMode:'kg',loadKgMen:v,loadKg:''}),{decimal:true,max:2000})
     add('women','♀ kg',d.loadKgWomen,v=>({loadMode:'kg',loadKgWomen:v,loadKg:''}),{decimal:true,max:2000})
