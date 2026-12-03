@@ -35,7 +35,7 @@ function fixture(screen){
  const row={mode:'Styrke',seconds:424,sets:[[0,5,100]],laps:[10,20],syncState:'pending',reason:'stopped',fitStatus:'FIT LAGRA'};
  return {screen:${screen},commandOpen:false,engine:{mode:6,state:1,prep:false,prepMillis:3000,elapsed:()=>42000,limit:()=>60000,every:60,work:20,rest:10,slots:8,emomSets:8,lapCount:()=>2,laps:[10,20],displaySeconds:()=>42,minutes:12,accumulated:42000},
  names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,ex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,lastPart:()=>false,rounds:2,extra:4},
- bridge:{token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
+ bridge:{ggHistoryRow:()=>({title:'Langt namn på ei treningsøkt',date:'2026-12-02',format:'Styrke',seconds:120,kg:50,reps:5}),ggHistoryStatus:'GG historikk',ggHistoryPos:0,ggHistoryOffset:0,token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
  pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true},
  prefs:{eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
@@ -45,8 +45,8 @@ function fixture(screen){
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
  })()`,context);
 }
-test('all 25 actual rendering branches execute with bounded synthetic text and shapes',()=>{
- for(let screen=0;screen<=24;screen++){
+test('all 26 actual rendering branches execute with bounded synthetic text and shapes',()=>{
+ for(let screen=0;screen<=25;screen++){
   const v=fixture(screen),dc=makeDc();painter.render(dc,v,1000);
   assert.ok(dc.records.length>=2,'screen '+screen);
  }
@@ -80,3 +80,5 @@ test('primary clock selects actual largest permitted number font',()=>{const dc=
 test('editor button geometry within circle across all fields',()=>{for(const result of [false,true])for(let i=0;i<(result?2:3);i++){painter.editorButtons(makeDc(),i,result);}});
 
 test('pairing code and status fit the circular screen',()=>{const v=fixture(24);v.bridge.pairDisplay='7A3F92BC4D10';v.bridge.status='Vent på stadfesting';const dc=makeDc();painter.render(dc,v,1000);for(const group of ['7A3F','92BC','4D10'])assert.ok(dc.records.some(x=>x.t===group));});
+
+test('GG history uses read-only summary and local-log destination',()=>{const v=fixture(25),dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==='GG-historikk'));assert.ok(dc.records.some(x=>x.t==='Klokkelogg'));v.bridge.ggHistoryRow=()=>null;v.bridge.ggHistoryStatus='Ingen GG-økter';painter.render(makeDc(),v,1000);});

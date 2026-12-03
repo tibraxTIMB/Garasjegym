@@ -11,6 +11,7 @@ using Toybox.PersistedContent as Pc;
 class Bruecke {
     var endpoint="https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-watch";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
     var favorites=[];var showingFavorites=false;var requestedFavorites=false;var catalogueRevision=null;
+    var ggHistory=[];var ggHistoryPos=0;var ggHistoryOffset=0;var ggHistoryMore=false;var ggHistoryWanted=null;var ggHistoryRequested=0;var ggHistoryStatus="Ikkje henta";var ggHistoryOlder=false;
     var pairDisplay=null;var pairSecret=null;var pairDeadline=0;var lastPairPoll=0;
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
@@ -201,6 +202,7 @@ class Bruecke {
             else if(kind.equals("assigned")){rank=3;}
             else if(kind.equals("upcoming")){rank=2;}
             else{rank=1;}
+            if(p["sent"]==true){rank=5;}
             if(rank>score){score=rank;best=i;}
         }
         return best;
@@ -211,7 +213,7 @@ class Bruecke {
     }
     function homeSubtitle(){
         if(plans.size()==0){return token==null||!validUrl()?"GARASJEGYM":"INGEN LAGRA WOD";}
-        var p=plans[recommendedIndex()];if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD · LAGRA":"ELDRE DAGS-WOD";}
+        var p=plans[recommendedIndex()];if(p["sent"]==true){return "SENDT FRÅ GG";}if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD · LAGRA":"ELDRE DAGS-WOD";}
         if(p["kind"].equals("assigned")){return "TILDELT · LAGRA";}
         return p["kind"].equals("upcoming")?"KOMANDE · LAGRA":"WOD-BIBLIOTEK · LAGRA";
     }
@@ -259,7 +261,7 @@ class Bruecke {
         catch(e){status="Nivå ikkje lagra";}
         Ui.requestUpdate();
     }
-    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300&&(cachedDay==null||!cachedDay.equals(day())||cachedLevel==null||!cachedLevel.equals(selectedLevel())||cachedVariant==null||!cachedVariant.equals(selectedVariant()));}
+    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=60;}
     function refreshPlans(){loadPage(0);}
     function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){if(catalogueRevision==null||cachedDay==null||!cachedDay.equals(day())){loadPage(0);}else{loadPage(nextOffset);}}}
     function loadPage(offset){loadPageFiltered(offset,showingFavorites);}
@@ -274,7 +276,7 @@ class Bruecke {
         }
         requestedLevel=selectedLevel();requestedVariant=selectedVariant();
         if(offset>0&&(cachedLevel==null||!cachedLevel.equals(requestedLevel)||cachedVariant==null||!cachedVariant.equals(requestedVariant))){offset=0;}
-        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null},method(:receivedPlans));
+        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null,"inbox"=>!onlyFavorites},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;
@@ -313,8 +315,46 @@ class Bruecke {
             var rev=response["revision"];if(!(rev instanceof L.String)||rev.length()!=32){status="GG ugyldig side";Ui.requestUpdate();return;}
             if(requestedOffset>0&&catalogueRevision!=null&&!rev.equals(catalogueRevision)){nextOffset=null;morePlans=false;status="Bibliotek endra – oppdater";Ui.requestUpdate();return;}
             if(requestedOffset==0&&!requestedFavorites){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next,"level"=>requestedLevel,"variant"=>requestedVariant,"revision"=>rev});}
-            authAt=Time.now().value();authDenied=false;fetchedAt=authAt;showingFavorites=requestedFavorites;catalogueRevision=rev;plans=list;cachedDay=d;cachedLevel=requestedLevel;cachedVariant=requestedVariant;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0&&!showingFavorites){publishGlance();}
+            authAt=Time.now().value();authDenied=false;fetchedAt=authAt;showingFavorites=requestedFavorites;catalogueRevision=rev;plans=list;cachedDay=d;cachedLevel=requestedLevel;cachedVariant=requestedVariant;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0&&!showingFavorites){publishGlance();if(list.size()>0&&list[0]["sent"]==true&&list[0]["deliveryId"] instanceof L.String){request("received",{"deliveryId"=>list[0]["deliveryId"]},method(:deliveryReceived));}}
         }catch(e){authAt=0;status="GG PLANFEIL";}
+        Ui.requestUpdate();
+    }
+    function deliveryReceived(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
+        busy=false;
+        status=code==200&&data instanceof L.Dictionary&&data["received"]==true?"GG økt motteken":"GG plan lagra";
+        Ui.requestUpdate();
+    }
+    function loadGGHistory(offset){
+        if(token==null){ggHistory=[];ggHistoryStatus="Kople til GG";ggHistoryWanted=null;Ui.requestUpdate();return;}
+        ggHistoryWanted=maxValue(0,minValue(10000,offset));ggHistoryStatus="Hentar GG-logg";historyTick();Ui.requestUpdate();
+    }
+    function historyTick(){
+        if(ggHistoryWanted==null||busy||token==null){return;}
+        ggHistoryRequested=ggHistoryWanted;ggHistoryWanted=null;
+        if(!request("history",{"offset"=>ggHistoryRequested},method(:historyDone))){ggHistoryStatus="GG nettfeil";Ui.requestUpdate();}
+    }
+    function historyDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
+        busy=false;
+        if(code!=200||!(data instanceof L.Dictionary)||!(data["rows"] instanceof L.Array)||data["rows"].size()>12||data["offset"]!=ggHistoryRequested){
+            if(code==401||code==403){ggHistory=[];authAt=0;authDenied=true;}
+            ggHistoryStatus="GG loggfeil "+code.toString();ggHistoryOlder=false;Ui.requestUpdate();return;
+        }
+        var rows=data["rows"];
+        for(var i=0;i<rows.size();i+=1){
+            var row=rows[i];
+            if(!(row instanceof L.Dictionary)||!(row["title"] instanceof L.String)||!(row["date"] instanceof L.String)||!(row["format"] instanceof L.String)){ggHistoryStatus="GG ugyldig logg";ggHistoryOlder=false;Ui.requestUpdate();return;}
+        }
+        ggHistory=rows;ggHistoryOffset=ggHistoryRequested;ggHistoryMore=data["more"]==true;ggHistoryPos=ggHistoryOlder?maxValue(0,rows.size()-1):0;ggHistoryOlder=false;
+        ggHistoryStatus=rows.size()>0?"GG historikk":"Ingen GG-økter";
+        authAt=Time.now().value();authDenied=false;status="GG verifisert";Ui.requestUpdate();
+    }
+    function ggHistoryRow(){return ggHistoryPos>=0&&ggHistoryPos<ggHistory.size()?ggHistory[ggHistoryPos]:null;}
+    function stepGGHistory(delta){
+        if(ggHistoryWanted!=null||busy){return;}
+        var next=ggHistoryPos+delta;
+        if(next<0&&ggHistoryOffset>0){ggHistoryOlder=true;loadGGHistory(maxValue(0,ggHistoryOffset-12));}
+        else if(next>=ggHistory.size()&&ggHistoryMore){ggHistoryOlder=false;loadGGHistory(ggHistoryOffset+12);}
+        else{ggHistoryPos=maxValue(0,minValue(maxValue(0,ggHistory.size()-1),next));}
         Ui.requestUpdate();
     }
     function sendPending(journal){

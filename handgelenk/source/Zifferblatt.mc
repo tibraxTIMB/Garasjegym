@@ -436,6 +436,23 @@ class Zifferblatt {
             }
             button(dc,50,190,160,35,"Lagre sett",true);
             foot(dc,234,v.editField==2?"START · Lagre":"START · Neste");
+        } else if(screen==25){
+            heading(dc,30,"GG-historikk",G.COLOR_WHITE);
+            button(dc,70,52,120,31,"Nyare",false);
+            var row=v.bridge.ggHistoryRow();
+            if(row!=null){
+                label(dc,89,row["date"],dim);
+                titlePair(dc,114,row["title"],G.COLOR_WHITE);
+                var detail=row["seconds"]!=null?v.mmss(row["seconds"].toNumber()):row["kg"]!=null?row["kg"].toString()+" kg":row["rounds"]!=null?row["rounds"].toString()+" rundar":"Registrert økt";
+                text(dc,130,145,G.FONT_MEDIUM,detail,accent);
+                label(dc,164,row["format"]+(row["reps"]!=null?" · "+row["reps"].toString()+" reps":""),dim);
+            }else{
+                titlePair(dc,115,v.bridge.ggHistoryStatus,G.COLOR_WHITE);
+                label(dc,148,"MENU · Oppdater",dim);
+            }
+            button(dc,70,171,120,31,"Eldre",false);
+            button(dc,65,207,130,30,"Klokkelogg",true);
+            label(dc,239,row!=null?(v.bridge.ggHistoryOffset+v.bridge.ggHistoryPos+1).toString()+" · GG-logg":v.bridge.ggHistoryStatus,dim);
         } else if(screen==8) {
             heading(dc,30,"Lokal historikk",G.COLOR_WHITE);
             var count=v.journal.count();var row=v.selectedHistory();
@@ -483,7 +500,7 @@ class Zifferblatt {
             if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
             else if(p!=null){
                 var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
-                label(dc,93,p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel()+(v.bridge.isFavorite(p)?" · Fav":""),accent);
+                label(dc,93,p["sent"]==true?"Sendt frå GG":p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel()+(v.bridge.isFavorite(p)?" · Fav":""),accent);
                 titlePair(dc,122,p["title"],G.COLOR_WHITE);
                 var parts=p["parts"].size();
                 label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"]+" · "+v.bridge.levelLabel(p["level"]),accent);
