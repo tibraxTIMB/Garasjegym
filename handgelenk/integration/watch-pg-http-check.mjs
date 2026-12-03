@@ -12,10 +12,10 @@ const sessions=new Map([[ta,a],[tb,b]]);
 const client={
  auth:{getUser:async token=>sessions.has(token)?{data:{user:{id:sessions.get(token)}}}:{error:{message:'invalid fixture auth'}}},
  async rpc(name,{p_request}){
-  assert.equal(name,'gg_watch_edge_query');
+  assert.ok(['gg_watch_edge_query','gg_watch_pairing_query'].includes(name));
   const encoded=Buffer.from(JSON.stringify(p_request)).toString('base64');
   try{
-   const raw=pg("SET ROLE service_role; SELECT public.gg_watch_edge_query(convert_from(decode('"+encoded+"','base64'),'UTF8')::jsonb);");
+   const raw=pg("SET ROLE service_role; SELECT public."+name+"(convert_from(decode('"+encoded+"','base64'),'UTF8')::jsonb);");
    return {data:raw?JSON.parse(raw):null};
   }catch{return {error:{message:'fixture RPC rejected'}}}
  }
@@ -31,7 +31,16 @@ async function enroll(token){
  assert.equal((await call('pair',{code:code.data.code})).status,401);
  return paired.data;
 }
-const da=await enroll(ta),db=await enroll(tb);
+const challenge=await call('pairStart');assert.equal(challenge.status,200,JSON.stringify(challenge));assert.match(challenge.data.code,/^[A-F0-9]{12}$/);assert.equal(challenge.data.pollToken.length,43);
+assert.equal((await call('pairPoll',{pollToken:challenge.data.pollToken})).data.pending,true);
+assert.equal((await call('claimCode',{code:challenge.data.code},null,true)).status,401);
+assert.equal((await call('claimCode',{code:'000000000000'},ta,true)).status,404);
+const claim=await call('claimCode',{code:challenge.data.code},ta,true);assert.deepEqual(claim,{status:200,data:{claimed:true}});
+assert.equal((await call('claimCode',{code:challenge.data.code},tb,true)).status,404);
+assert.equal((await call('pairPoll',{pollToken:'z'.repeat(43)})).status,404);
+const polled=await call('pairPoll',{pollToken:challenge.data.pollToken});assert.equal(polled.status,200);assert.equal(polled.data.token,challenge.data.pollToken);
+assert.equal((await call('pairPoll',{pollToken:challenge.data.pollToken})).data.deviceId,polled.data.deviceId);
+const da=polled.data,db=await enroll(tb);
 const day='2026-12-02';
 const pa=await call('plans',{day},da.token),pb=await call('plans',{day},db.token);
 assert.equal(pa.status,200,JSON.stringify(pa));assert.equal(pb.status,200,JSON.stringify(pb));

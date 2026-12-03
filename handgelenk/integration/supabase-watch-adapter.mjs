@@ -7,6 +7,7 @@ const jwt=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  if(typeof client?.rpc!=='function'||typeof client?.auth?.getUser!=='function'||typeof issuer!=='string'||!issuer.startsWith('https://'))throw Error('Trusted server configuration required');
  const rpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_edge_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG operation unavailable'),{status:503});return data;};
+ const pairRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_pairing_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG pairing unavailable'),{status:503});return data;};
  const active=async id=>uuid.test(id)&&await rpc('active',{member:id})===true;
  const verifyMember=async token=>{
   if(typeof token!=='string'||token.length>8192||!jwt.test(token))return null;
@@ -34,6 +35,9 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
   }
  };
  const store={
+  startChallenge:(key,claimKey,device)=>pairRpc('start',{key,claimKey,device}),
+  challengePending:key=>pairRpc('pending',{key}),
+  claimChallenge:(claimKey,member)=>pairRpc('claim',{claimKey,member}),
   issuePair:(key,value)=>rpc('issuePair',{key,value}),
   consumePair:(key,value)=>rpc('consumePair',{key,value}),
   findDevice:key=>rpc('findDevice',{key}),

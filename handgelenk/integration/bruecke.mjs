@@ -29,6 +29,31 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    if(!device)throw fail(401,'Expired or used pairing code');
    return {deviceId,token,expiresInSeconds:90*86400,saveEnabled:saveEnabled===true};
  }
+ // Watch-initiated pairing: the displayed code is never a device credential.
+ async function pairStart(){
+   if(typeof store.startChallenge!=='function')throw fail(503,'Watch pairing unavailable');
+   const pollToken=secret(),code=randomBytes(6).toString('hex').toUpperCase(),deviceId=randomUUID();
+   if(!await store.startChallenge(hash(pollToken),hash(code),deviceId))throw fail(429,'Pairing busy; try later');
+   return {code,pollToken,expiresInSeconds:600};
+ }
+ async function pairPoll(pollToken){
+   if(typeof pollToken!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(pollToken))throw fail(401,'Invalid pairing credential');
+   const d=await store.findDevice(hash(pollToken));
+   if(d){
+     if(d.revoked||d.expires<=clock()||!(await repository.isActiveMember(d.memberId)))throw fail(403,'Device unavailable');
+     return {deviceId:d.id,token:pollToken,expiresInSeconds:Math.max(0,Math.floor((d.expires-clock())/1000)),saveEnabled:saveEnabled===true};
+   }
+   if(typeof store.challengePending!=='function'||!await store.challengePending(hash(pollToken)))throw fail(404,'Pairing expired');
+   return {pending:true};
+ }
+ async function claimCode(session,code){
+   const member=await memberAuth(session);
+   if(typeof code!=='string')throw fail(400,'Invalid pairing code');
+   code=code.replace(/[ -]/g,'').toUpperCase();
+   if(!/^[A-F0-9]{12}$/.test(code))throw fail(400,'Invalid pairing code');
+   if(typeof store.claimChallenge!=='function'||!await store.claimChallenge(hash(code),member.id))throw fail(404,'Pairing expired or already used');
+   return {claimed:true};
+ }
  async function auth(token){
    if(typeof token!=='string'||token.length!==43)throw fail(401,'Pairing required');
    const device=await store.findDevice(hash(token));
@@ -101,6 +126,8 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
  async function handle({action,token,body}){
    switch(action){
      case 'pair':return pair(body?.code);
+     case 'pairStart':return pairStart();
+     case 'pairPoll':return pairPoll(body?.pollToken);
      case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true};}
      case 'plans':return plans(token,body);
      case 'save':return save(token,body);
@@ -108,7 +135,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      default:throw fail(404,'Unknown action');
    }
  }
- return {enroll,pair,plans,save,handle,memberDevices,memberRevoke};
+ return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode};
 }
 
 // Bound incoming bytes before parsing; Content-Length is only an early hint.
@@ -148,6 +175,7 @@ export function createMemberHttpHandler(bridge){
      const auth=req.headers.get('Authorization')||'';
      if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
      const body=await boundedJson(req,8192),session=auth.slice(7);
+     if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));
      if(body.action==='devices')return json(200,await bridge.memberDevices(session));
      if(body.action==='revokeDevice')return json(200,await bridge.memberRevoke(session,body.body?.deviceId));
