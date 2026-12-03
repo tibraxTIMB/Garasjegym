@@ -1,4 +1,4 @@
-name: GARASJEGYM H60 - Fenix and vivoactive test build
+name: GARASJEGYM H64 - Fenix and vivoactive test build
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Test KOMMANDOWERK source routing
-        run: node --test handgelenk/integration/h60-pairing.test.mjs handgelenk/integration/h51-brand-source.test.mjs handgelenk/integration/h49-favorites-source.test.mjs handgelenk/integration/h48-ergonomy.test.mjs handgelenk/integration/h47-library-source.test.mjs handgelenk/integration/h46-context.test.mjs handgelenk/integration/h44-prefs.test.mjs handgelenk/integration/h43-quick.test.mjs handgelenk/integration/h42-radial.test.mjs handgelenk/integration/h41-flow.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h39-smart.test.mjs handgelenk/integration/h38-flow.test.mjs handgelenk/integration/h37-design.test.mjs handgelenk/integration/h36-source.test.mjs handgelenk/integration/kommandowerk.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs
+        run: node --test handgelenk/integration/h64-design.test.mjs handgelenk/integration/h60-pairing.test.mjs handgelenk/integration/h51-brand-source.test.mjs handgelenk/integration/h49-favorites-source.test.mjs handgelenk/integration/h48-ergonomy.test.mjs handgelenk/integration/h47-library-source.test.mjs handgelenk/integration/h46-context.test.mjs handgelenk/integration/h44-prefs.test.mjs handgelenk/integration/h43-quick.test.mjs handgelenk/integration/h42-radial.test.mjs handgelenk/integration/h41-flow.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h39-smart.test.mjs handgelenk/integration/h38-flow.test.mjs handgelenk/integration/h37-design.test.mjs handgelenk/integration/h36-source.test.mjs handgelenk/integration/kommandowerk.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs
       - name: Install pinned Garmin SDK and device definitions
         uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
@@ -41,7 +41,7 @@ jobs:
           sha256sum bin/Handgelenk.prg > bin/Handgelenk.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: GARASJEGYM-H60-fenix7pro-TEST
+          name: GARASJEGYM-H64-fenix7pro-TEST
           path: |
             handgelenk/bin/Handgelenk.prg
             handgelenk/bin/Handgelenk.prg.sha256
@@ -56,7 +56,7 @@ jobs:
           sha256sum bin/Handgelenk-vivoactive4.prg > bin/Handgelenk-vivoactive4.prg.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: GARASJEGYM-H60-vivoactive4-TEST
+          name: GARASJEGYM-H64-vivoactive4-TEST
           path: |
             handgelenk/bin/Handgelenk-vivoactive4.prg
             handgelenk/bin/Handgelenk-vivoactive4.prg.sha256
@@ -69,11 +69,11 @@ jobs:
           cp manifest.xml "$RUNNER_TEMP/manifest-original.xml"
           trap 'cp "$RUNNER_TEMP/manifest-original.xml" manifest.xml' EXIT
           sed -i 's/c74d37e31cd84edbb5bcc31a662cbe95/b4d936a06f06455b8f0edb860fe3a529/' manifest.xml
-          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/GarasjeGym-H60-Beta.iq
-          test -s bin/GarasjeGym-H60-Beta.iq
+          monkeyc -e -f monkey.jungle -y "$RUNNER_TEMP/hg-test.der" -o bin/GarasjeGym-H64-Beta.iq
+          test -s bin/GarasjeGym-H64-Beta.iq
       - uses: actions/upload-artifact@v4
         with:
-          name: GARASJEGYM-H60-STORE-BETA-DISPOSABLE
-          path: handgelenk/bin/GarasjeGym-H60-Beta.iq
+          name: GARASJEGYM-H64-STORE-BETA-DISPOSABLE
+          path: handgelenk/bin/GarasjeGym-H64-Beta.iq
           if-no-files-found: error
           retention-days: 14

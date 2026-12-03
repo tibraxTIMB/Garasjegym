@@ -818,13 +818,13 @@ class HandgelenkView extends Ui.View {
         // All rendered controls use the same normalized rectangles as hit testing.
         if(screen==22){
             if(x>=70&&x<190&&y>=15&&y<44){connectionFrom=22;connectionChoice=0;screen=24;}
-            else if(x>=36&&x<224&&y>=48&&y<108){homeChoice=0;homeAction();}
-            else if(x>=45&&x<215&&y>=110&&y<218){homeChoice=idiv(y-110,27)+1;homeAction();}
+            else if(x>=42&&x<218&&y>=59&&y<107){homeChoice=0;homeAction();}
+            else if(x>=45&&x<215&&y>=111&&y<216){var row=idiv(y-111,27);if(row<4&&(y-111)%27<24){homeChoice=row+1;homeAction();}}
         }else if(screen==23){
             if(x>=48&&x<212&&y>=125&&y<163){discardChoice=1;select();}
             else if(x>=48&&x<212&&y>=171&&y<207){back();}
         }else if(screen==19){
-            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42){pauseChoice=minValue(pauseOptions().size()-1,pauseWindow()+row);pauseAction();}}
+            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42&&pauseWindow()+row<pauseOptions().size()){pauseChoice=pauseWindow()+row;pauseAction();}}
             else if(y>=210&&y<240){back();}
         }else if(screen==20){
             if(x>=46&&x<214&&y>=174&&y<204){reviewChoice=0;select();}
@@ -863,7 +863,7 @@ class HandgelenkView extends Ui.View {
         } else if(screen==5) {
             if(y>=193 && y<229 && x>=56 && x<204) {select();}
         } else if(screen==6) {
-            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42){prefRow=minValue(5,prefWindow()+row);select();}}
+            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42&&prefWindow()+row<6){prefRow=prefWindow()+row;select();}}
             else if(y>=212&&y<239&&x>=65&&x<195){back();}
         }else if(screen==24){
             if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}
@@ -893,11 +893,11 @@ class HandgelenkView extends Ui.View {
             else if(y>=199&&y<231){select();}
             else if(y>=232){back();}
         } else if(screen==14){
-            if(y>=193&&y<229){select();}
-            else if(y>=230){back();}
+            if(transitionUntil==0&&x>=65&&x<195&&y>=193&&y<229){select();}
+            else if(x>=65&&x<195&&y>=230&&y<246){back();}
         } else if(screen==18){
-            if(y>=125&&y<163){select();}
-            else if(y>=171&&y<207){back();}
+            if(x>=48&&x<212&&y>=125&&y<163){select();}
+            else if(x>=48&&x<212&&y>=171&&y<207){back();}
         } else if(screen==15){
             if(!editTouch(x,y,1,true)){
                 if(y>=193&&y<229&&x>=65&&x<195){recordPart();}

@@ -34,7 +34,7 @@ class Zifferblatt {
     function heading(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,210,26);}
     function foot(dc,y,value){boundedText(dc,130,y,G.FONT_TINY,value,dim,180,18);}
     function actionColor(value){
-        if(value.equals("FORKAST")||value.equals("Forkast")||value.equals("Slett")||value.equals("Prøv igjen")){return red;}
+        if(value.equals("FORKAST")||value.equals("Forkast")||value.equals("Forkast økt")||value.equals("Slett")||value.equals("Prøv igjen")){return red;}
         return accent;
     }
     function button(dc,x,y,w,h,value,active) {
@@ -72,18 +72,39 @@ class Zifferblatt {
         dc.setColor(active?G.COLOR_BLACK:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
         dc.drawText(cx,cy,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
     }
-    // A consistent circular-safe focus rail. Text never competes with focus dots.
+    // A single strong focus capsule, aligned to the circular safe area.
+    // No competing decoration: the selected row is the obvious START action.
     function focusRow(dc,y,value,active){
-        var color=active?accent:G.COLOR_WHITE;
+        var half=minValue(85,focusHalf(y));
+        var edge=maxValue(y-130,130-y)+12;
+        half=minValue(half,maxValue(0,M.sqrt(maxValue(0,122*122-edge*edge)).toNumber()-2));
+        var color=active?G.COLOR_BLACK:G.COLOR_WHITE;
         var font=G.FONT_SMALL;
-        var half=focusHalf(y);
-        var width=minValue(half*2-24,safeWidth(dc,130,y,font));
-        if(dc.getFontHeight(font)>24){font=G.FONT_TINY;width=minValue(half*2-24,safeWidth(dc,130,y,font));}
-        if(dc.getTextWidthInPixels(value,font)>width){font=G.FONT_TINY;width=minValue(half*2-24,safeWidth(dc,130,y,font));}
+        var width=minValue(half*2-18,safeWidth(dc,130,y,font));
+        if(dc.getFontHeight(font)>20||dc.getTextWidthInPixels(value,font)>width){font=G.FONT_TINY;width=minValue(half*2-18,safeWidth(dc,130,y,font));}
         var t=value;var n=t.length();
         while(n>0&&dc.getTextWidthInPixels(t,font)>width){n-=1;t=value.substring(0,n)+"…";}
-        if(dc.getTextWidthInPixels(t,font)<=width){dc.setColor(color,G.COLOR_TRANSPARENT);dc.drawText(130,y,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);}
-        if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillCircle(130-half+3,y,3);dc.fillCircle(130+half-3,y,3);}
+        if(width<=0||dc.getTextWidthInPixels(t,font)>width){return;}
+        if(active){
+            dc.setColor(actionColor(value),G.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(130-half,y-12,half*2,24,12);
+        }
+        dc.setColor(color,G.COLOR_TRANSPARENT);
+        dc.drawText(130,y,font,t,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+    }
+    // Hero title is measured inside its card, rather than the entire display.
+    function heroTitle(dc,value,color){
+        var font=G.FONT_SMALL;var width=150;
+        if(dc.getFontHeight(font)>22){font=G.FONT_TINY;}
+        if(dc.getTextWidthInPixels(value,font)<=width){
+            boundedText(dc,130,83,font,value,color,width,22);return;
+        }
+        var end=value.length();var cut=0;
+        while(end>0&&dc.getTextWidthInPixels(value.substring(0,end),font)>width){end-=1;}
+        for(var i=1;i<=end;i+=1){if(value.substring(i-1,i).equals(" ")){cut=i;}}
+        if(cut==0){cut=maxValue(1,end);}
+        boundedText(dc,130,72,font,value.substring(0,cut),color,width,20);
+        if(cut<value.length()){boundedText(dc,130,94,font,value.substring(cut,value.length()),color,width,20);}
     }
     function focusHalf(y){
         var dy=y-130;
@@ -207,7 +228,7 @@ class Zifferblatt {
         var title=e.mode==6?"STYRKE":v.names[e.mode];
         if(v.commandOpen&&v.commandValid()){
             var commands=v.commandOptions();var first=v.commandWindow();
-            heading(dc,27,"Kommandoar",accent);
+            heading(dc,27,"Snarvegar",G.COLOR_WHITE);
             pager(dc,45,v.commandChoice,commands.size());
             for(var j=0;j<3&&first+j<commands.size();j+=1){
                 focusRow(dc,79+j*48,compactCommand(commands[first+j]),first+j==v.commandChoice);
@@ -219,13 +240,14 @@ class Zifferblatt {
         if(screen==22){
             phoneMark(dc,82,28,v.bridge.phoneConnected());
             text(dc,140,28,G.FONT_XTINY,v.bridge.phoneConnected()?"Telefon":"Offline",v.bridge.phoneConnected()?green:dim);
-            label(dc,55,v.homeSubtitle(),v.homeChoice==0?accent:dim);
-            titlePair(dc,81,v.homeTitle(),v.homeChoice==0?accent:G.COLOR_WHITE);
-            if(v.homeChoice==0){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(116,105,144,105);dc.setPenWidth(1);}
-            var options=["WOD-bibliotek","Hurtigtimer","Historikk","Innstillingar"];
+            label(dc,47,v.homeSubtitle(),v.homeChoice==0?accent:dim);
+            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle(42,59,176,48,16);
+            heroTitle(dc,v.homeTitle(),v.homeChoice==0?G.COLOR_BLACK:G.COLOR_WHITE);
+            var options=["Økter","Hurtigtimer","Historikk","Innstillingar"];
             for(var i=0;i<4;i+=1){focusRow(dc,123+i*27,options[i],v.homeChoice==i+1);}
             var waiting=v.journal.pendingCount();
-            if(waiting>0){label(dc,233,"GG ventar: "+waiting.toString(),accent);}else{pager(dc,233,v.homeChoice,5);}
+            if(waiting>0){label(dc,233,"GG ventar: "+waiting.toString(),accent);}else{label(dc,233,"START · Opne",dim);}
         }else if(screen==23){
             heading(dc,43,v.discardError?"Forkasting feila":"Forkast økta?",red);
             label(dc,76,"Ikkje lagra økt",dim);
@@ -233,7 +255,7 @@ class Zifferblatt {
             button(dc,48,125,164,38,v.discarding?"Prøv igjen":"Forkast",v.discardChoice==1||v.discarding);
             button(dc,48,171,164,36,"Tilbake",v.discardChoice==0&&!v.discarding);
         }else if(screen==0) {
-            heading(dc,30,"Hurtigtimer",accent);
+            heading(dc,30,"Hurtigtimer",G.COLOR_WHITE);
             var n=v.names.size();
             button(dc,48,49,164,36,v.names[(e.mode+n-1)%n],false);
             pager(dc,101,e.mode,n);
@@ -369,7 +391,7 @@ class Zifferblatt {
             button(dc,48,125,164,38,v.program.active&&!v.program.lastPart()?"Avslutt del":"Avslutt økt",true);
             button(dc,48,171,164,36,"Tilbake",false);
         } else if(screen==5) {
-            heading(dc,38,v.finishReason.equals("interrupted")?"Avbrote":v.storageOk&&!v.fit.needsSave()?"Økt lagra":"Lagring ventar",v.storageOk&&!v.fit.needsSave()?green:accent);
+            heading(dc,38,v.finishReason.equals("interrupted")?"Avbrote":v.storageOk&&!v.fit.needsSave()?"Bra jobba!":"Lagring ventar",v.storageOk&&!v.fit.needsSave()?green:accent);
             text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
             text(dc,130,128,G.FONT_SMALL,v.program.active?v.program.results.size().toString()+" DELAR":e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
@@ -377,14 +399,14 @@ class Zifferblatt {
             if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(v.recordNotice!=null){label(dc,183,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
-            heading(dc,33,"Innstillingar",accent);
+            heading(dc,33,"Innstillingar",G.COLOR_WHITE);
             var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg"];
             var first=v.prefWindow();
             for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
             if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,6);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==24){
-            heading(dc,26,"Tilkopling",accent);
+            heading(dc,26,"Tilkopling",G.COLOR_WHITE);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
             label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
@@ -404,7 +426,7 @@ class Zifferblatt {
             button(dc,50,190,160,35,"Lagre sett",true);
             foot(dc,234,v.editField==2?"START · Lagre":"START · Neste");
         } else if(screen==8) {
-            heading(dc,30,"Treningshistorikk",accent);
+            heading(dc,30,"Treningshistorikk",G.COLOR_WHITE);
             var count=v.journal.count();var row=v.selectedHistory();
             if(v.archiveFault){label(dc,43,"LAGRINGSFEIL",red);}
             button(dc,70,52,120,31,"Nyare",false);
@@ -443,7 +465,7 @@ class Zifferblatt {
             button(dc,48,125,164,38,"Slett",v.deleteChoice==1);
             button(dc,48,171,164,36,"Tilbake",v.deleteChoice==0);
         } else if(screen==12){
-            heading(dc,30,v.bridge.showingFavorites?"Favorittar":"WOD-bibliotek",accent);
+            heading(dc,30,v.bridge.showingFavorites?"Favorittar":"Økter",G.COLOR_WHITE);
             var p=v.bridge.planAt(v.programIndex);
             var prev=v.libraryLabel(v.programIndex-1);var next=v.libraryLabel(v.programIndex+1);
             if(prev.length()>0){arrow(dc,130,52,true,dim);label(dc,71,prev,dim);}
@@ -522,7 +544,7 @@ class Zifferblatt {
             button(dc,48,125,164,38,"Avslutt",true);
             button(dc,48,171,164,36,"Tilbake",false);
         }else if(screen==19){
-            heading(dc,33,"Pause",accent);
+            heading(dc,33,"Pause",G.COLOR_WHITE);
             var options=v.pauseOptions();var first=v.pauseWindow();
             for(var i=0;i<3&&first+i<options.size();i+=1){var option=options[first+i];var labelText=option.equals("FORTSET")?"Fortset":option.equals("AVSLUTT DEL")?(!v.program.active||v.program.lastPart()?"Avslutt økt":"Avslutt del"):option.equals("AVSLUTT OKT")?"Avslutt heile økta":option.equals("ANGRE SISTE")?"Angre siste":option.equals("JUSTER NESTE")?"Juster neste":"Forkast økt";focusRow(dc,79+i*48,labelText,v.pauseChoice==first+i);}
             pager(dc,212,v.pauseChoice,options.size());
