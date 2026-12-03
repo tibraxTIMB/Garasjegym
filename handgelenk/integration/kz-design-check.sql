@@ -23,6 +23,16 @@ BEGIN
  PERFORM public.gg_watch_design_query(req||jsonb_build_object('appliedRevision',1));
  r:=public.gg_watch_design_query(jsonb_build_object('op','get','member',a));
  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(r->'devices') x WHERE x->>'deviceId'=d::text AND x->>'appliedRevision'='1') THEN RAISE EXCEPTION 'Ack missing'; END IF;
+ r:=public.gg_watch_design_query(jsonb_build_object('op','set','member',a,'device',d,'design',cfg||'{"accent":"blue"}'::jsonb,'expectedRevision',1));
+ IF r->>'revision' IS DISTINCT FROM '2' OR r#>>'{design,accent}' IS DISTINCT FROM 'blue' THEN RAISE EXCEPTION 'Device override not saved'; END IF;
+ r:=public.gg_watch_design_query(jsonb_build_object('op','get','member',a));
+ IF r#>>'{design,accent}' IS DISTINCT FROM 'orange' THEN RAISE EXCEPTION 'Override leaked into default'; END IF;
+ BEGIN PERFORM public.gg_watch_design_query(jsonb_build_object('op','get','member',b,'device',d)); RAISE EXCEPTION 'foreign device accepted' USING ERRCODE='Z0001'; EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL; END;
+ r:=public.gg_watch_design_query(req);
+ IF r#>>'{design,accent}' IS DISTINCT FROM 'blue' THEN RAISE EXCEPTION 'Wrong effective design'; END IF;
+ r:=public.gg_watch_design_query(jsonb_build_object('op','set','member',a,'design',cfg,'expectedRevision',2));
+ r:=public.gg_watch_design_query(req);
+ IF r->>'revision' IS DISTINCT FROM '3' OR r#>>'{design,accent}' IS DISTINCT FROM 'orange' THEN RAISE EXCEPTION 'All device reset failed'; END IF;
  UPDATE gg_watch_private.devices SET value=value||'{"revoked":true}'::jsonb WHERE key=token;
  BEGIN PERFORM public.gg_watch_design_query(req); RAISE EXCEPTION 'revoked accepted' USING ERRCODE='Z0001'; EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL; END;
 END $$;

@@ -382,12 +382,13 @@ class HandgelenkView extends Ui.View {
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
         if(screen==25){bridge.historyTick();}
-        if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk){bridge.designTick();}
         if(screen==22&&!bridge.busy&&bridge.showingFavorites){bridge.restoreFirst();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}
         }
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
+        // Results and WOD refresh get first use of the single request channel.
+        if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         var now=Sys.getTimer();
@@ -767,7 +768,7 @@ class HandgelenkView extends Ui.View {
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Hurtigval");}}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
-        else if(screen==6){opts.add("GG-tilkopling");opts.add("Datasider");}
+        else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
         else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
@@ -808,7 +809,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Oppdater GG-logg")&&screen==25){bridge.loadGGHistory(0);}
         else if(choice.equals("Klokkelogg")&&screen==25){openLocalHistory(25);}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
-        else if(choice.equals("Datasider")&&screen==6){pageChoice=0;screen=28;}
+        else if(choice.equals("Datasider")&&screen==6&&dataPageProfile().equals("local")){pageChoice=0;screen=28;}
         else if(choice.equals("Flytt opp")&&screen==28){pageChoice=prefs.movePage(pageChoice,-1);}
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
         else if(choice.equals("Standard")&&screen==28){prefs.resetPages();pageChoice=0;}

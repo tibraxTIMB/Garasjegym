@@ -25,7 +25,7 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  };
  const repository={
   verifyMember,isActiveMember:active,
-  memberDesign:async(member,design,expectedRevision)=>{const {data,error}=await client.rpc('gg_watch_design_query',{p_request:{op:design?'set':'get',member,design,expectedRevision}});if(error)throw Object.assign(Error('Design unavailable or revision changed'),{status:503});return data;},
+  memberDesign:async(member,design,expectedRevision,deviceId=null)=>{const {data,error}=await client.rpc('gg_watch_design_query',{p_request:{op:design?'set':'get',member,design,expectedRevision,device:deviceId}});if(error)throw Object.assign(Error('Design unavailable or revision changed'),{status:503});return data;},
   watchDesign:async(d,appliedRevision)=>{const {data,error}=await client.rpc('gg_watch_design_query',{p_request:{op:'watch',...bound(d),appliedRevision}});if(error)throw Object.assign(Error('Design unavailable'),{status:503});return data;},
   previewSend:(member,wodId)=>syncRpc('preview',{member,wodId}),
   sendWod:(member,wodId,deliveryId)=>syncRpc('send',{member,wodId,deliveryId}),

@@ -17,7 +17,7 @@ class Bruecke {
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
-    var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;
+    var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean;
     }
@@ -25,7 +25,7 @@ class Bruecke {
     function designTick(){
         if(token==null||deviceId==null){return;}
         if(designDevice==null||!deviceId.equals(designDevice)){
-            remoteDesign=null;remoteRevision=0;pendingDesign=null;pendingRevision=0;designAt=0;designDevice=deviceId;
+            remoteDesign=null;remoteRevision=0;pendingDesign=null;pendingRevision=0;designAt=0;designFailures=0;designDevice=deviceId;
             try{var r=App.Storage.getValue("hgRemoteDesign1");if(r instanceof L.Dictionary&&r["device"] instanceof L.String&&r["device"].equals(deviceId)&&r["revision"] instanceof L.Number&&r["revision"]>0&&validDesign(r["design"])){remoteDesign=r["design"];remoteRevision=r["revision"];}}catch(e){}
         }
         if(pendingDesign!=null&&pendingRevision>remoteRevision){
@@ -33,13 +33,13 @@ class Bruecke {
             pendingDesign=null;pendingRevision=0;Ui.requestUpdate();
         }
         var now=Time.now().value();
-        if(!busy&&(designAt==0||now-designAt>=60)){designAt=now;designRequestDevice=deviceId;request("design",{"appliedRevision"=>remoteRevision},method(:designDone));}
+        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=minValue(300,60*(designFailures+1)))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
     }
     function designDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
         if(designRequestDevice==null||deviceId==null||!deviceId.equals(designRequestDevice)){return;}
         if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>remoteRevision&&validDesign(data["design"])){pendingDesign=data["design"];pendingRevision=data["revision"];}
-        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number){status="GG design henta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
+        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number){designFailures=0;status="GG design henta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{designFailures=minValue(4,designFailures+1);status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
     }
     function initialize(){
         try{
