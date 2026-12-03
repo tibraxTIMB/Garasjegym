@@ -93,3 +93,17 @@ test('multi-exercise EMOM shows both scheduled names without claiming completed 
 test('GIPFELWERK design profiles retain circular geometry across screens',()=>{for(const settings of [{accent:'orange',largeTimer:true,ring:true,showPulse:true,showNext:true,showGraph:true,highContrast:false},{accent:'white',largeTimer:false,ring:false,showPulse:false,showNext:false,showGraph:false,highContrast:true},{accent:'blue',largeTimer:true,ring:true,showPulse:true,showNext:false,showGraph:false,highContrast:true}])for(const screen of [2,11,13,16,19,22,26,27]){const v=fixture(screen);v.bridge.designValue=(key,fallback)=>settings[key]??fallback;const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.length>1);}});
 
 test('FEINSCHLIFF timer header contains pulse independently of interval next exercise',()=>{const v=fixture(2);v.engine.mode=3;v.engine.state=1;v.program.part().mode=3;v.program.part().format='INTERVALL';const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t.includes('142 bpm')));v.bridge.designValue=(key,fallback)=>key==='showPulse'?false:fallback;const off=makeDc();painter.render(off,v,1000);assert.ok(!off.records.some(x=>x.t.includes('142 bpm')));});
+
+test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>{
+ const rect=vm.runInContext('hgHomeRect',context),hit=vm.runInContext('hgHomeHit',context);
+ for(let i=0;i<6;i++){
+  const [x,y,w,h]=rect(i);
+  assert.equal(hit(x+w/2,y+h/2),i);
+  for(const a of [x,x+w])for(const b of [y,y+h])assert.ok(Math.hypot(a-130,b-130)<=127.5);
+ }
+ assert.equal(hit(130,130),-1);
+ for(let selected=0;selected<5;selected++){
+  const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
+  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R6 · UI 2'])assert.ok(dc.records.some(x=>x.t===label),label);
+ }
+});
