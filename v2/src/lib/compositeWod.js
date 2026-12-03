@@ -3,7 +3,7 @@ import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEm
 import {complexResultSummary} from './wodComplexes.js'
 // Multi-part workouts reuse the existing WOD engine and Timer for each part.
 // No separate timer is introduced. Blocks, pauses and outcomes live in the WOD schema.
-import { emomIntervalSeconds, isEmomFormat } from './wodEngine.js'
+import { emomIntervalSeconds, isEmomFormat, emomLayoutSlots } from './wodEngine.js'
 export const COMPOSITE_FORMAT = 'Samansett økt'
 export const COMPOSITE_BLOCK_FORMATS = [
  'AMRAP','For Time','Chipper','Couplet','Triplet','Ladder','Death By',
@@ -124,7 +124,7 @@ export function compositeBlockForTimer(block,index=0){
  return {
   ...normalizeCompositeEmom(block), ...(block.samspel?{samspel:compositeSamspelConfig(block)||block.samspel}:{}), title:block.title||'Del '+(index+1),
   duration_seconds:duration,
-  items:every&&!block.session_preserve_items&&!samspelDouble(block.samspel)?items.map(item=>({...item,minute_slot:item.minute_slot||Array.from({length:slots},(_,i)=>i+1).join(',')})):items,
+  items:every&&!block.samspel&&!block.session_timer_settings&&['all','rotate'].includes(block.emomLayout)?items.map(item=>({...item,minute_slot:emomLayoutSlots(block.emomLayout,duration,Math.round(every*60),item.minute_slot)})):every&&!block.session_preserve_items&&!samspelDouble(block.samspel)?items.map(item=>({...item,minute_slot:item.minute_slot||Array.from({length:slots},(_,i)=>i+1).join(',')})):items,
  }
 }
 

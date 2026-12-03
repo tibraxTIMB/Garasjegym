@@ -8,7 +8,7 @@ export function mainPartFromDraft(d){
  const block={id:'a',title:'Del A',format,transitionMode:'manual',transitionSeconds:0,
  minutes:isEmomFormat(format)?Number(d.emomTotalSeconds)/60:Number(d.timeCap),participation:d.participation,participant_count:d.participation==='individual'?1:Number(d.partnerCount),collaboration:d.collaboration,samspel:d.samspel||null,scoreMode:d.samspel?'none':'auto',rounds:d.rounds,combinationMode:d.combinationMode,ladderStart:d.ladderStart,ladderStep:d.ladderStep,ladderDirection:d.ladderDirection,deathByIntervalSeconds:d.deathByIntervalSeconds}
  if(isEmomFormat(format)){
-  block.emomIntervalSeconds=Number(d.emomEverySeconds);block.session_preserve_items=true
+  block.emomIntervalSeconds=Number(d.emomEverySeconds);block.session_preserve_items=true;block.emomLayout=d.emomLayout||'legacy'
   if(!Number.isInteger(block.emomIntervalSeconds)||block.emomIntervalSeconds<5||Number(d.emomTotalSeconds)%block.emomIntervalSeconds!==0)throw Error('Still inn eit gyldig EMOM-intervall og øktlengd først.')
  }
  if(['Intervall','Tabata','Row Intervals','Stasjonssirkel'].includes(format)){

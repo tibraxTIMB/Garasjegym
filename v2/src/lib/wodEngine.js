@@ -167,3 +167,12 @@ export function formatParticipation(engine) {
   if (engine?.participation === 'team') return 'TEAM · ' + (Number(engine.participant_count) || 3) + ' UTØVARAR';
   return 'INDIVIDUELL';
 }
+
+/** Compile a simple authoring choice into the existing slot contract. Legacy/custom rows are unchanged. */
+export function emomLayoutSlots(layout,durationSeconds,periodSeconds,existing=null){
+ if(layout==='rotate')return null;
+ if(layout!=='all')return existing||null;
+ const count=Number(durationSeconds)/Number(periodSeconds);
+ if(!Number.isInteger(count)||count<1||count>7200||Number(periodSeconds)<5)return existing||null;
+ return Array.from({length:count},(_,i)=>i+1).join(',');
+}
