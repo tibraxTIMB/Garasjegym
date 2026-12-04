@@ -23,7 +23,8 @@ function validateSnapshot(s,plan){
  return {...s,allowed:[...s.allowed]};
 }
 const guard=s=>JSON.stringify([s.state,s.partIndex,s.phaseKey,s.rounds,s.sets,s.allowed]);
-const exact=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const canonical=s=>JSON.stringify([s.seq,s.revision,s.state,s.partIndex,s.phaseKey,s.elapsedMs,s.displaySeconds,s.direction,s.rounds,s.sets,s.pulse,s.allowed]);
+const exact=(a,b)=>canonical(a)===canonical(b);
 export function createDualwerk({store,clock=Date.now,enabled=false}){
  require(store&&typeof store.mutate==='function',500,'Atomic relay store required');
  const on=()=>require(enabled===true,503,'Samkøyrd trening ikkje aktivert');

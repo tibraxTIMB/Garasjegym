@@ -394,6 +394,44 @@ class Bruecke {
         var d=Calendar.info(Time.now(),Time.FORMAT_SHORT);
         return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
     }
+    // Read-only DUALWERK pilot. No remote action handler in this build.
+    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;
+    function dualBegin(id){
+        // Never overwrite an unresolved pilot session in the same app run.
+        if(dualPending!=null||dualAttempt!=null){return;}
+        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualLast=-10000;
+    }
+    function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
+    function dualPublish(body){
+        if(dualBlocked||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
+        if(dualPending==null){
+            if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
+            dualPending=body;
+        }
+        if(tickDelta(Sys.getTimer(),dualLast)<5000){return;}
+        dualLast=Sys.getTimer();
+        var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
+        busy=true;
+        try{C.makeWebRequest(endpoint,{"action"=>"dualPublish","body"=>dualPending},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualDone));}
+        catch(e){busy=false;}
+    }
+    function dualDone(code,data){
+        busy=false;
+        try{
+            if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
+                var r=data["session"];var sent=dualPending["snapshot"];
+                if(r!=null&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
+                    dualAccepted=sent["seq"];
+                    var state=sent["state"];
+                    dualPending=null;
+                    if(state.equals("saved")||state.equals("discarded")||state.equals("interrupted")){dualAttempt=null;}
+                    return;
+                }
+            }
+        }catch(e){}
+        // Do not disrupt local recording or the established bridge on a pilot error.
+        if(code==400||code==401||code==403||code==409||code==503){dualBlocked=true;dualPending=null;}
+    }
     function request(action,body,callback){
         if(busy||!validUrl()){return false;}
         // The network callback is authoritative; some devices report a false transport hint.

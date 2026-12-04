@@ -1,0 +1,43 @@
+import {useEffect,useState,useRef} from 'react'
+import {Watch,Smartphone,Link,Unlink,HeartPulse} from 'lucide-react'
+import {supabase} from '../lib/supabase.js'
+import './dualwerk.css'
+const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'
+const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
+const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
+export const dualwerkEnabled=enabled
+const terminal=s=>['saved','discarded','interrupted'].includes(s)
+const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
+export default function DualwerkView({memberId,visible=true}){
+ const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
+ const generation=useRef(0)
+ useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);if(!enabled||!visible||!supabase||!publicKey||!memberId)return
+  const seq=++generation.current;let busy=false;let disposed=false;let controller=null
+  async function poll(){
+   if(busy||disposed||document.visibilityState==='hidden')return
+   busy=true;controller=new AbortController()
+   const timeout=setTimeout(()=>controller?.abort(),7000)
+   try{const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
+    const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualStatus',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+    if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current)return
+    if(value.session&&(!value.session.snapshot||!Number.isFinite(value.session.ageMs)))throw Error('Invalid state')
+    setCurrent(value.session??null);setReceived(Date.now());setNow(Date.now());setFailed(false)
+   }catch{if(!disposed&&seq===generation.current)setFailed(true)}finally{clearTimeout(timeout);busy=false}
+  }
+  poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
+  document.addEventListener('visibilitychange',poll)
+  return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',poll)}
+ },[memberId,visible])
+ if(!enabled||!visible||!current||terminal(current.snapshot.state))return null
+ const s=current.snapshot,age=current.ageMs+Math.max(0,now-received),fresh=!failed&&current.fresh&&age<=12000
+ // Never extrapolate across an unseen phase boundary. Frozen last acknowledged value.
+ const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
+ return <section className="gg-dualwerk" aria-label="Samkøyrd trening">
+  <header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15}/>:<Unlink size={15}/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Klokke · testvising':'Kontakt ikkje stadfesta'}</small></span></header>
+  <h3>{current.title}</h3><p>{current.partTitle} · {current.format}</p>
+  <div className="gg-dualwerk-time" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
+  <div className="gg-dualwerk-status">{status}</div>
+  <div className="gg-dualwerk-metrics"><span><strong>{s.rounds}</strong> rundar</span><span><strong>{s.sets}</strong> sett</span><span><HeartPulse size={18}/><strong>{fresh&&s.pulse!=null?s.pulse:'–'}</strong> bpm</span></div>
+  <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka. Visninga blir oppdatert frå klokka.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka kan halda fram sjølvstendig.'}</p>
+ </section>
+}

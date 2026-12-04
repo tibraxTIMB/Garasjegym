@@ -243,6 +243,7 @@ class HandgelenkView extends Ui.View {
     var lastScreen=-1;
     var journal;
     var sessionId=null;
+    var dualFinal=null;
     var finishReason="stopped";
     var lastCheckpoint=0;
     var strength;
@@ -444,6 +445,7 @@ class HandgelenkView extends Ui.View {
             }
             fit.begin(program.active?program.plan["title"]:names[engine.mode],program.active?program.isStrengthOnly():engine.mode==6,program.active||engine.mode==6);
             checkpoint();
+            if(program.active&&bridge.dualEnabled()){dualFinal=null;bridge.dualBegin(sessionId);}
         }
         if(engine.state==1 && fit.isActive()) {
             pulswerk.sample(Sys.getTimer());
@@ -468,11 +470,32 @@ class HandgelenkView extends Ui.View {
         if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
+        if(bridge.dualAttempt!=null&&!bridge.dualBlocked){
+            if(dualFinal!=null){if(bridge.dualPending==null){dualFinal["snapshot"]["seq"]=bridge.dualAccepted+1;dualFinal["snapshot"]["revision"]=bridge.dualAccepted+1;}bridge.dualPublish(dualFinal);}
+            else if(program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(tickNow,null));}
+        }else if(bridge.dualAttempt==null){dualFinal=null;}
         var now=Sys.getTimer();
         var interval=drawInterval();
         if(cue!=0||screen!=lastScreen||(interval>0&&tickDelta(now,lastDraw)>=interval)) {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
+    }
+    // Display snapshots only, never write result data or accept mobile commands.
+    function dualSnapshot(now,terminalState){
+        if(!program.active||sessionId==null||bridge.dualAttempt==null||!bridge.dualAttempt.equals(sessionId)){return null;}
+        var state=terminalState;
+        if(state==null){
+            if(screen==5||reviewReady||saveIntent||program.finished){state="review";}
+            else if(screen==14||engine.prep||engine.state==3){state="transition";}
+            else if(engine.state==2){state="paused";}
+            else if(engine.state==1){state="running";}
+            else{state="transition";}
+        }
+        var seq=bridge.dualAccepted+1;
+        var elapsed=minValue(86400000,maxValue(0,sessionWorkSeconds(now)*1000));
+        var direction=state.equals("running")?(engine.mode==0||engine.mode==1||engine.mode==2||engine.mode==3?"down":"up"):"hold";
+        var seconds=engine.mode==4?idiv(engine.elapsed(now),1000):engine.displaySeconds(now);
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+screen.toString(),"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,engine.lapCount()),"sets"=>program.totalSets(),"pulse"=>state.equals("running")?pulse:null,"allowed"=>[]}};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
@@ -531,7 +554,10 @@ class HandgelenkView extends Ui.View {
         if(!storageOk){screen=5;return;}
         if(program.active){fit.setProgramSummary(program);}else if(engine.mode==6){fit.setStrengthSummary(strength);}
         fit.finish();saveResult();screen=5;
-        if(storageOk&&!fit.needsSave()){bridge.sendPending(journal);}
+        if(storageOk&&!fit.needsSave()){
+            if(program.active&&bridge.dualAttempt!=null){dualFinal=dualSnapshot(Sys.getTimer(),"saved");}
+            bridge.sendPending(journal);
+        }
     }
     function onExit() {
         clearSetTiming();
@@ -747,6 +773,7 @@ class HandgelenkView extends Ui.View {
             discarding=true;
         }
         if(!fit.discardWorkout()||!journal.clearDiscard(sessionId)){discardError=true;Ui.requestUpdate();return;}
+        if(program.active&&bridge.dualAttempt!=null){dualFinal=dualSnapshot(Sys.getTimer(),"discarded");}
         discarding=false;discardError=false;reviewReady=false;saveIntent=false;partialFinish=false;sessionId=null;startedAt=0;storageOk=true;transitionUntil=0;
         engine.reset();program.reset();strength.reset();fit.reset();pulswerk.reset();ghost=null;recordNotice=null;
         goHome();
