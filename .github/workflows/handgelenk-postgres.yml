@@ -2,7 +2,7 @@ name: GarasjeGym isolated PostgreSQL contract
 on:
   push:
     branches: [feature/handgelenk-uhrwerk, feature/garmin-bruecke-preflight]
-    paths: ['handgelenk/integration/**', '.github/workflows/handgelenk-postgres.yml']
+    paths: ['handgelenk/integration/**', 'v2/src/lib/dualwerk-view.js', 'v2/src/lib/trainingWakeLock.js', 'v2/src/components/DualwerkView.jsx', 'v2/src/components/dualwerk.css', 'v2/src/components/Training.jsx', 'v2/src/App.jsx', '.github/workflows/handgelenk-postgres.yml']
   workflow_dispatch:
 permissions:
   contents: read
