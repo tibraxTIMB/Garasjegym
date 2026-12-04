@@ -19,8 +19,8 @@ export default function GarminExport({data,approved,busy,onAuthorize,owner}){
  const beginMapping=row=>{setEditSet(row.id);setDraft(row.mapping?[row.mapping.category,row.mapping.subtype]:['','']);setRemember('session');setVerified(false);setAllSets(false);clear()}
  async function applyMapping(){
   if(!editing||!choice||!verified||!isStrengthMapping(editing.catalogue,choice)||!mappingReady||mappingBusy||working||busy||!approved)return
-  const row=editing, pair=[...draft],mode=remember;const next=applyConfirmedVariant(mappings,preview.rows,row,pair,{allSets,confirmed:true});setMappingBusy(true);setMappingError('')
-  try{await onAuthorize();if(mode!=='session'){const saved=await saveGarminApproval(supabase,owner,row.exerciseRecord,pair,{asDefault:mode==='default',confirmed:true});setApprovals(old=>[...old.filter(a=>!(a.exercise_id===saved.exercise_id&&a.variant_key===saved.variant_key)),saved])}
+  const row=editing, pair=[...draft],mode=remember;setMappingBusy(true);setMappingError('')
+  try{const next=applyConfirmedVariant(mappings,preview.rows,row,pair,{allSets,confirmed:true});await onAuthorize();if(mode!=='session'){const saved=await saveGarminApproval(supabase,owner,row.exerciseRecord,pair,{asDefault:mode==='default',confirmed:true});setApprovals(old=>[...old.filter(a=>!(a.exercise_id===saved.exercise_id&&a.variant_key===saved.variant_key)),saved])}
    setMappings(next);setEditSet(null);setVerified(false);clear();setMessage(mode==='session'?'Kopling stadfesta for dette settet.':'Kopling lagra på kontoen.')
   }catch(e){setMappingError(e.message||'Koplinga kunne ikkje lagrast.')}finally{setMappingBusy(false)}
  }
@@ -38,7 +38,7 @@ export default function GarminExport({data,approved,busy,onAuthorize,owner}){
    setMessage('FIT bestod intern SDK-dekoding. Importer manuelt i Garmin Connect. Visning av sett må kontrollerast der.')
   }catch(e){setMessage(e.message||'FIT-eksport feila.')}finally{setWorking(false)}
  }
- return <section className="gg-werkstatt-preview"><h4>Garmin FIT · éi styrkeaktivitet</h4><p>Vel ei eiga økt. Filformatet blir koda og dekoda med Garmin sin offisielle SDK. Garmin Connect kan tolka sett annleis; ingen direkte synkronisering. Ikkje eksporter lagresultat som personlege resultat.</p><label>Økt<select value={id} disabled={working||busy} onChange={e=>select(e.target.value)}><option value="">Vel økt</option>{records.logs.map(l=><option key={l.id} value={l.id}>{l.workout_date} · {l.title}</option>)}</select></label>{error&&<p role="alert">{error}</p>}{preview&&<>
+ return <section className="gg-werkstatt-preview"><h4>Garmin FIT · éi styrkeaktivitet</h4><p>Vel ei eiga økt. Filformatet blir koda og dekoda med Garmin sin offisielle SDK. Garmin Connect kan tolka sett annleis; ingen direkte synkronisering. Ikkje eksporter lagresultat som personlege resultat.</p><label>Økt<select value={id} disabled={working||busy||mappingBusy} onChange={e=>select(e.target.value)}><option value="">Vel økt</option>{records.logs.map(l=><option key={l.id} value={l.id}>{l.workout_date} · {l.title}</option>)}</select></label>{error&&<p role="alert">{error}</p>}{preview&&<>
  <p>{preview.rows.length} registrerte sett · {invalid} avvik. {preview.elapsed?'Registrert medgått tid: '+preview.elapsed+' s. Stadfest sjølv kva tid Garmin skal få.':''}</p>
  <div className="gg-werkstatt-toolbar"><label>Start (lokal tid på eininga)<input type="datetime-local" disabled={working} value={start} onChange={e=>{setStart(e.target.value);clear()}}/></label><label>Medgått tid (sek)<input type="number" min="1" max="86400" value={elapsed} disabled={working} onChange={e=>{setElapsed(e.target.value);clear()}}/></label><label>Aktiv timertid (sek)<input type="number" min="1" max="86400" value={timer} disabled={working} onChange={e=>{setTimer(e.target.value);clear()}}/></label></div>
  <p>Vel faktiske eller uttrykkeleg stadfesta omtrentlege økttider. Ukjend setttid blir ikkje oppdikta. Vekt i FIT har oppløysing 1/16 kg.</p>
