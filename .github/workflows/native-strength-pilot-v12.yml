@@ -1,7 +1,7 @@
-name: NATIVWERK v12 overlay verification
+name: NATIVWERK v13 receipt overlay verification
 on:
   push:
-    branches: [fix/native-strength-pilot-v12]
+    branches: [fix/native-receipt-v13]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,10 +21,10 @@ jobs:
           import fs from 'node:fs'
           import path from 'node:path'
           import assert from 'node:assert/strict'
-          const bundle=JSON.parse(fs.readFileSync('handgelenk/deploy/native-pilot/v12-candidate.json','utf8'))
-          assert.equal(bundle.baseVersion,12)
+          const bundle=JSON.parse(fs.readFileSync('handgelenk/deploy/native-pilot/v13-receipt-candidate.json','utf8'))
+          assert.equal(bundle.baseVersion,13)
           assert.equal(bundle.defaultEnabled,false)
-          const root=process.env.RUNNER_TEMP+'/native-v12'
+          const root=process.env.RUNNER_TEMP+'/native-v13'
           fs.mkdirSync(root,{recursive:true})
           fs.writeFileSync(root+'/package.json','{"type":"module"}')
           for(const f of bundle.files){
@@ -34,15 +34,15 @@ jobs:
             fs.mkdirSync(path.dirname(dest),{recursive:true})
             fs.writeFileSync(dest,f.content)
           }
-          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json']){
-            fs.copyFileSync(p,path.join(root,p))
+          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
+            fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.copyFileSync(p,path.join(root,p))
           }
           JS
       - name: Test current native route, owner isolation, revocation and unsupported workouts
-        run: node --test "$RUNNER_TEMP/native-v12/handgelenk/nativwerk/native-download.test.mjs"
+        run: node --test "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-download.test.mjs" "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-receipt.test.mjs"
       - name: Verify adapter routing and default-off gate
         run: |
-          cd "$RUNNER_TEMP/native-v12"
+          cd "$RUNNER_TEMP/native-v13"
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
           import {createWatchCandidate} from './handgelenk/integration/supabase-watch-adapter.mjs'
@@ -60,9 +60,9 @@ jobs:
         with:
           deno-version: v2.9.8
       - name: Check deployed Deno module graph
-        run: deno check --no-lock --no-config "$RUNNER_TEMP/native-v12/index.ts"
+        run: deno check --no-lock --no-config "$RUNNER_TEMP/native-v13/index.ts"
       - uses: actions/upload-artifact@v4
         with:
-          name: NATIVWERK-v12-candidate-NOT-DEPLOYED
-          path: handgelenk/deploy/native-pilot/v12-candidate.json
+          name: NATIVWERK-v13-receipt-candidate-NOT-DEPLOYED
+          path: handgelenk/deploy/native-pilot/v13-receipt-candidate.json
           if-no-files-found: error
