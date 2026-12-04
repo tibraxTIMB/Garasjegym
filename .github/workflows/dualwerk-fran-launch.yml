@@ -39,3 +39,9 @@ jobs:
         run: |
           python3 -m py_compile scripts/werkstatt-portal-browser-test.py scripts/tablet-lab-browser-test.py
           node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const src=fs.readFileSync('src/components/SessionStartReview.jsx','utf8');assert.equal(src.split('>Opne treningstimer</button>').length,2);for(const p of ['scripts/werkstatt-portal-browser-test.py','scripts/tablet-lab-browser-test.py']){const s=fs.readFileSync(p,'utf8');assert.ok(s.includes('Opne treningstimer'));assert.ok(!s.includes('Til klokka'));}"
+      - name: Check review layout in Chromium at mobile and tablet widths
+        working-directory: v2
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+          python scripts/session-start-review-layout.py
