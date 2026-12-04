@@ -128,3 +128,19 @@ test('E07 three bench sets use watch-measured time automatically, preserve rest 
  assert.equal((await runEnrichment({job:timed,transport,journal})).status,'verified-existing');assert.equal(written,1);
  }finally{journal.close();rmSync(root,{recursive:true,force:true})}
 });
+
+test('B07 preflight endpoint uses same origin, code, owner and never writes even in pilot mode',async()=>{
+ const root=mkdtempSync(join(tmpdir(),'gg-preflight-'));const f=fixture(root),code='a'.repeat(64),b=createLocalBridge({transport:f.transport,journal:f.journal,owner,code,allowWrites:true,authorizeWrite:async()=>true})
+ try{
+  await new Promise((resolve,reject)=>{b.server.once('error',reject);b.server.once('listening',resolve);b.listen()})
+  const request=(body,headers={})=>fetch('http://127.0.0.1:47839/v1/preflight',{method:'POST',headers:{Origin:'https://tibraxtimb.github.io','Content-Type':'application/json','X-GG-Bridge':code,...headers},body:JSON.stringify(body)})
+  assert.equal((await request({jobs:[job]},{Origin:'https://other.invalid'})).status,403)
+  assert.equal((await request({jobs:[job],approvedFingerprint:code})).status,403)
+  const response=await request({jobs:[job,{...job,owner:'other',logId:'b'}]})
+  assert.equal(response.status,200)
+  const result=await response.json()
+  assert.equal(result.mode,'read-only')
+  assert.deepEqual(result.results.map(x=>x.status),['review-slots','invalid-job'])
+  assert.equal(f.writes(),0)
+ }finally{await new Promise(r=>b.server.close(r));f.journal.close();rmSync(root,{recursive:true,force:true})}
+})
