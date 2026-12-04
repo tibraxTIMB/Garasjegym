@@ -1,5 +1,8 @@
 import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import {useEffect,useState,useRef} from 'react'
+import {createPortal} from 'react-dom'
+import {Minimize2,Maximize2} from 'lucide-react'
+import './timer-viewport.css'
 import {Watch,Smartphone,Link,Unlink,HeartPulse} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import './dualwerk.css'
@@ -7,10 +10,11 @@ const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VI
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const dualwerkEnabled=enabled
-import {readDualwerkSession,dualwerkPresentation,dualwerkLaunchState,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
+import {readDualwerkSession,dualwerkPresentation,dualwerkDisplaySeconds,dualwerkLaunchState,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
+ const [expanded,setExpanded]=useState(true)
  const [hasWatch,setHasWatch]=useState(false),[waiting,setWaiting]=useState(false)
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
  const detachLock=useRef(false),responseFence=useRef(0)
@@ -21,11 +25,13 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   if(!keepAwake)return
   return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
  },[keepAwake,memberId])
- useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);setHasWatch(false);setWaiting(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
+ useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);setHasWatch(false);setWaiting(false);setExpanded(true);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
-  const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false
+  const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false;let lastPoll=0;let activeSession=false
   async function poll(){
    if(busy||disposed||document.visibilityState==='hidden')return
+   if(!activeSession&&Date.now()-lastPoll<5000)return
+   lastPoll=Date.now()
    const fence=responseFence.current;busy=true;controller=new AbortController()
    const timeout=setTimeout(()=>controller?.abort(),7000)
    try{const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
@@ -39,13 +45,14 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
      paired=d.devices.some(x=>!x.revoked&&!x.expired)
     }
     if(disposed||seq!==generation.current||fence!==responseFence.current||detachLock.current)return
-    if(active){sawActive=true;setWaiting(false)}
+    activeSession=active
+    if(active){if(!sawActive)setExpanded(true);sawActive=true;setWaiting(false)}
     setHasWatch(!sawActive&&paired===true)
     setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
     onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})})
    }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
-  poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
+  poll();const interval=setInterval(poll,1500),clock=setInterval(()=>setNow(Date.now()),200)
   document.addEventListener('visibilitychange',poll)
   return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',poll)}
  },[memberId,visible,onPresence])
@@ -69,16 +76,16 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   return received?null:<section className="gg-dualwerk" role="status">Ser etter aktiv klokkeøkt …</section>
  }
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
- // Never extrapolate across an unseen phase boundary. Frozen last acknowledged value.
+ const displaySeconds=dualwerkDisplaySeconds(current,{now,received,failed})
+ // A display-only estimate. Never invent a phase transition or save on the phone.
  const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
- return <section className="gg-dualwerk" aria-label="Samkøyrd trening">
-  <header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15}/>:<Unlink size={15}/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Testvising · oppdatert frå klokka':'Kontakt ikkje stadfesta'}</small></span></header>
-  <h3>{current.title}</h3><p>{current.partTitle} · {current.format}</p>
-  <div className="gg-dualwerk-time" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
-  <div className="gg-dualwerk-status">{status}</div>
+ const content=<section className={expanded?'gg-live-timer gg-dualwerk-live':'gg-dualwerk'} aria-label="Samkøyrd trening">
+  <header className={expanded?"gg-live-timer__header":undefined}><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15}/>:<Unlink size={15}/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Klokka styrer · synkronisert vising':'Kontakt ikkje stadfesta'}</small></span><button type="button" className="gg-dualwerk-expand" aria-label={expanded?'Minimer timer':'Fullskjerm timer'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button></header>
+  <div className={expanded?'gg-live-timer__body gg-dualwerk-body':undefined}><div className={expanded?'gg-live-timer__clock-area':undefined}><div className="gg-live-timer__status"><h3>{current.title}</h3><div className="gg-live-timer__phase">{status}</div></div><div className={expanded?'gg-clock-digit-slot':undefined}><div className={expanded?'gg-live-timer__time':'gg-dualwerk-time'} role="timer" aria-label={fresh?'Estimert synkron tid':'Sist motteken tid'}>{time(displaySeconds)}</div></div><div className="gg-live-timer__time-label">{fresh?s.direction==='down'?'TID ATT':s.direction==='up'?'MEDGÅTT TID':'TID':'SIST STADFESTA TID'}</div></div><div className={expanded?'gg-live-timer__context':undefined}><div className="gg-live-timer__exercise"><div className="gg-live-timer__exercise-title"><span>AKTUELL DEL</span></div><strong>{current.partTitle}</strong><small>{current.format}</small></div>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
-  <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka. Visninga blir oppdatert frå klokka.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka kan halda fram sjølvstendig.'}</p>
+  </div></div><footer className={expanded?'gg-live-timer__footer gg-dualwerk-footer':undefined}><p className="gg-dualwerk-note">{fresh?'Klokka styrer økta. Mobilen viser tida mellom stadfesta oppdateringar.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka held fram sjølvstendig.'}</p>
   {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</p>}
   {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
- </section>
+ </footer></section>
+ return expanded?createPortal(<div className="gg-dualwerk-stage engine-timer timer-focused timer-customized">{content}</div>,document.body):content
 }
