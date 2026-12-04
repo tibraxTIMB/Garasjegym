@@ -266,11 +266,14 @@ class Zifferblatt {
         return item["dose"]!=null?item["dose"]:"Sjå øvingsplan";
     }
     // Dense live workout rows: show both movements rather than a generic part title.
-    function liveMovement(row){
+    function liveMovement(row,roundIndex){
         var reps=row["reps"];
         var sequence=row["roundReps"];
         var dose=reps!=null?reps.toString()+" × ":"";
-        if(sequence!=null&&sequence.size()>0){dose="";for(var i=0;i<sequence.size();i+=1){dose+=(i==0?"":"-")+sequence[i].toString();}dose+=" × ";}
+        if(sequence!=null&&sequence.size()>0){
+            if(roundIndex>=0){dose=sequence[minValue(roundIndex,sequence.size()-1)].toString()+" × ";}
+            else{dose="";for(var i=0;i<sequence.size();i+=1){dose+=(i==0?"":"-")+sequence[i].toString();}dose+=" × ";}
+        }
         return dose+row["name"];
     }
     function mainClock(dc,y,value,color){
@@ -371,6 +374,7 @@ class Zifferblatt {
             var phase=e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
             if(e.mode==6&&e.state==1){context=v.program.active?v.program.progressText():"Sett "+e.lapCount().toString();}
+            if(v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null&&v.program.part()["roundGoal"]>0){context="Runde "+minValue(e.lapCount()+1,v.program.part()["roundGoal"]).toString()+"/"+v.program.part()["roundGoal"].toString();}
             if(e.mode==1){context="EMOM "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             var stateLabel=e.mode==4&&!e.prep&&e.state==1?"Medgått":phase;
@@ -391,11 +395,12 @@ class Zifferblatt {
                     trainingDose(dc,164,rest?"Kvile":planDose(row),accent);
                 }else{
                     if(e.mode==1&&scheduledRows.size()>1){
-                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]]),G.COLOR_WHITE,218,18);
-                        trainingDose(dc,164,liveMovement(rows[scheduledRows[1]])+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
+                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]],-1),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,164,liveMovement(rows[scheduledRows[1]],-1)+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
                     }else if(e.mode==4&&rows.size()==2){
-                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[0]),G.COLOR_WHITE,218,18);
-                        trainingDose(dc,164,liveMovement(rows[1]),accent);
+                        var r=part["roundGoal"]!=null&&part["roundGoal"]>0?e.lapCount():-1;
+                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[0],r),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,164,liveMovement(rows[1],r),accent);
                     }else{
                         boundedText(dc,130,148,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,20);
                         if(e.mode==1){label(dc,166,"Ingen øving planlagd",accent);}
@@ -440,7 +445,7 @@ class Zifferblatt {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
                 var quick=v.program.active&&!v.program.part()["warm"]&&v.program.quickEligible();
                 var measuresSet=e.mode==6&&!v.program.active||v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3);
-                label(dc,198,repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":measuresSet?"LAP · Sett":"LAP · Runde",accent);
+                label(dc,198,repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":measuresSet?"LAP · Sett":v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null?"LAP · Runde ferdig":"LAP · Runde",accent);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
         } else if(screen==11) {
