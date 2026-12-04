@@ -17,7 +17,7 @@ test('native view is never pushed over active, paused, preparing, transitioning 
 });
 test('selection uses stable plan identity and rejects stale native menu selections',()=>{
  const select=method('nativeLibrarySelected');let chosen=[],updates=0;
- const v={screen:12,engine:{state:0,prep:false},program:{active:false},programIndex:0,bridge:{busy:false,count:()=>2,planAt:i=>vm.runInContext(JSON.stringify({planId:['idB','idA'][i]}),ctx),morePlans:false,refreshPlans(){updates++}},selectPlan(){chosen.push(this.programIndex)}};
+ const v={screen:12,engine:{state:0,prep:false},program:{active:false},programIndex:0,bridge:{busy:false,count:()=>2,planAt:i=>vm.runInContext('('+JSON.stringify({planId:['idB','idA'][i]})+')',ctx),morePlans:false,refreshPlans(){updates++}},selectPlan(){chosen.push(this.programIndex)}};
  const call=x=>select.call(v,vm.runInContext(JSON.stringify(x),ctx));
  call('idA');assert.deepEqual(chosen,[1]);
  call('stale');assert.deepEqual(chosen,[1]);
