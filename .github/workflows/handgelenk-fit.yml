@@ -2,7 +2,7 @@ name: HANDGELENK native FIT validation
 on:
   push:
     branches: [feature/handgelenk-uhrwerk]
-    paths: ['handgelenk/integration/**', '.github/workflows/handgelenk-fit.yml']
+    paths: ['handgelenk/integration/**', 'v2/src/lib/eisenbruecke*', 'v2/src/lib/exportwerkFit.js', 'v2/scripts/exportwerk-fit.test.mjs', '.github/workflows/handgelenk-fit.yml']
   workflow_dispatch:
 permissions:
   contents: read
