@@ -1,7 +1,7 @@
 name: GARASJEGYM HB30-R10 - Fenix and vivoactive test build
 on:
   push:
-    branches: [feature/handgelenk-uhrwerk]
+    branches: [feature/handgelenk-uhrwerk, feature/garmin-bruecke-preflight]
     paths: ['handgelenk/**', '.github/workflows/handgelenk-device.yml']
   workflow_dispatch:
 permissions:
