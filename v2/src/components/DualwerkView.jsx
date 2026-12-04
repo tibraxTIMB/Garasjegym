@@ -7,7 +7,7 @@ const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VI
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const dualwerkEnabled=enabled
-import {readDualwerkSession,dualwerkPresentation,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
+import {readDualwerkSession,dualwerkPresentation,dualwerkLaunchState,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
@@ -42,7 +42,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
     if(active){sawActive=true;setWaiting(false)}
     setHasWatch(!sawActive&&paired===true)
     setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
-    onPresence?.({memberId,state:active?'active':!sawActive&&paired?'choice':'none'})
+    onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})})
    }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
   poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
