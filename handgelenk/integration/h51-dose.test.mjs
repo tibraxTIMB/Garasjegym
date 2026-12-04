@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {compileWatchPlan} from './minimalwerk.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {compileWatchPlan,validateActivityMetrics,makeWatchPayload} from './minimalwerk.mjs';
 const id='00000000-0000-4000-8000-000000000001',ex='00000000-0000-4000-8000-000000000002';
 test('interval prescription preserves seconds, distance and calories without fabricated reps',()=>{
  const make=(levels)=>({id,name:'Synthetic',format:'Intervall',timer_settings:{workout_schema:{interval:{work_seconds:30,rest_seconds:10},rounds:2,items:[{exercise_id:ex,exercise_name:'Roing',levels:{rx:levels}}]}}});
@@ -22,4 +22,19 @@ test('Fran round sequence is wire data, not an ambiguous textual rep dose',()=>{
  assert.equal(p.parts[0].items[0].reps,null);
  w.timer_settings.workout_schema.items[1].levels.rx.reps='21';
  assert.equal(compileWatchPlan(w).parts[0].roundGoal,undefined);
+});
+
+test('optional Garmin metrics preserve null/zero, reject fabricated or malformed values and do not change legacy result format',()=>{
+ assert.equal(validateActivityMetrics(null),null);
+ assert.deepEqual(validateActivityMetrics({calories:0,averageHeartRate:145,maxHeartRate:175,trainingEffect:3.2,timerMillis:540000,pulseSamples:510,zoneSamples:[0,10,100,200,150,50,0]}),{source:'garmin_activity_info',calories_kcal:0,timer_milliseconds:540000,average_heart_rate:145,max_heart_rate:175,training_effect:3.2,pulse_samples:510,zone_samples:[0,10,100,200,150,50,0]});
+ for(const x of [{calories:-1},{averageHeartRate:255},{trainingEffect:6},{zoneSamples:[0]},{timerMillis:'540000'}])assert.throws(()=>validateActivityMetrics(x));
+ const plan=compileWatchPlan({id,name:'Styrke',format:'For Time',timer_settings:{workout_schema:{time_cap_seconds:540,items:[{exercise_id:ex,exercise_name:'Thruster',levels:{rx:{reps:10}}}]}}});
+ const r={planId:plan.planId,parts:[{id:plan.parts[0].id,elapsed:400,status:'completed',sets:[{key:plan.parts[0].items[0].key,reps:10,kg:20,confirmed:true}],splits:[]}]};
+ const opts={saveToken:id,workoutDate:'2026-12-04'};
+ const legacy=makeWatchPayload(plan,r,opts);
+ assert.equal(legacy.result_data.activity_metrics,undefined);
+ const modern=makeWatchPayload(plan,{...r,activityMetrics:{calories:100}},opts);
+ assert.equal(modern.result_data.activity_metrics.calories_kcal,100);
+ assert.deepEqual(modern.exercises,legacy.exercises);
+ assert.equal(modern.score_time_seconds,legacy.score_time_seconds);
 });
