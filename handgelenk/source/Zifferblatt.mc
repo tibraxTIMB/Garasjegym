@@ -12,7 +12,7 @@ class Zifferblatt {
     function initialize() {}
     // MIP instrument typography: fixed slots, measured strings, no animation dependency.
     function meta(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,24);}
-    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,224,24);}
+    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,224,y>=147?28:22);}
     function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,21);}
     function timerHeader(dc,v,title){
         var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";
@@ -494,14 +494,14 @@ class Zifferblatt {
             meta(dc,49,!v.storageOk?"Lagringsfeil":stateLabel,!v.storageOk?red:color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
             var solo=e.mode==5&&!v.program.active&&e.state==1&&!e.prep;
-            var exerciseY=e.state==1?152:144;var doseY=e.state==1?(v.touchTraining?174:178):164;
+            var exerciseY=e.state==1?147:144;var doseY=e.state==1?(v.touchTraining?174:178):164;
             // When no movement details are needed, give the clock the entire centre.
             var roomy=e.state==1&&!e.prep&&!v.program.active&&e.mode!=6;
             if(v.bridge.designValue("largeTimer",true)){
                 if(solo){fittedClock(dc,130,time,G.COLOR_WHITE,112);}
                 else if(roomy){fittedClock(dc,119,time,G.COLOR_WHITE,108);}
-                else if(e.state==1&&!e.prep){mainClock(dc,100,time,G.COLOR_WHITE);}
-                else{fittedClock(dc,100,time,G.COLOR_WHITE,78);}
+                else if(e.state==1&&!e.prep){fittedClock(dc,96,time,G.COLOR_WHITE,72);}
+                else{fittedClock(dc,100,time,G.COLOR_WHITE,66);}
             }else{fittedClock(dc,solo?130:101,time,G.COLOR_WHITE,58);}
             var sub=solo||e.mode==0&&e.state==1?"":e.lapCount().toString()+" rundar";
             if(e.mode==6) {sub=e.state==1?"":"SETT "+e.lapCount().toString();}
