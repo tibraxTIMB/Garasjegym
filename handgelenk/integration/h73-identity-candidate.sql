@@ -79,7 +79,7 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.gg_watch_identity_query(jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.gg_watch_identity_query(jsonb) TO service_role;
-CREATE OR REPLACE FUNCTION public.gg_watch_sync_query(p_request jsonb) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=pg_catalog,pg_temp AS $
+CREATE OR REPLACE FUNCTION public.gg_watch_sync_query(p_request jsonb) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE op text:=p_request->>'op'; m uuid:=(p_request->>'member')::uuid; d uuid:=(p_request->>'device')::uuid; w uuid:=(p_request->>'wodId')::uuid;
  delivery uuid:=(p_request->>'deliveryId')::uuid; off integer:=coalesce((p_request->>'offset')::integer,0); n integer; result jsonb; old_claims text; old_sub text;
  day_value date:=(clock_timestamp() AT TIME ZONE 'Europe/Oslo')::date; ms bigint:=floor(extract(epoch from clock_timestamp())*1000);
@@ -123,8 +123,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   SELECT coalesce(jsonb_agg(row_data ORDER BY workout_date DESC,id DESC),'[]'::jsonb) INTO result FROM (
    SELECT l.workout_date,l.id,jsonb_build_object('id',l.id,'title',left(coalesce(l.title,'Økt'),80),'date',l.workout_date,'format',left(coalesce(l.format,''),30),
-    'rounds',l.score_rounds,'reps',l.score_reps,'kg',l.score_load_kg,'seconds',CASE WHEN l.score_time_seconds IS NOT NULL THEN l.score_time_seconds WHEN l.result_data->>'elapsed_seconds' ~ '^[0-9]{1,7}([.][0-9]{1,3})?
- THEN (l.result_data->>'elapsed_seconds')::numeric ELSE NULL END) row_data
+    'rounds',l.score_rounds,'reps',l.score_reps,'kg',l.score_load_kg,'seconds',CASE WHEN l.score_time_seconds IS NOT NULL THEN l.score_time_seconds WHEN l.result_data->>'elapsed_seconds' ~ '^[0-9]{1,7}([.][0-9]{1,3})?$' THEN (l.result_data->>'elapsed_seconds')::numeric ELSE NULL END) row_data
     FROM public.workout_logs l WHERE l.member_id=m ORDER BY l.workout_date DESC,l.id DESC LIMIT 13 OFFSET off
   ) q;
   SET LOCAL ROLE service_role;
@@ -132,7 +131,7 @@ BEGIN
   RETURN jsonb_build_object('rows',CASE WHEN jsonb_array_length(result)>12 THEN result-12 ELSE result END,'offset',off,'more',jsonb_array_length(result)>12);
  END IF;
  RAISE EXCEPTION 'Unknown operation';
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.gg_watch_sync_query(jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.gg_watch_sync_query(jsonb) TO service_role;
 COMMIT;
