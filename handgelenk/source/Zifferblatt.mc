@@ -12,7 +12,7 @@ class Zifferblatt {
     function initialize() {}
     // MIP instrument typography: fixed slots, measured strings, no animation dependency.
     function meta(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,212,20);}
-    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,218,22);}
+    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,218,19);}
     function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_TINY,value,color,212,16);}
     function timerHeader(dc,v,title){
         var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";
@@ -280,12 +280,15 @@ class Zifferblatt {
         }
         return dose+row["name"];
     }
-    function mainClock(dc,y,value,color){
+    function mainClock(dc,y,value,color){fittedClock(dc,y,value,color,72);}
+    // PIXELWERK: select native glyphs against the available measured box.
+    // The solo instrument layout has room for the full HOT number font.
+    function fittedClock(dc,y,value,color,maxHeight){
         // A clock must never abbreviate the digits. Fit the complete number.
         var fonts=[G.FONT_NUMBER_HOT,G.FONT_NUMBER_MEDIUM,G.FONT_NUMBER_MILD,G.FONT_LARGE,G.FONT_MEDIUM,G.FONT_SMALL,G.FONT_TINY];
         for(var i=0;i<fonts.size();i+=1){
             var font=fonts[i];
-            if(dc.getFontHeight(font)<=66&&dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){
+            if(dc.getFontHeight(font)<=maxHeight&&dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){
                 dc.setColor(color,G.COLOR_TRANSPARENT);
                 dc.drawText(130,y,font,value,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
                 return;
@@ -357,6 +360,10 @@ class Zifferblatt {
         return "Runde";
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
+    function historyIdentity(dc,date,name){
+        label(dc,89,date,dim);
+        boundedText(dc,130,113,G.FONT_SMALL,name,G.COLOR_WHITE,210,22);
+    }
     function reviewSummary(v,e){
         if(!v.program.active){
             return e.mode==6?v.strength.rows.size().toString()+" logga sett":e.lapCount().toString()+" rundar";
@@ -443,6 +450,7 @@ class Zifferblatt {
             var phase=e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
             if(e.mode==6&&e.state==1){context=v.program.active?v.program.progressText():"Sett "+e.lapCount().toString();}
+            if(e.mode==0&&e.state==1){context=e.lapCount().toString()+" rundar";}
             if(v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null&&v.program.part()["roundGoal"]>0){context="Runde "+minValue(e.lapCount()+1,v.program.part()["roundGoal"]).toString()+"/"+v.program.part()["roundGoal"].toString();}
             if(e.mode==1){context="Intervall "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
@@ -451,8 +459,14 @@ class Zifferblatt {
             if(context.length()>0){stateLabel=context+" · "+stateLabel;}
             meta(dc,53,!v.storageOk?"Lagringsfeil":stateLabel,!v.storageOk?red:color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
-            if(v.bridge.designValue("largeTimer",true)){mainClock(dc,101,time,G.COLOR_WHITE);}else{boundedText(dc,130,101,G.FONT_NUMBER_MEDIUM,time,G.COLOR_WHITE,226,58);}
-            var sub="RUNDAR "+e.lapCount().toString();
+            var solo=e.mode==5&&!v.program.active&&e.state==1&&!e.prep;
+            var exerciseY=e.state==1?151:144;var doseY=e.state==1?173:164;
+            if(v.bridge.designValue("largeTimer",true)){
+                if(solo){fittedClock(dc,130,time,G.COLOR_WHITE,99);}
+                else if(e.state==1&&!e.prep){mainClock(dc,101,time,G.COLOR_WHITE);}
+                else{fittedClock(dc,101,time,G.COLOR_WHITE,66);}
+            }else{fittedClock(dc,solo?130:101,time,G.COLOR_WHITE,58);}
+            var sub=solo?"":e.lapCount().toString()+" rundar";
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
             if(e.mode==1||e.mode==2||e.mode==3) {sub="";}
             if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&e.mode!=6){
@@ -460,34 +474,34 @@ class Zifferblatt {
                 if(idx>=0){
                     var row=rows[idx];var name=row["name"];
                     if(rest){var slot=minValue(e.slots-1,idiv(elapsed,(e.work+e.rest)*1000));if(slot+1<e.slots&&v.bridge.designValue("showNext",true)){name="Neste: "+rows[(slot+1)%rows.size()]["name"];}else{name=slot+1<e.slots?"Kvile":"Siste kvile";}}
-                    trainingTitle(dc,144,name,G.COLOR_WHITE);
-                    if(!rest){trainingDose(dc,166,planDose(row),accent);}
+                    trainingTitle(dc,exerciseY,name,G.COLOR_WHITE);
+                    if(!rest){trainingDose(dc,doseY,planDose(row),accent);}
                 }else{
                     if(e.mode==1&&scheduledRows.size()>1){
-                        boundedText(dc,130,144,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]],-1),G.COLOR_WHITE,218,18);
-                        trainingDose(dc,166,liveMovement(rows[scheduledRows[1]],-1)+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
+                        boundedText(dc,130,exerciseY,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]],-1),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,doseY,liveMovement(rows[scheduledRows[1]],-1)+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
                     }else if(e.mode==4&&rows.size()==2){
                         var r=part["roundGoal"]!=null&&part["roundGoal"]>0?e.lapCount():-1;
-                        boundedText(dc,130,144,G.FONT_SMALL,liveMovement(rows[0],r),G.COLOR_WHITE,218,18);
-                        trainingDose(dc,166,liveMovement(rows[1],r),accent);
+                        boundedText(dc,130,exerciseY,G.FONT_SMALL,liveMovement(rows[0],r),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,doseY,liveMovement(rows[1],r),accent);
                     }else{
-                        boundedText(dc,130,148,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,20);
-                        if(e.mode==1){label(dc,166,"Ingen øving planlagd",accent);}
-                        else{label(dc,166,rows.size().toString()+" øvingar · sjå øvingsside",accent);}
+                        boundedText(dc,130,exerciseY,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,20);
+                        if(e.mode==1){label(dc,doseY,"Ingen øving planlagd",accent);}
+                        else{label(dc,doseY,rows.size().toString()+" øvingar · sjå øvingsside",accent);}
                     }
                 }
             }else if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&!v.program.part()["warm"]&&e.mode==6){
                 var st=v.program;var item=st.currentItem();var nm=item["name"];
-                trainingTitle(dc,144,nm,G.COLOR_WHITE);
+                trainingTitle(dc,exerciseY,nm,G.COLOR_WHITE);
                 var dose=st.repsKnown?st.reps.toString()+" reps":item["durationSeconds"]!=null?item["durationSeconds"].toString()+" s":item["distanceMeters"]!=null?item["distanceMeters"].toString()+" m":item["calories"]!=null?item["calories"].toString()+" cal":"Reps ikkje fastsett";
-                trainingDose(dc,166,dose+(st.kgQuarter>=0?" · "+st.kgText():""),accent);
+                trainingDose(dc,doseY,dose+(st.kgQuarter>=0?" · "+st.kgText():""),accent);
             }else if(!e.prep&&e.state==1&&e.mode==6&&!v.program.active&&v.strength.repeatEligible()){
-                boundedText(dc,130,148,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE,214,20);
-                label(dc,166,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
+                boundedText(dc,130,exerciseY,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE,214,20);
+                label(dc,doseY,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
             }else if(!e.prep){
                 // Interval number already has its own context slot above the timer.
                 if(sub.length()>0||e.state==0&&v.program.active){
-                    boundedText(dc,130,148,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color,214,20);
+                    boundedText(dc,130,exerciseY,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color,214,20);
                 }
             }
             if(!e.prep&&e.state!=0){
@@ -507,7 +521,7 @@ class Zifferblatt {
                     workDetail="Sett "+(v.strength.rows.size()+1).toString();
                 }
                 // Ready/paused actions own the lower slots; never print over them.
-                if(e.state==1&&dc.getFontHeight(G.FONT_XTINY)<=14){boundedText(dc,130,181,G.FONT_XTINY,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?(hr.length()>0?"Oppvarming · "+hr:"Oppvarming"):workDetail,!v.storageOk?red:dim,200,14);}
+                if(e.state==1&&!v.program.active&&e.mode!=6&&!solo&&sub.length()==0&&dc.getFontHeight(G.FONT_XTINY)<=19){boundedText(dc,130,173,G.FONT_XTINY,!v.storageOk?"Lagringsfeil":v.program.active&&v.program.part()["warm"]?(hr.length()>0?"Oppvarming · "+hr:"Oppvarming"):workDetail,!v.storageOk?red:dim,200,14);}
             }
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
@@ -665,11 +679,10 @@ class Zifferblatt {
             button(dc,70,52,120,31,"Nyare",false);
             var row=v.bridge.ggHistoryRow();
             if(row!=null){
-                label(dc,89,row["date"],dim);
-                titlePair(dc,114,row["title"],G.COLOR_WHITE);
+                historyIdentity(dc,row["date"],row["title"]);
                 var detail=row["seconds"]!=null?v.mmss(row["seconds"].toNumber()):row["kg"]!=null?row["kg"].toString()+" kg":row["rounds"]!=null?row["rounds"].toString()+" rundar":"Registrert økt";
-                text(dc,130,145,G.FONT_MEDIUM,detail,accent);
-                label(dc,164,row["format"]+(row["reps"]!=null?" · "+row["reps"].toString()+" reps":""),dim);
+                boundedText(dc,130,140,G.FONT_MEDIUM,detail,accent,208,27);
+                label(dc,162,row["format"]+(row["reps"]!=null?" · "+row["reps"].toString()+" reps":""),dim);
             }else{
                 titlePair(dc,115,v.bridge.ggHistoryStatus,G.COLOR_WHITE);
                 label(dc,148,"MENU · Oppdater",dim);
@@ -683,10 +696,11 @@ class Zifferblatt {
             if(v.archiveFault){label(dc,43,"LAGRINGSFEIL",red);}
             button(dc,70,52,120,31,"Nyare",false);
             if(row!=null){
-                label(dc,89,v.historyDate(row),dim);
-                titlePair(dc,114,row["mode"],G.COLOR_WHITE);
-                text(dc,130,145,G.FONT_MEDIUM,v.mmss(row["seconds"]),accent);
-                label(dc,164,row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":row["syncState"]!=null&&row["syncState"].equals("synced")?"GG lagra":row["fitStatus"],row["reason"].equals("interrupted")||row["reason"].equals("incomplete")?accent:dim);
+                historyIdentity(dc,v.historyDate(row),row["mode"]);
+                fittedClock(dc,140,v.mmss(row["seconds"]),G.COLOR_WHITE,27);
+                var incomplete=row["reason"].equals("interrupted")||row["reason"].equals("incomplete");
+                var synced=row["syncState"]!=null&&row["syncState"].equals("synced");
+                label(dc,162,incomplete?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":synced?"GG lagra":row["fitStatus"],incomplete?accent:synced?green:dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen klokkeøkter enno",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);
