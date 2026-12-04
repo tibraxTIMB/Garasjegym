@@ -20,8 +20,8 @@ function tickDelta(now,then){return now-then;}
 function naturalFinishStatus(mode){return mode==4?"time_cap":"completed";}
 // Shared render/hit-test contract, normalized to 260x260 device display.
 function hgRect(id){
-    if(id==0){return [45,188,105,30];}
-    if(id==1){return [154,188,61,30];}
+    if(id==0){return [45,188,105,34];}
+    if(id==1){return [154,188,61,34];}
     if(id==2){return [47,177,166,34];}
     if(id==3){return [78,213,104,26];}
     if(id==4){return [65,188,130,30];}
@@ -1164,7 +1164,8 @@ class HandgelenkView extends Ui.View {
             if(x>=70&&x<190&&y>=52&&y<83){adjust(-1);}
             else if(x>=70&&x<190&&y>=171&&y<202){adjust(1);}
             else if(x>=65&&x<195&&y>=207&&y<237){select();}
-            else if(x>=48&&x<212&&y>=88&&y<166){bridge.loadGGHistory(0);}
+            // GG summary has no detail endpoint yet. Refresh is explicit in MENU.
+            // A tap on the read-only summary must not launch a hidden request.
         } else if(screen==8) {
             if(y>=52 && y<83) {adjust(-1);}
             else if(y>=88 && y<166) {select();}
@@ -1246,7 +1247,11 @@ class HandgelenkView extends Ui.View {
             else if(direction==Ui.SWIPE_RIGHT) {back();}
             else if(direction==Ui.SWIPE_LEFT && screen==1) {select();}
         } else if(screen==2 || screen==3 || screen==11 || screen==16 || screen==26 || screen==27) {
-            if(direction==Ui.SWIPE_LEFT||direction==Ui.SWIPE_UP){livePage(1);}
+            // Vivoactive follows native vertical page navigation and right-swipe return.
+            // Navigation never invokes BACK/LAP (which can record work).
+            if(prefs.touchRequired&&direction==Ui.SWIPE_RIGHT){
+                screen=2;lapScroll=0;pulseZones=false;
+            }else if(direction==Ui.SWIPE_LEFT||direction==Ui.SWIPE_UP){livePage(1);}
             else if(direction==Ui.SWIPE_RIGHT||direction==Ui.SWIPE_DOWN){livePage(-1);}
         } else if(screen==4||screen==14||screen==18||screen==5){if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==6||screen==24||screen==28){if(direction==Ui.SWIPE_RIGHT){back();}else if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}}

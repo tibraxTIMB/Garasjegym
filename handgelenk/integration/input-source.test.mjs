@@ -18,7 +18,7 @@ test('20000 actual touch-handler routes on training screen: guarded actions only
   let a=0,b=0;
   if(i%11!==0&&prep){b=Number(touchTraining&&y>=188&&y<218&&x>=65&&x<195);}
   if(i%11!==0&&!prep){
-   if(state===1){a=Number(touchTraining&&y>=188&&y<218&&x>=45&&x<129);b=Number(touchTraining&&y>=188&&y<218&&x>=132&&x<215);}
+   if(state===1){a=Number(touchTraining&&y>=188&&y<222&&x>=45&&x<150);b=Number(touchTraining&&y>=188&&y<222&&x>=154&&x<215);}
    else if(y>=177&&y<211&&x>=47&&x<213)b=1;
    else if((state===0||state===2)&&y>=213&&y<239&&x>=78&&x<182)a=1;
   }

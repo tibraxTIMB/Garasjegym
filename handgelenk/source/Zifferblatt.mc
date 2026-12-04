@@ -214,7 +214,22 @@ class Zifferblatt {
         dc.drawRoundedRectangle(x-4,y-7,8,14,2);dc.fillCircle(x,y+4,1);
         if(!connected){dc.drawLine(x-7,y+7,x+7,y-7);}
     }
-    function liveButton(dc,id,value,active){var r=hgRect(id);button(dc,r[0],r[1],r[2],r[3],value,active);}
+    function liveButton(dc,id,value,active){
+        var r=hgRect(id);
+        if(id==0||id==1){
+            // Full visible touch target, same rectangle used by hgHit.
+            // Completed-set text is passive; the pause action remains available.
+            if(id==0&&value.equals("Alle sett")){
+                boundedText(dc,r[0]+r[2]/2,r[1]+r[3]/2,G.FONT_XTINY,value,green,r[2]-10,19);return;
+            }
+            dc.setColor(active?accent:track,G.COLOR_TRANSPARENT);
+            if(active){dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],14);}
+            else{dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);}
+            boundedText(dc,r[0]+r[2]/2,r[1]+r[3]/2,G.FONT_XTINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,r[2]-8,19);
+            return;
+        }
+        button(dc,r[0],r[1],r[2],r[3],value,active);
+    }
     function rule(dc,y) {
         dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(49,y,211,y);
     }
@@ -553,13 +568,13 @@ class Zifferblatt {
                 var total=pw.zoneTotal();
                 label(dc,55,total.toString()+" målingar i soner",dim);
                 for(var i=1;i<=5;i+=1){
-                    var y=75+i*20;var share=total>0?pw.zoneSamples[i]/(total*1.0):0;
+                    var y=66+i*20;var share=total>0?pw.zoneSamples[i]/(total*1.0):0;
                     text(dc,69,y,G.FONT_TINY,"S"+i.toString(),G.COLOR_WHITE);
                     dc.setColor(track,G.COLOR_TRANSPARENT);dc.setPenWidth(4);dc.drawLine(86,y,160,y);
                     if(share>0){dc.setColor(colors[i],G.COLOR_TRANSPARENT);dc.drawLine(86,y,86+share*74,y);}
                     dc.setPenWidth(1);text(dc,188,y,G.FONT_TINY,(share*100).toNumber().toString()+"%",G.COLOR_WHITE);
                 }
-                label(dc,191,total>0?"Av målingar med kjend sone":"Ingen sonedata",dim);
+                label(dc,184,total>0?"Kjende sonemålingar":"Ingen sonedata",dim);
                 button(dc,65,193,130,36,"Timer",true);return;
             }
             var ztext=zone<0?(pw.current==null?pw.signalLabel():"SONE UKJEND"):zone==0?"UNDER SONE 1":zone==6?"OVER SONE 5":"SONE "+zone.toString();
@@ -640,20 +655,19 @@ class Zifferblatt {
             var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg",v.bridge.designValue("pageProfile","local").equals("local")?"Datasider":"Datasider i GG"];
             var first=v.prefWindow();
             for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3||i==6?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
-            if(!v.prefs.saved){label(dc,209,"Ikkje lagra",red);}else{pager(dc,209,v.prefRow,7);}
+            if(!v.prefs.saved){label(dc,196,"Ikkje lagra",red);}else{pager(dc,198,v.prefRow,7);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==28){
             heading(dc,33,"Datasider",G.COLOR_WHITE);
             label(dc,50,"Timer alltid først",dim);
             var first=v.pageWindow();
             for(var k=0;k<3;k+=1){var i=first+k;var id=v.prefs.pageOrder[i];focusRow(dc,79+k*48,(id>0?"+ ":"- ")+v.dataPageName(id),v.pageChoice==i);}
-            label(dc,195,v.prefs.saved?"START · Vis/skjul":"Ikkje lagra",v.prefs.saved?dim:red);
-            label(dc,209,"MENU · Flytt",dim);
+            label(dc,198,v.prefs.saved?"Vel for vis/skjul":"Ikkje lagra",v.prefs.saved?dim:red);
             button(dc,65,219,130,23,"Tilbake",false);
         }else if(screen==24){
             if(v.bridge.pairDisplay!=null){
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
-                label(dc,58,"Mi side · Kommando Zentrale",dim);
+                label(dc,58,"Mi side · Klokka mi",dim);
                 var code=v.bridge.pairDisplay;
                 boundedText(dc,130,84,G.FONT_LARGE,code.substring(0,4),G.COLOR_WHITE,168,38);
                 boundedText(dc,130,121,G.FONT_LARGE,code.substring(4,8),G.COLOR_WHITE,205,38);

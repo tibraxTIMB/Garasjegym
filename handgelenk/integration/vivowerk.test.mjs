@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {createBridge} from './bruecke.mjs';
 import {openBridgeStore} from './bridge-store.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
@@ -39,4 +40,26 @@ test('both member identities independently pair, receive full prescribed sets, s
  assert.equal(saved[1].o.assignmentId,ids.B);
  assert.notEqual(saved[0].p.save_token,saved[1].p.save_token);
  }finally{store.close();}
+});
+
+// Run the actual swipe implementation against both hardware profiles, not an invented UI.
+test('Vivoactive data pages use vertical gestures; right swipe returns to timer without LAP',()=>{
+ const a=read('../source/HandgelenkApp.mc');
+ const start=a.indexOf('    function swipe(direction) {'),end=a.indexOf('    function hold(x,y)',start);
+ const raw=a.slice(start+'    function swipe(direction) {'.length,end).trim().slice(0,-1);
+ const Ui={SWIPE_UP:1,SWIPE_DOWN:2,SWIPE_LEFT:3,SWIPE_RIGHT:4,requestUpdate(){}};
+ const swipe=vm.runInNewContext('(function(direction){with(this){'+raw+'}})',{Ui});
+ for(const screen of [2,3,11,16,26,27]){
+  const actions=[];const x={screen,engine:{state:1,prep:false},prefs:{touchRequired:true},touchTraining:true,acceptGesture:()=>true,livePage:d=>actions.push(d),lapScroll:2,pulseZones:true,back:()=>{throw Error('unexpected LAP')}};
+  swipe.call(x,Ui.SWIPE_UP);swipe.call(x,Ui.SWIPE_DOWN);assert.deepEqual(actions,[1,-1]);
+  swipe.call(x,Ui.SWIPE_RIGHT);assert.equal(x.screen,2);assert.equal(x.lapScroll,0);assert.equal(x.pulseZones,false);assert.deepEqual(actions,[1,-1]);
+  x.prefs.touchRequired=false;swipe.call(x,Ui.SWIPE_RIGHT);assert.equal(actions.at(-1),-1);
+  x.engine.prep=true;swipe.call(x,Ui.SWIPE_UP);assert.equal(actions.length,3);
+ }
+});
+test('full touch buttons have disjoint visible safe targets',()=>{
+ const a=read('../source/HandgelenkApp.mc');const geo=a.slice(a.indexOf('function hgRect(id)'),a.indexOf('class Uhrwerk {'));
+ const {rect,hit}=vm.runInNewContext(geo+';({rect:hgRect,hit:hgHit})');
+ for(const id of [0,1]){const [x,y,w,h]=rect(id);assert.ok(w>=44&&h>=34);for(const xx of [x,x+w])for(const yy of [y,y+h])assert.ok(Math.hypot(xx-130,yy-130)<=127.5);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){assert.equal(hit(id,xx,yy),true);assert.equal(hit(1-id,xx,yy),false);}}
+ assert.equal(hit(0,151,205),false);assert.equal(hit(1,151,205),false);
 });
