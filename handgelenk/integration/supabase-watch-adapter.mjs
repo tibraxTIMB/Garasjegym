@@ -43,10 +43,13 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
    return rpc('save',{member,device:ctx.device.id,tokenHash:ctx.device.tokenHash,planId:ctx.planId,attemptId:ctx.attemptId,digest:ctx.digest,payload,assignmentId:ctx.assignmentId});
   }
  };
+ const identityRpc=async(op,args)=>{const {data,error}=await client.rpc('gg_watch_identity_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG identity unavailable'),{status:503});return data;};
  const store={
-  startChallenge:(key,claimKey,device)=>pairRpc('start',{key,claimKey,device}),
+  identifyDevice:(d,physicalHash)=>identityRpc('identify',{...bound(d),physicalHash}),
+  setMemberIdentity:(member,device,op,name)=>identityRpc(op,{member,device,name}),
+  startChallenge:(key,claimKey,device,physicalHash)=>pairRpc('start',{key,claimKey,device,physicalHash}),
   challengePending:key=>pairRpc('pending',{key}),
-  claimChallenge:(claimKey,member)=>pairRpc('claim',{claimKey,member}),
+  claimChallenge:(claimKey,member,replaceDeviceId)=>pairRpc('claim',{claimKey,member,replaceDeviceId}),
   issuePair:(key,value)=>rpc('issuePair',{key,value}),
   consumePair:(key,value)=>rpc('consumePair',{key,value}),
   findDevice:key=>rpc('findDevice',{key}),
