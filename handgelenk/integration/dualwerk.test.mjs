@@ -97,3 +97,9 @@ test('DU12 interrupted marker preserves later measured relay data and never clos
  const next=body({attemptId:'1796370020-2'});r.publish(a,next,plan);r.close(a,marker,plan);
  assert.equal(r.status('A').session.attemptId,next.attemptId);assert.equal(r.status('A').session.snapshot.state,'running');
 }));
+
+test('mobile shows rounds only for issued round-based parts',()=>fixture(r=>{
+ const issued={...plan,parts:[{title:'EMOM',format:'EMOM',mode:1},{title:'Fran',format:'For Time',mode:4,roundGoal:3}]};
+ assert.equal(r.publish(a,body(),issued).session.roundsRelevant,false);
+ assert.equal(r.publish(a,body({snapshot:snapshot({seq:2,revision:2,partIndex:1})}),issued).session.roundsRelevant,true);
+}));

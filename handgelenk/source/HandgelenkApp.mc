@@ -472,7 +472,7 @@ class HandgelenkView extends Ui.View {
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null){
             if(bridge.dualClosing!=null){bridge.dualRecoverClose();}
-            else if(!bridge.dualBlocked&&program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(tickNow,null));}
+            else if(!bridge.dualBlocked&&program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(Sys.getTimer(),null));}
         }else{dualFinal=null;}
         var now=Sys.getTimer();
         var interval=drawInterval();
@@ -485,7 +485,7 @@ class HandgelenkView extends Ui.View {
         if(!program.active||sessionId==null||bridge.dualAttempt==null||!bridge.dualAttempt.equals(sessionId)){return null;}
         var state=terminalState;
         if(state==null){
-            if(screen==5||reviewReady||saveIntent||program.finished){state="review";}
+            if(screen==5||screen==15||reviewReady||saveIntent||program.finished){state="review";}
             else if(screen==14||engine.prep||engine.state==3){state="transition";}
             else if(engine.state==2){state="paused";}
             else if(engine.state==1){state="running";}
@@ -494,8 +494,24 @@ class HandgelenkView extends Ui.View {
         var seq=bridge.dualAccepted+1;
         var elapsed=minValue(86400000,maxValue(0,sessionWorkSeconds(now)*1000));
         var direction=state.equals("running")?(engine.mode==0||engine.mode==1||engine.mode==2||engine.mode==3?"down":"up"):"hold";
-        var seconds=engine.mode==4?idiv(engine.elapsed(now),1000):engine.displaySeconds(now);
-        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+screen.toString(),"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,engine.lapCount()),"sets"=>program.totalSets(),"pulse"=>state.equals("running")?pulse:null,"allowed"=>[]}};
+        var partElapsed=engine.elapsed(now);
+        var seconds=engine.mode==4&&!engine.prep?idiv(partElapsed,1000):engine.displaySeconds(now);
+        var slot=0;var phase="work";
+        if(engine.mode==1&&engine.every>0){slot=idiv(partElapsed,engine.every*1000);}
+        else if((engine.mode==2||engine.mode==3)&&engine.work+engine.rest>0){
+            var cycle=(engine.work+engine.rest)*1000;slot=idiv(partElapsed,cycle);
+            if(partElapsed%cycle>=engine.work*1000){phase="rest";}
+        }
+        if(engine.prep){phase="prep";}
+        if(screen==14){seconds=transitionUntil>0?maxValue(0,idiv(transitionUntil-now+999,1000)):0;phase="change";}
+        if(state.equals("review")||terminalState!=null){seconds=sessionWorkSeconds(now);phase="review";}
+        var rounds=0;var part=program.part();
+        if(!part["warm"]&&(engine.mode==0||engine.mode==4&&part["roundGoal"]!=null&&part["roundGoal"]>0)){
+            rounds=program.partRecorded?program.rounds:engine.lapCount();
+        }
+        var pulseAge=tickDelta(now,pulswerk.lastSample);
+        var currentPulse=state.equals("running")&&pulseAge>=0&&pulseAge<=2500?pulse:null;
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>[]}};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);

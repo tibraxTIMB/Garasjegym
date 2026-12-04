@@ -1,0 +1,2 @@
+# Snapshot semantics regression
+Do not call EMOM/strength laps rounds. Display round metric only for issued non-warm AMRAP and explicit round-goal For Time plans. Total confirmed sets labeled session-wide. Phase key follows actual interval slot, work/rest and prep/transition/review state, independent of screen navigation. Review shows elapsed workout time; transition shows remaining rest, if timed. Pulse expires locally after 2.5 seconds. Actual source-translated snapshot tests cover all these branches. No remote command execution or production activation.

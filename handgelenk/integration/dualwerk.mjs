@@ -26,6 +26,7 @@ function validateSnapshot(s,plan){
 const guard=s=>JSON.stringify([s.state,s.partIndex,s.phaseKey,s.rounds,s.sets,s.allowed]);
 const canonical=s=>JSON.stringify([s.seq,s.revision,s.capturedAtEpoch??null,s.state,s.partIndex,s.phaseKey,s.elapsedMs,s.displaySeconds,s.direction,s.rounds,s.sets,s.pulse,s.allowed]);
 const exact=(a,b)=>canonical(a)===canonical(b);
+const descriptor=p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40),roundsRelevant:p.warm!==true&&(p.mode===0||p.mode===4&&integer(p.roundGoal,1,10000))});
 export function createDualwerk({store,clock=Date.now,enabled=false}){
  require(store&&typeof store.mutate==='function',500,'Atomic relay store required');
  const on=()=>require(enabled===true,503,'Samkøyrd trening ikkje aktivert');
@@ -38,7 +39,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
   const captured=row.snapshot.capturedAtEpoch==null?row.receivedAt:row.snapshot.capturedAtEpoch*1000;
   const age=Math.max(0,now-row.receivedAt,now-captured),fresh=age<=freshMs&&captured<=now+5000&&!terminal(row.snapshot.state);
   const {snapshot,command}=row;
-  return {session:{id:row.id,deviceId:row.deviceId,attemptId:row.attemptId,planId:row.planId,title:row.title,partTitle:row.parts[snapshot.partIndex].title,format:row.parts[snapshot.partIndex].format,snapshot:{...snapshot,pulse:fresh?snapshot.pulse:null,allowed:fresh?snapshot.allowed:[]},fresh,ageMs:age,canDetach:!terminal(snapshot.state)&&now-row.receivedAt>=120000,command:command?{id:command.id,action:command.action,status:command.status,revision:command.revision}:null}};
+  return {session:{id:row.id,deviceId:row.deviceId,attemptId:row.attemptId,planId:row.planId,title:row.title,partTitle:row.parts[snapshot.partIndex].title,format:row.parts[snapshot.partIndex].format,roundsRelevant:row.parts[snapshot.partIndex].roundsRelevant===true,snapshot:{...snapshot,pulse:fresh?snapshot.pulse:null,allowed:fresh?snapshot.allowed:[]},fresh,ageMs:age,canDetach:!terminal(snapshot.state)&&now-row.receivedAt>=120000,command:command?{id:command.id,action:command.action,status:command.status,revision:command.revision}:null}};
  }
  function owned(row,d,b){require(row&&row.deviceId===d.id&&row.attemptId===b.attemptId&&row.planId===b.planId,409,'Active session mismatch')}
  return {
@@ -53,7 +54,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
      require(s.seq===1&&s.revision===1,409,'Initial snapshot required');
      require(s.capturedAtEpoch==null||Math.abs(s.capturedAtEpoch*1000-now)<=freshMs,409,'Initial snapshot stale');
      require(!row||(row.priorAttempts||[]).length<4096&&!(row.priorAttempts||[]).includes(d.id+':'+body.attemptId),409,'Old attempt or audit capacity reached');
-     row={id:randomUUID(),deviceId:d.id,attemptId:body.attemptId,planId:body.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:s,receivedAt:now,command:null,usedCommands:[],priorAttempts:row?[...(row.priorAttempts||[]),row.deviceId+':'+row.attemptId]:[]};
+     row={id:randomUUID(),deviceId:d.id,attemptId:body.attemptId,planId:body.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(descriptor),snapshot:s,receivedAt:now,command:null,usedCommands:[],priorAttempts:row?[...(row.priorAttempts||[]),row.deviceId+':'+row.attemptId]:[]};
     }else{
      owned(row,d,body);require(s.seq>=row.snapshot.seq&&s.revision>=row.snapshot.revision,409,'Old snapshot');
      if(s.seq===row.snapshot.seq){require(exact(s,row.snapshot),409,'Snapshot conflict');return {row,value:view(row,now)}}
@@ -95,7 +96,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
      return {row,value:ack};
     }
     if(!row){
-     row={id:randomUUID(),deviceId:d.id,attemptId:b.attemptId,planId:b.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:{...final,seq:1,revision:1,pulse:null,allowed:[]},receivedAt:now,command:null,usedCommands:[],priorAttempts:[]};
+     row={id:randomUUID(),deviceId:d.id,attemptId:b.attemptId,planId:b.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(descriptor),snapshot:{...final,seq:1,revision:1,pulse:null,allowed:[]},receivedAt:now,command:null,usedCommands:[],priorAttempts:[]};
      return {row,value:ack};
     }
     // A late closure from the same owner must never terminate a newer workout.

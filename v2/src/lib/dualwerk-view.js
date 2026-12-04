@@ -5,7 +5,7 @@ export function readDualwerkSession(value){
  if(!value||!Object.hasOwn(value,'session'))throw Error('Invalid relay response')
  if(value.session===null)return null
  const r=value.session,s=r?.snapshot
- if(!r||!s||typeof r.id!=='string'||typeof r.title!=='string'||typeof r.partTitle!=='string'||typeof r.format!=='string'||typeof r.fresh!=='boolean'||!Number.isFinite(r.ageMs)||r.ageMs<0||typeof r.canDetach!=='boolean'||!states.includes(s.state)||!integer(s.seq,1,2147483647)||!integer(s.revision,1,s.seq)||!integer(s.displaySeconds,0,86400)||!integer(s.rounds,0,10000)||!integer(s.sets,0,60)||!(s.pulse===null||integer(s.pulse,1,254)))throw Error('Invalid relay response')
+ if(!r||!s||typeof r.id!=='string'||typeof r.title!=='string'||typeof r.partTitle!=='string'||typeof r.format!=='string'||typeof r.fresh!=='boolean'||(r.roundsRelevant!==undefined&&typeof r.roundsRelevant!=='boolean')||!Number.isFinite(r.ageMs)||r.ageMs<0||typeof r.canDetach!=='boolean'||!states.includes(s.state)||!integer(s.seq,1,2147483647)||!integer(s.revision,1,s.seq)||!integer(s.displaySeconds,0,86400)||!integer(s.rounds,0,10000)||!integer(s.sets,0,60)||!(s.pulse===null||integer(s.pulse,1,254)))throw Error('Invalid relay response')
  return r
 }
 export function dualwerkPresentation(r,{now,received,failed}){
