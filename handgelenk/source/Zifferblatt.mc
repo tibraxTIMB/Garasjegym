@@ -320,7 +320,7 @@ class Zifferblatt {
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
-        label(dc,242,"R9 · IQ",dim);
+        label(dc,242,"R10 · IQ",dim);
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
@@ -743,14 +743,45 @@ class Zifferblatt {
             meta(dc,216,"UP/DOWN · START",dim);
             foot(dc,234,"MENU · Fleire val");
         }else if(screen==20){
-            heading(dc,34,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
-            text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
-            label(dc,121,v.program.active?v.program.results.size().toString()+" DELAR":v.names[e.mode],dim);
-            var total=v.program.active?v.program.totalSets():e.lapCount();
-            var summary=v.program.active?(total>0?total.toString()+" sett":"Setta ikkje logga"):total.toString()+(e.mode==6?" sett":" rundar");
-            text(dc,130,148,G.FONT_MEDIUM,summary,accent);
+            var pw=v.pulswerk;
+            heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
+            boundedText(dc,130,73,G.FONT_NUMBER_MEDIUM,v.mmss(v.sessionWorkSeconds()),G.COLOR_WHITE,210,48);
+            label(dc,107,"ØKTTID",dim);
+            meta(dc,129,"Puls "+pw.bpm(pw.average)+" / "+pw.bpm(pw.maximum)+" bpm",G.COLOR_WHITE);
+            meta(dc,149,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",accent);
+            var total=v.program.active?v.program.totalSets():e.mode==6?v.strength.rows.size():e.lapCount();
+            var summary=v.program.active||e.mode==6?(total>0?total.toString()+" logga sett":"Setta ikkje logga"):total.toString()+" rundar";
+            label(dc,166,summary,dim);
             button(dc,46,174,168,30,"Lagre økt",v.reviewChoice==0);
-            button(dc,65,209,130,30,"Forkast",v.reviewChoice==1);
+            button(dc,52,209,78,26,"Detaljar",v.reviewChoice==1);
+            button(dc,130,209,78,26,"Forkast",v.reviewChoice==2);
+        }else if(screen==29){
+            var pw=v.pulswerk;
+            heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);
+            if(v.reviewPage==0){
+                var sets=v.program.active?v.program.totalSets():v.strength.rows.size();
+                var reps=v.program.active?v.program.totalReps():v.strength.totalReps();
+                var volume=v.program.active?v.program.knownVolume():v.strength.knownVolume();
+                meta(dc,65,"Garmin-tid "+(pw.recordedMillis==null?"--":v.mmss(idiv(pw.recordedMillis,1000))),G.COLOR_WHITE);
+                meta(dc,88,pw.trainingEffect==null?"Training Effect · --":"Training Effect "+pw.trainingEffect.format("%.1f"),dim);
+                rule(dc,103);
+                meta(dc,120,sets.toString()+" sett · "+reps.toString()+" logga reps",G.COLOR_WHITE);
+                meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":"Ingen registrerte sett",accent);
+                label(dc,169,pw.validSamples.toString()+" pulsmålingar",dim);
+            }else{
+                var total=pw.zoneTotal();
+                var colors=[dim,blue,0x00AA55,green,accent,red,red];
+                for(var i=1;i<=5;i+=1){
+                    var y=48+i*22;var share=total>0?pw.zoneSamples[i]/(total*1.0):0;
+                    text(dc,69,y,G.FONT_TINY,"S"+i.toString(),G.COLOR_WHITE);
+                    dc.setColor(track,G.COLOR_TRANSPARENT);dc.setPenWidth(4);dc.drawLine(86,y,160,y);
+                    if(share>0){dc.setColor(colors[i],G.COLOR_TRANSPARENT);dc.drawLine(86,y,86+share*74,y);}
+                    dc.setPenWidth(1);text(dc,188,y,G.FONT_TINY,total>0?(share*100).toNumber().toString()+"%":"--",G.COLOR_WHITE);
+                }
+                label(dc,181,total>0?"Av målingar med kjend sone":"Ingen sonedata",dim);
+            }
+            button(dc,65,193,130,36,"Tilbake",true);
+            pager(dc,237,v.reviewPage,2);
         }
     }
 }
