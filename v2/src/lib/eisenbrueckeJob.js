@@ -18,3 +18,12 @@ export async function callLocalGarminBridge(code,request){
  if(!response.ok)throw Error('Lokal Garmin-brukopling avviste førespurnaden. Kontroller status i den lokale brua.')
  return response.json()
 }
+
+export async function checkGarminPreflight(code,jobs,{signal}={}){
+ if(typeof code!=='string'||!/^[a-f0-9]{64}$/.test(code)||!Array.isArray(jobs)||jobs.length<1||jobs.length>8)throw Error('Kontroller tilkoplingskode og økter.')
+ const response=await fetch('http://127.0.0.1:47839/v1/preflight',{method:'POST',headers:{'Content-Type':'application/json','X-GG-Bridge':code},credentials:'omit',cache:'no-store',redirect:'error',signal,body:JSON.stringify({jobs})})
+ if(!response.ok)throw Error('Lokal bru er utilgjengeleg eller avviste kontrollen.')
+ const data=await response.json()
+ if(data?.mode!=='read-only'||!Array.isArray(data.results)||data.results.length!==jobs.length||data.results.some((row,i)=>row.logId!==jobs[i].logId||typeof row.status!=='string'||typeof row.message!=='string'))throw Error('Uventa svar frå lokal bru.')
+ return data.results
+}
