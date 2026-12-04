@@ -192,7 +192,7 @@ class HandgelenkView extends Ui.View {
     var correctionCount=0;
     var reviewReady=false;
     var homeChoice=0;
-    var reviewChoice=0;var reviewPage=0;
+    var reviewChoice=0;var reviewPage=0;var zeroSetPrompted=false;
     var reviewParts=[];var reviewPartPos=0;var reviewItem=0;var reviewField=0;
     var reviewReps=1;var reviewKg=-1;var reviewCount=1;var reviewRepsKnown=false;var reviewNotice=null;
     var discardChoice=0;
@@ -628,7 +628,13 @@ class HandgelenkView extends Ui.View {
     }
     function captureActivityTotals(){if(sessionId!=null&&fit.isActive()){pulswerk.captureTotals();}}
     function openReview(){
-        captureActivityTotals();fit.pause();reviewReady=true;saveIntent=false;reviewChoice=0;reviewPage=0;screen=20;checkpoint();Ui.requestUpdate();
+        captureActivityTotals();fit.pause();reviewReady=true;saveIntent=false;zeroSetPrompted=false;reviewChoice=0;reviewPage=0;screen=20;checkpoint();Ui.requestUpdate();
+    }
+    function needsZeroSetReview(){return canReviewSets()&&program.totalSets()==0;}
+    function reviewSaveAction(){
+        if(!reviewReady||saveIntent){return;}
+        if(needsZeroSetReview()&&!zeroSetPrompted){zeroSetPrompted=true;openReviewSets();return;}
+        saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();
     }
     function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
     function closeReviewDetails(){screen=20;reviewChoice=1;Ui.requestUpdate();}
@@ -792,7 +798,7 @@ class HandgelenkView extends Ui.View {
         if(screen==23){if(discardChoice==1||discarding){discardWorkout();}else{back();}return;}
         if(screen==19){pauseAction();return;}
         if((screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&engine.state==1&&!engine.prep){pausedPage=screen;clearSetTiming();captureActivityTotals();fit.pause();engine.toggle(now);pauseChoice=0;screen=19;if(sessionId!=null){checkpoint();}Ui.requestUpdate();return;}
-        if(screen==20){if(reviewChoice==2){askDiscard();}else if(reviewChoice==1){openReviewDetails();}else{saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();}return;}
+        if(screen==20){if(reviewChoice==2){askDiscard();}else if(reviewChoice==1){openReviewDetails();}else{reviewSaveAction();}return;}
         if(screen==29){if(reviewPage==0&&canReviewSets()){openReviewSets();}else{closeReviewDetails();}return;}
         if(screen==30||screen==31){reviewNext();return;}
         if(screen==21){if(editField<2){editField+=1;Ui.requestUpdate();}else{screen=19;Ui.requestUpdate();}return;}
