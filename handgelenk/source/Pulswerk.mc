@@ -7,6 +7,7 @@ class Pulswerk {
     var current=null;
     var average=null;
     var maximum=null;
+    var calories=null;var recordedMillis=null;var trainingEffect=null;
     var zones=null;
     var samples=[];
     var validSamples=0;
@@ -28,7 +29,7 @@ class Pulswerk {
         else if(restAt>=0){if(restStart!=null&&restEnd!=null&&now-restLastAt<=2000&&now-restAt>=5000){restChange=restStart-restEnd;restSeconds=(now-restAt)/1000;}restAt=-1;restStart=null;restEnd=null;}
     }
     function reset(){
-        current=null;average=null;maximum=null;samples=[];validSamples=0;missingSamples=0;zoneSamples=[0,0,0,0,0,0,0];lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
+        current=null;average=null;maximum=null;calories=null;recordedMillis=null;trainingEffect=null;samples=[];validSamples=0;missingSamples=0;zoneSamples=[0,0,0,0,0,0,0];lastSample=-1000;zones=null;preflightAt=-1000;restAt=-1;restStart=null;restEnd=null;restChange=null;restSeconds=0;
         try{
             var z=Profile.getHeartRateZones(Profile.HR_ZONE_SPORT_GENERIC);
             if(z!=null && z.size()==6){
@@ -39,6 +40,17 @@ class Pulswerk {
         }catch(e){}
     }
     function valid(value){return value!=null && value>0 && value<255;}
+    // Session totals from Garmin, not all-day ActivityMonitor calories.
+    // Keep the last known native values; never estimate unavailable sensor data.
+    function readTotals(info){
+        if(info==null){return;}
+        if(valid(info.averageHeartRate)){average=info.averageHeartRate;}
+        if(valid(info.maxHeartRate)){maximum=info.maxHeartRate;}
+        if(info.calories!=null&&info.calories>=0){calories=info.calories;}
+        if(info.timerTime!=null&&info.timerTime>=0){recordedMillis=info.timerTime;}
+        if(info.trainingEffect!=null&&info.trainingEffect>=0&&info.trainingEffect<=5){trainingEffect=info.trainingEffect;}
+    }
+    function captureTotals(){try{readTotals(Activity.getActivityInfo());}catch(e){}}
     function sample(now){
         if(now-lastSample<1000 && now>=lastSample){return;}
         // Explicit gaps rather than connecting stale values across pauses.
@@ -49,8 +61,7 @@ class Pulswerk {
             var info=Activity.getActivityInfo();
             if(info!=null){
                 if(valid(info.currentHeartRate)){current=info.currentHeartRate;validSamples+=1;}
-                if(valid(info.averageHeartRate)){average=info.averageHeartRate;}
-                if(valid(info.maxHeartRate)){maximum=info.maxHeartRate;}
+                readTotals(info);
             }
         }catch(e){}
         if(samples.size()>=60){
