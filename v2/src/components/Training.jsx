@@ -1026,6 +1026,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
    source_wod_id:part.source_wod_id||null,source_wod_name:part.source_wod_name||null,
    source_wod_snapshot:part.source_wod_snapshot||null,
    benchmark_source_wod_id:equivalentLibraryWodSource(part),
+   benchmark_family_wod_id:!part.samspel&&part.source_wod_snapshot?.library_category==='benchmark'&&part.source_wod_id===part.source_wod_snapshot.id?part.source_wod_id:null,
    duration_seconds:part.duration_seconds,
    elapsed:Number(results[index]?.elapsed)||0,
    roundsCompleted:Number(results[index]?.roundsCompleted)||0,
