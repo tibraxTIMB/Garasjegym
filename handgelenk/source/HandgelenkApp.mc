@@ -446,6 +446,11 @@ class HandgelenkView extends Ui.View {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
     }
+    function reviewWireResult(){
+        var result=program.result(sessionId,startedAt);
+        if(result!=null){result["activityMetrics"]={"calories"=>pulswerk.calories,"timerMillis"=>pulswerk.recordedMillis,"averageHeartRate"=>pulswerk.average,"maxHeartRate"=>pulswerk.maximum,"trainingEffect"=>pulswerk.trainingEffect,"pulseSamples"=>pulswerk.validSamples,"zoneSamples"=>pulswerk.zoneSamples};}
+        return result;
+    }
     function resultSnapshot(reason) {
         return {"schema"=>2,"id"=>sessionId,"mode"=>program.active?program.plan["title"]:names[engine.mode],"seconds"=>program.active?program.totalSeconds()+ (program.partRecorded?0:engine.elapsed(Sys.getTimer())/1000):engine.elapsed(Sys.getTimer())/1000,
             "laps"=>engine.laps,"sets"=>strength.rows,"exerciseVersion"=>1,"startedAt"=>startedAt,
@@ -453,7 +458,7 @@ class HandgelenkView extends Ui.View {
             "activityCalories"=>pulswerk.calories,"activityTimerMillis"=>pulswerk.recordedMillis,"activityTrainingEffect"=>pulswerk.trainingEffect,
             "fitStatus"=>fit.status,"fitDetails"=>fit.detailsStatus,"reason"=>reason,"individual"=>true,
             "deviceId"=>program.active?program.deviceId:null,
-            "programResult"=>program.active?program.result(sessionId,startedAt):null,
+            "programResult"=>program.active?reviewWireResult():null,
             "programProgress"=>program.active?program.progress():null,
             "localBest"=>recordNotice,"corrections"=>correctionCount,
             "ghostSignature"=>program.active?program.plan["ghostSignature"]:null,
