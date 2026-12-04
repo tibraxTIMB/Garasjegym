@@ -201,3 +201,19 @@ test('PIXELWERK library and preview retain actual plan name and explicit start',
 test('VIVOWERK history renders actual program sets, including unknown load and old archives',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(9);const row=v.selectedHistory();row.historySets=vm.runInContext('[["Benkpress",5,25],["Roing",8,null]]',context);let dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Benkpress'),device);assert.ok(dc.records.some(r=>r.t==='5 × 25.00 kg'),device);assert.ok(dc.records.some(r=>r.t==='Vent på GG-synk'),device);assert.ok(!dc.records.some(r=>r.t==='Slett lokalt'));v.detailPos=1;dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='8 × Ukjend kg'),device);row.historySets=null;row.programResult=vm.runInContext('({parts:[{sets:[{key:"0-0",reps:4,kg:20,confirmed:true}]}]})',context);v.detailPos=0;dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Ukjend øving'),device);assert.ok(dc.records.some(r=>r.t==='4 × 20.00 kg'),device);}});
 
 test('VIVOWERK settings show separate readable labels and values with native font heights',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(6);v.prefs.touchRequired=true;v.prefs.value=i=>['Touch + 2 knappar','VIKTIGE','Standard'][i];let dc=makeDc(metrics,.40);painter.render(dc,v,1000);for(const value of ['Touch','Touch + 2 knappar','Signal','VIKTIGE','Energi','Standard'])assert.ok(dc.records.some(r=>r.t===value),device+' '+value);v.screen=28;dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Meir'),device);}});
+
+// Native-size secondary screens: complete numeric value and no collision in the center text column.
+test('PIXELWERK final numeric secondary pages preserve native-height hierarchy',()=>{
+ for(const [device,metrics] of Object.entries(nativeProfiles)){
+  for(const screen of [5,8,11,20,26]){
+   const v=fixture(screen),dc=makeDc(metrics,.40);painter.render(dc,v,1000);
+   const rows=dc.records.filter(r=>r.type==='text'&&r.x===130&&r.y<=184).sort((a,b)=>a.y-b.y);
+   for(let i=1;i<rows.length;i++)assert.ok(rows[i].y-rows[i-1].y>=(metrics[rows[i].f]+metrics[rows[i-1].f])/2,device+' screen '+screen+' '+rows[i-1].t+' / '+rows[i].t);
+   if([5,8,20].includes(screen))assert.ok(rows.some(r=>r.t==='00:42'),device+' numeric '+screen);
+   if(screen===11)assert.ok(rows.some(r=>r.t==='142'),device+' pulse');
+  }
+ }
+});
+test('unknown zone distribution is not displayed as measured zero percentages',()=>{
+ for(const [device,metrics] of Object.entries(nativeProfiles)){for(const screen of [11,29]){const v=fixture(screen);v.pulseZones=true;v.reviewPage=1;v.pulswerk.zoneTotal=()=>0;const dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.equal(dc.records.filter(r=>r.t==='--').length,5,device);assert.ok(!dc.records.some(r=>r.t==='0%'),device);}}
+});
