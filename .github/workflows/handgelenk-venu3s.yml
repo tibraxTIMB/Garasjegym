@@ -1,7 +1,7 @@
 name: HANDGELENK - Venu 3S and Fenix 7 Pro test build
 on:
   push:
-    branches: [fix/handgelenk-venu3s]
+    branches: [fix/dualwerk-two-way-guarded]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify candidate relay and native result reconciliation
+        run: node --test handgelenk/integration/dualwerk.test.mjs handgelenk/integration/dualwerk-snapshot.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/nativwerk/native-save.test.mjs
       - name: Check existing navigation and timer regressions
         run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs
       - name: Install pinned Connect IQ SDK
@@ -50,7 +55,7 @@ jobs:
           printf '%s\n' 'HANDGELENK - testbygg' 'Brako: Venu-3S/Handgelenk.prg' 'Fenix 7 Pro: Fenix-7-Pro/Handgelenk.prg' 'Vivoactive 4 er bevart for kompatibilitet.' 'USB-installering dersom klokka og maskina støttar dette.' 'Testsignert, ikkje permanent oppdatering. Ta vare på ulag ra økter før installering.' 'Fysisk AMOLED-, knapp-, touch- og Garmin Connect-test står att.' "Kjelde: $GITHUB_SHA" > LES-MEG.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-PIXELWERK-Venu3S-Fenix7Pro-TEST-ZIP
+          name: HANDGELENK-CONTROL-EXPERIMENT-OFF-TEST-ZIP
           path: handgelenk/bin/installation/
           if-no-files-found: error
           retention-days: 14
