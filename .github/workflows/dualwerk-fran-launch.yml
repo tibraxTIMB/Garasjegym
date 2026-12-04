@@ -16,7 +16,7 @@ jobs:
           node-version: 22
       - name: Test explicit launch gate and wake lock
         working-directory: v2
-        run: node --test scripts/dualwerk-pilot-view.test.mjs scripts/dualwerk-pilot-wake-lock.test.mjs
+        run: node --test scripts/dualwerk-pilot-view.test.mjs scripts/dualwerk-pilot-wake-lock.test.mjs scripts/kommando-contact.test.mjs scripts/kommando-zentrale.test.mjs
       - name: Install dependencies
         working-directory: v2
         run: npm ci --ignore-scripts --no-audit --no-fund
