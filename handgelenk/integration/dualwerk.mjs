@@ -75,7 +75,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
    require(['saved','discarded','interrupted'].includes(final.state),400,'Invalid close outcome');
    const now=clock(),key=d.id+':'+b.attemptId;
    return store.mutate(d.memberId,row=>{
-    const ack={closed:true,attemptId:b.attemptId};
+    const ack={closed:true,attemptId:b.attemptId,deviceId:d.id,planId:b.planId};
     if(row&&row.deviceId===d.id&&row.attemptId===b.attemptId&&row.planId===b.planId){
      if(terminal(row.snapshot.state))return {row,value:ack};
      // On reboot the watch may no longer know the last accepted sequence.

@@ -1,0 +1,2 @@
+# Actual transport source fault harness
+Run source-translated Garmin transport methods with simulated callback loss, 503, stale-initial rejection, reboot, wrong device ACK and storage deletion failure. Closure ACK now binds attempt, plan and device. Pilot only begins when paired. A definite initial-stale rejection permits recapture; ambiguous failed delivery preserves original request. No claim of physical testing.

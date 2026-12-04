@@ -399,7 +399,7 @@ class Bruecke {
     var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
-        if(dualPending!=null||dualAttempt!=null){return false;}
+        if(dualPending!=null||dualAttempt!=null||token==null||deviceId==null||authDenied||!validUrl()){return false;}
         dualAttempt=id;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
@@ -433,7 +433,7 @@ class Bruecke {
     function dualCloseDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
         try{
-            if(code==200&&data instanceof L.Dictionary&&dualClosing!=null&&data["closed"]==true&&data["attemptId"].equals(dualAttempt)){
+            if(code==200&&data instanceof L.Dictionary&&dualClosing!=null&&data["closed"]==true&&data["deviceId"].equals(deviceId)&&data["attemptId"].equals(dualAttempt)&&data["planId"].equals(dualClosing["planId"])){
                 App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;dualFailures=0;return;
             }
         }catch(e){}
@@ -458,7 +458,7 @@ class Bruecke {
         try{
             if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
                 var r=data["session"];var sent=dualPending["snapshot"];
-                if(r!=null&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
+                if(r!=null&&r["deviceId"].equals(deviceId)&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
                     dualAccepted=sent["seq"];dualFailures=0;
                     var state=sent["state"];
                     dualPending=null;
@@ -467,6 +467,11 @@ class Bruecke {
                 }
             }
         }catch(e){}
+        // A definite stale-initial rejection means no initial row was accepted.
+        // Only then may the watch capture a new seq=1, never after ambiguous response loss.
+        if(code==409&&dualAccepted==0&&data instanceof L.Dictionary&&data["error"] instanceof L.String&&data["error"].equals("Initial snapshot stale")){
+            dualPending=null;dualFailures=0;return;
+        }
         // Do not disrupt local recording or the established bridge on a pilot error.
         if(code==400||code==401||code==403||code==409){dualBlocked=true;dualPending=null;}
         else{dualFailures=minValue(11,dualFailures+1);}
