@@ -821,7 +821,7 @@ class HandgelenkView extends Ui.View {
             if(screen!=3){opts.add("Rundar / sett");}
             if(program.active&&screen!=16){opts.add("Øvingsoversikt");}if(screen==16){opts.add("Neste øving / dose");opts.add("Førre øving / dose");}if(screen==3){opts.add("Eldre rundetider");opts.add("Nyare rundetider");}
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
-        else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Hurtigval");}}
+        else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
@@ -843,6 +843,37 @@ class HandgelenkView extends Ui.View {
         for(var i=0;i<opts.size();i+=1){if(opts[i].equals(choice)){
             commandFrom=screen;commandState=engine.state;commandPrep=engine.prep;commandChoice=i;commandOpen=true;commandSelect();return;
         }}
+    }
+    // One shared descriptor for native numeric selection. No timer starts here.
+    function quickNumberSpec(){
+        if(engine.mode==0){return ["Minutt",1,180,1,engine.minutes];}
+        if(engine.mode==1){
+            if(field==0){return ["Intervall",1,180,1,engine.emomSets];}
+            return ["Sekund per intervall",15,420,15,engine.every];
+        }
+        if(engine.mode==2||engine.mode==3){
+            if(field==0){return ["Arbeid · sek",5,600,5,engine.work];}
+            if(field==1){return ["Kvile · sek",0,600,5,engine.rest];}
+            return ["Intervall",1,60,1,engine.slots];
+        }
+        return null;
+    }
+    function acceptQuickNumber(mode,selectedField,value){
+        if(screen!=1||engine.state!=0||engine.prep||program.active||engine.mode!=mode||field!=selectedField){return;}
+        var spec=quickNumberSpec();
+        if(spec==null||!(value instanceof L.Number)||value<spec[1]||value>spec[2]||(value-spec[1])%spec[3]!=0){return;}
+        if(mode==0){engine.minutes=value;}
+        else if(mode==1){if(field==0){engine.emomSets=value;}else{engine.every=value;}}
+        else if(mode==2||mode==3){if(field==0){engine.work=value;}else if(field==1){engine.rest=value;}else{engine.slots=value;}}
+        Ui.requestUpdate();
+    }
+    function openQuickNumber(){
+        if(screen!=1||!nativeCommandEligible()||!(Ui has :Picker)){return;}
+        var spec=quickNumberSpec();if(spec==null){return;}
+        var factory=new HgNumberFactory(spec[1],spec[2],spec[3]);
+        var pos=maxValue(0,minValue(factory.getSize()-1,idiv(spec[4]-spec[1]+idiv(spec[3],2),spec[3])));
+        var picker=new Ui.Picker({:title=>new Ui.Text({:text=>spec[0],:color=>G.COLOR_WHITE,:font=>G.FONT_SMALL,:justification=>G.TEXT_JUSTIFY_CENTER}),:pattern=>[factory],:defaults=>[pos]});
+        Ui.pushView(picker,new HgNumberDelegate(self,engine.mode,field),Ui.SLIDE_IMMEDIATE);
     }
     function tryNativeCommand(){
         if(!nativeCommandEligible()||!(Ui has :Menu2)){return false;}
@@ -905,6 +936,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(choice.equals("Pause")&&engine.state==1){select();}
         else if(choice.equals("Pausemeny")&&engine.state==2){pauseChoice=0;screen=19;}
+        else if(choice.equals("Vel tal")&&screen==1){openQuickNumber();}
         else if(choice.equals("Hurtigval")&&screen==1){quickPreset();}
         else if(choice.equals("Neste felt")||choice.equals("Førre felt")){
             var delta=choice.equals("Neste felt")?1:-1;
