@@ -23,6 +23,9 @@ jobs:
       - name: Verify complete regression suite
         working-directory: v2
         run: npm test
+      - name: Prepare production renderer
+        working-directory: v2
+        run: npm run install:renderer
       - name: Build candidate using synthetic configuration
         working-directory: v2
         env:
