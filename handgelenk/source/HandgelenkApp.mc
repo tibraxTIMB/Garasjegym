@@ -1227,7 +1227,7 @@ class HandgelenkView extends Ui.View {
             else if(x>=53&&x<207&&y>=156&&y<194){pauseChoice=pauseOptions().size()-1;pauseAction();}
             else if(x>=66&&x<194&&y>=206&&y<236&&prefs.touchRequired){openCommand();}
         }else if(screen==20){
-            if(x>=52&&x<208){for(var k=0;k<3;k+=1){var rowY=106+k*37;if(y>=rowY&&y<rowY+34){reviewChoice=k;select();break;}}}
+            if(x>=52&&x<208){for(var k=0;k<3;k+=1){var rowY=119+k*35;if(y>=rowY&&y<rowY+31){reviewChoice=k;select();break;}}}
         }else if(screen==29){
             if(x>=65&&x<195&&y>=193&&y<229){select();}
         }else if(screen==30||screen==31){
