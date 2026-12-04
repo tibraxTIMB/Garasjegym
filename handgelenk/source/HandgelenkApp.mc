@@ -470,13 +470,10 @@ class HandgelenkView extends Ui.View {
         if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
-        if(bridge.dualAttempt!=null&&!bridge.dualBlocked){
-            if(bridge.dualClosing!=null){
-                if(bridge.dualPending!=null){bridge.dualPublish(null);}
-                else{bridge.dualRecoverClose();}
-            }
-            else if(program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(tickNow,null));}
-        }else if(bridge.dualAttempt==null){dualFinal=null;}
+        if(bridge.dualAttempt!=null){
+            if(bridge.dualClosing!=null){bridge.dualRecoverClose();}
+            else if(!bridge.dualBlocked&&program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(tickNow,null));}
+        }else{dualFinal=null;}
         var now=Sys.getTimer();
         var interval=drawInterval();
         if(cue!=0||screen!=lastScreen||(interval>0&&tickDelta(now,lastDraw)>=interval)) {

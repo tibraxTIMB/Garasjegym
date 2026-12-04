@@ -6,10 +6,12 @@ const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VI
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const dualwerkEnabled=enabled
-const terminal=s=>['saved','discarded','interrupted'].includes(s)
+import {readDualwerkSession,dualwerkPresentation,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
+ const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
+ const detachLock=useRef(false)
  const generation=useRef(0)
  useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
@@ -21,21 +23,35 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
    try{const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualStatus',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
     if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current)return
-    if(value.session&&(!value.session.snapshot||!Number.isFinite(value.session.ageMs)))throw Error('Invalid state')
-    setCurrent(value.session??null);setReceived(Date.now());setNow(Date.now());setFailed(false);
-    onPresence?.({memberId,state:value.session&&!terminal(value.session.snapshot.state)?'active':'none'})
+    const next=readDualwerkSession(value)
+    if(detachLock.current)return
+    setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
+    onPresence?.({memberId,state:next&&!terminal(next.snapshot.state)?'active':'none'})
    }catch{if(!disposed&&seq===generation.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
   poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
   document.addEventListener('visibilitychange',poll)
   return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',poll)}
  },[memberId,visible,onPresence])
+ async function detach(){
+  if(!current?.canDetach||!confirmDetach||detachLock.current)return
+  const seq=generation.current;detachLock.current=true;setDetaching(true);setDetachError(false)
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000)
+  try{
+   const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualDetach',body:{sessionId:current.id,revision:current.snapshot.revision,confirmed:true}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+   if(!res.ok)throw Error('Network')
+   const result=readDualwerkSession(await res.json());if(seq!==generation.current)return
+   if(result?.id!==current.id||result.snapshot.state!=='detached')throw Error('Wrong session')
+   setCurrent(result);setConfirmDetach(false);setFailed(false);onPresence?.({memberId,state:'none'})
+  }catch{if(seq===generation.current)setDetachError(true)}finally{clearTimeout(timeout);detachLock.current=false;if(seq===generation.current)setDetaching(false)}
+ }
  if(!enabled||!visible)return null
  if(!current||terminal(current.snapshot.state)){
   if(failed)return <section className="gg-dualwerk" role="status"><strong>Klokkestatus ikkje stadfesta</strong><p>Har du starta ei økt på klokka, må du fullføra der. Elles kan du velja lokal mobiltrening.</p><button type="button" className="secondary-button" onClick={onLocalOnly}>Tren utan klokke</button></section>
   return received?null:<section className="gg-dualwerk" role="status">Ser etter aktiv klokkeøkt …</section>
  }
- const s=current.snapshot,age=current.ageMs+Math.max(0,now-received),fresh=!failed&&current.fresh&&age<=12000
+ const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
  // Never extrapolate across an unseen phase boundary. Frozen last acknowledged value.
  const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
  return <section className="gg-dualwerk" aria-label="Samkøyrd trening">
@@ -43,7 +59,8 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   <h3>{current.title}</h3><p>{current.partTitle} · {current.format}</p>
   <div className="gg-dualwerk-time" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
   <div className="gg-dualwerk-status">{status}</div>
-  <div className="gg-dualwerk-metrics"><span><strong>{s.rounds}</strong> rundar</span><span><strong>{s.sets}</strong> sett</span><span><HeartPulse size={18}/><strong>{fresh&&s.pulse!=null?s.pulse:'–'}</strong> bpm</span></div>
+  <div className="gg-dualwerk-metrics"><span><strong>{s.rounds}</strong> rundar</span><span><strong>{s.sets}</strong> sett</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
   <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka. Visninga blir oppdatert frå klokka.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka kan halda fram sjølvstendig.'}</p>
+  {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
  </section>
 }

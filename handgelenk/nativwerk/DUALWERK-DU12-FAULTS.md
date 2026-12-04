@@ -1,0 +1,2 @@
+# DU12 transport fault handling
+Terminal receipt supersedes failed heartbeat after its callback; no dependency on stale initial ACK. Network/503 failure retries with bounded 5–60s backoff; malformed/authorization/conflicting close stays stored instead of deletion. UI validates response before opening ordinary mobile training, hides stale pulse, exposes explicit stale mirror detach only after server confirmation. Detach does not stop workout or delete results. Pending real watch restart and device network/energy checks remain.

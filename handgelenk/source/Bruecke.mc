@@ -396,17 +396,17 @@ class Bruecke {
         return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
     }
     // Read-only DUALWERK pilot. No remote action handler in this build.
-    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;
+    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
         if(dualPending!=null||dualAttempt!=null){return false;}
-        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualLast=Sys.getTimer()-10000;return true;
+        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
     // Persist only a terminal receipt; regular heartbeats do not write flash.
     function dualClose(body){
         if(body==null||dualAttempt==null||!dualAttempt.equals(body["attemptId"])){return false;}
-        dualClosing=body;
+        dualClosing=body;dualFailures=0;dualCloseBlocked=false;
         try{App.Storage.setValue("hgDualClose1",{"url"=>endpoint,"deviceId"=>deviceId,"body"=>body});return true;}catch(e){return false;}
     }
     function dualRestoreClose(){
@@ -422,8 +422,10 @@ class Bruecke {
         }catch(e){}
     }
     function dualRecoverClose(){
-        if(dualClosing==null||dualPending!=null||dualBlocked||busy||token==null||authDenied||!validUrl()||tickDelta(Sys.getTimer(),dualLast)<5000){return;}
-        dualLast=Sys.getTimer();
+        if(dualClosing==null||dualCloseBlocked||busy||token==null||authDenied||!validUrl()||tickDelta(Sys.getTimer(),dualLast)<5000*(1+dualFailures)){return;}
+        // Any in-flight heartbeat has finished; close is authoritative over the mirror.
+        // It is safe even when the initial request never reached the relay.
+        dualPending=null;dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
         busy=true;
         try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;}
@@ -432,14 +434,15 @@ class Bruecke {
         busy=false;
         try{
             if(code==200&&data instanceof L.Dictionary&&dualClosing!=null&&data["closed"]==true&&data["attemptId"].equals(dualAttempt)){
-                App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;return;
+                App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;dualFailures=0;return;
             }
         }catch(e){}
-        if(code==400||code==401||code==403||code==409||code==503){dualBlocked=true;}
+        if(code==400||code==401||code==403||code==409){dualCloseBlocked=true;}
+        else{dualFailures=minValue(11,dualFailures+1);}
     }
     function dualPublish(body){
-        if(dualBlocked||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
-        if(tickDelta(Sys.getTimer(),dualLast)<5000){return;}
+        if(dualBlocked||dualClosing!=null||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
+        if(tickDelta(Sys.getTimer(),dualLast)<5000*(1+dualFailures)){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
             dualPending=body;
@@ -456,7 +459,7 @@ class Bruecke {
             if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
                 var r=data["session"];var sent=dualPending["snapshot"];
                 if(r!=null&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
-                    dualAccepted=sent["seq"];
+                    dualAccepted=sent["seq"];dualFailures=0;
                     var state=sent["state"];
                     dualPending=null;
                     if(state.equals("saved")||state.equals("discarded")||state.equals("interrupted")){dualAttempt=null;}
@@ -465,7 +468,8 @@ class Bruecke {
             }
         }catch(e){}
         // Do not disrupt local recording or the established bridge on a pilot error.
-        if(code==400||code==401||code==403||code==409||code==503){dualBlocked=true;dualPending=null;}
+        if(code==400||code==401||code==403||code==409){dualBlocked=true;dualPending=null;}
+        else{dualFailures=minValue(11,dualFailures+1);}
     }
     function request(action,body,callback){
         if(busy||!validUrl()){return false;}
