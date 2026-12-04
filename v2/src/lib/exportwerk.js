@@ -22,7 +22,7 @@ export async function ownWorkoutExport(client,profile,from,to){
  await identity()
  const logs=await pages(()=>client.from('workout_logs').select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,result_data').eq('member_id',profile.id).gte('workout_date',from).lte('workout_date',to),10000)
  const exercises=[],sets=[]
- for(const ids of batches(logs.map(x=>x.id))){exercises.push(...await pages(()=>client.from('workout_exercises').select('id,workout_log_id,exercise_name,sort_order').in('workout_log_id',ids)));if(exercises.length>50000)throw Error('For stort utval av øvingar.')}
+ for(const ids of batches(logs.map(x=>x.id))){exercises.push(...await pages(()=>client.from('workout_exercises').select('id,workout_log_id,exercise_id,exercise_name,sort_order').in('workout_log_id',ids)));if(exercises.length>50000)throw Error('For stort utval av øvingar.')}
  for(const ids of batches(exercises.map(x=>x.id))){sets.push(...await pages(()=>client.from('workout_sets').select('id,workout_exercise_id,set_number,reps,load_kg,height_cm,time_seconds').in('workout_exercise_id',ids)));if(sets.length>100000)throw Error('For stort utval av sett.')}
  await identity()
  return makeWorkoutExport(logs,exercises,sets)
