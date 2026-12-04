@@ -1,0 +1,19 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {fitCRC,scanFit,mapMeasuredSets,buildFitCandidate,prepareFit} from './b19-fit.mjs'
+const start=1165323206,epoch=631065600
+const job={schemaVersion:1,logId:'test',title:'Synthetic',source:'handgelenk',individual:true,identitySource:'watch',startedAtEpoch:start+epoch,timerSeconds:30,sets:[{setId:'1',exerciseId:'f976afd6-921b-4521-99be-2bd78cc40c1a',fitCategory:'benchPress',fitSubtype:'barbellBenchPress',reps:5,kg:40,timing:{offset_seconds:2,duration_seconds:5}},{setId:'2',exerciseId:'f976afd6-921b-4521-99be-2bd78cc40c1a',fitCategory:'benchPress',fitSubtype:'barbellBenchPress',reps:5,kg:45,timing:{offset_seconds:15,duration_seconds:5}}]}
+const le=(n,size)=>{const b=Buffer.alloc(size);b.writeUIntLE(n,0,size);return b}
+const def=(l,g,fields,dev=[])=>Buffer.from([64|l|(dev.length?32:0),0,0,g&255,g>>8,fields.length,...fields.flat(),...(dev.length?[dev.length,...dev.flat()]:[])])
+const msg=(l,...b)=>Buffer.concat([Buffer.from([l]),...b])
+function fixture(){
+ const name=Buffer.alloc(24);name.write('GG exercise sets')
+ const summary=Buffer.alloc(96);summary.write('Bench press 5x40.00; Bench press 5x45.00;')
+ const body=Buffer.concat([def(0,0,[[0,1,0]]),msg(0,le(4,1)),def(1,206,[[0,1,2],[1,1,2],[3,24,7]]),msg(1,le(0,1),le(3,1),name),def(2,18,[[2,4,134],[5,1,0],[6,1,0],[8,4,134]],[[3,96,0]]),msg(2,le(start,4),le(10,1),le(20,1),le(30000,4),summary),def(15,20,[[253,4,134],[3,1,2]]),...Array.from({length:31},(_,i)=>msg(15,le(start+i,4),le(70,1)))])
+ const h=Buffer.alloc(14);h[0]=14;h[1]=32;h.writeUInt32LE(body.length,4);h.write('.FIT',8);h.writeUInt16LE(fitCRC(h.subarray(0,12)),12);const b=Buffer.concat([h,body]);return Buffer.concat([b,le(fitCRC(b),2)])
+}
+const digest=b=>createHash('sha256').update(b).digest('hex')
+test('B19 exact mapping and measured chronology only',()=>{assert.equal(mapMeasuredSets(job)[0].subtype,1);for(const patch of [{timing:null},{fitSubtype:'other'},{kg:40.1}])assert.throws(()=>mapMeasuredSets({...job,sets:[{...job.sets[0],...patch}]}));assert.throws(()=>mapMeasuredSets({...job,identitySource:'inferred'}))})
+test('B19 native sets and measured rest with original records preserved, including local slot 15',()=>{const original=fixture(),{fit,report}=buildFitCandidate(original,job,{expectedOriginalSHA256:digest(original)});assert.equal(report.activeSets,2);assert.equal(report.restSets,1);assert.equal(report.repetitions,10);assert.equal(fitCRC(fit),0);const native=scanFit(fit).filter(r=>!r.definition&&r.global===225);assert.deepEqual(native.map(r=>r.fields.get(5)[0]),[1,0,1]);assert.deepEqual(native.map(r=>r.fields.get(0).readUInt32LE()),[5000,8000,5000]);assert.equal(report.uploadAllowed,false);assert.throws(()=>buildFitCandidate(fit,job,{expectedOriginalSHA256:digest(fit)}),/already contains/);assert.throws(()=>buildFitCandidate(original,job,{expectedOriginalSHA256:'0'.repeat(64)}),/digest/);assert.throws(()=>buildFitCandidate(original,{...job,startedAtEpoch:job.startedAtEpoch+60},{expectedOriginalSHA256:digest(original)}),/identity/);assert.throws(()=>buildFitCandidate(original,{...job,sets:[{...job.sets[0],reps:6},job.sets[1]]},{expectedOriginalSHA256:digest(original)}),/summary/)})
+test('B19 read-only candidate preparation never writes to Garmin',async()=>{const a={activityId:123,activityName:'GG Synthetic',activityType:{typeKey:'strength_training'},startTimeGMT:new Date(job.startedAtEpoch*1000).toISOString(),duration:30};const reader={list:async()=>[a],get:async()=>a};assert.equal((await prepareFit({reader,job})).status,'authorized-original-download-required');const result=await prepareFit({reader,job,downloadOriginal:async id=>{assert.equal(id,'123');return fixture()}});assert.equal(result.status,'local-review-required');assert.equal(result.report.uploadAllowed,false)})
