@@ -320,7 +320,7 @@ class Zifferblatt {
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
-        label(dc,242,"R8 · IQ",dim);
+        label(dc,242,"R9 · IQ",dim);
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
