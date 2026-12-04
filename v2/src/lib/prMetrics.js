@@ -180,7 +180,7 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
    for(const [index,part] of composite.entries()){
     if(part.completed!==true||completionOnlyParts.has(part.id))continue
     if(part.scoreMode&&part.scoreMode!=='auto')continue
-    const linkedId=part.benchmark_source_wod_id||null
+    const linkedId=part.benchmark_source_wod_id||part.benchmark_family_wod_id||null
     const linkedEligible=linkedId&&eligible.has(linkedId)
     if(!rootEligible&&!linkedEligible)continue
     const format=String(part.format||'')
