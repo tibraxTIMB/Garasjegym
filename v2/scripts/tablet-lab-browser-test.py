@@ -44,7 +44,7 @@ with sync_playwright() as pw:
   review.wait_for(timeout=20000)
   review.get_by_text('Air squat',exact=True).wait_for(timeout=10000)
   assert frame.locator('.gg-live-timer').count()==0
-  review.get_by_role('button',name='Til klokka',exact=True).first.click(timeout=15000)
+  review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=15000)
   # Optional warmup guidance must not gate the main timer.
   preparation=frame.get_by_role('region',name='Førebu hovudøkta')
   preparation.wait_for(timeout=20000)
