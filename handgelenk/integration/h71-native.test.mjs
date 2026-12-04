@@ -33,3 +33,14 @@ test('duration completed and For Time cap are different outcomes',()=>{
  assert.match(app,/program\.rounds=engine\.emomSets/);
  assert.match(face,/Setta ikkje logga/);
 });
+
+test('zero-set review requires a deliberate second save and never invents sets',()=>{
+ const action=method('reviewSaveAction');let saved=0,opened=0,sets=0;
+ const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>sets===0,openReviewSets(){opened++},finishRecording(){saved++}};
+ action.call(v);assert.equal(opened,1);assert.equal(saved,0);assert.equal(v.saveIntent,false);assert.equal(v.zeroSetPrompted,true);
+ action.call(v);assert.equal(saved,1);assert.equal(v.reviewReady,false);
+ action.call(v);assert.equal(saved,1);
+ sets=3;Object.assign(v,{reviewReady:true,saveIntent:false,zeroSetPrompted:false});action.call(v);assert.equal(saved,2);assert.equal(opened,1);
+ assert.match(app,/if\(screen==20\).*reviewSaveAction\(\)/);
+ assert.match(face,/Lagre utan sett/);
+});
