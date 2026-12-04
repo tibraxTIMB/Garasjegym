@@ -10,7 +10,7 @@ export function makeGarminEnrichmentJob(preview,{owner,confirmed=false,startIso=
  const startedAtEpoch=storedStart??(typeof startIso==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(startIso)?Math.floor(Date.parse(startIso)/1000):NaN)
  const time=Number.isFinite(storedTime)&&storedTime>0?storedTime/1000:Number(timerSeconds)
  if(!Number.isInteger(startedAtEpoch)||!Number.isFinite(time)||time<=0||time>86400)throw Error('Eksakt starttid og Garmin-timertid må stadfestast.')
- return {schemaVersion:1,owner,logId:log.id,title:log.title,source:'handgelenk',individual:true,startedAtEpoch,timerSeconds:time,identitySource:storedStart!=null?'watch':'athlete-confirmed',sets:preview.rows.map(r=>({setId:r.id,exerciseId:r.exerciseId,exercise:r.exercise,number:r.number,reps:r.reps,kg:r.kg,fitCategory:r.mapping.category,fitSubtype:r.mapping.subtype}))}
+ return {schemaVersion:1,owner,logId:log.id,title:log.title,source:'handgelenk',individual:true,startedAtEpoch,timerSeconds:time,identitySource:storedStart!=null?'watch':'athlete-confirmed',sets:preview.rows.map(r=>({setId:r.id,exerciseId:r.exerciseId,exercise:r.exercise,number:r.number,reps:r.reps,kg:r.kg,fitCategory:r.mapping.category,fitSubtype:r.mapping.subtype,...(storedStart!=null&&r.timing?{timing:r.timing}:{})}))}
 }
 export async function callLocalGarminBridge(code,request){
  if(typeof code!=='string'||!/^[a-f0-9]{64}$/.test(code))throw Error('Oppgje lokal tilkoplingskode frå EISENBRÜCKE.')
