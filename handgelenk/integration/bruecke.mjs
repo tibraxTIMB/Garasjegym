@@ -155,7 +155,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
    // allows reconciliation even if the daily WOD is later changed.
    const receipt={version:1,state:'launch-intent',ownerId:d.memberId,deviceId:d.id,planId:p,attemptId:attempt,launchEpoch:t,workoutDate:day,restSeconds:body.restSeconds,workoutName:body.workoutName,plan};
    const digest=hash(JSON.stringify(receipt));
-   const saved=await store.recordNativeLaunch(d.id,attempt,digest,receipt);
+   const saved=await store.recordNativeLaunch(d.id,attempt,digest,receipt,d);
    if(!saved)throw fail(409,'Launch intention conflict');
    return {received:true,attemptId:attempt,deviceId:d.id};
  }

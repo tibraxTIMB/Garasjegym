@@ -45,7 +45,9 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
   }
  };
  const identityRpc=async(op,args)=>{const {data,error}=await client.rpc('gg_watch_identity_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG identity unavailable'),{status:503});return data;};
+ const nativeRpc=async(op,args)=>{const {data,error}=await client.rpc('gg_watch_native_receipt',{p_request:{op,...args}});if(error)throw Object.assign(Error('Native receipt unavailable'),{status:503});return data;};
  const store={
+  recordNativeLaunch:(id,attemptId,digest,receipt,d)=>{if(id!==d?.id||receipt.ownerId!==d.memberId||!hex.test(d.tokenHash))throw Error('Unbound native receipt');return nativeRpc('record',{...bound(d),attemptId,digest,receipt});},
   identifyDevice:(d,physicalHash)=>identityRpc('identify',{...bound(d),physicalHash}),
   setMemberIdentity:(member,device,op,name)=>identityRpc(op,{member,device,name}),
   startChallenge:(key,claimKey,device,physicalHash)=>pairRpc('start',{key,claimKey,device,physicalHash}),
@@ -70,9 +72,9 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  * when enabled. Disabled mode intentionally requires no client or credentials.
  * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], nativeEnabled?: boolean, clock?: () => number}} [options]
  */
-export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,nativeReceiptEnabled=false,clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled});
+ const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled,nativeReceiptEnabled});
  const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge),native=createNativeDownloadHandler({bridge,enabled:nativeEnabled,clock});
  return async req=>{
   const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
