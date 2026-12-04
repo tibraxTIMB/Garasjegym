@@ -93,6 +93,12 @@ export function validateActivityMetrics(raw){
 export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  if(!uuid(saveToken)||!/^\d{4}-\d{2}-\d{2}$/.test(workoutDate)||!plan?.parts?.length||result?.planId!==plan.planId||!Array.isArray(result.parts)||result.parts.length>plan.parts.length)fail('Invalid result identity');
  const activityMetrics=validateActivityMetrics(result.activityMetrics);
+ let nativeRecording=null;
+ if(result.nativeRecording!=null){
+  const n=result.nativeRecording;
+  if(n.saved!==true||!whole(n.startEpoch,946684800,4102444800)||typeof result.attemptId!=='string'||result.attemptId.split('-')[0]!==String(n.startEpoch))fail('Invalid native recording identity');
+  nativeRecording={start_epoch:n.startEpoch,saved:true};
+ }
  const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false;
  for(const [i,part] of plan.parts.entries()){
    const r=result.parts[i];if(!r)break;
@@ -131,5 +137,5 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
    score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
-   result_data:{...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
+   result_data:{...(nativeRecording?{native_recording:nativeRecording}:{}),...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
 }
