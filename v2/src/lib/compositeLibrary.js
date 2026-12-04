@@ -28,9 +28,10 @@ export function prepareLibraryWodPart(wod,oldBlock){
    items:items.map(item=>JSON.parse(JSON.stringify(item))),
    interval:schema.interval?{...schema.interval}:null,
    samspel:samspel?JSON.parse(JSON.stringify(samspel)):null,
-   rounds:schema.rounds??null,ladder:schema.ladder?{...schema.ladder}:null
+   rounds:schema.planned_for_time_rounds??schema.rounds??null,round_rep_sequence:schema.round_rep_sequence??null,ladder:schema.ladder?{...schema.ladder}:null
   },
-  ...(isEmomFormat(format)?{emomIntervalSeconds:interval}:{}),
+  ...(isEmomFormat(format)?{emomIntervalSeconds:interval,...(['all','rotate'].includes(schema.emom_layout)?{emomLayout:schema.emom_layout}:{})}:{}),
+  ...(format==='For Time'&&Number(schema.planned_for_time_rounds??schema.rounds)>0?{rounds:Number(schema.planned_for_time_rounds??schema.rounds)}:{}),
   ...(['Intervall','Tabata','Row Intervals','Stasjonssirkel'].includes(format)?{
    workSeconds:Number(schema.station_circuit?.work_seconds??schema.interval?.work_seconds??wod.timer_settings?.work_seconds)||(format==='Tabata'?20:45),
    restSeconds:Number.isFinite(Number(schema.station_circuit?.transition_seconds??schema.interval?.rest_seconds??wod.timer_settings?.rest_seconds))?Number(schema.station_circuit?.transition_seconds??schema.interval?.rest_seconds??wod.timer_settings?.rest_seconds):(format==='Tabata'?10:15),
@@ -48,6 +49,8 @@ export function prepareLibraryWodPart(wod,oldBlock){
  return {block,items}
 }
 
+const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value
+
 /** A linked block only inherits a library WOD's benchmark identity while unchanged. */
 export function equivalentLibraryWodSource(part){
  if(part?.samspel||part?.source_wod_snapshot?.samspel)return null // no personal benchmark identity for team work
@@ -55,6 +58,7 @@ export function equivalentLibraryWodSource(part){
  if(!source||!part?.source_wod_id||source.id!==part.source_wod_id)return null
  const normalizedFormat=isEmomFormat(source.format)?'EMOM':source.format
  if(part.format!==normalizedFormat)return null
+ if(part.format==='For Time'&&Number(source.rounds)>0&&Number(part.rounds)!==Number(source.rounds))return null
  const sourceSeconds=Number(source.duration_seconds)
  const partSeconds=Number(part.duration_seconds)||Math.round(Number(part.minutes)*60)
  if(!Number.isFinite(sourceSeconds)||Math.abs(partSeconds-sourceSeconds)>1)return null
@@ -65,7 +69,7 @@ export function equivalentLibraryWodSource(part){
   if(String(a.exercise_name||'').trim().toLowerCase()!==String(b.exercise_name||'').trim().toLowerCase())return null
   if(Boolean(a.is_rest)!==Boolean(b.is_rest))return null
   if(String(a.reps??'')!==String(b.reps??''))return null
-  if(JSON.stringify(a.levels||{})!==JSON.stringify(b.levels||{}))return null
+  if(JSON.stringify(canonical(a.levels||{}))!==JSON.stringify(canonical(b.levels||{})))return null
  }
  if(isEmomFormat(part.format)){
   const original=emomIntervalSeconds(source.format,source.interval)
