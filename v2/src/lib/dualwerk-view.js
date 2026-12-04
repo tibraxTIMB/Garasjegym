@@ -18,3 +18,13 @@ export function dualwerkPresentation(r,{now,received,failed}){
 export function dualwerkLaunchState({active,sawActive,paired}){
  return active?'active':!sawActive&&paired===true?'choice':'none'
 }
+
+// Display-only estimate from the last authenticated watch snapshot.
+// Countdown stops at zero rather than guessing the next interval.
+export function dualwerkDisplaySeconds(r,{now,received,failed}){
+ const s=r.snapshot
+ const {age,fresh}=dualwerkPresentation(r,{now,received,failed})
+ if(!fresh||s.state!=='running'||!['up','down'].includes(s.direction))return s.displaySeconds
+ const seconds=Math.floor(Math.max(0,age)/1000)
+ return s.direction==='down'?Math.max(0,s.displaySeconds-seconds):Math.min(86400,s.displaySeconds+seconds)
+}
