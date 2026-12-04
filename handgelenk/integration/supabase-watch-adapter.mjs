@@ -1,3 +1,4 @@
+import {createNativeDownloadHandler} from '../nativwerk/native-download.mjs'
 // Production-shaped adapter; never instantiated with browser credentials.
 // Enabled only on a trusted server. Every RPC has a fixed operation and explicit scope.
 import {createBridge,createHttpHandler,createMemberHttpHandler} from './bruecke.mjs';
@@ -67,14 +68,15 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
 /**
  * Configuration boundary. The server client is validated by createSupabaseWatchAdapter
  * when enabled. Disabled mode intentionally requires no client or credentials.
- * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], clock?: () => number}} [options]
+ * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], nativeEnabled?: boolean, clock?: () => number}} [options]
  */
-export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled});
- const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge);
+ const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge),native=createNativeDownloadHandler({bridge,enabled:nativeEnabled,clock});
  return async req=>{
   const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
+  if(url.pathname.endsWith('/native-fit'))return native(req);
   if(isMember&&origin&&!allowedOrigins.includes(origin))return new Response(null,{status:403});
   const cors=isMember&&origin?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type, apikey, x-client-info','Vary':'Origin'}:{};
   if(req.method==='OPTIONS'&&isMember)return new Response(null,{status:204,headers:cors});

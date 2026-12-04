@@ -10,7 +10,7 @@ const entry='handgelenk/integration/edge-candidate.ts', files=new Map();
 const allowedExternal=new Set(['node:crypto','npm:@supabase/supabase-js@2.119.2']);
 function include(name){
  if(files.has(name))return;
- if(!/^(handgelenk\/integration\/(edge-candidate\.ts|supabase-watch-adapter\.mjs|bruecke\.mjs|minimalwerk\.mjs|ghost\.mjs)|v2\/src\/lib\/[A-Za-z0-9_-]+\.js)$/.test(name))throw Error('Unexpected dependency: '+name);
+ if(!/^(handgelenk\/integration\/(edge-candidate\.ts|supabase-watch-adapter\.mjs|bruecke\.mjs|minimalwerk\.mjs|ghost\.mjs)|handgelenk\/nativwerk\/(native-download|watch-plan-fit|workout-fit)\.mjs|handgelenk\/integration\/eisenbruecke\/e01-catalogue\.json|v2\/src\/lib\/[A-Za-z0-9_-]+\.js)$/.test(name))throw Error('Unexpected dependency: '+name);
  const absolute=resolve(root,name);
  if(realpathSync(absolute)!==absolute)throw Error('Unexpected symlink');
  const source=readFileSync(absolute,'utf8');files.set(name,source);
