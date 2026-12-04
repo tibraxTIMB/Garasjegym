@@ -8,8 +8,8 @@
   "profileExerciseCodes": 1846,
   "counts": {
     "exact": 107,
-    "review": 103,
-    "unmapped": 29
+    "review": 95,
+    "unmapped": 37
   },
   "rows": [
     {
@@ -49,17 +49,10 @@
       "name": "Active Hang",
       "category": "Styrke",
       "equipment": "Pull-up-stong",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "move",
-          "subtype": "standAndHang",
-          "categoryCode": 35,
-          "subtypeCode": 51
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "No verified active shoulder hang code; standAndHang is not a bar hang."
     },
     {
       "exerciseId": "fca17f1d-6719-4eb6-9b81-8f5fdfec4d8e",
@@ -521,17 +514,10 @@
       "name": "Burpee Over Dumbbell",
       "category": "CrossFit",
       "equipment": "Manual",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "totalBody",
-          "subtype": "totalBodyBurpeeOverBar",
-          "categoryCode": 29,
-          "subtypeCode": 18
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "Barbell variant differs in apparatus; do not conflate."
     },
     {
       "exerciseId": "b33ffa9b-8bea-4858-ab2a-983ce3a1a0f6",
@@ -813,17 +799,10 @@
       "name": "Dead Hang",
       "category": "Styrke",
       "equipment": "Pull-up-stong",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "move",
-          "subtype": "standAndHang",
-          "categoryCode": 35,
-          "subtypeCode": 51
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "No verified passive bar hang code; standAndHang is not a bar hang."
     },
     {
       "exerciseId": "63eee828-7081-4644-adf7-3863788094a1",
@@ -1083,17 +1062,10 @@
       "name": "Dumbbell Pullover",
       "category": "Styrke",
       "equipment": "Manual / benk",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "pullUp",
-          "subtype": "ezBarPullover",
-          "categoryCode": 21,
-          "subtypeCode": 8
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "EZ-bar pullover differs in apparatus; do not substitute automatically."
     },
     {
       "exerciseId": "1cc0e769-a4b6-42d9-a48a-d1fd490fc4ed",
@@ -1336,17 +1308,10 @@
       "name": "Flexed-arm Hang",
       "category": "Styrke",
       "equipment": "Pull-up-stong",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "pullUp",
-          "subtype": "pullUp",
-          "categoryCode": 21,
-          "subtypeCode": 38
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "A static hold, not repeated pull-ups."
     },
     {
       "exerciseId": "cdf8da9c-dcdb-4feb-b30a-24c80a444ee2",
@@ -2324,7 +2289,7 @@
           "subtypeCode": 46
         }
       ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "reason": "Barbell row candidates do not specify dead-stop floor resets; retain Pendlay identity and require explicit approval."
     },
     {
       "exerciseId": "0bc316be-f325-43d4-a312-ddbc74ad664e",
@@ -2800,7 +2765,7 @@
         "subtypeCode": 0
       },
       "candidates": [],
-      "reason": "Curated name/equipment equivalence in pinned FIT profile"
+      "reason": "Equipment is rowing machine, not resistance-training row; cardio modality must be preserved."
     },
     {
       "exerciseId": "a5e89d9d-3da0-4b13-ac4d-86bb9686ed40",
@@ -2970,23 +2935,10 @@
       "name": "Sit-to-stand",
       "category": "Rehab / fysio",
       "equipment": "Stol",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "squat",
-          "subtype": "singleLegBenchGetUp",
-          "categoryCode": 28,
-          "subtypeCode": 55
-        },
-        {
-          "category": "squat",
-          "subtype": "squat",
-          "categoryCode": 28,
-          "subtypeCode": 61
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "Single-leg bench get-up is not equivalent to bilateral sit-to-stand."
     },
     {
       "exerciseId": "369880d6-6aa9-4de2-8dfc-7b93aa35e717",
@@ -3250,7 +3202,7 @@
           "subtypeCode": 101
         }
       ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "reason": "GG allows both barbell and dumbbell; select by actual equipment, not the generic name."
     },
     {
       "exerciseId": "1c7e7b4b-c8b1-4f81-b9e8-4eb961e4047e",
@@ -3327,23 +3279,10 @@
       "name": "TRX Atomic Push-up",
       "category": "Styrke",
       "equipment": "TRX",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "suspension",
-          "subtype": "pushUp",
-          "categoryCode": 49,
-          "subtypeCode": 20
-        },
-        {
-          "category": "suspension",
-          "subtype": "kneeToChest",
-          "categoryCode": 49,
-          "subtypeCode": 11
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "A compound movement; individual push-up/knee tuck codes do not represent the whole repetition."
     },
     {
       "exerciseId": "4f64e25c-4cf7-4cc2-bfd8-d6af16f1382d",
@@ -3521,17 +3460,10 @@
       "name": "TRX Reverse Fly",
       "category": "Styrke",
       "equipment": "TRX",
-      "status": "review",
+      "status": "unmapped",
       "mapping": null,
-      "candidates": [
-        {
-          "category": "suspension",
-          "subtype": "chestFly",
-          "categoryCode": 49,
-          "subtypeCode": 0
-        }
-      ],
-      "reason": "Variant/equipment or movement equivalence requires explicit review"
+      "candidates": [],
+      "reason": "Chest fly is an opposing movement, not an acceptable substitution."
     },
     {
       "exerciseId": "da1857ae-b3f4-4437-abf4-10c08ffbf752",
