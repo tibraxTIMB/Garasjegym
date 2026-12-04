@@ -263,7 +263,7 @@ class HandgelenkView extends Ui.View {
     function openWods(){
         programIndex=0;
         // Cached plans are usable offline; a network request is not a prerequisite.
-        if(bridge.count()>0){screen=12;if(!bridge.busy){openNativeLibrary();}}
+        if(bridge.token!=null&&!bridge.authDenied&&bridge.count()>0){screen=12;if(!bridge.busy){openNativeLibrary();}}
         else if(bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;bridge.refreshPlans();}
         else{screen=12;bridge.refreshPlans();}
         Ui.requestUpdate();
@@ -785,7 +785,14 @@ class HandgelenkView extends Ui.View {
             else if (engine.state==2) { pauseChoice=0;screen=19; }
             else if(engine.state==1&&program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){fastSet();}
             else if(engine.state==1 && engine.mode==6&&!program.active) {localSetAction();}
-            else if (engine.state==1 && engine.registerLap(now)) { fit.lap(); checkpoint();vibrate(2); }
+            else if (engine.state==1 && engine.registerLap(now)) {
+                fit.lap();
+                if(program.active&&engine.mode==4&&program.part()["roundGoal"]!=null&&program.part()["roundGoal"]>0){
+                    program.rounds=engine.lapCount();
+                    if(program.rounds>=program.part()["roundGoal"]){endPart("completed");return true;}
+                }
+                checkpoint();vibrate(2);
+            }
         } else if (screen==4) { screen=2; }
         else if(screen==5){if(!fit.needsSave()&&storageOk){engine.reset();program.reset();sessionId=null;goHome();}}
         Ui.requestUpdate(); return true;
