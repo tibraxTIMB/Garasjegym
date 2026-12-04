@@ -8,7 +8,7 @@ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'ut
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
-vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
+vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==='%.1f'?1:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
 vm.runInContext(design.slice(design.indexOf('function hgAccent('),design.indexOf('function hgMenuText(')),context);
