@@ -36,3 +36,51 @@ test('E01 audits the complete dated GG exercise snapshot against the pinned FIT 
  assert.equal(find('Dumbbell Thruster').mapping.subtype,'dumbbellThrusters');
  assert.equal(find('Dead Hang').status,'unmapped');
 });
+
+import {GG_GARMIN_CATALOGUE} from '../src/lib/eisenbrueckeCatalogue.js'
+import {resolveGarminExercise,approvalRecord,loadGarminApprovals,saveGarminApproval,isStrengthMapping} from '../src/lib/eisenbruecke.js'
+const catalogueRecord=name=>GG_GARMIN_CATALOGUE.find(r=>r.name===name)
+const actual=name=>{const r=catalogueRecord(name);return {exercise_id:r.exerciseId,exercise_name:r.name}}
+const owner='10000000-0000-4000-8000-000000000001'
+test('E02 application catalogue exactly mirrors E01 audited definitions',()=>{
+ const audit=JSON.parse(readFileSync(new URL('../../handgelenk/integration/eisenbruecke/e01-catalogue.json',import.meta.url),'utf8'));
+ assert.deepEqual(GG_GARMIN_CATALOGUE,audit.rows.map(({exerciseId,name,category,equipment,status,mapping,candidates})=>({exerciseId,name,category,equipment,status,mapping:mapping?[mapping.category,mapping.subtype]:null,candidates:candidates.map(m=>[m.category,m.subtype])})));
+});
+test('E02 uses stable actual exercise ID and refuses conflicting identity or unconfirmed approximations',()=>{
+ assert.equal(resolveGarminExercise(actual('Back squat')).mapping.subtype,'barbellBackSquat')
+ assert.equal(resolveGarminExercise({...actual('Back squat'),exercise_name:'Ring row'}).mapping,null)
+ assert.equal(resolveGarminExercise({exercise_id:owner,exercise_name:'Back squat'}).mapping,null)
+ assert.equal(resolveGarminExercise(actual('Pendlay Row')).mapping,null)
+ assert.equal(resolveGarminExercise(actual('Thruster')).mapping,null)
+ assert.equal(resolveGarminExercise(actual('Dead Hang')).mapping,null)
+ const a=resolveGarminExercise(actual('Row'));assert.equal(a.mapping.category,'indoorRow');assert.equal(isStrengthMapping(a.row,a.mapping),false)
+});
+test('E02 approved default and actual equipment variants remain distinct',()=>{
+ const row=actual('Pendlay Row'),thr=actual('Thruster'),bar=['squat','thrusters'],db=['squat','dumbbellThrusters']
+ assert.throws(()=>approvalRecord(owner,row,['row','barbellRow'],{asDefault:true}),/Stadfest/)
+ const p=approvalRecord(owner,row,['row','barbellRow'],{asDefault:true,confirmed:true})
+ assert.equal(resolveGarminExercise(row,[p]).status,'approved-default')
+ assert.equal(resolveGarminExercise(row,[{...p,profile_version:'old'}]).mapping,null)
+ assert.equal(resolveGarminExercise(row,[{...p,equipment:'Manualar'}]).mapping,null)
+ assert.throws(()=>approvalRecord(owner,thr,bar,{asDefault:true,confirmed:true}),/Stadfest/)
+ const t=approvalRecord(owner,thr,bar,{confirmed:true}),d=approvalRecord(owner,thr,db,{confirmed:true})
+ assert.equal(resolveGarminExercise(thr,[t,d]).mapping,null)
+ assert.equal(resolveGarminExercise(thr,[t,d],db).mapping.subtype,'dumbbellThrusters')
+ assert.equal(resolveGarminExercise(thr,[t,d],bar).status,'approved-variant')
+ const log={id:'w',fit_evidence:{participation:'individual'}},ex={...thr,id:'e',workout_log_id:'w',sort_order:1}
+ const records={logs:[log],exercises:[ex],sets:[{id:'s1',workout_exercise_id:'e',set_number:1,reps:6,load_kg:20},{id:'s2',workout_exercise_id:'e',set_number:2,reps:5,load_kg:10}]}
+ const preview=fitPreview(records,'w',{s1:bar,s2:db},[t,d])
+ assert.deepEqual(preview.rows.map(r=>r.mapping.subtype),['thrusters','dumbbellThrusters'])
+ assert.deepEqual(preview.rows.map(r=>r.kg),[20,10])
+ assert.equal(fitPreview(records,'w',{},[t,d]).rows.every(r=>r.problem),true)
+ assert.equal(ex.exercise_name,'Thruster')
+});
+test('E02 persistence requires account identity, confirmed choice and verified database response',async()=>{
+ const row=actual('Pendlay Row'),pair=['row','barbellRow'];let saved,where
+ const client={from(table){assert.equal(table,'garmin_exercise_approvals');const q={select(){return q},eq(k,v){where=[k,v];return q},order(){return q},range:async()=>({data:[saved]}),upsert(r,opts){assert.equal(opts.onConflict,'owner_id,exercise_id,variant_key');saved=r;return q},single:async()=>({data:saved})};return q}}
+ const result=await saveGarminApproval(client,owner,row,pair,{asDefault:true,confirmed:true})
+ assert.equal(result.owner_id,owner)
+ assert.deepEqual(await loadGarminApprovals(client,owner),[result])
+ assert.deepEqual(where,['owner_id',owner])
+ await assert.rejects(loadGarminApprovals(client,'10000000-0000-4000-8000-000000000002'),/Uventa/)
+});
