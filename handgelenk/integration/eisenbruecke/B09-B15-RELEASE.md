@@ -1,0 +1,12 @@
+# GARMIN BRÜCKE B09–B15 — development candidate
+## Implemented
+- B09: local official Personal API reader, fixed Garmin host, key-to-token exchange, in-memory expiry handling, bounded activity search, no write method. personal-check.mjs accepts a private key file and an authorized local job JSON; only returns match status/ID. It is separate from the unofficial writer; it is not linked to the browser or used to authorize writes.
+- B10/B13: existing GarminEnrichment panel adds "Vent på klokka" for the selected owned job with native watch start identity. The user starts the check explicitly. Polls only the read-only loopback endpoint, every 30 seconds after each completed request, maximum 20 checks, stops on match, other result, failure or unmount. No service worker or unattended scheduler. Local bridge must run on the same PC. Status panel is in the existing Garmin export area.
+- B06/B13: changing user, recorded reps, weight, exercise identity, timing or watch evidence invalidates the mounted review state.
+- B14: **blocked**; automated writes intentionally not implemented/activated. Existing explicit proposal approval remains required. Personal API is read-only.
+- B15: CI covers mock Personal API auth/re-auth, no retry on 429, read-only browser contract and full bridge tests, plus Vite compile. No deployment from this branch.
+## Account pilot still required
+B01/B09: Generate own key at https://connect.garmin.com/app/settings/personalApiToken, accept terms, store as private local file outside repository. Never send keys through chat, browser forms, GitHub, Supabase or logs. Official Personal API is for individual use only; key expires. Test from local PC. Separately review terms/consent for unofficial writer and local authentication as described in E03-E06-PILOT.md.
+B11: one deliberately selected individual strength activity, exact measured timings and approved exercise mapping; record original activity ID, sets, rest timing, HR summary/series and backup before an explicit pilot write. Read back same activity and compare. No automatic retry of uncertain write. No deletion or FIT import.
+B12: owner checks Connect display, muscle map, total reps/load and training statistics against GG and before-write evidence. Synthetic tests are not real account proof.
+B14: only reconsider automatic writes after verified live pilot, permissions/terms review, account binding and durable reconciliation. B15: physical watch, browser loopback permission and production regression checks before merge/deploy.
