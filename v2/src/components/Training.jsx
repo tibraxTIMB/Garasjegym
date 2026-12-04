@@ -1,3 +1,4 @@
+import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
 import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
@@ -1111,26 +1112,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [saving, setSaving] = useState(false)
   const [saveToken, setSaveToken] = useState(() => savedDraft?.saveToken || crypto.randomUUID())
   const [mode, setMode] = useState(() => savedDraft?.mode || 'home')
-  // Keep the screen awake for the active training session, including pauses,
-  // transitions and results. Reacquire after returning from another app.
+  const [wakeStatus,setWakeStatus]=useState('requesting')
+  // Shared with DUALWERK; remains held through rest, pause and review.
   useEffect(()=>{
-    if(mode!=='active'||!visible||!navigator.wakeLock?.request)return
-    let disposed=false, pending=false, lock=null
-    const acquire=async()=>{
-      if(disposed||pending||document.visibilityState!=='visible'||(lock&&!lock.released))return
-      pending=true
-      try{
-        const next=await navigator.wakeLock.request('screen')
-        if(disposed||document.visibilityState!=='visible'){await next.release();return}
-        lock=next
-        next.addEventListener('release',()=>{if(lock===next)lock=null},{once:true})
-      }catch{}finally{pending=false}
-    }
-    const visibility=()=>{if(document.visibilityState==='visible')void acquire();else if(lock){const current=lock;lock=null;current.release().catch(()=>{})}}
-    document.addEventListener('visibilitychange',visibility)
-    window.addEventListener('focus',acquire)
-    void acquire()
-    return()=>{disposed=true;document.removeEventListener('visibilitychange',visibility);window.removeEventListener('focus',acquire);if(lock)lock.release().catch(()=>{})}
+    if(mode!=='active'||!visible)return
+    return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
   },[mode,visible])
   const [initialSkill,setInitialSkill]=useState(null)
   const [reviewOpen,setReviewOpen]=useState(false)
@@ -1976,6 +1962,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
 
   return <div className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>
     {offline&&<div className="auth-message" role="status">Nettutfall · {mode==='active'?'Økta held fram.':'Tilkoplinga kjem tilbake automatisk.'}</div>}
+    {mode==='active'&&visible&&(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<div className="auth-message" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</div>}
     {mode==='active'&&!draftProtected&&<div className="auth-error" role="alert">Lokal sikring feila. Hald appen open til økta er lagra på nett.</div>}
     {syncNotice&&!finishOpen&&<div className="auth-message" role="status">{syncNotice}</div>}
     {error && !finishOpen && <div className="auth-error" role="alert">{error}</div>}
