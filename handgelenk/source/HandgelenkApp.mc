@@ -191,7 +191,7 @@ class HandgelenkView extends Ui.View {
     var correctionCount=0;
     var reviewReady=false;
     var homeChoice=0;
-    var reviewChoice=0;
+    var reviewChoice=0;var reviewPage=0;
     var discardChoice=0;
     var discardFrom=20;
     var discarding=false;
@@ -425,7 +425,7 @@ class HandgelenkView extends Ui.View {
             pulse=null;pulswerk.current=null;pulswerk.recovery(false,tickNow);
         }
         vibrate(cue);
-        if (cue==4) { var status=naturalFinishStatus(engine.mode);if(program.active){endPart(status);}else{finishReason=status.equals("completed")?"stopped":status;fit.pause();openReview();} }
+        if (cue==4) { var status=naturalFinishStatus(engine.mode);if(program.active){endPart(status);}else{finishReason=status.equals("completed")?"stopped":status;captureActivityTotals();fit.pause();openReview();} }
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
         if(screen==25){bridge.historyTick();}
@@ -448,6 +448,7 @@ class HandgelenkView extends Ui.View {
         return {"schema"=>2,"id"=>sessionId,"mode"=>program.active?program.plan["title"]:names[engine.mode],"seconds"=>program.active?program.totalSeconds()+ (program.partRecorded?0:engine.elapsed(Sys.getTimer())/1000):engine.elapsed(Sys.getTimer())/1000,
             "laps"=>engine.laps,"sets"=>strength.rows,"exerciseVersion"=>1,"startedAt"=>startedAt,
             "pulseAverage"=>pulswerk.average,"pulseMax"=>pulswerk.maximum,"pulseSamples"=>pulswerk.validSamples,"zoneSamples"=>pulswerk.zoneSamples,
+            "activityCalories"=>pulswerk.calories,"activityTimerMillis"=>pulswerk.recordedMillis,"activityTrainingEffect"=>pulswerk.trainingEffect,
             "fitStatus"=>fit.status,"fitDetails"=>fit.detailsStatus,"reason"=>reason,"individual"=>true,
             "deviceId"=>program.active?program.deviceId:null,
             "programResult"=>program.active?program.result(sessionId,startedAt):null,
@@ -513,7 +514,7 @@ class HandgelenkView extends Ui.View {
     }
     function endPart(status){
         if(engine.state!=3){engine.finish(Sys.getTimer());}
-        fit.pause();pendingPartStatus=status;
+        captureActivityTotals();fit.pause();pendingPartStatus=status;
         if(program.part()["mode"]==1&&status.equals("completed")){program.rounds=engine.emomSets;}
         if(program.part()["mode"]==0&&!program.part()["warm"]){
             program.rounds=engine.lapCount();program.extra=0;resultField=0;screen=15;
@@ -595,7 +596,12 @@ class HandgelenkView extends Ui.View {
         if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown||!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
         program.confirmSet();fit.lapWithDetail(program.lapText());program.advanceSet();checkpoint();screen=2;vibrate(2);
     }
-    function openReview(){reviewReady=true;saveIntent=false;reviewChoice=0;screen=20;checkpoint();Ui.requestUpdate();}
+    function captureActivityTotals(){if(sessionId!=null&&fit.isActive()){pulswerk.captureTotals();}}
+    function openReview(){
+        captureActivityTotals();fit.pause();reviewReady=true;saveIntent=false;reviewChoice=0;reviewPage=0;screen=20;checkpoint();Ui.requestUpdate();
+    }
+    function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
+    function closeReviewDetails(){screen=20;reviewChoice=1;Ui.requestUpdate();}
     function askDiscard(){discardFrom=screen;discardChoice=0;discardError=false;discardRest=0;if(screen==14&&transitionUntil>0){discardRest=maxValue(1,transitionUntil-Sys.getTimer());transitionUntil=0;}screen=23;Ui.requestUpdate();}
     function discardWorkout(){
         // Persist intent before discarding native recording; no archive or GG save.
@@ -659,7 +665,8 @@ class HandgelenkView extends Ui.View {
     function adjust(delta) {
         if(screen==22){homeChoice=(homeChoice+delta+5)%5;}
         else if(screen==23){discardChoice=discarding?1:(discardChoice+delta+2)%2;}
-        else if(screen==20){reviewChoice=(reviewChoice+delta+2)%2;}
+        else if(screen==20){reviewChoice=(reviewChoice+delta+3)%3;}
+        else if(screen==29){reviewPage=(reviewPage+delta+2)%2;}
         else if(screen==10){deleteChoice=(deleteChoice+delta+2)%2;}
         else if(screen==19){var n=pauseOptions().size();pauseChoice=(pauseChoice+delta+n)%n;}
         else if(screen==21){program.adjustSet(editField,delta);}
@@ -705,8 +712,9 @@ class HandgelenkView extends Ui.View {
         if(screen==22){homeAction();return;}
         if(screen==23){if(discardChoice==1||discarding){discardWorkout();}else{back();}return;}
         if(screen==19){pauseAction();return;}
-        if((screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&engine.state==1&&!engine.prep){pausedPage=screen;fit.pause();engine.toggle(now);pauseChoice=0;screen=19;if(sessionId!=null){checkpoint();}Ui.requestUpdate();return;}
-        if(screen==20){if(reviewChoice==1){askDiscard();}else{saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();}return;}
+        if((screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&engine.state==1&&!engine.prep){pausedPage=screen;captureActivityTotals();fit.pause();engine.toggle(now);pauseChoice=0;screen=19;if(sessionId!=null){checkpoint();}Ui.requestUpdate();return;}
+        if(screen==20){if(reviewChoice==2){askDiscard();}else if(reviewChoice==1){openReviewDetails();}else{saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();}return;}
+        if(screen==29){closeReviewDetails();return;}
         if(screen==21){if(editField<2){editField+=1;Ui.requestUpdate();}else{screen=19;Ui.requestUpdate();}return;}
         if(screen==12){if(bridge.busy){return;}if(programIndex>bridge.count()&&bridge.morePlans){programIndex=0;bridge.nextPage();}else if(programIndex>=bridge.count()){programIndex=0;bridge.refreshPlans();}else{selectPlan();}Ui.requestUpdate();return;}
         if(screen==13){startPreview();return;}
@@ -759,6 +767,7 @@ class HandgelenkView extends Ui.View {
         if(screen==23){if(!discarding){screen=discardFrom;if(screen==14&&discardRest>0){transitionUntil=Sys.getTimer()+discardRest;}discardRest=0;}Ui.requestUpdate();return true;}
         if(screen==19){screen=2;Ui.requestUpdate();return true;}
         if(screen==20){reviewChoice=0;Ui.requestUpdate();return true;}
+        if(screen==29){closeReviewDetails();return true;}
         if(screen==21){program.cancelEdit();screen=19;Ui.requestUpdate();return true;}
         if(screen==12){program.reset();goHome();return true;}
         if(screen==13){program.reset();screen=12;Ui.requestUpdate();return true;}
@@ -997,7 +1006,10 @@ class HandgelenkView extends Ui.View {
             else if(x>=53&&x<207&&y>=156&&y<194){pauseChoice=pauseOptions().size()-1;pauseAction();}
         }else if(screen==20){
             if(x>=46&&x<214&&y>=174&&y<204){reviewChoice=0;select();}
-            else if(x>=65&&x<195&&y>=209&&y<239){reviewChoice=1;select();}
+            else if(x>=52&&x<130&&y>=209&&y<235){reviewChoice=1;select();}
+            else if(x>=130&&x<208&&y>=209&&y<235){reviewChoice=2;select();}
+        }else if(screen==29){
+            if(x>=65&&x<195&&y>=193&&y<229){closeReviewDetails();}
          }else if(screen==21){
             if(!editTouch(x,y,1,true)){
                 if(y>=190&&y<225&&x>=50&&x<210){screen=19;}
@@ -1101,7 +1113,7 @@ class HandgelenkView extends Ui.View {
         if(!acceptGesture()) {return true;}
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(engine.prep){return true;}
-        if(screen==22||screen==23||screen==20||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
+        if(screen==22||screen==23||screen==20||screen==29||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==15||screen==17||screen==21){
             var fields=screen==15?2:3;
