@@ -752,7 +752,7 @@ class Zifferblatt {
             var total=v.program.active?v.program.totalSets():e.mode==6?v.strength.rows.size():e.lapCount();
             var summary=v.program.active||e.mode==6?(total>0?total.toString()+" logga sett":"Setta ikkje logga"):total.toString()+" rundar";
             label(dc,166,summary,dim);
-            button(dc,46,174,168,30,"Lagre økt",v.reviewChoice==0);
+            button(dc,46,174,168,30,v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt",v.reviewChoice==0);
             button(dc,52,209,78,26,"Detaljar",v.reviewChoice==1);
             button(dc,130,209,78,26,"Forkast",v.reviewChoice==2);
         }else if(screen==29){
