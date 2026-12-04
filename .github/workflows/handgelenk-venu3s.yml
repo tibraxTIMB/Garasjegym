@@ -1,0 +1,56 @@
+name: HANDGELENK - Venu 3S and Fenix 7 Pro test build
+on:
+  push:
+    branches: [fix/handgelenk-venu3s]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  devices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      _JAVA_OPTIONS: '-Xmx4g'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check existing navigation and timer regressions
+        run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs
+      - name: Install pinned Connect IQ SDK
+        uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Check actual device definitions
+        run: |
+          for target in fenix7pro venu3s vivoactive4; do
+            test -s "$HOME/.Garmin/ConnectIQ/Devices/$target/compiler.json"
+          done
+      - name: Create ephemeral test signing key
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
+      - name: Compile all device targets independently
+        working-directory: handgelenk
+        run: |
+          mkdir -p bin/installation/Fenix-7-Pro bin/installation/Venu-3S bin/installation/Vivoactive-4
+          monkeyc -f monkey.jungle -d venu3s -y "$RUNNER_TEMP/hg-test.der" -o bin/installation/Venu-3S/Handgelenk.prg
+          monkeyc -f monkey.jungle -d fenix7pro -y "$RUNNER_TEMP/hg-test.der" -o bin/installation/Fenix-7-Pro/Handgelenk.prg
+          monkeyc -f monkey.jungle -d vivoactive4 -y "$RUNNER_TEMP/hg-test.der" -o bin/installation/Vivoactive-4/Handgelenk.prg
+          cd bin/installation
+          test -s Venu-3S/Handgelenk.prg
+          test -s Fenix-7-Pro/Handgelenk.prg
+          test -s Vivoactive-4/Handgelenk.prg
+          sha256sum */Handgelenk.prg > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          printf '%s\n' 'HANDGELENK - testbygg' 'Brako: Venu-3S/Handgelenk.prg' 'Fenix 7 Pro: Fenix-7-Pro/Handgelenk.prg' 'Vivoactive 4 er bevart for kompatibilitet.' 'USB-installering dersom klokka og maskina støttar dette.' 'Testsignert, ikkje permanent oppdatering. Ta vare på ulag ra økter før installering.' 'Fysisk AMOLED-, knapp-, touch- og Garmin Connect-test står att.' "Kjelde: $GITHUB_SHA" > LES-MEG.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-Venu3S-Fenix7Pro-TEST-ZIP
+          path: handgelenk/bin/installation/
+          if-no-files-found: error
+          retention-days: 14
