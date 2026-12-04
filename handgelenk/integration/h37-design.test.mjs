@@ -65,3 +65,23 @@ test('review detail navigation never saves or discards by itself',()=>{
  close.call(v);assert.equal(v.screen,20);assert.equal(v.reviewChoice,1);
  v.saveIntent=true;open.call(v);assert.equal(v.screen,20);
 });
+
+test('batch after-entry changes only the selected completed exercise, never timer or splits',()=>{
+ const source=readFileSync(new URL('../source/Planwerk.mc',import.meta.url),'utf8');
+ vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v}',ctx);
+ const add=method(source,'addReviewSets'),parts=method(source,'reviewPartIndices');
+ const v=vm.runInContext('({active:true,finished:true,plan:{parts:[{id:"w",warm:true,items:[{key:"warm"}]},{id:"a",warm:false,items:[{key:"sq"},{key:"row"}]},{id:"b",warm:false,items:[{key:"thr"}]}]},results:[{id:"w",elapsed:240,sets:[]},{id:"a",elapsed:540,status:"completed",splits:[180,360,540],sets:[{key:"sq",reps:6,kg:60,confirmed:true}]},{id:"b",elapsed:470,sets:[]}],totalSets(){return this.results.reduce((n,r)=>n+r.sets.length,0)}})',ctx);
+ assert.deepEqual(Array.from(parts.call(v)),[1,2]);
+ assert.equal(add.call(v,0,0,5,240,1),false);
+ assert.equal(add.call(v,1,1,6,240,3),true);
+ assert.equal(add.call(v,1,0,6,280,1),true);
+ assert.equal(v.results[1].sets.length,5);
+ assert.equal(v.results[1].sets[1].key,'row');
+ assert.equal(v.results[1].sets[1].kg,60);
+ assert.equal(v.results[1].sets[4].kg,70);
+ assert.equal(v.results[1].elapsed,540);
+ assert.deepEqual(Array.from(v.results[1].splits),[180,360,540]);
+ assert.equal(add.call(v,1,0,0,280,1),false);
+ assert.equal(add.call(v,1,0,6,280,56),false);
+ assert.equal(v.results[2].sets.length,0);
+});
