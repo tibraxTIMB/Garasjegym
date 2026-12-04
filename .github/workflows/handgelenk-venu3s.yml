@@ -20,7 +20,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Check existing navigation and timer regressions
-        run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs
+        run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/h40-render.test.mjs
       - name: Install pinned Connect IQ SDK
         uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
@@ -50,7 +50,7 @@ jobs:
           printf '%s\n' 'HANDGELENK - testbygg' 'Brako: Venu-3S/Handgelenk.prg' 'Fenix 7 Pro: Fenix-7-Pro/Handgelenk.prg' 'Vivoactive 4 er bevart for kompatibilitet.' 'USB-installering dersom klokka og maskina støttar dette.' 'Testsignert, ikkje permanent oppdatering. Ta vare på ulag ra økter før installering.' 'Fysisk AMOLED-, knapp-, touch- og Garmin Connect-test står att.' "Kjelde: $GITHUB_SHA" > LES-MEG.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-Venu3S-Fenix7Pro-TEST-ZIP
+          name: HANDGELENK-PIXELWERK-Venu3S-Fenix7Pro-TEST-ZIP
           path: handgelenk/bin/installation/
           if-no-files-found: error
           retention-days: 14
