@@ -16,13 +16,14 @@ class HandgelenkGlance extends Ui.GlanceView {
             n-=1;t=value.substring(0,n)+"...";
         }
         if(n==0){t="...";}
+        if(width<=0||dc.getTextWidthInPixels(t,font)>width){return;}
         dc.setColor(color,G.COLOR_TRANSPARENT);
         dc.drawText(x,y,font,t,G.TEXT_JUSTIFY_LEFT|G.TEXT_JUSTIFY_VCENTER);
     }
     function onUpdate(dc){
         var w=dc.getWidth();var h=dc.getHeight();var left=6;var avail=w-12;
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
-        dc.setColor(0xFFAA00,G.COLOR_TRANSPARENT);dc.fillCircle(3,h/6,2);
+        
         var main="GarasjeGym";var context="Ingen WOD lagra";var bottom="Lokal timer";
         var statusColor=0xAAAAAA;
         try{
@@ -49,8 +50,19 @@ class HandgelenkGlance extends Ui.GlanceView {
                 }else{bottom="INGEN LOKAL LOGG";}
             }
         }catch(e){main="GarasjeGym";context="STATUS UKJEND";bottom="KONTROLLER I APP";}
-        clipped(dc,left,h/6,G.FONT_XTINY,context,0xFFAA00,avail);
-        clipped(dc,left,h/2,G.FONT_SMALL,main,G.COLOR_WHITE,avail);
-        clipped(dc,left,h*5/6,G.FONT_XTINY,bottom,statusColor,avail);
+        // Glance has its own font scope; ordinary app fonts need not be present.
+        var font=G.FONT_GLANCE;
+        var line=dc.getFontHeight(font);
+        if(line<=0){return;}
+        if(h>=line*3+6){
+            clipped(dc,left,h/6,font,context,0xFFAA00,avail);
+            clipped(dc,left,h/2,font,main,G.COLOR_WHITE,avail);
+            clipped(dc,left,h*5/6,font,bottom,statusColor,avail);
+        }else if(h>=line*2+4){
+            clipped(dc,left,h/4,font,main,G.COLOR_WHITE,avail);
+            clipped(dc,left,h*3/4,font,statusColor==0xAAAAAA?context:bottom,statusColor==0xAAAAAA?0xFFAA00:statusColor,avail);
+        }else if(h>=line){
+            clipped(dc,left,h/2,font,main,G.COLOR_WHITE,avail);
+        }
     }
 }

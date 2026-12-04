@@ -39,7 +39,7 @@ jobs:
           openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/visual.pem" -out "$RUNNER_TEMP/visual.der" -nocrypt
           monkeyc -f monkey.jungle -d ${{ matrix.device }} -y "$RUNNER_TEMP/visual.der" -o bin/Visual.prg
       - name: Capture real simulator desktop after app load
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" bash handgelenk/integration/visual-capture.sh "${{ matrix.device }}" handgelenk/bin/Visual.prg
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- bash handgelenk/integration/visual-capture.sh "${{ matrix.device }}" handgelenk/bin/Visual.prg
       - uses: actions/upload-artifact@v4
         if: always()
         with:

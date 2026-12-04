@@ -320,6 +320,29 @@ class Zifferblatt {
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Til synk: "+waiting.toString():"START · Vel",waiting>0?accent:dim);
     }
+    // Shared label for physical LAP and the equivalent touch action.
+    // This describes the action; it does not register a set or alter the timer.
+    function liveLapAction(v,e){
+        if(v.program.active){
+            var part=v.program.part();
+            if(!part["warm"]){
+                if(e.mode==6){
+                    if(part["items"].size()==1&&part["items"][0]["sets"]!=null){
+                        return v.setStartEpoch==null?"Start sett":"Sett ferdig";
+                    }
+                    if(v.program.quickEligible()){return "Sett ferdig";}
+                    return "Sett";
+                }
+                if(e.mode==1||e.mode==2||e.mode==3){
+                    return v.program.quickEligible()?"Sett ferdig":"Sett";
+                }
+                if(e.mode==4&&part["roundGoal"]!=null){return "Runde ferdig";}
+            }
+        }else if(e.mode==6){
+            return v.strength.repeatEligible()?"Same sett":"Sett";
+        }
+        return "Runde";
+    }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
@@ -452,12 +475,10 @@ class Zifferblatt {
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
-            else if(v.touchTraining) {liveButton(dc,0,e.mode==6&&!v.program.active&&v.strength.repeatEligible()?"Same sett":e.mode==6&&!v.program.active||v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3)?"Sett":"Runde",true);liveButton(dc,1,"Pause",false);livePager(dc,v);}
+            else if(v.touchTraining) {liveButton(dc,0,liveLapAction(v,e),true);liveButton(dc,1,"Pause",false);livePager(dc,v);}
             else {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
-                var quick=v.program.active&&!v.program.part()["warm"]&&v.program.quickEligible();
-                var measuresSet=e.mode==6&&!v.program.active||v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3);
-                label(dc,198,v.program.active&&e.mode==6&&!v.program.part()["warm"]&&v.program.part()["items"].size()==1&&v.program.part()["items"][0]["sets"]!=null?(v.setStartEpoch==null?"LAP · Start sett":"LAP · Sett ferdig"):repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":measuresSet?"LAP · Sett":v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null?"LAP · Runde ferdig":"LAP · Runde",accent);
+                label(dc,198,"LAP · "+liveLapAction(v,e),accent);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
         } else if(screen==11) {

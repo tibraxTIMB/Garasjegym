@@ -7,6 +7,13 @@ out="$(realpath visual-output)"
 export LIBGL_ALWAYS_SOFTWARE=1
 sim="$CONNECT_IQ_HOME/bin/simulator"
 test -x "$sim"
+# Never substitute other fonts or upload Garmin font assets. The SDK/device-only installer may omit them.
+fontdir="$HOME/.Garmin/ConnectIQ/Fonts"
+if [ ! -d "$fontdir" ] || ! find "$fontdir" -type f -name "*.cft" -print -quit | grep -q .; then
+ printf "%s\n" "Garmin SDK simulator fonts absent; official SDK Manager device download with fonts required." > "$out/font-preflight.txt"
+ cat "$out/font-preflight.txt" >&2
+ exit 1
+fi
 ldd "$sim" > "$out/runtime-libraries.txt"
 if grep -q 'not found' "$out/runtime-libraries.txt"; then exit 1; fi
 "$sim" >"$out/simulator.log" 2>&1 &

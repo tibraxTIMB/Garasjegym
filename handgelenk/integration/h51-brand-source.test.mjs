@@ -12,3 +12,9 @@ test('workout display distinguishes explicitly measured units without inventing 
  const src=read('../source/Zifferblatt.mc').toString();
  assert.match(src,/item\["durationSeconds"\].*?" s"/);assert.match(src,/item\["distanceMeters"\].*?" m"/);assert.match(src,/item\["calories"\].*?" cal"/);
 });
+
+test('glance uses only native glance font and adapts to actual row capacity',()=>{
+ const s=read('../source/HandgelenkGlance.mc').toString();
+ assert.match(s,/G\.FONT_GLANCE/);assert.doesNotMatch(s,/G\.FONT_(XTINY|TINY|SMALL|MEDIUM|LARGE)/);
+ assert.match(s,/h>=line\*3\+6/);assert.match(s,/h>=line\*2\+4/);
+});

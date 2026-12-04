@@ -43,7 +43,7 @@ function fixture(screen){
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true,totalReps:()=>5,knownVolume:()=>125},
  prefs:{pageOrder:[16,11,3,26,27],eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
  pulseZones:false,sessionWorkSeconds:()=>42,partStatusLabel:()=> 'Del avslutta',homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
- mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,reviewPage:0,zeroSetPrompted:false,needsZeroSetReview:()=>false,canReviewSets:()=>true,reviewPart:()=>part,reviewMovement:()=>item,reviewPartNo:()=>0,reviewItem:0,reviewField:0,reviewReps:6,reviewRepsKnown:true,reviewKg:240,reviewCount:3,reviewNotice:null,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
+ mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,reviewPage:0,zeroSetPrompted:false,needsZeroSetReview:()=>false,canReviewSets:()=>true,reviewPart:()=>part,reviewMovement:()=>item,reviewPartNo:()=>0,reviewItem:0,reviewField:0,reviewReps:6,reviewRepsKnown:true,reviewKg:240,reviewCount:3,reviewNotice:null,lapScroll:0,field:0,archiveFault:false,recordNotice:null,setStartEpoch:null,
  dataPages(){return this.program.active?[2,16,11,3,26,27]:[2,11,3,26]},dataPageIndex(){return this.dataPages().indexOf(this.screen)},dataPageName(id){return ({16:"Øvingar",11:"Puls",3:"Rundar / sett",26:"Framdrift",27:"Øktplan"})[Math.abs(id)]},pageChoice:0,pageWindow:()=>0,pauseOptions:()=>['FORTSET','AVSLUTT DEL','AVSLUTT OKT'],pauseChoice:0,pauseWindow:()=>0,
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
  })()`,context);
@@ -171,4 +171,13 @@ test('completion screen uses explicit Garmin versus local storage language',()=>
  assert.ok(dc.records.some(x=>x.t==='Garmin-aktivitet lagra'));
  assert.ok(dc.records.some(x=>x.t==='Lagra på klokka'));
  v.storageOk=false;const bad=makeDc();painter.render(bad,v,1000);assert.ok(bad.records.some(x=>x.t==='Lagringsfeil'));
+});
+
+test('live action label is identical for touch and LAP, including start versus finish set',()=>{
+ const v=fixture(2);v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);
+ v.setStartEpoch=null;assert.equal(painter.liveLapAction(v,v.engine),'Start sett');
+ v.setStartEpoch=123;assert.equal(painter.liveLapAction(v,v.engine),'Sett ferdig');
+ for(const touch of [true,false]){v.touchTraining=touch;const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t===(touch?'Sett ferdig':'LAP · Sett ferdig')))}
+ v.program.part().warm=true;assert.equal(painter.liveLapAction(v,v.engine),'Runde');
+ v.program.active=false;assert.equal(painter.liveLapAction(v,v.engine),'Same sett');
 });
