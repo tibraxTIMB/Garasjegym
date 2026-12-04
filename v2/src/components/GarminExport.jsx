@@ -1,27 +1,27 @@
 import {useEffect,useMemo,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
-import {canSaveDefault,checkedFitPair,variantKey,isStrengthMapping,loadGarminApprovals,saveGarminApproval,removeGarminApproval} from '../lib/eisenbruecke.js'
+import {applyConfirmedVariant,canSaveDefault,checkedFitPair,variantKey,isStrengthMapping,loadGarminApprovals,saveGarminApproval,removeGarminApproval} from '../lib/eisenbruecke.js'
 import {fitExerciseOptions,fitPreview,encodeStrengthFit} from '../lib/exportwerkFit.js'
 import {saveExchange} from '../lib/werkstattExchange.js'
 export default function GarminExport({data,approved,busy,onAuthorize,owner}){
  const [id,setId]=useState(''),[start,setStart]=useState(''),[elapsed,setElapsed]=useState(''),[timer,setTimer]=useState(''),[confirmed,setConfirmed]=useState(false),[own,setOwn]=useState(false),[skip,setSkip]=useState(false),[mappings,setMappings]=useState({}),[times,setTimes]=useState({}),[showTimes,setShowTimes]=useState(false),[working,setWorking]=useState(false),[message,setMessage]=useState('')
- const [approvals,setApprovals]=useState([]),[mappingError,setMappingError]=useState(''),[mappingBusy,setMappingBusy]=useState(false),[mappingReady,setMappingReady]=useState(false),[editSet,setEditSet]=useState(null),[draft,setDraft]=useState(['','']),[remember,setRemember]=useState('session'),[verified,setVerified]=useState(false)
+ const [approvals,setApprovals]=useState([]),[mappingError,setMappingError]=useState(''),[mappingBusy,setMappingBusy]=useState(false),[mappingReady,setMappingReady]=useState(false),[editSet,setEditSet]=useState(null),[draft,setDraft]=useState(['','']),[remember,setRemember]=useState('session'),[verified,setVerified]=useState(false),[allSets,setAllSets]=useState(false)
  const records=data.records,options=useMemo(fitExerciseOptions,[])
  useEffect(()=>{let alive=true;setMappingReady(false);setApprovals([]);setMappingError('');loadGarminApprovals(supabase,owner).then(rows=>{if(alive){setApprovals(rows);setMappingReady(true)}}).catch(()=>{if(alive)setMappingError('Faste koplingar kunne ikkje hentast. Ingen nye FIT-filer før tilgangen er kontrollert.')});return()=>{alive=false}},[owner])
  let preview=null,error=''
  if(id)try{preview=fitPreview(records,id,mappings,approvals)}catch(e){error=e.message}
  const clear=()=>{setConfirmed(false);setMessage('')}
- function select(id){setId(id);setStart('');setElapsed('');setTimer('');setMappings({});setEditSet(null);setDraft(['','']);setRemember('session');setVerified(false);setTimes({});setOwn(false);setSkip(false);clear()}
+ function select(id){setId(id);setStart('');setElapsed('');setTimer('');setMappings({});setEditSet(null);setDraft(['','']);setRemember('session');setVerified(false);setAllSets(false);setTimes({});setOwn(false);setSkip(false);clear()}
  const editing=preview?.rows.find(r=>r.id===editSet)
  const choice=checkedFitPair(draft)
  const savedOptions=editing?.exerciseId?approvals.filter(a=>a.exercise_id===editing.exerciseId&&a.profile_version==='21.217.0'&&a.equipment===editing.catalogue?.equipment).map(a=>[a.fit_category,a.fit_subtype]):[]
  const suggestions=[...new Map([...(editing?.catalogue?.candidates||[]),...savedOptions].map(p=>[variantKey(p),p])).values()]
- const beginMapping=row=>{setEditSet(row.id);setDraft(row.mapping?[row.mapping.category,row.mapping.subtype]:['','']);setRemember('session');setVerified(false);clear()}
+ const beginMapping=row=>{setEditSet(row.id);setDraft(row.mapping?[row.mapping.category,row.mapping.subtype]:['','']);setRemember('session');setVerified(false);setAllSets(false);clear()}
  async function applyMapping(){
   if(!editing||!choice||!verified||!isStrengthMapping(editing.catalogue,choice)||!mappingReady||mappingBusy||working||busy||!approved)return
-  const row=editing, pair=[...draft],mode=remember;setMappingBusy(true);setMappingError('')
+  const row=editing, pair=[...draft],mode=remember;const next=applyConfirmedVariant(mappings,preview.rows,row,pair,{allSets,confirmed:true});setMappingBusy(true);setMappingError('')
   try{await onAuthorize();if(mode!=='session'){const saved=await saveGarminApproval(supabase,owner,row.exerciseRecord,pair,{asDefault:mode==='default',confirmed:true});setApprovals(old=>[...old.filter(a=>!(a.exercise_id===saved.exercise_id&&a.variant_key===saved.variant_key)),saved])}
-   setMappings(old=>({...old,[row.id]:pair}));setEditSet(null);setVerified(false);clear();setMessage(mode==='session'?'Kopling stadfesta for dette settet.':'Kopling lagra på kontoen.')
+   setMappings(next);setEditSet(null);setVerified(false);clear();setMessage(mode==='session'?'Kopling stadfesta for dette settet.':'Kopling lagra på kontoen.')
   }catch(e){setMappingError(e.message||'Koplinga kunne ikkje lagrast.')}finally{setMappingBusy(false)}
  }
  async function forget(a){if(mappingBusy||working||busy||!approved)return;setMappingBusy(true);setMappingError('');try{await onAuthorize();await removeGarminApproval(supabase,owner,a.exercise_id,a.variant_key);setApprovals(old=>old.filter(r=>r.exercise_id!==a.exercise_id||r.variant_key!==a.variant_key));setMappings({});setEditSet(null);clear()}catch(e){setMappingError(e.message||'Kunne ikkje fjerna koplinga.')}finally{setMappingBusy(false)}}
@@ -50,6 +50,7 @@ export default function GarminExport({data,approved,busy,onAuthorize,owner}){
  <label>Garmin-kategori<select value={draft[0]} disabled={mappingBusy} onChange={e=>{setDraft([e.target.value,'']);setVerified(false);setRemember('session')}}><option value="">Vel kategori</option>{options.map(o=><option key={o.category}>{o.category}</option>)}</select></label>
  <label>Garmin-øving<select value={draft[1]} disabled={mappingBusy||!draft[0]} onChange={e=>{setDraft([draft[0],e.target.value]);setVerified(false);setRemember('session')}}><option value="">Vel øving</option>{(options.find(o=>o.category===draft[0])?.exercises||[]).map(n=><option key={n}>{n}</option>)}</select></label>
  <label>Hugs kopling<select value={remember} disabled={mappingBusy||!editing.exerciseId} onChange={e=>{setRemember(e.target.value);setVerified(false)}}><option value="session">Berre dette settet</option><option value="variant">Hugs som valbar variant</option>{canSaveDefault(editing.catalogue)&&editing.catalogue.candidates.some(p=>variantKey(p)===variantKey(draft))&&<option value="default">Fast godkjend tilnærming for denne GG-øvinga</option>}</select></label>
+ <label><input type="checkbox" checked={allSets} disabled={mappingBusy} onChange={e=>{setAllSets(e.target.checked);setVerified(false)}}/>Same faktiske Garmin-variant for alle setta i denne øvingsbolken</label>
  <label><input type="checkbox" checked={verified} disabled={mappingBusy||!choice} onChange={e=>setVerified(e.target.checked)}/>Eg stadfestar at den valde Garmin-øvinga representerer det eg faktisk gjorde. Ei tilnærming endrar ikkje GG-øvinga.</label>
  <button type="button" className="primary-button" disabled={!approved||!mappingReady||mappingBusy||working||busy||!verified||!isStrengthMapping(editing.catalogue,choice)} onClick={applyMapping}>Stadfest kopling</button></>}
  <button type="button" disabled={mappingBusy} onClick={()=>setEditSet(null)}>Avbryt</button></div>}
