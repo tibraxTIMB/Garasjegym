@@ -26,7 +26,7 @@ class HgMenuLabel extends Ui.Drawable {
     function draw(dc){
         var w=dc.getWidth();var h=dc.getHeight();
         // Native menu owns clipping, placement and scroll. Use the actual item context.
-        var cap=(w*0.76).toNumber();
+        var cap=(w*0.85).toNumber();
         if(isTitle){
             hgMenuText(dc,title,h/2,G.FONT_SMALL,ink,cap);return;
         }
@@ -36,10 +36,10 @@ class HgMenuLabel extends Ui.Drawable {
         }
         var font=G.FONT_SMALL;
         if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_TINY;}
-        var center=subtitle==null?h/2:h/2-(h/5<13?h/5:13);
+        var center=subtitle==null?h/2:h*0.32;
         hgMenuText(dc,title,center,font,focused?ink:G.COLOR_WHITE,cap);
         if(subtitle!=null){
-            hgMenuText(dc,subtitle,h/2+(h/5<14?h/5:14),G.FONT_XTINY,focused?G.COLOR_WHITE:0xAAAAAA,cap);
+            hgMenuText(dc,subtitle,h*0.73,G.FONT_XTINY,focused?G.COLOR_WHITE:0xAAAAAA,cap);
         }
     }
 }
@@ -57,7 +57,7 @@ class HgMenuFactory {
     var ink;
     function initialize(accent){ink=accent;}
     function create(title){
-        return new Ui.CustomMenu(60,G.COLOR_BLACK,{:title=>new HgMenuLabel(title,null,ink,true)});
+        return new Ui.CustomMenu(hgMenuRowHeight(),G.COLOR_BLACK,{:title=>new HgMenuLabel(title,null,ink,true)});
     }
     function add(menu,id,title,subtitle){
         menu.addItem(new HgMenuCard(id,title,subtitle,ink));
