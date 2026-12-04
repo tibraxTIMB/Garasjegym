@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8');
+const design=readFileSync(new URL('../source/HgDesign.mc',import.meta.url),'utf8');
 const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
-const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
+const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
+vm.runInContext(design.slice(design.indexOf('function hgAccent('),design.indexOf('function hgMenuText(')),context);
 const painter={accent:0xffaa00,dim:0xaaaaaa,track:0x555555,blue:0x00aaff,green:0x00ff55,red:0xff5555};
 for(const match of face.matchAll(/^    function (\w+)\(([^)]*)\)\s*\{/gm)){
  const [,name,args]=match;const begin=face.indexOf('{',match.index);let depth=1,end=begin+1;
@@ -23,6 +25,7 @@ const makeDc=()=>{
  drawText(x,y,f,t){assert.ok(typeof t==='string');assert.ok(Number.isFinite(x+y));const half=w(t,f)/2,hh=fonts[f]/2;
  assert.ok(Math.hypot(Math.abs(x-130)+half,Math.abs(y-130)+hh)<=127.5,`clipped text: ${t} @ ${x},${y}`);records.push({type:'text',x,y,f,t,w:w(t,f)});},
  drawLine(x,y,x2,y2){for(const [a,b] of [[x,y],[x2,y2]])assert.ok(Math.hypot(a-130,b-130)<=127.5);},
+ drawArc(x,y,r,direction,start,end){assert.ok(Math.hypot(x-130,y-130)+r<=127.5);assert.equal(direction,G.ARC_CLOCKWISE);assert.equal(start,90);assert.ok(end>=0&&end<360&&end!==start);records.push({type:'arc',start,end});},
  drawCircle(x,y,r){assert.ok(Math.hypot(x-130,y-130)+r<=127.5);},fillCircle(x,y,r){this.drawCircle(x,y,r);},
  fillRoundedRectangle(x,y,w,h,r){assert.ok(w>=0&&h>=0&&r>=0);for(const a of [x,x+w])for(const b of [y,y+h])assert.ok(Math.hypot(a-130,b-130)<=127.5);},drawRoundedRectangle(x,y,w,h,r){this.fillRoundedRectangle(x,y,w,h,r);}
  };return dc;
@@ -104,7 +107,7 @@ test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>
  assert.equal(hit(130,130),-1);
  for(let selected=0;selected<5;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R7 · IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
+  for(const label of ['Økter','Timer','Historikk','Oppsett','R8 · IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
  }
 });
 
@@ -115,3 +118,5 @@ test('superset and For Time live screen includes dose and both actual movement n
  v.engine.mode=4;v.program.part().mode=4;v.program.part().format='For Time';v.program.part().items=vm.runInContext('([{name:"Thruster",roundReps:[21,15,9]},{name:"Pull-up",roundReps:[21,15,9]}])',context);
  const fran=makeDc();painter.render(fran,v,1000);assert.ok(fran.records.some(x=>x.t==="21-15-9 × Thruster"));assert.ok(fran.records.some(x=>x.t==="21-15-9 × Pull-up"));
 });
+
+test('native progress arc is clockwise, non-wrapping at zero, and exact at quarter turns',()=>{for(const [fraction,end] of [[0,null],[0.001,null],[0.25,0],[0.5,270],[0.75,180],[1,null]]){const dc=makeDc();painter.ring(dc,fraction,0xffaa00);const arcs=dc.records.filter(x=>x.type==='arc');assert.equal(arcs.length,end==null?0:1);if(end!=null)assert.equal(arcs[0].end,end);}});
