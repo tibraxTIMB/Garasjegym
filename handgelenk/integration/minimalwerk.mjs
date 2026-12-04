@@ -14,6 +14,7 @@ const text=(v,n=120)=>String(v??'').trim().slice(0,n);
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const solo=x=>!x?.samspel&&!x?.session_contains_partner&&(!x?.participation||x.participation==='individual')&&(!x?.participant_count||Number(x.participant_count)===1)&&(!x?.collaboration||x.collaboration==='solo');
 const immutable=x=>JSON.parse(JSON.stringify(x));
+const roundReps=v=>{const raw=String(v??'').trim();if(!/^\d+(?:\s*[-–—/,]\s*\d+){1,59}$/.test(raw))return [];const seq=raw.split(/\s*[-–—/,]\s*/).map(Number);return seq.every(n=>whole(n,1,2000))?seq:[];};
 export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[]}={}){
  if(!uuid(wod?.id)||wod.is_archived||!['rx','scaled','foundation'].includes(level)||!['common','men','women'].includes(variant))fail('Invalid WOD or prescription');
  const s=wod.timer_settings?.workout_schema;
@@ -50,6 +51,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      if(x.is_complex||x.side_mode&&x.side_mode!=='both'&&x.side_mode!=='none'||x.load_per_implement||x.reps_mode&&x.reps_mode!=='fixed')fail('Complex, side-specific or variable dosage not yet supported');
      const d=x.levels?.[level];if(x.levels&&!d)fail('Missing chosen level');
      const reps=number(d?.reps??x.reps);
+     const seq=mode===4&&f==='For Time'?roundReps(d?.reps??x.reps):[];
      const sets=number(d?.sets??x.sets);
      const durationSeconds=number(d?.durationSeconds??x.work_seconds);
      const distanceMeters=number(d?.distanceMeters??x.meters);
@@ -60,7 +62,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const load=d?.loadMode==='kg'?number(prescribedKg(d,variant)):!d?number(x.load_kg):null;
      const previous=previousExerciseResult(previousLogs,x);
      return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
-       reps:whole(reps,1,2000)?reps:null,sets:whole(sets,1,60)?sets:null,
+       reps:whole(reps,1,2000)?reps:null,...(seq.length?{roundReps:seq}:{}),sets:whole(sets,1,60)?sets:null,
        durationSeconds:whole(durationSeconds,1,86400)?durationSeconds:null,
        distanceMeters:distanceMeters>0&&Number.isFinite(distanceMeters)?distanceMeters:null,
        calories:calories>0&&Number.isFinite(calories)?calories:null,
@@ -69,9 +71,11 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
    });
    if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
+   const seqs=rows.map(r=>r.roundReps||[]);
+   const fixedRoundGoal=mode===4&&f==='For Time'&&seqs[0].length&&seqs.every(seq=>seq.length===seqs[0].length)?seqs[0].length:0;
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');
-   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,items:rows};
+   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
  });
  if(count>32||(composite&&count!==all.length))fail('Plan exceeds watch limit or has unassigned exercises');
  return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,engine:s.wod_engine??null});
@@ -97,6 +101,11 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      if(!whole(r.rounds,0,10000)||!whole(r.extra,0,perRound-1))fail('AMRAP score must be confirmed');rounds=r.rounds;extra=r.extra;measured=true;
    }
    if(part.mode===4&&!part.warm&&r.status==='completed'&&r.elapsed>0)measured=true;
+   if(part.mode===4&&whole(part.roundGoal,1,60)&&whole(r.rounds,0,part.roundGoal)&&r.rounds>0){
+     // LAP represents a user-confirmed round, not individual repetitions or loads.
+     if(r.rounds>(r.splits??[]).length)fail('Unconfirmed For Time rounds');
+     rounds=r.rounds;
+   }
    const splits=validateSplits(r.splits??[],r.elapsed);
    summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
    if(!part.warm)for(const item of part.items){
@@ -107,7 +116,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  }
  if(!measured||!exercises.length)fail('No measured individual results');
  const allDone=result.parts.length===plan.parts.length&&result.parts.every((r,i)=>{const p=plan.parts[i];if(r.status==='incomplete'||r.status==='time_cap'&&p.mode===4)return false;if(p.mode===6&&!p.warm){return p.items.every(x=>r.sets.filter(s=>s.key===x.key).length>=x.sets);}if(p.mode===1&&!p.warm&&p.items.length===1){return r.sets.filter(s=>s.key===p.items[0].key).length>=p.slots;}if((p.mode===1||p.mode===2||p.mode===3)&&!p.warm){return false;}return r.status==='completed'||r.status==='time_cap';});
- const lastAmrap=[...summary].reverse().find(x=>x.roundsCompleted!==null);
+ const lastAmrap=[...summary].reverse().find(x=>x.format==='AMRAP'&&x.roundsCompleted!==null);
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
    score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
