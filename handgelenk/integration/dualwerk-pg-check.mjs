@@ -12,7 +12,8 @@ const client={auth:{getUser:async t=>sessions.has(t)?{data:{user:{id:sessions.ge
  assert.ok(['gg_watch_edge_query','gg_watch_dualwerk_query','gg_watch_sync_query','gg_watch_pairing_query'].includes(name));
  try{const encoded=Buffer.from(JSON.stringify(p_request)).toString('base64');const raw=pg("SET ROLE service_role; SELECT public."+name+"(convert_from(decode('"+encoded+"','base64'),'UTF8')::jsonb);");return {data:raw?JSON.parse(raw):null}}catch{return {error:{message:'fixture RPC rejected'}}}
 }};
-const handler=createWatchCandidate({client,issuer,enabled:true,dualwerkEnabled:true,allowedOrigins:[origin]});
+let now=Date.now();
+const handler=createWatchCandidate({client,issuer,enabled:true,dualwerkEnabled:true,allowedOrigins:[origin],clock:()=>now});
 const call=async(action,body,t,member=false)=>{const r=await handler(new Request(origin+'/functions/v1/garasjegym-watch'+(member?'/member':''),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t,...(member?{Origin:origin}:{})},body:JSON.stringify({action,body})}));return {status:r.status,data:await r.json()}};
 const pair=async t=>{const en=await call('enroll',{},t,true);assert.equal(en.status,200);const p=await call('pair',{code:en.data.code},'');assert.equal(p.status,200);return p.data};
 const da=await pair(ta),db=await pair(tb);
@@ -30,6 +31,27 @@ const taken=await call('dualTake',body,da.token);assert.equal(taken.data.command
 assert.equal((await call('dualTake',body,da.token)).data.command,null);
 const ack={...body,commandId:cmd.commandId,outcome:'applied',snapshot:{...snap,seq:2,revision:2,state:'paused',direction:'hold',allowed:['resume']}};
 const applied=await call('dualAck',ack,da.token);assert.equal(applied.status,200,JSON.stringify(applied));assert.equal((await call('dualStatus',{},ta,true)).data.session.snapshot.state,'paused');
+const r1={sessionId:r.data.session.id,commandId:randomUUID(),revision:2,action:'resume'};
+const r2={...r1,commandId:randomUUID()};
+const racing=await Promise.all([call('dualCommand',r1,ta,true),call('dualCommand',r2,ta,true)]);
+assert.deepEqual(racing.map(x=>x.status).sort(),[200,409]);
+const delivered=await Promise.all([call('dualTake',body,da.token),call('dualTake',body,da.token)]);
+assert.equal(delivered.filter(x=>x.data.command).length,1);
+const final={...body,snapshot:{...snap,state:'saved',direction:'hold',allowed:[],elapsedMs:2000}};
+assert.equal((await call('dualClose',final,db.token)).status,409);
+assert.equal((await call('dualClose',final,da.token)).data.closed,true);
+assert.equal((await call('dualClose',final,da.token)).data.closed,true);
+assert.equal((await call('dualStatus',{},ta,true)).data.session.snapshot.state,'saved');
+const next={...body,attemptId:'1796370010-2'};
+const active=await call('dualPublish',next,da.token);assert.equal(active.status,200);
+assert.equal((await call('dualClose',final,da.token)).data.closed,true);
+assert.equal((await call('dualStatus',{},ta,true)).data.session.attemptId,next.attemptId);
+const detach={sessionId:active.data.session.id,revision:1,confirmed:true};
+assert.equal((await call('dualDetach',detach,ta,true)).status,409);
+now+=121000;
+assert.equal((await call('dualDetach',detach,tb,true)).status,404);
+assert.equal((await call('dualDetach',detach,ta,true)).data.session.snapshot.state,'detached');
+assert.equal((await call('dualPublish',{...next,snapshot:{...snap,seq:2,revision:2}},da.token)).status,409);
 assert.throws(()=>pg("SET ROLE authenticated; SELECT public.gg_watch_dualwerk_query('{}'::jsonb);"));
 assert.throws(()=>pg("SET ROLE authenticated; SELECT * FROM gg_watch_private.dualwerk;"));
 console.log('DUALWERK: real isolated PostgreSQL owner isolation, delivery, ACK and privilege gates passed');

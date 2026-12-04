@@ -11,23 +11,23 @@ const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
- const detachLock=useRef(false)
+ const detachLock=useRef(false),responseFence=useRef(0)
  const generation=useRef(0)
  useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
   const seq=++generation.current;let busy=false;let disposed=false;let controller=null
   async function poll(){
    if(busy||disposed||document.visibilityState==='hidden')return
-   busy=true;controller=new AbortController()
+   const fence=responseFence.current;busy=true;controller=new AbortController()
    const timeout=setTimeout(()=>controller?.abort(),7000)
    try{const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualStatus',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
-    if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current)return
+    if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current||fence!==responseFence.current)return
     const next=readDualwerkSession(value)
     if(detachLock.current)return
     setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
     onPresence?.({memberId,state:next&&!terminal(next.snapshot.state)?'active':'none'})
-   }catch{if(!disposed&&seq===generation.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
+   }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
   poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
   document.addEventListener('visibilitychange',poll)
@@ -35,7 +35,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  },[memberId,visible,onPresence])
  async function detach(){
   if(!current?.canDetach||!confirmDetach||detachLock.current)return
-  const seq=generation.current;detachLock.current=true;setDetaching(true);setDetachError(false)
+  const seq=generation.current;responseFence.current++;detachLock.current=true;setDetaching(true);setDetachError(false)
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000)
   try{
    const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')

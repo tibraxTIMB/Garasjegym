@@ -1,0 +1,2 @@
+# DU12 follow-up verification
+Strict Monkey C dictionary cast in terminal receipt restoration. Invalidate in-flight mobile poll responses during explicit detach. Real PostgreSQL HTTP fixture exercises two concurrent commands, two concurrent takes, repeated terminal closure, cross-owner denial, late closure, stale detachment and no reopening. Uses synthetic clock for two-minute expiry, not production.

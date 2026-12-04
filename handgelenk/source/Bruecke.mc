@@ -414,7 +414,7 @@ class Bruecke {
         try{
             var r=App.Storage.getValue("hgDualClose1");
             if(r instanceof L.Dictionary&&r["url"].equals(endpoint)&&r["deviceId"].equals(deviceId)&&r["body"] instanceof L.Dictionary){
-                var b=r["body"];var snap=b["snapshot"];
+                var b=r["body"] as L.Dictionary;var snap=b["snapshot"];
                 if(b["attemptId"] instanceof L.String&&b["planId"] instanceof L.String&&snap instanceof L.Dictionary&&(snap["state"].equals("saved")||snap["state"].equals("discarded")||snap["state"].equals("interrupted"))){
                     dualAttempt=b["attemptId"];dualClosing=b;dualAccepted=0;dualLast=Sys.getTimer()-10000;
                 }
