@@ -11,3 +11,6 @@ Dette er ei utviklingsutgåve. Ingen Garmin-aktivitet blir oppretta, endra eller
 Kontrollpakken kan òg køyrast med node pilot-local.mjs. Han nyttar offisiell lesetilgang og verifiserer øktidentitet, målte tider, eksakte øvingskoplingar, original FIT og kandidatkontrollsum. Ukjend eller ufullstendig informasjon blokkerer vidare arbeid. Kandidaten skal ikkje skrivast til Garmin.
 
 B19J2–J5: reell innlogging, kontroll av skrivetilgang, oppdatering av same aktivitet og etterkontroll krev eigen PC, tilgang og uttrykkeleg godkjend pilot. Uoffisiell skriving er ikkje med i denne pakken. B17B var ein separat importtest og beviser ikkje skrivetilgang. Ingen automatisk skriving eller produksjonspublisering.
+
+## Enkel kontotest utan ny klokkeøkt
+Dobbeltklikk START-KONTOTEST.cmd. Oppgje privat nøkkelfilsti, aktivitets-ID frå Garmin Connect, og eventuelt stien til tidlegare eksportert original ZIP. Testen hentar aktivitet og original FIT frå det offisielle Personal API-et og samanliknar SHA-256 mot lokal original. Han krev ikkje pilotjobb, målte setttider eller ny GarasjeGym-versjon. Resultatet official-read-verified beviser lesing og nedlasting, ikkje skrivetilgang. Ingen kontodata eller nøkkel blir lagra eller skrivne til Garmin.
