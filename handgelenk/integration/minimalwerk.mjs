@@ -111,9 +111,9 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      if(!actual.has(set.key)||set.confirmed!==true||!whole(set.reps,1,2000))fail('Only confirmed planned-exercise sets');
      const kg=set.kg;if(kg!==null&&(!Number.isFinite(kg)||kg<0||kg>1000))fail('Invalid load');
      const evidence={reps:set.reps,load_kg:kg??null};
-     if(set.timing!=null){
+     if(set.timing!=null&&nativeRecording){
       const t=set.timing;
-      if(!nativeRecording||part.mode!==6||part.items.length!==1||!whole(t.offsetSeconds,0,86400)||!whole(t.durationSeconds,1,3600)||t.offsetSeconds<lastTimedEnd||t.offsetSeconds+t.durationSeconds>86400)fail('Invalid measured strength set timing');
+      if(part.mode!==6||part.items.length!==1||!whole(t.offsetSeconds,0,86400)||!whole(t.durationSeconds,1,3600)||t.offsetSeconds<lastTimedEnd||t.offsetSeconds+t.durationSeconds>86400)fail('Invalid measured strength set timing');
       evidence.garmin_timing={offset_seconds:t.offsetSeconds,duration_seconds:t.durationSeconds};lastTimedEnd=t.offsetSeconds+t.durationSeconds;
      }
      actual.get(set.key).push(evidence);measured=true;
