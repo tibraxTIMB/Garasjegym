@@ -880,7 +880,7 @@ class Zifferblatt {
         }else if(screen==20){
             var pw=v.pulswerk;
             heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført økt":"Økt ferdig",accent);
-            fittedClock(dc,53,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,36);
+            fittedClock(dc,53,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,32);
             boundedText(dc,130,79,G.FONT_XTINY,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE,210,19);
             boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
             boundedText(dc,130,117,G.FONT_XTINY,reviewSummary(v,e),G.COLOR_WHITE,214,19);
