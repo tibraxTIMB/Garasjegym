@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8');
-const names=['dualBegin','dualClose','dualRestoreClose','dualRecoverClose','dualCloseDone','dualPublish','dualDone'];
+const names=['dualBegin','dualMarkInitial','dualClose','dualRestoreClose','dualRecoverClose','dualCloseDone','dualPublish','dualDone'];
 function fixture(storage=new Map()){
  let tick=100000,throwNetwork=false,storageFault=false;const requests=[];
  const context=vm.createContext({App:{Storage:{setValue:(k,v)=>{if(storageFault)throw Error('storage');storage.set(k,structuredClone(v))},getValue:k=>storage.has(k)?vm.runInContext('('+JSON.stringify(storage.get(k))+')',context):null,deleteValue:k=>{if(storageFault)throw Error('storage');storage.delete(k)}}},Sys:{getTimer:()=>tick},C:{REQUEST_CONTENT_TYPE_JSON:'json',HTTP_REQUEST_METHOD_POST:1,HTTP_RESPONSE_CONTENT_TYPE_JSON:2,makeWebRequest:(url,body,options,callback)=>{if(throwNetwork)throw Error('network');requests.push({url,body:structuredClone(body),callback})}},L:{Dictionary:Object,String:String},tickDelta:(a,b)=>a-b,minValue:Math.min});
  vm.runInContext('String.prototype.equals=function(v){return this.toString()===v}',context);
  // Inject VM realm Dictionary/String so instanceof also works for parsed responses.
  vm.runInContext('L.Dictionary=Object;L.String=String',context);
- const x=vm.runInContext('({endpoint:"https://fixture.invalid",token:"test-token",deviceId:"watch-a",authDenied:false,busy:false,dualPending:null,dualAccepted:0,dualAttempt:null,dualBlocked:false,dualLast:-10000,dualClosing:null,dualCloseBlocked:false,dualFailures:0,validUrl(){return true},method(n){return this[n].bind(this)}})',context);
+ const x=vm.runInContext('({endpoint:"https://fixture.invalid",token:"test-token",deviceId:"watch-a",authDenied:false,busy:false,dualPending:null,dualAccepted:0,dualAttempt:null,dualBlocked:false,dualLast:-10000,dualClosing:null,dualCloseBlocked:false,dualFailures:0,dualMarkerReady:false,validUrl(){return true},method(n){return this[n].bind(this)}})',context);
  for(const n of names){
   const at=src.indexOf('    function '+n+'('),begin=src.indexOf('{',at);let end=begin+1,depth=1;
   while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++}
@@ -21,7 +21,7 @@ function fixture(storage=new Map()){
   x[n]=vm.runInContext('(function('+args+'){with(this){'+code+'}})',context);
  }
  const realm=v=>vm.runInContext('('+JSON.stringify(v)+')',context);
- const body=(state='running',seq=1)=>realm({attemptId:'1796370000-1',planId:'a'.repeat(32),snapshot:{state,seq,revision:seq}});
+ const body=(state='running',seq=1)=>realm({attemptId:'1796370000-1',planId:'a'.repeat(32),snapshot:{state,seq,revision:seq,capturedAtEpoch:1796370000,partIndex:0,phaseKey:'0:1',elapsedMs:1000,displaySeconds:59,direction:'down',rounds:0,sets:0,pulse:142,allowed:[]}});
  const response=(r,code,data)=>r.callback(code,realm(data));
  return {x,body,response,storage,requests,advance:ms=>tick+=ms,networkError:v=>throwNetwork=v,storageError:v=>storageFault=v};
 }
@@ -49,4 +49,24 @@ test('watch storage fault cannot falsely clear a terminal receipt',()=>{
  const a=fixture();a.x.dualBegin('1796370000-1');a.x.dualClose(a.body('discarded'));a.x.dualRecoverClose();
  a.storageError(true);a.response(a.requests[0],200,{closed:true,attemptId:'1796370000-1',deviceId:'watch-a',planId:'a'.repeat(32)});
  assert.ok(a.storage.has('hgDualClose1'));assert.ok(a.x.dualClosing);assert.equal(a.x.dualBegin('new'),false);
+});
+
+test('DU12 abrupt reboot after first publish restores interrupted mirror marker without claiming saved activity',()=>{
+ const a=fixture();assert.equal(a.x.dualBegin('1796370000-1'),true);a.x.dualPublish(a.body());
+ assert.equal(a.requests[0].body.action,'dualPublish');assert.equal(a.storage.get('hgDualClose1').body.snapshot.state,'interrupted');
+ const b=fixture(a.storage);b.x.dualRestoreClose();b.x.dualRecoverClose();
+ assert.equal(b.requests[0].body.action,'dualClose');assert.equal(b.requests[0].body.body.snapshot.state,'interrupted');
+ assert.equal(b.requests[0].body.body.snapshot.pulse,null);
+});
+test('DU12 initial storage failure prevents publication, local workout unaffected; retry after backoff',()=>{
+ const a=fixture();a.x.dualBegin('1796370000-1');a.storageError(true);a.x.dualPublish(a.body());
+ assert.equal(a.requests.length,0);assert.equal(a.x.dualPending,null);assert.equal(a.x.dualFailures,1);
+ a.storageError(false);a.advance(9999);a.x.dualPublish(a.body());assert.equal(a.requests.length,0);
+ a.advance(1);a.x.dualPublish(a.body());assert.equal(a.requests.length,1);assert.ok(a.storage.has('hgDualClose1'));
+});
+test('DU12 synchronous network failures use backoff, not a tight retry loop',()=>{
+ const a=fixture();a.x.dualBegin('1796370000-1');a.networkError(true);a.x.dualPublish(a.body());
+ assert.equal(a.x.busy,false);assert.equal(a.x.dualFailures,1);assert.ok(a.x.dualPending);
+ a.networkError(false);a.advance(5000);a.x.dualPublish(a.body());assert.equal(a.requests.length,0);
+ a.advance(5000);a.x.dualPublish(a.body());assert.equal(a.requests.length,1);
 });

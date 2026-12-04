@@ -396,14 +396,26 @@ class Bruecke {
         return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
     }
     // Read-only DUALWERK pilot. No remote action handler in this build.
-    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;
+    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;var dualMarkerReady=false;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
         if(dualPending!=null||dualAttempt!=null||token==null||deviceId==null||authDenied||!validUrl()){return false;}
-        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualLast=Sys.getTimer()-10000;return true;
+        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualMarkerReady=false;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
-    // Persist only a terminal receipt; regular heartbeats do not write flash.
+    // One durable interrupted-display marker BEFORE the first publish.
+    // A reboot closes only the mirror, never infers a finished Garmin activity.
+    // Subsequent heartbeats do not write flash.
+    function dualMarkInitial(body){
+        if(dualMarkerReady){return true;}
+        try{
+            var snap=body["snapshot"] as L.Dictionary;
+            var ending={"seq"=>1,"revision"=>1,"capturedAtEpoch"=>snap["capturedAtEpoch"],"state"=>"interrupted","partIndex"=>snap["partIndex"],"phaseKey"=>snap["phaseKey"],"elapsedMs"=>snap["elapsedMs"],"displaySeconds"=>snap["displaySeconds"],"direction"=>"hold","rounds"=>snap["rounds"],"sets"=>snap["sets"],"pulse"=>null,"allowed"=>[]};
+            var marker={"attemptId"=>body["attemptId"],"planId"=>body["planId"],"snapshot"=>ending};
+            App.Storage.setValue("hgDualClose1",{"url"=>endpoint,"deviceId"=>deviceId,"body"=>marker});
+            dualMarkerReady=true;return true;
+        }catch(e){return false;}
+    }
     function dualClose(body){
         if(body==null||dualAttempt==null||!dualAttempt.equals(body["attemptId"])){return false;}
         dualClosing=body;dualFailures=0;dualCloseBlocked=false;
@@ -428,13 +440,13 @@ class Bruecke {
         dualPending=null;dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
         busy=true;
-        try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;}
+        try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
     function dualCloseDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
         try{
             if(code==200&&data instanceof L.Dictionary&&dualClosing!=null&&data["closed"]==true&&data["deviceId"].equals(deviceId)&&data["attemptId"].equals(dualAttempt)&&data["planId"].equals(dualClosing["planId"])){
-                App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;dualFailures=0;return;
+                App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;dualFailures=0;dualMarkerReady=false;return;
             }
         }catch(e){}
         if(code==400||code==401||code==403||code==409){dualCloseBlocked=true;}
@@ -445,13 +457,14 @@ class Bruecke {
         if(tickDelta(Sys.getTimer(),dualLast)<5000*(1+dualFailures)){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
+            if(!dualMarkInitial(body)){dualLast=Sys.getTimer();dualFailures=minValue(11,dualFailures+1);return;}
             dualPending=body;
         }
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
         busy=true;
         try{C.makeWebRequest(endpoint,{"action"=>"dualPublish","body"=>dualPending},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualDone));}
-        catch(e){busy=false;}
+        catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
     function dualDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;

@@ -86,3 +86,14 @@ test('DU12 stale display detachment is explicit, owner scoped, race checked and 
  assert.throws(()=>r.publish(a,body({snapshot:snapshot({seq:3,revision:3})}),plan),/ended/);
 }));
 test('DU12 stale initial capture fails closed',()=>fixture((r)=>{assert.throws(()=>r.publish(a,body({snapshot:snapshot({capturedAtEpoch:1796370000})}),plan),/Initial snapshot stale/)}));
+
+test('DU12 interrupted marker preserves later measured relay data and never closes a different attempt',()=>fixture(r=>{
+ const marker=body({snapshot:snapshot({state:'interrupted',direction:'hold',allowed:[],elapsedMs:0})});
+ r.publish(a,body(),plan);
+ r.publish(a,body({snapshot:snapshot({seq:2,revision:2,partIndex:1,phaseKey:'1:1',elapsedMs:120000,sets:3,rounds:1})}),plan);
+ assert.equal(r.close(a,marker,plan).closed,true);
+ const final=r.status('A').session.snapshot;
+ assert.equal(final.state,'interrupted');assert.equal(final.partIndex,1);assert.equal(final.elapsedMs,120000);assert.equal(final.sets,3);assert.equal(final.pulse,null);
+ const next=body({attemptId:'1796370020-2'});r.publish(a,next,plan);r.close(a,marker,plan);
+ assert.equal(r.status('A').session.attemptId,next.attemptId);assert.equal(r.status('A').session.snapshot.state,'running');
+}));

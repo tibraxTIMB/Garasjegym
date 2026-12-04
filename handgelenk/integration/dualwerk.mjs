@@ -81,8 +81,15 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
      // On reboot the watch may no longer know the last accepted sequence.
      // Keep the final recorded values and advance the relay sequence atomically.
      const seq=row.snapshot.seq+1;
-     require(seq<=2147483647&&final.partIndex>=row.snapshot.partIndex&&final.elapsedMs>=row.snapshot.elapsedMs,409,'Invalid final snapshot');
-     row.snapshot={...final,seq,revision:seq,pulse:null,allowed:[],direction:'hold'};
+     require(seq<=2147483647,409,'Invalid final sequence');
+     // A reboot marker can predate the last received heartbeat. It proves only
+     // interruption of this mirror, not final duration, sets or FIT status.
+     if(final.state==='interrupted'){
+      row.snapshot={...row.snapshot,seq,revision:seq,state:'interrupted',pulse:null,allowed:[],direction:'hold'};
+     }else{
+      require(final.partIndex>=row.snapshot.partIndex&&final.elapsedMs>=row.snapshot.elapsedMs,409,'Invalid final snapshot');
+      row.snapshot={...final,seq,revision:seq,pulse:null,allowed:[],direction:'hold'};
+     }
      row.receivedAt=now;
      if(row.command&&['pending','delivered'].includes(row.command.status))row.command.status='uncertain';
      return {row,value:ack};
