@@ -168,7 +168,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             review=published_frame.get_by_role("region",name="Gjennomgang før start",exact=True)
             expect(review).to_be_visible(timeout=20000)
             expect(review.get_by_text("Deadlift",exact=True)).to_be_visible()
-            review.get_by_role("button",name="Til klokka",exact=True).first.click()
+            review.get_by_role("button",name="Opne treningstimer",exact=True).click()
             expect(published_frame.locator(".gg-live-timer")).to_be_visible(timeout=20000)
             published_pip.get_by_role("button",name="Lukk nettbrett",exact=True).click()
             expect(published_pip).to_have_count(0)
