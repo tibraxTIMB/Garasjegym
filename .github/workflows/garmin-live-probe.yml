@@ -1,0 +1,23 @@
+name: EISENBRUECKE one-off live read probe
+on:
+  push:
+    branches: [feature/garmin-bruecke-preflight]
+    paths: ['.github/workflows/garmin-live-probe.yml']
+permissions:
+  contents: none
+  id-token: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Authenticate using short-lived GitHub OIDC, test fixed existing activity
+        shell: bash
+        run: |
+          set -euo pipefail
+          audience='https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-garmin-ci-probe'
+          token="$(curl --fail --silent --show-error -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=$(printf '%s' "$audience" | jq -sRr @uri)" | jq -er .value)"
+          echo "::add-mask::$token"
+          result="$(curl --silent --show-error --max-time 120 -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{}' "$audience")"
+          printf '%s' "$result" | jq '{status,stage,code,upstreamStatus,writes}'
+          printf '%s' "$result" | jq -e '.status == "official-read-verified" and .writes == 0' >/dev/null

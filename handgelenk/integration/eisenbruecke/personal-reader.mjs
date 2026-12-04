@@ -1,6 +1,7 @@
 import {Buffer} from 'node:buffer'
 // Official Personal API. Server or local process only; no keys in browser or logs.
 import {extractOriginalFit} from './original-fit-zip.mjs'
+function readFailure(stage,code,status=null){return Object.assign(Error(code+(status==null?'':' ('+status+')')),{garminStage:stage,garminCode:code,garminStatus:status})}
 const MAX_ARCHIVE=32*1024*1024
 const BASE='https://personal.connectapi.garmin.com'
 const TOKEN='/personalapitoken-service/personal-api/personal-api-key/token'
@@ -12,19 +13,20 @@ export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
  if(typeof apiKey!=='string'||!apiKey.trim()||/\s/.test(apiKey))throw Error('Missing local Personal API key')
  let token=null,expires=0,pending=null
  async function request(path,authorization,method='GET',accept='*/*'){
-  const r=await fetcher(BASE+path,{method,headers:{Authorization:authorization,Accept:accept},redirect:'error',signal:AbortSignal.timeout(15000)})
-  return r
+  const stage=path===TOKEN?'authentication':path.startsWith('/download-service/')?'download':'activity'
+  try{return await fetcher(BASE+path,{method,headers:{Authorization:authorization,Accept:accept},redirect:'error',signal:AbortSignal.timeout(30000)})}
+  catch(e){throw readFailure(stage,e?.name==='TimeoutError'||e?.name==='AbortError'?'upstream-timeout':'upstream-network-error')}
  }
  async function authenticate(){
   if(token&&now()<expires)return token
   if(!pending)pending=(async()=>{
    const r=await request(TOKEN,'ApiKey '+apiKey,'POST')
-   if(!r.ok)throw Error('Personal API authentication failed ('+r.status+')')
+   if(!r.ok)throw readFailure('authentication','http-error',r.status)
    const raw=(await r.text()).trim()
-   if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw))throw Error('Unexpected Personal API token')
+   if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw))throw readFailure('authentication','unexpected-token')
    let exp
-   try{exp=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).exp}catch{throw Error('Unexpected Personal API token')}
-   if(!Number.isFinite(exp)||exp*1000<=now()+30000)throw Error('Expired Personal API token')
+   try{exp=JSON.parse(Buffer.from(raw.split('.')[1],'base64url').toString()).exp}catch{throw readFailure('authentication','unexpected-token')}
+   if(!Number.isFinite(exp)||exp*1000<=now()+30000)throw readFailure('authentication','expired-token')
    token=raw;expires=Math.min(exp*1000,now()+86400000)-30000
    return token
   })().finally(()=>{pending=null})
@@ -33,7 +35,7 @@ export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
  async function response(path,accept='*/*'){
   let used=await authenticate(),r=await request(path,'Bearer '+used,'GET',accept)
   if(r.status===401){if(token===used){token=null;expires=0}used=await authenticate();r=await request(path,'Bearer '+used,'GET',accept)}
-  if(!r.ok)throw Error('Personal API read failed ('+r.status+')')
+  if(!r.ok)throw readFailure(path.startsWith('/download-service/')?'download':'activity','http-error',r.status)
   return r
  }
  async function get(path){const r=await response(path);return r.status===204?null:r.json()}
@@ -43,7 +45,7 @@ export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
   if(!r.body||Number(r.headers.get('content-length'))>MAX_ARCHIVE)throw Error('Original archive exceeds safe bounds')
   const chunks=[];let bytes=0;const stream=r.body.getReader()
   try{while(true){const {value,done}=await stream.read();if(done)break;bytes+=value.length;if(bytes>MAX_ARCHIVE){await stream.cancel();throw Error('Original archive exceeds safe bounds')}chunks.push(Buffer.from(value))}}finally{stream.releaseLock()}
-  return extractOriginalFit(Buffer.concat(chunks))
+  try{return extractOriginalFit(Buffer.concat(chunks))}catch{throw readFailure('archive','invalid-original-zip')}
  }
  return Object.freeze({
   downloadOriginal,
