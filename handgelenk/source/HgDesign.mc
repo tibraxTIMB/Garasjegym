@@ -26,7 +26,7 @@ class HgMenuLabel extends Ui.Drawable {
     function draw(dc){
         var w=dc.getWidth();var h=dc.getHeight();
         // Native menu owns clipping, placement and scroll. Use the actual item context.
-        var cap=(w*0.85).toNumber();
+        var cap=(w*0.76).toNumber();
         if(isTitle){
             hgMenuText(dc,title,h/2,G.FONT_SMALL,ink,cap);return;
         }
