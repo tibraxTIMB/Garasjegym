@@ -99,7 +99,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
   if(n.saved!==true||!whole(n.startEpoch,946684800,4102444800)||typeof result.attemptId!=='string'||result.attemptId.split('-')[0]!==String(n.startEpoch))fail('Invalid native recording identity');
   nativeRecording={start_epoch:n.startEpoch,saved:true};
  }
- const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false;
+ const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false,lastTimedEnd=0;
  for(const [i,part] of plan.parts.entries()){
    const r=result.parts[i];if(!r)break;
    if(r.id!==part.id||!whole(r.elapsed,0,86400)||!['completed','time_cap','incomplete'].includes(r.status)||!Array.isArray(r.sets)||r.sets.length>120)fail('Invalid part result');
@@ -110,7 +110,13 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    for(const set of r.sets){
      if(!actual.has(set.key)||set.confirmed!==true||!whole(set.reps,1,2000))fail('Only confirmed planned-exercise sets');
      const kg=set.kg;if(kg!==null&&(!Number.isFinite(kg)||kg<0||kg>1000))fail('Invalid load');
-     actual.get(set.key).push({reps:set.reps,load_kg:kg??null});measured=true;
+     const evidence={reps:set.reps,load_kg:kg??null};
+     if(set.timing!=null){
+      const t=set.timing;
+      if(!nativeRecording||part.mode!==6||part.items.length!==1||!whole(t.offsetSeconds,0,86400)||!whole(t.durationSeconds,1,3600)||t.offsetSeconds<lastTimedEnd||t.offsetSeconds+t.durationSeconds>86400)fail('Invalid measured strength set timing');
+      evidence.garmin_timing={offset_seconds:t.offsetSeconds,duration_seconds:t.durationSeconds};lastTimedEnd=t.offsetSeconds+t.durationSeconds;
+     }
+     actual.get(set.key).push(evidence);measured=true;
    }
    let rounds=null,extra=null;
    if(part.mode===0&&!part.warm){
@@ -127,7 +133,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
    if(!part.warm)for(const item of part.items){
      const sets=actual.get(item.key);
-     exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets});
+     exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets:sets.map(({garmin_timing,...s})=>s)});
      snapshots.push({block_id:part.id,exercise_name:item.name,sets});
    }
  }
