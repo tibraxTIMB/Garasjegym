@@ -1,4 +1,5 @@
 import {Encoder,Decoder,Profile,Stream} from '@garmin/fitsdk'
+import {resolveGarminExercise,isStrengthMapping} from './eisenbruecke.js'
 // Explicit exact-name mappings to the pinned official profile. No substring guesses.
 const key=s=>String(s??'').normalize('NFKC').trim().toLowerCase()
 const known={
@@ -38,19 +39,20 @@ export function fitMapping(name,override){
 }
 const numeric=x=>x==null||x===''?null:Number(x)
 const blockedFitEvidence=ev=>ev?.individualBlocked===true||ev?.team===true||!!(ev?.participation&&ev.participation!=='individual')
-export function fitPreview(records,id,mappings={}){
+export function fitPreview(records,id,mappings={},approvals=[]){
  const log=records?.logs?.find(l=>l.id===id);if(!log)throw Error('Vel ei eiga økt.')
  const ev=log.fit_evidence||{}
  if(blockedFitEvidence(ev))throw Error('Lagresultat kan ikkje eksporterast som personleg styrkeaktivitet.')
  if(ev.completionOnly)throw Error('Økta er berre markert som utført.')
  const exercises=records.exercises.filter(e=>e.workout_log_id===id).sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)),byExercise=new Map(exercises.map(e=>[e.id,e]))
  const ordered=records.sets.filter(s=>byExercise.has(s.workout_exercise_id)).sort((a,b)=>exercises.indexOf(byExercise.get(a.workout_exercise_id))-exercises.indexOf(byExercise.get(b.workout_exercise_id))||(a.set_number??0)-(b.set_number??0))
- const rows=ordered.map(s=>{const ex=byExercise.get(s.workout_exercise_id),mapping=fitMapping(ex.exercise_name,mappings[ex.exercise_name]);const reps=numeric(s.reps),kg=numeric(s.load_kg);let problem=''
+ const rows=ordered.map(s=>{const ex=byExercise.get(s.workout_exercise_id),resolved=resolveGarminExercise(ex,approvals,mappings[s.id]??null),mapping=resolved.mapping;const reps=numeric(s.reps),kg=numeric(s.load_kg);let problem=''
   if(s.fit_usable===false)problem='Settet er ikkje dokumentert som individuell gjennomført prestasjon'
   else if(!Number.isInteger(reps)||reps<=0||reps>65534)problem='Ingen gyldige registrerte repetisjonar'
   else if(kg!=null&&(!Number.isFinite(kg)||kg<0||kg>4095.875||Math.abs(kg*16-Math.round(kg*16))>1e-6))problem='Vekta kan ikkje representerast nøyaktig i FIT (1/16 kg)'
-  else if(!mapping)problem='Vel ein nøyaktig Garmin-øving'
-  return {id:s.id,exercise:ex.exercise_name,number:s.set_number,reps,kg,mapping,problem}
+  else if(!mapping)problem=resolved.reason||'Vel ein nøyaktig Garmin-øving'
+  else if(!isStrengthMapping(resolved.row,mapping))problem='Ikkje eigna til repetisjonsbasert styrkeeksport'
+  return {id:s.id,exercise:ex.exercise_name,exerciseId:ex.exercise_id??null,exerciseRecord:ex,number:s.set_number,reps,kg,mapping,mappingStatus:resolved.status,catalogue:resolved.row,problem}
  })
  return {log,rows,knownIndividual:ev.participation==='individual'||ev.manual===true,elapsed:Number(ev.elapsed)>0?Number(ev.elapsed):null}
 }
