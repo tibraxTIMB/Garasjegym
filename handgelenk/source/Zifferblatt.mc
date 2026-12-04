@@ -881,13 +881,13 @@ class Zifferblatt {
             var pw=v.pulswerk;
             heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført økt":"Økt ferdig",accent);
             fittedClock(dc,53,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,36);
-            meta(dc,79,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE);
-            meta(dc,96,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim);
-            boundedText(dc,130,114,G.FONT_TINY,reviewSummary(v,e),G.COLOR_WHITE,214,18);
+            boundedText(dc,130,79,G.FONT_XTINY,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE,210,19);
+            boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
+            boundedText(dc,130,117,G.FONT_XTINY,reviewSummary(v,e),G.COLOR_WHITE,214,19);
             var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt";
             var values=[saveLabel,"Detaljar","Forkast"];
             for(var k=0;k<3;k+=1){
-                var y=125+k*33;
+                var y=129+k*32;
                 var chosen=v.reviewChoice==k;
                 // Strong full-row focus, independent of label length.
                 var col=k==2?red:accent;
