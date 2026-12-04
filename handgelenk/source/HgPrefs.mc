@@ -40,5 +40,5 @@ class HgPrefs {
         if(row==0){if(touchRequired){touch=true;return;}touch=!touch;}else if(row==1){signal=(signal+delta+3)%3;}else if(row==2){eco=!eco;}else if(row==4){prepIndex=(prepIndex+delta+3)%3;}else if(row==5){weightIndex=(weightIndex+delta+5)%5;}
         persist();
     }
-    function value(row){if(row==0){return touchRequired?"Touch + 2 knappar":touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}if(row==2){return eco?"Sparing":"Standard";}if(row==4){return prepSeconds().toString()+" s";}if(row==5){return ["0,25 kg","0,5 kg","1 kg","2,5 kg","5 kg"][weightIndex];}return "";}
+    function value(row){if(row==0){return touchRequired?(hgAmoled()?"Touch + 3 knappar":"Touch + 2 knappar"):touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}if(row==2){return eco?"Sparing":"Standard";}if(row==4){return prepSeconds().toString()+" s";}if(row==5){return ["0,25 kg","0,5 kg","1 kg","2,5 kg","5 kg"][weightIndex];}return "";}
 }
