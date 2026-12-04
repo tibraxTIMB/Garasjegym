@@ -15,7 +15,7 @@ for(const name of ['commandOptions','closeCommand','commandValid','openCommand',
  methods[name]=vm.runInContext('(function('+args+'){with(this){'+code.slice(begin+1,end-1)+'}})',ctx);
 }
 function view(screen=22,state=0){
- const v={...methods,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
+ const v={...methods,tryNativeCommand:()=>false,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
  // Monkey C implicit self calls require bound JS methods.
  for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
  return v;
