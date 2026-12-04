@@ -67,9 +67,15 @@ test('benchmark sub-WOD contributes only if source is eligible and unchanged',()
  ]
  assert.equal(deriveBenchmarkRecords(logs).length,0)
  const results=deriveBenchmarkRecords(logs,['benchmark-a'])
- assert.equal(results.length,1)
- assert.equal(results[0].score.rounds,6)
- assert.equal(results[0].count,2)
+ // A benchmark used as an exercise part must retain its identity without pooling
+ // its score with a standalone benchmark (even when it is the first recorded part).
+ assert.equal(results.length,2)
+ assert.equal(results.find(r=>r.logId==='composite-1').score.rounds,6)
+ assert.equal(results.find(r=>r.logId==='single').score.rounds,5)
+ assert.ok(results.every(r=>r.count===1))
+ const adapted={...logs[0],result_data:{...logs[0].result_data,block_summary:[{...logs[0].result_data.block_summary[0],benchmark_source_wod_id:null,benchmark_family_wod_id:'benchmark-a',benchmark_order_verified:false}]}}
+ assert.equal(deriveBenchmarkRecords([adapted],['benchmark-a']).length,1)
+ assert.equal(deriveBenchmarkRecords([adapted],['other']).length,0)
  assert.equal(deriveBenchmarkRecords([{...logs[0],result_data:{...logs[0].result_data,block_summary:[{...logs[0].result_data.block_summary[0],benchmark_source_wod_id:null}]}}],['benchmark-a']).length,0)
 })
 
