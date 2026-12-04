@@ -7,7 +7,7 @@ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'ut
 const ctx=vm.createContext({minValue:Math.min,maxValue:Math.max,M:{sqrt:Math.sqrt},Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000}});
 function method(src,name){const from=src.indexOf('    function '+name+'('),begin=src.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++;}
  const args=src.slice(src.indexOf('(',from)+1,src.indexOf(')',from));
- const body=src.slice(begin+1,end-1).replaceAll('.toNumber()','');
+ const body=src.slice(begin+1,end-1).replaceAll('.toNumber()','').replace(/"([A-Za-z]+)"=>/g,'"$1":');
  return vm.runInContext('(function('+args+'){with(this){'+body+'}})',ctx);}
 const fraction=method(face,'phaseFraction'),rest=method(face,'phaseRest'),half=method(face,'focusHalf');
 test('ring follows the displayed countdown: AMRAP, EMOM, interval work/rest, prep and stop',()=>{
