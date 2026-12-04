@@ -1,0 +1,2 @@
+# Production overlay
+Base is live garasjegym-watch v11; only bridge and adapter modified, two tested relay modules added. Read-only: authenticated publish/close/status/detach; no commands or new result writes. Unmodified live files are retained. Existing gateway JWT setting remains false because device/member handlers authenticate. Rollback: restore exact v11 bridge and adapter in this directory and remove added imports; do not delete private relay or existing workout logs. Web and physical watch verification remain separate. No keys in these source files.
