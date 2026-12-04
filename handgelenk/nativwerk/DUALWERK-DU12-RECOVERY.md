@@ -1,0 +1,2 @@
+# DU12 recovery correctness
+Move web discovery gate after office mode initialization; guard missing actor. Preserve unresolved prior terminal snapshot when a new workout starts locally. Do not freeze a heartbeat before its send window. Capture timestamp belongs to original watch snapshot, not retransmission; stale/future-skewed samples cannot enable remote commands or show live pulse. New regression test. Terminal outbox is still in-memory, so app restart/recovery and truly simultaneous starts require future work. No production changes.

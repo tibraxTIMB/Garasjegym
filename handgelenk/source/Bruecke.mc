@@ -398,17 +398,17 @@ class Bruecke {
     var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
-        if(dualPending!=null||dualAttempt!=null){return;}
-        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualLast=-10000;
+        if(dualPending!=null||dualAttempt!=null){return false;}
+        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
     function dualPublish(body){
         if(dualBlocked||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
+        if(tickDelta(Sys.getTimer(),dualLast)<5000){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
             dualPending=body;
         }
-        if(tickDelta(Sys.getTimer(),dualLast)<5000){return;}
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
         busy=true;

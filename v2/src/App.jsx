@@ -281,12 +281,12 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const localDiscoveryBlocked=discoveryBlocked&&!localOnly
   const trainingLaunchLocked=remoteLocked||localDiscoveryBlocked
   const localSessionOpen=!!timerSnapshot.sessionOpen||!!(synchronActor&&restoreWorkoutDraft(synchronActor))
-  const dualEligible=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'&&active==='trening'&&!localSessionOpen&&!trainingLaunchLocked&&!ownedSynchron&&!officeMode&&!labMode&&dualLocalOnly!==synchronActor
-  const dualGate=dualEligible&&(dualPresence?.memberId!==synchronActor||dualPresence.state!=='none')
-  useEffect(()=>{if(active!=='trening'){setDualPresence(null);setDualLocalOnly(null)}},[active,synchronActor])
-  useEffect(()=>{if(dualEligible&&dualPresence?.memberId===synchronActor&&dualPresence.state==='active'){setLaunchWodId(null);setLaunchAssignmentId(null);setLaunchProgramSessionId(null);setLaunchProgramSessionTitle('');setLaunchClassSessionId(null);setLaunchClassResult(false);setQuickStart(false);setQuickManualEntry(false);setSkillLaunch(null)}},[dualEligible,dualPresence?.memberId,dualPresence?.state,synchronActor])
   const officeAllowed=profileReady&&!discoveryBlocked&&werkstattEntryAllowed(profile,synchronActor,{labMode,localSessionOpen,remoteLocked})
   const officeMode=officeAllowed&&officeRequested&&!labMode
+  const dualEligible=!!synchronActor&&import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'&&active==='trening'&&!localSessionOpen&&!trainingLaunchLocked&&!ownedSynchron&&!officeMode&&!labMode&&dualLocalOnly!==synchronActor
+  const dualGate=dualEligible&&(dualPresence?.memberId!==synchronActor||dualPresence?.state!=='none')
+  useEffect(()=>{if(active!=='trening'){setDualPresence(null);setDualLocalOnly(null)}},[active,synchronActor])
+  useEffect(()=>{if(dualEligible&&dualPresence?.memberId===synchronActor&&dualPresence.state==='active'){setLaunchWodId(null);setLaunchAssignmentId(null);setLaunchProgramSessionId(null);setLaunchProgramSessionTitle('');setLaunchClassSessionId(null);setLaunchClassResult(false);setQuickStart(false);setQuickManualEntry(false);setSkillLaunch(null)}},[dualEligible,dualPresence?.memberId,dualPresence?.state,synchronActor])
   const officeDesktop=officeMode&&deviceProfile.width>=1000
   const simpleMode=storedSimpleMode&&!officeMode
   synchronContext.current={actor:synchronActor,runtime:synchronRuntime,localSessionOpen,active,entry:ownedSynchron?synchronEntry:null,presence:remotePresence,discoveryBlocked}

@@ -61,3 +61,5 @@ test('DU12 previously closed attempts cannot be reopened by delayed initial snap
  r.publish(a,body(next),plan);r.publish(a,body({...next,snapshot:close}),plan);
  assert.throws(()=>r.publish(a,body(),plan),/Old attempt/);
 }));
+
+test('stale capture never refreshes pulse or action eligibility merely because retransmitted',()=>{const store=openDualwerkStore(':memory:');const now=1796370020000;try{const r=createDualwerk({store,clock:()=>now,enabled:true});const session=r.publish(a,body({snapshot:snapshot({capturedAtEpoch:1796370000})}),plan).session;assert.equal(session.fresh,false);assert.equal(session.snapshot.pulse,null);assert.deepEqual(session.snapshot.allowed,[]);assert.throws(()=>r.queue('A',{sessionId:session.id,commandId:randomUUID(),revision:1,action:'pause'}),/stale/)}finally{store.close()}});

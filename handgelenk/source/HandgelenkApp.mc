@@ -445,7 +445,7 @@ class HandgelenkView extends Ui.View {
             }
             fit.begin(program.active?program.plan["title"]:names[engine.mode],program.active?program.isStrengthOnly():engine.mode==6,program.active||engine.mode==6);
             checkpoint();
-            if(program.active&&bridge.dualEnabled()){dualFinal=null;bridge.dualBegin(sessionId);}
+            if(program.active&&bridge.dualEnabled()&&bridge.dualBegin(sessionId)){dualFinal=null;}
         }
         if(engine.state==1 && fit.isActive()) {
             pulswerk.sample(Sys.getTimer());
@@ -495,7 +495,7 @@ class HandgelenkView extends Ui.View {
         var elapsed=minValue(86400000,maxValue(0,sessionWorkSeconds(now)*1000));
         var direction=state.equals("running")?(engine.mode==0||engine.mode==1||engine.mode==2||engine.mode==3?"down":"up"):"hold";
         var seconds=engine.mode==4?idiv(engine.elapsed(now),1000):engine.displaySeconds(now);
-        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+screen.toString(),"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,engine.lapCount()),"sets"=>program.totalSets(),"pulse"=>state.equals("running")?pulse:null,"allowed"=>[]}};
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+screen.toString(),"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,engine.lapCount()),"sets"=>program.totalSets(),"pulse"=>state.equals("running")?pulse:null,"allowed"=>[]}};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
@@ -555,7 +555,7 @@ class HandgelenkView extends Ui.View {
         if(program.active){fit.setProgramSummary(program);}else if(engine.mode==6){fit.setStrengthSummary(strength);}
         fit.finish();saveResult();screen=5;
         if(storageOk&&!fit.needsSave()){
-            if(program.active&&bridge.dualAttempt!=null){dualFinal=dualSnapshot(Sys.getTimer(),"saved");}
+            if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"saved");}
             bridge.sendPending(journal);
         }
     }
@@ -773,7 +773,7 @@ class HandgelenkView extends Ui.View {
             discarding=true;
         }
         if(!fit.discardWorkout()||!journal.clearDiscard(sessionId)){discardError=true;Ui.requestUpdate();return;}
-        if(program.active&&bridge.dualAttempt!=null){dualFinal=dualSnapshot(Sys.getTimer(),"discarded");}
+        if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"discarded");}
         discarding=false;discardError=false;reviewReady=false;saveIntent=false;partialFinish=false;sessionId=null;startedAt=0;storageOk=true;transitionUntil=0;
         engine.reset();program.reset();strength.reset();fit.reset();pulswerk.reset();ghost=null;recordNotice=null;
         goHome();

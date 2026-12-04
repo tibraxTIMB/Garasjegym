@@ -13,8 +13,9 @@ const allowedFor=s=>s==='running'?['pause','register']:s==='paused'?['resume']:[
 const freshMs=12000,commandMs=4000;
 function validateSnapshot(s,plan){
  require(s&&Object.getPrototypeOf(s)===Object.prototype,400,'Invalid snapshot');
- require(Object.keys(s).every(k=>['seq','revision','state','partIndex','phaseKey','elapsedMs','displaySeconds','direction','rounds','sets','pulse','allowed'].includes(k)),400,'Unknown snapshot field');
+ require(Object.keys(s).every(k=>['seq','revision','capturedAtEpoch','state','partIndex','phaseKey','elapsedMs','displaySeconds','direction','rounds','sets','pulse','allowed'].includes(k)),400,'Unknown snapshot field');
  require(integer(s.seq,1,2147483647)&&integer(s.revision,1,s.seq)&&states.includes(s.state),400,'Invalid snapshot identity');
+ require(s.capturedAtEpoch===undefined||integer(s.capturedAtEpoch,946684800,2147483647),400,'Invalid capture time');
  require(integer(s.partIndex,0,plan.parts.length-1)&&typeof s.phaseKey==='string'&&/^[a-zA-Z0-9:_-]{1,64}$/.test(s.phaseKey),400,'Invalid phase');
  require(integer(s.elapsedMs,0,86400000)&&integer(s.displaySeconds,0,86400)&&['up','down','hold'].includes(s.direction),400,'Invalid timer');
  require(integer(s.rounds,0,10000)&&integer(s.sets,0,60)&&(s.pulse===null||integer(s.pulse,1,254)),400,'Invalid metrics');
@@ -23,7 +24,7 @@ function validateSnapshot(s,plan){
  return {...s,allowed:[...s.allowed]};
 }
 const guard=s=>JSON.stringify([s.state,s.partIndex,s.phaseKey,s.rounds,s.sets,s.allowed]);
-const canonical=s=>JSON.stringify([s.seq,s.revision,s.state,s.partIndex,s.phaseKey,s.elapsedMs,s.displaySeconds,s.direction,s.rounds,s.sets,s.pulse,s.allowed]);
+const canonical=s=>JSON.stringify([s.seq,s.revision,s.capturedAtEpoch??null,s.state,s.partIndex,s.phaseKey,s.elapsedMs,s.displaySeconds,s.direction,s.rounds,s.sets,s.pulse,s.allowed]);
 const exact=(a,b)=>canonical(a)===canonical(b);
 export function createDualwerk({store,clock=Date.now,enabled=false}){
  require(store&&typeof store.mutate==='function',500,'Atomic relay store required');
@@ -34,7 +35,8 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
  }
  function view(row,now){
   if(!row)return {session:null};
-  const age=Math.max(0,now-row.receivedAt),fresh=age<=freshMs&&!terminal(row.snapshot.state);
+  const captured=row.snapshot.capturedAtEpoch==null?row.receivedAt:row.snapshot.capturedAtEpoch*1000;
+  const age=Math.max(0,now-row.receivedAt,now-captured),fresh=age<=freshMs&&captured<=now+5000&&!terminal(row.snapshot.state);
   const {snapshot,command}=row;
   return {session:{id:row.id,deviceId:row.deviceId,attemptId:row.attemptId,planId:row.planId,title:row.title,partTitle:row.parts[snapshot.partIndex].title,format:row.parts[snapshot.partIndex].format,snapshot:{...snapshot,pulse:fresh?snapshot.pulse:null,allowed:fresh?snapshot.allowed:[]},fresh,ageMs:age,command:command?{id:command.id,action:command.action,status:command.status,revision:command.revision}:null}};
  }
@@ -72,7 +74,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
    return store.mutate(member,row=>{
     row=prune(row,now);require(row&&row.id===b.sessionId,404,'Session unavailable');
     if(row.command?.id===b.commandId){require(row.command.action===b.action&&row.command.revision===b.revision,409,'Command identity conflict');return {row,value:view(row,now)}}
-    require(!terminal(row.snapshot.state)&&now-row.receivedAt<=freshMs,409,'Watch contact is stale');
+    require(view(row,now).session.fresh,409,'Watch contact is stale');
     require(row.snapshot.revision===b.revision&&row.snapshot.allowed.includes(b.action),409,'Action no longer available');
     require(!row.command||!['pending','delivered'].includes(row.command.status),409,'Wait for watch acknowledgement');
     require(!(row.usedCommands||[]).includes(b.commandId),409,'Command already used');
@@ -89,7 +91,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
    return store.mutate(d.memberId,row=>{
     row=prune(row,now);owned(row,d,b);const c=row.command;
     if(!c||c.status!=='pending')return {row,value:{command:null}};
-    if(c.revision!==row.snapshot.revision||c.phaseKey!==row.snapshot.phaseKey||now-row.receivedAt>freshMs){c.status='obsolete';return {row,value:{command:null}}}
+    if(c.revision!==row.snapshot.revision||c.phaseKey!==row.snapshot.phaseKey||!view(row,now).session.fresh){c.status='obsolete';return {row,value:{command:null}}}
     c.status='delivered';return {row,value:{command:{id:c.id,action:c.action,revision:c.revision,phaseKey:c.phaseKey,validForMs:c.expiresAt-now}}};
    },d);
   },
