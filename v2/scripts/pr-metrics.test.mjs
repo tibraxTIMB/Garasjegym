@@ -156,3 +156,38 @@ test('unloaded movements and Pilates Swimming use actual result metrics',()=>{
  assert.equal(deriveExerciseRecords([workout(1,'Back squat',[{reps:5,load_kg:100,flow_status:'done'}])]).flatMap(x=>x.records).length,0)
  assert.deepEqual(deriveExerciseRecords([workout(1,'I-T-Y-W',[{reps:10}])]),[])
 })
+
+import {substitutionOptions,actualExerciseSnapshot,benchmarkVariant} from '../src/lib/benchmarkVariants.js'
+test('structured scaling retains the original catalogue identity and actual movement',()=>{
+ const original={id:'log-ex',exercise_id:'pull',exercise_name:'Pull-up'}
+ const snapshot={block_id:'b',exercise_name:'Pull-up',sets:[]}
+ const catalogue=[{id:'ring',name:'Ring row'},{id:'band',name:'Banded pull-up'},{id:'squat',name:'Back squat'},{id:'inactive',name:'Jumping pull-up',is_active:false}]
+ assert.deepEqual(substitutionOptions('Pull-up',catalogue).map(x=>x.id),['ring','band'])
+ const actual=actualExerciseSnapshot(original,snapshot,catalogue[0],'Rings 100 cm · heels at mark A')
+ assert.equal(actual.substitution.original.exercise_id,'pull')
+ assert.equal(actual.substitution.actual.exercise_id,'ring')
+ assert.equal(actual.exercise_name,'Ring row')
+ assert.equal(snapshot.exercise_name,'Pull-up')
+ assert.equal(actual.block_id,'b')
+ assert.equal(substitutionOptions('Handstand push-up',[{id:'p',name:'Pike push-up'}])[0].id,'p')
+ assert.equal(substitutionOptions('Double-under',[{id:'s',name:'Single-under'}])[0].id,'s')
+})
+test('Fran benchmark separates load, actual movement, ring setup and prior work',()=>{
+ const mk=(id,load,movement,standard='mark A',composite=false)=>({
+  id,source_wod_id:composite?'strength-plus-fran':'fran',title:'Fran',format:composite?'Samansett økt':'For Time',score_time_seconds:470,
+  result_data:{prescription_level:'scaled',completed:true,exercise_results:[
+   {block_id:'b',exercise_name:'Thruster',sets:[21,15,9].map(reps=>({reps,load_kg:load}))},
+   {block_id:'b',exercise_name:movement,sets:[21,15,9].map(reps=>({reps})),substitution:movement==='Ring row'?{original:{exercise_name:'Pull-up'},actual:{exercise_name:movement},standard}:undefined}
+  ],...(composite?{block_summary:[{id:'a',format:'EMOM',completed:true,elapsed:540},{id:'b',format:'For Time',completed:true,elapsed:470,benchmark_source_wod_id:'fran',source_wod_name:'Fran'}]}:{})}
+ })
+ const a=mk('a',20,'Ring row'),b=mk('b',20,'Ring row'),c=mk('c',30,'Ring row'),d=mk('d',20,'Pull-up'),e=mk('e',20,'Ring row','mark B'),f=mk('f',20,'Ring row','mark A',true)
+ assert.equal(benchmarkVariant(a).key,benchmarkVariant(b).key)
+ assert.notEqual(benchmarkVariant(a).key,benchmarkVariant(c).key)
+ assert.notEqual(benchmarkVariant(a).key,benchmarkVariant(d).key)
+ assert.notEqual(benchmarkVariant(a).key,benchmarkVariant(e).key)
+ assert.notEqual(benchmarkVariant(a).key,benchmarkVariant(f,'b').key)
+ assert.notEqual(benchmarkVariant(mk('g',20,'Ring row','')).key,benchmarkVariant(mk('h',20,'Ring row','')).key)
+ const records=deriveBenchmarkRecords([a,b,c,d,e,f],['fran'])
+ assert.equal(records.length,5)
+ assert.ok(records.some(r=>r.count===2&&r.variantLabel.includes('Ring row')))
+})
