@@ -35,7 +35,7 @@ test('START pauses and LAP registers from every active data page',()=>{
  const select=method(app,'select'),back=method(app,'back');
  for(const screen of [2,3,11,16,26,27]){
   let paused=0,laps=0,checkpoints=0;
-  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
+  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',captureActivityTotals(){},checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
   v.back=back.bind(v);select.call(v);assert.equal(v.screen,19);assert.equal(v.engine.state,2);assert.equal(paused,1);assert.equal(laps,0);assert.equal(checkpoints,1);assert.equal(v.pauseChoice,0);
   v.screen=screen;v.engine.state=1;back.call(v);assert.equal(v.screen,2);assert.equal(v.engine.state,1);assert.equal(laps,1);assert.equal(paused,1);
  }
@@ -43,4 +43,25 @@ test('START pauses and LAP registers from every active data page',()=>{
 test('connection returns to origin instead of forcing entry through settings',()=>{
  const back=method(app,'back');
  for(const from of [6,22,0,12]){const v={screen:24,connectionFrom:from};back.call(v);assert.equal(v.screen,from);}
+});
+
+test('Garmin native totals retain the last valid value and distinguish unavailable calories from zero',()=>{
+ const source=readFileSync(new URL('../source/Pulswerk.mc',import.meta.url),'utf8');
+ const read=method(source,'readTotals'),v={average:null,maximum:null,calories:null,recordedMillis:null,trainingEffect:null,valid:x=>x!=null&&x>0&&x<255};
+ read.call(v,null);assert.equal(v.calories,null);
+ read.call(v,{averageHeartRate:135,maxHeartRate:167,calories:0,timerTime:42000,trainingEffect:2.8});
+ assert.equal(v.calories,0);assert.equal(v.average,135);assert.equal(v.maximum,167);
+ read.call(v,{averageHeartRate:null,maxHeartRate:null,calories:122,timerTime:600000,trainingEffect:null});
+ assert.equal(v.calories,122);assert.equal(v.recordedMillis,600000);assert.equal(v.trainingEffect,2.8);
+ read.call(v,{averageHeartRate:null,maxHeartRate:null,calories:null,timerTime:null,trainingEffect:null});
+ assert.equal(v.calories,122);assert.equal(v.average,135);
+ assert.match(app,/captureActivityTotals\(\);fit.pause\(\)/);
+ assert.match(app,/"activityCalories"=>pulswerk.calories/);
+});
+test('review detail navigation never saves or discards by itself',()=>{
+ const open=method(app,'openReviewDetails'),close=method(app,'closeReviewDetails');
+ const v={screen:20,reviewReady:true,saveIntent:false,reviewPage:1,reviewChoice:1};
+ open.call(v);assert.equal(v.screen,29);assert.equal(v.reviewPage,0);assert.equal(v.saveIntent,false);
+ close.call(v);assert.equal(v.screen,20);assert.equal(v.reviewChoice,1);
+ v.saveIntent=true;open.call(v);assert.equal(v.screen,20);
 });
