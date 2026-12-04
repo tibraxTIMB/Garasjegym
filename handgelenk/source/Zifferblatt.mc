@@ -454,7 +454,7 @@ class Zifferblatt {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
                 var quick=v.program.active&&!v.program.part()["warm"]&&v.program.quickEligible();
                 var measuresSet=e.mode==6&&!v.program.active||v.program.active&&!v.program.part()["warm"]&&(e.mode==6||e.mode==1||e.mode==2||e.mode==3);
-                label(dc,198,repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":measuresSet?"LAP · Sett":v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null?"LAP · Runde ferdig":"LAP · Runde",accent);
+                label(dc,198,v.program.active&&e.mode==6&&!v.program.part()["warm"]&&v.program.part()["items"].size()==1&&v.program.part()["items"][0]["sets"]!=null?(v.setStartEpoch==null?"LAP · Start sett":"LAP · Sett ferdig"):repeat?"LAP · Same sett":quick?"LAP · Sett ferdig":measuresSet?"LAP · Sett":v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null?"LAP · Runde ferdig":"LAP · Runde",accent);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
         } else if(screen==11) {
