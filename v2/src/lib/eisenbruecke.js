@@ -50,6 +50,13 @@ export function approvalRecord(owner,ex,pair,{asDefault=false,confirmed=false}={
  if(!uuid(owner)||!row||ex.exercise_id!==row.exerciseId||!m||!confirmed||asDefault&&(!canSaveDefault(row)||!row.candidates.some(p=>variantKey(p)===variantKey(pair))))throw Error('Stadfest ei gyldig kopling for den faktiske øvinga.')
  return {owner_id:owner,exercise_id:row.exerciseId,variant_key:asDefault?'default':variantKey(pair),fit_category:m.category,fit_subtype:m.subtype,profile_version:FIT_PROFILE_VERSION,equipment:row.equipment}
 }
+// A bulk confirmation is confined to one logged exercise occurrence, never other parts or sessions.
+export function applyConfirmedVariant(existing,rows,row,pair,{allSets=false,confirmed=false}={}){
+ if(!confirmed||!row?.id||!row.exerciseRecord?.id||!isStrengthMapping(row.catalogue,checkedFitPair(pair)))throw Error('Stadfest faktisk øving og utstyr.')
+ const targets=allSets?rows.filter(r=>r.exerciseRecord?.id===row.exerciseRecord.id&&r.exerciseId===row.exerciseId):rows.filter(r=>r.id===row.id)
+ if(!targets.length||targets.some(r=>r.catalogue?.exerciseId!==row.catalogue.exerciseId))throw Error('Øvingsidentiteten er endra.')
+ return {...existing,...Object.fromEntries(targets.map(r=>[r.id,[...pair]]))}
+}
 export async function loadGarminApprovals(client,owner){
  if(!uuid(owner))throw Error('Ugyldig brukar')
  const rows=[]
@@ -69,6 +76,7 @@ export async function saveGarminApproval(client,owner,ex,pair,options){
  return data
 }
 export async function removeGarminApproval(client,owner,exerciseId,variant){
- const {error}=await client.from('garmin_exercise_approvals').delete().eq('owner_id',owner).eq('exercise_id',exerciseId).eq('variant_key',variant)
+ const {data,error}=await client.from('garmin_exercise_approvals').delete().eq('owner_id',owner).eq('exercise_id',exerciseId).eq('variant_key',variant).select('owner_id,exercise_id,variant_key').maybeSingle()
  if(error)throw error
+ if(data?.owner_id!==owner||data?.exercise_id!==exerciseId||data?.variant_key!==variant)throw Error('Fjerning vart ikkje stadfesta. Hent koplingane på nytt.')
 }
