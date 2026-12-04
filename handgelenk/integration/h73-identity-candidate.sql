@@ -7,7 +7,8 @@ CREATE OR REPLACE FUNCTION public.gg_watch_pairing_query(p_request jsonb) RETURN
 DECLARE op text:=p_request->>'op'; k text:=p_request->>'key'; c text:=p_request->>'claimKey'; d uuid:=(p_request->>'device')::uuid; m uuid:=(p_request->>'member')::uuid; ch gg_watch_private.challenges%ROWTYPE; ph text:=p_request->>'physicalHash'; replacement uuid:=(p_request->>'replaceDeviceId')::uuid; existing gg_watch_private.devices%ROWTYPE; ms bigint:=floor(extract(epoch from clock_timestamp())*1000);
 BEGIN
  IF current_user<>'service_role' OR jsonb_typeof(p_request) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Forbidden' USING ERRCODE='42501'; END IF;
- IF ph IS NOT NULL AND ph !~ '^[a-f0-9]{64} AND (k IS NULL OR k !~ '^[a-f0-9]{64}$') THEN RAISE EXCEPTION 'Invalid key'; END IF;
+ IF ph IS NOT NULL AND ph !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'Invalid physical identity'; END IF;
+ IF op IN ('start','pending') AND (k IS NULL OR k !~ '^[a-f0-9]{64}$') THEN RAISE EXCEPTION 'Invalid key'; END IF;
  IF op IN ('start','claim') AND (c IS NULL OR c !~ '^[a-f0-9]{64}$') THEN RAISE EXCEPTION 'Invalid claim'; END IF;
  CASE op
  WHEN 'start' THEN
