@@ -1107,10 +1107,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [saving, setSaving] = useState(false)
   const [saveToken, setSaveToken] = useState(() => savedDraft?.saveToken || crypto.randomUUID())
   const [mode, setMode] = useState(() => savedDraft?.mode || 'home')
+  const [wakeStatus,setWakeStatus]=useState('requesting')
   // Shared with DUALWERK; remains held through rest, pause and review.
   useEffect(()=>{
     if(mode!=='active'||!visible)return
-    return keepTrainingScreenAwake({nav:navigator,doc:document,win:window})
+    return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
   },[mode,visible])
   const [initialSkill,setInitialSkill]=useState(null)
   const [reviewOpen,setReviewOpen]=useState(false)
@@ -1943,6 +1944,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
 
   return <div className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>
     {offline&&<div className="auth-message" role="status">Nettutfall · {mode==='active'?'Økta held fram.':'Tilkoplinga kjem tilbake automatisk.'}</div>}
+    {mode==='active'&&visible&&(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<div className="auth-message" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</div>}
     {mode==='active'&&!draftProtected&&<div className="auth-error" role="alert">Lokal sikring feila. Hald appen open til økta er lagra på nett.</div>}
     {syncNotice&&!finishOpen&&<div className="auth-message" role="status">{syncNotice}</div>}
     {error && !finishOpen && <div className="auth-error" role="alert">{error}</div>}
