@@ -90,6 +90,50 @@ class Bruecke {
         var item=nativeWorkout;nativeWorkout=null;nativePlanId=null;
         try{Sys.exitTo(item.toIntent());}catch(e){status="Garmin: startfeil";Ui.requestUpdate();}
     }
+    var nativeReceiptPending=null;var nativeReceiptAt=0;
+    function syncNativeReceipt(){
+        if(busy){return;}
+        if(token==null){return;}
+        if(deviceId==null){return;}
+        if(authDenied){return;}
+        var now=Time.now().value();
+        if(now-nativeReceiptAt<60){return;}
+        nativeReceiptAt=now;
+        try{
+            var rows=App.Storage.getValue("hgNativeLaunch1");
+            if(!(rows instanceof L.Array)){return;}
+            for(var i=0;i<rows.size();i+=1){
+                var r=rows[i];
+                if(!r["deviceId"].equals(deviceId)){continue;}
+                if(!r["url"].equals(endpoint)){continue;}
+                nativeReceiptPending=r["attemptId"];
+                if(!request("nativeReceipt",r,method(:nativeReceiptDone))){nativeReceiptPending=null;}
+                return;
+            }
+        }catch(e){nativeReceiptPending=null;status="Garmin: kvitteringsfeil";}
+    }
+    function nativeReceiptDone(code,data){
+        busy=false;
+        var pending=nativeReceiptPending;nativeReceiptPending=null;
+        if(code!=200){status="Garmin: kvittering ventar";Ui.requestUpdate();return;}
+        if(!(data instanceof L.Dictionary)){return;}
+        if(data["received"]!=true){return;}
+        if(pending==null){return;}
+        if(!pending.equals(data["attemptId"])){return;}
+        if(deviceId==null){return;}
+        if(!deviceId.equals(data["deviceId"])){return;}
+        try{
+            var rows=App.Storage.getValue("hgNativeLaunch1");var keep=[];
+            if(!(rows instanceof L.Array)){return;}
+            for(var i=0;i<rows.size();i+=1){
+                var r=rows[i];
+                if(pending.equals(r["attemptId"])&&deviceId.equals(r["deviceId"])&&endpoint.equals(r["url"])){continue;}
+                keep.add(r);
+            }
+            App.Storage.setValue("hgNativeLaunch1",keep);status="Garmin: kvittering sendt";
+        }catch(e){status="Garmin: kvittering ventar";}
+        Ui.requestUpdate();
+    }
     function downloadNativePilot(){
         if(busy){return;}
         nativePilot=null;busy=true;status="Native: hentar test";

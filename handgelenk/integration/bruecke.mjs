@@ -3,6 +3,7 @@
 // verified user-scoped authorization (RLS) for every query and atomic save.
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
+import {prepareNativeWatchPlan} from '../nativwerk/watch-plan-fit.mjs';
 import {watchGhostSignature} from './ghost.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
@@ -11,7 +12,7 @@ const physicalHash=v=>typeof v==='string'&&/^[A-Za-z0-9]{8,128}$/.test(v)?hash('
 const deviceUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
-export function createBridge({repository,store,clock=Date.now,saveEnabled=true}){
+export function createBridge({repository,store,clock=Date.now,saveEnabled=true,nativeReceiptEnabled=false}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
  const designKeys=['accent','largeTimer','ring','showPulse','showNext'];
  const optionalDesign={showGraph:true,highContrast:false,pageProfile:'local'};
@@ -143,6 +144,21 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    if(typeof repository.received!=='function')throw fail(503,'Inbox unavailable');
    return {received:await repository.received(d,deliveryId)===true};
  }
+ async function nativeReceipt(token,body){
+   const d=await auth(token);
+   if(nativeReceiptEnabled!==true||typeof store.recordNativeLaunch!=='function')throw fail(503,'Native receipt sync unavailable');
+   const p=body?.planId,t=body?.launchEpoch,day=body?.workoutDate,attempt=body?.attemptId;
+   if(typeof p!=='string'||!/^[a-f0-9]{32}$/.test(p)||!Number.isInteger(t)||t<946684800||t>4102444800||t*1000>clock()+60000||t*1000<clock()-30*86400000||typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day||Math.abs(Date.parse(day+'T00:00:00Z')-t*1000)>2*86400000||attempt!==p+'-'+t||body.deviceId!==d.id||body.version!==1||body.state!=='launch-intent'||body.workoutName!=='GG '+p.slice(0,12)||!Number.isInteger(body.restSeconds)||body.restSeconds<0||body.restSeconds>1800)throw fail(400,'Invalid launch intention');
+   const plan=await store.getPlan(d.id,p);
+   if(!plan||plan.planId!==p||prepareNativeWatchPlan(plan,{createdFit:t-631065600,restSeconds:body.restSeconds}).status!=='native-preview-ready')throw fail(409,'Unknown or unsupported issued plan');
+   // Owner is derived from authenticated device, not request. Immutable snapshot
+   // allows reconciliation even if the daily WOD is later changed.
+   const receipt={version:1,state:'launch-intent',ownerId:d.memberId,deviceId:d.id,planId:p,attemptId:attempt,launchEpoch:t,workoutDate:day,restSeconds:body.restSeconds,workoutName:body.workoutName,plan};
+   const digest=hash(JSON.stringify(receipt));
+   const saved=await store.recordNativeLaunch(d.id,attempt,digest,receipt);
+   if(!saved)throw fail(409,'Launch intention conflict');
+   return {received:true,attemptId:attempt,deviceId:d.id};
+ }
  async function save(token,result){
    const d=await auth(token);
    if(saveEnabled!==true)throw fail(503,'Result sync disabled; keep local result');
@@ -194,6 +210,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      case 'plans':return plans(token,body);
      case 'history':return history(token,body?.offset??0);
      case 'received':return received(token,body?.deliveryId);
+     case 'nativeReceipt':return nativeReceipt(token,body);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}
      default:throw fail(404,'Unknown action');
