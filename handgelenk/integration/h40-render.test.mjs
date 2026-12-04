@@ -123,9 +123,9 @@ test('native progress arc is clockwise, non-wrapping at zero, and exact at quart
 
 test('R10 review displays Garmin pulse and calories before saving, and unknown values remain unknown',()=>{
  const v=fixture(20),dc=makeDc();painter.render(dc,v,1000);
- for(const label of ['Puls 130 / 160 bpm','164 kcal','Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(x=>x.t===label),label);
+ for(const label of ['Snitt 130 · Maks 160','164 kcal','Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(x=>x.t===label),label);
  v.pulswerk.calories=null;v.pulswerk.average=null;v.pulswerk.maximum=null;const missing=makeDc();painter.render(missing,v,1000);
- assert.ok(missing.records.some(x=>x.t==='Puls -- / -- bpm'));
+ assert.ok(missing.records.some(x=>x.t==='Snitt -- · Maks --'));
  assert.ok(missing.records.some(x=>x.t==='Kcal · ikkje tilgjengeleg'));
  v.screen=29;for(const page of [0,1]){v.reviewPage=page;const detail=makeDc();painter.render(detail,v,1000);assert.ok(detail.records.some(x=>x.t===(page===0?'Registrer sett':'Tilbake')));}
 });
@@ -181,3 +181,7 @@ test('live action label is identical for touch and LAP, including start versus f
  v.program.part().warm=true;assert.equal(painter.liveLapAction(v,v.engine),'Runde');
  v.program.active=false;assert.equal(painter.liveLapAction(v,v.engine),'Same sett');
 });
+
+test('long elapsed clock never abbreviates digits',()=>{for(const s of ['00:42','120:59','1800:00','10000:59']){const dc=makeDc();painter.mainClock(dc,101,s,0xffffff);assert.ok(dc.records.some(r=>r.t===s));assert.ok(!dc.records.some(r=>r.t?.includes('…')))}});
+test('completed prescribed strength does not prompt another set',()=>{const v=fixture(2);v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);v.program.remainingSets=()=>0;assert.equal(painter.liveLapAction(v,v.engine),'Alle sett');v.touchTraining=false;const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Alle sett logga'))});
+test('review reflects actual workout mode, not a universal set counter',()=>{const v=fixture(20);const p=v.program.part();p.id='main';p.mode=0;p.warm=false;v.program.plan.parts=vm.runInContext('[]',context);v.program.plan.parts.push(p);v.program.results=vm.runInContext('([{id:"main",rounds:7,extra:3,status:"completed"}])',context);v.program.totalSets=()=>0;assert.equal(painter.reviewSummary(v,v.engine),'7 rundar + 3 reps');const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='7 rundar + 3 reps'));p.mode=4;v.program.results[0].status='time_cap';assert.equal(painter.reviewSummary(v,v.engine),'Tidsgrense nådd');p.mode=6;assert.equal(painter.reviewSummary(v,v.engine),'Setta ikkje logga');v.program.totalSets=()=>3;assert.equal(painter.reviewSummary(v,v.engine),'3 logga sett')});

@@ -276,10 +276,17 @@ class Zifferblatt {
         return dose+row["name"];
     }
     function mainClock(dc,y,value,color){
-        var font=G.FONT_NUMBER_HOT;
-        if(dc.getFontHeight(font)>66||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_NUMBER_MEDIUM;}
-        if(dc.getFontHeight(font)>66||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_LARGE;}
-        boundedText(dc,130,y,font,value,color,226,66);
+        // A clock must never abbreviate the digits. Fit the complete number.
+        var fonts=[G.FONT_NUMBER_HOT,G.FONT_NUMBER_MEDIUM,G.FONT_LARGE,G.FONT_MEDIUM,G.FONT_SMALL,G.FONT_TINY];
+        for(var i=0;i<fonts.size();i+=1){
+            var font=fonts[i];
+            if(dc.getFontHeight(font)<=66&&dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){
+                dc.setColor(color,G.COLOR_TRANSPARENT);
+                dc.drawText(130,y,font,value,G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER);
+                return;
+            }
+        }
+        label(dc,y,"--",color);
     }
     function pauseButton(dc,x,y,w,h,value,focused,danger){
         var col=danger?red:accent;
@@ -328,6 +335,7 @@ class Zifferblatt {
             if(!part["warm"]){
                 if(e.mode==6){
                     if(part["items"].size()==1&&part["items"][0]["sets"]!=null){
+                        if(v.program.remainingSets()==0){return "Alle sett";}
                         return v.setStartEpoch==null?"Start sett":"Sett ferdig";
                     }
                     if(v.program.quickEligible()){return "Sett ferdig";}
@@ -344,6 +352,30 @@ class Zifferblatt {
         return "Runde";
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
+    function reviewSummary(v,e){
+        if(!v.program.active){
+            return e.mode==6?v.strength.rows.size().toString()+" logga sett":e.lapCount().toString()+" rundar";
+        }
+        var sets=v.program.totalSets();
+        var results=v.program.results;var parts=v.program.plan["parts"];
+        var work=0;var onlyMode=-1;var onlyResult=null;
+        for(var i=0;i<results.size()&&i<parts.size();i+=1){
+            var p=parts[i];var r=results[i];
+            if(!p["warm"]&&r["id"]!=null&&r["id"].equals(p["id"])){
+                work+=1;onlyMode=p["mode"];onlyResult=r;
+            }
+        }
+        if(work==1&&onlyMode==0&&onlyResult["rounds"]!=null){
+            var extra=onlyResult["extra"];
+            return onlyResult["rounds"].toString()+" rundar"+(extra!=null&&extra>0?" + "+extra.toString()+" reps":"");
+        }
+        if(work==1&&onlyMode==4){
+            return onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap")?"Tidsgrense nådd":"For Time · resultat";
+        }
+        if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
+        if(work>0){return work.toString()+(work==1?" del":" delar")+" logga"+(sets>0?" · "+sets.toString()+" sett":"");}
+        return sets>0?sets.toString()+" logga sett":"Resultat til kontroll";
+    }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
@@ -475,10 +507,15 @@ class Zifferblatt {
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
-            else if(v.touchTraining) {liveButton(dc,0,liveLapAction(v,e),true);liveButton(dc,1,"Pause",false);livePager(dc,v);}
+            else if(v.touchTraining) {
+                var action=liveLapAction(v,e);
+                var complete=action.equals("Alle sett");
+                liveButton(dc,0,action,!complete);liveButton(dc,1,"Pause",complete);livePager(dc,v);
+            }
             else {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
-                label(dc,198,"LAP · "+liveLapAction(v,e),accent);
+                var action=liveLapAction(v,e);
+                label(dc,198,action.equals("Alle sett")?"Alle sett logga":"LAP · "+action,action.equals("Alle sett")?green:accent);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
         } else if(screen==11) {
@@ -526,7 +563,7 @@ class Zifferblatt {
         } else if(screen==3) {
             heading(dc,33,e.mode==6?"Setttider":"Rundetider",accent);
             var n=e.lapCount();var last=maxValue(0,n-v.lapScroll);var first=maxValue(0,last-3);
-            if(n==0) {text(dc,130,116,G.FONT_SMALL,"Ingen rundar",dim);}
+            if(n==0) {text(dc,130,116,G.FONT_SMALL,e.mode==6?"Ingen sett":"Ingen rundar",dim);}
             for(var i=first;i<last;i+=1) {
                 var prev=i==0?0:e.laps[i-1];
                 var y=76+(i-first)*38;
@@ -775,11 +812,9 @@ class Zifferblatt {
             heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
             boundedText(dc,130,73,G.FONT_NUMBER_MEDIUM,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,210,48);
             label(dc,107,"ØKTTID",dim);
-            meta(dc,129,"Puls "+pw.bpm(pw.average)+" / "+pw.bpm(pw.maximum)+" bpm",G.COLOR_WHITE);
+            meta(dc,129,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE);
             meta(dc,149,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",accent);
-            var total=v.program.active?v.program.totalSets():e.mode==6?v.strength.rows.size():e.lapCount();
-            var summary=v.program.active||e.mode==6?(total>0?total.toString()+" logga sett":"Setta ikkje logga"):total.toString()+" rundar";
-            label(dc,166,summary,dim);
+            label(dc,166,reviewSummary(v,e),dim);
             button(dc,46,174,168,30,v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt",v.reviewChoice==0);
             button(dc,52,209,78,26,"Detaljar",v.reviewChoice==1);
             button(dc,130,209,78,26,"Forkast",v.reviewChoice==2);

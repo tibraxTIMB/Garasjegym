@@ -38,5 +38,5 @@ test('explicit edit access and capacity guards remain in real source',()=>{
  assert.match(app,/opts.add\("Endre sett"\)/);assert.match(app,/choice.equals\("Endre sett"\).*engine.state==1/);
  assert.match(app,/strength.rows.size\(\)>=60 \|\| !engine.registerLap/);
  assert.match(app,/program.totalSets\(\)>=60\|\|program.part\(\)\["warm"\]/);
- assert.match(face,/LAP · Same sett/);assert.match(face,/next!=null&&remaining==1/);
+ assert.match(face,/function liveLapAction\(v,e\)/);assert.match(face,/repeatEligible\(\)\?"Same sett":"Sett"/);assert.match(face,/next!=null&&remaining==1/);
 });

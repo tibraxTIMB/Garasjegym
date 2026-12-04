@@ -560,8 +560,10 @@ class HandgelenkView extends Ui.View {
     function livePage(delta){
         if(engine.prep){return;}
         var pages=dataPages();
-        var pos=delta>0?-1:0;
+        var pos=-1;
         for(var i=0;i<pages.size();i+=1){if(pages[i]==screen){pos=i;}}
+        // If a remote profile hides the current page, return to the timer.
+        if(pos<0){screen=2;lapScroll=0;pulseZones=false;return;}
         var target=pages[(pos+delta+pages.size())%pages.size()];
         if(target==16){openLiveOverview();}else{screen=target;}
         lapScroll=0;pulseZones=false;

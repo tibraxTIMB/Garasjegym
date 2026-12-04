@@ -40,3 +40,5 @@ test('home touch and physical navigation use the same five choices and reject ga
  tap.call(v,130,28);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);
  assert.match(face,/homeTile\(dc,i\+1,options\[i\]/);
 });
+
+test('page loop returns to timer when remote profile removes the active page',()=>{const step=method(app,'livePage');const v={screen:11,engine:{prep:false},dataPages:()=>{const a=[2,26];a.size=()=>a.length;return a},lapScroll:2,pulseZones:true};step.call(v,1);assert.equal(v.screen,2);assert.equal(v.lapScroll,0);assert.equal(v.pulseZones,false);step.call(v,1);assert.equal(v.screen,26);step.call(v,-1);assert.equal(v.screen,2);v.engine.prep=true;step.call(v,1);assert.equal(v.screen,2)});
