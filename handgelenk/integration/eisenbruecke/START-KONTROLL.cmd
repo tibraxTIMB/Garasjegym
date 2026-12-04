@@ -7,7 +7,7 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-node -e "if(Number(process.versions.node.split('.')[0])^<22)process.exit(1)"
+node -e "process.exit(Math.max(22,parseInt(process.versions.node,10))===parseInt(process.versions.node,10)?0:1)"
 if errorlevel 1 (
  echo Node.js 22 eller nyare er paakravd.
  pause
