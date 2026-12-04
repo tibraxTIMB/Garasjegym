@@ -294,3 +294,16 @@ test('compact ACTA preserves measured zero AMRAP score and separates skipped res
  assert.match(ui,/historicalPRDisplay/)
  assert.match(ui,/Fullført med tilpassing/)
 })
+
+test('HANDGELENK after-entry keeps timer values and permits athlete-confirmed variants and sets',()=>{
+ const component=read('../src/components/WorkoutDetail.jsx')
+ assert.match(component,/canAfterEntry&&<button[^>]+/)
+ assert.match(component,/Fullfør resultatregistrering/)
+ assert.match(component,/sequence=parseRoundReps\(draft\.reps\)/)
+ assert.match(component,/sequence\.length\?sequence\[i\]:reps/)
+ assert.match(component,/actualExerciseSnapshot\(ex,snapshot,choice,draft\.standard/)
+ assert.match(component,/from\('workout_exercises'\)\.update\(\{exercise_id:change\.choice\.id/)
+ assert.match(component,/completion_confirmed_by_athlete:true/)
+ assert.match(component,/const patch=afterEntry\?\{note:/)
+ assert.match(component,/if\(substitutions\.length\)patch\.result_data\.prescription_level='scaled'/)
+})
