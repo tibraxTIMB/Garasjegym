@@ -107,7 +107,7 @@ test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>
  assert.equal(hit(130,130),-1);
  for(let selected=0;selected<5;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Timer','Historikk','Oppsett','R10 · IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
+  for(const label of ['Økter','Timer','Historikk','Oppsett','Opne økt'])assert.ok(dc.records.some(x=>x.t===label),label);
  }
 });
 
@@ -133,3 +133,28 @@ test('R10 review displays Garmin pulse and calories before saving, and unknown v
 test('after-entry pages show movement and count of explicitly added sets',()=>{const v=fixture(31),dc=makeDc();painter.render(dc,v,1000);for(const t of ['6 reps','60.00 kg','3 nye sett','Stadfest sett'])assert.ok(dc.records.some(x=>x.t===t),t);});
 
 test('zero-set action labels fit the watch screen',()=>{for(const prompted of [false,true]){const v=fixture(20),dc=makeDc();v.needsZeroSetReview=()=>true;v.zeroSetPrompted=prompted;v.program.totalSets=()=>0;painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t===(prompted?'Lagre utan sett':'Registrer sett')))}});
+
+// UHRWERK 3: design quality regression, using actual renderer and synthetic fonts.
+test('home labels remain complete and debug version stays out of primary screen',()=>{
+ for(let selected=0;selected<5;selected++){
+  const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
+  for(const label of ['Økter','Timer','Historikk','Oppsett','Opne økt'])assert.ok(dc.records.some(r=>r.t===label),label);
+  assert.ok(!dc.records.some(r=>/R10|IQ|UP\/DOWN/.test(r.t??'')));
+ }
+});
+test('interval screen has one interval counter and does not pretend untimed work has progress',()=>{
+ const v=fixture(2);v.program.active=false;v.engine.mode=1;v.engine.state=1;v.engine.elapsed=()=>42000;
+ const dc=makeDc();painter.render(dc,v,1000);
+ assert.equal(dc.records.filter(r=>/intervall 1\/8/i.test(r.t??'')).length,1);
+ v.engine.mode=5;v.engine.limit=()=>0;
+ const untimed=makeDc();painter.render(untimed,v,1000);assert.equal(untimed.records.filter(r=>r.type==='arc').length,0);
+});
+test('primary training text occupies distinct vertical slots for single exercise, EMOM and Fran',()=>{
+ for(const mode of [1,2,3,4,6]){
+  const v=fixture(2);v.engine.mode=mode;v.engine.state=1;v.engine.prep=false;
+  v.program.part().mode=mode;v.program.part().items=vm.runInContext('([{name:"Benkpress",dose:"5 reps · 25 kg",reps:5,sets:3}])',context);
+  const dc=makeDc();painter.render(dc,v,1000);
+  const text=dc.records.filter(r=>r.type==='text'&&r.y>=30&&r.y<=181&&r.x===130).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<text.length;i++)assert.ok(text[i].y-text[i-1].y>=(fonts[text[i].f]+fonts[text[i-1].f])/2-1,'overlap: '+text[i-1].t+' / '+text[i].t);
+ }
+});

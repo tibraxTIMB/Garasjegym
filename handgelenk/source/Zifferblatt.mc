@@ -12,9 +12,12 @@ class Zifferblatt {
     function initialize() {}
     // MIP instrument typography: fixed slots, measured strings, no animation dependency.
     function meta(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,212,20);}
-    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,218,20);}
-    function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,212,16);}
-    function timerHeader(dc,v,title){var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";meta(dc,30,title+hr,accent); }
+    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,218,22);}
+    function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_TINY,value,color,212,16);}
+    function timerHeader(dc,v,title){
+        var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";
+        boundedText(dc,130,29,G.FONT_TINY,title+hr,G.COLOR_WHITE,212,18);
+    }
     function pulseMark(dc,x,y,color){
         dc.setColor(color,G.COLOR_TRANSPARENT);dc.setPenWidth(2);
         dc.drawLine(x-9,y,x-4,y);dc.drawLine(x-4,y,x-1,y-5);dc.drawLine(x-1,y-5,x+2,y+5);dc.drawLine(x+2,y+5,x+5,y);dc.drawLine(x+5,y,x+9,y);dc.setPenWidth(1);
@@ -279,9 +282,8 @@ class Zifferblatt {
     }
     function pauseButton(dc,x,y,w,h,value,focused,danger){
         var col=danger?red:accent;
-        dc.setColor(focused?col:0x333333,G.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x,y,w,h,18);
-        if(!focused){dc.setColor(danger?red:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,18);}
+        // Native list rhythm: one selected capsule, unselected actions on black.
+        if(focused){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,18);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,focused?G.COLOR_BLACK:danger?red:G.COLOR_WHITE,w-14,h-6);
     }
     // UHRWERK UI 2: shared component geometry, focus, semantic colors.
@@ -300,27 +302,22 @@ class Zifferblatt {
     }
     function homeTile(dc,id,value,active){
         var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
-        dc.setColor(active?accent:0x333333,G.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x,y,w,h,8);
-        if(!active){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,8);}
-        homeGlyph(dc,id,x+13,y+h/2,active?G.COLOR_BLACK:accent);
-        boundedText(dc,x+25+(w-25)/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-29,h-8);
+        // The entire existing tile remains the touch target; no tiny icon column.
+        if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,16);}
+        boundedText(dc,x+w/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-8);
     }
     function homeDashboard(dc,v){
         phoneMark(dc,82,28,v.bridge.phoneConnected());
         boundedText(dc,145,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,18);
-        label(dc,46,v.homeSubtitle(),G.COLOR_WHITE);
+        label(dc,46,v.homeSubtitle(),accent);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
-        dc.setColor(selected?accent:0x333333,G.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],12);
-        if(!selected){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],12);}
-        heroTitle(dc,v.homeTitle(),selected?G.COLOR_BLACK:G.COLOR_WHITE);
-        boundedText(dc,130,111,G.FONT_XTINY,"START · Opne",selected?G.COLOR_BLACK:accent,144,15);
+        if(selected){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);}
+        heroTitle(dc,v.homeTitle(),G.COLOR_WHITE);
+        boundedText(dc,130,111,G.FONT_XTINY,"Opne økt",accent,144,15);
         var options=["Økter","Timer","Historikk","Oppsett"];
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
-        label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
-        label(dc,242,"R10 · IQ",dim);
+        label(dc,226,waiting>0?"Til synk: "+waiting.toString():"START · Vel",waiting>0?accent:dim);
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
@@ -378,13 +375,15 @@ class Zifferblatt {
             var color=e.state==2?dim:rest?blue:accent;
             // Ring represents the currently displayed countdown, not a different total.
             var progress=phaseFraction(e,now);
-            if((!v.prefs.eco&&v.bridge.designValue("ring",true))||e.prep){ring(dc,progress,color);}
+            // A countdown ring is meaningful only with a known duration.
+            if(e.prep){ring(dc,progress,color);}
+            else if(limit>0&&!v.prefs.eco&&v.bridge.designValue("ring",true)){ring(dc,progress,color);}
             timerHeader(dc,v,v.program.active?v.program.part()["format"]:title);
             var phase=e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
             if(e.mode==6&&e.state==1){context=v.program.active?v.program.progressText():"Sett "+e.lapCount().toString();}
             if(v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null&&v.program.part()["roundGoal"]>0){context="Runde "+minValue(e.lapCount()+1,v.program.part()["roundGoal"]).toString()+"/"+v.program.part()["roundGoal"].toString();}
-            if(e.mode==1){context="EMOM "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
+            if(e.mode==1){context="Intervall "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             var stateLabel=e.mode==4&&!e.prep&&e.state==1?"Medgått":phase;
             if(context.length()>0){stateLabel=context+" · "+stateLabel;}
@@ -393,8 +392,7 @@ class Zifferblatt {
             if(v.bridge.designValue("largeTimer",true)){mainClock(dc,101,time,G.COLOR_WHITE);}else{boundedText(dc,130,101,G.FONT_NUMBER_MEDIUM,time,G.COLOR_WHITE,226,58);}
             var sub="RUNDAR "+e.lapCount().toString();
             if(e.mode==6) {sub="SETT "+e.lapCount().toString();}
-            if(e.mode==1) {sub="INTERVALL "+minValue(e.emomSets,elapsed/(e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
-            if(e.mode==2||e.mode==3) {sub="INTERVALL "+minValue(e.slots,elapsed/((e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
+            if(e.mode==1||e.mode==2||e.mode==3) {sub="";}
             if((e.state==1||e.state==0)&&!e.prep&&v.program.active&&e.mode!=6){
                 var part=v.program.part();var scheduledRows=plannedRows(part,e,now);var idx=scheduledRows.size()==1?scheduledRows[0]:-1;var rows=part["items"];
                 if(idx>=0){
@@ -425,7 +423,10 @@ class Zifferblatt {
                 boundedText(dc,130,148,G.FONT_SMALL,v.strength.exercises[v.strength.exercise],G.COLOR_WHITE,214,20);
                 label(dc,166,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
             }else if(!e.prep){
-                boundedText(dc,130,148,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color,214,20);
+                // Interval number already has its own context slot above the timer.
+                if(sub.length()>0||e.state==0&&v.program.active){
+                    boundedText(dc,130,148,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color,214,20);
+                }
             }
             if(!e.prep&&e.state!=0){
                 var hr=""; // Heart rate has its own header slot, independent of contextual detail.
@@ -735,13 +736,12 @@ class Zifferblatt {
             button(dc,48,125,164,38,"Avslutt",true);
             button(dc,48,171,164,36,"Tilbake",false);
         }else if(screen==19){
-            heading(dc,38,"Pause",G.COLOR_WHITE);
+            heading(dc,38,"På pause",G.COLOR_WHITE);
             var options=v.pauseOptions();
             pauseButton(dc,42,66,176,38,"Fortset",v.pauseChoice==0,false);
             if(options.size()==3){pauseButton(dc,42,111,176,38,"Avslutt del",v.pauseChoice==1,false);}
             pauseButton(dc,53,156,154,38,"Avslutt økt",v.pauseChoice==options.size()-1,true);
-            meta(dc,216,"UP/DOWN · START",dim);
-            foot(dc,234,"MENU · Fleire val");
+            foot(dc,218,"START · Vel");
         }else if(screen==20){
             var pw=v.pulswerk;
             heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
