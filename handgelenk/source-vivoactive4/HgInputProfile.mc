@@ -1,2 +1,5 @@
-// Two-button target needs touch for complete navigation and data entry.
+// Retained legacy two-button touch target.
 function hgTouchFirst(){return true;}
+function hgTargetSide(){return 260;}
+function hgAmoled(){return false;}
+function hgMenuRowHeight(){return 66;}
