@@ -7,7 +7,7 @@ const source=read('source/HgCanvas.mc'),app=read('source/HandgelenkApp.mc'),face
 const ctx=vm.createContext({M:Math,minValue:Math.min,maxValue:Math.max,hgAmoled:()=>true})
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)}',ctx)
 function methods(source){const out={};for(const m of source.matchAll(/^    function (\w+)\(([^)]*)\)\s*\{/gm)){const begin=source.indexOf('{',m.index);let end=begin+1,depth=1;while(depth){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++}out[m[1]]=vm.runInContext('(function('+m[2]+'){with(this){'+source.slice(begin+1,end-1)+'}})',ctx)}return out}
-const f=methods(source),touch=methods(app).logicalTouch
+const f=methods(source),touch=methods(app.split('\n').find(l=>l.includes('function logicalTouch('))).logicalTouch
 function canvas(side){const records=[];const dc={getWidth:()=>side,getHeight:()=>side,getFontHeight:()=>side===390?32:20,getTextWidthInPixels:()=>side===390?96:64,drawText(...x){records.push(x)},drawLine(...x){records.push(x)},drawCircle(...x){records.push(x)},setColor(...x){records.push(x)},setPenWidth(...x){records.push(x)}};const c={...f,raw:null,side:0,ox:0,oy:0};c.initialize(dc);return {c,records}}
 test('native logical canvas uses actual panel center and scales circles and controls',()=>{
  for(const side of [260,390]){const {c,records}=canvas(side);c.drawCircle(130,130,122);c.drawText(130,100,2,'00:42',3);c.drawLine(50,186,154,226);assert.deepEqual(records[0],[side/2,side/2,Math.round(122*side/260)]);assert.deepEqual(records[1],[side/2,Math.round(100*side/260),2,'00:42',3]);assert.deepEqual(records[2],[50*side/260,186*side/260,154*side/260,226*side/260]);assert.equal(c.getTextWidthInPixels('text',2),64);assert.equal(c.getFontHeight(2),side===390?22:20)}
