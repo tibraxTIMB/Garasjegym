@@ -241,9 +241,9 @@ test('save, details and discard each have unmistakable full-row focus and matchi
   dc.drawRoundedRectangle=(x,y,w,h,r)=>fill(x,y,w,h,r);
   painter.render(dc,v,1000);
   const rows=filled.filter(r=>r.x===52&&r.w===156&&r.h===31);
-  assert.equal(rows.length,1);assert.equal(rows[0].y,119+chosen*35);
+  assert.equal(rows.length,1);assert.equal(rows[0].y,125+chosen*33);
   assert.equal(rows[0].color,chosen===2?painter.red:painter.accent);
   for(const label of ['Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(r=>r.t===label),label)
  }
- assert.match(app,/var rowY=119\+k\*35;if\(y>=rowY&&y<rowY\+31\)\{reviewChoice=k;select\(\);break;\}/)
+ assert.match(app,/var rowY=125\+k\*33;if\(y>=rowY&&y<rowY\+31\)\{reviewChoice=k;select\(\);break;\}/)
 })
