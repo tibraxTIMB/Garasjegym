@@ -93,3 +93,21 @@ test('timed strength immediate second press preserves the active set and does no
 test('explicit work confirmation is distinct from phase vibration, and pause offers touch menu',()=>{
  const a=read('../source/HandgelenkApp.mc'),f=read('../source/Zifferblatt.mc');assert.match(a,/cue==8/);assert.match(a,/screen=2;vibrate\(storageOk\?8:3\)/);assert.match(f,/v\.prefs\.touchRequired\)\{button\(dc,66,206,128,30,"Meir"/);
 });
+
+test('all settings and data-page touch rectangles have large disjoint circular targets',()=>{
+ const a=read('../source/HandgelenkApp.mc');const geo=a.slice(a.indexOf('function hgRect(id)'),a.indexOf('class Uhrwerk {'));
+ const {rect,hit}=vm.runInNewContext(geo+';({rect:hgSettingRect,hit:hgSettingHit})');
+ for(let i=0;i<3;i++){const [x,y,w,h]=rect(i);assert.equal(h,42);for(const xx of [x,x+w])for(const yy of [y,y+h])assert.ok(Math.hypot(xx-130,yy-130)<=127.5);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)assert.equal(hit(xx,yy),i);}
+ assert.equal(hit(130,103),-1);assert.equal(hit(130,151),-1);
+});
+test('new local display snapshot retains exact actual sets and maps name within its own part',()=>{
+ const src=read('../source/HandgelenkApp.mc');
+ // Run full source method in one realm with native compatibility shims.
+ const begin=src.indexOf('    function historySetsSnapshot(){');const stop=src.indexOf('    function resultSnapshot',begin);
+ const body=src.slice(begin+'    function historySetsSnapshot(){'.length,stop).trim().slice(0,-1);
+ const ctx=vm.createContext({});vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(x){this.push(x)};String.prototype.equals=function(x){return this==x}',ctx);
+ const snapshot=vm.runInContext('(function(){with(this){'+body+'}})',ctx);
+ const x=vm.runInContext('({program:{active:true,plan:{parts:[{id:"a",items:[{key:"same",name:"Benkpress"}]},{id:"b",items:[{key:"same",name:"Roing"}]}]},results:[{id:"a",sets:[{key:"same",reps:4,kg:25,confirmed:true},{key:"same",reps:5,kg:99,confirmed:false}]}],partIndex:1,partRecorded:false,rows:[{key:"same",reps:8,kg:null,confirmed:true}]}})',ctx);
+ assert.deepEqual(JSON.parse(JSON.stringify(snapshot.call(x))),[["Benkpress",4,25],["Roing",8,null]]);
+ x.program.partRecorded=true;assert.deepEqual(JSON.parse(JSON.stringify(snapshot.call(x))),[["Benkpress",4,25]]);
+});

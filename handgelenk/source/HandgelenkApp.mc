@@ -59,6 +59,12 @@ function hgHomeHit(x,y){
     for(var i=0;i<6;i+=1){if(hgEditorContains(hgHomeRect(i),x,y)){return i;}}
     return -1;
 }
+// Settings and data-page rows: one contract for render and touch; no hidden gap actions.
+function hgSettingRect(row){return [45,58+row*48,170,42];}
+function hgSettingHit(x,y){
+    for(var i=0;i<3;i+=1){if(hgEditorContains(hgSettingRect(i),x,y)){return i;}}
+    return -1;
+}
 // Program results store actual confirmed sets independently of local quick-strength rows.
 // Older archives have no movement names; show an explicit unknown name instead of guessing.
 function hgHistoryProgramSets(row){
@@ -1199,10 +1205,12 @@ class HandgelenkView extends Ui.View {
         } else if(screen==5) {
             if(y>=193 && y<229 && x>=56 && x<204) {select();}
         } else if(screen==28){
-            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42&&pageWindow()+row<5){pageChoice=pageWindow()+row;select();}}
-            else if(x>=65&&x<195&&y>=219&&y<242){back();}
+            var row=hgSettingHit(x,y);
+            if(row>=0&&pageWindow()+row<5){pageChoice=pageWindow()+row;select();}
+            else if(x>=65&&x<195&&y>=219&&y<242){if(prefs.touchRequired){openCommand();}else{back();}}
         } else if(screen==6) {
-            if(x>=45&&x<215&&y>=58&&y<202){var row=idiv(y-58,48);if((y-58)%48<42&&prefWindow()+row<7){prefRow=prefWindow()+row;select();}}
+            var row=hgSettingHit(x,y);
+            if(row>=0&&prefWindow()+row<7){prefRow=prefWindow()+row;select();}
             else if(y>=212&&y<239&&x>=65&&x<195){back();}
         }else if(screen==24){
             if(bridge.pairDisplay!=null){if(x>=65&&x<195&&y>=193&&y<229){select();}}else if(x>=50&&x<210&&y>=112&&y<224){connectionChoice=minValue(3,idiv(y-112,28));select();}

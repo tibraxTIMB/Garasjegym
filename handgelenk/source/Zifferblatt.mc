@@ -382,6 +382,17 @@ class Zifferblatt {
         return "Runde";
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
+    function settingRow(dc,row,name,value,active){
+        var r=hgSettingRect(row);var y=r[1]+r[3]/2;
+        if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],12);}
+        else{dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],12);}
+        var col=active?G.COLOR_BLACK:G.COLOR_WHITE;
+        if(value==null){boundedText(dc,130,y,G.FONT_TINY,name,col,r[2]-12,28);}
+        else{
+            boundedText(dc,130,y-10,G.FONT_XTINY,name,col,r[2]-12,19);
+            boundedText(dc,130,y+10,G.FONT_XTINY,value,active?G.COLOR_BLACK:dim,r[2]-12,19);
+        }
+    }
     function historyIdentity(dc,date,name){
         label(dc,89,date,dim);
         boundedText(dc,130,113,G.FONT_SMALL,name,G.COLOR_WHITE,210,22);
@@ -654,16 +665,16 @@ class Zifferblatt {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
             var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg",v.bridge.designValue("pageProfile","local").equals("local")?"Datasider":"Datasider i GG"];
             var first=v.prefWindow();
-            for(var k=0;k<3;k+=1){var i=first+k;focusRow(dc,79+k*48,i==3||i==6?names[i]:names[i]+" · "+v.prefs.value(i),v.prefRow==i);}
+            for(var k=0;k<3;k+=1){var i=first+k;settingRow(dc,k,names[i],i==3||i==6?null:v.prefs.value(i),v.prefRow==i);}
             if(!v.prefs.saved){label(dc,196,"Ikkje lagra",red);}else{pager(dc,198,v.prefRow,7);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==28){
             heading(dc,33,"Datasider",G.COLOR_WHITE);
             label(dc,50,"Timer alltid først",dim);
             var first=v.pageWindow();
-            for(var k=0;k<3;k+=1){var i=first+k;var id=v.prefs.pageOrder[i];focusRow(dc,79+k*48,(id>0?"+ ":"- ")+v.dataPageName(id),v.pageChoice==i);}
+            for(var k=0;k<3;k+=1){var i=first+k;var id=v.prefs.pageOrder[i];settingRow(dc,k,v.dataPageName(id),id>0?"Vis":"Skjult",v.pageChoice==i);}
             label(dc,198,v.prefs.saved?"Vel for vis/skjul":"Ikkje lagra",v.prefs.saved?dim:red);
-            button(dc,65,219,130,23,"Tilbake",false);
+            button(dc,65,219,130,23,v.prefs.touchRequired?"Meir":"Tilbake",false);
         }else if(screen==24){
             if(v.bridge.pairDisplay!=null){
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
