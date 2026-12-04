@@ -38,7 +38,7 @@ test('E01 audits the complete dated GG exercise snapshot against the pinned FIT 
 });
 
 import {GG_GARMIN_CATALOGUE} from '../src/lib/eisenbrueckeCatalogue.js'
-import {resolveGarminExercise,approvalRecord,loadGarminApprovals,saveGarminApproval,isStrengthMapping} from '../src/lib/eisenbruecke.js'
+import {resolveGarminExercise,approvalRecord,loadGarminApprovals,saveGarminApproval,isStrengthMapping,applyConfirmedVariant} from '../src/lib/eisenbruecke.js'
 const catalogueRecord=name=>GG_GARMIN_CATALOGUE.find(r=>r.name===name)
 const actual=name=>{const r=catalogueRecord(name);return {exercise_id:r.exerciseId,exercise_name:r.name}}
 const owner='10000000-0000-4000-8000-000000000001'
@@ -83,4 +83,13 @@ test('E02 persistence requires account identity, confirmed choice and verified d
  assert.deepEqual(await loadGarminApprovals(client,owner),[result])
  assert.deepEqual(where,['owner_id',owner])
  await assert.rejects(loadGarminApprovals(client,'10000000-0000-4000-8000-000000000002'),/Uventa/)
+});
+
+test('E02 batch confirmation is restricted to the selected exercise occurrence',()=>{
+ const ex=actual('Thruster'),a={...ex,id:'a',workout_log_id:'w',sort_order:1},b={...ex,id:'b',workout_log_id:'w',sort_order:2};
+ const records={logs:[{id:'w',fit_evidence:{participation:'individual'}}],exercises:[a,b],sets:[{id:'s1',workout_exercise_id:'a',set_number:1,reps:6},{id:'s2',workout_exercise_id:'a',set_number:2,reps:5},{id:'s3',workout_exercise_id:'b',set_number:1,reps:4}]};
+ const rows=fitPreview(records,'w').rows,pair=['squat','thrusters'];
+ assert.throws(()=>applyConfirmedVariant({},rows,rows[0],pair,{allSets:true}),/Stadfest/);
+ assert.deepEqual(applyConfirmedVariant({},rows,rows[0],pair,{allSets:true,confirmed:true}),{s1:pair,s2:pair});
+ assert.deepEqual(applyConfirmedVariant({},rows,rows[0],pair,{confirmed:true}),{s1:pair});
 });
