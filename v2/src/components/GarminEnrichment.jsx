@@ -1,5 +1,6 @@
 import {useState} from 'react'
 import {saveExchange} from '../lib/werkstattExchange.js'
+import GarminCloud from './GarminCloud.jsx'
 import GarminPreflight from './GarminPreflight.jsx'
 import {makeGarminEnrichmentJob,callLocalGarminBridge,prepareLocalFit} from '../lib/eisenbrueckeJob.js'
 export default function GarminEnrichment({preview,owner,start,timer,approved,own,busy,onAuthorize}){
@@ -49,6 +50,7 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
  const setName=id=>{const s=job?.sets.find(s=>s.setId===id);return s?s.exercise+' · sett '+s.number+' · '+s.reps+' reps · '+(s.kg??'ukjend')+' kg':id}
  const messages={'not-found':'Ingen sikker Garmin-aktivitet funnen. Vent på synkronisering eller kontroller starttid.',ambiguous:'Fleire Garmin-aktivitetar kan passa. Ingen er endra.','needs-strength-type':'Aktiviteten er ikkje registrert som styrketrening i Garmin. Kontroller aktivitetstypen i Garmin Connect.','activity-changed':'Aktiviteten er endra sidan kontroll. Hent på nytt.','conflict':'Aktiviteten eller GG-økta har ei anna kopling. Ingen ny skriving.','changed-result-review':'GG-resultatet er endra etter tidlegare kopling. Krev separat kontroll.','uncertain-or-edited':'Tidlegare skriving eller manuell endring må avklarast. Ingen automatisk ny skriving.','pilot-safety-blocked':'Pilotoppdateringa vart stoppa: offisiell aktivitet, målte setttider eller original FIT-sikkerheitskopi kunne ikkje stadfestast. Ingen skriving.','write-uncertain':'Garmin-svaret er usikkert. Finn aktiviteten på nytt; brua les utan å gjenta skriving.','verification-failed':'Etterkontrollen avdekte avvik. Originalsett er sikra lokalt; ingen automatisk ny skriving.','verified':'Garmin-sett og registrert pulsdataserie er kontrollerte. Same aktivitets-ID er bevart.','verified-existing':'Aktiviteten var allereie oppdatert og bestod ny kontroll.'}
  return <section className="gg-werkstatt-preview"><h5>EISENBRÜCKE · eksisterande Garmin-aktivitet (pilot)</h5><p>Oppdater same aktivitet, utan ny FIT-import. Lokal bru må køyra på denne PC-en. Ingen Garmin-passord i GarasjeGym. Uoffisiell integrasjon, berre etter uttrykkeleg kontroll. Skriving krev også offisiell lesetilgang, målte setttider og lokal sikkerheitskopi av original FIT.</p>
+ {import.meta.env.VITE_GG_GARMIN_CLOUD_ENABLED==='true'&&<GarminCloud preview={preview} owner={owner} ready={ready} onAuthorize={onAuthorize}/>}
  <details><summary>Lokal tilkopling</summary><p>GG-brukar-ID: <code>{owner}</code></p><label>Tilkoplingskode frå lokal bru<input type="password" autoComplete="off" value={code} onChange={e=>{setCode(e.target.value);clear()}} disabled={working}/></label></details>
  <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={find}>{working?'Kontrollerer …':'Finn eksisterande Garmin-aktivitet'}</button>
  <button type="button" disabled={!ready||! /^[a-f0-9]{64}$/.test(code)} onClick={preparePoll}>Vent på klokka</button>

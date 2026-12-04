@@ -32,3 +32,15 @@ jobs:
           name: EISENBRUECKE-B19J-WINDOWS-READONLY
           path: ${{ runner.temp }}/EISENBRUECKE-B19J/
           if-no-files-found: error
+      - name: Package independent cloud candidate
+        run: node handgelenk/integration/eisenbruecke/package-cloud.mjs "${RUNNER_TEMP}/EISENBRUECKE-CLOUD"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Validate Deno runtime module graph
+        run: deno check --no-lock --no-config "${RUNNER_TEMP}/EISENBRUECKE-CLOUD/functions/garasjegym-garmin-cloud/index.ts"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EISENBRUECKE-CLOUD-C01-C08
+          path: ${{ runner.temp }}/EISENBRUECKE-CLOUD/
+          if-no-files-found: error

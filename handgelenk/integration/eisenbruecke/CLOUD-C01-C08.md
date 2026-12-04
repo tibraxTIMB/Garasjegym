@@ -1,0 +1,10 @@
+# EISENBRÜCKE Cloud C01–C08
+Separate additive Edge Function candidate for GarasjeGym. No Windows process, new database, cron, paid service or deployment required for development.
+C01: owner-only cloud architecture; Garmin Personal API for own independently operated personal use only. Never share one key across members. Review actual key terms before enabling.
+C02: server-only secrets GG_GARMIN_CLOUD_ENABLED (unset/false by default), GG_GARMIN_CLOUD_OWNER (one verified GG Auth UUID), GG_GARMIN_CLOUD_ORIGIN (exact trusted web origin), GG_GARMIN_CLOUD_PILOT_ID (single explicitly selected existing activity ID), GG_GARMIN_PERSONAL_KEY (new personal key entered directly in Supabase dashboard, never chat or repo). Use existing Supabase Auth user endpoint to validate every call; no service-role use.
+C03–C04: official original GET and existing ZIP/FIT validators; status/probe/prepare only. No cloud data persistence or raw FIT response. The candidate retains original time and is not imported. The prior B17B test used approximate lap intervals; measured timing is required for candidate preparation.
+C05: existing export UI gets a feature-flagged read-only cloud panel. VITE_GG_GARMIN_CLOUD_ENABLED=true only after actual user auth and endpoint verification.
+C06: origin, owner, method, bounded body, fixed probe ID, per-isolate throttle, no upstream error disclosure. No distributed limiter yet; no automatic polling.
+C07: automated mock tests, Deno type check and packaged artifact. No deployed runtime or real account test until approved. Deployment candidate uses normal JWT gateway verification where supported plus Auth user check in code; never enable without owner binding. No production mutation.
+C08: official Personal API does not provide verified in-place writes. Automatic Connect update remains blocked; no unofficial authentication or write adapter in cloud. No duplication/deletion or bypass.
+Rollback: leave server and web feature flags off. No database changes to reverse. Review Supabase free-tier resource limits before live use.

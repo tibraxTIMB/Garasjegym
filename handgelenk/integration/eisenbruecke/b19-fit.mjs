@@ -1,10 +1,9 @@
 // B19A-C: local, non-mutating FIT enrichment. No network upload or deletion.
 // SET field 254 is timestamp in message 225 (unlike normal record 253).
 // Profile: Garmin SetMesg, pinned catalogue E01. Reject unsupported encodings.
-import {readFileSync} from 'node:fs'
+import catalogue from './e01-catalogue.json' with {type:'json'}
 import {createHash} from 'node:crypto'
 import {validateJob,matchActivity,fingerprint} from './e03-e06-sync.mjs'
-const catalogue=JSON.parse(readFileSync(new URL('./e01-catalogue.json',import.meta.url),'utf8'))
 const epoch=631065600
 const fail=m=>{throw Error(m)}
 const hash=b=>createHash('sha256').update(b).digest('hex')
