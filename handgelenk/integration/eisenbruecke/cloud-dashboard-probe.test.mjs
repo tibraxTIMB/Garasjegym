@@ -19,3 +19,15 @@ test('Disabled diagnostic never touches Garmin',async()=>{
  const r=await run(new Request('https://example.test',{method:'POST',headers:{authorization:'Bearer fixture-secret'}}))
  assert.equal(r.status,503)
 })
+
+test('C12 modern default secret apikey is validated exactly; publishable keys, forged roles and query parameters are rejected',async()=>{
+ let calls=0
+ const run=createDashboardProbe({enabled:true,serviceKey:'',secretKey:'sb_secret_fixture_only',reader:{},pilotId:'123',probe:async()=>{calls++;return {status:'official-read-verified',sensorRecords:221,nativeSets:0}}})
+ const req=(key,url='https://example.test',extra={})=>new Request(url,{method:'POST',headers:{apikey:key,...extra},body:'{}'})
+ assert.equal(await run(req('sb_publishable_fixture_only')),null)
+ assert.equal(await run(req('sb_secret_wrong_value')),null)
+ assert.equal(await run(req('sb_publishable_fixture_only','https://example.test?role=service_role',{'authorization':'Bearer service_role'})),null)
+ assert.equal(await run(req('','https://example.test',{'authorization':'Bearer sb_secret_fixture_only'})),null)
+ assert.equal(calls,0)
+ const r=await run(req('sb_secret_fixture_only'));assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'official-read-verified',mode:'read-only',sensorRecords:221,nativeSets:0,writes:0});assert.equal(calls,1)
+})
