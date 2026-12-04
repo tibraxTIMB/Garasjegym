@@ -12,8 +12,8 @@ class Zifferblatt {
     function initialize() {}
     // MIP instrument typography: fixed slots, measured strings, no animation dependency.
     function meta(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,24);}
-    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,224,26);}
-    function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,23);}
+    function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,224,24);}
+    function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,21);}
     function timerHeader(dc,v,title){
         var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";
         boundedText(dc,130,27,G.FONT_SMALL,title+hr,G.COLOR_WHITE,212,22);
@@ -302,7 +302,7 @@ class Zifferblatt {
         }
         return dose+row["name"];
     }
-    function mainClock(dc,y,value,color){fittedClock(dc,y,value,color,86);}
+    function mainClock(dc,y,value,color){fittedClock(dc,y,value,color,80);}
     // PIXELWERK: select native glyphs against the available measured box.
     // The solo instrument layout has room for the full HOT number font.
     function fittedClock(dc,y,value,color,maxHeight){
@@ -489,17 +489,18 @@ class Zifferblatt {
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             var stateLabel=e.mode==4&&!e.prep&&e.state==1?"Medgått":phase;
             if(e.mode==5&&!e.prep&&e.state==1){stateLabel="Medgått";}
+            if(!v.program.active&&e.state==1&&!e.prep&&e.mode==4){context=e.lapCount().toString()+" rundar";}
             if(context.length()>0){stateLabel=context+" · "+stateLabel;}
-            meta(dc,53,!v.storageOk?"Lagringsfeil":stateLabel,!v.storageOk?red:color);
+            meta(dc,49,!v.storageOk?"Lagringsfeil":stateLabel,!v.storageOk?red:color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
             var solo=e.mode==5&&!v.program.active&&e.state==1&&!e.prep;
-            var exerciseY=e.state==1?152:144;var doseY=e.state==1?(v.touchTraining?173:178):164;
+            var exerciseY=e.state==1?152:144;var doseY=e.state==1?(v.touchTraining?174:178):164;
             // When no movement details are needed, give the clock the entire centre.
             var roomy=e.state==1&&!e.prep&&!v.program.active&&e.mode!=6;
             if(v.bridge.designValue("largeTimer",true)){
                 if(solo){fittedClock(dc,126,time,G.COLOR_WHITE,112);}
                 else if(roomy){fittedClock(dc,119,time,G.COLOR_WHITE,108);}
-                else if(e.state==1&&!e.prep){mainClock(dc,102,time,G.COLOR_WHITE);}
+                else if(e.state==1&&!e.prep){mainClock(dc,100,time,G.COLOR_WHITE);}
                 else{fittedClock(dc,100,time,G.COLOR_WHITE,78);}
             }else{fittedClock(dc,solo?126:101,time,G.COLOR_WHITE,58);}
             var sub=solo||e.mode==0&&e.state==1?"":e.lapCount().toString()+" rundar";
@@ -540,7 +541,7 @@ class Zifferblatt {
                 label(dc,doseY,v.strength.reps.toString()+" reps · "+v.strength.kgText(v.strength.load),accent);
             }else if(!e.prep){
                 // Interval number already has its own context slot above the timer.
-                if(sub.length()>0||e.state==0&&v.program.active){
+                if(!roomy&&(sub.length()>0||e.state==0&&v.program.active)){
                     boundedText(dc,130,roomy?178:exerciseY,G.FONT_SMALL,e.state==0&&v.program.active?v.program.part()["title"]:sub,color,218,23);
                 }
             }
@@ -599,7 +600,7 @@ class Zifferblatt {
             if(e.state==2){ztext="Pause";}
             label(dc,55,ztext,color);
             pulseMark(dc,57,94,color);
-            fittedClock(dc,91,pw.bpm(pw.current),color,58);
+            fittedClock(dc,91,pw.bpm(pw.current),color,54);
             label(dc,126,e.state==0?"BPM · Før start":"BPM",dim);
             // Last 60 active one-second observations; fixed 40–220 bpm scale, gaps are not interpolated.
             if(v.bridge.designValue("showGraph",true)){
