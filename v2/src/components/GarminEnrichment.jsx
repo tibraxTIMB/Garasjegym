@@ -1,6 +1,7 @@
 import {useState} from 'react'
+import {saveExchange} from '../lib/werkstattExchange.js'
 import GarminPreflight from './GarminPreflight.jsx'
-import {makeGarminEnrichmentJob,callLocalGarminBridge} from '../lib/eisenbrueckeJob.js'
+import {makeGarminEnrichmentJob,callLocalGarminBridge,prepareLocalFit} from '../lib/eisenbrueckeJob.js'
 export default function GarminEnrichment({preview,owner,start,timer,approved,own,busy,onAuthorize}){
  const [pollJob,setPollJob]=useState(null)
  const [code,setCode]=useState(''),[step,setStep]=useState(null),[job,setJob]=useState(null),[assign,setAssign]=useState({}),[times,setTimes]=useState({}),[order,setOrder]=useState([]),[confirmed,setConfirmed]=useState(false),[reviewedAssignments,setReviewedAssignments]=useState(null),[working,setWorking]=useState(false),[error,setError]=useState('')
@@ -16,6 +17,17 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
   clear()
   try{const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved,startIso:start?new Date(start).toISOString():null,timerSeconds:timer});setJob(j);setOrder(j.sets.map(s=>s.setId));await invoke({job:j})}catch(e){setError(e.message)}
  }
+ async function prepareCandidate(){
+  clear();setWorking(true)
+  try{
+   const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved})
+   await onAuthorize()
+   const r=await prepareLocalFit(code,j)
+   if(r.status!=='local-review-required'){setStep(r);return}
+   saveExchange('garasjegym-'+j.logId+'-review.fit',r.bytes,'application/octet-stream')
+   setStep({status:'fit-local-ready',activityId:r.activityId,report:r.report})
+  }catch(e){setError(e.message)}finally{setWorking(false)}
+ }
  function preparePoll(){
   clear()
   try{const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved});if(j.identitySource!=='watch')throw Error('Automatisk kontroll krev eksakt starttid frå klokka.');setPollJob(j)}catch(e){setError(e.message)}
@@ -30,6 +42,9 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
  <details><summary>Lokal tilkopling</summary><p>GG-brukar-ID: <code>{owner}</code></p><label>Tilkoplingskode frå lokal bru<input type="password" autoComplete="off" value={code} onChange={e=>{setCode(e.target.value);clear()}} disabled={working}/></label></details>
  <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={find}>{working?'Kontrollerer …':'Finn eksisterande Garmin-aktivitet'}</button>
  <button type="button" disabled={!ready||! /^[a-f0-9]{64}$/.test(code)} onClick={preparePoll}>Vent på klokka</button>
+ <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={prepareCandidate}>Hent original og førebu FIT lokalt</button>
+ <p>Bruk den offisielle, lokale Personal API-lesebrua. Kandidaten har same starttid som originalen og skal berre kontrollerast, ikkje importerast som ein ny aktivitet. Ingen automatisk skriving.</p>
+ {step?.status==='fit-local-ready'&&<p role="status">Lokal kontrollfil klar: {step.report.activeSets} aktive sett, {step.report.restSets} kvileintervall. Originaldata bevarte. Ingen opplasting.</p>}
  {pollJob&&ready&&<GarminPreflight code={code} job={pollJob} onAuthorize={onAuthorize}/>}
  {error&&<p role="alert">{error}</p>}
  {step?.activityId&&<p><a href={'https://connect.garmin.com/modern/activity/'+encodeURIComponent(step.activityId)} target="_blank" rel="noreferrer">Opne den matcha Garmin-aktiviteten</a></p>}

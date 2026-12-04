@@ -1,0 +1,6 @@
+# B19F–J read-only candidate development
+- F: existing watch explicit set start/end for single-exercise strength mode is reused, not replaced. Measured timings must travel through the existing result/preview path. Physical watch verification still required; no inferred timing accepted.
+- G: existing GarminEnrichment view adds local candidate preparation and download, tied to the selected owned workout and existing authorization. Dedicated local process: node handgelenk/integration/eisenbruecke/start-personal-fit.mjs /private/key-file GG_OWNER_UUID. Run on same PC, enter local pairing code in app. No browser credentials, cloud proxy or publication.
+- H: official Garmin Personal API GET /download-service/files/activity/{activityId} (Garmin official Python client download_activity), bounded single FIT ZIP extraction, no filesystem extraction. Exact matching and candidate validation required.
+- I/J: original activity ID cannot be replaced by FIT import. Personal API has no verified writer. No automatic import, deletion, timestamp shift or retry; the candidate is only for local review. Existing explicit unofficial pilot remains separate and disabled by default. No claims of live-account success.
+- CI synthetic ZIP/read-only tests; live API, browser local-network permissions, real set timing and SDK decoding remain gates. B20 not authorized here.
