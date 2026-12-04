@@ -104,7 +104,7 @@ test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>
  assert.equal(hit(130,130),-1);
  for(let selected=0;selected<5;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R7 · NATIVE IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
+  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R7 · IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
  }
 });
 
