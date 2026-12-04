@@ -235,6 +235,7 @@ class HandgelenkView extends Ui.View {
     var commandPrep=false;
     var commandChoice=0;
     var face;
+    var displaySide=hgTargetSide();var displayX=0;var displayY=0;
     var touchTraining=false;
     var lastGesture=-1000;
     var lapScroll=0;
@@ -1397,7 +1398,12 @@ class HandgelenkView extends Ui.View {
         else if(x>=184 && x<240) {adjust(5);}
         return true;
     }
-    function onUpdate(dc) {face.render(dc,self,Sys.getTimer());}
+    function onUpdate(dc) {
+        var canvas=new HgCanvas(dc);
+        displaySide=canvas.side;displayX=canvas.ox;displayY=canvas.oy;
+        face.render(canvas,self,Sys.getTimer());
+    }
+    function logicalTouch(p){return [((p[0]-displayX)*260.0/displaySide).toNumber(),((p[1]-displayY)*260.0/displaySide).toNumber()];}
 
 }
 // Garmin owns list rendering, scrolling, touch and button focus in non-training menus.
@@ -1441,9 +1447,9 @@ class HandgelenkDelegate extends Ui.InputDelegate {
         if(key==Ui.KEY_DOWN) {view.adjust(1);return true;}
         return false;
     }
-    function onTap(event) {var p=event.getCoordinates();if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
+    function onTap(event) {var p=view.logicalTouch(event.getCoordinates());if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
     function onSwipe(event) {var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
-    function onHold(event) {var p=event.getCoordinates();lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
+    function onHold(event) {var p=view.logicalTouch(event.getCoordinates());lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;
