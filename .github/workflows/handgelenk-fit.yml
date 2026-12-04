@@ -18,5 +18,5 @@ jobs:
         working-directory: v2
       - run: node --test handgelenk/integration/*.test.mjs handgelenk/integration/eisenbruecke/*.test.mjs v2/scripts/exportwerk-fit.test.mjs
 
-      - run: npm exec -- vite build --outDir /tmp/gg-bruecke-build
+      - run: npm run build
         working-directory: v2
