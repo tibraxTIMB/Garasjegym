@@ -111,3 +111,33 @@ test('new local display snapshot retains exact actual sets and maps name within 
  assert.deepEqual(JSON.parse(JSON.stringify(snapshot.call(x))),[["Benkpress",4,25],["Roing",8,null]]);
  x.program.partRecorded=true;assert.deepEqual(JSON.parse(JSON.stringify(snapshot.call(x))),[["Benkpress",4,25]]);
 });
+
+// The physical controls are the primary route during hard training. Both models
+// execute the same action handler; simulate the actual event codes at the delegate.
+test('VIVOWERK V11 physical keys reach start pause and registration on both hardware profiles',()=>{
+ const src=read('../source/HandgelenkApp.mc');
+ const Ui={KEY_ENTER:1,KEY_START:2,KEY_ESC:3,KEY_LAP:4,KEY_MENU:5,KEY_UP:6,KEY_DOWN:7};
+ const fn=sourceMethod(src,'onKey',{Ui});
+ for(const profile of [{name:'vivoactive4',select:Ui.KEY_ENTER,lap:Ui.KEY_ESC},{name:'fenix7pro',select:Ui.KEY_START,lap:Ui.KEY_LAP}]){
+  for(const screen of [2,3,11,16,26,27,7,17,19]){
+   const actions=[];const view={screen,commandOpen:false,select:()=>actions.push('start/pause/confirm'),back:()=>{actions.push('back/lap');return true;},openCommand:()=>actions.push('menu')};
+   const press=key=>fn.call({view},{getKey:()=>key});
+   assert.equal(press(profile.select),true,profile.name);assert.equal(press(profile.lap),true,profile.name);assert.equal(press(Ui.KEY_MENU),true,profile.name);
+   assert.deepEqual(actions,['start/pause/confirm','back/lap','menu'],profile.name+' '+screen);
+  }
+ }
+ const actions=[];const view={commandOpen:true,commandSelect:()=>actions.push('choose'),closeCommand:()=>actions.push('close'),select:()=>{throw Error('underlying action')},back:()=>{throw Error('underlying LAP')}};
+ assert.equal(fn.call({view},{getKey:()=>Ui.KEY_ENTER}),true);
+ assert.equal(fn.call({view},{getKey:()=>Ui.KEY_ESC}),true);assert.deepEqual(actions,['choose','close']);
+});
+test('VIVOWERK V11 sweat-safe pause correction opens menu, never invokes undo or finish by a stray tap',()=>{
+ const a=read('../source/HandgelenkApp.mc');
+ const fn=sourceMethod(a,'tap',{Ui:{requestUpdate(){}}});
+ const run=(x,y,touchRequired=true)=>{const events=[];const v={screen:19,engine:{state:2},prefs:{touchRequired},touchTraining:true,acceptGesture:()=>true,pauseChoice:0,pauseOptions:()=>({size:()=>3}),pauseAction(){events.push('pause-action:'+this.pauseChoice)},openCommand(){events.push('menu')},undoLast(){throw Error('implicit undo')},finishRecording(){throw Error('implicit save')}};fn.call(v,x,y);return events;};
+ assert.deepEqual(run(130,221),['menu']);
+ assert.deepEqual(run(130,221,false),[]);
+ assert.deepEqual(run(130,200),[]);
+ assert.deepEqual(run(20,221),[]);
+ assert.deepEqual(run(130,85),['pause-action:0']);
+ assert.deepEqual(run(130,175),['pause-action:2']);
+});
