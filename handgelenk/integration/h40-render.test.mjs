@@ -232,3 +232,18 @@ test('Venu 3S 390px font profile normalized to logical canvas: all 32 screens st
  assert.ok(rows.some(r=>r.t==='00:42'&&physical[r.f]>=100),'Venu uses at least 100px timer');
  assert.ok(rows.some(r=>r.t==='6 reps · 50 kg'),'Venu retains dose');
 });
+
+test('save, details and discard each have unmistakable full-row focus and matching hit areas',()=>{
+ for(const chosen of [0,1,2]){
+  const v=fixture(20);v.reviewChoice=chosen;const dc=makeDc();const filled=[];let color;
+  dc.setColor=c=>{color=c};const fill=dc.fillRoundedRectangle.bind(dc);
+  dc.fillRoundedRectangle=(x,y,w,h,r)=>{fill(x,y,w,h,r);filled.push({x,y,w,h,color})};
+  dc.drawRoundedRectangle=(x,y,w,h,r)=>fill(x,y,w,h,r);
+  painter.render(dc,v,1000);
+  const rows=filled.filter(r=>r.x===52&&r.w===156&&r.h===31);
+  assert.equal(rows.length,1);assert.equal(rows[0].y,119+chosen*35);
+  assert.equal(rows[0].color,chosen===2?painter.red:painter.accent);
+  for(const label of ['Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(r=>r.t===label),label)
+ }
+ assert.match(app,/var rowY=119\+k\*35;if\(y>=rowY&&y<rowY\+31\)\{reviewChoice=k;select\(\);break;\}/)
+})
