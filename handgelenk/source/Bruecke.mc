@@ -396,11 +396,11 @@ class Bruecke {
         return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
     }
     // Read-only DUALWERK pilot. No remote action handler in this build.
-    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;var dualMarkerReady=false;
+    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;var dualMarkerReady=false;var dualLastPhase=null;var dualLastRounds=-1;var dualLastSets=-1;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
         if(dualPending!=null||dualAttempt!=null||token==null||deviceId==null||authDenied||!validUrl()){return false;}
-        dualAttempt=id;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualMarkerReady=false;dualLast=Sys.getTimer()-10000;return true;
+        dualAttempt=id;dualLastPhase=null;dualLastRounds=-1;dualLastSets=-1;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualMarkerReady=false;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
     // One durable interrupted-display marker BEFORE the first publish.
@@ -454,7 +454,13 @@ class Bruecke {
     }
     function dualPublish(body){
         if(dualBlocked||dualClosing!=null||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
-        if(tickDelta(Sys.getTimer(),dualLast)<5000*(1+dualFailures)){return;}
+        var gap=5000;
+        if(dualFailures==0&&body!=null){
+            var snap=body["snapshot"];
+            gap=snap["state"].equals("running")?2000:5000;
+            if(dualPending==null&&(dualLastPhase==null||!snap["phaseKey"].equals(dualLastPhase)||snap["rounds"]!=dualLastRounds||snap["sets"]!=dualLastSets)){gap=0;}
+        }else if(dualFailures>0){gap=5000*(1+dualFailures);}
+        if(tickDelta(Sys.getTimer(),dualLast)<gap){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
             if(!dualMarkInitial(body)){dualLast=Sys.getTimer();dualFailures=minValue(11,dualFailures+1);return;}
@@ -472,7 +478,7 @@ class Bruecke {
             if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
                 var r=data["session"];var sent=dualPending["snapshot"];
                 if(r!=null&&r["deviceId"].equals(deviceId)&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
-                    dualAccepted=sent["seq"];dualFailures=0;
+                    dualAccepted=sent["seq"];dualLastPhase=sent["phaseKey"];dualLastRounds=sent["rounds"];dualLastSets=sent["sets"];dualFailures=0;
                     var state=sent["state"];
                     dualPending=null;
                     if(state.equals("saved")||state.equals("discarded")||state.equals("interrupted")){dualAttempt=null;}
