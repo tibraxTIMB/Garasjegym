@@ -245,6 +245,7 @@ class HandgelenkView extends Ui.View {
     var journal;
     var sessionId=null;
     var dualFinal=null;
+    var dualChoice=null; // explicit per-workout choice, never changes the account preference
     var finishReason="stopped";
     var lastCheckpoint=0;
     var strength;
@@ -446,7 +447,7 @@ class HandgelenkView extends Ui.View {
             }
             fit.begin(program.active?program.plan["title"]:names[engine.mode],program.active?program.isStrengthOnly():engine.mode==6,program.active||engine.mode==6);
             checkpoint();
-            if(program.active&&bridge.dualEnabled()&&bridge.dualBegin(sessionId)){dualFinal=null;}
+            if(program.active&&(dualChoice==null?bridge.dualEnabled():dualChoice)&&bridge.dualBegin(sessionId)){dualFinal=null;}
         }
         if(engine.state==1 && fit.isActive()) {
             pulswerk.sample(Sys.getTimer());
@@ -592,13 +593,26 @@ class HandgelenkView extends Ui.View {
         if(plan==null){bridge.refreshPlans();return;}
         if(!journal.canStart()){openHistory();return;}
         program.load(plan,bridge.deviceId);ghost=journal.ghostFor(bridge.deviceId,plan["ghostSignature"]);
-        itemIndex=0;dosePage=0;screen=13;Ui.requestUpdate();
+        itemIndex=0;dosePage=0;dualChoice=null;screen=13;Ui.requestUpdate();
     }
     function beginPlan(){
         if(!journal.canStart()){program.reset();openHistory();return;}
         engine.reset();fit.reset();strength.reset();pulswerk.reset();
         sessionId=null;startedAt=0;pulse=null;storageOk=true;finishReason="stopped";recordNotice=null;
         correctionCount=0;reviewReady=false;saveIntent=false;partialFinish=false;program.partIndex=0;program.active=true;configurePart();screen=2;Ui.requestUpdate();
+    }
+    function choosePlanStart(){
+        if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
+        if(bridge.token==null||bridge.authDenied||!bridge.validUrl()||!(Ui has :Menu2)){dualChoice=false;startPreview();return;}
+        var menu=new Ui.Menu2({:title=>"Kor vil du trena?"});
+        menu.addItem(new Ui.MenuItem("Klokke + mobil","Mobil viser økta",:dual,{}));
+        menu.addItem(new Ui.MenuItem("Berre klokke","Lokal klokkeøkt",:local,{}));
+        menu.addItem(new Ui.MenuItem("Tilbake",null,:cancel,{}));
+        Ui.pushView(menu,new HgPlanStartDelegate(self),Ui.SLIDE_IMMEDIATE);
+    }
+    function planStartSelected(choice){
+        if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
+        if(choice==:dual||choice==:local){dualChoice=choice==:dual;startPreview();}
     }
     function startPreview(){
         if(screen!=13){return;}
@@ -911,7 +925,7 @@ class HandgelenkView extends Ui.View {
         if(screen==30||screen==31){reviewNext();return;}
         if(screen==21){if(editField<2){editField+=1;Ui.requestUpdate();}else{screen=19;Ui.requestUpdate();}return;}
         if(screen==12){if(bridge.busy){return;}if(programIndex>bridge.count()&&bridge.morePlans){programIndex=0;bridge.nextPage();}else if(programIndex>=bridge.count()){programIndex=0;bridge.refreshPlans();}else{selectPlan();}Ui.requestUpdate();return;}
-        if(screen==13){startPreview();return;}
+        if(screen==13){choosePlanStart();return;}
         if(screen==14){startNextPart();return;}
         if(screen==18){partialFinish=true;transitionUntil=0;if(planMenuFrom==15){pendingPartStatus="incomplete";recordPart();}else{program.finished=true;finishReason="incomplete";openReview();}return;}
         if(screen==15){if(resultField==0){resultField=1;Ui.requestUpdate();}else{recordPart();Ui.requestUpdate();}return;}
@@ -1407,6 +1421,11 @@ class HandgelenkView extends Ui.View {
 
 }
 // Garmin owns list rendering, scrolling, touch and button focus in non-training menus.
+class HgPlanStartDelegate extends Ui.Menu2InputDelegate {
+    var target;
+    function initialize(v){Menu2InputDelegate.initialize();target=v;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.planStartSelected(choice);}
+}
 class HgNativeLibraryDelegate extends Ui.Menu2InputDelegate {
     var target;
     function initialize(v){Menu2InputDelegate.initialize();target=v;}
