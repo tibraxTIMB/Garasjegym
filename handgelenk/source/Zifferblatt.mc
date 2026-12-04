@@ -697,9 +697,9 @@ class Zifferblatt {
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
             if(screen==13){
                 var nativePlan=v.program.plan;
-                if(v.bridge.nativeWorkoutReady(nativePlan)){label(dc,239,"MENU · Garmin klar",accent);}
+                if(v.bridge.nativeWorkoutReady(nativePlan)){label(dc,239,"MENU · Start",accent);}
                 else if(v.bridge.nativeWorkoutEligible(nativePlan)){label(dc,239,"MENU · Garmin",dim);}
-                else{label(dc,239,"BACK · Bibliotek",dim);}
+                else{label(dc,239,"BACK · Økter",dim);}
             }else{livePager(dc,v);}
         } else if(screen==14){
             var status=v.partStatusLabel();

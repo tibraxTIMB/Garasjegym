@@ -1,0 +1,49 @@
+name: UHRWERK real Garmin simulator capture
+on:
+  push:
+    branches: [feature/garmin-bruecke-preflight]
+    paths: ['handgelenk/source/**', 'handgelenk/integration/visual-capture.sh', '.github/workflows/handgelenk-visual.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [fenix7pro, vivoactive4]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    env:
+      _JAVA_OPTIONS: '-Xmx4g'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Install distribution simulator runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth dbus-x11 libwebkit2gtk-4.0-37 libgtk-3-0 libusb-1.0-0 libsecret-1-0 libsm6 imagemagick xdotool
+      - name: Compile actual app with disposable key
+        working-directory: handgelenk
+        run: |
+          mkdir -p bin
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/visual.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/visual.pem" -out "$RUNNER_TEMP/visual.der" -nocrypt
+          monkeyc -f monkey.jungle -d ${{ matrix.device }} -y "$RUNNER_TEMP/visual.der" -o bin/Visual.prg
+      - name: Capture real simulator desktop after app load
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" bash handgelenk/integration/visual-capture.sh "${{ matrix.device }}" handgelenk/bin/Visual.prg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UHRWERK-SIM-${{ matrix.device }}
+          path: visual-output/
+          if-no-files-found: warn
+          retention-days: 7

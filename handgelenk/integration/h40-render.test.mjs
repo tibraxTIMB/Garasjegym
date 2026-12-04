@@ -161,7 +161,7 @@ test('primary training text occupies distinct vertical slots for single exercise
 
 test('preview advertises Garmin only for eligible idle native workout and keeps normal START',()=>{
  const v=fixture(13);v.program.active=false;
- for(const [eligible,ready,label] of [[false,false,'BACK · Bibliotek'],[true,false,'MENU · Garmin'],[true,true,'MENU · Garmin klar']]){
+ for(const [eligible,ready,label] of [[false,false,'BACK · Økter'],[true,false,'MENU · Garmin'],[true,true,'MENU · Start']]){
   v.bridge.nativeWorkoutEligible=()=>eligible;v.bridge.nativeWorkoutReady=()=>ready;const dc=makeDc();painter.render(dc,v,1000);
   assert.ok(dc.records.some(x=>x.t===label));assert.ok(dc.records.some(x=>x.t==='Start økt'));
  }
