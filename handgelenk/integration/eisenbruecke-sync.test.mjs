@@ -146,7 +146,7 @@ test('B07 preflight endpoint uses same origin, code, owner and never writes even
 })
 
 test('BRUECKE preserves training effect, load and all observed baseline summary metrics',()=>{
- const summaryDTO={startTimeGMT:activity.startTimeGMT,duration:activity.duration,elapsedDuration:560,averageHR:124,maxHR:169,minHR:58,calories:172,bmrCalories:28,trainingEffect:2,anaerobicTrainingEffect:2.1,activityTrainingLoad:40.6,moderateIntensityMinutes:11,vigorousIntensityMinutes:6,steps:218,differenceBodyBattery:-4}
+ const summaryDTO={startTimeGMT:activity.startTimeGMT,duration:activity.duration,elapsedDuration:560,averageHR:135,maxHR:180,minHR:72,calories:200,bmrCalories:35,trainingEffect:3,anaerobicTrainingEffect:1.5,activityTrainingLoad:55,moderateIntensityMinutes:13,vigorousIntensityMinutes:4,steps:300,differenceBodyBattery:-7}
  const full={...activity,summaryDTO},before=protectedEvidence(full,details)
  for(const k of ['minHR','trainingEffect','anaerobicTrainingEffect','activityTrainingLoad','bmrCalories','moderateIntensityMinutes','vigorousIntensityMinutes','steps','differenceBodyBattery']){
   const after=protectedEvidence({...full,summaryDTO:{...summaryDTO,[k]:summaryDTO[k]+1}},details)
