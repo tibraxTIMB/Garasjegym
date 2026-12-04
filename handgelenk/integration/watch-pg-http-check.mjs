@@ -12,7 +12,7 @@ const sessions=new Map([[ta,a],[tb,b]]);
 const client={
  auth:{getUser:async token=>sessions.has(token)?{data:{user:{id:sessions.get(token)}}}:{error:{message:'invalid fixture auth'}}},
  async rpc(name,{p_request}){
-  assert.ok(['gg_watch_edge_query','gg_watch_pairing_query','gg_watch_sync_query'].includes(name));
+  assert.ok(['gg_watch_edge_query','gg_watch_pairing_query','gg_watch_sync_query','gg_watch_identity_query'].includes(name));
   const encoded=Buffer.from(JSON.stringify(p_request)).toString('base64');
   try{
    const raw=pg("SET ROLE service_role; SELECT public."+name+"(convert_from(decode('"+encoded+"','base64'),'UTF8')::jsonb);");
@@ -74,3 +74,43 @@ assert.equal((await call('revokeDevice',{deviceId:db.deviceId},tb,true)).status,
 assert.equal((await call('status',{},db.token)).status,403);
 assert.equal((await call('status',{},da.token)).status,200);
 console.log('WATCH HTTP + POSTGRES CONTRACT PASSED (synthetic Auth, real database and atomic save)');
+
+// EINHEITWERK: already paired watch learns its stable app identifier without re-pairing.
+const physical='FenixFixtureIdentity01',otherPhysical='VivoactiveFixtureIdentity02';
+assert.equal((await call('status',{physicalId:physical},da.token)).data.recognized,true);
+assert.equal((await call('renameDevice',{deviceId:da.deviceId,name:'Fenix 7 Pro'},ta,true)).status,200);
+assert.equal((await call('primaryDevice',{deviceId:da.deviceId},ta,true)).status,200);
+assert.equal((await call('renameDevice',{deviceId:da.deviceId,name:'Wrong owner'},tb,true)).status,404);
+assert.equal((await call('primaryDevice',{deviceId:da.deviceId},tb,true)).status,404);
+assert.equal((await call('renameDevice',{deviceId:da.deviceId,name:'   '},ta,true)).status,400);
+assert.equal((await call('status',{physicalId:physical})).status,401);
+const before=(await call('devices',{},ta,true)).data.devices;
+const known=before.find(d=>d.deviceId===da.deviceId);
+assert.equal(known.name,'Fenix 7 Pro');assert.equal(known.primary,true);assert.equal(known.recognized,true);
+assert.ok(!JSON.stringify(before).includes(physical));assert.ok(!JSON.stringify(before).includes('physicalHash'));
+const ch2=(await call('pairStart',{physicalId:physical})).data;
+assert.equal((await call('claimCode',{code:ch2.code},ta,true)).status,200);
+const renewed=(await call('pairPoll',{pollToken:ch2.pollToken})).data;
+assert.equal(renewed.deviceId,da.deviceId);assert.notEqual(renewed.token,da.token);
+assert.equal((await call('status',{},da.token)).status,403);
+assert.equal((await call('status',{physicalId:physical},renewed.token)).data.recognized,true);
+const after=(await call('devices',{},ta,true)).data.devices;
+assert.equal(after.length,before.length);assert.equal(after.find(d=>d.deviceId===da.deviceId).name,'Fenix 7 Pro');
+assert.equal(after.find(d=>d.deviceId===da.deviceId).primary,true);
+// Different physical watch must not hijack an identified registration.
+const other=(await call('pairStart',{physicalId:otherPhysical})).data;
+assert.equal((await call('claimCode',{code:other.code,replaceDeviceId:da.deviceId},ta,true)).status,404);
+assert.equal((await call('claimCode',{code:other.code,replaceDeviceId:db.deviceId},ta,true)).status,404);
+assert.equal((await call('claimCode',{code:other.code},ta,true)).status,200);
+const second=(await call('pairPoll',{pollToken:other.pollToken})).data;
+assert.notEqual(second.deviceId,da.deviceId);
+// New sends only target the saved primary. A different watch stays available for manual use.
+const shared=pa.data.plans.find(p=>p.title==='Shared daily');
+const primarySend=await call('sendWod',{wodId:shared.wodId},ta,true);
+assert.equal(primarySend.status,200,JSON.stringify(primarySend));assert.equal(primarySend.data.queued,1);
+assert.equal((await call('plans',{day,inbox:true},renewed.token)).data.plans.some(p=>p.sent),true);
+assert.equal((await call('plans',{day,inbox:true},second.token)).data.plans.some(p=>p.sent),false);
+assert.equal((await call('primaryDevice',{deviceId:second.deviceId},ta,true)).status,200);
+const final=(await call('devices',{},ta,true)).data.devices;
+assert.deepEqual(final.filter(d=>d.primary).map(d=>d.deviceId),[second.deviceId]);
+console.log('EINHEITWERK: identity, approved token rotation, name, one primary, cross-member refusal and delivery verified');
