@@ -93,3 +93,30 @@ test('E02 batch confirmation is restricted to the selected exercise occurrence',
  assert.deepEqual(applyConfirmedVariant({},rows,rows[0],pair,{allSets:true,confirmed:true}),{s1:pair,s2:pair});
  assert.deepEqual(applyConfirmedVariant({},rows,rows[0],pair,{confirmed:true}),{s1:pair});
 });
+
+import {compileWatchPlan,makeWatchPayload} from '../../handgelenk/integration/minimalwerk.mjs'
+import {makeWorkoutExport} from '../src/lib/exportwerk.js'
+import {makeGarminEnrichmentJob} from '../src/lib/eisenbrueckeJob.js'
+import {measuredAssignments,buildEnrichment} from '../../handgelenk/integration/eisenbruecke/e03-e06-sync.mjs'
+test('E07 complete three-set bench flow from watch wire payload through GG evidence and exact FIT mapping',()=>{
+ const ex=actual('Bench press'),epoch=1796370000,id='00000000-0000-4000-8000-000000000099';
+ const plan=compileWatchPlan({id,name:'Bench pilot',format:'Strength',timer_settings:{workout_schema:{items:[{...ex,reps:6,sets:3,load_kg:50}]}}});
+ const result={attemptId:epoch+'-1',nativeRecording:{startEpoch:epoch,saved:true},activityMetrics:{timerMillis:360000},planId:plan.planId,parts:[{id:plan.parts[0].id,elapsed:360,status:'completed',splits:[30,140,250],sets:[0,1,2].map(i=>({key:plan.parts[0].items[0].key,reps:6,kg:50,confirmed:true,timing:{offsetSeconds:10+110*i,durationSeconds:20}}))}]};
+ const payload=makeWatchPayload(plan,result,{saveToken:id,workoutDate:'2026-12-04'});
+ assert.equal(payload.exercises[0].sets[0].garmin_timing,undefined);
+ assert.deepEqual(payload.result_data.exercise_results[0].sets.map(s=>s.garmin_timing.offset_seconds),[10,120,230]);
+ const logs=[{id:'log',title:payload.title,workout_date:payload.workout_date,result_data:payload.result_data}];
+ const exercises=[{id:'ex',workout_log_id:'log',exercise_id:ex.exercise_id,exercise_name:ex.exercise_name,sort_order:1}];
+ const sets=payload.exercises[0].sets.map((s,i)=>({...s,id:'s'+i,workout_exercise_id:'ex',set_number:i+1}));
+ const job=makeGarminEnrichmentJob(fitPreview(makeWorkoutExport(logs,exercises,sets).records,'log'),{owner,confirmed:true});
+ assert.equal(job.sets.length,3);assert.ok(job.sets.every(s=>s.fitSubtype==='barbellBenchPress'));
+ const native={activityId:1234,exerciseSets:[]},assignment=measuredAssignments(job,native);
+ const next=buildEnrichment(job,'1234',native,{BENCH_PRESS:['BARBELL_BENCH_PRESS']},assignment);
+ assert.deepEqual(next.exerciseSets.map(s=>[s.repetitionCount,s.weight,s.duration]),[[6,50000,20],[6,50000,20],[6,50000,20]]);
+ const edited=sets.map((s,i)=>i===0?{...s,load_kg:55}:s);
+ const changed=makeGarminEnrichmentJob(fitPreview(makeWorkoutExport(logs,exercises,edited).records,'log'),{owner,confirmed:true});
+ assert.equal(changed.sets[0].timing,undefined);assert.equal(measuredAssignments(changed,native),null);
+ const untimed=makeWatchPayload(plan,{...result,nativeRecording:undefined},{saveToken:id,workoutDate:'2026-12-04'});
+ assert.equal(untimed.result_data.exercise_results[0].sets[0].garmin_timing,undefined);
+ assert.throws(()=>makeWatchPayload(plan,{...result,parts:[{...result.parts[0],sets:result.parts[0].sets.map((s,i)=>i===1?{...s,timing:{offsetSeconds:15,durationSeconds:20}}:s)}]},{saveToken:id,workoutDate:'2026-12-04'}),/timing/);
+});
