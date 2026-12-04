@@ -1,8 +1,10 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {checkGarminPreflight} from '../lib/eisenbrueckeJob.js'
 const INTERVAL=30000,MAX_CHECKS=20
 export default function GarminPreflight({code,job,onAuthorize}){
  const [enabled,setEnabled]=useState(false),[row,setRow]=useState(null),[error,setError]=useState(''),[checking,setChecking]=useState(false),[attempts,setAttempts]=useState(0)
+ const authorize=useRef(onAuthorize)
+ useEffect(()=>{authorize.current=onAuthorize},[onAuthorize])
  useEffect(()=>{
   if(!enabled)return
   let alive=true,timer=null,count=0
@@ -11,7 +13,7 @@ export default function GarminPreflight({code,job,onAuthorize}){
    if(!alive)return
    setChecking(true);setError('');count++;setAttempts(count)
    try{
-    await onAuthorize()
+    await authorize.current()
     if(!alive)return
     const [next]=await checkGarminPreflight(code,[job],{signal:controller.signal})
     if(!alive)return
@@ -23,10 +25,10 @@ export default function GarminPreflight({code,job,onAuthorize}){
   }
   check()
   return()=>{alive=false;clearTimeout(timer);controller.abort()}
- },[enabled,code,job,onAuthorize])
+ },[enabled,code,job])
  return <div className="gg-werkstatt-preview" aria-label="GARMIN BRÜCKE førehandskontroll">
   <h5>GARMIN BRÜCKE · vent på klokka</h5>
-  <p>Kontrollerer vald økt kvart 30. sekund i opptil 10 minutt medan panelet er ope. Ingen automatisk skriving.</p>
+  <p>Kontrollerer vald økt med 30 sekund mellom kontrollane, maksimalt 20 gonger medan panelet er ope. Ingen automatisk skriving.</p>
   <button type="button" onClick={()=>{if(enabled){setEnabled(false);setChecking(false)}else{setRow(null);setAttempts(0);setEnabled(true)}}}>{enabled?'Stopp automatisk kontroll':'Start automatisk kontroll'}</button>
   <p role="status" aria-live="polite">{checking?'Kontrollerer …':row?.message||'Ikkje starta'}{attempts>0?' · '+attempts+'/'+MAX_CHECKS:''}</p>
   {error&&<p role="alert">{error}</p>}
