@@ -48,7 +48,8 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
     if(!row||terminal(row.snapshot.state)&&row.attemptId!==body.attemptId){
      require(!terminal(s.state),409,'Cannot open terminal session');
      require(s.seq===1&&s.revision===1,409,'Initial snapshot required');
-     row={id:randomUUID(),deviceId:d.id,attemptId:body.attemptId,planId:body.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:s,receivedAt:now,command:null};
+     require(!row||(row.priorAttempts||[]).length<4096&&!(row.priorAttempts||[]).includes(d.id+':'+body.attemptId),409,'Old attempt or audit capacity reached');
+     row={id:randomUUID(),deviceId:d.id,attemptId:body.attemptId,planId:body.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:s,receivedAt:now,command:null,usedCommands:[],priorAttempts:row?[...(row.priorAttempts||[]),row.deviceId+':'+row.attemptId]:[]};
     }else{
      owned(row,d,body);require(s.seq>=row.snapshot.seq&&s.revision>=row.snapshot.revision,409,'Old snapshot');
      if(s.seq===row.snapshot.seq){require(exact(s,row.snapshot),409,'Snapshot conflict');return {row,value:view(row,now)}}
@@ -58,9 +59,10 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
      require(s.partIndex>=row.snapshot.partIndex,409,'Part reversed');
      row.snapshot=s;row.receivedAt=now;
      if(row.command?.status==='pending'&&s.revision!==row.command.revision)row.command.status='obsolete';
+     if(row.command?.status==='delivered'&&s.revision!==row.command.revision)row.command.status='uncertain';
     }
     return {row,value:view(row,now)};
-   });
+   },d);
   },
   status(member){on();const now=clock();return store.mutate(member,row=>{row=prune(row,now);return {row,value:view(row,now)}})},
   queue(member,b){
@@ -72,6 +74,9 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
     require(!terminal(row.snapshot.state)&&now-row.receivedAt<=freshMs,409,'Watch contact is stale');
     require(row.snapshot.revision===b.revision&&row.snapshot.allowed.includes(b.action),409,'Action no longer available');
     require(!row.command||!['pending','delivered'].includes(row.command.status),409,'Wait for watch acknowledgement');
+    require(!(row.usedCommands||[]).includes(b.commandId),409,'Command already used');
+    require((row.usedCommands||[]).length<1024,409,'Command audit capacity reached');
+    row.usedCommands=[...(row.usedCommands||[]),b.commandId];
     // Persist delivered ID history separately; never apply a mobile command on this server.
     row.command={id:b.commandId,action:b.action,revision:b.revision,phaseKey:row.snapshot.phaseKey,status:'pending',expiresAt:now+commandMs};
     return {row,value:view(row,now)};
@@ -85,7 +90,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
     if(!c||c.status!=='pending')return {row,value:{command:null}};
     if(c.revision!==row.snapshot.revision||c.phaseKey!==row.snapshot.phaseKey||now-row.receivedAt>freshMs){c.status='obsolete';return {row,value:{command:null}}}
     c.status='delivered';return {row,value:{command:{id:c.id,action:c.action,revision:c.revision,phaseKey:c.phaseKey,validForMs:c.expiresAt-now}}};
-   });
+   },d);
   },
   acknowledge(d,b,plan){
    on();require(uuid(b?.commandId)&&['applied','rejected'].includes(b.outcome),400,'Invalid acknowledgement');
@@ -96,11 +101,14 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
     if(c.status===b.outcome){require(exact(row.snapshot,s),409,'Conflicting acknowledgement');return {row,value:view(row,now)}}
     require(c.status==='delivered'&&s.seq>row.snapshot.seq&&s.revision>=row.snapshot.revision,409,'Stale acknowledgement');
     require(!terminal(row.snapshot.state)&&s.partIndex>=row.snapshot.partIndex&&(s.elapsedMs>=row.snapshot.elapsedMs||s.partIndex>row.snapshot.partIndex),409,'Invalid acknowledgement state');
-    if(b.outcome==='applied')require(s.revision>c.revision,409,'Applied action needs new revision');
+    if(b.outcome==='applied'){
+     require(s.revision>c.revision,409,'Applied action needs new revision');
+     require(c.action==='pause'?s.state==='paused':c.action==='resume'?s.state==='running':s.rounds>row.snapshot.rounds||s.sets>row.snapshot.sets,409,'Applied action lacks result');
+    }
     require(s.revision>row.snapshot.revision||guard(s)===guard(row.snapshot),409,'Revision required');
     row.snapshot=s;row.receivedAt=now;c.status=b.outcome;
     return {row,value:view(row,now)};
-   });
+   },d);
   }
  };
 }
