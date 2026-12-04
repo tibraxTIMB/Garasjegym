@@ -32,12 +32,11 @@ class HgMenuLabel extends Ui.Drawable {
         }
         if(focused){
             dc.setColor(ink,G.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle((w-cap)/2,h/2-1,cap,2,1);
+            dc.fillRoundedRectangle((w-cap)/2,h-5,cap,2,1);
         }
         var font=G.FONT_SMALL;
         if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_TINY;}
         var center=subtitle==null?h/2:h/2-13;
-        if(focused&&subtitle==null){center=h/2-8;}
         hgMenuText(dc,title,center,font,focused?ink:G.COLOR_WHITE,cap);
         if(subtitle!=null){
             hgMenuText(dc,subtitle,h/2+14,G.FONT_XTINY,focused?G.COLOR_WHITE:0xAAAAAA,cap);
@@ -63,4 +62,25 @@ class HgMenuFactory {
     function add(menu,id,title,subtitle){
         menu.addItem(new HgMenuCard(id,title,subtitle,ink));
     }
+}
+
+ // Number picker is lazy: it creates only the currently visible values.
+class HgNumberFactory extends Ui.PickerFactory {
+    var low;var high;var step;
+    function initialize(a,b,c){low=a;high=b;step=c;}
+    function getSize(){return ((high-low)/step).toNumber()+1;}
+    function getValue(index){return low+index*step;}
+    function getDrawable(index,selected){
+        return new Ui.Text({:text=>getValue(index).toString(),:color=>selected?G.COLOR_WHITE:0xAAAAAA,:font=>G.FONT_MEDIUM,:justification=>G.TEXT_JUSTIFY_CENTER|G.TEXT_JUSTIFY_VCENTER});
+    }
+}
+class HgNumberDelegate extends Ui.PickerDelegate {
+    var target;var selectedMode;var selectedField;
+    function initialize(v,m,f){PickerDelegate.initialize();target=v;selectedMode=m;selectedField=f;}
+    function onAccept(values){
+        Ui.popView(Ui.SLIDE_IMMEDIATE);
+        if(values.size()==1){target.acceptQuickNumber(selectedMode,selectedField,values[0]);}
+        return true;
+    }
+    function onCancel(){Ui.popView(Ui.SLIDE_IMMEDIATE);return true;}
 }
