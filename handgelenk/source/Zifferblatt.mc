@@ -498,11 +498,11 @@ class Zifferblatt {
             // When no movement details are needed, give the clock the entire centre.
             var roomy=e.state==1&&!e.prep&&!v.program.active&&e.mode!=6;
             if(v.bridge.designValue("largeTimer",true)){
-                if(solo){fittedClock(dc,126,time,G.COLOR_WHITE,112);}
+                if(solo){fittedClock(dc,130,time,G.COLOR_WHITE,112);}
                 else if(roomy){fittedClock(dc,119,time,G.COLOR_WHITE,108);}
                 else if(e.state==1&&!e.prep){mainClock(dc,100,time,G.COLOR_WHITE);}
                 else{fittedClock(dc,100,time,G.COLOR_WHITE,78);}
-            }else{fittedClock(dc,solo?126:101,time,G.COLOR_WHITE,58);}
+            }else{fittedClock(dc,solo?130:101,time,G.COLOR_WHITE,58);}
             var sub=solo||e.mode==0&&e.state==1?"":e.lapCount().toString()+" rundar";
             if(e.mode==6) {sub=e.state==1?"":"SETT "+e.lapCount().toString();}
             if(e.mode==1||e.mode==2||e.mode==3) {sub="";}
