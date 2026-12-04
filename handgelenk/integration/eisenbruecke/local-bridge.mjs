@@ -1,6 +1,7 @@
 import {createServer} from 'node:http'
 import {randomBytes,timingSafeEqual} from 'node:crypto'
 import {runEnrichment,validateJob} from './e03-e06-sync.mjs'
+import {preflightJobs} from './preflight.mjs'
 const ORIGIN='https://tibraxtimb.github.io'
 const MAX_BODY=256*1024
 export function createGarminTransport(garmin,catalogue){
@@ -27,7 +28,7 @@ export function createLocalBridge({transport,journal,owner,code=randomBytes(32).
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   const respond=(status,data)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))}
-  if(req.headers.host!=='127.0.0.1:47839'||req.headers.origin!==ORIGIN||req.url!=='/v1/enrich')return respond(403,{error:'forbidden'})
+  if(req.headers.host!=='127.0.0.1:47839'||req.headers.origin!==ORIGIN||!['/v1/enrich','/v1/preflight'].includes(req.url))return respond(403,{error:'forbidden'})
   res.setHeader('Access-Control-Allow-Origin',ORIGIN);res.setHeader('Vary','Origin')
   if(req.method==='OPTIONS'){
    res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Content-Type, X-GG-Bridge')
@@ -43,6 +44,10 @@ export function createLocalBridge({transport,journal,owner,code=randomBytes(32).
    const chunks=[];let total=0
    for await(const chunk of req){total+=chunk.length;if(total>MAX_BODY){respond(413,{error:'body-too-large'});return}chunks.push(chunk)}
    const request=JSON.parse(Buffer.concat(chunks).toString('utf8'))
+   if(req.url==='/v1/preflight'){
+    if(request.approvedFingerprint!=null)return respond(403,{error:'writes-disabled'})
+    return respond(200,await preflightJobs({jobs:request.jobs,owner,transport,journal}))
+   }
    const job=validateJob(request.job)
    if(job.owner!==owner)return respond(403,{error:'wrong-owner'})
    let approvedFingerprint=null
