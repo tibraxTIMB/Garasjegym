@@ -265,6 +265,14 @@ class Zifferblatt {
     function planDose(item){
         return item["dose"]!=null?item["dose"]:"Sjå øvingsplan";
     }
+    // Dense live workout rows: show both movements rather than a generic part title.
+    function liveMovement(row){
+        var reps=row["reps"];
+        var sequence=row["roundReps"];
+        var dose=reps!=null?reps.toString()+" × ":"";
+        if(sequence!=null&&sequence.size()>0){dose="";for(var i=0;i<sequence.size();i+=1){dose+=(i==0?"":"-")+sequence[i].toString();}dose+=" × ";}
+        return dose+row["name"];
+    }
     function mainClock(dc,y,value,color){
         var font=G.FONT_NUMBER_HOT;
         if(dc.getFontHeight(font)>66||dc.getTextWidthInPixels(value,font)>safeWidth(dc,130,y,font)){font=G.FONT_NUMBER_MEDIUM;}
@@ -300,7 +308,7 @@ class Zifferblatt {
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
-        label(dc,242,"R6 · UI 2",dim);
+        label(dc,242,"R7 · NATIVE IQ",dim);
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
@@ -383,8 +391,11 @@ class Zifferblatt {
                     trainingDose(dc,164,rest?"Kvile":planDose(row),accent);
                 }else{
                     if(e.mode==1&&scheduledRows.size()>1){
-                        trainingTitle(dc,146,rows[scheduledRows[0]]["name"],G.COLOR_WHITE);
-                        trainingDose(dc,164,"+ "+rows[scheduledRows[1]]["name"]+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
+                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]]),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,164,liveMovement(rows[scheduledRows[1]])+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
+                    }else if(e.mode==4&&rows.size()==2){
+                        boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[0]),G.COLOR_WHITE,218,18);
+                        trainingDose(dc,164,liveMovement(rows[1]),accent);
                     }else{
                         boundedText(dc,130,148,G.FONT_SMALL,part["title"],G.COLOR_WHITE,214,20);
                         if(e.mode==1){label(dc,166,"Ingen øving planlagd",accent);}
@@ -722,7 +733,7 @@ class Zifferblatt {
             text(dc,130,85,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
             label(dc,121,v.program.active?v.program.results.size().toString()+" DELAR":v.names[e.mode],dim);
             var total=v.program.active?v.program.totalSets():e.lapCount();
-            var summary=v.program.active?(total>0?total.toString()+" sett":v.program.results.size().toString()+" delar"):total.toString()+(e.mode==6?" sett":" rundar");
+            var summary=v.program.active?(total>0?total.toString()+" sett":"Setta ikkje logga"):total.toString()+(e.mode==6?" sett":" rundar");
             text(dc,130,148,G.FONT_MEDIUM,summary,accent);
             button(dc,46,174,168,30,"Lagre økt",v.reviewChoice==0);
             button(dc,65,209,130,30,"Forkast",v.reviewChoice==1);
