@@ -26,7 +26,7 @@ jobs:
         env:
           PGPASSWORD: fixture-only
         run: |
-          psql -X -h 127.0.0.1 -U postgres -d gg_watch_fixture -v ON_ERROR_STOP=1 -f handgelenk/integration/watch-pg-fixture.sql -f v2/supabase/migrations/20261118212320_workout_save_idempotency.sql -f v2/supabase/migrations/20261119095912_atomic_workout_pt_linkage.sql -f handgelenk/integration/watch-pg-candidate.sql -f handgelenk/integration/h67-device-pairing.sql -f handgelenk/integration/h69-sync.sql -f handgelenk/integration/watch-pg-check.sql -f handgelenk/integration/kz-design-candidate.sql -f handgelenk/integration/kz-design-check.sql -f handgelenk/integration/watch-contact-candidate.sql -f handgelenk/integration/watch-contact-check.sql
+          psql -X -h 127.0.0.1 -U postgres -d gg_watch_fixture -v ON_ERROR_STOP=1 -f handgelenk/integration/watch-pg-fixture.sql -f v2/supabase/migrations/20261118212320_workout_save_idempotency.sql -f v2/supabase/migrations/20261119095912_atomic_workout_pt_linkage.sql -f handgelenk/integration/watch-pg-candidate.sql -f handgelenk/integration/h67-device-pairing.sql -f handgelenk/integration/h69-sync.sql -f handgelenk/integration/watch-pg-check.sql -f handgelenk/integration/kz-design-candidate.sql -f handgelenk/integration/kz-design-check.sql -f handgelenk/integration/watch-contact-candidate.sql -f handgelenk/integration/watch-contact-check.sql -f handgelenk/integration/h73-identity-candidate.sql
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
