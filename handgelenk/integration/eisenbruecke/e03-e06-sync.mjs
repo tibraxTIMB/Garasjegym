@@ -39,7 +39,7 @@ export function resolveWireExercise(s,catalogue){
 const timing=s=>({startTime:s.startTime,duration:s.duration,setType:s.setType,messageIndex:s.messageIndex??null})
 const metrics=a=>{
  const d=a?.summaryDTO??a
- return {activityId:idOf(a),name:nameOf(a),type:typeOf(a),start:startOf(a),duration:durationOf(a),elapsed:d.elapsedDuration??null,averageHR:d.averageHR??null,maxHR:d.maxHR??null,calories:d.calories??null}
+ return {activityId:idOf(a),name:nameOf(a),type:typeOf(a),start:startOf(a),duration:durationOf(a),elapsed:d.elapsedDuration??null,averageHR:d.averageHR??null,maxHR:d.maxHR??null,calories:d.calories??null,minHR:d.minHR??null,trainingEffect:d.trainingEffect??null,anaerobicTrainingEffect:d.anaerobicTrainingEffect??null,activityTrainingLoad:d.activityTrainingLoad??null,bmrCalories:d.bmrCalories??null,moderateIntensityMinutes:d.moderateIntensityMinutes??null,vigorousIntensityMinutes:d.vigorousIntensityMinutes??null,steps:d.steps??null,differenceBodyBattery:d.differenceBodyBattery??null}
 }
 export function protectedEvidence(activity,details){
  if(!activity||!validId(idOf(activity))||!Number.isFinite(startOf(activity))||!Number.isFinite(durationOf(activity)))fail('Missing activity evidence')
