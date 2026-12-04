@@ -69,10 +69,15 @@ class Bruecke {
         pairDisplay=null;pairSecret=null;pairDeadline=0;lastPairPoll=0;
         try{App.Storage.deleteValue("hgPairPending1");}catch(e){}
     }
+    // Garmin's app-scoped ID is stable across reinstalls, but is not a credential.
+    function physicalIdentity(){
+        try{var settings=Sys.getDeviceSettings();if(settings has :uniqueIdentifier){return settings.uniqueIdentifier;}}catch(e){}
+        return null;
+    }
     function beginChallenge(){
         if(busy){return;}
         if(pairSecret!=null){pollChallenge();return;}
-        if(request("pairStart",{},method(:challengeStarted))){status="Lagar kode";}
+        if(request("pairStart",{"physicalId"=>physicalIdentity()},method(:challengeStarted))){status="Lagar kode";}
         Ui.requestUpdate();
     }
     function challengeStarted(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
@@ -124,7 +129,7 @@ class Bruecke {
     function checkAuth(){
         if(busy){return;}
         if(token==null){status="GG ikkje para";Ui.requestUpdate();return;}
-        if(!request("status",{},method(:authDone))){Ui.requestUpdate();}
+        if(!request("status",{"physicalId"=>physicalIdentity()},method(:authDone))){Ui.requestUpdate();}
     }
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
@@ -300,7 +305,7 @@ class Bruecke {
         }
         requestedLevel=selectedLevel();requestedVariant=selectedVariant();
         if(offset>0&&(cachedLevel==null||!cachedLevel.equals(requestedLevel)||cachedVariant==null||!cachedVariant.equals(requestedVariant))){offset=0;}
-        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null,"inbox"=>!onlyFavorites},method(:receivedPlans));
+        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null,"inbox"=>!onlyFavorites,"physicalId"=>physicalIdentity()},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;
