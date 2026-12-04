@@ -80,8 +80,19 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
  if(count>32||(composite&&count!==all.length))fail('Plan exceeds watch limit or has unassigned exercises');
  return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,engine:s.wod_engine??null});
 }
+// Optional native Garmin session metrics. They are not performance scores.
+export function validateActivityMetrics(raw){
+ if(raw==null)return null;
+ if(typeof raw!=='object'||Array.isArray(raw))fail('Invalid activity metrics');
+ const result={source:'garmin_activity_info'};
+ const fields=[['calories','calories_kcal',0,100000,true],['timerMillis','timer_milliseconds',0,86400000*7,true],['averageHeartRate','average_heart_rate',1,254,true],['maxHeartRate','max_heart_rate',1,254,true],['trainingEffect','training_effect',0,5,false],['pulseSamples','pulse_samples',0,604800,true]];
+ for(const [from,to,low,high,integer] of fields){const n=raw[from];if(n==null)continue;if(!Number.isFinite(n)||n<low||n>high||(integer&&!Number.isInteger(n)))fail('Invalid '+from);result[to]=n;}
+ if(raw.zoneSamples!=null){if(!Array.isArray(raw.zoneSamples)||raw.zoneSamples.length!==7||raw.zoneSamples.some(n=>!whole(n,0,604800)))fail('Invalid zone samples');result.zone_samples=raw.zoneSamples.slice();}
+ return result;
+}
 export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  if(!uuid(saveToken)||!/^\d{4}-\d{2}-\d{2}$/.test(workoutDate)||!plan?.parts?.length||result?.planId!==plan.planId||!Array.isArray(result.parts)||result.parts.length>plan.parts.length)fail('Invalid result identity');
+ const activityMetrics=validateActivityMetrics(result.activityMetrics);
  const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false;
  for(const [i,part] of plan.parts.entries()){
    const r=result.parts[i];if(!r)break;
@@ -120,5 +131,5 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
    score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
-   result_data:{version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
+   result_data:{...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
 }
