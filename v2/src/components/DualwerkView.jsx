@@ -17,6 +17,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  const [expanded,setExpanded]=useState(true)
  const [hasWatch,setHasWatch]=useState(false),[waiting,setWaiting]=useState(false)
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
+ const waitingRef=useRef(false);waitingRef.current=waiting
  const detachLock=useRef(false),responseFence=useRef(0)
  const generation=useRef(0)
  const [wakeStatus,setWakeStatus]=useState('requesting')
@@ -30,7 +31,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false;let lastPoll=0;let activeSession=false
   async function poll(){
    if(busy||disposed||document.visibilityState==='hidden')return
-   if(!activeSession&&Date.now()-lastPoll<5000)return
+   if(!activeSession&&!waitingRef.current&&Date.now()-lastPoll<5000)return
    lastPoll=Date.now()
    const fence=responseFence.current;busy=true;controller=new AbortController()
    const timeout=setTimeout(()=>controller?.abort(),7000)
@@ -49,10 +50,10 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
     if(active){if(!sawActive)setExpanded(true);sawActive=true;setWaiting(false)}
     setHasWatch(!sawActive&&paired===true)
     setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
-    onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})})
+    onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})==='choice'&&waitingRef.current?'waiting':dualwerkLaunchState({active,sawActive,paired})})
    }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
-  poll();const interval=setInterval(poll,1500),clock=setInterval(()=>setNow(Date.now()),200)
+  poll();const interval=setInterval(poll,1000),clock=setInterval(()=>setNow(Date.now()),100)
   document.addEventListener('visibilitychange',poll)
   return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',poll)}
  },[memberId,visible,onPresence])
@@ -72,7 +73,8 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  if(!enabled||!visible)return null
  if(!current||terminal(current.snapshot.state)){
   if(failed)return <section className="gg-dualwerk" role="status"><strong>Klokkestatus ikkje stadfesta</strong><p>Har du starta ei økt på klokka, må du fullføra der. Elles kan du velja lokal mobiltrening.</p><button type="button" className="secondary-button" onClick={onLocalOnly}>Tren utan klokke</button></section>
-  if(received&&hasWatch)return <section className="gg-dualwerk" aria-label="Vel treningsmodus"><header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/><Link size={15}/><Smartphone size={22}/></span><strong>{waiting?'Ventar på klokka':'Kor vil du trena?'}</strong></header>{waiting?<><p>Opne same WOD på klokka. Vel Start økt → Klokke + mobil. Vent til økta kjem opp her. Klokka styrer tid og resultat; mobilen viser status.</p><p role="status">Leitar etter klokkeøkta …</p><button type="button" className="secondary-button" onClick={()=>setWaiting(false)}>Tilbake til val</button></>:<><p>Vel éi eining som styrer økta, slik at du ikkje lagrar to resultat.</p><button type="button" className="primary-button" onClick={()=>setWaiting(true)}>Klokke + mobil</button><button type="button" className="secondary-button" onClick={onLocalOnly}>Berre mobil</button></>}<small>Ikkje start ei separat mobiløkt medan klokka køyrer.</small></section>
+  if(received&&hasWatch&&!waiting)return <section className="gg-dualwerk-secondary"><button type="button" className="secondary-button" onClick={()=>{setWaiting(true);onPresence?.({memberId,state:'waiting'})}}><Watch size={18}/><Link size={14} color="#ffa348"/><Smartphone size={18}/> Bruk klokke og mobil</button></section>
+  if(received&&hasWatch)return <section className="gg-dualwerk" aria-label="Vel treningsmodus"><header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/><Link size={15}/><Smartphone size={22}/></span><strong>{waiting?'Ventar på klokka':'Kor vil du trena?'}</strong></header>{waiting?<><p>Opne same WOD på klokka. Vel Start økt → Klokke + mobil. Vent til økta kjem opp her. Klokka styrer tid og resultat; mobilen viser status.</p><p role="status">Leitar etter klokkeøkta …</p><button type="button" className="secondary-button" onClick={()=>{setWaiting(false);onPresence?.({memberId,state:'choice'})}}>Tilbake til mobil</button></>:<><p>Vel éi eining som styrer økta, slik at du ikkje lagrar to resultat.</p><button type="button" className="primary-button" onClick={()=>setWaiting(true)}>Klokke + mobil</button><button type="button" className="secondary-button" onClick={onLocalOnly}>Berre mobil</button></>}<small>Ikkje start ei separat mobiløkt medan klokka køyrer.</small></section>
   return received?null:<section className="gg-dualwerk" role="status">Ser etter aktiv klokkeøkt …</section>
  }
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
@@ -80,7 +82,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  // A display-only estimate. Never invent a phase transition or save on the phone.
  const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
  const content=<section className={expanded?'gg-live-timer gg-dualwerk-live':'gg-dualwerk'} aria-label="Samkøyrd trening">
-  <header className={expanded?"gg-live-timer__header":undefined}><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15}/>:<Unlink size={15}/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Klokka styrer · synkronisert vising':'Kontakt ikkje stadfesta'}</small></span><button type="button" className="gg-dualwerk-expand" aria-label={expanded?'Minimer timer':'Fullskjerm timer'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button></header>
+  <header className={expanded?"gg-live-timer__header":undefined}><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15} color="#43d98a"/>:<Unlink size={15} color="#9099a4"/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Klokka styrer · synkronisert vising':'Kontakt ikkje stadfesta'}</small></span><button type="button" className="gg-dualwerk-expand" aria-label={expanded?'Minimer timer':'Fullskjerm timer'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button></header>
   <div className={expanded?'gg-live-timer__body gg-dualwerk-body':undefined}><div className={expanded?'gg-live-timer__clock-area':undefined}><div className="gg-live-timer__status"><h3>{current.title}</h3><div className="gg-live-timer__phase">{status}</div></div><div className={expanded?'gg-clock-digit-slot':undefined}><div className={expanded?'gg-live-timer__time':'gg-dualwerk-time'} role="timer" aria-label={fresh?'Estimert synkron tid':'Sist motteken tid'}>{time(displaySeconds)}</div></div><div className="gg-live-timer__time-label">{fresh?s.direction==='down'?'TID ATT':s.direction==='up'?'MEDGÅTT TID':'TID':'SIST STADFESTA TID'}</div></div><div className={expanded?'gg-live-timer__context':undefined}><div className="gg-live-timer__exercise"><div className="gg-live-timer__exercise-title"><span>AKTUELL DEL</span></div><strong>{current.partTitle}</strong><small>{current.format}</small></div>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
   </div></div><footer className={expanded?'gg-live-timer__footer gg-dualwerk-footer':undefined}><p className="gg-dualwerk-note">{fresh?'Klokka styrer økta. Mobilen viser tida mellom stadfesta oppdateringar.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka held fram sjølvstendig.'}</p>
