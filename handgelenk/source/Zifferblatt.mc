@@ -731,20 +731,27 @@ class Zifferblatt {
             heading(dc,31,"Øktdetalj",accent);
             button(dc,70,55,120,30,"Førre",false);
             if(row!=null){
-                var items=row["sets"];
-                if(items.size()>0){
+                var items=row["sets"];var planned=hgHistoryProgramSets(row);
+                if(planned.size()>0){
+                    var pos=minValue(maxValue(0,v.detailPos),planned.size()-1);var s=planned[pos];
+                    label(dc,98,(pos+1).toString()+"/"+planned.size().toString()+" sett",dim);
+                    boundedText(dc,130,120,G.FONT_SMALL,s[0],G.COLOR_WHITE,210,22);
+                    var load=s[2]==null?"Ukjend kg":s[2].format("%.2f")+" kg";
+                    boundedText(dc,130,145,G.FONT_MEDIUM,s[1].toString()+" × "+load,accent,210,28);
+                }else if(items.size()>0){
                     var set=items[v.detailPos];
                     label(dc,98,(v.detailPos+1).toString()+"/"+items.size().toString(),dim);
-                    text(dc,130,120,G.FONT_SMALL,v.strength.exercises[set[0]],G.COLOR_WHITE);
-                    text(dc,130,145,G.FONT_MEDIUM,set[1].toString()+" x "+v.strength.kgText(set[2]),accent);
+                    boundedText(dc,130,120,G.FONT_SMALL,v.strength.exercises[set[0]],G.COLOR_WHITE,210,22);
+                    boundedText(dc,130,145,G.FONT_MEDIUM,set[1].toString()+" x "+v.strength.kgText(set[2]),accent,210,28);
                 }else{
                     text(dc,130,115,G.FONT_MEDIUM,v.mmss(row["seconds"]),G.COLOR_WHITE);
                     label(dc,143,row["laps"].size().toString()+" RUNDAR",accent);
                 }
             }
             button(dc,70,166,120,29,"Neste",false);
-            button(dc,57,199,146,31,"Slett lokalt",false);
-            foot(dc,239,"START · Slett");
+            var pending=row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending");
+            if(pending){label(dc,214,"Vent på GG-synk",accent);}
+            else{button(dc,57,199,146,31,"Slett lokalt",false);foot(dc,239,"START · Slett");}
         } else if(screen==10) {
             heading(dc,48,"Slett lokal kopi?",red);
             label(dc,85,"GARMIN ER UENDRA",dim);

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8');
 const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
-const ctx=vm.createContext({minValue:Math.min,maxValue:Math.max,M:{sqrt:Math.sqrt},Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000}});
+const ctx=vm.createContext({minValue:Math.min,maxValue:Math.max,tickDelta:(a,b)=>a-b,M:{sqrt:Math.sqrt},Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000}});
 function method(src,name){const from=src.indexOf('    function '+name+'('),begin=src.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++;}
  const args=src.slice(src.indexOf('(',from)+1,src.indexOf(')',from));
  const body=src.slice(begin+1,end-1).replaceAll('.toNumber()','').replace(/"([A-Za-z]+)"=>/g,'"$1":');
@@ -35,7 +35,7 @@ test('START pauses and LAP registers from every active data page',()=>{
  const select=method(app,'select'),back=method(app,'back');
  for(const screen of [2,3,11,16,26,27]){
   let paused=0,laps=0,checkpoints=0;
-  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',clearSetTiming(){},captureActivityTotals(){},checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
+  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',storageOk:true,clearSetTiming(){},captureActivityTotals(){},checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
   v.back=back.bind(v);select.call(v);assert.equal(v.screen,19);assert.equal(v.engine.state,2);assert.equal(paused,1);assert.equal(laps,0);assert.equal(checkpoints,1);assert.equal(v.pauseChoice,0);
   v.screen=screen;v.engine.state=1;back.call(v);assert.equal(v.screen,2);assert.equal(v.engine.state,1);assert.equal(laps,1);assert.equal(paused,1);
  }

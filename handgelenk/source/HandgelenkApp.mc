@@ -59,6 +59,24 @@ function hgHomeHit(x,y){
     for(var i=0;i<6;i+=1){if(hgEditorContains(hgHomeRect(i),x,y)){return i;}}
     return -1;
 }
+// Program results store actual confirmed sets independently of local quick-strength rows.
+// Older archives have no movement names; show an explicit unknown name instead of guessing.
+function hgHistoryProgramSets(row){
+    if(row==null){return [];}
+    if(row["historySets"]!=null){return row["historySets"];}
+    var out=[];var result=row["programResult"];
+    if(result==null||result["parts"]==null){return out;}
+    var parts=result["parts"];
+    for(var i=0;i<parts.size()&&out.size()<60;i+=1){
+        var sets=parts[i]["sets"];
+        if(sets==null){continue;}
+        for(var j=0;j<sets.size()&&out.size()<60;j+=1){
+            var s=sets[j];
+            if(s["confirmed"]==true&&s["reps"]!=null){out.add(["Ukjend øving",s["reps"],s["kg"]]);}
+        }
+    }
+    return out;
+}
 class Uhrwerk {
     var mode = 0; // AMRAP, EMOM, TABATA, INTERVALL, FOR TIME, STOPPEKLOKKE
     var minutes = 12;
@@ -456,6 +474,26 @@ class HandgelenkView extends Ui.View {
         if(result!=null){result["activityMetrics"]={"calories"=>pulswerk.calories,"timerMillis"=>pulswerk.recordedMillis,"averageHeartRate"=>pulswerk.average,"maxHeartRate"=>pulswerk.maximum,"trainingEffect"=>pulswerk.trainingEffect,"pulseSamples"=>pulswerk.validSamples,"zoneSamples"=>pulswerk.zoneSamples};}
         return result;
     }
+    // Local-only display snapshot. Never add fields to the server's actual result wire contract.
+    function historySetsSnapshot(){
+        if(!program.active||program.plan==null){return null;}
+        var out=[];var parts=program.plan["parts"];
+        for(var i=0;i<parts.size()&&out.size()<60;i+=1){
+            var part=parts[i];var sets=null;
+            if(i<program.results.size()&&program.results[i]["id"].equals(part["id"])){sets=program.results[i]["sets"];}
+            else if(i==program.partIndex&&!program.partRecorded){sets=program.rows;}
+            if(sets==null){continue;}
+            for(var j=0;j<sets.size()&&out.size()<60;j+=1){
+                var s=sets[j];if(s["confirmed"]!=true||s["reps"]==null){continue;}
+                var name="Ukjend øving";var items=part["items"];
+                for(var k=0;k<items.size();k+=1){
+                    if(items[k]["key"].equals(s["key"])){name=items[k]["name"];break;}
+                }
+                out.add([name,s["reps"],s["kg"]]);
+            }
+        }
+        return out;
+    }
     function resultSnapshot(reason) {
         return {"schema"=>2,"id"=>sessionId,"mode"=>program.active?program.plan["title"]:names[engine.mode],"seconds"=>program.active?program.totalSeconds()+ (program.partRecorded?0:engine.elapsed(Sys.getTimer())/1000):engine.elapsed(Sys.getTimer())/1000,
             "laps"=>engine.laps,"sets"=>strength.rows,"exerciseVersion"=>1,"startedAt"=>startedAt,
@@ -465,6 +503,7 @@ class HandgelenkView extends Ui.View {
             "deviceId"=>program.active?program.deviceId:null,
             "programResult"=>program.active?reviewWireResult():null,
             "programProgress"=>program.active?program.progress():null,
+            "historySets"=>historySetsSnapshot(),
             "localBest"=>recordNotice,"corrections"=>correctionCount,
             "ghostSignature"=>program.active?program.plan["ghostSignature"]:null,
             "syncState"=>program.active&&program.finished&&program.hasMeasured()&&!reviewReady&&!discarding?"pending":"local"};
@@ -784,7 +823,10 @@ class HandgelenkView extends Ui.View {
         else if(screen==8) {historyPos=maxValue(0,minValue(maxValue(0,journal.count()-1),historyPos+delta));}
         else if(screen==9) {
             var row=selectedHistory();
-            if(row!=null) {detailPos=maxValue(0,minValue(maxValue(0,row["sets"].size()-1),detailPos+delta));}
+            if(row!=null) {
+                var planned=hgHistoryProgramSets(row);var count=planned.size()>0?planned.size():row["sets"].size();
+                detailPos=maxValue(0,minValue(maxValue(0,count-1),detailPos+delta));
+            }
         }
         else if (screen==0) { engine.mode=(engine.mode+delta+names.size())%names.size(); }
         else if (screen==1) {
@@ -820,7 +862,11 @@ class HandgelenkView extends Ui.View {
         if(screen==7) {if(editField<2){editField+=1;}else{confirmStrength();}Ui.requestUpdate();return;}
         if(screen==25){openLocalHistory(25);return;}
         if(screen==8) {if(selectedHistory()!=null){screen=9;detailPos=0;} Ui.requestUpdate();return;}
-        if(screen==9) {deleteChoice=0;screen=10;Ui.requestUpdate();return;}
+        if(screen==9) {
+            var row=selectedHistory();
+            if(row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending")){vibrate(3);return;}
+            deleteChoice=0;screen=10;Ui.requestUpdate();return;
+        }
         if(screen==10) {
             if(deleteChoice==0){screen=9;Ui.requestUpdate();return;}
             if(journal.removeAt(historyPos)){historyPos=0;screen=8;}else{deleteChoice=0;screen=9;vibrate(3);}
@@ -1172,14 +1218,14 @@ class HandgelenkView extends Ui.View {
             // GG summary has no detail endpoint yet. Refresh is explicit in MENU.
             // A tap on the read-only summary must not launch a hidden request.
         } else if(screen==8) {
-            if(y>=52 && y<83) {adjust(-1);}
-            else if(y>=88 && y<166) {select();}
-            else if(y>=171 && y<202) {adjust(1);}
-            else if(y>=207 && y<237) {back();}
+            if(x>=70&&x<190&&y>=52&&y<83){adjust(-1);}
+            else if(x>=32&&x<228&&y>=88&&y<166){select();}
+            else if(x>=70&&x<190&&y>=171&&y<202){adjust(1);}
+            else if(x>=70&&x<190&&y>=207&&y<237){back();}
         } else if(screen==9) {
-            if(y>=55 && y<85) {adjust(-1);}
-            else if(y>=166 && y<195) {adjust(1);}
-            else if(y>=199 && y<230 && x>=57 && x<203) {deleteChoice=0;screen=10;}
+            if(x>=70&&x<190&&y>=55&&y<85){adjust(-1);}
+            else if(x>=70&&x<190&&y>=166&&y<195){adjust(1);}
+            else if(y>=199&&y<230&&x>=57&&x<203){select();}
         } else if(screen==12){
             if(x>=45&&x<215&&y>=52&&y<83){adjust(-1);}
             else if(x>=28&&x<232&&y>=88&&y<166){select();}

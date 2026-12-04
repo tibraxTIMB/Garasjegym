@@ -64,7 +64,7 @@ test('full touch buttons have disjoint visible safe targets',()=>{
  assert.equal(hit(0,156,205),false);assert.equal(hit(1,156,205),false);
 });
 
-function sourceMethod(src,name,context){const start=src.indexOf('    function '+name+'(');assert.ok(start>=0,name);const begin=src.indexOf('{',start);let d=1,end=begin+1;while(d){if(src[end]==='{')d++;else if(src[end]==='}')d--;end++;}return vm.runInNewContext('(function('+src.slice(src.indexOf('(',start)+1,src.indexOf(')',start))+'){with(this){'+src.slice(begin+1,end-1)+'}})',context);}
+function sourceMethod(src,name,context){const start=src.indexOf('    function '+name+'(');assert.ok(start>=0,name);const begin=src.indexOf('{',start);let d=1,end=begin+1;while(d){if(src[end]==='{')d++;else if(src[end]==='}')d--;end++;}return vm.runInNewContext('(function('+src.slice(src.indexOf('(',start)+1,src.indexOf(')',start))+'){with(this){'+src.slice(begin+1,end-1).replace(/"([A-Za-z]+)"=>/g,'"$1":')+'}})',context);}
 test('VIVOWERK exercise and dose holds open safe destinations without recording',()=>{
  const src=read('../source/HandgelenkApp.mc'),hold=sourceMethod(src,'liveHold',{Ui:{requestUpdate(){}}});
  for(const mode of [0,1,2,3,4,5,6])for(const warm of [true,false])for(const active of [true,false]){
