@@ -1,7 +1,7 @@
 name: DUALWERK Fran launch candidate
 on:
   push:
-    branches: [fix/dualwerk-fran-launch]
+    branches: [fix/dualwerk-fran-launch, fix/dualwerk-release-review-label]
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,8 @@ jobs:
           VITE_GG_WATCH_ENABLED: 'true'
           VITE_GG_DUALWERK_ENABLED: 'true'
         run: npx vite build
+      - name: Verify exact review action and Python browser scripts
+        working-directory: v2
+        run: |
+          python3 -m py_compile scripts/werkstatt-portal-browser-test.py scripts/tablet-lab-browser-test.py
+          node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const src=fs.readFileSync('src/components/SessionStartReview.jsx','utf8');assert.equal(src.split('>Opne treningstimer</button>').length,2);for(const p of ['scripts/werkstatt-portal-browser-test.py','scripts/tablet-lab-browser-test.py']){const s=fs.readFileSync(p,'utf8');assert.ok(s.includes('Opne treningstimer'));assert.ok(!s.includes('Til klokka'));}"
