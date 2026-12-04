@@ -394,7 +394,7 @@ class Zifferblatt {
         }
     }
     function historyIdentity(dc,date,name){
-        label(dc,89,date,dim);
+        label(dc,92,date,dim);
         boundedText(dc,130,113,G.FONT_SMALL,name,G.COLOR_WHITE,210,22);
     }
     function reviewSummary(v,e){
@@ -718,7 +718,7 @@ class Zifferblatt {
                 historyIdentity(dc,row["date"],row["title"]);
                 var detail=row["seconds"]!=null?v.mmss(row["seconds"].toNumber()):row["kg"]!=null?row["kg"].toString()+" kg":row["rounds"]!=null?row["rounds"].toString()+" rundar":"Registrert økt";
                 boundedText(dc,130,140,G.FONT_MEDIUM,detail,accent,208,27);
-                label(dc,162,row["format"]+(row["reps"]!=null?" · "+row["reps"].toString()+" reps":""),dim);
+                label(dc,163,row["format"]+(row["reps"]!=null?" · "+row["reps"].toString()+" reps":""),dim);
             }else{
                 titlePair(dc,115,v.bridge.ggHistoryStatus,G.COLOR_WHITE);
                 label(dc,148,"MENU · Oppdater",dim);
@@ -736,7 +736,7 @@ class Zifferblatt {
                 fittedClock(dc,140,v.mmss(row["seconds"]),G.COLOR_WHITE,27);
                 var incomplete=row["reason"].equals("interrupted")||row["reason"].equals("incomplete");
                 var synced=row["syncState"]!=null&&row["syncState"].equals("synced");
-                label(dc,162,incomplete?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":synced?"GG lagra":row["fitStatus"],incomplete?accent:synced?green:dim);
+                label(dc,163,incomplete?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":synced?"GG lagra":row["fitStatus"],incomplete?accent:synced?green:dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen klokkeøkter enno",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);

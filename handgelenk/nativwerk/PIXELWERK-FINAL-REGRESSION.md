@@ -1,0 +1,2 @@
+# Final regression correction
+PXL final renderer CI caught Vivoactive history previous-row/date overlap at documented native heights; move date to 92 and status to 163, keeping title 113 and metric 140, maintaining existing hit ranges. Transition source contract now tests the measured single-row next title instead of the obsolete titlePair coordinates. Prior V11 is the last confirmed green baseline; the final candidate must pass renewed CI. Real simulator font assets and physical hardware validation remain required.
