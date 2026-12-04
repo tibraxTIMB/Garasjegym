@@ -62,6 +62,6 @@ export default function GarminExport({data,approved,busy,onAuthorize,owner}){
  <label><input type="checkbox" checked={own} disabled={working} onChange={e=>{setOwn(e.target.checked);clear()}}/>Eg stadfestar at dette er mi eiga individuelle styrkeøkt.</label>
  <label><input type="checkbox" checked={confirmed} disabled={working} onChange={e=>setConfirmed(e.target.checked)}/>Eg har kontrollert øvingskodar, reps, vekter og tidsdata.</label>
  <button type="button" className="primary-button" disabled={!approved||busy||working||mappingBusy||!mappingReady||!confirmed||!own||!start||!elapsed||!timer||!preview.rows.some(r=>!r.problem)||invalid>0&&!skip} onClick={download}>Last ned Garmin FIT</button>
- <GarminEnrichment key={JSON.stringify([id,start,timer,preview.rows.map(r=>[r.id,r.mapping,r.problem])])} preview={preview} owner={owner} start={start} timer={timer} approved={approved&&mappingReady} own={own} busy={busy||working||mappingBusy} onAuthorize={onAuthorize}/>
+ <GarminEnrichment key={JSON.stringify([owner,id,start,timer,preview.log.fit_evidence,preview.rows.map(r=>[r.id,r.exerciseId,r.mapping,r.problem,r.reps,r.kg,r.timing])])} preview={preview} owner={owner} start={start} timer={timer} approved={approved&&mappingReady} own={own} busy={busy||working||mappingBusy} onAuthorize={onAuthorize}/>
  </>}{message&&<p role="status">{message}</p>}<a href="https://connect.garmin.com/modern/import-data" target="_blank" rel="noreferrer">Garmin Connect · manuell import</a></section>
 }
