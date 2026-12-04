@@ -169,3 +169,13 @@ test('mobile visual controls are scoped separately from Werkstatt',()=>{
  assert.match(mobileCss,/\.gg-sixstep-mobile \.wizard-stage-actions\{position:static!important/)
  assert.match(code,/officeMode\?' gg-desktop-wod-production':' gg-sixstep-mobile'/)
 })
+
+test('benchmark collection uses existing saved WOD ids in the folder and part picker',()=>{
+ const library=readFileSync(new URL('../src/components/WodLibrary.jsx',import.meta.url),'utf8')
+ assert.match(library,/changeCollection\('benchmark'\);setQuery\(''\);setShowAdvancedFilters\(false\)/)
+ assert.match(library,/quickFilter==='benchmark'&&categoryOf\(w\)==='benchmark'/)
+ assert.match(library,/quickFilter==='benchmark'&&<div className="librarium-plan-heading"/)
+ assert.match(code,/<optgroup key=\{group\} label=\{group==='benchmark'\?'Benchmark-WOD':'Andre WOD-ar'\}/)
+ assert.match(code,/const w=libraryWods\.find\(w=>w\.id===e\.target\.value\);if\(w\)addMainPart\(null,w\)/)
+ assert.match(code,/prepareLibraryWodPart\(sourceWod,draft\)/)
+})
