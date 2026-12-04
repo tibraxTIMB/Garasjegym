@@ -52,7 +52,7 @@ export function fitPreview(records,id,mappings={},approvals=[]){
   else if(kg!=null&&(!Number.isFinite(kg)||kg<0||kg>4095.875||Math.abs(kg*16-Math.round(kg*16))>1e-6))problem='Vekta kan ikkje representerast nøyaktig i FIT (1/16 kg)'
   else if(!mapping)problem=resolved.reason||'Vel ein nøyaktig Garmin-øving'
   else if(!isStrengthMapping(resolved.row,mapping))problem='Ikkje eigna til repetisjonsbasert styrkeeksport'
-  return {id:s.id,exercise:ex.exercise_name,exerciseId:ex.exercise_id??null,exerciseRecord:ex,number:s.set_number,reps,kg,mapping,mappingStatus:resolved.status,catalogue:resolved.row,problem}
+  return {id:s.id,exercise:ex.exercise_name,exerciseId:ex.exercise_id??null,exerciseRecord:ex,number:s.set_number,reps,kg,mapping,mappingStatus:resolved.status,catalogue:resolved.row,timing:s.garmin_timing??null,problem}
  })
  return {log,rows,knownIndividual:ev.participation==='individual'||ev.manual===true,elapsed:Number(ev.elapsed)>0?Number(ev.elapsed):null}
 }
