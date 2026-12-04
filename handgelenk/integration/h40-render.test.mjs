@@ -38,7 +38,7 @@ function fixture(screen){
  const row={mode:'Styrke',seconds:424,sets:[[0,5,100]],laps:[10,20],syncState:'pending',reason:'stopped',fitStatus:'FIT LAGRA'};
  return {screen:${screen},commandOpen:false,engine:{mode:6,state:1,prep:false,finalRest:true,prepMillis:3000,elapsed:()=>42000,limit:()=>60000,every:60,work:20,rest:10,slots:8,emomSets:8,lapCount:()=>2,laps:[10,20],displaySeconds:()=>42,minutes:12,accumulated:42000},
  names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,ex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgQuarter:200,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,reviewCount:()=>2,totalReps:()=>12,knownVolume:()=>600,lastPart:()=>false,rounds:2,extra:4},
- bridge:{designValue:(key,fallback)=>fallback,ggHistoryRow:()=>({title:'Langt namn på ei treningsøkt',date:'2026-12-02',format:'Styrke',seconds:120,kg:50,reps:5}),ggHistoryStatus:'GG historikk',ggHistoryPos:0,ggHistoryOffset:0,token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
+ bridge:{nativeWorkoutReady:()=>false,nativeWorkoutEligible:()=>false,designValue:(key,fallback)=>fallback,ggHistoryRow:()=>({title:'Langt namn på ei treningsøkt',date:'2026-12-02',format:'Styrke',seconds:120,kg:50,reps:5}),ggHistoryStatus:'GG historikk',ggHistoryPos:0,ggHistoryOffset:0,token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
  pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,calories:164,recordedMillis:42000,trainingEffect:2.7,validSamples:40,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true,totalReps:()=>5,knownVolume:()=>125},
  prefs:{pageOrder:[16,11,3,26,27],eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
@@ -157,4 +157,18 @@ test('primary training text occupies distinct vertical slots for single exercise
   const text=dc.records.filter(r=>r.type==='text'&&r.y>=30&&r.y<=181&&r.x===130).sort((a,b)=>a.y-b.y);
   for(let i=1;i<text.length;i++)assert.ok(text[i].y-text[i-1].y>=(fonts[text[i].f]+fonts[text[i-1].f])/2-1,'overlap: '+text[i-1].t+' / '+text[i].t);
  }
+});
+
+test('preview advertises Garmin only for eligible idle native workout and keeps normal START',()=>{
+ const v=fixture(13);v.program.active=false;
+ for(const [eligible,ready,label] of [[false,false,'BACK · Bibliotek'],[true,false,'MENU · Garmin'],[true,true,'MENU · Garmin klar']]){
+  v.bridge.nativeWorkoutEligible=()=>eligible;v.bridge.nativeWorkoutReady=()=>ready;const dc=makeDc();painter.render(dc,v,1000);
+  assert.ok(dc.records.some(x=>x.t===label));assert.ok(dc.records.some(x=>x.t==='Start økt'));
+ }
+});
+test('completion screen uses explicit Garmin versus local storage language',()=>{
+ const v=fixture(5),dc=makeDc();painter.render(dc,v,1000);
+ assert.ok(dc.records.some(x=>x.t==='Garmin-aktivitet lagra'));
+ assert.ok(dc.records.some(x=>x.t==='Lagra på klokka'));
+ v.storageOk=false;const bad=makeDc();painter.render(bad,v,1000);assert.ok(bad.records.some(x=>x.t==='Lagringsfeil'));
 });

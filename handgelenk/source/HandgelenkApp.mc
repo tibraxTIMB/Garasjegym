@@ -919,7 +919,13 @@ class HandgelenkView extends Ui.View {
             if(program.active&&screen!=16){opts.add("Øvingsoversikt");}if(screen==16){opts.add("Neste øving / dose");opts.add("Førre øving / dose");}if(screen==3){opts.add("Eldre rundetider");opts.add("Nyare rundetider");}
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
-        else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
+        else if(screen==13){
+            if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
+                if(bridge.nativeWorkoutReady(program.plan)){opts.add("Garmin: start styrke");}
+                else{opts.add("Garmin: hent (60s kvile)");}
+            }
+            opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");
+        }
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
         else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
@@ -1017,8 +1023,8 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
         else if(choice.equals("Standard")&&screen==28){prefs.resetPages();pageChoice=0;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}
-        else if(choice.equals("Garmin: hent (60s kvile)")&&screen==12&&nativeCommandEligible()){bridge.downloadNativeWorkout(bridge.planAt(programIndex));}
-        else if(choice.equals("Garmin: start styrke")&&screen==12&&nativeCommandEligible()){bridge.launchNativeWorkout(bridge.planAt(programIndex));}
+        else if(choice.equals("Garmin: hent (60s kvile)")&&(screen==12||screen==13)&&nativeCommandEligible()){bridge.downloadNativeWorkout(screen==13?program.plan:bridge.planAt(programIndex));}
+        else if(choice.equals("Garmin: start styrke")&&(screen==12||screen==13)&&nativeCommandEligible()){bridge.launchNativeWorkout(screen==13?program.plan:bridge.planAt(programIndex));}
         else if(choice.equals("Native: hent test")&&screen==24&&nativeCommandEligible()){bridge.downloadNativePilot();}
         else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
         else if(choice.equals("Test nett")){bridge.probe();}

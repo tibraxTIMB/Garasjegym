@@ -76,3 +76,11 @@ test('private native action is explicit, only on idle library and never starts o
  v.bridge.nativeWorkoutReady=()=>true;v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: start styrke');v.commandSelect();assert.equal(launches,1);
  v.engine.state=1;assert.ok(!Array.from(v.commandOptions()).some(x=>x.startsWith('Garmin:')));
 });
+
+test('preview native path uses selected immutable plan and does not start normal workout',()=>{
+ const v=view(13,0),p={planId:'preview'};v.program.plan=p;v.bridge.nativeWorkoutEligible=x=>x===p;let downloaded=null,launched=null;
+ v.bridge.downloadNativeWorkout=x=>downloaded=x;v.bridge.launchNativeWorkout=x=>launched=x;
+ v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: hent (60s kvile)');v.commandSelect();assert.equal(downloaded,p);assert.equal(launched,null);
+ v.bridge.nativeWorkoutReady=x=>x===p;v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: start styrke');v.commandSelect();assert.equal(launched,p);
+ v.sessionId='pending';assert.ok(!Array.from(v.commandOptions()).some(x=>x.startsWith('Garmin:')));
+});

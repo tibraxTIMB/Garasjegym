@@ -101,6 +101,7 @@ class Zifferblatt {
         var t=value;var n=t.length();
         while(n>0&&dc.getTextWidthInPixels(t,font)>width){n-=1;t=value.substring(0,n)+"…";}
         if(width<=0||dc.getTextWidthInPixels(t,font)>width){return;}
+        if(dc.getFontHeight(font)>22){return;}
         if(active){
             dc.setColor(actionColor(value),G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle(130-half,y-12,half*2,24,12);
@@ -386,6 +387,7 @@ class Zifferblatt {
             if(e.mode==1){context="Intervall "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             var stateLabel=e.mode==4&&!e.prep&&e.state==1?"Medgått":phase;
+            if(e.mode==5&&!e.prep&&e.state==1){stateLabel="Medgått";}
             if(context.length()>0){stateLabel=context+" · "+stateLabel;}
             meta(dc,53,stateLabel,color);
             var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
@@ -399,7 +401,7 @@ class Zifferblatt {
                     var row=rows[idx];var name=row["name"];
                     if(rest){var slot=minValue(e.slots-1,idiv(elapsed,(e.work+e.rest)*1000));if(slot+1<e.slots&&v.bridge.designValue("showNext",true)){name="Neste: "+rows[(slot+1)%rows.size()]["name"];}else{name=slot+1<e.slots?"Kvile":"Siste kvile";}}
                     trainingTitle(dc,146,name,G.COLOR_WHITE);
-                    trainingDose(dc,164,rest?"Kvile":planDose(row),accent);
+                    if(!rest){trainingDose(dc,164,planDose(row),accent);}
                 }else{
                     if(e.mode==1&&scheduledRows.size()>1){
                         boundedText(dc,130,145,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]],-1),G.COLOR_WHITE,218,18);
@@ -497,7 +499,7 @@ class Zifferblatt {
                 }
             }
             dc.setPenWidth(1);
-            }else{meta(dc,151,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE);}
+            }else{label(dc,151,pw.current==null?"Ventar på puls":"Pulsgraf skjult",dim);}
             label(dc,184,pw.restChange==null?"SNITT "+pw.bpm(pw.average)+"   MAKS "+pw.bpm(pw.maximum):"KVILE "+pw.restChange.toString()+" BPM / "+pw.restSeconds.toString()+"s",dim);
             button(dc,65,193,130,36,"Timer",true);livePager(dc,v);
         } else if(screen==3) {
@@ -545,8 +547,8 @@ class Zifferblatt {
             heading(dc,38,v.finishReason.equals("interrupted")?"Avbrote":v.storageOk&&!v.fit.needsSave()?"Bra jobba!":"Lagring ventar",v.storageOk&&!v.fit.needsSave()?green:accent);
             text(dc,130,89,G.FONT_NUMBER_MEDIUM,v.mmss(v.program.active?v.program.totalSeconds():e.accumulated/1000),G.COLOR_WHITE);
             text(dc,130,128,G.FONT_SMALL,v.program.active?v.program.results.size().toString()+" DELAR":e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
-            label(dc,151,v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
-            label(dc,170,v.storageOk?"LOKALT LAGRA":"LAGRINGSFEIL",v.storageOk?green:red);
+            label(dc,151,v.fit.status.equals("FIT LAGRA")?"Garmin-aktivitet lagra":v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
+            label(dc,170,v.storageOk?"Lagra på klokka":"Lagringsfeil",v.storageOk?green:red);
             if(v.program.active){label(dc,183,v.bridge.status,dim);}else if(v.recordNotice!=null){label(dc,183,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,183,v.fit.detailsStatus,dim);}
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
@@ -581,7 +583,7 @@ class Zifferblatt {
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
             label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
             label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
-            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk GG","Hent økter","Send resultat","Tilbake"];
+            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk GG","Hent økter","Synk resultat","Tilbake"];
             for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
             label(dc,235,"Ventande: "+v.journal.pendingCount().toString(),dim);
         } else if(screen==7) {
@@ -693,7 +695,12 @@ class Zifferblatt {
             pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
-            if(screen==13){label(dc,239,"BACK · Bibliotek",dim);}else{livePager(dc,v);}
+            if(screen==13){
+                var nativePlan=v.program.plan;
+                if(v.bridge.nativeWorkoutReady(nativePlan)){label(dc,239,"MENU · Garmin klar",accent);}
+                else if(v.bridge.nativeWorkoutEligible(nativePlan)){label(dc,239,"MENU · Garmin",dim);}
+                else{label(dc,239,"BACK · Bibliotek",dim);}
+            }else{livePager(dc,v);}
         } else if(screen==14){
             var status=v.partStatusLabel();
             heading(dc,35,status,status.equals("Del avslutta")?green:accent);
@@ -701,7 +708,7 @@ class Zifferblatt {
             var sec=v.transitionUntil>0?maxValue(0,(v.transitionUntil-now+999)/1000):0;
             timerNumber(dc,106,sec>0?v.mmss(sec):(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString(),G.COLOR_WHITE);
             var next=v.program.partIndex+1;
-            label(dc,144,sec>0?"Kvile · Auto vidare":"Klar for neste",sec>0?blue:accent);
+            label(dc,144,sec>0?"Kvile · automatisk start":"Neste del",sec>0?blue:accent);
             if(next<v.program.plan["parts"].size()){
                 var part=v.program.plan["parts"][next];
                 titlePair(dc,168,part["title"],G.COLOR_WHITE);
@@ -719,9 +726,9 @@ class Zifferblatt {
             }
             button(dc,65,193,130,36,"Stadfest",true);
         } else if(screen==17||screen==21){
-            heading(dc,32,screen==21?"Juster neste sett":"Stadfest sett",accent);
+            heading(dc,32,screen==21?"Neste sett":"Registrer sett",accent);
             var st=v.program;var name=st.currentItem()["name"];
-            var values=[name,(st.repsKnown?st.reps.toString():"VEL REPS")+" REPS",st.kgText()];
+            var values=[name,st.repsKnown?st.reps.toString()+" reps":"Vel reps",st.kgText()];
             for(var k=0;k<3;k+=1){
                 var y=56+k*42;
                 editorButtons(dc,k,false);
