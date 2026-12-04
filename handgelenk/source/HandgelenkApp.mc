@@ -260,7 +260,37 @@ class HandgelenkView extends Ui.View {
         else{helpFrom=22;prefRow=0;screen=6;}
         Ui.requestUpdate();
     }
-    function openWods(){programIndex=0;if(bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;bridge.refreshPlans();}else{screen=12;if(bridge.count()==0){bridge.refreshPlans();}}Ui.requestUpdate();}
+    function openWods(){
+        programIndex=0;
+        // Cached plans are usable offline; a network request is not a prerequisite.
+        if(bridge.count()>0){screen=12;if(!bridge.busy){openNativeLibrary();}}
+        else if(bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;bridge.refreshPlans();}
+        else{screen=12;bridge.refreshPlans();}
+        Ui.requestUpdate();
+    }
+    function openNativeLibrary(){
+        if(screen!=12||!nativeCommandEligible()||bridge.busy||bridge.count()==0||!(Ui has :Menu2)){return;}
+        var menu=new Ui.Menu2({:title=>"Økter"});
+        for(var i=0;i<bridge.count();i+=1){
+            var p=bridge.planAt(i);
+            menu.addItem(new Ui.MenuItem(p["title"],p["kind"].equals("daily")?"Dagens WOD":p["kind"].equals("assigned")?"Tildelt":p["format"],p["planId"],{}));
+        }
+        menu.addItem(new Ui.MenuItem("Oppdater frå GG",null,"#refresh",{}));
+        if(bridge.morePlans){menu.addItem(new Ui.MenuItem("Neste side",null,"#next",{}));}
+        Ui.pushView(menu,new HgNativeLibraryDelegate(self),Ui.SLIDE_IMMEDIATE);
+    }
+    function nativeLibrarySelected(choice){
+        if(screen!=12||engine.state!=0||engine.prep||program.active||bridge.busy){return;}
+        if(choice.equals("#refresh")){programIndex=0;bridge.refreshPlans();}
+        else if(choice.equals("#next")){programIndex=0;if(bridge.morePlans){bridge.nextPage();}}
+        else{
+            for(var i=0;i<bridge.count();i+=1){
+                var p=bridge.planAt(i);
+                if(p["planId"].equals(choice)){programIndex=i;selectPlan();return;}
+            }
+        }
+        Ui.requestUpdate();
+    }
     function libraryMax(){return bridge.count()+(bridge.morePlans?1:0);}
     function libraryLabel(index){
         if(index<0||index>libraryMax()){return "";}
@@ -1078,6 +1108,12 @@ class HandgelenkView extends Ui.View {
 
 }
 // Garmin owns list rendering, scrolling, touch and button focus in non-training menus.
+class HgNativeLibraryDelegate extends Ui.Menu2InputDelegate {
+    var target;
+    function initialize(v){Menu2InputDelegate.initialize();target=v;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.nativeLibrarySelected(choice);}
+    function onBack(){Ui.popView(Ui.SLIDE_IMMEDIATE);target.goHome();}
+}
 class HgNativeCommandDelegate extends Ui.Menu2InputDelegate {
     var target;var origin;
     function initialize(v,s){Menu2InputDelegate.initialize();target=v;origin=s;}
