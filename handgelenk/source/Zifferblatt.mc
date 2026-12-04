@@ -202,18 +202,13 @@ class Zifferblatt {
     function rule(dc,y) {
         dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(49,y,211,y);
     }
+    // Native arc primitive avoids 120 per-frame trigonometric line segments.
     function ring(dc,fraction,color) {
         dc.setColor(track,G.COLOR_TRANSPARENT);dc.setPenWidth(5);dc.drawCircle(130,130,122);
         dc.setColor(color,G.COLOR_TRANSPARENT);
-        if(fraction>=0.999) {dc.drawCircle(130,130,122);}
-        else if(fraction>0) {
-            // Draw a segmented clockwise arc without angle wrap ambiguity.
-            var segments=(fraction*120).toNumber();
-            for(var i=0;i<segments;i+=1) {
-                var a=(i*3-90)*M.PI/180.0;var b=((i+1)*3-90)*M.PI/180.0;
-                dc.drawLine(130+122*M.cos(a),130+122*M.sin(a),130+122*M.cos(b),130+122*M.sin(b));
-            }
-        }
+        var degrees=minValue(360,maxValue(0,(fraction*360).toNumber()));
+        if(degrees>=360){dc.drawCircle(130,130,122);}
+        else if(degrees>0){dc.drawArc(130,130,122,G.ARC_CLOCKWISE,90,(450-degrees)%360);}
         dc.setPenWidth(1);
     }
     function compactCommand(value){
@@ -290,12 +285,26 @@ class Zifferblatt {
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,focused?G.COLOR_BLACK:danger?red:G.COLOR_WHITE,w-14,h-6);
     }
     // UHRWERK UI 2: shared component geometry, focus, semantic colors.
+    // Reusable vector glyphs: no bitmaps, no extra palette or font dependency.
+    function homeGlyph(dc,id,x,y,color){
+        dc.setColor(color,G.COLOR_TRANSPARENT);dc.setPenWidth(1);
+        if(id==1){
+            dc.drawRoundedRectangle(x-5,y-6,10,12,2);dc.drawLine(x-3,y-2,x+3,y-2);dc.drawLine(x-3,y+2,x+3,y+2);
+        }else if(id==2){
+            dc.drawCircle(x,y,6);dc.drawLine(x,y,x,y-4);dc.drawLine(x,y,x+3,y+2);
+        }else if(id==3){
+            dc.drawLine(x-5,y+5,x-5,y-4);dc.drawLine(x-5,y+5,x+6,y+5);dc.drawLine(x-3,y+1,x,y-2);dc.drawLine(x,y-2,x+3,y);dc.drawLine(x+3,y,x+6,y-5);
+        }else{
+            dc.drawCircle(x,y,5);dc.drawCircle(x,y,2);dc.drawLine(x-7,y,x-5,y);dc.drawLine(x+5,y,x+7,y);dc.drawLine(x,y-7,x,y-5);dc.drawLine(x,y+5,x,y+7);
+        }
+    }
     function homeTile(dc,id,value,active){
         var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
         dc.setColor(active?accent:0x333333,G.COLOR_TRANSPARENT);
         dc.fillRoundedRectangle(x,y,w,h,8);
         if(!active){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(x,y,w,h,8);}
-        boundedText(dc,x+w/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-8);
+        homeGlyph(dc,id,x+13,y+h/2,active?G.COLOR_BLACK:accent);
+        boundedText(dc,x+25+(w-25)/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-29,h-8);
     }
     function homeDashboard(dc,v){
         phoneMark(dc,82,28,v.bridge.phoneConnected());
@@ -307,11 +316,11 @@ class Zifferblatt {
         if(!selected){dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],12);}
         heroTitle(dc,v.homeTitle(),selected?G.COLOR_BLACK:G.COLOR_WHITE);
         boundedText(dc,130,111,G.FONT_XTINY,"START · Opne",selected?G.COLOR_BLACK:accent,144,15);
-        var options=["Økter","Hurtigtimer","Historikk","Oppsett"];
+        var options=["Økter","Timer","Historikk","Oppsett"];
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Ventande: "+waiting.toString():"UP/DOWN · START",waiting>0?accent:dim);
-        label(dc,242,"R7 · IQ",dim);
+        label(dc,242,"R8 · IQ",dim);
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function render(dc,v,now) {
@@ -319,7 +328,7 @@ class Zifferblatt {
         var e=v.engine;var screen=v.screen;
         var theme=v.bridge.designValue("accent","orange");
         dim=v.bridge.designValue("highContrast",false)?0xFFFFFF:0xAAAAAA;
-        accent=theme.equals("blue")?0x00AAFF:theme.equals("white")?0xFFFFFF:theme.equals("red")?0xFF5555:0xFFAA00;
+        accent=hgAccent(theme);
         var title=e.mode==6?"STYRKE":v.names[e.mode];
         if(v.commandOpen&&v.commandValid()){
             var commands=v.commandOptions();var first=v.commandWindow();
