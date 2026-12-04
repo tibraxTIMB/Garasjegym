@@ -93,6 +93,24 @@ export function buildEnrichment(job,activityId,original,catalogue,assignments,na
  }
  return next
 }
+// E07: only exact, watch-measured timing from a single strength exercise is
+// eligible for automatic assignment. No slot-count guessing or invented times.
+export function measuredAssignments(job,original){
+ if(job.identitySource!=='watch'||!Array.isArray(original?.exerciseSets)||!job.sets.every(s=>s.timing&&whole(s.timing.offset_seconds,0,86400)&&whole(s.timing.duration_seconds,1,3600))||new Set(job.sets.map(s=>s.exerciseId)).size!==1)return null
+ const sorted=[...job.sets].sort((a,b)=>a.timing.offset_seconds-b.timing.offset_seconds)
+ let end=0
+ for(const s of sorted){if(s.timing.offset_seconds<end)return null;end=s.timing.offset_seconds+s.timing.duration_seconds;if(end>86400)return null}
+ if(original.exerciseSets.length===0)return sorted.map(s=>({setId:s.setId,offsetSeconds:s.timing.offset_seconds,durationSeconds:s.timing.duration_seconds,timingConfirmed:true}))
+ const active=original.exerciseSets.map((s,i)=>({s,i})).filter(x=>x.s.setType==='ACTIVE')
+ if(active.length!==sorted.length)return null
+ const used=new Set(),out=[]
+ for(const set of sorted){
+  const options=active.filter(({s})=>Math.abs(stamp(s.startTime)/1000-(job.startedAtEpoch+set.timing.offset_seconds))<=2&&Math.abs(s.duration-set.timing.duration_seconds)<=2)
+  if(options.length!==1||used.has(options[0].i))return null
+  used.add(options[0].i);out.push({slot:options[0].i,setId:set.setId})
+ }
+ return out
+}
 const performed=s=>({timing:timing(s),reps:s.repetitionCount??null,weight:s.weight??null,exercises:(s.exercises??[]).map(e=>({category:e.category??null,name:e.name??null}))})
 export function setEvidence(payload){
  if(!Array.isArray(payload?.exerciseSets))fail('Missing Garmin set response')
@@ -121,10 +139,12 @@ export async function runEnrichment({job,transport,journal,assignments,approvedF
  }
  const current=await read(),before=protectedEvidence(current.activity,current.details)
  if(matchActivity(job,[current.activity]).status!=='matched')return {status:'activity-changed',activityId:id}
+ const automatic=!Array.isArray(assignments)?measuredAssignments(job,current.sets):null;
+ if(automatic)assignments=automatic;
  if(!Array.isArray(assignments))return {status:'review-slots',activityId:id,slots:current.sets?.exerciseSets?.map((s,i)=>({slot:i,...performed(s)}))??[]}
  const expected=buildEnrichment(job,id,current.sets,transport.catalogue,assignments,before.summary.elapsed??job.timerSeconds)
  const approval=fingerprint({job,activityId:id,original:current.sets,expected,before})
- if(approvedFingerprint!==approval)return {status:'preview',activityId:id,approval,sets:setEvidence(expected)}
+ if(approvedFingerprint!==approval)return {status:'preview',activityId:id,approval,automatic:!!automatic,sets:setEvidence(expected)}
  // Re-read after review. Refuse a concurrent user edit. A durable reservation stores the backup
  // BEFORE the first write. The adapter must disable automatic HTTP write retries.
  const latest=await read()
