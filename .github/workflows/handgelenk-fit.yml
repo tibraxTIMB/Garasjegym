@@ -1,7 +1,7 @@
 name: HANDGELENK native FIT validation
 on:
   push:
-    branches: [feature/handgelenk-uhrwerk]
+    branches: [feature/handgelenk-uhrwerk, feature/garmin-bruecke-preflight]
     paths: ['handgelenk/integration/**', 'v2/src/lib/eisenbruecke*', 'v2/src/lib/exportwerkFit.js', 'v2/scripts/exportwerk-fit.test.mjs', '.github/workflows/handgelenk-fit.yml']
   workflow_dispatch:
 permissions:
@@ -16,4 +16,4 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
         working-directory: v2
-      - run: node --test handgelenk/integration/*.test.mjs v2/scripts/exportwerk-fit.test.mjs
+      - run: node --test handgelenk/integration/*.test.mjs handgelenk/integration/eisenbruecke/preflight.test.mjs v2/scripts/exportwerk-fit.test.mjs
