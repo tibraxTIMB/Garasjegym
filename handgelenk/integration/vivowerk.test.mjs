@@ -60,8 +60,8 @@ test('Vivoactive data pages use vertical gestures; right swipe returns to timer 
 test('full touch buttons have disjoint visible safe targets',()=>{
  const a=read('../source/HandgelenkApp.mc');const geo=a.slice(a.indexOf('function hgRect(id)'),a.indexOf('class Uhrwerk {'));
  const {rect,hit}=vm.runInNewContext(geo+';({rect:hgRect,hit:hgHit})');
- for(const id of [0,1]){const [x,y,w,h]=rect(id);assert.ok(w>=44&&h>=34);for(const xx of [x,x+w])for(const yy of [y,y+h])assert.ok(Math.hypot(xx-130,yy-130)<=127.5);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){assert.equal(hit(id,xx,yy),true);assert.equal(hit(1-id,xx,yy),false);}}
- assert.equal(hit(0,151,205),false);assert.equal(hit(1,151,205),false);
+ for(const id of [0,1]){const [x,y,w,h]=rect(id);assert.ok(w>=44&&h>=40);for(const xx of [x,x+w])for(const yy of [y,y+h])assert.ok(Math.hypot(xx-130,yy-130)<=127.5);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){assert.equal(hit(id,xx,yy),true);assert.equal(hit(1-id,xx,yy),false);}}
+ assert.equal(hit(0,156,205),false);assert.equal(hit(1,156,205),false);
 });
 
 function sourceMethod(src,name,context){const start=src.indexOf('    function '+name+'(');assert.ok(start>=0,name);const begin=src.indexOf('{',start);let d=1,end=begin+1;while(d){if(src[end]==='{')d++;else if(src[end]==='}')d--;end++;}return vm.runInNewContext('(function('+src.slice(src.indexOf('(',start)+1,src.indexOf(')',start))+'){with(this){'+src.slice(begin+1,end-1)+'}})',context);}
@@ -82,4 +82,14 @@ test('release tap after hold is suppressed only nearby and within time window',(
  const a=make();assert.equal(fn.call(a,134,175,1550),true);assert.equal(fn.call(a,134,175,1600),false);
  const b=make();assert.equal(fn.call(b,200,210,1150),false);assert.equal(fn.call(b,130,173,1701),false);assert.equal(b.lastHoldTick,null);
  assert.equal(fn.call(make(),130,173,999),false);
+});
+
+test('timed strength immediate second press preserves the active set and does not log',()=>{
+ const src=read('../source/HandgelenkApp.mc');let now=10000;let calls=0;const fn=sourceMethod(src,'timedSetAction',{Sys:{getTimer:()=>now},Time:{now:()=>({value:()=>Math.floor(now/1000)})},tickDelta:(a,b)=>a-b,Ui:{requestUpdate(){}}});
+ const x={engine:{state:1},program:{totalSets:()=>0,remainingSets:()=>3,quickEligible:()=>true},timedStrength:()=>true,setStartEpoch:null,setStartTick:null,setTiming:null,startedAt:1,vibrate(){},confirmPlanSet(){calls++}};
+ fn.call(x);assert.equal(x.setStartTick,10000);now=10200;fn.call(x);assert.equal(calls,0);assert.equal(x.setStartTick,10000);
+ now=12500;fn.call(x);assert.equal(calls,1);assert.equal(x.setStartTick,null);assert.equal(x.setTiming.durationSeconds,2);
+});
+test('explicit work confirmation is distinct from phase vibration, and pause offers touch menu',()=>{
+ const a=read('../source/HandgelenkApp.mc'),f=read('../source/Zifferblatt.mc');assert.match(a,/cue==8/);assert.match(a,/screen=2;vibrate\(storageOk\?8:3\)/);assert.match(f,/v\.prefs\.touchRequired\)\{button\(dc,66,206,128,30,"Meir"/);
 });

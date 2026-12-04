@@ -849,7 +849,8 @@ class Zifferblatt {
             pauseButton(dc,42,66,176,38,"Fortset",v.pauseChoice==0,false);
             if(options.size()==3){pauseButton(dc,42,111,176,38,"Avslutt del",v.pauseChoice==1,false);}
             pauseButton(dc,53,156,154,38,"Avslutt økt",v.pauseChoice==options.size()-1,true);
-            foot(dc,218,"START · Vel");
+            if(v.prefs.touchRequired){button(dc,66,206,128,30,"Meir",false);}
+            else{foot(dc,218,"START · Vel");}
         }else if(screen==20){
             var pw=v.pulswerk;
             heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
