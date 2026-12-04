@@ -1,2 +1,5 @@
-// Compile-time target profile, not a user or phone setting.
+// Compile-time target profile; robust MIP, all physical controls.
 function hgTouchFirst(){return false;}
+function hgTargetSide(){return 260;}
+function hgAmoled(){return false;}
+function hgMenuRowHeight(){return 66;}
