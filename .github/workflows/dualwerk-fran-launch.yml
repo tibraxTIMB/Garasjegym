@@ -1,0 +1,36 @@
+name: DUALWERK Fran launch candidate
+on:
+  push:
+    branches: [fix/dualwerk-fran-launch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test explicit launch gate and wake lock
+        working-directory: v2
+        run: node --test scripts/dualwerk-pilot-view.test.mjs scripts/dualwerk-pilot-wake-lock.test.mjs scripts/kommando-contact.test.mjs scripts/kommando-zentrale.test.mjs
+      - name: Install dependencies
+        working-directory: v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify complete regression suite
+        working-directory: v2
+        run: npm test
+      - name: Prepare production renderer
+        working-directory: v2
+        run: npm run install:renderer
+      - name: Build candidate using synthetic configuration
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://fixture.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_WATCH_ENABLED: 'true'
+          VITE_GG_DUALWERK_ENABLED: 'true'
+        run: npx vite build

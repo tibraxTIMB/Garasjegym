@@ -7,22 +7,23 @@ const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VI
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const dualwerkEnabled=enabled
-import {readDualwerkSession,dualwerkPresentation,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
+import {readDualwerkSession,dualwerkPresentation,dualwerkLaunchState,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(Date.now()),[failed,setFailed]=useState(false)
+ const [hasWatch,setHasWatch]=useState(false),[waiting,setWaiting]=useState(false)
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
  const detachLock=useRef(false),responseFence=useRef(0)
  const generation=useRef(0)
  const [wakeStatus,setWakeStatus]=useState('requesting')
- const keepAwake=enabled&&visible&&!!current&&!terminal(current.snapshot.state)
+ const keepAwake=enabled&&visible&&(waiting||!!current&&!terminal(current.snapshot.state))
  useEffect(()=>{
   if(!keepAwake)return
   return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
  },[keepAwake,memberId])
- useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
+ useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);setHasWatch(false);setWaiting(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
-  const seq=++generation.current;let busy=false;let disposed=false;let controller=null
+  const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false
   async function poll(){
    if(busy||disposed||document.visibilityState==='hidden')return
    const fence=responseFence.current;busy=true;controller=new AbortController()
@@ -31,9 +32,17 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualStatus',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
     if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current||fence!==responseFence.current)return
     const next=readDualwerkSession(value)
-    if(detachLock.current)return
+    const active=!!next&&!terminal(next.snapshot.state)
+    if(!active&&!sawActive&&paired===null){
+     const devicesRes=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'devices',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+     if(!devicesRes.ok)throw Error('Device status');const d=await devicesRes.json();if(!Array.isArray(d.devices))throw Error('Device status')
+     paired=d.devices.some(x=>!x.revoked&&!x.expired)
+    }
+    if(disposed||seq!==generation.current||fence!==responseFence.current||detachLock.current)return
+    if(active){sawActive=true;setWaiting(false)}
+    setHasWatch(!sawActive&&paired===true)
     setCurrent(next);setReceived(Date.now());setNow(Date.now());setFailed(false);
-    onPresence?.({memberId,state:next&&!terminal(next.snapshot.state)?'active':'none'})
+    onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})})
    }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
   poll();const interval=setInterval(poll,5000),clock=setInterval(()=>setNow(Date.now()),1000)
@@ -56,6 +65,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  if(!enabled||!visible)return null
  if(!current||terminal(current.snapshot.state)){
   if(failed)return <section className="gg-dualwerk" role="status"><strong>Klokkestatus ikkje stadfesta</strong><p>Har du starta ei økt på klokka, må du fullføra der. Elles kan du velja lokal mobiltrening.</p><button type="button" className="secondary-button" onClick={onLocalOnly}>Tren utan klokke</button></section>
+  if(received&&hasWatch)return <section className="gg-dualwerk" aria-label="Vel treningsmodus"><header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/><Link size={15}/><Smartphone size={22}/></span><strong>{waiting?'Ventar på klokka':'Kor vil du trena?'}</strong></header>{waiting?<><p>Opne same WOD på klokka. Vel Start økt → Klokke + mobil. Vent til økta kjem opp her. Klokka styrer tid og resultat; mobilen viser status.</p><p role="status">Leitar etter klokkeøkta …</p><button type="button" className="secondary-button" onClick={()=>setWaiting(false)}>Tilbake til val</button></>:<><p>Vel éi eining som styrer økta, slik at du ikkje lagrar to resultat.</p><button type="button" className="primary-button" onClick={()=>setWaiting(true)}>Klokke + mobil</button><button type="button" className="secondary-button" onClick={onLocalOnly}>Berre mobil</button></>}<small>Ikkje start ei separat mobiløkt medan klokka køyrer.</small></section>
   return received?null:<section className="gg-dualwerk" role="status">Ser etter aktiv klokkeøkt …</section>
  }
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})

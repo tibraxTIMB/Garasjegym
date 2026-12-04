@@ -13,3 +13,8 @@ export function dualwerkPresentation(r,{now,received,failed}){
  const fresh=!failed&&r.fresh&&age<=12000&&!dualwerkTerminal(r.snapshot.state)
  return {age,fresh,pulse:fresh?r.snapshot.pulse:null}
 }
+
+// A paired member must choose one owner before creating a separate local session.
+export function dualwerkLaunchState({active,sawActive,paired}){
+ return active?'active':!sawActive&&paired===true?'choice':'none'
+}
