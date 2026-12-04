@@ -6,6 +6,9 @@ import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
 import {watchGhostSignature} from './ghost.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
+// An app-scoped identifier is metadata only. Never use it as a bearer credential.
+const physicalHash=v=>typeof v==='string'&&/^[A-Za-z0-9]{8,128}$/.test(v)?hash('gg-watch-identity-v1:'+v):null;
+const deviceUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
 export function createBridge({repository,store,clock=Date.now,saveEnabled=true}){
@@ -35,10 +38,10 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    return {deviceId,token,expiresInSeconds:90*86400,saveEnabled:saveEnabled===true};
  }
  // Watch-initiated pairing: the displayed code is never a device credential.
- async function pairStart(){
+ async function pairStart(body){
    if(typeof store.startChallenge!=='function')throw fail(503,'Watch pairing unavailable');
    const pollToken=secret(),code=randomBytes(6).toString('hex').toUpperCase(),deviceId=randomUUID();
-   if(!await store.startChallenge(hash(pollToken),hash(code),deviceId))throw fail(429,'Pairing busy; try later');
+   if(!await store.startChallenge(hash(pollToken),hash(code),deviceId,physicalHash(body?.physicalId)))throw fail(429,'Pairing busy; try later');
    return {code,pollToken,expiresInSeconds:600};
  }
  async function pairPoll(pollToken){
@@ -51,12 +54,13 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    if(typeof store.challengePending!=='function'||!await store.challengePending(hash(pollToken)))throw fail(404,'Pairing expired');
    return {pending:true};
  }
- async function claimCode(session,code){
+ async function claimCode(session,code,replacement=null){
    const member=await memberAuth(session);
    if(typeof code!=='string')throw fail(400,'Invalid pairing code');
    code=code.replace(/[ -]/g,'').toUpperCase();
    if(!/^[A-F0-9]{12}$/.test(code))throw fail(400,'Invalid pairing code');
-   if(typeof store.claimChallenge!=='function'||!await store.claimChallenge(hash(code),member.id))throw fail(404,'Pairing expired or already used');
+   if(replacement!==null&&!deviceUuid(replacement))throw fail(400,'Invalid existing device');
+   if(typeof store.claimChallenge!=='function'||!await store.claimChallenge(hash(code),member.id,replacement))throw fail(404,'Pairing expired or already used');
    return {claimed:true};
  }
  async function auth(token){
@@ -72,8 +76,16 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    }
    return device;
  }
- async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false}={}){
+ async function identify(d,physicalId){
+   const ph=physicalHash(physicalId);
+   if(ph&&typeof store.identifyDevice==='function'){
+     try{return await store.identifyDevice(d,ph)===true;}catch{return false;}
+   }
+   return false;
+ }
+ async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false,physicalId=null}={}){
    const d=await auth(token);
+   await identify(d,physicalId);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
    if(favorites!==null&&(!Array.isArray(favorites)||favorites.length>24||favorites.some(x=>typeof x!=='string'||!/^[0-9a-fA-F-]{36}$/.test(x))))throw fail(400,'Invalid favorites');
    const entries=await repository.listOwnAvailableWods(d.memberId,day,d);
@@ -154,7 +166,16 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
    const m=await memberAuth(verifiedSession);
    if(typeof store.listMemberDevices!=='function')throw fail(503,'Device management unavailable');
    const rows=await store.listMemberDevices(m.id);
-   return {devices:rows.map(d=>({deviceId:d.id,issuedAt:d.now,lastSeenAt:Number.isSafeInteger(d.lastSeen)?d.lastSeen:null,expiresAt:d.expires,revoked:d.revoked===true,expired:d.expires<=clock()}))};
+   return {devices:rows.map(d=>({deviceId:d.id,issuedAt:d.now,lastSeenAt:Number.isSafeInteger(d.lastSeen)?d.lastSeen:null,expiresAt:d.expires,revoked:d.revoked===true,expired:d.expires<=clock(),name:typeof d.name==='string'?d.name:null,primary:d.primary===true,recognized:typeof d.physicalHash==='string'}))};
+ }
+ async function memberIdentity(session,body,primary){
+   const m=await memberAuth(session);
+   if(!deviceUuid(body?.deviceId))throw fail(400,'Invalid device');
+   const name=primary?null:typeof body?.name==='string'?body.name.trim():null;
+   if(!primary&&(!name||[...name].length>40||/[\u0000-\u001f\u007f]/.test(name)))throw fail(400,'Invalid watch name');
+   if(typeof store.setMemberIdentity!=='function')throw fail(503,'Identity unavailable');
+   if(!await store.setMemberIdentity(m.id,body.deviceId,primary?'primary':'rename',name))throw fail(404,'Device unavailable');
+   return {updated:true};
  }
  async function memberRevoke(verifiedSession,deviceId){
    const m=await memberAuth(verifiedSession);
@@ -166,9 +187,9 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
  async function handle({action,token,body}){
    switch(action){
      case 'pair':return pair(body?.code);
-     case 'pairStart':return pairStart();
+     case 'pairStart':return pairStart(body);
      case 'pairPoll':return pairPoll(body?.pollToken);
-     case 'status':{const d=await auth(token);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true};}
+     case 'status':{const d=await auth(token);const recognized=await identify(d,body?.physicalId);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true,recognized};}
      case 'design':return watchDesign(token,body);
      case 'plans':return plans(token,body);
      case 'history':return history(token,body?.offset??0);
@@ -178,7 +199,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      default:throw fail(404,'Unknown action');
    }
  }
- return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode,memberSend,memberDesign};
+ return {enroll,pair,plans,save,handle,memberDevices,memberRevoke,claimCode,memberSend,memberDesign,memberIdentity};
 }
 
 // Bound incoming bytes before parsing; Content-Length is only an early hint.
@@ -220,9 +241,10 @@ export function createMemberHttpHandler(bridge){
      const body=await boundedJson(req,8192),session=auth.slice(7);
      if(body.action==='designGet'||body.action==='designSet')return json(200,await bridge.memberDesign(session,body.body,body.action==='designSet'));
      if(body.action==='sendWod')return json(200,await bridge.memberSend(session,body.body?.wodId));
-     if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code));
+     if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code,body.body?.replaceDeviceId??null));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));
      if(body.action==='devices')return json(200,await bridge.memberDevices(session));
+     if(body.action==='renameDevice'||body.action==='primaryDevice')return json(200,await bridge.memberIdentity(session,body.body,body.action==='primaryDevice'));
      if(body.action==='revokeDevice')return json(200,await bridge.memberRevoke(session,body.body?.deviceId));
      return json(404,{error:'Unknown action'});
    }catch(e){return json(e.status||400,{error:e.status?e.message:'Request rejected'});}
