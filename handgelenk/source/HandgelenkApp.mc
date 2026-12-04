@@ -16,6 +16,8 @@ function maxValue(a,b) { return a>b?a:b; }
 function idiv(a,b) {return (a/b).toNumber();}
 // Monotonic timer wrap: signed 32-bit Sys.getTimer rollover.
 function tickDelta(now,then){return now-then;}
+// Timed work reaching its programmed duration is not a failed For Time cap.
+function naturalFinishStatus(mode){return mode==4?"time_cap":"completed";}
 // Shared render/hit-test contract, normalized to 260x260 device display.
 function hgRect(id){
     if(id==0){return [45,188,84,30];}
@@ -392,7 +394,7 @@ class HandgelenkView extends Ui.View {
             pulse=null;pulswerk.current=null;pulswerk.recovery(false,tickNow);
         }
         vibrate(cue);
-        if (cue==4) { if(program.active){endPart("time_cap");}else{finishReason="time_cap";fit.pause();openReview();} }
+        if (cue==4) { var status=naturalFinishStatus(engine.mode);if(program.active){endPart(status);}else{finishReason=status.equals("completed")?"stopped":status;fit.pause();openReview();} }
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
         if(screen==25){bridge.historyTick();}
@@ -481,6 +483,7 @@ class HandgelenkView extends Ui.View {
     function endPart(status){
         if(engine.state!=3){engine.finish(Sys.getTimer());}
         fit.pause();pendingPartStatus=status;
+        if(program.part()["mode"]==1&&status.equals("completed")){program.rounds=engine.emomSets;}
         if(program.part()["mode"]==0&&!program.part()["warm"]){
             program.rounds=engine.lapCount();program.extra=0;resultField=0;screen=15;
             checkpoint();
@@ -791,10 +794,27 @@ class HandgelenkView extends Ui.View {
     }
     function closeCommand(){commandOpen=false;Ui.requestUpdate();}
     function commandValid(){return commandOpen&&screen==commandFrom&&engine.state==commandState&&engine.prep==commandPrep&&!discarding;}
+    function nativeCommandEligible(){
+        // Do not push a native view while training, preparing, transitioning, or saving.
+        // View.onHide stops refreshTimer: the live overlay must remain in the current view.
+        return engine.state==0&&!engine.prep&&sessionId==null&&!discarding&&!program.active&&!fit.needsSave()&&(screen==22||screen==0||screen==1||screen==6||screen==12||screen==13||screen==24||screen==25||screen==28);
+    }
+    function nativeCommandSelected(origin,choice){
+        if(screen!=origin||!nativeCommandEligible()){return;}
+        var opts=commandOptions();
+        for(var i=0;i<opts.size();i+=1){if(opts[i].equals(choice)){
+            commandFrom=screen;commandState=engine.state;commandPrep=engine.prep;commandChoice=i;commandOpen=true;commandSelect();return;
+        }}
+    }
     function openCommand(){
         if(commandOpen){closeCommand();return;}
         // Confirmation, saving, preparation and transition screens retain exclusive controls.
         if(discarding||engine.prep||commandOptions().size()<2){return;}
+        if(nativeCommandEligible()&&(Ui has :Menu2)){
+            var opts=commandOptions();var menu=new Ui.Menu2({:title=>"HANDGELENK"});
+            for(var i=0;i<opts.size();i+=1){menu.addItem(new Ui.MenuItem(opts[i],null,opts[i],{}));}
+            Ui.pushView(menu,new HgNativeCommandDelegate(self,screen),Ui.SLIDE_IMMEDIATE);return;
+        }
         commandFrom=screen;commandState=engine.state;commandPrep=engine.prep;
         commandChoice=0;commandOpen=true;Ui.requestUpdate();
     }
@@ -1056,6 +1076,12 @@ class HandgelenkView extends Ui.View {
     }
     function onUpdate(dc) {face.render(dc,self,Sys.getTimer());}
 
+}
+// Garmin owns list rendering, scrolling, touch and button focus in non-training menus.
+class HgNativeCommandDelegate extends Ui.Menu2InputDelegate {
+    var target;var origin;
+    function initialize(v,s){Menu2InputDelegate.initialize();target=v;origin=s;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.nativeCommandSelected(origin,choice);}
 }
 class HandgelenkDelegate extends Ui.InputDelegate {
     var view;
