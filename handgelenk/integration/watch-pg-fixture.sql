@@ -47,3 +47,7 @@ INSERT INTO public.pt_wod_assignments(id,member_id,wod_id,status,scheduled_date,
 -- Explicit executable prescriptions for the subsequent HTTP adapter contract.
 UPDATE public.wods SET timer_settings='{"workout_schema":{"duration_seconds":120,"items":[{"exercise_id":"70000000-0000-4000-8000-000000000001","exercise_name":"Bench","reps":5,"load_kg":50}]}}'::jsonb WHERE id='30000000-0000-4000-8000-000000000001';
 UPDATE public.wods SET timer_settings='{"workout_schema":{"items":[{"exercise_id":"70000000-0000-4000-8000-000000000001","exercise_name":"Bench","reps":5,"sets":2,"load_kg":50}]}}'::jsonb WHERE format='Strength';
+
+-- E02 fixture exercise definitions (not actual member data).
+CREATE TABLE public.exercises(id uuid PRIMARY KEY);
+INSERT INTO public.exercises VALUES ('9630ac24-7fd4-4327-a116-3fad31330ab0'),('74cba308-a17e-4b85-bda1-f88f93fcbcc5');
