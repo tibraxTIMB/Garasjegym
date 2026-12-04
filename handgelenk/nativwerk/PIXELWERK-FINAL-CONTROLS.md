@@ -1,0 +1,2 @@
+# Final control polish
+AMRAP displays two prescribed movement doses and remaining count, not invented active movement or measured repetitions; existing round engine unchanged. Live movement view now lets touch cycle dose pages. History START returns, contextual delete is explicit and guarded against pending data; archive removeAt protection remains. New renderer and menu tests. No new unsupported format claim or Connect API writer. PXL12 real CFT font / physical pilot remain blocked; no deployment.

@@ -17,7 +17,7 @@ for(const name of ['nativeCommandEligible','commandOptions','closeCommand','comm
  methods[name]=vm.runInContext('(function('+args+'){with(this){'+body.slice(begin+1,end-1)+'}})',ctx);
 }
 function view(screen=22,state=0){
- const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},programIndex:0,bridge:{busy:false,nativePilot:null,planAt:()=>null,nativeWorkoutEligible:()=>false,nativeWorkoutReady:()=>false},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
+ const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},programIndex:0,bridge:{busy:false,nativePilot:null,planAt:()=>null,nativeWorkoutEligible:()=>false,nativeWorkoutReady:()=>false},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,canDeleteHistory:()=>false,dataPageProfile:()=>"local"};
  // Monkey C implicit self calls require bound JS methods.
  for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
  return v;
@@ -84,3 +84,5 @@ test('preview native path uses selected immutable plan and does not start normal
  v.bridge.nativeWorkoutReady=x=>x===p;v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: start styrke');v.commandSelect();assert.equal(launched,p);
  v.sessionId='pending';assert.ok(!Array.from(v.commandOptions()).some(x=>x.startsWith('Garmin:')));
 });
+
+test('history deletion is explicit and unavailable for pending results',()=>{const v=view(9);let requested=0;v.requestHistoryDelete=()=>requested++;assert.ok(!Array.from(v.commandOptions()).includes('Slett lokal kopi'));v.canDeleteHistory=()=>true;v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Slett lokal kopi');v.commandSelect();assert.equal(requested,1);});

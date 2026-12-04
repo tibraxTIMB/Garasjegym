@@ -782,6 +782,14 @@ class HandgelenkView extends Ui.View {
     function openHistory() {if(archiveFault||!journal.canStart()){openLocalHistory(22);return;}screen=25;bridge.loadGGHistory(0);Ui.requestUpdate();}
     function openLocalHistory(from){historyFrom=from;historyPos=0;detailPos=0;screen=8;Ui.requestUpdate();}
     function selectedHistory() {return journal.readAt(historyPos);}
+    function canDeleteHistory(){
+        var row=selectedHistory();
+        return row!=null&&(row["syncState"]==null||!row["syncState"].equals("pending"));
+    }
+    function requestHistoryDelete(){
+        if(screen!=9||!canDeleteHistory()){return;}
+        deleteChoice=0;screen=10;Ui.requestUpdate();
+    }
     function openStrength() {
         if(strength.rows.size()>=60) {vibrate(3);return;}
         editField=0;strength.beginEdit();screen=7;Ui.requestUpdate();
@@ -868,11 +876,7 @@ class HandgelenkView extends Ui.View {
         if(screen==7) {if(editField<2){editField+=1;}else{confirmStrength();}Ui.requestUpdate();return;}
         if(screen==25){openLocalHistory(25);return;}
         if(screen==8) {if(selectedHistory()!=null){screen=9;detailPos=0;} Ui.requestUpdate();return;}
-        if(screen==9) {
-            var row=selectedHistory();
-            if(row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending")){vibrate(3);return;}
-            deleteChoice=0;screen=10;Ui.requestUpdate();return;
-        }
+        if(screen==9){back();return;}
         if(screen==10) {
             if(deleteChoice==0){screen=9;Ui.requestUpdate();return;}
             if(journal.removeAt(historyPos)){historyPos=0;screen=8;}else{deleteChoice=0;screen=9;vibrate(3);}
@@ -990,7 +994,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
         else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
-        else if(screen==8||screen==9){opts.add("Heim");}
+        else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
     }
     function closeCommand(){commandOpen=false;Ui.requestUpdate();}
@@ -1077,6 +1081,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Historikk")){openHistory();}
         else if(choice.equals("Oppdater GG-logg")&&screen==25){bridge.loadGGHistory(0);}
         else if(choice.equals("Klokkelogg")&&screen==25){openLocalHistory(25);}
+        else if(choice.equals("Slett lokal kopi")&&screen==9){requestHistoryDelete();}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
         else if(choice.equals("Datasider")&&screen==6&&dataPageProfile().equals("local")){pageChoice=0;screen=28;}
         else if(choice.equals("Flytt opp")&&screen==28){pageChoice=prefs.movePage(pageChoice,-1);}
@@ -1233,7 +1238,7 @@ class HandgelenkView extends Ui.View {
         } else if(screen==9) {
             if(x>=70&&x<190&&y>=55&&y<85){adjust(-1);}
             else if(x>=70&&x<190&&y>=166&&y<195){adjust(1);}
-            else if(y>=199&&y<230&&x>=57&&x<203){select();}
+            else if(y>=199&&y<230&&x>=57&&x<203){if(canDeleteHistory()){openCommand();}else{back();}}
         } else if(screen==12){
             if(x>=45&&x<215&&y>=52&&y<83){adjust(-1);}
             else if(x>=28&&x<232&&y>=88&&y<166){select();}
@@ -1258,6 +1263,7 @@ class HandgelenkView extends Ui.View {
             }
         } else if(screen==16){
             if(x>=90&&x<170&&y>=55&&y<85){browseExercise(-1);}
+            else if(x>=40&&x<220&&y>=105&&y<166){dosePage=(dosePage+1)%program.detailPages(itemIndex);}
             else if(x>=90&&x<170&&y>=167&&y<195){browseExercise(1);}
             else if(x>=57&&x<203&&y>=199&&y<231){screen=2;}
         } else if(screen==26||screen==27){

@@ -513,6 +513,10 @@ class Zifferblatt {
                     if(e.mode==1&&scheduledRows.size()>1){
                         boundedText(dc,130,exerciseY,G.FONT_SMALL,liveMovement(rows[scheduledRows[0]],-1),G.COLOR_WHITE,218,18);
                         trainingDose(dc,doseY,liveMovement(rows[scheduledRows[1]],-1)+(scheduledRows.size()>2?" +"+(scheduledRows.size()-2).toString():""),accent);
+                    }else if(e.mode==0&&rows.size()>=2){
+                        // A round is a sequence, not a measured current movement.
+                        boundedText(dc,130,exerciseY,G.FONT_XTINY,liveMovement(rows[0],-1),G.COLOR_WHITE,218,19);
+                        trainingDose(dc,doseY,liveMovement(rows[1],-1)+(rows.size()>2?" +"+(rows.size()-2).toString():""),accent);
                     }else if(e.mode==4&&rows.size()==2){
                         var r=part["roundGoal"]!=null&&part["roundGoal"]>0?e.lapCount():-1;
                         boundedText(dc,130,exerciseY,G.FONT_SMALL,liveMovement(rows[0],r),G.COLOR_WHITE,218,18);
@@ -761,8 +765,8 @@ class Zifferblatt {
             }
             button(dc,70,166,120,29,"Neste",false);
             var pending=row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending");
-            if(pending){label(dc,214,"Vent på GG-synk",accent);}
-            else{button(dc,57,199,146,31,"Slett lokalt",false);foot(dc,239,"START · Slett");}
+            if(pending){boundedText(dc,130,214,G.FONT_XTINY,"Vent på GG-synk",accent,170,19);}
+            else{button(dc,57,199,146,31,"Meir",false);foot(dc,239,"START · Tilbake");}
         } else if(screen==10) {
             heading(dc,48,"Slett lokal kopi?",red);
             label(dc,85,"GARMIN ER UENDRA",dim);
