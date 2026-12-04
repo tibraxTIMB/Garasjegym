@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=n=>readFileSync(new URL('../source/'+n+'.mc',import.meta.url),'utf8');
+const app=read('HandgelenkApp'),design=read('HgDesign'),face=read('Zifferblatt');
+const context=vm.createContext({G:{FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2},L:{Number:Number},Ui:{requestUpdate(){}}});
+vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};String.prototype.equals=function(x){return this==x};',context);
+vm.runInContext(design.slice(design.indexOf('function hgAccent('),design.indexOf('class HgMenuLabel')).replaceAll('.length()','.length'),context);
+function method(source,name){
+ const from=source.indexOf('    function '+name+'('),begin=source.indexOf('{',from);assert.ok(from>=0,name);
+ let depth=1,end=begin+1;while(depth){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++;}
+ const args=source.slice(source.indexOf('(',from)+1,source.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+source.slice(begin+1,end-1)+'}})',context);
+}
+test('Garmin native custom menu is shared across idle library and shortcuts; no new training navigation state',()=>{
+ assert.match(design,/class HgMenuCard extends Ui.CustomMenuItem/);
+ assert.match(design,/CustomMenuItem.initialize\(id,\{:drawable=>labelView\}\)/);
+ assert.match(design,/labelView.focused=isFocused\(\)/);
+ assert.equal((app.match(/new HgMenuFactory\(hgAccent\(/g)||[]).length,2);
+ assert.match(app,/if\(!nativeCommandEligible\(\)\|\|!\(Ui has :Menu2\)\)/);
+ assert.match(app,/Ui.pushView\(menu,new HgNativeLibraryDelegate/);
+ assert.match(face,/accent=hgAccent\(theme\)/);
+});
+test('native menu card drawing is measured inside item context at varied sizes, labels and focus states',()=>{
+ const draw=method(design,'draw');const fonts={1:12,2:16,3:22,4:30};
+ for(const w of [140,180,220,260])for(const h of [40,60,80])for(const focused of [false,true])for(const subtitle of [null,'DAGENS WOD'])for(const title of ['Økter','Rosenrot Schlachtschiff med mykje tekst']){
+  const dc={getWidth:()=>w,getHeight:()=>h,getTextWidthInPixels:(s,f)=>s.length*fonts[f]*.5,setColor(){},
+   fillRoundedRectangle(x,y,width,height){assert.ok(x>=0&&y>=0&&x+width<=w&&y+height<=h)},
+   drawText(x,y,font,s){assert.ok(s.length*fonts[font]*.5<=w*.76);assert.ok(x>=0&&x<=w&&y>=0&&y<=h)}};
+  draw.call({title,subtitle,ink:0xffaa00,isTitle:false,focused},dc);
+ }
+});
+test('native numeric picker exposes exact timer ranges and updates only the selected idle field',()=>{
+ const spec=method(app,'quickNumberSpec'),accept=method(app,'acceptQuickNumber');
+ const v=vm.runInContext('({screen:1,field:0,engine:{mode:1,state:0,prep:false,minutes:12,emomSets:3,every:180,work:20,rest:10,slots:8},program:{active:false}})',context);v.quickNumberSpec=spec.bind(v);
+ assert.deepEqual(Array.from(spec.call(v)),['Intervall',1,180,1,3]);
+ v.field=1;assert.deepEqual(Array.from(spec.call(v)),['Sekund per intervall',15,420,15,180]);
+ // Monkey C's Number type check is modeled in the VM, not a claim of native Picker execution.
+ const acceptJs=String(accept).replace('!(value instanceof L.Number)','!Number.isInteger(value)');
+ const fn=vm.runInContext('('+acceptJs+')',context);
+ fn.call(v,1,1,195);assert.equal(v.engine.every,195);assert.equal(v.engine.emomSets,3);
+ for(const bad of [0,16,421])fn.call(v,1,1,bad);assert.equal(v.engine.every,195);
+ v.engine.state=1;fn.call(v,1,1,210);assert.equal(v.engine.every,195);
+ v.engine.state=0;fn.call(v,0,1,210);assert.equal(v.engine.every,195);
+ assert.match(design,/class HgNumberFactory extends Ui.PickerFactory/);
+ assert.match(design,/function onCancel\(\)\{Ui.popView\(Ui.SLIDE_IMMEDIATE\);return true;\}/);
+});
