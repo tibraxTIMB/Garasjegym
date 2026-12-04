@@ -20,8 +20,8 @@ function tickDelta(now,then){return now-then;}
 function naturalFinishStatus(mode){return mode==4?"time_cap":"completed";}
 // Shared render/hit-test contract, normalized to 260x260 device display.
 function hgRect(id){
-    if(id==0){return [45,188,84,30];}
-    if(id==1){return [132,188,83,30];}
+    if(id==0){return [45,188,105,30];}
+    if(id==1){return [154,188,61,30];}
     if(id==2){return [47,177,166,34];}
     if(id==3){return [78,213,104,26];}
     if(id==4){return [65,188,130,30];}
@@ -239,6 +239,8 @@ class HandgelenkView extends Ui.View {
         bridge=new Bruecke();
         journal=new Akta();
         prefs=new HgPrefs();
+        prefs.touchRequired=hgTouchFirst();
+        if(prefs.touchRequired){prefs.touch=true;}
         archiveFault=!journal.recover();
         if(archiveFault) {screen=8;}
         touchTraining=prefs.touch;applyPrefs();

@@ -196,7 +196,11 @@ class Zifferblatt {
         if(dc.getFontHeight(font)<=28&&dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){
             text(dc,130,y,font,value,color);return;
         }
-        font=G.FONT_SMALL;
+        // Fit the complete title at native TINY/XTINY before wrapping.
+        font=G.FONT_TINY;
+        if(dc.getFontHeight(font)<=28&&dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){boundedText(dc,130,y,font,value,color,226,28);return;}
+        font=G.FONT_XTINY;
+        if(dc.getTextWidthInPixels(value,font)<=safeWidth(dc,130,y,font)){boundedText(dc,130,y,font,value,color,226,22);return;}
         var width=minValue(safeWidth(dc,130,y-12,font),safeWidth(dc,130,y+12,font));
         var end=value.length();var cut=0;
         while(end>0&&dc.getTextWidthInPixels(value.substring(0,end),font)>width){end-=1;}

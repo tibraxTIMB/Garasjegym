@@ -2,3 +2,5 @@ project.manifest = manifest.xml
 base.sourcePath = source
 base.resourcePath = resources
 vivoactive4.excludeAnnotations = glance
+fenix7pro.sourcePath = source;source-fenix7pro
+vivoactive4.sourcePath = source;source-vivoactive4

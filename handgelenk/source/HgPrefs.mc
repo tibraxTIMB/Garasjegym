@@ -2,7 +2,7 @@ using Toybox.Application as App;
 using Toybox.Lang as L;
 // Only local UI preferences. Failed writes do not claim persistence.
 class HgPrefs {
-    var touch=true;var signal=2;var eco=false;var saved=true;
+    var touch=true;var touchRequired=false;var signal=2;var eco=false;var saved=true;
     var prepIndex=0;var weightIndex=3;var favorite=0;
     var pageOrder=[16,11,3,26,27];
     function initialize(){
@@ -37,8 +37,8 @@ class HgPrefs {
         try{App.Storage.setValue("hgPrefs1",{"touch"=>touch,"signal"=>signal,"eco"=>eco,"prep"=>prepIndex,"weight"=>weightIndex,"favorite"=>favorite,"pages"=>pageOrder});saved=true;}catch(e){saved=false;}
     }
     function change(row,delta){
-        if(row==0){touch=!touch;}else if(row==1){signal=(signal+delta+3)%3;}else if(row==2){eco=!eco;}else if(row==4){prepIndex=(prepIndex+delta+3)%3;}else if(row==5){weightIndex=(weightIndex+delta+5)%5;}
+        if(row==0){if(touchRequired){touch=true;return;}touch=!touch;}else if(row==1){signal=(signal+delta+3)%3;}else if(row==2){eco=!eco;}else if(row==4){prepIndex=(prepIndex+delta+3)%3;}else if(row==5){weightIndex=(weightIndex+delta+5)%5;}
         persist();
     }
-    function value(row){if(row==0){return touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}if(row==2){return eco?"Sparing":"Standard";}if(row==4){return prepSeconds().toString()+" s";}if(row==5){return ["0,25 kg","0,5 kg","1 kg","2,5 kg","5 kg"][weightIndex];}return "";}
+    function value(row){if(row==0){return touchRequired?"Touch + 2 knappar":touch?"TOUCH + KNAPP":"BERRE KNAPP";}if(row==1){return ["STILLE","VIKTIGE","ALLE"][signal];}if(row==2){return eco?"Sparing":"Standard";}if(row==4){return prepSeconds().toString()+" s";}if(row==5){return ["0,25 kg","0,5 kg","1 kg","2,5 kg","5 kg"][weightIndex];}return "";}
 }
