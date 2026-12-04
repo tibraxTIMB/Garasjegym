@@ -270,13 +270,14 @@ class HandgelenkView extends Ui.View {
     }
     function openNativeLibrary(){
         if(screen!=12||!nativeCommandEligible()||bridge.busy||bridge.count()==0||!(Ui has :Menu2)){return;}
-        var menu=new Ui.Menu2({:title=>"Økter"});
+        var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
+        var menu=factory.create("ØKTER");
         for(var i=0;i<bridge.count();i+=1){
             var p=bridge.planAt(i);
-            menu.addItem(new Ui.MenuItem(p["title"],p["kind"].equals("daily")?"Dagens WOD":p["kind"].equals("assigned")?"Tildelt":p["format"],p["planId"],{}));
+            factory.add(menu,p["planId"],p["title"],p["kind"].equals("daily")?"DAGENS WOD":p["kind"].equals("assigned")?"TILDELT":p["format"]);
         }
-        menu.addItem(new Ui.MenuItem("Oppdater frå GG",null,"#refresh",{}));
-        if(bridge.morePlans){menu.addItem(new Ui.MenuItem("Neste side",null,"#next",{}));}
+        factory.add(menu,"#refresh","Oppdater frå GG","Hent økter");
+        if(bridge.morePlans){factory.add(menu,"#next","Neste side","Fleire økter");}
         Ui.pushView(menu,new HgNativeLibraryDelegate(self),Ui.SLIDE_IMMEDIATE);
     }
     function nativeLibrarySelected(choice){
@@ -845,8 +846,9 @@ class HandgelenkView extends Ui.View {
     }
     function tryNativeCommand(){
         if(!nativeCommandEligible()||!(Ui has :Menu2)){return false;}
-        var opts=commandOptions();var menu=new Ui.Menu2({:title=>"HANDGELENK"});
-        for(var i=0;i<opts.size();i+=1){menu.addItem(new Ui.MenuItem(opts[i],null,opts[i],{}));}
+        var opts=commandOptions();var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
+        var menu=factory.create("HANDGELENK");
+        for(var i=0;i<opts.size();i+=1){factory.add(menu,opts[i],opts[i],null);}
         Ui.pushView(menu,new HgNativeCommandDelegate(self,screen),Ui.SLIDE_IMMEDIATE);return true;
     }
     function openCommand(){
