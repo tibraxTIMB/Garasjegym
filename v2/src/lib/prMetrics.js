@@ -1,3 +1,4 @@
+import {benchmarkVariant} from './benchmarkVariants.js'
 import {isQualityOnlyExercise,qualityName} from './exerciseQuality.js'
 import { isErgExercise } from './exerciseMeasurements.js'
 import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
@@ -158,9 +159,9 @@ export function deriveExerciseRecords(logs = []) {
 export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
  const eligible=new Set(benchmarkWodIds)
  const groups=new Map()
- function addScore({log,level,format,key,name,score}) {
+ function addScore({log,level,format,key,name,score,variantLabel}) {
   if(!score)return
-  if(!groups.has(key))groups.set(key,{key,name,level,format,score:null,date:'',logId:null,count:0})
+  if(!groups.has(key))groups.set(key,{key,name,level,format,variantLabel,score:null,date:'',logId:null,count:0})
   const group=groups.get(key)
   group.count++
   const better=!group.score || (score.rounds!=null
@@ -185,7 +186,8 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
     const format=String(part.format||'')
     const variant=['Couplet','Triplet'].includes(format)?'|'+String(part.combination_mode||'unknown').toLowerCase():''
     if(variant==='|unknown'||variant==='|open')continue
-    const key=linkedEligible?`${linkedId}|${level}|${format.toLowerCase()}${variant}`:`${log.source_wod_id}|${part.id||index}|${level}|${format.toLowerCase()}${variant}`
+    const measured=benchmarkVariant(log,part.id),partLevel=String(part.prescription_level||level).toLowerCase()
+    const key=linkedEligible?`${linkedId}|${partLevel}|${measured.key}|${format.toLowerCase()}${variant}`:`${log.source_wod_id}|${part.id||index}|${partLevel}|${measured.key}|${format.toLowerCase()}${variant}`
     const name=linkedEligible?(part.source_wod_name||part.title||'Benchmark-WOD'):(log.result_data?.wod_names?.[0]||log.title||'Samansett WOD')+' · '+(part.title||'Del '+(index+1))
     let score=null
     if(format==='AMRAP'||(['Couplet','Triplet'].includes(format)&&part.combination_mode==='AMRAP')){
@@ -199,7 +201,7 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
      if(!part.time_cap_reached&&positive(part.elapsed))
       score={value:positive(part.elapsed),unit:'sek',direction:'min'}
     }
-    addScore({log,level,format:format.toLowerCase(),key,name,score})
+    addScore({log,level:partLevel,format:format.toLowerCase(),key,name,score,variantLabel:measured.label})
    }
    continue
   }
@@ -211,7 +213,8 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
   const comboAmrap=isCombo&&(combinationMode==='amrap'||(!combinationMode&&engineFields.includes('rounds_reps')))
   const variant=isCombo?(comboAmrap?'|amrap':combinationMode==='for time'||engineFields.includes('time')?'|for time':'|unknown'):''
   if(variant==='|unknown')continue
-  const key=`${log.source_wod_id}|${level}|${format}${variant}`
+  const measured=benchmarkVariant(log)
+  const key=`${log.source_wod_id}|${level}|${measured.key}|${format}${variant}`
   let score=null
   if(format==='death by'){
    if(log.score_rounds==null)continue
@@ -223,7 +226,7 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
    if(!positive(log.score_time_seconds)||log.result_data?.time_cap_reached||log.result_data?.completed===false)continue
    score={value:positive(log.score_time_seconds),unit:'sek',direction:'min'}
   }
-  addScore({log,level,format,key,name:log.result_data?.wod_names?.[0]||log.title||'Benchmark-WOD',score})
+  addScore({log,level,format,key,name:log.result_data?.wod_names?.[0]||log.title||'Benchmark-WOD',score,variantLabel:measured.label})
  }
  return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'nn'))
 }
