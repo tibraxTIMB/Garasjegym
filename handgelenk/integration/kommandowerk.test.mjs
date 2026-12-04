@@ -17,7 +17,7 @@ for(const name of ['nativeCommandEligible','commandOptions','closeCommand','comm
  methods[name]=vm.runInContext('(function('+args+'){with(this){'+body.slice(begin+1,end-1)+'}})',ctx);
 }
 function view(screen=22,state=0){
- const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},bridge:{busy:false,nativePilot:null},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
+ const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},programIndex:0,bridge:{busy:false,nativePilot:null,planAt:()=>null,nativeWorkoutEligible:()=>false,nativeWorkoutReady:()=>false},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
  // Monkey C implicit self calls require bound JS methods.
  for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
  return v;
@@ -68,4 +68,11 @@ test('centrally managed pages cannot be edited from the local settings shortcut'
  for(const mutate of [x=>x.engine.state=1,x=>x.sessionId='session',x=>x.fit.needsSave=()=>true,x=>x.bridge.busy=true,x=>x.program.active=true]){
   const w=view(24,0);w.bridge.nativePilot={};mutate(w);assert.ok(!Array.from(w.commandOptions()).some(x=>x.startsWith('Native:')));
  }
+});
+
+test('private native action is explicit, only on idle library and never starts on download',()=>{
+ const v=view(12,0);let downloads=0,launches=0;v.bridge.planAt=()=>({planId:'fixture'});v.bridge.nativeWorkoutEligible=()=>true;v.bridge.nativeWorkoutReady=()=>false;v.bridge.downloadNativeWorkout=()=>downloads++;v.bridge.launchNativeWorkout=()=>launches++;
+ v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: hent (60s kvile)');v.commandSelect();assert.equal(downloads,1);assert.equal(launches,0);
+ v.bridge.nativeWorkoutReady=()=>true;v.openCommand();v.commandChoice=Array.from(v.commandOptions()).indexOf('Garmin: start styrke');v.commandSelect();assert.equal(launches,1);
+ v.engine.state=1;assert.ok(!Array.from(v.commandOptions()).some(x=>x.startsWith('Garmin:')));
 });

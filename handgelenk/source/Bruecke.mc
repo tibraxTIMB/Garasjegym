@@ -11,6 +11,38 @@ using Toybox.PersistedContent as Pc;
 class Bruecke {
     // NATIVWERK pilot: immutable, synthetic workout; no user token transmitted.
     var nativePilot=null;
+    // N09B: separate authenticated private workout from the public synthetic pilot.
+    var nativeWorkout=null;var nativePlanId=null;var nativeRequestedId=null;var nativeRequestedDevice=null;var nativeRequestedDay=null;
+    function nativeWorkoutEligible(p){
+        return !busy&&token!=null&&deviceId!=null&&!authDenied&&validUrl()&&!showingFavorites&&cachedDay!=null&&cachedDay.equals(day())&&cachedLevel!=null&&cachedLevel.equals(selectedLevel())&&cachedVariant!=null&&cachedVariant.equals(selectedVariant())&&p!=null&&p["format"] instanceof L.String&&p["format"].equals("Strength")&&p["planId"] instanceof L.String&&p["planId"].length()==32;
+    }
+    function nativeWorkoutReady(p){
+        return nativeWorkoutEligible(p)&&nativeWorkout!=null&&nativePlanId!=null&&nativePlanId.equals(p["planId"])&&nativeRequestedDevice!=null&&nativeRequestedDevice.equals(deviceId)&&nativeRequestedDay!=null&&nativeRequestedDay.equals(day());
+    }
+    function downloadNativeWorkout(p){
+        if(!nativeWorkoutEligible(p)){return;}
+        nativeWorkout=null;nativePlanId=null;nativeRequestedId=p["planId"];nativeRequestedDevice=deviceId;nativeRequestedDay=day();
+        busy=true;status="Garmin: hentar styrke";Ui.requestUpdate();
+        var headers={"Authorization"=>"Bearer "+token,"Accept"=>"application/octet-stream"};
+        try{C.makeWebRequest(endpoint+"/native-fit",{"planId"=>nativeRequestedId,"day"=>nativeRequestedDay,"level"=>cachedLevel,"variant"=>cachedVariant,"offset"=>pageOffset.toString(),"restSeconds"=>"60"},{:method=>C.HTTP_REQUEST_METHOD_GET,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativeWorkoutDone));}
+        catch(e){busy=false;status="Garmin: nettfeil";Ui.requestUpdate();}
+    }
+    function nativeWorkoutDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
+        busy=false;nativeWorkout=null;nativePlanId=null;
+        try{
+            if(code==200&&data instanceof Pc.Iterator&&nativeRequestedId!=null&&nativeRequestedDevice!=null&&deviceId!=null&&nativeRequestedDevice.equals(deviceId)&&nativeRequestedDay.equals(day())){
+                var item=data.next();var expected="GG "+nativeRequestedId.substring(0,12);
+                if(item instanceof Pc.Workout&&item.getName().equals(expected)){nativeWorkout=item;nativePlanId=nativeRequestedId;status="Garmin: styrke klar";}
+                else{status="Garmin: feil innhald";}
+            }else{status="Garmin: feil "+code.toString();}
+        }catch(e){status="Garmin: importfeil";}
+        Ui.requestUpdate();
+    }
+    function launchNativeWorkout(p){
+        if(!nativeWorkoutReady(p)){return;}
+        var item=nativeWorkout;nativeWorkout=null;nativePlanId=null;
+        try{Sys.exitTo(item.toIntent());}catch(e){status="Garmin: startfeil";Ui.requestUpdate();}
+    }
     function downloadNativePilot(){
         if(busy){return;}
         nativePilot=null;busy=true;status="Native: hentar test";

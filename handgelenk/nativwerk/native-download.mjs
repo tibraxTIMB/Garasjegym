@@ -1,4 +1,5 @@
 // N09: opt-in authenticated binary workout delivery, not an activity upload.
+import {encodeWorkout} from './workout-fit.mjs'
 import {prepareNativeWatchPlan} from './watch-plan-fit.mjs'
 const fail=(status)=>new Response(null,{status,headers:{'Cache-Control':'private, no-store'}})
 export function createNativeDownloadHandler({bridge,enabled=false,clock=Date.now}={}){
@@ -17,12 +18,14 @@ export function createNativeDownloadHandler({bridge,enabled=false,clock=Date.now
   try{
    // Rebuild the current authorized page, rather than serving a stale cached plan
    // or looking up an arbitrary WOD ID. Revoked watches and changed plans fail.
-   const page=await bridge.plans(auth.slice(7),{day,level,variant,offset:Number(offset)})
+   const page=await bridge.plans(auth.slice(7),{day,level,variant,offset:Number(offset),inbox:true})
    const plan=page.plans.find(p=>p.planId===planId)
    if(!plan)return fail(404)
    const result=prepareNativeWatchPlan(plan,{createdFit:Math.floor(date/1000)-631065600,restSeconds:Number(rest)})
    if(result.status!=='native-preview-ready')return fail(422)
-   return new Response(result.fit,{status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="gg-workout.fit"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+   // Bind the persisted content to this exact issued plan, not its display title.
+   const fit=encodeWorkout({...result.plan,name:'GG '+planId.slice(0,12)})
+   return new Response(fit,{status:200,headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="gg-workout.fit"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
   }catch(e){return fail([400,401,403,404,409,429,503].includes(e?.status)?e.status:503)}
  }
 }

@@ -905,7 +905,7 @@ class HandgelenkView extends Ui.View {
         if(discarding||engine.prep){return opts;}
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(bridge.planAt(programIndex))){if(bridge.nativeWorkoutReady(bridge.planAt(programIndex))){opts.add("Garmin: start styrke");}else{opts.add("Garmin: hent (60s kvile)");}}}
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
@@ -1017,6 +1017,8 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
         else if(choice.equals("Standard")&&screen==28){prefs.resetPages();pageChoice=0;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}
+        else if(choice.equals("Garmin: hent (60s kvile)")&&screen==12&&nativeCommandEligible()){bridge.downloadNativeWorkout(bridge.planAt(programIndex));}
+        else if(choice.equals("Garmin: start styrke")&&screen==12&&nativeCommandEligible()){bridge.launchNativeWorkout(bridge.planAt(programIndex));}
         else if(choice.equals("Native: hent test")&&screen==24&&nativeCommandEligible()){bridge.downloadNativePilot();}
         else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
         else if(choice.equals("Test nett")){bridge.probe();}
