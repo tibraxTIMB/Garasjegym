@@ -25,5 +25,5 @@ test('model profiles and expanded number hierarchy remain distinct',()=>{
  assert.match(read('source-fenix7pro/HgInputProfile.mc'),/hgTouchFirst\(\)\{return false;\}/)
  assert.match(face,/fittedClock\(dc,y,value,color,80\)/)
  assert.match(face,/fittedClock\(dc,119,time,G.COLOR_WHITE,108\)/)
- assert.match(face,/G.FONT_MEDIUM,value,color,224,24/)
+ assert.match(face,/G.FONT_MEDIUM,value,color,224,y>=147\?28:22/)
 })
