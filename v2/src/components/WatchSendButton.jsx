@@ -15,11 +15,19 @@ export default function WatchSendButton({wodId,memberId}){
   try{
    const {data,error}=await supabase.auth.getSession()
    if(error||data?.session?.user?.id!==memberId)throw Error('Opne ditt eige WOD-kort og logg inn på nytt.')
+   const check=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'devices',body:{}}),cache:'no-store',credentials:'omit',redirect:'error'})
+   if(!check.ok)throw Error('Klokkestatus ikkje stadfesta. Kontroller Mi side → Klokke og puls.')
+   const list=await check.json()
+   if(!Array.isArray(list.devices))throw Error('Klokkestatus ikkje stadfesta.')
+   const active=list.devices.filter(d=>!d.revoked&&!d.expired)
+   const primary=active.filter(d=>d.primary===true)
+   if(!active.length||primary.length>1||active.length>1&&primary.length!==1)throw Error('Vel éi standardklokke under Mi side → Klokke og puls.')
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'sendWod',body:{wodId}}),cache:'no-store',credentials:'omit',redirect:'error'})
    if(!response.ok)throw Error(response.status===409?'Kople til klokka under Mi side → Garmin-klokke først.':response.status===422?'Denne WOD-en kan ikkje køyrast på klokka enno.':response.status===404?'Økta er ikkje tilgjengeleg for klokka di.':'Kunne ikkje senda økta. Prøv igjen.')
    const result=await response.json()
    if(!Number.isInteger(result.queued)||result.queued<1)throw Error('Overføring ikkje stadfesta.')
-   if(alive.current)setStatus('Lagt i kø til '+(result.queued===1?'klokka di':result.queued+' klokker')+'. Opne GG på klokka. Økta kjem fremst i biblioteket når ho blir henta. Brukar doseringsnivået på klokka.')
+   if(result.queued!==1)throw Error('Fleire klokker fekk køoppføringa. Kontroller standardklokka før du sender på nytt.')
+   if(alive.current)setStatus('Lagt i kø til '+('standardklokka')+'. Opne GG på klokka. Økta kjem fremst i biblioteket når ho blir henta. Brukar doseringsnivået på klokka.')
   }catch(e){if(alive.current)setStatus(e.message||'Overføring feila.')}finally{lock.current=false;if(alive.current)setBusy(false)}
  }
  return <div className="gg-watch-send"><button type="button" className="secondary-button" disabled={busy} onClick={send}><Watch size={18}/> {busy?'Sender …':'Send til klokka'}</button>{status&&<small role="status" aria-live="polite">{status}</small>}</div>
