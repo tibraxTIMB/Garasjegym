@@ -117,15 +117,18 @@ class Zifferblatt {
         var font=G.FONT_SMALL;var width=150;
         if(dc.getFontHeight(font)>22){font=G.FONT_TINY;}
         if(dc.getFontHeight(font)>22){font=G.FONT_XTINY;}
+        if(dc.getTextWidthInPixels(value,G.FONT_TINY)<=width&&dc.getFontHeight(G.FONT_TINY)<=28){
+            boundedText(dc,130,83,G.FONT_TINY,value,color,width,28);return;
+        }
         if(dc.getTextWidthInPixels(value,font)<=width){
-            boundedText(dc,130,83,font,value,color,width,22);return;
+            boundedText(dc,130,82,font,value,color,width,22);return;
         }
         var end=value.length();var cut=0;
         while(end>0&&dc.getTextWidthInPixels(value.substring(0,end),font)>width){end-=1;}
         for(var i=1;i<=end;i+=1){if(value.substring(i-1,i).equals(" ")){cut=i;}}
         if(cut==0){cut=maxValue(1,end);}
         boundedText(dc,130,72,font,value.substring(0,cut),color,width,20);
-        if(cut<value.length()){boundedText(dc,130,94,font,value.substring(cut,value.length()),color,width,20);}
+        if(cut<value.length()){boundedText(dc,130,92,font,value.substring(cut,value.length()),color,width,20);}
     }
     function focusHalf(y){
         var dy=y-130;
@@ -323,13 +326,13 @@ class Zifferblatt {
         boundedText(dc,x+w/2,y+h/2,G.FONT_TINY,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-8);
     }
     function homeDashboard(dc,v){
-        phoneMark(dc,82,28,v.bridge.phoneConnected());
-        boundedText(dc,145,28,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,18);
+        phoneMark(dc,82,24,v.bridge.phoneConnected());
+        boundedText(dc,145,24,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,19);
         label(dc,46,v.homeSubtitle(),accent);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
         if(selected){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);}
         heroTitle(dc,v.homeTitle(),G.COLOR_WHITE);
-        boundedText(dc,130,111,G.FONT_XTINY,"Opne økt",accent,144,15);
+        boundedText(dc,130,113,G.FONT_XTINY,"Opne økt",accent,144,19);
         var options=["Økter","Timer","Historikk","Oppsett"];
         for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
         var waiting=v.journal.pendingCount();
@@ -735,13 +738,16 @@ class Zifferblatt {
             var p=v.bridge.planAt(v.programIndex);
             var prev=v.libraryLabel(v.programIndex-1);var next=v.libraryLabel(v.programIndex+1);
             if(prev.length()>0){arrow(dc,130,52,true,dim);label(dc,71,prev,dim);}
-            if(v.bridge.busy){text(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE);}
+            if(!v.bridge.busy&&p!=null){
+                dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(32,84,196,82,12);
+            }
+            if(v.bridge.busy){boundedText(dc,130,125,G.FONT_MEDIUM,"Hentar økter…",G.COLOR_WHITE,212,31);}
             else if(p!=null){
                 var kind=p["kind"].equals("daily")?(v.bridge.cachedDay!=null&&v.bridge.cachedDay.equals(v.bridge.day())?"Dagens":"Eldre dags-WOD"):p["kind"].equals("assigned")?"Tildelt":p["kind"].equals("upcoming")?"Komande":"Bibliotek";
                 label(dc,93,p["sent"]==true?"Sendt frå GG":p["scheduledDate"]!=null&&p["kind"].equals("upcoming")?kind+" · "+p["scheduledDate"]+(p["scheduledTime"]!=null?" "+p["scheduledTime"]:""):kind+" · "+v.bridge.cacheLabel()+(v.bridge.isFavorite(p)?" · Fav":""),accent);
-                titlePair(dc,122,p["title"],G.COLOR_WHITE);
+                titlePair(dc,121,p["title"],G.COLOR_WHITE);
                 var parts=p["parts"].size();
-                label(dc,154,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"]+" · "+v.bridge.levelLabel(p["level"]),accent);
+                boundedText(dc,130,153,G.FONT_XTINY,parts.toString()+(parts==1?" del":" delar")+" · "+p["parts"][0]["format"]+" · "+v.bridge.levelLabel(p["level"]),accent,180,19);
             }else{
                 label(dc,94,v.bridge.count()==0?"Ingen lagra økt":"Bibliotek",dim);
                 titlePair(dc,124,v.libraryLabel(v.programIndex),accent);
@@ -768,8 +774,8 @@ class Zifferblatt {
                 else{var schedule=plannedRows(b,e,now);for(var si=0;si<schedule.size();si+=1){if(schedule[si]==v.itemIndex){activeItem=true;}}}
             }
             titlePair(dc,117,item["name"],activeItem?accent:G.COLOR_WHITE);
-            meta(dc,151,v.program.detailLine(v.itemIndex,v.dosePage),accent);
-            pager(dc,165,v.dosePage,v.program.detailPages(v.itemIndex));
+            boundedText(dc,130,151,G.FONT_XTINY,v.program.detailLine(v.itemIndex,v.dosePage),accent,212,19);
+            pager(dc,168,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
             if(screen==13){
