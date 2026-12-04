@@ -122,7 +122,7 @@ export function verifyEnrichment(expected,actual,before,after){
 }
 // E06: a durable journal must reserve both GG log and Garmin activity. Never blindly retry a
 // write with unknown outcome. Reconciliation performs only reads, and never creates a new activity.
-export async function runEnrichment({job,transport,journal,assignments,approvedFingerprint=null}){
+export async function runEnrichment({job,transport,journal,assignments,approvedFingerprint=null,beforeWrite=null}){
  validateJob(job)
  const found=matchActivity(job,await transport.list(job))
  if(found.status!=='matched')return found
@@ -149,7 +149,11 @@ export async function runEnrichment({job,transport,journal,assignments,approvedF
  // BEFORE the first write. The adapter must disable automatic HTTP write retries.
  const latest=await read()
  if(fingerprint(latest.sets)!==fingerprint(current.sets)||fingerprint(protectedEvidence(latest.activity,latest.details))!==fingerprint(before))return {status:'activity-changed',activityId:id}
- const entry={logId:job.logId,activityId:id,jobDigest:fingerprint(job),original:current.sets,expected,before,approval,status:'pending'}
+ let backup=null
+ if(beforeWrite){try{backup=await beforeWrite({job,activityId:id,expected,before,assignments})}catch{return {status:'pilot-safety-blocked',activityId:id}}}
+ // Recheck after any slow original-download/backup step, before reservation.
+ if(beforeWrite){const fresh=await read();if(fingerprint(fresh.sets)!==fingerprint(current.sets)||fingerprint(protectedEvidence(fresh.activity,fresh.details))!==fingerprint(before))return {status:'activity-changed',activityId:id}}
+ const entry={logId:job.logId,activityId:id,jobDigest:fingerprint(job),original:current.sets,expected,before,approval,status:'pending',...(backup?{backup}:{})}
  if(!await journal.reserve(entry))return {status:'conflict',activityId:id}
  try{await transport.write(id,expected)}catch{return {status:'write-uncertain',activityId:id}}
  try{const saved=await read();if(!verifyEnrichment(expected,saved.sets,before,protectedEvidence(saved.activity,saved.details)))return {status:'verification-failed',activityId:id};await journal.finish(entry,'verified');return {status:'verified',activityId:id}}catch{return {status:'write-uncertain',activityId:id}}

@@ -23,7 +23,7 @@ export function createGarminTransport(garmin,catalogue){
  }
 }
 // Single GG owner per running process. No cookies, no public listener or arbitrary URL proxy.
-export function createLocalBridge({transport,journal,owner,code=randomBytes(32).toString('hex'),allowWrites=false,authorizeWrite=async()=>false,personalReader=null,personalOnly=false}){
+export function createLocalBridge({transport,journal,owner,code=randomBytes(32).toString('hex'),allowWrites=false,authorizeWrite=async()=>false,personalReader=null,personalOnly=false,beforeWrite=null}){
  if(!/^[a-f0-9-]{36}$/i.test(owner)||!/^[a-f0-9]{64}$/.test(code))throw Error('Invalid local bridge identity')
  let busy=false
  const server=createServer(async(req,res)=>{
@@ -60,11 +60,11 @@ export function createLocalBridge({transport,journal,owner,code=randomBytes(32).
    if(job.owner!==owner)return respond(403,{error:'wrong-owner'})
    let approvedFingerprint=null
    if(request.approvedFingerprint!=null){
-    if(!allowWrites||!/^[a-f0-9]{64}$/.test(request.approvedFingerprint))return respond(403,{error:'writes-disabled'})
+    if(!allowWrites||typeof beforeWrite!=='function'||!/^[a-f0-9]{64}$/.test(request.approvedFingerprint))return respond(403,{error:'writes-disabled'})
     if(!await authorizeWrite())return respond(403,{error:'garmin-consent-not-confirmed'})
     approvedFingerprint=request.approvedFingerprint
    }
-   const result=await runEnrichment({job,transport,journal,assignments:request.assignments,approvedFingerprint})
+   const result=await runEnrichment({job,transport,journal,assignments:request.assignments,approvedFingerprint,beforeWrite})
    respond(200,result)
   }catch(e){
    // Never expose upstream errors (which may contain account details) or secrets to browser.

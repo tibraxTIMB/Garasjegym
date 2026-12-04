@@ -7,6 +7,8 @@ import {homedir} from 'node:os'
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {createInterface} from 'node:readline/promises'
 import {Writable} from 'node:stream'
+import {createPersonalReader} from './personal-reader.mjs'
+import {createPilotSafetyGate} from './pilot-safety-gate.mjs'
 import {openJournal} from './local-journal.mjs'
 import {createGarminTransport,createLocalBridge} from './local-bridge.mjs'
 const root=join(homedir(),'.garasjegym-eisenbruecke')
@@ -46,13 +48,17 @@ if(existsSync(binding)){
  if((await prompt.question('Kople desse to kontoane? Skriv JA: ')).trim()!=='JA')throw Error('Not approved')
  writeFileSync(binding,JSON.stringify(pair),{flag:'wx',mode:0o600})
 }
-let allowWrites=false
+let allowWrites=false,beforeWrite=null
 if(process.argv.includes('--pilot-write')){
  allowWrites=(await prompt.question('Uoffisiell Garmin-integrasjon. Tillat ei eksplisitt godkjend oppdatering av eksisterande sett? Skriv JA: ')).trim()==='JA'
+ if(allowWrites){
+  const keyPath=(await prompt.question('Sti til privat Garmin Personal API-nøkkelfil (ikkje sjølve nøkkelen): ')).trim()
+  try{beforeWrite=createPilotSafetyGate({reader:createPersonalReader({apiKey:readFileSync(keyPath,'utf8').trim()}),backupRoot:join(root,'original-fit-backups')})}catch{allowWrites=false;console.error('Offisiell lesetilgang manglar. Berre lesing.')}
+ }
 }
 prompt.close()
 const journal=openJournal(root,p.profileId)
-const bridge=createLocalBridge({owner,transport:createGarminTransport(garmin,EXERCISES),journal,allowWrites,authorizeWrite:async()=>{
+const bridge=createLocalBridge({owner,transport:createGarminTransport(garmin,EXERCISES),journal,allowWrites,beforeWrite,authorizeWrite:async()=>{
  const consent=await client.connectapi('/gdprconsent-service/feature/UPLOAD')
  return consent?.userOption==='opt-in'
 }})
