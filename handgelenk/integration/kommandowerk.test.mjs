@@ -8,20 +8,22 @@ const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Ma
 vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(x){this.push(x)};String.prototype.equals=function(x){return this==x};',ctx);
 const methods={};
 // Extract actual Monkey C methods with balanced braces.
-for(const name of ['commandOptions','closeCommand','commandValid','openCommand','commandWindow','commandAdjust','commandSelect','commandTap']){
- const from=code.indexOf('    function '+name+'('),begin=code.indexOf('{',from);
- let depth=1,end=begin+1;while(depth){if(code[end]==='{')depth++;else if(code[end]==='}')depth--;end++;}
- const args=code.slice(code.indexOf('(',from)+1,code.indexOf(')',from));
- methods[name]=vm.runInContext('(function('+args+'){with(this){'+code.slice(begin+1,end-1)+'}})',ctx);
+for(const name of ['nativeCommandEligible','commandOptions','closeCommand','commandValid','openCommand','commandWindow','commandAdjust','commandSelect','commandTap']){
+ const body=name==='nativeCommandEligible'?source:code;
+ const from=body.indexOf('    function '+name+'('),begin=body.indexOf('{',from);
+ assert.ok(from>=0&&begin>=0,`Missing method: ${name}`);
+ let depth=1,end=begin+1;while(depth){if(body[end]==='{')depth++;else if(body[end]==='}')depth--;end++;}
+ const args=body.slice(body.indexOf('(',from)+1,body.indexOf(')',from));
+ methods[name]=vm.runInContext('(function('+args+'){with(this){'+body.slice(begin+1,end-1)+'}})',ctx);
 }
 function view(screen=22,state=0){
- const v={...methods,tryNativeCommand:()=>false,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
+ const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},bridge:{busy:false,nativePilot:null},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,dataPageProfile:()=>"local"};
  // Monkey C implicit self calls require bound JS methods.
  for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
  return v;
 }
 test('default is non-mutating return across all contexts',()=>{
- for(let s=0;s<=27;s++)for(let state=0;state<=3;state++){
+ for(let s=0;s<=28;s++)for(let state=0;state<=3;state++){
   const v=view(s,state);v.openCommand();
   if(v.commandOpen){assert.equal(v.commandChoice,0);v.commandSelect();assert.equal(v.commandOpen,false);assert.equal(v.screen,s);assert.equal(v.engine.state,state);}
  }
@@ -58,3 +60,12 @@ test('disabled training touch cannot execute a live command',()=>{
 });
 
 test('centrally managed pages cannot be edited from the local settings shortcut',()=>{const v=view(6);v.dataPageProfile=()=> 'focus';assert.ok(!Array.from(v.commandOptions()).includes('Datasider'));v.dataPageProfile=()=> 'local';assert.ok(Array.from(v.commandOptions()).includes('Datasider'));});
+
+ test('native test entries are restricted to idle and safe bridge state',()=>{
+ const v=view(24,0);assert.ok(Array.from(v.commandOptions()).includes('Native: hent test'));
+ assert.ok(!Array.from(v.commandOptions()).includes('Native: start test'));
+ v.bridge.nativePilot={};assert.ok(Array.from(v.commandOptions()).includes('Native: start test'));
+ for(const mutate of [x=>x.engine.state=1,x=>x.sessionId='session',x=>x.fit.needsSave=()=>true,x=>x.bridge.busy=true,x=>x.program.active=true]){
+  const w=view(24,0);w.bridge.nativePilot={};mutate(w);assert.ok(!Array.from(w.commandOptions()).some(x=>x.startsWith('Native:')));
+ }
+});
