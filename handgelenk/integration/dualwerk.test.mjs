@@ -43,3 +43,21 @@ test('DU04 replay and monotonic snapshots; no second recording or automatic take
  assert.ok(r.publish(a,body({attemptId:'1796370010-2'}),plan).session.fresh);
 }));
 test('disabled relay fails closed',()=>{const store=openDualwerkStore(':memory:');try{assert.throws(()=>createDualwerk({store}).status('A'),/ikkje aktivert/)}finally{store.close()}});
+
+test('DU12 old command IDs cannot be replayed after a later command replaces them',()=>fixture(r=>{
+ const session=r.publish(a,body(),plan).session;
+ const first={sessionId:session.id,commandId:randomUUID(),revision:1,action:'pause'};
+ r.queue('A',first);r.take(a,body());
+ r.acknowledge(a,{...body({snapshot:snapshot({seq:2})}),commandId:first.commandId,outcome:'rejected'},plan);
+ const second={...first,commandId:randomUUID()};r.queue('A',second);r.take(a,body());
+ r.acknowledge(a,{...body({snapshot:snapshot({seq:3})}),commandId:second.commandId,outcome:'rejected'},plan);
+ assert.throws(()=>r.queue('A',first),/already used/);
+}));
+test('DU12 previously closed attempts cannot be reopened by delayed initial snapshot',()=>fixture(r=>{
+ r.publish(a,body(),plan);
+ const close=snapshot({seq:2,revision:2,state:'saved',direction:'hold',allowed:[]});
+ r.publish(a,body({snapshot:close}),plan);
+ const next={attemptId:'1796370010-2'};
+ r.publish(a,body(next),plan);r.publish(a,body({...next,snapshot:close}),plan);
+ assert.throws(()=>r.publish(a,body(),plan),/Old attempt/);
+}));

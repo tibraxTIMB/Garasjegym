@@ -51,6 +51,7 @@ jobs:
         working-directory: v2
         env:
           VITE_GG_WATCH_ENABLED: 'true'
+          VITE_GG_DUALWERK_ENABLED: 'true'
           VITE_SUPABASE_URL: 'https://fixture.invalid'
           VITE_SUPABASE_ANON_KEY: 'fixture-only'
         run: npx --no-install vite build --outDir /tmp/gg-watch-web

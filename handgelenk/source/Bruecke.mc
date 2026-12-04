@@ -415,7 +415,7 @@ class Bruecke {
         try{C.makeWebRequest(endpoint,{"action"=>"dualPublish","body"=>dualPending},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualDone));}
         catch(e){busy=false;}
     }
-    function dualDone(code,data){
+    function dualDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
         try{
             if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
