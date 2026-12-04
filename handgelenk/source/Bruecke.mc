@@ -14,10 +14,41 @@ class Bruecke {
     // N09B: separate authenticated private workout from the public synthetic pilot.
     var nativeWorkout=null;var nativePlanId=null;var nativeRequestedId=null;var nativeRequestedDevice=null;var nativeRequestedDay=null;
     function nativeWorkoutEligible(p){
-        return !busy&&token!=null&&deviceId!=null&&!authDenied&&validUrl()&&!showingFavorites&&cachedDay!=null&&cachedDay.equals(day())&&cachedLevel!=null&&cachedLevel.equals(selectedLevel())&&cachedVariant!=null&&cachedVariant.equals(selectedVariant())&&p!=null&&p["format"] instanceof L.String&&p["format"].equals("Strength")&&p["planId"] instanceof L.String&&p["planId"].length()==32;
+        if(busy){return false;}
+        if(token==null){return false;}
+        if(deviceId==null){return false;}
+        if(authDenied){return false;}
+        if(!validUrl()){return false;}
+        if(showingFavorites){return false;}
+        if(cachedDay==null){return false;}
+        if(!cachedDay.equals(day())){return false;}
+        if(cachedLevel==null){return false;}
+        if(!cachedLevel.equals(selectedLevel())){return false;}
+        if(cachedVariant==null){return false;}
+        if(!cachedVariant.equals(selectedVariant())){return false;}
+        if(p==null){return false;}
+        if(!(p["format"] instanceof L.String)){return false;}
+        if(!p["format"].equals("Strength")){return false;}
+        if(!(p["planId"] instanceof L.String)){return false;}
+        return p["planId"].length()==32;
     }
     function nativeWorkoutReady(p){
-        return nativeWorkoutEligible(p)&&nativeWorkout!=null&&nativePlanId!=null&&nativePlanId.equals(p["planId"])&&nativeRequestedDevice!=null&&nativeRequestedDevice.equals(deviceId)&&nativeRequestedDay!=null&&nativeRequestedDay.equals(day());
+        if(!nativeWorkoutEligible(p)){return false;}
+        if(nativeWorkout==null){return false;}
+        if(nativePlanId==null){return false;}
+        if(!nativePlanId.equals(p["planId"])){return false;}
+        if(nativeRequestedDevice==null){return false;}
+        if(!nativeRequestedDevice.equals(deviceId)){return false;}
+        if(nativeRequestedDay==null){return false;}
+        return nativeRequestedDay.equals(day());
+    }
+    function nativeResponseCurrent(){
+        if(nativeRequestedId==null){return false;}
+        if(nativeRequestedDevice==null){return false;}
+        if(deviceId==null){return false;}
+        if(!nativeRequestedDevice.equals(deviceId)){return false;}
+        if(nativeRequestedDay==null){return false;}
+        return nativeRequestedDay.equals(day());
     }
     function downloadNativeWorkout(p){
         if(!nativeWorkoutEligible(p)){return;}
@@ -30,7 +61,7 @@ class Bruecke {
     function nativeWorkoutDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;nativeWorkout=null;nativePlanId=null;
         try{
-            if(code==200&&data instanceof Pc.Iterator&&nativeRequestedId!=null&&nativeRequestedDevice!=null&&deviceId!=null&&nativeRequestedDevice.equals(deviceId)&&nativeRequestedDay.equals(day())){
+            if(code==200&&data instanceof Pc.Iterator&&nativeResponseCurrent()){
                 var item=data.next();var expected="GG "+nativeRequestedId.substring(0,12);
                 if(item instanceof Pc.Workout&&item.getName().equals(expected)){nativeWorkout=item;nativePlanId=nativeRequestedId;status="Garmin: styrke klar";}
                 else{status="Garmin: feil innhald";}
