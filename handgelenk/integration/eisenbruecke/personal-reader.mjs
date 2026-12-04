@@ -1,4 +1,5 @@
-// Official Personal API. Local Node process only; no keys in browser or logs.
+import {Buffer} from 'node:buffer'
+// Official Personal API. Server or local process only; no keys in browser or logs.
 import {extractOriginalFit} from './original-fit-zip.mjs'
 const MAX_ARCHIVE=32*1024*1024
 const BASE='https://personal.connectapi.garmin.com'
@@ -6,6 +7,7 @@ const TOKEN='/personalapitoken-service/personal-api/personal-api-key/token'
 const SEARCH='/activitylist-service/activities/search/activities'
 const validId=id=>/^[1-9][0-9]{0,19}$/.test(String(id))
 const day=n=>new Date(n*1000).toISOString().slice(0,10)
+/** @param {{apiKey?: string, fetcher?: typeof fetch, now?: () => number}} [options] */
 export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
  if(typeof apiKey!=='string'||!apiKey.trim()||/\s/.test(apiKey))throw Error('Missing local Personal API key')
  let token=null,expires=0,pending=null

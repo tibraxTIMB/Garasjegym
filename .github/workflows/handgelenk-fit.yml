@@ -36,9 +36,11 @@ jobs:
         run: node handgelenk/integration/eisenbruecke/package-cloud.mjs "${RUNNER_TEMP}/EISENBRUECKE-CLOUD"
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          deno-version: v2.9.8
       - name: Validate Deno runtime module graph
         run: deno check --no-lock --no-config "${RUNNER_TEMP}/EISENBRUECKE-CLOUD/functions/garasjegym-garmin-cloud/index.ts"
+      - name: Run actual Deno cloud module smoke
+        run: deno run --no-lock --no-config handgelenk/integration/eisenbruecke/cloud-deno-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: EISENBRUECKE-CLOUD-C01-C08

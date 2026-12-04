@@ -1,3 +1,4 @@
+import {Buffer} from 'node:buffer'
 // B19A-C: local, non-mutating FIT enrichment. No network upload or deletion.
 // SET field 254 is timestamp in message 225 (unlike normal record 253).
 // Profile: Garmin SetMesg, pinned catalogue E01. Reject unsupported encodings.

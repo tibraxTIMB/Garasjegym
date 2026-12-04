@@ -1,3 +1,4 @@
+import {Buffer} from 'node:buffer'
 // B19H: strict single-entry original activity ZIP, no disk extraction.
 import {inflateRawSync} from 'node:zlib'
 const MAX=32*1024*1024
