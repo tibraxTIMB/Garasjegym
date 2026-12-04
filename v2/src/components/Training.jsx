@@ -303,7 +303,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   const isCountdown = prepCountdown||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isForTime = ['For Time', 'Chipper'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'For Time')
   const roundSequence=!samspel&&['For Time','AMRAP','EMOM'].includes(format)?sharedRoundReps(schema?.items?.length?schema.items:exerciseList):[]
-  const guidedPlan=!samspel&&(format==='For Time'||['Couplet','Triplet'].includes(format)&&schema?.combination_mode==='For Time')?guidedRepPlan(schema?.items?.length===exerciseList.length?schema.items:exerciseList,prescriptionLevel):[]
+  const guidedPlan=!samspel&&(format==='For Time'||['Couplet','Triplet'].includes(format)&&schema?.combination_mode==='For Time')?guidedRepPlan(schema?.items?.length===exerciseList.length&&schema.items.every((item,i)=>(item.exercise_name||item.name)===(exerciseList[i]?.exercise_name||exerciseList[i]?.name))?schema.items:exerciseList,prescriptionLevel):[]
   const guided=guidedRepProgress(guidedPlan,repStep),guidedReps=guidedPlan.length>0
   const plannedForTimeRounds=guidedReps?guidedPlan.at(-1).round:format==='For Time'?(roundSequence.length||(Number.isInteger(Number(schema?.planned_for_time_rounds))&&Number(schema.planned_for_time_rounds)>0?Number(schema.planned_for_time_rounds):0)):0
   const isDeathBy = format === 'Death By'
@@ -687,7 +687,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
     onCancelBeforeStart()
   }
   const requestEndSession=()=>{if(onEndSession&&window.confirm('Avslutta heile økta og føra utført arbeid?'))finishCurrent(false,doneCount,true)}
-  const requestFinish=()=>{if(!hasStarted)return;if((running||format==='Chipper'||isEMOM&&!samspel)&&!stageIsComplete){setFinishConfirm(true);setStagePanel('finish')}else finishCurrent()}
+  const requestFinish=()=>{if(!hasStarted)return;if((running||guidedReps&&!guided.complete&&!timerLimitReached||format==='Chipper'||isEMOM&&!samspel)&&!stageIsComplete){setFinishConfirm(true);setStagePanel('finish')}else finishCurrent()}
   const manualButtonVisible=hasStarted&&!guidedChipper&&(isAmrap||isLadder||isDeathBy||isStopwatch||isForTime)
   const manualButtonDisabled=!running||guidedReps&&guided.complete||timerLimitReached||manualLockSeconds>0||(isLadder&&ladderProgress.finished)||(isDeathBy&&!deathByStatus.canConfirm)
   const manualButtonText=guidedReps?(guided.current?guided.count===guided.total-1?'FERDIG · RESULTAT':'FERDIG · NESTE ØVING':'ALLE ØVINGAR FERDIGE'):(isAmrap||plannedForTimeRounds)?(samspel&&!samspelIsTimed(samspel)&&!samspelIsManual(samspel)?'RUNDE FULLFØRT · BYT':'RUNDE FULLFØRT'):isLadder?`TRINN FULLFØRT · ${ladderProgress.targetReps} REPS`:isDeathBy?`FULLFØRT ${deathByStatus.targetReps} REPS`:'MELLOMTID'
@@ -740,7 +740,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
         <div className="gg-live-timer__clock-area">
           <div className="gg-live-timer__status">{wodName&&<span className="gg-live-timer__wod-name" title={wodName}>{wodName}</span>}<div className="gg-live-timer__phase"><span className={running?'gg-live-timer__dot is-running':'gg-live-timer__dot'}/>{countdownDeadline!==null?'GJER DEG KLAR':stageIsComplete?(isDeathBy&&deathByStatus.failed?'STOPPA':'FERDIG'):!hasStarted?'KLAR':!running?'PAUSE':(isEMOM||isDeathBy||isTimedInterval||isStationCircuit)?currentPhase:'PÅGÅR'}{(offline||!draftProtected)&&<span className="gg-live-timer__network" role="status" title={!draftProtected?'Lokal sikring feila. Hald appen open.':'Nettet er borte. Timeren held fram.'}>{!draftProtected?'LAGRINGSFEIL':'UTAN NETT'}</span>}</div></div>
           <div className="gg-clock-digit-slot"><div className="gg-live-timer__time" style={{'--gg-time-scale': Math.max(.78,Math.min(1.16,appearance.clockSize/112))}} role="timer" aria-label={countdownDeadline!==null?`Startar om ${countdownRemaining} sekund`:`${stageTimeLabel}: ${clock(primaryTime)}`}>{countdownDeadline!==null?countdownRemaining:clock(primaryTime)}</div></div>
-          <div className="gg-live-timer__time-label">{countdownDeadline!==null?'STARTAR OM':stageTimeLabel}</div>
+          <div className="gg-live-timer__time-label">{countdownDeadline!==null?'STARTAR OM':stageTimeLabel}</div>{(guidedReps||isEMOM||isTimedInterval||isStationCircuit)&&<small className="gg-guided-progress">{guidedReps?'MANUELL · stadfest kvar øving':isEMOM?'AUTO · intervallskifte':'AUTO · arbeid og kvile'}</small>}
           {(isCountdown||isEMOM||isTimedInterval||isStationCircuit||hasTimeCap)&&!isDeathBy&&<div className="gg-live-timer__time-secondary"><span>{isCountdown?'Medgått':isEMOM?'Økta att':isTimedInterval||isStationCircuit?'Økta att':'Tid att'}</span><b>{clock(isCountdown?elapsed:remainingTotal)}</b></div>}
           {stageLapHistory.length>0&&<div className="gg-live-timer__clock-laps" aria-label={stageLapLabel}>
             <ol ref={landscapeLapsRef} className="gg-live-timer__lap-preview" aria-label="Sveip for å sjå tidlegare rundar">{stageLapHistory.map(lap=><li key={lap.round}><span>{isAmrap||plannedForTimeRounds?'R':'M'}{lap.round}</span><b>{clock(lap.duration)}</b></li>)}</ol>
