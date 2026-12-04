@@ -745,7 +745,7 @@ class Zifferblatt {
         }else if(screen==20){
             var pw=v.pulswerk;
             heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
-            boundedText(dc,130,73,G.FONT_NUMBER_MEDIUM,v.mmss(v.sessionWorkSeconds()),G.COLOR_WHITE,210,48);
+            boundedText(dc,130,73,G.FONT_NUMBER_MEDIUM,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,210,48);
             label(dc,107,"ØKTTID",dim);
             meta(dc,129,"Puls "+pw.bpm(pw.average)+" / "+pw.bpm(pw.maximum)+" bpm",G.COLOR_WHITE);
             meta(dc,149,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",accent);
@@ -780,8 +780,23 @@ class Zifferblatt {
                 }
                 label(dc,181,total>0?"Av målingar med kjend sone":"Ingen sonedata",dim);
             }
-            button(dc,65,193,130,36,"Tilbake",true);
+            button(dc,65,193,130,36,v.reviewPage==0&&v.canReviewSets()?"Registrer sett":"Tilbake",true);
             pager(dc,237,v.reviewPage,2);
+        }else if(screen==30){
+            heading(dc,31,"Etterregistrering",accent);
+            label(dc,51,"Vel del og øving",dim);
+            editorButtons(dc,0,true);fieldValue(dc,87,v.reviewPart()["title"],v.reviewField==0);
+            editorButtons(dc,1,true);fieldValue(dc,150,v.reviewMovement()["name"],v.reviewField==1);
+            label(dc,181,v.reviewNotice==null?v.program.reviewCount(v.reviewPartNo(),v.reviewItem).toString()+" sett registrerte":v.reviewNotice,dim);
+            button(dc,50,190,160,35,"Neste",true);
+            foot(dc,234,"BACK · Tilbake");
+        }else if(screen==31){
+            heading(dc,31,"Legg til sett",accent);
+            var kg=v.reviewKg<0?"Ukjend":(v.reviewKg/4.0).format("%.2f")+" kg";
+            var values=[v.reviewRepsKnown?v.reviewReps.toString()+" reps":"VEL REPS",kg,v.reviewCount.toString()+" nye sett"];
+            for(var i=0;i<3;i+=1){editorButtons(dc,i,false);fieldValue(dc,73+i*42,values[i],v.reviewField==i);}
+            button(dc,50,190,160,35,"Stadfest sett",true);
+            foot(dc,234,v.reviewNotice==null?"BACK · Avbryt":v.reviewNotice);
         }
     }
 }
