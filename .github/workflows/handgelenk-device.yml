@@ -10,6 +10,9 @@ jobs:
   devices:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # HotSpot reads this after launcher flags, including SDK wrapper defaults.
+      _JAVA_OPTIONS: '-Xmx4g'
     steps:
       - uses: actions/checkout@v4
         with:
