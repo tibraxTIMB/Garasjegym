@@ -87,7 +87,7 @@ test('interval plan uses clock slot and never editable set cursor, including fin
 
 test('EMOM explicit slot groups, gaps, and rotations follow mobile semantics',()=>{const p=vm.runInContext('({items:[{slot:"1, 3 / 5"},{slot:"1;2"},{slot:""}]})',context);const e={mode:1,every:60,emomSets:6,elapsed:()=>0};for(const [slot,expect] of [[1,[0,1]],[2,[1]],[3,[0]],[4,[]],[5,[0]],[6,[]]]){e.elapsed=()=>60000*(slot-1);assert.deepEqual(Array.from(painter.plannedRows(p,e,0)),expect);}const q=vm.runInContext('({items:[{slot:""},{slot:""},{slot:""}]})',context);for(let k=0;k<6;k++){e.elapsed=()=>k*60000;assert.deepEqual(Array.from(painter.plannedRows(q,e,0)),[k%3]);}});
 
-test('multi-exercise EMOM shows both scheduled names without claiming completed sets',()=>{const v=fixture(2);v.engine.mode=1;v.engine.elapsed=()=>0;const part=v.program.part();part.mode=1;part.format="EMOM";part.items=vm.runInContext('([{name:"Burpees",slot:"1",dose:"5 reps"},{name:"Jump rope",slot:"1",dose:"20 reps"}])',context);const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==="Burpees"));assert.ok(dc.records.some(x=>x.t==="+ Jump rope"));});
+test('multi-exercise EMOM shows both scheduled names without claiming completed sets',()=>{const v=fixture(2);v.engine.mode=1;v.engine.elapsed=()=>0;const part=v.program.part();part.mode=1;part.format="EMOM";part.items=vm.runInContext('([{name:"Burpees",slot:"1",dose:"5 reps"},{name:"Jump rope",slot:"1",dose:"20 reps"}])',context);const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==="Burpees"));assert.ok(dc.records.some(x=>x.t==="Jump rope"));});
 
 // Exercise source-driven paths with each KZ design profile, including hidden graph and high contrast.
 test('GIPFELWERK design profiles retain circular geometry across screens',()=>{for(const settings of [{accent:'orange',largeTimer:true,ring:true,showPulse:true,showNext:true,showGraph:true,highContrast:false},{accent:'white',largeTimer:false,ring:false,showPulse:false,showNext:false,showGraph:false,highContrast:true},{accent:'blue',largeTimer:true,ring:true,showPulse:true,showNext:false,showGraph:false,highContrast:true}])for(const screen of [2,11,13,16,19,22,26,27]){const v=fixture(screen);v.bridge.designValue=(key,fallback)=>settings[key]??fallback;const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.length>1);}});
@@ -104,6 +104,14 @@ test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>
  assert.equal(hit(130,130),-1);
  for(let selected=0;selected<5;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R6 · UI 2'])assert.ok(dc.records.some(x=>x.t===label),label);
+  for(const label of ['Økter','Hurtigtimer','Historikk','Oppsett','R7 · NATIVE IQ'])assert.ok(dc.records.some(x=>x.t===label),label);
  }
+});
+
+test('superset and For Time live screen includes dose and both actual movement names',()=>{
+ const v=fixture(2);v.engine.mode=1;v.engine.elapsed=()=>0;v.program.part().mode=1;v.program.part().items=vm.runInContext('([{name:"Back squat",slot:"1",reps:6},{name:"Pendlay Row",slot:"1",reps:6}])',context);
+ const dc=makeDc();painter.render(dc,v,1000);
+ assert.ok(dc.records.some(x=>x.t==="6 × Back squat"));assert.ok(dc.records.some(x=>x.t==="6 × Pendlay Row"));
+ v.engine.mode=4;v.program.part().mode=4;v.program.part().format='For Time';v.program.part().items=vm.runInContext('([{name:"Thruster",roundReps:[21,15,9]},{name:"Pull-up",roundReps:[21,15,9]}])',context);
+ const fran=makeDc();painter.render(fran,v,1000);assert.ok(fran.records.some(x=>x.t==="21-15-9 × Thruster"));assert.ok(fran.records.some(x=>x.t==="21-15-9 × Pull-up"));
 });
