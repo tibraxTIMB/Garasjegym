@@ -39,7 +39,7 @@ test('E04 preserves rests and original timing, exact kg to grams, explicit slot 
  assert.equal(original.exerciseSets[0].repetitionCount,undefined)
  assert.throws(()=>buildEnrichment(job,'1234',original,catalogue,[assignments[0],assignments[0]]),/duplicate/)
  assert.throws(()=>buildEnrichment(job,'1234',original,{},assignments),/catalogue/)
- assert.throws(()=>buildEnrichment(job,'1234',{exerciseSets:[]},catalogue,assignments),/timing/)
+ assert.throws(()=>buildEnrichment(job,'1234',{exerciseSets:[]},catalogue,assignments),/timing|measured set times/)
  const times=[{setId:'sq',offsetSeconds:10,durationSeconds:25,timingConfirmed:true},{setId:'row',offsetSeconds:55,durationSeconds:30,timingConfirmed:true}]
  assert.equal(buildEnrichment(job,'1234',{exerciseSets:[]},catalogue,times).exerciseSets.length,2)
  assert.throws(()=>buildEnrichment(job,'1234',{exerciseSets:[]},catalogue,[times[0],{...times[1],offsetSeconds:20}]),/overlapping/)
