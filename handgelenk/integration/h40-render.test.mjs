@@ -5,8 +5,8 @@ import vm from 'node:vm';
 const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8');
 const design=readFileSync(new URL('../source/HgDesign.mc',import.meta.url),'utf8');
 const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
-const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
-const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
+const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48,8:40};
+const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,FONT_NUMBER_MILD:8,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==="%.1f"?1:f==="%.2f"?2:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
@@ -19,10 +19,10 @@ for(const match of face.matchAll(/^    function (\w+)\(([^)]*)\)\s*\{/gm)){
  painter[name]=vm.runInContext('(function('+args+'){with(this){'+face.slice(begin+1,end-1).replaceAll('.length()','.length')+'}})',context).bind(painter);
 }
 // This is a source-driven rendering harness with synthetic font metrics, not Garmin simulator or screenshots.
-const makeDc=()=>{
- const records=[];const w=(s,f)=>Array.from(s).length*fonts[f]*.50;
- const dc={records,getFontHeight:f=>fonts[f],getTextWidthInPixels:w,setColor(){},clear(){},setPenWidth(){},
- drawText(x,y,f,t){assert.ok(typeof t==='string');assert.ok(Number.isFinite(x+y));const half=w(t,f)/2,hh=fonts[f]/2;
+const makeDc=(metrics=fonts,widthFactor=.50)=>{
+ const records=[];const w=(s,f)=>Array.from(s).length*metrics[f]*widthFactor;
+ const dc={records,getFontHeight:f=>metrics[f],getTextWidthInPixels:w,setColor(){},clear(){},setPenWidth(){},
+ drawText(x,y,f,t){assert.ok(typeof t==='string');assert.ok(Number.isFinite(x+y));const half=w(t,f)/2,hh=metrics[f]/2;
  assert.ok(Math.hypot(Math.abs(x-130)+half,Math.abs(y-130)+hh)<=127.5,`clipped text: ${t} @ ${x},${y}`);records.push({type:'text',x,y,f,t,w:w(t,f)});},
  drawLine(x,y,x2,y2){for(const [a,b] of [[x,y],[x2,y2]])assert.ok(Math.hypot(a-130,b-130)<=127.5);},
  drawArc(x,y,r,direction,start,end){assert.ok(Math.hypot(x-130,y-130)+r<=127.5);assert.equal(direction,G.ARC_CLOCKWISE);assert.equal(start,90);assert.ok(end>=0&&end<360&&end!==start);records.push({type:'arc',start,end});},
@@ -185,3 +185,8 @@ test('live action label is identical for touch and LAP, including start versus f
 test('long elapsed clock never abbreviates digits',()=>{for(const s of ['00:42','120:59','1800:00','10000:59']){const dc=makeDc();painter.mainClock(dc,101,s,0xffffff);assert.ok(dc.records.some(r=>r.t===s));assert.ok(!dc.records.some(r=>r.t?.includes('…')))}});
 test('completed prescribed strength does not prompt another set',()=>{const v=fixture(2);v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);v.program.remainingSets=()=>0;assert.equal(painter.liveLapAction(v,v.engine),'Alle sett');v.touchTraining=false;const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Alle sett logga'))});
 test('review reflects actual workout mode, not a universal set counter',()=>{const v=fixture(20);const p=v.program.part();p.id='main';p.mode=0;p.warm=false;v.program.plan.parts=vm.runInContext('[]',context);v.program.plan.parts.push(p);v.program.results=vm.runInContext('([{id:"main",rounds:7,extra:3,status:"completed"}])',context);v.program.totalSets=()=>0;assert.equal(painter.reviewSummary(v,v.engine),'7 rundar + 3 reps');const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='7 rundar + 3 reps'));p.mode=4;v.program.results[0].status='time_cap';assert.equal(painter.reviewSummary(v,v.engine),'Tidsgrense nådd');p.mode=6;assert.equal(painter.reviewSummary(v,v.engine),'Setta ikkje logga');v.program.totalSets=()=>3;assert.equal(painter.reviewSummary(v,v.engine),'3 logga sett')});
+
+// Garmin documented western font sizes; widths remain estimated, not measured CFT glyph metrics.
+const nativeProfiles={fenix7pro:{1:19,2:28,3:31,4:37,5:40,6:99,7:72,8:59},vivoactive4:{1:19,2:27,3:30,4:35,5:40,6:83,7:55,8:48}};
+test('actual device reference font heights keep labels and native focus visible',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const dc=makeDc(metrics,.43);painter.label(dc,53,'Arbeid',0xffffff);painter.focusRow(dc,130,'Fortset',true);painter.mainClock(dc,101,'00:42',0xffffff);assert.ok(dc.records.some(r=>r.t==='Arbeid'),device);assert.ok(dc.records.some(r=>r.t==='Fortset'),device);assert.equal(dc.records.find(r=>r.t==='00:42').f,device==='fenix7pro'?G.FONT_NUMBER_MILD:G.FONT_NUMBER_MEDIUM);}});
+test('documented font heights show real primary timer text and dose',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(2);v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5,dose:"5 reps · 50 kg"}])',context);v.touchTraining=false;v.setStartEpoch=null;const dc=makeDc(metrics,.43);painter.render(dc,v,1000);for(const value of ['00:42','Benkpress','6 reps · 50 kg','LAP · Start sett'])assert.ok(dc.records.some(r=>r.t===value),device+': '+value);}});
