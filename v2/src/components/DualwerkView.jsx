@@ -1,3 +1,4 @@
+import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import {useEffect,useState,useRef} from 'react'
 import {Watch,Smartphone,Link,Unlink,HeartPulse} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
@@ -13,6 +14,12 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
  const detachLock=useRef(false),responseFence=useRef(0)
  const generation=useRef(0)
+ const [wakeStatus,setWakeStatus]=useState('requesting')
+ const keepAwake=enabled&&visible&&!!current&&!terminal(current.snapshot.state)
+ useEffect(()=>{
+  if(!keepAwake)return
+  return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
+ },[keepAwake,memberId])
  useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
   const seq=++generation.current;let busy=false;let disposed=false;let controller=null
@@ -61,6 +68,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   <div className="gg-dualwerk-status">{status}</div>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
   <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka. Visninga blir oppdatert frå klokka.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka kan halda fram sjølvstendig.'}</p>
+  {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</p>}
   {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
  </section>
 }

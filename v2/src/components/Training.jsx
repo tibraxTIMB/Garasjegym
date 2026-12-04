@@ -1,3 +1,4 @@
+import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
 import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
@@ -1106,26 +1107,10 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [saving, setSaving] = useState(false)
   const [saveToken, setSaveToken] = useState(() => savedDraft?.saveToken || crypto.randomUUID())
   const [mode, setMode] = useState(() => savedDraft?.mode || 'home')
-  // Keep the screen awake for the active training session, including pauses,
-  // transitions and results. Reacquire after returning from another app.
+  // Shared with DUALWERK; remains held through rest, pause and review.
   useEffect(()=>{
-    if(mode!=='active'||!visible||!navigator.wakeLock?.request)return
-    let disposed=false, pending=false, lock=null
-    const acquire=async()=>{
-      if(disposed||pending||document.visibilityState!=='visible'||(lock&&!lock.released))return
-      pending=true
-      try{
-        const next=await navigator.wakeLock.request('screen')
-        if(disposed||document.visibilityState!=='visible'){await next.release();return}
-        lock=next
-        next.addEventListener('release',()=>{if(lock===next)lock=null},{once:true})
-      }catch{}finally{pending=false}
-    }
-    const visibility=()=>{if(document.visibilityState==='visible')void acquire();else if(lock){const current=lock;lock=null;current.release().catch(()=>{})}}
-    document.addEventListener('visibilitychange',visibility)
-    window.addEventListener('focus',acquire)
-    void acquire()
-    return()=>{disposed=true;document.removeEventListener('visibilitychange',visibility);window.removeEventListener('focus',acquire);if(lock)lock.release().catch(()=>{})}
+    if(mode!=='active'||!visible)return
+    return keepTrainingScreenAwake({nav:navigator,doc:document,win:window})
   },[mode,visible])
   const [initialSkill,setInitialSkill]=useState(null)
   const [reviewOpen,setReviewOpen]=useState(false)
