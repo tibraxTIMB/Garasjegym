@@ -474,7 +474,11 @@ class HandgelenkView extends Ui.View {
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null){
             if(bridge.dualClosing!=null){bridge.dualRecoverClose();}
-            else if(!bridge.dualBlocked&&program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(Sys.getTimer(),null));}
+            else if(!bridge.dualBlocked&&program.active&&sessionId!=null){
+                if(bridge.dualControl&&bridge.dualRemote!=null){dualApplyRemote();}
+                if(bridge.dualRemoteAck!=null){bridge.dualSendAck();}
+                else{bridge.dualPublish(dualSnapshot(Sys.getTimer(),null));}
+            }
         }else{dualFinal=null;}
         var now=Sys.getTimer();
         var interval=drawInterval();
@@ -482,7 +486,21 @@ class HandgelenkView extends Ui.View {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
     }
-    // Display snapshots only, never write result data or accept mobile commands.
+    // Experimental remote pause/resume only. Existing watch actions remain authoritative.
+    function dualApplyRemote(){
+        var c=bridge.dualRemote;bridge.dualRemote=null;
+        var now=Sys.getTimer();var body=dualSnapshot(now,null);
+        if(body==null||!(c instanceof L.Dictionary)||!(c["id"] instanceof L.String)){return;}
+        var snap=body["snapshot"];var valid=c["validForMs"];var age=tickDelta(now,bridge.dualRemoteSent);
+        var accepted=bridge.dualAcceptedSnapshot;var action=c["action"];var outcome="rejected";
+        if(accepted!=null&&valid instanceof L.Number&&valid>0&&valid<=4000&&age>=0&&age<valid&&c["revision"]==accepted["revision"]&&snap["revision"]==c["revision"]&&c["phaseKey"] instanceof L.String&&c["phaseKey"].equals(snap["phaseKey"])&&snap["allowed"].size()==1&&snap["allowed"][0].equals(action)){
+            if(action.equals("pause")){select();if(engine.state==2){outcome="applied";}}
+            else if(action.equals("resume")){pauseChoice=0;pauseAction();if(engine.state==1){outcome="applied";}}
+        }
+        var after=dualSnapshot(Sys.getTimer(),null);
+        if(after!=null){after["commandId"]=c["id"];after["outcome"]=outcome;bridge.dualRemoteAck=after;}
+    }
+    // Display snapshots never write a separate result.
     function dualSnapshot(now,terminalState){
         if(!program.active||sessionId==null||bridge.dualAttempt==null||!bridge.dualAttempt.equals(sessionId)){return null;}
         var state=terminalState;
@@ -513,7 +531,16 @@ class HandgelenkView extends Ui.View {
         }
         var pulseAge=tickDelta(now,pulswerk.lastSample);
         var currentPulse=state.equals("running")&&pulseAge>=0&&pulseAge<=2500?pulse:null;
-        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>seq,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>[]}};
+        var allowed=[];var phaseKey=program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase;var revision=seq;
+        if(bridge.dualControl==true){
+            if(terminalState==null&&!commandOpen&&!discarding&&!engine.prep&&storageOk&&!reviewReady&&!saveIntent){
+                if(state.equals("running")&&(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&(engine.limit()==0||partElapsed<engine.limit())){allowed.add("pause");}
+                else if(state.equals("paused")&&screen==19){allowed.add("resume");}
+            }
+            var prev=bridge.dualAcceptedSnapshot;
+            if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&prev["allowed"].size()==allowed.size()&&(allowed.size()==0||prev["allowed"][0].equals(allowed[0]))){revision=prev["revision"];}
+        }
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed}};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
