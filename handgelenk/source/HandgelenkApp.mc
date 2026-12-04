@@ -471,7 +471,10 @@ class HandgelenkView extends Ui.View {
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null&&!bridge.dualBlocked){
-            if(dualFinal!=null){if(bridge.dualPending==null){dualFinal["snapshot"]["seq"]=bridge.dualAccepted+1;dualFinal["snapshot"]["revision"]=bridge.dualAccepted+1;}bridge.dualPublish(dualFinal);}
+            if(bridge.dualClosing!=null){
+                if(bridge.dualPending!=null){bridge.dualPublish(null);}
+                else{bridge.dualRecoverClose();}
+            }
             else if(program.active&&sessionId!=null){bridge.dualPublish(dualSnapshot(tickNow,null));}
         }else if(bridge.dualAttempt==null){dualFinal=null;}
         var now=Sys.getTimer();
@@ -555,7 +558,7 @@ class HandgelenkView extends Ui.View {
         if(program.active){fit.setProgramSummary(program);}else if(engine.mode==6){fit.setStrengthSummary(strength);}
         fit.finish();saveResult();screen=5;
         if(storageOk&&!fit.needsSave()){
-            if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"saved");}
+            if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"saved");bridge.dualClose(dualFinal);}
             bridge.sendPending(journal);
         }
     }
@@ -773,7 +776,7 @@ class HandgelenkView extends Ui.View {
             discarding=true;
         }
         if(!fit.discardWorkout()||!journal.clearDiscard(sessionId)){discardError=true;Ui.requestUpdate();return;}
-        if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"discarded");}
+        if(program.active&&bridge.dualAttempt!=null&&bridge.dualAttempt.equals(sessionId)){dualFinal=dualSnapshot(Sys.getTimer(),"discarded");bridge.dualClose(dualFinal);}
         discarding=false;discardError=false;reviewReady=false;saveIntent=false;partialFinish=false;sessionId=null;startedAt=0;storageOk=true;transitionUntil=0;
         engine.reset();program.reset();strength.reset();fit.reset();pulswerk.reset();ghost=null;recordNotice=null;
         goHome();

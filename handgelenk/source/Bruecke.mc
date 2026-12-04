@@ -197,6 +197,7 @@ class Bruecke {
             }
         }catch(e){status="GG OPPSETTFEIL";}
         if(token==null){clearGlance();restoreChallenge();}
+        else{dualRestoreClose();}
     }
     function restoreChallenge(){
         try{
@@ -395,13 +396,47 @@ class Bruecke {
         return d.year.format("%04d")+"-"+d.month.format("%02d")+"-"+d.day.format("%02d");
     }
     // Read-only DUALWERK pilot. No remote action handler in this build.
-    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;
+    var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
         if(dualPending!=null||dualAttempt!=null){return false;}
         dualAttempt=id;dualAccepted=0;dualBlocked=false;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
+    // Persist only a terminal receipt; regular heartbeats do not write flash.
+    function dualClose(body){
+        if(body==null||dualAttempt==null||!dualAttempt.equals(body["attemptId"])){return false;}
+        dualClosing=body;
+        try{App.Storage.setValue("hgDualClose1",{"url"=>endpoint,"deviceId"=>deviceId,"body"=>body});return true;}catch(e){return false;}
+    }
+    function dualRestoreClose(){
+        if(token==null||deviceId==null){return;}
+        try{
+            var r=App.Storage.getValue("hgDualClose1");
+            if(r instanceof L.Dictionary&&r["url"].equals(endpoint)&&r["deviceId"].equals(deviceId)&&r["body"] instanceof L.Dictionary){
+                var b=r["body"];var snap=b["snapshot"];
+                if(b["attemptId"] instanceof L.String&&b["planId"] instanceof L.String&&snap instanceof L.Dictionary&&(snap["state"].equals("saved")||snap["state"].equals("discarded")||snap["state"].equals("interrupted"))){
+                    dualAttempt=b["attemptId"];dualClosing=b;dualAccepted=0;dualLast=Sys.getTimer()-10000;
+                }
+            }
+        }catch(e){}
+    }
+    function dualRecoverClose(){
+        if(dualClosing==null||dualPending!=null||dualBlocked||busy||token==null||authDenied||!validUrl()||tickDelta(Sys.getTimer(),dualLast)<5000){return;}
+        dualLast=Sys.getTimer();
+        var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
+        busy=true;
+        try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;}
+    }
+    function dualCloseDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
+        busy=false;
+        try{
+            if(code==200&&data instanceof L.Dictionary&&dualClosing!=null&&data["closed"]==true&&data["attemptId"].equals(dualAttempt)){
+                App.Storage.deleteValue("hgDualClose1");dualClosing=null;dualAttempt=null;dualPending=null;return;
+            }
+        }catch(e){}
+        if(code==400||code==401||code==403||code==409||code==503){dualBlocked=true;}
+    }
     function dualPublish(body){
         if(dualBlocked||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
         if(tickDelta(Sys.getTimer(),dualLast)<5000){return;}

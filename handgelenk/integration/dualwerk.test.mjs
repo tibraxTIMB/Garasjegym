@@ -62,4 +62,27 @@ test('DU12 previously closed attempts cannot be reopened by delayed initial snap
  assert.throws(()=>r.publish(a,body(),plan),/Old attempt/);
 }));
 
-test('stale capture never refreshes pulse or action eligibility merely because retransmitted',()=>{const store=openDualwerkStore(':memory:');const now=1796370020000;try{const r=createDualwerk({store,clock:()=>now,enabled:true});const session=r.publish(a,body({snapshot:snapshot({capturedAtEpoch:1796370000})}),plan).session;assert.equal(session.fresh,false);assert.equal(session.snapshot.pulse,null);assert.deepEqual(session.snapshot.allowed,[]);assert.throws(()=>r.queue('A',{sessionId:session.id,commandId:randomUUID(),revision:1,action:'pause'}),/stale/)}finally{store.close()}});
+test('stale capture never refreshes pulse or action eligibility merely because retransmitted',()=>{const store=openDualwerkStore(':memory:');let now=1796370000000;try{const r=createDualwerk({store,clock:()=>now,enabled:true});r.publish(a,body({snapshot:snapshot({capturedAtEpoch:1796370000})}),plan);now+=20000;const session=r.publish(a,body({snapshot:snapshot({seq:2,revision:2,capturedAtEpoch:1796370000})}),plan).session;assert.equal(session.fresh,false);assert.equal(session.snapshot.pulse,null);assert.deepEqual(session.snapshot.allowed,[]);assert.throws(()=>r.queue('A',{sessionId:session.id,commandId:randomUUID(),revision:1,action:'pause'}),/stale/)}finally{store.close()}});
+
+test('DU12 terminal receipt survives response loss, cannot close another workout, and blocks delayed initial publish',()=>fixture(r=>{
+ const end=body({snapshot:snapshot({state:'saved',direction:'hold',allowed:[],elapsedMs:1000})});
+ r.publish(a,body(),plan);assert.equal(r.close(a,end,plan).closed,true);assert.equal(r.close(a,end,plan).closed,true);
+ assert.equal(r.status('A').session.snapshot.state,'saved');
+ const next=body({attemptId:'1796370010-2'});r.publish(a,next,plan);
+ assert.equal(r.close(a,end,plan).closed,true);assert.equal(r.status('A').session.attemptId,next.attemptId);
+ assert.throws(()=>r.publish(a,body(),plan),/mismatch/);
+}));
+test('DU12 close arriving before initial publish creates terminal tombstone, not a live workout',()=>fixture(r=>{
+ const end=body({snapshot:snapshot({state:'discarded',direction:'hold',allowed:[]})});
+ assert.equal(r.close(a,end,plan).closed,true);assert.throws(()=>r.publish(a,body(),plan),/conflict/);
+}));
+test('DU12 stale display detachment is explicit, owner scoped, race checked and never reopens',()=>fixture((r,advance)=>{
+ const s=r.publish(a,body(),plan).session;const d={sessionId:s.id,revision:1,confirmed:true};
+ assert.throws(()=>r.detach('B',d),/unavailable/);assert.throws(()=>r.detach('A',d),/still in contact/);
+ advance(121000);assert.equal(r.status('A').session.canDetach,true);assert.throws(()=>r.detach('A',{...d,confirmed:false}),/Confirm/);
+ r.publish(a,body({snapshot:snapshot({seq:2,revision:2})}),plan);
+ assert.throws(()=>r.detach('A',d),/changed/);advance(121000);
+ assert.equal(r.detach('A',{...d,revision:2}).session.snapshot.state,'detached');
+ assert.throws(()=>r.publish(a,body({snapshot:snapshot({seq:3,revision:3})}),plan),/ended/);
+}));
+test('DU12 stale initial capture fails closed',()=>fixture((r)=>{assert.throws(()=>r.publish(a,body({snapshot:snapshot({capturedAtEpoch:1796370000})}),plan),/Initial snapshot stale/)}));

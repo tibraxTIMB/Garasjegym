@@ -6,7 +6,7 @@ const require=(ok,status,message)=>{if(!ok)throw fail(status,message)};
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const attempt=x=>typeof x==='string'&&/^\d{1,12}-\d{1,9}$/.test(x);
-const terminal=s=>['saved','discarded','interrupted'].includes(s);
+const terminal=s=>['saved','discarded','interrupted','detached'].includes(s);
 const states=['running','paused','transition','review','saved','discarded','interrupted'];
 const actions=['pause','resume','register'];
 const allowedFor=s=>s==='running'?['pause','register']:s==='paused'?['resume']:[];
@@ -38,7 +38,7 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
   const captured=row.snapshot.capturedAtEpoch==null?row.receivedAt:row.snapshot.capturedAtEpoch*1000;
   const age=Math.max(0,now-row.receivedAt,now-captured),fresh=age<=freshMs&&captured<=now+5000&&!terminal(row.snapshot.state);
   const {snapshot,command}=row;
-  return {session:{id:row.id,deviceId:row.deviceId,attemptId:row.attemptId,planId:row.planId,title:row.title,partTitle:row.parts[snapshot.partIndex].title,format:row.parts[snapshot.partIndex].format,snapshot:{...snapshot,pulse:fresh?snapshot.pulse:null,allowed:fresh?snapshot.allowed:[]},fresh,ageMs:age,command:command?{id:command.id,action:command.action,status:command.status,revision:command.revision}:null}};
+  return {session:{id:row.id,deviceId:row.deviceId,attemptId:row.attemptId,planId:row.planId,title:row.title,partTitle:row.parts[snapshot.partIndex].title,format:row.parts[snapshot.partIndex].format,snapshot:{...snapshot,pulse:fresh?snapshot.pulse:null,allowed:fresh?snapshot.allowed:[]},fresh,ageMs:age,canDetach:!terminal(snapshot.state)&&now-row.receivedAt>=120000,command:command?{id:command.id,action:command.action,status:command.status,revision:command.revision}:null}};
  }
  function owned(row,d,b){require(row&&row.deviceId===d.id&&row.attemptId===b.attemptId&&row.planId===b.planId,409,'Active session mismatch')}
  return {
@@ -48,9 +48,10 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
    const s=validateSnapshot(body.snapshot,plan),now=clock();
    return store.mutate(d.memberId,row=>{
     row=prune(row,now);
-    if(!row||terminal(row.snapshot.state)&&row.attemptId!==body.attemptId){
+    if(!row||terminal(row.snapshot.state)&&(row.attemptId!==body.attemptId||row.deviceId!==d.id)){
      require(!terminal(s.state),409,'Cannot open terminal session');
      require(s.seq===1&&s.revision===1,409,'Initial snapshot required');
+     require(s.capturedAtEpoch==null||Math.abs(s.capturedAtEpoch*1000-now)<=freshMs,409,'Initial snapshot stale');
      require(!row||(row.priorAttempts||[]).length<4096&&!(row.priorAttempts||[]).includes(d.id+':'+body.attemptId),409,'Old attempt or audit capacity reached');
      row={id:randomUUID(),deviceId:d.id,attemptId:body.attemptId,planId:body.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:s,receivedAt:now,command:null,usedCommands:[],priorAttempts:row?[...(row.priorAttempts||[]),row.deviceId+':'+row.attemptId]:[]};
     }else{
@@ -68,6 +69,49 @@ export function createDualwerk({store,clock=Date.now,enabled=false}){
    },d);
   },
   status(member){on();const now=clock();return store.mutate(member,row=>{row=prune(row,now);return {row,value:view(row,now)}})},
+  close(d,b,plan){
+   on();require(uuid(d.id)&&attempt(b?.attemptId)&&plan?.planId===b.planId,400,'Invalid close identity');
+   const final=validateSnapshot(b.snapshot,plan);
+   require(['saved','discarded','interrupted'].includes(final.state),400,'Invalid close outcome');
+   const now=clock(),key=d.id+':'+b.attemptId;
+   return store.mutate(d.memberId,row=>{
+    const ack={closed:true,attemptId:b.attemptId};
+    if(row&&row.deviceId===d.id&&row.attemptId===b.attemptId&&row.planId===b.planId){
+     if(terminal(row.snapshot.state))return {row,value:ack};
+     // On reboot the watch may no longer know the last accepted sequence.
+     // Keep the final recorded values and advance the relay sequence atomically.
+     const seq=row.snapshot.seq+1;
+     require(seq<=2147483647&&final.partIndex>=row.snapshot.partIndex&&final.elapsedMs>=row.snapshot.elapsedMs,409,'Invalid final snapshot');
+     row.snapshot={...final,seq,revision:seq,pulse:null,allowed:[],direction:'hold'};
+     row.receivedAt=now;
+     if(row.command&&['pending','delivered'].includes(row.command.status))row.command.status='uncertain';
+     return {row,value:ack};
+    }
+    if(!row){
+     row={id:randomUUID(),deviceId:d.id,attemptId:b.attemptId,planId:b.planId,title:String(plan.title).slice(0,120),parts:plan.parts.map(p=>({title:String(p.title).slice(0,120),format:String(p.format).slice(0,40)})),snapshot:{...final,seq:1,revision:1,pulse:null,allowed:[]},receivedAt:now,command:null,usedCommands:[],priorAttempts:[]};
+     return {row,value:ack};
+    }
+    // A late closure from the same owner must never terminate a newer workout.
+    // Keep a bounded tombstone on the current row, preventing delayed seq=1 replay.
+    if((row.priorAttempts||[]).includes(key))return {row,value:ack};
+    require((row.priorAttempts||[]).length<4096,409,'Closure audit capacity reached');
+    require(row.deviceId===d.id,409,'Different active watch; closure deferred');
+    row.priorAttempts=[...(row.priorAttempts||[]),key];return {row,value:ack};
+   },d);
+  },
+  detach(member,b){
+   on();require(uuid(b?.sessionId)&&integer(b.revision,1,2147483647)&&b.confirmed===true,400,'Confirm removal of stale display');
+   const now=clock();
+   return store.mutate(member,row=>{
+    require(row&&row.id===b.sessionId,404,'Session unavailable');
+    if(row.snapshot.state==='detached')return {row,value:view(row,now)};
+    require(!terminal(row.snapshot.state)&&row.snapshot.revision===b.revision&&now-row.receivedAt>=120000,409,'Watch display changed or still in contact');
+    // Not a workout result. Preserve all existing metrics and don't touch FIT/GG.
+    row.snapshot={...row.snapshot,state:'detached',direction:'hold',pulse:null,allowed:[]};
+    if(row.command&&['pending','delivered'].includes(row.command.status))row.command.status='uncertain';
+    return {row,value:view(row,now)};
+   });
+  },
   queue(member,b){
    on();require(uuid(b?.sessionId)&&uuid(b?.commandId)&&integer(b.revision,1,2147483647)&&actions.includes(b.action),400,'Invalid command');
    const now=clock();

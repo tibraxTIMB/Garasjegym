@@ -200,15 +200,15 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
    if(!(await store.revokeMemberDevice(m.id,deviceId)))throw fail(404,'Device unavailable');
    return {revoked:true,deviceId};
  }
- async function memberDualwerk(session,body,write){
+ async function memberDualwerk(session,body,action){
    const m=await memberAuth(session);if(!dualwerk)throw fail(503,'Samkøyrd trening ikkje aktivert');
-   return write?dualwerk.queue(m.id,body):dualwerk.status(m.id);
+   return action==='dualDetach'?dualwerk.detach(m.id,body):action==='dualCommand'?dualwerk.queue(m.id,body):dualwerk.status(m.id);
  }
  async function watchDualwerk(token,body,action){
    const d=await auth(token);if(!dualwerk)throw fail(503,'Samkøyrd trening ikkje aktivert');
    if(action==='dualTake')return dualwerk.take(d,body);
    const plan=await store.getPlan(d.id,body?.planId);if(!plan)throw fail(409,'Unknown issued plan');
-   return action==='dualAck'?dualwerk.acknowledge(d,body,plan):dualwerk.publish(d,body,plan);
+   return action==='dualAck'?dualwerk.acknowledge(d,body,plan):action==='dualClose'?dualwerk.close(d,body,plan):dualwerk.publish(d,body,plan);
  }
  async function handle({action,token,body}){
    switch(action){
@@ -221,7 +221,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
      case 'history':return history(token,body?.offset??0);
      case 'received':return received(token,body?.deliveryId);
      case 'nativeReceipt':return nativeReceipt(token,body);
-     case 'dualPublish':case 'dualTake':case 'dualAck':return watchDualwerk(token,body,action);
+     case 'dualPublish':case 'dualTake':case 'dualAck':case 'dualClose':return watchDualwerk(token,body,action);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}
      default:throw fail(404,'Unknown action');
@@ -268,7 +268,7 @@ export function createMemberHttpHandler(bridge){
      if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
      const body=await boundedJson(req,8192),session=auth.slice(7);
      if(body.action==='designGet'||body.action==='designSet')return json(200,await bridge.memberDesign(session,body.body,body.action==='designSet'));
-     if(body.action==='dualStatus'||body.action==='dualCommand')return json(200,await bridge.memberDualwerk(session,body.body,body.action==='dualCommand'));
+     if(['dualStatus','dualCommand','dualDetach'].includes(body.action))return json(200,await bridge.memberDualwerk(session,body.body,body.action));
      if(body.action==='sendWod')return json(200,await bridge.memberSend(session,body.body?.wodId));
      if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code,body.body?.replaceDeviceId??null));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));
