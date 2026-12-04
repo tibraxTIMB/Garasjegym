@@ -1,4 +1,5 @@
 // C01-C06: separately packaged Supabase Edge Function. Disabled by default.
+import {createDashboardProbe} from './cloud-dashboard-probe.mjs'
 import {createCloudHandler} from './cloud-handler.mjs'
 import {createPersonalReader} from './personal-reader.mjs'
 import {probeActivity} from './cloud-probe.mjs'
@@ -15,4 +16,6 @@ async function authenticate(jwt:string){
  if(!res.ok)return null
  return res.json()
 }
-Deno.serve(createCloudHandler({enabled,owner,origin,pilotId:env('GG_GARMIN_CLOUD_PILOT_ID'),authenticate,reader,probe:probeActivity,prepare:prepareFit}))
+const handle=createCloudHandler({enabled,owner,origin,pilotId:env('GG_GARMIN_CLOUD_PILOT_ID'),authenticate,reader,probe:probeActivity,prepare:prepareFit})
+const diagnostic=createDashboardProbe({enabled,serviceKey:env('SUPABASE_SERVICE_ROLE_KEY'),reader,pilotId:env('GG_GARMIN_CLOUD_PILOT_ID'),probe:probeActivity})
+Deno.serve(async(req:Request)=>(await diagnostic(req))??handle(req))

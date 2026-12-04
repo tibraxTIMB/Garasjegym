@@ -7,7 +7,7 @@ const root=fileURLToPath(new URL('./',import.meta.url))
 const arg=process.argv[2];if(!arg||existsSync(arg))throw Error('Use a new output directory')
 const out=resolve(arg),target=resolve(out,'functions/garasjegym-garmin-cloud'),manifest={}
 mkdirSync(target,{recursive:true})
-for(const file of ['cloud-edge.ts','cloud-handler.mjs','cloud-probe.mjs','personal-reader.mjs','original-fit-zip.mjs','b19-fit.mjs','e03-e06-sync.mjs','e01-catalogue.json']){
+for(const file of ['cloud-edge.ts','cloud-dashboard-probe.mjs','cloud-handler.mjs','cloud-probe.mjs','personal-reader.mjs','original-fit-zip.mjs','b19-fit.mjs','e03-e06-sync.mjs','e01-catalogue.json']){
  const content=readFileSync(resolve(root,file),'utf8'),name=file==='cloud-edge.ts'?'index.ts':file
  writeFileSync(resolve(target,name),content,{flag:'wx'})
  manifest[name]=createHash('sha256').update(content).digest('hex')
