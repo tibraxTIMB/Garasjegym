@@ -8,7 +8,7 @@ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'ut
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
-vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==='%.1f'?1:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
+vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==="%.1f"?1:f==="%.2f"?2:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
 vm.runInContext(design.slice(design.indexOf('function hgAccent('),design.indexOf('function hgMenuText(')),context);
@@ -37,19 +37,19 @@ function fixture(screen){
  const p={title:'Lang økt med fleire ord og øvingar',kind:'daily',parts:[part,part],scheduledDate:null};
  const row={mode:'Styrke',seconds:424,sets:[[0,5,100]],laps:[10,20],syncState:'pending',reason:'stopped',fitStatus:'FIT LAGRA'};
  return {screen:${screen},commandOpen:false,engine:{mode:6,state:1,prep:false,finalRest:true,prepMillis:3000,elapsed:()=>42000,limit:()=>60000,every:60,work:20,rest:10,slots:8,emomSets:8,lapCount:()=>2,laps:[10,20],displaySeconds:()=>42,minutes:12,accumulated:42000},
- names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,ex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgQuarter:200,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,totalReps:()=>12,knownVolume:()=>600,lastPart:()=>false,rounds:2,extra:4},
+ names:['AMRAP','EMOM','Tabata','Intervall','For time','Stoppeklokke','Styrke'],program:{active:true,plan:p,part:()=>part,partIndex:0,ex:0,results:[{}],currentItem:()=>item,repsKnown:true,reps:6,kgQuarter:200,kgText:()=>'50 kg',progressText:()=>'2/3 sett',quickEligible:()=>true,nextName:()=>'Roing',remainingSets:()=>1,detailLine:()=> '6 reps · 50 kg',detailPages:()=>2,totalSeconds:()=>42,totalSets:()=>2,reviewCount:()=>2,totalReps:()=>12,knownVolume:()=>600,lastPart:()=>false,rounds:2,extra:4},
  bridge:{designValue:(key,fallback)=>fallback,ggHistoryRow:()=>({title:'Langt namn på ei treningsøkt',date:'2026-12-02',format:'Styrke',seconds:120,kg:50,reps:5}),ggHistoryStatus:'GG historikk',ggHistoryPos:0,ggHistoryOffset:0,token:null,pairDisplay:null,showingFavorites:false,isFavorite:()=>false,libraryNotice:()=> '',phoneConnected:()=>true,phoneLabel:()=>'Telefon tilkopla',probeLabel:()=>'Nett svarar',probeFresh:()=>true,ggLabel:()=>'GG ikkje para',cacheLabel:()=> 'Lagra',levelLabel:()=> 'RX',selectedLevel:()=> 'rx',authLabel:()=>'GG ikkje para',authFresh:()=>false,status:'GG ventar',cachedDay:'2026-12-02',day:()=> '2026-12-02',count:()=>1,planAt:i=>i===0?p:null,morePlans:true,busy:false,unavailable:0},
  pulswerk:{zone:()=>3,zoneTotal:()=>10,zoneSamples:[0,1,2,3,2,2,0],signalLabel:()=> 'Ventar på puls',current:142,bpm:v=>v==null?'--':v.toString(),samples:[100,120,130,null,140],average:130,maximum:160,calories:164,recordedMillis:42000,trainingEffect:2.7,validSamples:40,restChange:null},
  strength:{rows:[[0,5,100]],exercises:['Benkpress'],exercise:0,reps:5,load:100,kgText:()=> '25 kg',repeatEligible:()=>true,totalReps:()=>5,knownVolume:()=>125},
  prefs:{pageOrder:[16,11,3,26,27],eco:false,value:()=> 'På',saved:true,favorite:0},journal:{count:()=>1,canStart:()=>true,pendingCount:()=>1},fit:{status:'FIT LAGRA',needsSave:()=>false,detailsStatus:'Lagra'},
  pulseZones:false,sessionWorkSeconds:()=>42,partStatusLabel:()=> 'Del avslutta',homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
- mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,reviewPage:0,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
+ mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,reviewPage:0,canReviewSets:()=>true,reviewPart:()=>part,reviewMovement:()=>item,reviewPartNo:()=>0,reviewItem:0,reviewField:0,reviewReps:6,reviewRepsKnown:true,reviewKg:240,reviewCount:3,reviewNotice:null,lapScroll:0,field:0,archiveFault:false,recordNotice:null,
  dataPages(){return this.program.active?[2,16,11,3,26,27]:[2,11,3,26]},dataPageIndex(){return this.dataPages().indexOf(this.screen)},dataPageName(id){return ({16:"Øvingar",11:"Puls",3:"Rundar / sett",26:"Framdrift",27:"Øktplan"})[Math.abs(id)]},pageChoice:0,pageWindow:()=>0,pauseOptions:()=>['FORTSET','AVSLUTT DEL','AVSLUTT OKT'],pauseChoice:0,pauseWindow:()=>0,
  commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
  })()`,context);
 }
-test('all 30 actual rendering branches execute with bounded synthetic text and shapes',()=>{
- for(let screen=0;screen<=29;screen++){
+test('all 32 actual rendering branches execute with bounded synthetic text and shapes',()=>{
+ for(let screen=0;screen<=31;screen++){
   const v=fixture(screen),dc=makeDc();painter.render(dc,v,1000);
   assert.ok(dc.records.length>=2,'screen '+screen);
  }
@@ -127,5 +127,7 @@ test('R10 review displays Garmin pulse and calories before saving, and unknown v
  v.pulswerk.calories=null;v.pulswerk.average=null;v.pulswerk.maximum=null;const missing=makeDc();painter.render(missing,v,1000);
  assert.ok(missing.records.some(x=>x.t==='Puls -- / -- bpm'));
  assert.ok(missing.records.some(x=>x.t==='Kcal · ikkje tilgjengeleg'));
- v.screen=29;for(const page of [0,1]){v.reviewPage=page;const detail=makeDc();painter.render(detail,v,1000);assert.ok(detail.records.some(x=>x.t==='Tilbake'));}
+ v.screen=29;for(const page of [0,1]){v.reviewPage=page;const detail=makeDc();painter.render(detail,v,1000);assert.ok(detail.records.some(x=>x.t===(page===0?'Registrer sett':'Tilbake')));}
 });
+
+test('after-entry pages show movement and count of explicitly added sets',()=>{const v=fixture(31),dc=makeDc();painter.render(dc,v,1000);for(const t of ['6 reps','60.00 kg','3 nye sett','Stadfest sett'])assert.ok(dc.records.some(x=>x.t===t),t);});
