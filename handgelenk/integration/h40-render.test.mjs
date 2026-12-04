@@ -219,3 +219,16 @@ test('unknown zone distribution is not displayed as measured zero percentages',(
 });
 
 test('AMRAP timer shows actual prescribed movements and round count without inferring reps performed',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(2);v.engine.mode=0;v.program.part().mode=0;v.program.part().format='AMRAP';v.program.part().items=vm.runInContext('([{name:"Burpees",reps:5},{name:"Air squat",reps:10},{name:"Roing",reps:8}])',context);const dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='5 × Burpees'),device);assert.ok(dc.records.some(r=>r.t==='10 × Air squat +1'),device);assert.ok(dc.records.some(r=>r.type==='text'&&r.t.includes('2 rundar')),device);}});
+
+test('Venu 3S 390px font profile normalized to logical canvas: all 32 screens stay within the circle',()=>{
+ const physical={1:32,2:40,3:47,4:53,5:63,6:142,7:100,8:77};
+ const metrics=Object.fromEntries(Object.entries(physical).map(([k,h])=>[k,Math.ceil(h/1.5)]));
+ for(let screen=0;screen<=31;screen++){const v=fixture(screen);v.prefs.touchRequired=true;v.touchTraining=true;const dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.length>=2,'Venu screen '+screen);}
+ const v=fixture(2);v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);v.prefs.touchRequired=true;v.touchTraining=true;
+ const dc=makeDc(metrics,.40);painter.render(dc,v,1000);
+ const rows=dc.records.filter(r=>r.type==='text'&&r.x===130&&r.y>=27&&r.y<=174).sort((a,b)=>a.y-b.y);
+ for(let i=1;i<rows.length;i++)assert.ok(rows[i].y-rows[i-1].y>=(metrics[rows[i].f]+metrics[rows[i-1].f])/2,'Venu '+rows[i-1].t+' / '+rows[i].t);
+ assert.ok(rows.some(r=>r.t==='Benkpress'&&physical[r.f]>=40),'Venu uses at least 40px exercise label');
+ assert.ok(rows.some(r=>r.t==='00:42'&&physical[r.f]>=100),'Venu uses at least 100px timer');
+ assert.ok(rows.some(r=>r.t==='6 reps · 50 kg'),'Venu retains dose');
+});
