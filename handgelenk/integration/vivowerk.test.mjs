@@ -63,3 +63,23 @@ test('full touch buttons have disjoint visible safe targets',()=>{
  for(const id of [0,1]){const [x,y,w,h]=rect(id);assert.ok(w>=44&&h>=34);for(const xx of [x,x+w])for(const yy of [y,y+h])assert.ok(Math.hypot(xx-130,yy-130)<=127.5);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){assert.equal(hit(id,xx,yy),true);assert.equal(hit(1-id,xx,yy),false);}}
  assert.equal(hit(0,151,205),false);assert.equal(hit(1,151,205),false);
 });
+
+function sourceMethod(src,name,context){const start=src.indexOf('    function '+name+'(');assert.ok(start>=0,name);const begin=src.indexOf('{',start);let d=1,end=begin+1;while(d){if(src[end]==='{')d++;else if(src[end]==='}')d--;end++;}return vm.runInNewContext('(function('+src.slice(src.indexOf('(',start)+1,src.indexOf(')',start))+'){with(this){'+src.slice(begin+1,end-1)+'}})',context);}
+test('VIVOWERK exercise and dose holds open safe destinations without recording',()=>{
+ const src=read('../source/HandgelenkApp.mc'),hold=sourceMethod(src,'liveHold',{Ui:{requestUpdate(){}}});
+ for(const mode of [0,1,2,3,4,5,6])for(const warm of [true,false])for(const active of [true,false]){
+ const actions=[];const x={prefs:{touchRequired:true},touchTraining:true,screen:2,engine:{state:1,prep:false,mode},program:{active,part:()=>({warm})},acceptGesture:()=>true,openLiveOverview:()=>actions.push('overview'),openCommand:()=>actions.push('menu'),openStrength:()=>actions.push('editor'),back:()=>{throw Error('LAP')},select:()=>{throw Error('confirm')}};
+ assert.equal(hold.call(x,130,151),true);assert.deepEqual(actions,active?['overview']:[]);actions.length=0;
+ assert.equal(hold.call(x,130,173),true);
+ assert.deepEqual(actions,active?(!warm&&[1,2,3,6].includes(mode)?['menu']:['overview']):mode===6?['editor']:[]);
+ actions.length=0;assert.equal(hold.call(x,100,205),false);assert.deepEqual(actions,[]);
+ x.engine.prep=true;assert.equal(hold.call(x,130,151),false);x.engine.prep=false;x.prefs.touchRequired=false;assert.equal(hold.call(x,130,173),false);assert.deepEqual(actions,[]);
+ }
+});
+test('release tap after hold is suppressed only nearby and within time window',()=>{
+ const fn=sourceMethod(read('../source/HandgelenkApp.mc'),'suppressHoldTap',{tickDelta:(a,b)=>a-b});
+ const make=()=>({lastHoldTick:1000,lastHoldX:130,lastHoldY:173});
+ const a=make();assert.equal(fn.call(a,134,175,1550),true);assert.equal(fn.call(a,134,175,1600),false);
+ const b=make();assert.equal(fn.call(b,200,210,1150),false);assert.equal(fn.call(b,130,173,1701),false);assert.equal(b.lastHoldTick,null);
+ assert.equal(fn.call(make(),130,173,999),false);
+});

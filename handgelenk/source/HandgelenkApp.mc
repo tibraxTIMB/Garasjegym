@@ -1257,8 +1257,27 @@ class HandgelenkView extends Ui.View {
         else if(screen==6||screen==24||screen==28){if(direction==Ui.SWIPE_RIGHT){back();}else if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}}
         Ui.requestUpdate();return true;
     }
+    // Long-press shortcuts must never call back/LAP or confirm an editor.
+    // Only the two-button profile uses the extra live touch shortcuts.
+    function liveHold(x,y){
+        if(!prefs.touchRequired||!touchTraining||screen!=2||engine.state!=1||engine.prep){return false;}
+        if(x<35||x>=225||y<140||y>=184){return false;}
+        if(!acceptGesture()){return true;}
+        if(y<162){
+            if(program.active){openLiveOverview();Ui.requestUpdate();}
+            return true;
+        }
+        // For timed strength, preserve the explicit start/finish and timing path.
+        // The context menu offers the existing explicit edit command.
+        if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==2||engine.mode==3||engine.mode==6)){
+            openCommand();
+        }else if(!program.active&&engine.mode==6){openStrength();}
+        else if(program.active){openLiveOverview();Ui.requestUpdate();}
+        return true;
+    }
     function hold(x,y) {
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
+        if(liveHold(x,y)){return true;}
         if(screen==0&&x>=65&&x<195&&y>=202&&y<235&&acceptGesture()){goHome();return true;}
         if(screen==30||screen==31){if(acceptGesture()){reviewSetTouch(x,y,5);}return true;}
         if(screen==7||screen==17||screen==21||screen==15){
@@ -1287,6 +1306,16 @@ class HgNativeCommandDelegate extends Ui.Menu2InputDelegate {
 }
 class HandgelenkDelegate extends Ui.InputDelegate {
     var view;
+    var lastHoldTick=null;var lastHoldX=0;var lastHoldY=0;
+    // Some gesture sequences deliver a release tap after a hold.
+    // Suppress that nearby tap only; do not debounce physical buttons.
+    function suppressHoldTap(x,y,now){
+        if(lastHoldTick==null){return false;}
+        var age=tickDelta(now,lastHoldTick);
+        if(age<0||age>700){lastHoldTick=null;return false;}
+        if(x>=lastHoldX-24&&x<=lastHoldX+24&&y>=lastHoldY-24&&y<=lastHoldY+24){lastHoldTick=null;return true;}
+        return false;
+    }
     function initialize(v) { InputDelegate.initialize();view=v; }
     function onKey(event) {
         var key=event.getKey();
@@ -1304,9 +1333,9 @@ class HandgelenkDelegate extends Ui.InputDelegate {
         if(key==Ui.KEY_DOWN) {view.adjust(1);return true;}
         return false;
     }
-    function onTap(event) {var p=event.getCoordinates();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
+    function onTap(event) {var p=event.getCoordinates();if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
     function onSwipe(event) {var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
-    function onHold(event) {var p=event.getCoordinates();if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
+    function onHold(event) {var p=event.getCoordinates();lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;
