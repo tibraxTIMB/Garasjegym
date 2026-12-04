@@ -1,9 +1,11 @@
 import {useState} from 'react'
+import GarminPreflight from './GarminPreflight.jsx'
 import {makeGarminEnrichmentJob,callLocalGarminBridge} from '../lib/eisenbrueckeJob.js'
 export default function GarminEnrichment({preview,owner,start,timer,approved,own,busy,onAuthorize}){
+ const [pollJob,setPollJob]=useState(null)
  const [code,setCode]=useState(''),[step,setStep]=useState(null),[job,setJob]=useState(null),[assign,setAssign]=useState({}),[times,setTimes]=useState({}),[order,setOrder]=useState([]),[confirmed,setConfirmed]=useState(false),[reviewedAssignments,setReviewedAssignments]=useState(null),[working,setWorking]=useState(false),[error,setError]=useState('')
  const ready=approved&&own&&!busy&&!working&&preview?.rows?.length>0&&!preview.rows.some(r=>r.problem)
- const clear=()=>{setStep(null);setJob(null);setAssign({});setTimes({});setOrder([]);setConfirmed(false);setReviewedAssignments(null);setError('')}
+ const clear=()=>{setPollJob(null);setStep(null);setJob(null);setAssign({});setTimes({});setOrder([]);setConfirmed(false);setReviewedAssignments(null);setError('')}
  async function invoke(body){
   if(!ready)return
   setWorking(true);setError('')
@@ -14,6 +16,10 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
   clear()
   try{const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved,startIso:start?new Date(start).toISOString():null,timerSeconds:timer});setJob(j);setOrder(j.sets.map(s=>s.setId));await invoke({job:j})}catch(e){setError(e.message)}
  }
+ function preparePoll(){
+  clear()
+  try{const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved});if(j.identitySource!=='watch')throw Error('Automatisk kontroll krev eksakt starttid frå klokka.');setPollJob(j)}catch(e){setError(e.message)}
+ }
  const active=step?.status==='review-slots'?step.slots.filter(s=>s.timing.setType==='ACTIVE'):[]
  const empty=step?.status==='review-slots'&&step.slots.length===0
  const assignments=empty?order.map(setId=>({setId,offsetSeconds:times[setId]?.offset==null||times[setId]?.offset===''?null:Number(times[setId].offset),durationSeconds:times[setId]?.duration==null||times[setId]?.duration===''?null:Number(times[setId].duration),timingConfirmed:confirmed})):active.map(s=>({slot:s.slot,setId:assign[s.slot]}))
@@ -23,6 +29,8 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
  return <section className="gg-werkstatt-preview"><h5>EISENBRÜCKE · eksisterande Garmin-aktivitet (pilot)</h5><p>Oppdater same aktivitet, utan ny FIT-import. Lokal bru må køyra på denne PC-en. Ingen Garmin-passord i GarasjeGym. Uoffisiell integrasjon, berre etter uttrykkeleg kontroll.</p>
  <details><summary>Lokal tilkopling</summary><p>GG-brukar-ID: <code>{owner}</code></p><label>Tilkoplingskode frå lokal bru<input type="password" autoComplete="off" value={code} onChange={e=>{setCode(e.target.value);clear()}} disabled={working}/></label></details>
  <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={find}>{working?'Kontrollerer …':'Finn eksisterande Garmin-aktivitet'}</button>
+ <button type="button" disabled={!ready||! /^[a-f0-9]{64}$/.test(code)} onClick={preparePoll}>Vent på klokka</button>
+ {pollJob&&ready&&<GarminPreflight code={code} job={pollJob} onAuthorize={onAuthorize}/>}
  {error&&<p role="alert">{error}</p>}
  {step?.activityId&&<p><a href={'https://connect.garmin.com/modern/activity/'+encodeURIComponent(step.activityId)} target="_blank" rel="noreferrer">Opne den matcha Garmin-aktiviteten</a></p>}
  {step?.status==='review-slots'&&job&&<><p>{active.length} native aktive sett · {job.sets.length} GG-sett.</p>
