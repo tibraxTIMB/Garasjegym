@@ -448,6 +448,7 @@ class HandgelenkView extends Ui.View {
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
+        if(result!=null&&fit.status.equals("FIT LAGRA")){result["nativeRecording"]={"startEpoch"=>startedAt,"saved"=>true};}
         if(result!=null){result["activityMetrics"]={"calories"=>pulswerk.calories,"timerMillis"=>pulswerk.recordedMillis,"averageHeartRate"=>pulswerk.average,"maxHeartRate"=>pulswerk.maximum,"trainingEffect"=>pulswerk.trainingEffect,"pulseSamples"=>pulswerk.validSamples,"zoneSamples"=>pulswerk.zoneSamples};}
         return result;
     }
