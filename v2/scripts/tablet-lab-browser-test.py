@@ -27,7 +27,7 @@ with sync_playwright() as pw:
  page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
  try:
   child.wait_for_function("document.documentElement.dataset.ggLabContent==='wod'",timeout=10000)
-  frame.get_by_role('button',name='Utfør WOD',exact=True).wait_for(timeout=30000)
+  frame.get_by_role('button',name='Tren no',exact=True).wait_for(timeout=30000)
  except Exception:
   print('LAB DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-failure.png')
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
  assert child.evaluate("document.documentElement.dataset.ggDevice")=='tablet'
  assert child.evaluate("document.documentElement.dataset.ggOrientation")=='portrait'
  try:
-  launch=frame.get_by_role('button',name='Utfør WOD',exact=True)
+  launch=frame.get_by_role('button',name='Tren no',exact=True)
   # A normal pointer click on the scaled viewport, not a forced/JS click.
   launch.click(timeout=15000)
   # The real session review is now an explicit step before the timer.
