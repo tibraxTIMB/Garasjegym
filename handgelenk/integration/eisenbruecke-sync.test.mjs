@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {matchActivity,buildEnrichment,protectedEvidence,runEnrichment,verifyEnrichment,fingerprint} from './eisenbruecke/e03-e06-sync.mjs'
+import {matchActivity,measuredAssignments,buildEnrichment,protectedEvidence,runEnrichment,verifyEnrichment,fingerprint} from './eisenbruecke/e03-e06-sync.mjs'
 import {openJournal} from './eisenbruecke/local-journal.mjs'
 import {createLocalBridge,createGarminTransport} from './eisenbruecke/local-bridge.mjs'
 import {makeGarminEnrichmentJob} from '../../v2/src/lib/eisenbrueckeJob.js'
@@ -109,3 +109,22 @@ test('E06 loopback refuses wrong origin, wrong secret, wrong owner and unapprove
   assert.equal(f.writes(),0)
  }finally{await new Promise(r=>b.server.close(r));f.journal.close();rmSync(root,{recursive:true,force:true})}
 })
+
+test('E07 three bench sets use watch-measured time automatically, preserve rest and block ambiguity',async()=>{
+ const timed={...job,identitySource:'watch',sets:[0,1,2].map(i=>({setId:'bench-'+i,exerciseId:'bench',exercise:'Bench press',reps:6,kg:50,fitCategory:'benchPress',fitSubtype:'barbellBenchPress',timing:{offset_seconds:10+i*90,duration_seconds:20}}))};
+ const original={activityId:1234,exerciseSets:[]};
+ const pairs={BENCH_PRESS:['BARBELL_BENCH_PRESS']};
+ const auto=measuredAssignments(timed,original);assert.equal(auto.length,3);
+ const expected=buildEnrichment(timed,'1234',original,pairs,auto);
+ assert.deepEqual(expected.exerciseSets.map(s=>[s.repetitionCount,s.weight,s.duration]),[[6,50000,20],[6,50000,20],[6,50000,20]]);
+ assert.equal(measuredAssignments({...timed,identitySource:'athlete-confirmed'},original),null);
+ assert.equal(measuredAssignments({...timed,sets:timed.sets.map((s,i)=>i===1?{...s,timing:null}:s)},original),null);
+ assert.equal(measuredAssignments({...timed,sets:timed.sets.map((s,i)=>i===1?{...s,timing:{offset_seconds:15,duration_seconds:20}}:s)},original),null);
+ let written=0,current=original;
+ const transport={catalogue:pairs,list:async()=>[activity],get:async()=>activity,details:async()=>details,sets:async()=>deep(current),write:async(id,p)=>{written++;current=p}};
+ const root=mkdtempSync(join(tmpdir(),'gg-bench-')),journal=openJournal(root,100);
+ try{const preview=await runEnrichment({job:timed,transport,journal});assert.equal(preview.status,'preview');assert.equal(preview.automatic,true);assert.equal(written,0);
+ assert.equal((await runEnrichment({job:timed,transport,journal,approvedFingerprint:preview.approval})).status,'verified');assert.equal(written,1);
+ assert.equal((await runEnrichment({job:timed,transport,journal})).status,'verified-existing');assert.equal(written,1);
+ }finally{journal.close();rmSync(root,{recursive:true,force:true})}
+});
