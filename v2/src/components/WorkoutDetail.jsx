@@ -1,3 +1,4 @@
+import {substitutionOptions,actualExerciseSnapshot} from '../lib/benchmarkVariants.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import {ptSessionMuscleItems} from '../lib/ptWodReview.js'
 import {DnaDateTimeInput} from './DesignDNA.jsx'
@@ -65,6 +66,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [setDrafts,setSetDrafts]=useState({})
  const [teamDraft,setTeamDraft]=useState({})
  const [addedSets,setAddedSets]=useState({})
+ const [afterEntry,setAfterEntry]=useState(false),[variantDraft,setVariantDraft]=useState({}),[variantCatalogue,setVariantCatalogue]=useState([]),[confirmedParts,setConfirmedParts]=useState({}),[batchDraft,setBatchDraft]=useState({})
  const [sourceSchema,setSourceSchema]=useState(null)
  const [sourceStatus,setSourceStatus]=useState('')
  const [reportSource,setReportSource]=useState(null)
@@ -72,7 +74,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [deleting,setDeleting]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
+ useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setAfterEntry(false);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
  useEffect(()=>{
   if(!workout.exercises)return
   setSetDrafts(Object.fromEntries(workout.exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))))
@@ -94,6 +96,10 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const relevantRoundScore=(!report&&(/amrap|for time|death by|ladder|couplet|triplet/i.test(workout.format||'')||isSamspel))||report?.sections.some(p=>isAmrap(p)||/death by|ladder/i.test(p.format||'')||p.format==='For Time'&&Number(p.score?.roundsCompleted)>0)
  const topStats=report?[...(hasNumber(data.elapsed_seconds)?[{label:'Registrert tid',value:formatWorkoutSeconds(data.elapsed_seconds)}]:[]),...(plannedSeconds>0&&historical?[{label:'Planlagt · øktdelar',value:formatCardTime(plannedSeconds)}]:[]),...(victories.length?[{label:'Personlege rekordar',value:victories.length}]:[])]:[]
  const exercises=workout.exercises||[]
+ const canAfterEntry=!isSamspel&&!workout.detailLoading&&!workout.detailError&&!data.complex_results?.length&&!data.block_primary_results?.length&&data.source==='handgelenk'&&exercises.length>0
+ const recordedParts=Array.isArray(data.block_summary)?data.block_summary:[]
+ const originalFor=(ex,i)=>data.exercise_results?.[i]?.substitution?.original?.exercise_name||ex.exercise_name
+ const variantsFor=(ex,i)=>substitutionOptions(originalFor(ex,i),variantCatalogue)
  const resultStats=[
   workout.score_rounds!=null&&{label:'Rundar',value:workout.score_rounds},
   workout.score_reps!=null&&{label:'Ekstra reps',value:workout.score_reps},
@@ -109,12 +115,13 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  useEffect(()=>{const handle=e=>{e.preventDefault();if(menuOpen){setMenuOpen(false);return}requestBack()};window.addEventListener('gg:workout-back',handle);return()=>window.removeEventListener('gg:workout-back',handle)},[editing,menuOpen,onBack,saving,deleting])
  function requestBack(){if(saving||deleting)return;if(editing&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;onBack()}
  function cancelEdit(){setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setError('')}
- function beginEdit(nextMode){
+ function beginEdit(nextMode,completeEntry=false){
   setError('');setNotice('');setMenuOpen(false)
   if(nextMode==='correction'&&isSynchron){setError('SYNCHRON-resultat krev samordna korrigering av lagfordelinga. Notat kan redigerast.');return}
   if(nextMode==='correction'&&isSamspel){if(!samspelCorrectionFields(workout).length){setError('Dette eldre lagoppsettet kan ikkje korrigerast her. Notat kan redigerast.');return}setTeamDraft(samspelCorrectionDraft(workout));setForm(initialForm(workout));setEditMode('team');setEditing(true);return}
   if(nextMode==='correction'&&(complexResults.length||primaryResults.length)){setError('Programmerte delresultat krev eiga resultatkorrigering. Notat kan framleis redigerast.');return}
-  setForm(initialForm(workout));setEditMode(nextMode);setEditing(true)
+  setAfterEntry(completeEntry);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setForm(initialForm(workout));setEditMode(nextMode);setEditing(true)
+  if(nextMode==='correction')supabase.from('exercises').select('id,name,is_active').eq('is_active',true).order('name').then(({data,error})=>{if(!error)setVariantCatalogue(data||[]);else setSourceStatus('Øvingsvariantane kunne ikkje hentast. Prøv på nytt.');})
   if(nextMode==='correction'&&workout.source_wod_id){
    setSourceStatus('Hentar oppsett frå WOD-biblioteket …')
    supabase.from('wods').select('timer_settings').eq('id',workout.source_wod_id).maybeSingle().then(({data,error:loadError})=>{
@@ -129,6 +136,13 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   const set_number=Math.max(0,...existing.map(x=>Number(x.set_number)||0),...added.map(x=>x.set_number))+1
   return {...prev,[exercise.id]:[...added,{...blankSet(),...values,localId:crypto.randomUUID(),set_number}]}
  })
+ function batchSets(ex){
+  const draft=batchDraft[ex.id]||{},count=Number(draft.count),reps=Number(draft.reps)
+  if(!Number.isInteger(count)||count<1||count>60||!String(draft.reps??'').trim()||!Number.isInteger(reps)||reps<1){setError('Vel 1–60 sett og eit positivt heilt repetisjonstal.');return}
+  if(ex.workout_sets?.length){setError('Bruk setta som allereie er lagra når du korrigerer eksisterande resultat.');return}
+  if(draft.load!==undefined&&String(draft.load).trim()!==''&&(!Number.isFinite(Number(draft.load))||Number(draft.load)<0)){setError('Oppgi ei gyldig vekt.');return}
+  setError('');setAddedSets(prev=>({...prev,[ex.id]:Array.from({length:count},(_,i)=>({...blankSet(),localId:crypto.randomUUID(),set_number:i+1,reps:String(reps),load_kg:draft.load??''}))}))
+ }
  function fillPlannedEmom(){
   if(!sourceSchema||!window.confirm('Leggja inn planlagde sett og repetisjonar frå WOD-en? Stadfest berre dersom du faktisk fullførte desse setta. Eksisterande vekter blir ikkje endra.'))return
   const drafts={...setDrafts},newRows={...addedSets};let changed=0
@@ -213,7 +227,15 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      if(row.reps!=null&&!Number.isInteger(row.reps))throw new Error('Repetisjonar må vera heile tal.')
      if(row.height_cm!=null&&row.height_cm<=0)throw new Error('Bokshøgd må vera større enn null.')
    }
-   if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length)){
+   const substitutions=editMode==='correction'?exercises.flatMap((ex,index)=>{
+    const draft=variantDraft[ex.id];if(!draft?.id)return []
+    const choice=variantsFor(ex,index).find(x=>x.id===draft.id)
+    if(!choice)throw Error('Øvingsvarianten er ikkje tilgjengeleg.')
+    const snapshot=data.exercise_results?.[index]
+    if(!snapshot||snapshot.exercise_name!==ex.exercise_name)throw Error('Kan ikkje identifisera øvinga sikkert i den lagra økta.')
+    return [{ex,index,choice,snapshot:actualExerciseSnapshot(ex,snapshot,choice,draft.standard||'')}]
+   }):[]
+   if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
      const snapshots=workout.result_data.exercise_results||[]
      patch.result_data={...workout.result_data,exercise_results:exercises.map((ex,index)=>{
        const sets=[...(ex.workout_sets||[]).map(set=>{
@@ -222,8 +244,15 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
        }),...(addedSets[ex.id]||[]).filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({
          reps:optionalNumber(row.reps),load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),time_seconds:optionalNumber(row.time_seconds),time_text:String(row.time_text||'').trim()||null
        }))]
-       return {...(snapshots[index]||{}),exercise_name:ex.exercise_name,sets}
+       const substitute=substitutions.find(s=>s.index===index)
+       return {...(substitute?.snapshot||snapshots[index]||{}),exercise_name:substitute?.choice.name||ex.exercise_name,sets}
      })}
+     const changedBlocks=new Set(substitutions.map(s=>s.snapshot.block_id))
+     if(substitutions.length)patch.result_data.prescription_level='scaled'
+     if(Array.isArray(data.block_summary)){
+      patch.result_data.block_summary=data.block_summary.map(b=>({...b,...(changedBlocks.has(b.id)?{prescription_level:'scaled'}:{}),...(confirmedParts[b.id]?{completed:true,completion_confirmed_by_athlete:true}:{})}))
+      if(Object.values(confirmedParts).some(Boolean)&&patch.result_data.block_summary.every(b=>b.completed===true)){patch.result_data.completed=true;patch.result_data.completion_status='completed'}
+     }
    }
    for(const set of changedSets){
     const {data,error:saveError}=await supabase.from('workout_sets').update(set.values).eq('id',set.id).select('id').maybeSingle()
@@ -234,6 +263,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      const {data:created,error:insertError}=await supabase.from('workout_sets').insert(newValues).select('id')
      if(insertError||created?.length!==newValues.length)throw insertError||new Error('Nye sett kunne ikkje stadfestast. Opna økta på nytt før du prøver igjen.')
      updatedCount+=newValues.length
+   }
+   for(const change of substitutions){
+    const {data:updated,error:variantError}=await supabase.from('workout_exercises').update({exercise_id:change.choice.id,exercise_name:change.choice.name,source_text:'Skalert frå '+change.snapshot.substitution.original.exercise_name+(change.snapshot.substitution.standard?' · '+change.snapshot.substitution.standard:'')}).eq('id',change.ex.id).eq('workout_log_id',workout.id).select('id').maybeSingle()
+    if(variantError||!updated)throw variantError||Error('Øvingsvarianten kunne ikkje lagrast.')
+    updatedCount++
    }
    const {data,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
    if(saveError||!data)throw saveError||new Error('Økta kunne ikkje lagrast.')
@@ -254,7 +288,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    <div className="workout-detail-scroll">
     <div className="workout-detail-intro">
      <span className="section-kicker">DI TRENINGSLOGG</span>
-     <h2>{editing?(editMode==='note'?'Rediger notat':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
+     <h2>{editing?(editMode==='note'?'Rediger notat':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
      <div className="workout-detail-subtitle"><CalendarDays size={15}/>{dateLabel(workout.workout_date)}<span>·</span>{workout.format||'Trening'}</div>
     </div>
     {error&&<div className="auth-error" role="alert">{error}</div>}
@@ -265,6 +299,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       ['score_rounds','Rundar'],['score_reps','Ekstra reps'],['score_time_seconds','Sluttid (sek)'],
       ['score_load_kg','Tungaste løft (kg)'],['score_calories','Kaloriar'],['score_distance','Avstand']
      ].map(([field,label])=><label key={field}>{label}<input type="number" min="0" step={['score_rounds','score_reps'].includes(field)?1:'any'} value={form[field]} onChange={e=>setForm(v=>({...v,[field]:e.target.value}))} placeholder="Ikkje registrert"/></label>)}<label>Eining for avstand<input value={form.score_unit} maxLength={12} onChange={e=>setForm(v=>({...v,score_unit:e.target.value}))}/></label></div><small>Rett oppføringar blir viste i Benchmark-PR dersom WOD-en er merkt Benchmark-WOD.</small></details>
+     {afterEntry&&recordedParts.map(b=><section className="workout-detail-edit-card" key={b.id}><strong>{b.title||b.format} · {formatWorkoutSeconds(b.elapsed||0)}</strong>{b.completed!==true&&<label><input type="checkbox" checked={!!confirmedParts[b.id]} onChange={e=>setConfirmedParts(v=>({...v,[b.id]:e.target.checked}))}/> Eg stadfestar at denne delen vart fullført</label>}</section>)}
      <div className="workout-detail-exercises-head"><h3><Dumbbell size={18}/> Øvingar og sett</h3><span>{exercises.length} øvingar</span></div>
      {sourceStatus&&<p className="workout-finish-help">{sourceStatus}</p>}
      {sourceSchema&&<button type="button" className="secondary-button" onClick={fillPlannedEmom}><Dumbbell size={16}/> Hent planlagde EMOM-sett og reps</button>}
@@ -272,6 +307,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      <div className="workout-detail-exercise-list">
       {exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
        <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
+       {variantsFor(exercise,index).length>0&&<div className="workout-detail-edit-card"><label>Faktisk utført øving<select value={variantDraft[exercise.id]?.id||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{id:e.target.value,standard:''}}))}><option value="">{exercise.exercise_name} · uendra</option>{variantsFor(exercise,index).filter(x=>x.id!==exercise.exercise_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{variantDraft[exercise.id]?.id&&<label>Standard / oppsett (t.d. ringhøgd, fotplassering, strikk)<input maxLength={120} value={variantDraft[exercise.id]?.standard||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{...v[exercise.id],standard:e.target.value}}))}/></label>}</div>}
+       {afterEntry&&!exercise.workout_sets?.length&&<div className="workout-detail-edit-grid">{[['count','Sett'],['reps','Reps per sett'],['load','Kg per sett']].map(([field,label])=><label key={field}>{label}<input type="number" min={field==='load'?0:1} step={field==='load'?'any':1} value={batchDraft[exercise.id]?.[field]||''} onChange={e=>setBatchDraft(v=>({...v,[exercise.id]:{...v[exercise.id],[field]:e.target.value}}))}/></label>)}<button type="button" className="secondary-button" onClick={()=>batchSets(exercise)}>Fyll inn sett</button></div>}
        {(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
         <span>Sett {set.set_number}</span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><label key={field}>{label}<input aria-label={label+' for sett '+set.set_number+' i '+exercise.exercise_name} type="number" min="0" step="any" value={setDrafts[set.id]?.[field]??''} onChange={e=>setField(set.id,field,e.target.value)}/></label>)}
@@ -287,6 +324,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       </article>)}
      </div></>}
     </form>:<>
+     {canAfterEntry&&<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>}
      {topStats.length>0&&<div className="acta-overview">{topStats.map(stat=><div key={stat.label}><small>{stat.label}</small><strong>{stat.value}</strong></div>)}</div>}
      {resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).length>0&&<div className="workout-detail-stats">{resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).map(stat=><div key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>}
 
