@@ -35,7 +35,7 @@ test('START pauses and LAP registers from every active data page',()=>{
  const select=method(app,'select'),back=method(app,'back');
  for(const screen of [2,3,11,16,26,27]){
   let paused=0,laps=0,checkpoints=0;
-  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',captureActivityTotals(){},checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
+  const v={screen,engine:{state:1,prep:false,mode:0,toggle(){this.state=2},registerLap(){return true}},program:{active:false},fit:{pause(){paused++},lap(){laps++}},sessionId:'local',clearSetTiming(){},captureActivityTotals(){},checkpoint(){checkpoints++},vibrate(){},pauseChoice:2};
   v.back=back.bind(v);select.call(v);assert.equal(v.screen,19);assert.equal(v.engine.state,2);assert.equal(paused,1);assert.equal(laps,0);assert.equal(checkpoints,1);assert.equal(v.pauseChoice,0);
   v.screen=screen;v.engine.state=1;back.call(v);assert.equal(v.screen,2);assert.equal(v.engine.state,1);assert.equal(laps,1);assert.equal(paused,1);
  }
@@ -84,4 +84,17 @@ test('batch after-entry changes only the selected completed exercise, never time
  assert.equal(add.call(v,1,0,0,280,1),false);
  assert.equal(add.call(v,1,0,6,280,56),false);
  assert.equal(v.results[2].sets.length,0);
+});
+
+test('E07 LAP marks real work interval before result confirmation, clears on interruption',()=>{
+ let epoch=1796370000,tick=10000,confirmed=0,observed=null;
+ ctx.Time={now:()=>({value:()=>epoch})};ctx.Sys={getTimer:()=>tick};
+ const action=method(app,'timedSetAction'),clear=method(app,'clearSetTiming');
+ const v={engine:{state:1},program:{totalSets:()=>0,remainingSets:()=>3,quickEligible:()=>true},timedStrength:()=>true,startedAt:epoch-10,setStartEpoch:null,setStartTick:null,setTiming:null,vibrate(){},confirmPlanSet(){confirmed++;observed=this.setTiming;clear.call(this)}};
+ action.call(v);assert.equal(v.setStartEpoch,epoch);assert.equal(confirmed,0);
+ epoch+=25;tick+=25000;action.call(v);assert.deepEqual({...observed},{offsetSeconds:10,durationSeconds:25});assert.equal(confirmed,1);
+ action.call(v);clear.call(v);assert.equal(v.setStartEpoch,null);assert.equal(v.setTiming,null);
+ action.call(v);epoch+=40;tick+=1000;action.call(v);assert.equal(observed,null);
+ assert.match(app,/pausedPage=screen;clearSetTiming\(\);captureActivityTotals/);
+ assert.match(app,/if\(screen==17\)\{clearSetTiming\(\);program.cancelEdit/);
 });
