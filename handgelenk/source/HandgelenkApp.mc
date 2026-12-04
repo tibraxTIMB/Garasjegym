@@ -922,7 +922,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==13){opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");}
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");}
+        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
         else if(screen==8||screen==9){opts.add("Heim");}
         return opts;
@@ -1017,6 +1017,8 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
         else if(choice.equals("Standard")&&screen==28){prefs.resetPages();pageChoice=0;}
         else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}
+        else if(choice.equals("Native: hent test")&&screen==24&&nativeCommandEligible()){bridge.downloadNativePilot();}
+        else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
         else if(choice.equals("Test nett")){bridge.probe();}
         else if(choice.equals("Verifiser GG")){bridge.checkAuth();}
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}

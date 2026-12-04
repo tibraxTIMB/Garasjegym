@@ -9,6 +9,24 @@ using Toybox.PersistedContent as Pc;
 // Fixed default GG endpoint; no API key, user password or bearer token in source.
 // Explicit alternate test URL remains possible; credentials are bound to exact URL at launch.
 class Bruecke {
+    // NATIVWERK pilot: immutable, synthetic workout; no user token transmitted.
+    var nativePilot=null;
+    function downloadNativePilot(){
+        if(busy){return;}
+        nativePilot=null;busy=true;status="Native: hentar test";
+        try{C.makeWebRequest("https://raw.githubusercontent.com/tibraxTIMB/Garasjegym/1c964b3e19d60ac08f1bebc9f2e8998dd09c63c3/handgelenk/nativwerk/pilot.fit",null,{:method=>C.HTTP_REQUEST_METHOD_GET,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativePilotDone));}
+        catch(e){busy=false;status="Native: ikkje stotta";}
+        Ui.requestUpdate();
+    }
+    function nativePilotDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
+        busy=false;nativePilot=null;
+        try{if(code==200&&data instanceof Pc.Iterator){var item=data.next();if(item instanceof Pc.Workout&&item.getName().equals("NW BENCH PILOT")){nativePilot=item;status="Native: test klar";}else{status="Native: feil innhald";}}else{status="Native: feil "+code.toString();}}catch(e){status="Native: importfeil";}
+        Ui.requestUpdate();
+    }
+    function launchNativePilot(){
+        if(busy||nativePilot==null){return;}
+        try{Sys.exitTo(nativePilot.toIntent());}catch(e){status="Native: startfeil";Ui.requestUpdate();}
+    }
     var endpoint="https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-watch";var token=null;var deviceId=null;var plans=[];var status="GG ikkje para";
     var favorites=[];var showingFavorites=false;var requestedFavorites=false;var catalogueRevision=null;
     var ggHistory=[];var ggHistoryPos=0;var ggHistoryOffset=0;var ggHistoryMore=false;var ggHistoryWanted=null;var ggHistoryRequested=0;var ggHistoryStatus="Ikkje henta";var ggHistoryOlder=false;
