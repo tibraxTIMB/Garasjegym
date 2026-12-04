@@ -878,16 +878,22 @@ class Zifferblatt {
             if(v.prefs.touchRequired){button(dc,66,206,128,30,"Meir",false);}
             else{foot(dc,218,"START · Vel");}
         }else if(screen==20){
-            var pw=v.pulswerk;
-            heading(dc,31,v.finishReason.equals("incomplete")?"Ufullført økt":"Øktsamandrag",accent);
-            fittedClock(dc,67,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,44);
-            label(dc,100,"ØKTTID",dim);
-            meta(dc,120,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE);
-            meta(dc,140,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",accent);
-            label(dc,160,reviewSummary(v,e),dim);
-            button(dc,46,174,168,30,v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt",v.reviewChoice==0);
-            button(dc,52,209,78,26,"Detaljar",v.reviewChoice==1);
-            button(dc,130,209,78,26,"Forkast",v.reviewChoice==2);
+            heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført økt":"Økt ferdig",accent);
+            fittedClock(dc,61,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,47);
+            meta(dc,91,reviewSummary(v,e),G.COLOR_WHITE);
+            var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt";
+            var values=[saveLabel,"Detaljar","Forkast"];
+            for(var k=0;k<3;k+=1){
+                var y=106+k*37;
+                var chosen=v.reviewChoice==k;
+                // Strong full-row focus, independent of label length.
+                var col=k==2?red:accent;
+                if(chosen){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(52,y,156,34,14);}
+                else{dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(52,y,156,34,14);}
+                boundedText(dc,130,y+17,G.FONT_SMALL,values[k],chosen?G.COLOR_BLACK:G.COLOR_WHITE,140,28);
+                if(chosen){dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(62,y+13,66,y+17);dc.drawLine(66,y+17,62,y+21);dc.setPenWidth(1);}
+            }
+            if(!v.prefs.touchRequired){foot(dc,232,"START · Vel");}
         }else if(screen==29){
             var pw=v.pulswerk;
             heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);
