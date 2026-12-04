@@ -843,15 +843,17 @@ class HandgelenkView extends Ui.View {
             commandFrom=screen;commandState=engine.state;commandPrep=engine.prep;commandChoice=i;commandOpen=true;commandSelect();return;
         }}
     }
+    function tryNativeCommand(){
+        if(!nativeCommandEligible()||!(Ui has :Menu2)){return false;}
+        var opts=commandOptions();var menu=new Ui.Menu2({:title=>"HANDGELENK"});
+        for(var i=0;i<opts.size();i+=1){menu.addItem(new Ui.MenuItem(opts[i],null,opts[i],{}));}
+        Ui.pushView(menu,new HgNativeCommandDelegate(self,screen),Ui.SLIDE_IMMEDIATE);return true;
+    }
     function openCommand(){
         if(commandOpen){closeCommand();return;}
         // Confirmation, saving, preparation and transition screens retain exclusive controls.
         if(discarding||engine.prep||commandOptions().size()<2){return;}
-        if(nativeCommandEligible()&&(Ui has :Menu2)){
-            var opts=commandOptions();var menu=new Ui.Menu2({:title=>"HANDGELENK"});
-            for(var i=0;i<opts.size();i+=1){menu.addItem(new Ui.MenuItem(opts[i],null,opts[i],{}));}
-            Ui.pushView(menu,new HgNativeCommandDelegate(self,screen),Ui.SLIDE_IMMEDIATE);return;
-        }
+        if(tryNativeCommand()){return;}
         commandFrom=screen;commandState=engine.state;commandPrep=engine.prep;
         commandChoice=0;commandOpen=true;Ui.requestUpdate();
     }
