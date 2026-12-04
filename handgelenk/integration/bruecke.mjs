@@ -189,7 +189,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true})
      case 'pair':return pair(body?.code);
      case 'pairStart':return pairStart(body);
      case 'pairPoll':return pairPoll(body?.pollToken);
-     case 'status':{const d=await auth(token);const recognized=await identify(d,body?.physicalId);return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true,recognized};}
+     case 'status':{const d=await auth(token);const identitySupplied=physicalHash(body?.physicalId)!==null;const recognized=identitySupplied?await identify(d,body.physicalId):false;return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true,...(identitySupplied?{recognized}:{})};}
      case 'design':return watchDesign(token,body);
      case 'plans':return plans(token,body);
      case 'history':return history(token,body?.offset??0);
