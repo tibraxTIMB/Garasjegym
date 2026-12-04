@@ -12,7 +12,7 @@ function fixture(storage=new Map()){
  vm.runInContext('String.prototype.equals=function(v){return this.toString()===v}',context);
  // Inject VM realm Dictionary/String so instanceof also works for parsed responses.
  vm.runInContext('L.Dictionary=Object;L.String=String',context);
- const x=vm.runInContext('({endpoint:"https://fixture.invalid",token:"test-token",deviceId:"watch-a",authDenied:false,busy:false,dualPending:null,dualAccepted:0,dualAttempt:null,dualBlocked:false,dualLast:-10000,dualClosing:null,dualCloseBlocked:false,dualFailures:0,dualMarkerReady:false,validUrl(){return true},method(n){return this[n].bind(this)}})',context);
+ const x=vm.runInContext('({endpoint:"https://fixture.invalid",token:"test-token",deviceId:"watch-a",authDenied:false,busy:false,dualPending:null,dualAccepted:0,dualAttempt:null,dualBlocked:false,dualLast:-10000,dualClosing:null,dualCloseBlocked:false,dualFailures:0,dualMarkerReady:false,dualLastPhase:null,dualLastRounds:-1,dualLastSets:-1,validUrl(){return true},method(n){return this[n].bind(this)}})',context);
  for(const n of names){
   const at=src.indexOf('    function '+n+'('),begin=src.indexOf('{',at);let end=begin+1,depth=1;
   while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++}
@@ -70,3 +70,14 @@ test('DU12 synchronous network failures use backoff, not a tight retry loop',()=
  a.networkError(false);a.advance(5000);a.x.dualPublish(a.body());assert.equal(a.requests.length,0);
  a.advance(5000);a.x.dualPublish(a.body());assert.equal(a.requests.length,1);
 });
+
+test('active heartbeat is two seconds; pause or set change sends immediately; only one in flight',()=>{
+ const a=fixture();a.x.dualBegin('1796370000-1');a.x.dualPublish(a.body());
+ a.response(a.requests[0],200,{session:{deviceId:'watch-a',attemptId:'1796370000-1',planId:'a'.repeat(32),snapshot:{seq:1}}});
+ a.advance(1999);a.x.dualPublish(a.body('running',2));assert.equal(a.requests.length,1)
+ a.advance(1);a.x.dualPublish(a.body('running',2));assert.equal(a.requests.length,2)
+ const paused=a.body('paused',3);paused.snapshot.phaseKey='0:pause'
+ a.x.dualPublish(paused);assert.equal(a.requests.length,2)
+ a.response(a.requests[1],200,{session:{deviceId:'watch-a',attemptId:'1796370000-1',planId:'a'.repeat(32),snapshot:{seq:2}}})
+ a.x.dualPublish(paused);assert.equal(a.requests.length,3)
+})
