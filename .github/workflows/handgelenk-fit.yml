@@ -21,3 +21,14 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm run build
         working-directory: v2
+      - name: Assemble read-only Windows pilot package
+        run: |
+          mkdir -p "${RUNNER_TEMP}/EISENBRUECKE-B19J"
+          for file in pilot-local.mjs personal-reader.mjs original-fit-zip.mjs pilot-readiness.mjs b19-fit.mjs e03-e06-sync.mjs e01-catalogue.json START-KONTROLL.cmd B19J-LES-MEG.md; do
+            cp "handgelenk/integration/eisenbruecke/$file" "${RUNNER_TEMP}/EISENBRUECKE-B19J/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EISENBRUECKE-B19J-WINDOWS-READONLY
+          path: ${{ runner.temp }}/EISENBRUECKE-B19J/
+          if-no-files-found: error

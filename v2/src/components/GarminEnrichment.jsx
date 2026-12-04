@@ -17,6 +17,16 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
   clear()
   try{const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved,startIso:start?new Date(start).toISOString():null,timerSeconds:timer});setJob(j);setOrder(j.sets.map(s=>s.setId));await invoke({job:j})}catch(e){setError(e.message)}
  }
+ async function savePilotJob(){
+  if(!ready)return
+  setWorking(true);setError('')
+  try{
+   const j=makeGarminEnrichmentJob(preview,{owner,confirmed:own&&approved})
+   if(j.identitySource!=='watch'||j.sets.some(s=>!Number.isInteger(s.timing?.offset_seconds)||!Number.isInteger(s.timing?.duration_seconds)||s.timing.offset_seconds<0||s.timing.duration_seconds<1))throw Error('Pilotjobb krev målte start- og sluttider frå klokka.')
+   await onAuthorize()
+   saveExchange('garasjegym-'+j.logId+'-pilot.json',new TextEncoder().encode(JSON.stringify(j,null,2)),'application/json')
+  }catch(e){setError(e.message)}finally{setWorking(false)}
+ }
  async function prepareCandidate(){
   clear();setWorking(true)
   try{
@@ -43,6 +53,7 @@ export default function GarminEnrichment({preview,owner,start,timer,approved,own
  <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={find}>{working?'Kontrollerer …':'Finn eksisterande Garmin-aktivitet'}</button>
  <button type="button" disabled={!ready||! /^[a-f0-9]{64}$/.test(code)} onClick={preparePoll}>Vent på klokka</button>
  <button type="button" disabled={!ready||!/^[a-f0-9]{64}$/.test(code)} onClick={prepareCandidate}>Hent original og førebu FIT lokalt</button>
+ <button type="button" disabled={!ready} onClick={savePilotJob}>Lagre lokal pilotjobb</button>
  <p>Bruk den offisielle, lokale Personal API-lesebrua. Kandidaten har same starttid som originalen og skal berre kontrollerast, ikkje importerast som ein ny aktivitet. Ingen automatisk skriving.</p>
  {step?.status==='fit-local-ready'&&<p role="status">Lokal kontrollfil klar: {step.report.activeSets} aktive sett, {step.report.restSets} kvileintervall. Originaldata bevarte. Ingen opplasting.</p>}
  {pollJob&&ready&&<GarminPreflight code={code} job={pollJob} onAuthorize={onAuthorize}/>}
