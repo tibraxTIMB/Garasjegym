@@ -44,17 +44,34 @@ const metrics=a=>{
 export function protectedEvidence(activity,details){
  if(!activity||!validId(idOf(activity))||!Number.isFinite(startOf(activity))||!Number.isFinite(durationOf(activity)))fail('Missing activity evidence')
  // A real series is required before claiming preservation. Use both samples and metric definitions.
- if(!Array.isArray(details?.activityDetailMetrics)||!details.activityDetailMetrics.length||!Array.isArray(details?.metricDescriptors)||!details.metricDescriptors.length)fail('Cannot verify sensor time series')
+ if(!Array.isArray(details?.activityDetailMetrics)||!details.activityDetailMetrics.length||!Array.isArray(details?.metricDescriptors)||!details.metricDescriptors.length||!details.metricDescriptors.some(d=>/heart.?rate|heart_rate/i.test(String(d.key??d.metricKey??d.name??''))))fail('Cannot verify heart-rate time series')
  return {summary:metrics(activity),series:fingerprint([details.metricDescriptors,details.activityDetailMetrics])}
 }
 // E04: preserve the entire original native structure and times. The GG result groups sets
 // by exercise, not chronology, so a user must confirm the one-to-one correspondence.
 // No native slots -> block rather than fabricate timestamps. No silent dropping of rests.
-export function buildEnrichment(job,activityId,original,catalogue,assignments){
+export function buildEnrichment(job,activityId,original,catalogue,assignments,nativeElapsed=job.timerSeconds){
  validateJob(job)
  if(!validId(activityId)||!Array.isArray(original?.exerciseSets)||!Array.isArray(assignments))fail('Missing native sets or confirmed assignment')
  if(original.activityId!=null&&String(original.activityId)!==String(activityId))fail('Wrong activity payload')
+ const elapsed=Number.isFinite(nativeElapsed)&&nativeElapsed>=job.timerSeconds-10&&nativeElapsed<=86400?nativeElapsed:job.timerSeconds
  const active=original.exerciseSets.map((s,i)=>({s,i})).filter(x=>x.s.setType==='ACTIVE')
+ // A recording with NO native sets can be enriched only with explicitly confirmed measured timings.
+ if(original.exerciseSets.length===0){
+  if(assignments.length!==job.sets.length)fail('Exact set timings required')
+  const map=new Map(job.sets.map(s=>[s.setId,s])),seen=new Set(),next=clone(original),aid=Number(activityId)
+  if(!Number.isSafeInteger(aid))fail('Unsupported activity ID')
+  let lastEnd=0
+  next.activityId=aid
+  next.exerciseSets=assignments.map((a,i)=>{
+   const s=map.get(a.setId)
+   if(!s||seen.has(a.setId)||a.timingConfirmed!==true||!whole(a.offsetSeconds,0,86400)||!whole(a.durationSeconds,1,86400)||a.offsetSeconds<lastEnd||a.offsetSeconds+a.durationSeconds>elapsed+1)fail('Missing, overlapping or out-of-session measured set times')
+   seen.add(a.setId);lastEnd=a.offsetSeconds+a.durationSeconds
+   const e=resolveWireExercise(s,catalogue)
+   return {activityId:aid,setType:'ACTIVE',startTime:new Date((job.startedAtEpoch+a.offsetSeconds)*1000).toISOString().replace(/Z$/,''),duration:a.durationSeconds,messageIndex:i,wktStepIndex:null,exercises:[{activityId:aid,...e}],repetitionCount:s.reps,weight:s.kg==null?null:Math.round(s.kg*1000)}
+  })
+  return next
+ }
  if(active.length!==job.sets.length||assignments.length!==active.length)fail('Native set count differs; exact timing/order not established')
  const bySet=new Map(job.sets.map(s=>[s.setId,s]))
  const allowed=new Set(active.map(x=>x.i)),used=new Set(),usedSlots=new Set()
@@ -68,7 +85,7 @@ export function buildEnrichment(job,activityId,original,catalogue,assignments){
   const old=next.exerciseSets[i]
   if(!Number.isFinite(stamp(old.startTime))||!Number.isFinite(old.duration)||old.duration<=0)fail('Native set timing missing')
   const start=stamp(old.startTime)/1000
-  if(start<job.startedAtEpoch-15||start+old.duration>job.startedAtEpoch+86400)fail('Set outside plausible session')
+  if(start<job.startedAtEpoch-15||start+old.duration>job.startedAtEpoch+elapsed+15)fail('Set outside plausible session')
   const e=resolveWireExercise(s,catalogue)
   // Preserve original set metadata and timing, including rest intervals.
   next.exerciseSets[i]={...old,activityId:aid,exercises:[{activityId:aid,...e}],repetitionCount:s.reps,weight:s.kg==null?null:Math.round(s.kg*1000)}
@@ -105,7 +122,7 @@ export async function runEnrichment({job,transport,journal,assignments,approvedF
  const current=await read(),before=protectedEvidence(current.activity,current.details)
  if(matchActivity(job,[current.activity]).status!=='matched')return {status:'activity-changed',activityId:id}
  if(!Array.isArray(assignments))return {status:'review-slots',activityId:id,slots:current.sets?.exerciseSets?.map((s,i)=>({slot:i,...performed(s)}))??[]}
- const expected=buildEnrichment(job,id,current.sets,transport.catalogue,assignments)
+ const expected=buildEnrichment(job,id,current.sets,transport.catalogue,assignments,before.summary.elapsed??job.timerSeconds)
  const approval=fingerprint({job,activityId:id,original:current.sets,expected,before})
  if(approvedFingerprint!==approval)return {status:'preview',activityId:id,approval,sets:setEvidence(expected)}
  // Re-read after review. Refuse a concurrent user edit. A durable reservation stores the backup
