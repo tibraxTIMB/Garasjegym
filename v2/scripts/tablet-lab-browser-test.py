@@ -82,7 +82,10 @@ with sync_playwright() as pw:
   after=frame.get_by_role('region',name='Etter økta')
   after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
   after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
-  frame.get_by_text('Ingeniørprøve AMRAP',exact=True).wait_for(timeout=20000)
+  history=frame.locator('.history-log-main').filter(has_text='Ingeniørprøve AMRAP')
+  history.wait_for(timeout=20000)
+  assert history.count()==1
+  assert '1 rundar + 3 reps' in history.inner_text()
   page.screenshot(path='ui-audit-results/tablet-lab-history.png')
  except Exception:
   print('LAB TIMER DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
