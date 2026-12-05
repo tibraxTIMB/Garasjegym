@@ -500,6 +500,8 @@ class HandgelenkView extends Ui.View {
             if(action.equals("pause")){select();if(engine.state==2){outcome="applied";}}
             else if(action.equals("resume")){pauseChoice=0;pauseAction();if(engine.state==1){outcome="applied";}}
             else if(action.equals("register")){var before=engine.lapCount();back();if(engine.lapCount()==before+1){outcome="applied";}}
+            else if(action.equals("next")){var beforePart=program.partIndex;startNextPart();if(program.partIndex==beforePart+1&&engine.prep){outcome="applied";}}
+            else if(action.equals("finish")){endPart("incomplete");if(engine.state==3){outcome="applied";}}
         }
         var after=dualSnapshot(Sys.getTimer(),null);
         if(after!=null){after["commandId"]=c["id"];after["outcome"]=outcome;bridge.dualRemoteAck=after;}
@@ -539,11 +541,12 @@ class HandgelenkView extends Ui.View {
         if(bridge.dualControl==true){
             if(terminalState==null&&!commandOpen&&!discarding&&!engine.prep&&storageOk&&!reviewReady&&!saveIntent){
                 if(state.equals("running")&&(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&(engine.limit()==0||partElapsed<engine.limit())){
-                    allowed.add("pause");
+                    allowed.add("pause");allowed.add("finish");
                     // No remote strength set: a round is explicitly confirmed by the athlete.
                     if(engine.mode==0&&!part["warm"]&&engine.lapCount()<120){allowed.add("register");}
                 }
-                else if(state.equals("paused")&&screen==19){allowed.add("resume");}
+                else if(state.equals("paused")&&screen==19){allowed.add("resume");allowed.add("finish");}
+                else if(state.equals("transition")&&screen==14&&transitionUntil<=0&&!program.lastPart()){allowed.add("next");}
             }
             var prev=bridge.dualAcceptedSnapshot;
             if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&dualSameActions(prev["allowed"],allowed)){revision=prev["revision"];}

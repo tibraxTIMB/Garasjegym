@@ -104,3 +104,12 @@ test('remote round confirmation uses the existing debounced watch lap action and
  assert.match(app,/tickDelta\(now,lastLap\)<2000/)
  assert.match(app,/if\(after!=null\)\{after\["commandId"\]=c\["id"\];after\["outcome"\]=outcome/)
 })
+
+test('common finish and next actions use the same local part engine; no early automatic completed score',()=>{
+ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8')
+ assert.match(app,/allowed\.add\("pause"\);allowed\.add\("finish"\)/)
+ assert.match(app,/screen==14&&transitionUntil<=0&&!program\.lastPart\(\)\)\{allowed\.add\("next"\)/)
+ assert.match(app,/action\.equals\("next"\)\)\{var beforePart=program\.partIndex;startNextPart\(\);if\(program\.partIndex==beforePart\+1&&engine\.prep\)/)
+ assert.match(app,/action\.equals\("finish"\)\)\{endPart\("incomplete"\);if\(engine\.state==3\)/)
+ assert.match(app,/if\(screen!=14\|\|transitionUntil>0\|\|!program\.active\|\|program\.lastPart\(\)\)\{return;\}/)
+})
