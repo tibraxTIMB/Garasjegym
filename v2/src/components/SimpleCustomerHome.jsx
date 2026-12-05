@@ -13,7 +13,7 @@ export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTrain
     {rank&&<div className="gg-simple-rank" aria-label={'Din rang: '+rank.title}><div><strong>{rank.title}</strong><small>Rang {rank.level} · {rankData.count} økter</small></div><span role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
     <button type="button" className="customer-plan-hero" onClick={onPlan}>
       <span className="customer-plan-hero-icon"><CalendarCheck2 size={29} /></span>
-      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Økter, framdrift og avtalar</small></span>
+      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Heile planen og avtalar</small></span>
       {newPtWodCount > 0 ? <span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount === 1 ? '' : 'e'}</span> : <ChevronRight size={22} />}
     </button>
     <div className="simple-home-grid customer-home-grid">
