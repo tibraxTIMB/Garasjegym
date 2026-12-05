@@ -111,7 +111,8 @@ export function compactPartResult(part){
  if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
  const s=part.score,m=part.main
  if(m&&m.type!=='none'&&m.value!=null&&m.type!=='completion')return m.value+' '+(m.unit||'')
- if((/amrap/i.test(part.format||'')||s?.combination_mode==='AMRAP')&&measured(s?.roundsCompleted)&&measured(s?.extra_reps))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+ if(reportUsesRoundScore(part))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+ if(m&&m.type!=='none'&&m.type!=='completion'&&m.value==null)return 'Ikkje registrert'
  const rows=(part.rows||[]).map(compactExerciseResult).filter(r=>r.text!=='Ikkje registrert')
  if(rows.length)return rows.map(r=>r.name+' · '+r.text).join(' / ')
  if(part.complexes?.some(r=>r.best_load_kg!=null))return part.complexes.filter(r=>r.best_load_kg!=null).map(r=>r.name+' · '+r.best_load_kg+' kg').join(' / ')
