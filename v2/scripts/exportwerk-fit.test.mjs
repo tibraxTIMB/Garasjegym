@@ -9,3 +9,12 @@ test('native FIT round trip with actual reps, exact kg and absent unknown weight
 test('blocks team, unknown mapping, invalid weight and incomplete approvals',()=>{assert.throws(()=>fitPreview({...records,logs:[{...records.logs[0],fit_evidence:{team:true}}]},'w'),/Lagresultat/);const p=fitPreview({...records,sets:[{...records.sets[0],load_kg:1.3},records.sets[1]]},'w');assert.ok(p.rows[0].problem);assert.throws(()=>encodeStrengthFit(p,config),/avvik/);assert.throws(()=>encodeStrengthFit(fitPreview(records,'w'),{...config,confirmed:false}),/Stadfest/);assert.throws(()=>encodeStrengthFit(fitPreview(records,'w'),{...config,timings:{s:{offset:'20',duration:''}}}),/Settid/)})
 
 test('Gazelle evidence gate rejects blocked session, nonindividual participation and unusable sets',()=>{for(const ev of [{individualBlocked:true},{participation:'team'}]){const blocked={...records,logs:[{...records.logs[0],fit_evidence:ev}]};assert.throws(()=>fitPreview(blocked,'w'),/Lagresultat/);assert.throws(()=>encodeStrengthFit({...fitPreview(records,'w'),log:blocked.logs[0]},config),/individuell/)}const p=fitPreview({...records,sets:[{...records.sets[0],fit_usable:false},records.sets[1]]},'w');assert.match(p.rows[0].problem,/individuell/);assert.throws(()=>encodeStrengthFit(p,config),/avvik/)})
+
+import {strengthExpansion} from '../src/lib/strengthExpansion.js'
+test('new strength variants use valid exact Garmin SDK mappings or explicit unmapped state',()=>{
+ const options=fitExerciseOptions();const mapped=strengthExpansion.filter(e=>fitMapping(e.name));
+ for(const e of mapped){const m=fitMapping(e.name);assert.ok(options.some(o=>o.category===m.category&&o.exercises.includes(m.subtype)),e.name)}
+ assert.equal(fitMapping('Weighted Box Step-up')?.subtype,'dumbbellStepUp');
+ assert.equal(fitMapping('Kettlebell markløft')?.subtype,'kettlebellDeadlift');
+ console.log('Strength expansion Garmin mappings:',mapped.length,'/',strengthExpansion.length,'; remaining require manual confirmation')
+})

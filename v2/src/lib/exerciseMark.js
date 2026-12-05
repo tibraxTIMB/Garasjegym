@@ -1,3 +1,4 @@
+import {expansionExercise} from './strengthExpansion.js'
 // Display-only exercise identity. Never use a mark to choose scoring or loading.
 export function exerciseMark(ex={}){
  const n=String(ex.name||ex.exercise_name||'').toLowerCase(),e=String(ex.equipment||'').toLowerCase(),c=String(ex.category||'').toLowerCase(),b=String(ex.body_area||'').toLowerCase(),s=n+' '+e
@@ -27,6 +28,7 @@ export function exerciseMark(ex={}){
 export function motionIdentity(ex={}){
  const n=String(ex.name||ex.exercise_name||'').toLowerCase().replace(/[_–-]/g,' '),e=String(ex.equipment||'').toLowerCase(),s=n+' '+e
  if(ex.is_rest||ex.is_complex||String(ex.category||'').toLowerCase()==='complex'||!n)return null
+ const explicit=expansionExercise(ex.name||ex.exercise_name);if(explicit)return {pose:explicit.pose,gear:explicit.gear}
  // Specific names first: never let a barbell or a box mask the movement.
  const rules=[
  ['hipSwitch',/90\/90|hip switches/],['rockBack',/adductor rock back/],['bandWalk',/banded lateral walk/],
