@@ -74,7 +74,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
   const complexes=complex.filter((x,i)=>{const matches=x.block_id?x.block_id===part.id: names.has(norm(x.name))&&parts.filter(p=>p.items.some(y=>norm(y.exercise_name||y.name)===norm(x.name))).length===1;if(matches)usedComplex.add(i);return matches})
   return {...part,index,score,main,status,rows,complexes}
  })
- const amrap=sections.filter(p=>/amrap/i.test(p.format||'')||p.score?.combination_mode==='AMRAP')
+ const amrap=sections.filter(reportUsesRoundScore)
  // Top-level score is only assigned when the original part is unambiguous.
  if(amrap.length===1&&!amrap[0].score&&workout.score_rounds!=null&&workout.score_reps!=null){
   amrap[0].score={roundsCompleted:Number(workout.score_rounds),extra_reps:Number(workout.score_reps),legacy:true}
@@ -83,6 +83,35 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
 }
 
 const measured=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0
+// Presentation only: preserve original block IDs and evidence for all writes.
+export function reportIsRest(item={}){
+ return item.is_rest===true||/^(pause|rest|kvile)$/i.test(String(item.exercise_name||item.name||'').trim())
+}
+export function reportUsesRoundScore(part={}){
+ if(part.warm||part.purpose==='prep')return false
+ const mode=String(part.score?.scoreMode||part.scoreMode||'').toLowerCase()
+ const primary=String(part.main?.type||'').toLowerCase()
+ if(primary&&!['none','rounds','rounds_reps','rounds+reps'].includes(primary))return false
+ if(mode&&!['auto','rounds','rounds_reps','rounds+reps'].includes(mode))return false
+ return /amrap/i.test(part.format||'')||part.score?.combination_mode==='AMRAP'
+}
+export function groupReportSections(parts=[]){
+ const grouped=[]
+ for(const part of parts){
+  if(!(part.warm||part.purpose==='prep')){grouped.push(part);continue}
+  const last=grouped.at(-1)
+  if(last?.warmupParts){last.warmupParts.push(part)}
+  else grouped.push({id:'warmup:'+part.id,title:'Oppvarming',format:'Oppvarming',formatLabel:'Oppvarming',warm:true,purpose:'prep',warmupParts:[part]})
+ }
+ return grouped.map(p=>{
+  if(!p.warmupParts)return p
+  const children=p.warmupParts
+  const elapsed=children.map(x=>x.score?.elapsed)
+  const known=elapsed.every(measured)
+  const complete=children.every(x=>x.score?.completed===true||x.status?.status==='done')
+  return {...p,items:children.flatMap(x=>x.items||[]).filter(x=>!reportIsRest(x)),rows:children.flatMap(x=>x.rows||[]).filter(x=>!reportIsRest(x)),complexes:children.flatMap(x=>x.complexes||[]),seconds:children.reduce((n,x)=>n+(Number(x.seconds)||Number(x.score?.duration_seconds)||0),0),score:{elapsed:known?elapsed.reduce((n,x)=>n+Number(x),0):null,completed:complete,shortened:children.some(x=>x.score?.shortened)},status:children.every(x=>x.status?.status==='done')?{status:'done'}:null}
+ })
+}
 export function reportPartLabels(parts=[]){
  let main=0,prep=0
  const count=parts.filter(p=>p.warm||p.purpose==='prep').length
@@ -111,7 +140,7 @@ export function compactPartResult(part){
  if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
  const s=part.score,m=part.main
  if(m&&m.type!=='none'&&m.value!=null&&m.type!=='completion')return m.value+' '+(m.unit||'')
- if((/amrap/i.test(part.format||'')||s?.combination_mode==='AMRAP')&&measured(s?.roundsCompleted)&&measured(s?.extra_reps))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+ if(reportUsesRoundScore(part)&&measured(s?.roundsCompleted)&&measured(s?.extra_reps))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
  const rows=(part.rows||[]).map(compactExerciseResult).filter(r=>r.text!=='Ikkje registrert')
  if(rows.length)return rows.map(r=>r.name+' · '+r.text).join(' / ')
  if(part.complexes?.some(r=>r.best_load_kg!=null))return part.complexes.filter(r=>r.best_load_kg!=null).map(r=>r.name+' · '+r.best_load_kg+' kg').join(' / ')

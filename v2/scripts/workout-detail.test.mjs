@@ -307,3 +307,19 @@ test('HANDGELENK after-entry keeps timer values and permits athlete-confirmed va
  assert.match(component,/const patch=afterEntry\?\{note:/)
  assert.match(component,/if\(substitutions\.length\)patch\.result_data\.prescription_level='scaled'/)
 })
+
+
+import {reportUsesRoundScore,groupReportSections,reportIsRest} from '../src/lib/workoutDetail.js'
+test('mixed AMRAP uses its declared score, not placeholder zero rounds',()=>{
+ const base={format:'AMRAP',score:{roundsCompleted:0,extra_reps:0,scoreMode:'calories'},main:{type:'calories',value:138,unit:'cal'}}
+ assert.equal(reportUsesRoundScore(base),false)
+ assert.equal(compactPartResult(base),'138 cal')
+ assert.equal(reportUsesRoundScore({...base,main:{type:'reps',value:16,unit:'reps'}}),false)
+ assert.equal(reportUsesRoundScore({format:'AMRAP',score:{scoreMode:'auto',roundsCompleted:0,extra_reps:0}}),true)
+ assert.equal(reportUsesRoundScore({format:'AMRAP',score:{scoreMode:'reps'}}),false)
+})
+test('consecutive warmup blocks become one display group without changing source or inventing elapsed time',()=>{
+ const parts=[{id:'a',warm:true,items:[{name:'Row'}],score:{elapsed:33,completed:true}},{id:'b',purpose:'prep',items:[{name:'Bird dog'},{name:'Pause',is_rest:true}],score:{elapsed:187,completed:true}},{id:'c',warm:true,items:[{name:'Press'}],score:{elapsed:1,completed:true}},{id:'d',format:'AMRAP',items:[]}];const before=JSON.stringify(parts)
+ const groups=groupReportSections(parts);assert.equal(groups.length,2);assert.equal(groups[0].score.elapsed,221);assert.equal(groups[0].items.length,3);assert.equal(groups[0].score.completed,true);assert.equal(groups[1],parts[3]);assert.equal(JSON.stringify(parts),before);assert.equal(reportIsRest({name:'Pause squat'}),false)
+ assert.equal(groupReportSections([{...parts[0],score:null},parts[1]])[0].score.elapsed,null)
+})
