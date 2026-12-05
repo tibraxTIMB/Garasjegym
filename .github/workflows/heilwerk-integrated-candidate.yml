@@ -1,0 +1,124 @@
+name: HEILWERK pinned integration candidate (no deploy)
+on:
+  push:
+    branches: [fix/heilwerk-integrated-candidate]
+permissions:
+  contents: read
+jobs:
+  native-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: f7e3e7184e6b1048d12b291126910d10e60eaf55
+          path: _candidate/native
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify pinned native source and materialize exact disabled overlay
+        run: |
+          test "$(git -C _candidate/native rev-parse HEAD)" = 'f7e3e7184e6b1048d12b291126910d10e60eaf55'
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          import path from 'node:path'
+          import assert from 'node:assert/strict'
+          const src='_candidate/native'
+          const bundle=JSON.parse(fs.readFileSync(src+'/handgelenk/deploy/native-pilot/v13-receipt-candidate.json','utf8'))
+          assert.equal(bundle.baseVersion,13)
+          assert.equal(bundle.defaultEnabled,false)
+          const root=process.env.RUNNER_TEMP+'/heilwerk-native'
+          fs.mkdirSync(root,{recursive:true})
+          fs.writeFileSync(root+'/package.json','{"type":"module"}')
+          for(const f of bundle.files){
+            assert.match(f.name,/^(index\.ts|handgelenk\/[a-zA-Z0-9_.\/-]+|v2\/src\/lib\/[a-zA-Z0-9_.-]+)$/)
+            assert.ok(!f.name.includes('..'))
+            const dest=path.join(root,f.name)
+            fs.mkdirSync(path.dirname(dest),{recursive:true})
+            fs.writeFileSync(dest,f.content)
+          }
+          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/integration/dualwerk-store.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
+            fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true})
+            fs.copyFileSync(path.join(src,p),path.join(root,p))
+          }
+          JS
+      - name: Verify exact edge overlay and cross-stack mobile contract
+        run: |
+          export HEILWERK_NATIVE_OVERLAY="$RUNNER_TEMP/heilwerk-native"
+          node --test "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-download.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-receipt.test.mjs" v2/scripts/heilwerk-cross-stack.test.mjs
+      - name: Verify original FIT readback and owner-bound preview
+        working-directory: _candidate/native
+        run: node --test handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs
+      - name: Verify disabled adapter and foreign origin protection
+        run: |
+          cd "$RUNNER_TEMP/heilwerk-native"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import {createWatchCandidate} from './handgelenk/integration/supabase-watch-adapter.mjs'
+          const client={rpc:async()=>{throw Error('Unexpected DB call')},auth:{getUser:async()=>{throw Error('Unexpected Auth call')}}}
+          const config={client,issuer:'https://example.invalid/auth/v1',enabled:true,saveEnabled:true,allowedOrigins:['https://example.invalid']}
+          assert.equal((await createWatchCandidate(config)(new Request('https://example.invalid/native-fit'))).status,503)
+          assert.equal((await createWatchCandidate({...config,nativeEnabled:true})(new Request('https://example.invalid/native-fit'))).status,401)
+          const foreign=new Request('https://example.invalid/member',{method:'POST',headers:{Origin:'https://other.invalid'}})
+          assert.equal((await createWatchCandidate({...config,nativeEnabled:true})(foreign)).status,403)
+          JS
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.8
+      - name: Check exact edge graph without deployment
+        run: deno check --no-lock --no-config "$RUNNER_TEMP/heilwerk-native/index.ts"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HEILWERK-native-overlay-NOT-DEPLOYED
+          path: _candidate/native/handgelenk/deploy/native-pilot/v13-receipt-candidate.json
+          if-no-files-found: error
+          retention-days: 3
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      _JAVA_OPTIONS: '-Xmx4g'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e4e58bc0c3fd268717b2afb927086be8474ef2ab
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact watch source and regression suite
+        run: |
+          test "$(git rev-parse HEAD)" = 'e4e58bc0c3fd268717b2afb927086be8474ef2ab'
+          node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Compile test-signed watch builds
+        working-directory: handgelenk
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
+          for target in fenix7pro venu3s vivoactive4; do
+            test -s "$HOME/.Garmin/ConnectIQ/Devices/$target/compiler.json"
+            mkdir -p "bin/installation/$target"
+            monkeyc -f monkey.jungle -d "$target" -y "$RUNNER_TEMP/hg-test.der" -o "bin/installation/$target/Handgelenk.prg"
+            test -s "bin/installation/$target/Handgelenk.prg"
+          done
+          cd bin/installation
+          sha256sum */Handgelenk.prg > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          printf '%s\n' 'Test only; not production signed. Preserve unsaved sessions before installation.' 'Physical sync and Garmin Connect remain unverified.' 'Watch source: e4e58bc0c3fd268717b2afb927086be8474ef2ab' "Integration: $GITHUB_SHA" > LES-MEG.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HEILWERK-watch-test-only
+          path: handgelenk/bin/installation/
+          if-no-files-found: error
+          retention-days: 3
