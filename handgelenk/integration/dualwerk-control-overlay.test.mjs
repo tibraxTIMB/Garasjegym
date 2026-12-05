@@ -154,3 +154,30 @@ test('lost command receipt requires fresh watch evidence and explicit recovery; 
  assert.throws(()=>relay.acknowledge(actor,{...body({...beat,seq:5,revision:2,state:'paused',direction:'hold',allowed:['resume']}),commandId:first.commandId,outcome:'applied'},plan),/Unknown command/);
  }finally{store.close()}
 });
+
+
+test('late immutable watch acknowledgement settles uncertain delivery without replay or permitting changed action state',()=>{
+ for(const outcome of ['applied','rejected']){
+ let now=1796370000000;const store=openDualwerkStore(':memory:');try{
+ const relay=createDualwerk({store,enabled:true,clock:()=>now}),actor={id:randomUUID(),memberId:'late-receipt-'+outcome};
+ const plan={planId:'e'.repeat(32),title:'AMRAP',parts:[{title:'AMRAP',format:'AMRAP',mode:0}]};
+ const body=snapshot=>({attemptId:'1796370000-1',planId:plan.planId,snapshot});
+ const initial={seq:1,revision:1,capturedAtEpoch:now/1000,state:'running',partIndex:0,phaseKey:'0:work',elapsedMs:0,displaySeconds:60,direction:'down',rounds:0,sets:0,pulse:142,allowed:['pause']};
+ const session=relay.publish(actor,body(initial),plan).session;
+ const command={sessionId:session.id,revision:1,commandId:randomUUID(),action:'pause'};
+ relay.queue(actor.memberId,command);assert.equal(relay.take(actor,body(initial)).command.id,command.commandId);
+ const snapshot={...initial,seq:2,revision:outcome==='applied'?2:1,...(outcome==='applied'?{state:'paused',phaseKey:'0:pause',direction:'hold',allowed:['resume']}:{} )};
+ const ack={...body(snapshot),commandId:command.commandId,outcome};
+ now+=18000;assert.equal(relay.status(actor.memberId).session.command.status,'uncertain');
+ assert.equal(relay.take(actor,body(initial)).command,null);
+ assert.throws(()=>relay.acknowledge(actor,{...ack,commandId:randomUUID()},plan),/Unknown command/);
+ if(outcome==='applied')assert.throws(()=>relay.acknowledge(actor,{...ack,snapshot:{...snapshot,state:'running',direction:'down',allowed:['pause']}},plan),/Applied action lacks result/);
+ const settled=relay.acknowledge(actor,ack,plan).session;
+ assert.equal(settled.command.status,outcome);assert.equal(settled.snapshot.seq,2);assert.equal(settled.fresh,false);
+ assert.equal(relay.acknowledge(actor,ack,plan).session.command.status,outcome);
+ const heartbeat={...snapshot,seq:3,capturedAtEpoch:now/1000};
+ assert.equal(relay.publish(actor,body(heartbeat),plan).session.fresh,true);
+ assert.equal(relay.take(actor,body(heartbeat)).command,null);
+ }finally{store.close()}
+ }
+});
