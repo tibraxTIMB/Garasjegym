@@ -52,3 +52,22 @@ test('default-off edge relay cannot create a session',()=>{
  try{assert.throws(()=>createDualwerk({store}).status(actor.memberId),/ikkje aktivert/)}
  finally{store.close()}
 })
+
+test('phone and tablet read the same owner-scoped attempt with independent local clocks',()=>{
+ const store=openDualwerkStore(':memory:');let now=1796370000000
+ try{
+  const relay=createDualwerk({store,enabled:true,clock:()=>now})
+  const snapshot={seq:1,revision:1,capturedAtEpoch:Math.floor(now/1000),state:'running',partIndex:0,phaseKey:'0:1',elapsedMs:0,displaySeconds:60,direction:'down',rounds:0,sets:0,pulse:142,allowed:[]}
+  const body={attemptId:'1796370000-1',planId:plan.planId,snapshot}
+  const started=readDualwerkSession(relay.publish(actor,body,plan))
+  const phone=readDualwerkSession(relay.status(actor.memberId))
+  now+=2000
+  const pad=readDualwerkSession(relay.status(actor.memberId))
+  assert.equal(phone.id,started.id);assert.equal(pad.id,phone.id);assert.equal(pad.attemptId,phone.attemptId);assert.equal(pad.deviceId,phone.deviceId)
+  assert.equal(dualwerkDisplaySeconds(phone,{now:2150,received:150,failed:false}),58)
+  assert.equal(dualwerkDisplaySeconds(pad,{now:80000,received:80000,failed:false}),58)
+  assert.equal(readDualwerkSession(relay.status('another-member')),null)
+  assert.equal(relay.close(actor,{...body,snapshot:{...snapshot,state:'saved',direction:'hold',elapsedMs:2000,pulse:null}},plan).closed,true)
+  assert.equal(readDualwerkSession(relay.status(actor.memberId)).snapshot.state,'saved')
+ }finally{store.close()}
+})
