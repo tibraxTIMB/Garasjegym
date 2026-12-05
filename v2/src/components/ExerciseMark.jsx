@@ -24,6 +24,34 @@ const paths={
 // BEWEGUNGSWERK: display-only pose library. Unknown movements retain the legacy mark.
 // Coordinates: head, shoulder, hip, knee, foot, elbow, hand, alternate knee/foot.
 const poses={
+ gtoh:[32,12,32,23,32,39,25,49,25,58,20,15,20,5,39,49,39,58],
+ halo:[32,18,32,28,32,42,25,50,25,59,18,24,24,9,39,50,39,59],
+ busDriver:[25,13,25,24,25,39,18,49,18,58,41,24,52,25,32,49,32,58],
+ pinch:[32,12,32,23,32,39,25,49,25,58,44,35,44,48,39,49,39,58],
+ overheadLunge:[31,13,31,24,31,39,48,39,49,58,18,15,18,5,17,49,8,58],
+ chop:[32,13,31,24,30,39,21,49,18,58,43,19,54,9,42,49,44,58],
+ bearCarry:[32,12,32,23,32,39,24,49,21,58,45,35,34,29,42,49,46,58],
+ overheadCarry:[32,12,32,23,32,39,21,49,16,58,18,16,18,5,44,47,50,58],
+ chestPass:[25,13,25,24,25,39,18,49,18,58,42,24,53,24,32,49,32,58],
+ dipSupport:[32,12,32,23,32,39,27,49,27,58,20,32,20,41,37,49,37,58],
+ dipLsit:[32,12,32,23,32,39,48,39,59,39,20,32,20,41,47,43,59,43],
+ dipTuck:[32,12,32,23,32,39,48,30,49,43,20,32,20,41,44,32,45,45],
+ invertedRow:[18,30,25,34,43,43,51,48,59,55,19,21,19,10],
+ inclinePush:[18,25,25,32,42,43,50,49,58,58,20,42,17,45],
+ hangLsit:[32,18,32,28,32,43,45,43,58,43,18,17,18,5,45,47,58,47],
+ copenhagen:[13,24,22,32,37,35,48,35,58,35,20,46,16,57,42,48,51,55],
+ pikePush:[17,46,24,35,37,18,48,30,53,43,15,48,12,58],
+ boxSquat:[29,13,28,24,21,40,39,40,31,58,40,27,46,25],
+ declinePush:[13,34,21,39,39,37,48,36,57,34,17,48,15,58],
+ boxBridge:[12,48,21,49,34,33,48,31,57,43,20,57,31,57],
+ seatedTuck:[25,13,24,24,26,40,45,33,53,43,15,38,12,44],
+ figureEight:[32,15,31,25,30,38,19,48,15,58,43,35,40,49,43,48,49,58],
+ bottomUp:[32,16,32,26,32,41,25,50,25,59,43,34,43,19,39,50,39,59],
+ singleRdl:[46,20,36,27,22,37,23,48,25,58,40,40,42,52,12,26,5,17],
+ cossack:[28,15,27,26,23,40,14,43,10,58,37,31,29,23,43,45,57,58],
+ seatedRotation:[24,20,22,30,23,46,42,37,54,52,37,30,47,32,39,40,51,55],
+ inclineClimber:[18,25,25,32,42,43,36,34,30,42,20,42,17,45,50,49,58,58],
+
  hipSwitch:[29,15,29,26,29,45,48,48,53,57,20,37,17,49,12,48,24,59],
  rockBack:[45,25,37,33,20,44,19,54,9,57,42,45,50,57,33,49,55,57],
  bandWalk:[32,12,32,23,31,39,18,47,10,58,42,31,46,39,43,47,54,58],
@@ -127,10 +155,18 @@ function MotionFigure({identity}){
  {pose==='aroundWorld'&&<path d="M8 35C8 25 56 25 56 35" stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.3" strokeDasharray="3 3" opacity=".7"/>}
  <g stroke="currentColor" opacity=".38" strokeWidth="4"><path d={`M${px} ${py} L${k2x} ${k2y} L${f2x} ${f2y}`}/></g>
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.5">
+ {['boxSquat','seatedTuck'].includes(pose)&&<path d="M8 43H33V59H8Z"/>}
+ {['pikePush','declinePush','boxBridge'].includes(pose)&&<path d="M47 43H63V59H47Z"/>}
+ {pose==='copenhagen'&&<path d="M46 36H63V59H46Z"/>}
+ {['inclinePush','inclineClimber'].includes(pose)&&<path d="M4 45H24V59H4Z"/>}
+ {pose==='invertedRow'&&<path d="M5 10H56M5 10V60M56 10V60"/>}
+ {pose==='gtoh'&&<path d="M49 50V10M45 14L49 10L53 14" strokeDasharray="3 2"/>}
+ {pose==='halo'&&<path d="M9 17C9 2 55 2 55 17M51 13L55 17L59 13"/>}
+ {pose==='figureEight'&&<path d="M13 46C13 37 23 37 32 46S51 55 51 46S41 37 32 46S13 55 13 46" strokeDasharray="3 2"/>}
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
- {['hang','pullup','burpeePullup','hangingKnee','toesBar'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
- {pose==='dip'&&gear!=='suspension'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
+ {['hang','pullup','burpeePullup','hangingKnee','toesBar','hangLsit'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
+ {['dip','dipSupport','dipLsit','dipTuck'].includes(pose)&&gear!=='suspension'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
  {['wallSit','handstand','handstandPushup','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
  {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
  {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
@@ -149,7 +185,9 @@ function MotionFigure({identity}){
  {['bar','ez'].includes(gear)&&pose!=='burpee'&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
  {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
  {pose==='aroundWorld'&&<path d="M56 35C56 45 8 45 8 35M5 39L8 35L12 39" strokeWidth="2.3"/>}
- {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
+ {gear==='plate'&&<><circle cx={wx} cy={wy} r="7"/><circle cx={wx} cy={wy} r="2"/></>}
+ {gear==='kb'&&pose==='bottomUp'&&<><path d={`M${wx-4} ${wy-2}v3q4 5 8 0v-3`}/><circle cx={wx} cy={wy-7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
+ {gear==='kb'&&pose!=='bottomUp'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
  {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="var(--gg-motion-equipment, #e6a046)"/>}
  {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
  {gear==='cable'&&<path d={`M60 58V4L${wx} ${wy}`}/>}
