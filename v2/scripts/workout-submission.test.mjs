@@ -48,3 +48,22 @@ clearWorkoutRetry('a','token-a',storage)
 assert.equal(restoreWorkoutRetry('a',draft,storage),null)
 assert.equal(rememberWorkoutRetry('a','token-a',fingerprint,{getItem(){throw Error('storage disabled')}}),false)
 console.log('16 persistent workout retry checks passed')
+
+ 
+// An ambiguous network response must never allow a different result to
+// replace the original pending receipt for the same member and save token.
+const journey={mode:'active',saveToken:'fran-synthetic',items:[{exercise_name:'Thruster',sets:[{reps:21,load_kg:20},{reps:15,load_kg:20},{reps:9,load_kg:20}]},{exercise_name:'Pull-up',sets:[{reps:21},{reps:15},{reps:9}]}],timerSnapshot:{elapsed:420,phase:'FULLFØRT',running:false},scoreTime:'7:00'}
+const confirmed=workoutSaveFingerprint(journey)
+assert.equal(saveWorkoutDraft('fixture-athlete',journey,storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,storage),true)
+const edited=workoutSaveFingerprint({...journey,scoreTime:'6:59'})
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,edited,storage),false)
+assert.equal(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage).fingerprint,confirmed)
+assert.equal(workoutSubmissionConflict(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage),journey.saveToken,edited),true)
+assert.equal(readWorkoutSubmission('other-athlete',journey.saveToken,storage),null)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,{getItem:()=>null,setItem:()=>{}}),false)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,{getItem(){throw Error('storage unavailable')},setItem(){}}),false)
+clearWorkoutSubmission('fixture-athlete',journey.saveToken,storage)
+assert.equal(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage),null)
+console.log('synthetic Fran submission receipt checks passed')

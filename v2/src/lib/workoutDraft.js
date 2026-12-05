@@ -62,7 +62,13 @@ export function readWorkoutSubmission(memberId,saveToken,storage){
 }
 export function rememberWorkoutSubmission(memberId,saveToken,fingerprint,storage){
  if(!memberId||!saveToken||typeof fingerprint!=='string')return false
- try{(storage??globalThis.localStorage).setItem(receiptKey(memberId),JSON.stringify({memberId,saveToken,fingerprint}));return true}catch{return false}
+ try{
+  const s=storage??globalThis.localStorage
+  const existing=readWorkoutSubmission(memberId,saveToken,s)
+  if(existing)return existing.fingerprint===fingerprint
+  s.setItem(receiptKey(memberId),JSON.stringify({memberId,saveToken,fingerprint}))
+  return readWorkoutSubmission(memberId,saveToken,s)?.fingerprint===fingerprint
+ }catch{return false}
 }
 export function clearWorkoutSubmission(memberId,saveToken,storage){
  if(!readWorkoutSubmission(memberId,saveToken,storage))return
