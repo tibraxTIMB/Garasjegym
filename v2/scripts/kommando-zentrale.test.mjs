@@ -9,3 +9,19 @@ test('watch hub opens overview with compact real status, live design preview wit
 test('design has direct color choices, bounded requests and automatic acknowledgement refresh only without edits',()=>{assert.match(kz,/\[preview,setPreview\]=useState\(true\)/);assert.match(kz,/pendingAck\|\|dirty\|\|busy\)return/);assert.match(kz,/setTimeout\(refresh,5000\)/);assert.match(kz,/signal:controller.signal/);assert.match(kz,/aria-label="Aksentfarge"/);assert.match(kz,/busy\|\|editLocked/);assert.match(kz,/appliedRevision!==d.targetRevision/);});
 
 test('watch menus use generous touch targets without extra levels',()=>{const css=read('../src/components/kommando-zentrale.css'),watch=read('../src/components/garmin-watch-settings.css');assert.match(css,/\.kz-menu button\{min-height:84px;grid-template-columns:32px minmax\(0,1fr\) 20px/);assert.match(css,/\.kz-profiles button\{min-height:68px/);assert.match(css,/\.kz-toggle\{min-height:52px/);assert.match(css,/\.kz-color-palette button\{min-height:76px/);assert.match(watch,/\.gg-watch-settings \.gg-watch-actions button\{min-height:52px/);});
+
+import {readWatchDesign,watchDesignScope} from '../src/lib/watch-design.js'
+test('design confirmation is scoped to selected device, validates all fields and resets across users',()=>{
+ const defaults={accent:'orange',largeTimer:true,ring:true,showPulse:true,showNext:true,showGraph:true,highContrast:false,pageProfile:'local'}
+ const devices=[{deviceId:'a',targetRevision:2,appliedRevision:2},{deviceId:'b',targetRevision:3,appliedRevision:1}]
+ const r={revision:3,design:{accent:'blue',showGraph:false,pageProfile:'complete'},devices}
+ const result=readWatchDesign(r,defaults)
+ assert.equal(result.design.accent,'blue');assert.equal(result.design.showGraph,false);assert.equal(result.design.ring,true)
+ assert.deepEqual(watchDesignScope(result.devices,'a'),[devices[0]])
+ assert.deepEqual(watchDesignScope(result.devices,'b'),[devices[1]])
+ assert.equal(watchDesignScope(result.devices,'missing').length,0)
+ for(const bad of [{...r,design:{pageProfile:'unknown'}},{...r,design:{showGraph:1}},{...r,devices:[{...devices[0],appliedRevision:null}]},{...r,devices:[devices[0],devices[0]]}])assert.throws(()=>readWatchDesign(bad,defaults),/Ugyldig/)
+ assert.match(kz,/key=\{props.memberId\|\|'signed-out'\}/)
+ assert.match(kz,/scopedDevices.some\(d=>d.targetRevision>0&&d.appliedRevision!==d.targetRevision\)/)
+ assert.match(kz,/body.deviceId&&!checked.devices.some/)
+})

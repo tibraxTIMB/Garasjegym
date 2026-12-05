@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7e807a5f8ce283cbe69226cdce1a1607817a0204
+          ref: bed2521dc0c59ba43d91ab9a941c38b7fbfdcaf0
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -98,7 +98,7 @@ jobs:
           node-version: '22'
       - name: Verify exact watch source and regression suite
         run: |
-          test "$(git rev-parse HEAD)" = '7e807a5f8ce283cbe69226cdce1a1607817a0204'
+          test "$(git rev-parse HEAD)" = 'bed2521dc0c59ba43d91ab9a941c38b7fbfdcaf0'
           node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/signing-release.test.mjs
       - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
