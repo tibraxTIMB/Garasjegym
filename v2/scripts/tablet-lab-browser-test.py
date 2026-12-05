@@ -78,7 +78,16 @@ with sync_playwright() as pw:
   frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
   assert rounds.input_value()=='1' and reps.input_value()=='3'
   page.screenshot(path='ui-audit-results/tablet-lab-result.png')
-  frame.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
+  # H09: real offline state, not a mocked application event. No RPC until online.
+  context.set_offline(True)
+  child.wait_for_function('navigator.onLine===false',timeout=10000)
+  try:
+   frame.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
+   frame.get_by_text('Resultatet er sikra på eininga. Ventar på nett for automatisk lagring.',exact=True).wait_for(timeout=10000)
+   assert frame.get_by_role('region',name='Etter økta').count()==0
+   page.screenshot(path='ui-audit-results/tablet-lab-offline-save.png')
+  finally:
+   context.set_offline(False)
   after=frame.get_by_role('region',name='Etter økta')
   after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
   after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
@@ -136,6 +145,11 @@ with sync_playwright() as pw:
   timer.get_by_role('button',name='FERDIG · RESULTAT',exact=True).click(timeout=15000)
   frame.get_by_role('button',name='Lagre økt',exact=True).or_(frame.get_by_role('button',name='Gå til samla resultatkontroll',exact=True)).wait_for(timeout=15000)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-result.png')
+  # Explicitly discard this synthetic composite so the following plan test
+  # cannot accidentally inherit its unfinished draft.
+  frame.get_by_role('button',name='Forkast økta · ikkje lagre',exact=True).click(timeout=15000)
+  frame.get_by_role('alertdialog',name='Forkasta økta?').get_by_role('button',name='Forkast økt',exact=True).click(timeout=15000)
+  frame.get_by_role('button',name='Forkast økta · ikkje lagre',exact=True).wait_for(state='hidden',timeout=15000)
  except Exception:
   print('COMPOSITE DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:8000],'errors':errors[-12:]},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-failure.png')
