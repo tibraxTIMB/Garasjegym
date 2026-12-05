@@ -23,3 +23,28 @@ export function applyRoundReps(item,sequence,applySharedReps){
  const reps=sequence.join('-')
  return {...item,reps,levels:applySharedReps(item.levels,reps)}
 }
+
+// A guided For Time sequence can have different reps per movement, but all
+// explicit sequences must have the same number of rounds. Never infer a
+// movement or completion from elapsed time.
+export function guidedRepPlan(items=[],level='rx'){
+ if(!Array.isArray(items)||!items.length||items.length>30||Array.from(items).some(x=>!x||typeof x!=='object'||Array.isArray(x)||x.is_rest))return []
+ const rows=items.map((item,index)=>{
+  const levels=item.prescription_levels||item.levels
+  const dose=levels?.[level]
+  if(levels&&!dose)return null
+  const raw=dose?.reps??item.reps
+  const seq=parseRoundReps(raw)
+  const fixed=/^\d+$/.test(String(raw??'').trim())?Number(raw):0
+  return {index,name:item.exercise_name||item.name||'Øving',seq,fixed}
+ })
+ if(rows.some(r=>!r||!r.seq.length&&!(r.fixed>0&&r.fixed<=10000)))return []
+ const count=rows.find(r=>r.seq.length)?.seq.length||0
+ if(!count||rows.some(r=>r.seq.length&&r.seq.length!==count))return []
+ return Array.from({length:count},(_,round)=>rows.map(r=>({index:r.index,name:r.name,round:round+1,reps:r.seq.length?r.seq[round]:r.fixed}))).flat()
+}
+export function guidedRepProgress(plan=[],confirmed=0){
+ const count=Math.max(0,Math.min(plan.length,Number.isInteger(confirmed)?confirmed:0))
+ const done=plan.slice(0,count)
+ return {count,total:plan.length,current:plan[count]||null,next:plan[count+1]||null,rounds:done.filter((step,i)=>!plan[i+1]||plan[i+1].round!==step.round).length,reps:done.reduce((n,s)=>n+s.reps,0),complete:plan.length>0&&count===plan.length}
+}

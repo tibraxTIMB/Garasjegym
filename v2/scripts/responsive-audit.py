@@ -642,7 +642,7 @@ with sync_playwright() as pw:
                     card.get_by_role("button",name="Opna WOD").tap()
                     preview=page.get_by_role("dialog",name="WOD-kort:",exact=False)
                     preview.wait_for()
-                    assert preview.get_by_role("button",name="Utfør WOD").count()==0
+                    assert preview.get_by_role("button",name="Tren no").count()==0
                     check(page,"pt-preview",w,h)
                     preview.get_by_role("button",name="Tilbake",exact=True).tap()
                     card.get_by_role("button",name="Handlingar for",exact=False).tap()

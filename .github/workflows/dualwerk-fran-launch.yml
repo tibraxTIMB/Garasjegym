@@ -1,7 +1,8 @@
 name: DUALWERK Fran launch candidate
 on:
   push:
-    branches: [fix/dualwerk-fran-launch, fix/dualwerk-release-review-label]
+    branches: [fix/dualwerk-fran-flow, fix/heilwerk-mobile-release]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -16,7 +17,7 @@ jobs:
           node-version: 22
       - name: Test explicit launch gate and wake lock
         working-directory: v2
-        run: node --test scripts/dualwerk-pilot-view.test.mjs scripts/dualwerk-pilot-wake-lock.test.mjs scripts/kommando-contact.test.mjs scripts/kommando-zentrale.test.mjs
+        run: node --test scripts/dualwerk-pilot-view.test.mjs scripts/dualwerk-pilot-wake-lock.test.mjs scripts/kommando-contact.test.mjs scripts/kommando-zentrale.test.mjs scripts/fran-dualwerk-flow.test.mjs
       - name: Install dependencies
         working-directory: v2
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -39,3 +40,47 @@ jobs:
         run: |
           python3 -m py_compile scripts/werkstatt-portal-browser-test.py scripts/tablet-lab-browser-test.py
           node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const src=fs.readFileSync('src/components/SessionStartReview.jsx','utf8');assert.equal(src.split('>Opne treningstimer</button>').length,2);for(const p of ['scripts/werkstatt-portal-browser-test.py','scripts/tablet-lab-browser-test.py']){const s=fs.readFileSync(p,'utf8');assert.ok(s.includes('Opne treningstimer'));assert.ok(!s.includes('Til klokka'));}"
+      - name: Check review layout in Chromium at mobile and tablet widths
+        working-directory: v2
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+          python scripts/session-start-review-layout.py
+      - name: Build isolated Tablet Lab for actual app journey
+        working-directory: v2
+        run: |
+          npx vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+      - name: Run actual WOD card to active timer journey in Chromium
+        working-directory: v2
+        run: |
+          set -eu
+          root="$(mktemp -d)"
+          mkdir -p "$root/Garasjegym" ui-audit-results
+          printf '<!doctype html><html><body></body></html>' > "$root/host.html"
+          cp dist/tablet-lab.html "$root/Garasjegym/"
+          cp -R dist/tablet-lab-assets "$root/Garasjegym/"
+          python3 -m http.server 4182 --bind 127.0.0.1 --directory "$root" > "$RUNNER_TEMP/tablet-lab-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -rf "$root"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4182/host.html > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4182/host.html > /dev/null
+          python scripts/tablet-lab-browser-test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HEILWERK-tablet-lab-screenshots
+          path: v2/ui-audit-results/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Upload synthetic-configured mobile build for candidate packaging
+        if: github.ref_name == 'fix/heilwerk-integrated-candidate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HEILWERK-mobile-FIXTURE-ONLY
+          path: v2/dist/
+          if-no-files-found: error
+          retention-days: 7

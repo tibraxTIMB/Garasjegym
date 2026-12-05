@@ -164,7 +164,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             published_frame=page.frame_locator('iframe[title="GarasjeGym – ekte nettbrettapp med testdata"]')
             expect(published_frame.locator("html")).to_have_attribute("data-gg-lab-content","wod",timeout=20000)
             expect(published_frame.get_by_role("dialog").get_by_text("Bruprøve i app",exact=True)).to_be_visible(timeout=20000)
-            published_frame.get_by_role("button",name="Utfør WOD",exact=True).click(timeout=15000)
+            published_frame.get_by_role("button",name="Tren no",exact=True).click(timeout=15000)
             review=published_frame.get_by_role("region",name="Gjennomgang før start",exact=True)
             expect(review).to_be_visible(timeout=20000)
             expect(review.get_by_text("Deadlift",exact=True)).to_be_visible()

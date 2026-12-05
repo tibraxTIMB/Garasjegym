@@ -41,3 +41,10 @@ export function hasMeasuredFlowSet(set={},prefilled=false){const entered=v=>v!=n
 // Warmup is quality practice, not a measured result. Timer records are retained separately.
 export function isWarmupResultBlock(block={},schema={}){return Boolean(block.warmup_group)||flowPurpose(block,schema)==='prep'||schema.library_category==='warmup'}
 export function isWarmupResultItem(item,schema={},format=''){return isWarmupResultBlock(flowBlockForItem(item,schema,format),schema)}
+
+// An explicit early exit is not a completed workout, even if earlier parts
+// were completed or capped. Preserve the existing standalone cap semantics.
+export function workoutCompletionFields(snapshot={}, {incomplete=false,manualEntry=false}={}){
+ const endedEarly=!manualEntry&&snapshot.session_ended_early===true
+ return {completion_status:endedEarly?'incomplete':snapshot.phase==='TIDSGRENSE'?'time_cap':incomplete?'incomplete':'completed',completed:!endedEarly&&!incomplete}
+}

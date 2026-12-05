@@ -27,7 +27,7 @@ with sync_playwright() as pw:
  page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
  try:
   child.wait_for_function("document.documentElement.dataset.ggLabContent==='wod'",timeout=10000)
-  frame.get_by_role('button',name='Utfør WOD',exact=True).wait_for(timeout=30000)
+  frame.get_by_role('button',name='Tren no',exact=True).wait_for(timeout=30000)
  except Exception:
   print('LAB DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-failure.png')
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
  assert child.evaluate("document.documentElement.dataset.ggDevice")=='tablet'
  assert child.evaluate("document.documentElement.dataset.ggOrientation")=='portrait'
  try:
-  launch=frame.get_by_role('button',name='Utfør WOD',exact=True)
+  launch=frame.get_by_role('button',name='Tren no',exact=True)
   # A normal pointer click on the scaled viewport, not a forced/JS click.
   launch.click(timeout=15000)
   # The real session review is now an explicit step before the timer.
@@ -62,10 +62,99 @@ with sync_playwright() as pw:
   frame.get_by_text('PÅGÅR',exact=True).wait_for(timeout=10000)
   frame.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
   page.screenshot(path='ui-audit-results/tablet-lab-actual-timer.png')
+  timer=frame.locator('.gg-live-timer')
+  timer.get_by_role('button',name='Pause',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Hald fram',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Hald fram',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Avslutt',exact=True).click(timeout=10000)
+  frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Avslutt · resultat',exact=True).click(timeout=10000)
+  summary=frame.get_by_role('button',name='Gå til samla resultatkontroll',exact=True)
+  summary.click(timeout=15000)
+  rounds=frame.locator('input[data-result-field="scoreRounds"]:visible')
+  reps=frame.locator('input[data-result-field="scoreReps"]:visible')
+  rounds.fill('1')
+  reps.fill('3')
+  frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
+  assert rounds.input_value()=='1' and reps.input_value()=='3'
+  page.screenshot(path='ui-audit-results/tablet-lab-result.png')
+  # H09: real offline state, not a mocked application event. No RPC until online.
+  context.set_offline(True)
+  child.wait_for_function('navigator.onLine===false',timeout=10000)
+  try:
+   frame.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
+   frame.get_by_text('Resultatet er sikra på eininga. Ventar på nett for automatisk lagring.',exact=True).wait_for(timeout=10000)
+   assert frame.get_by_role('region',name='Etter økta').count()==0
+   page.screenshot(path='ui-audit-results/tablet-lab-offline-save.png')
+  finally:
+   context.set_offline(False)
+  after=frame.get_by_role('region',name='Etter økta')
+  after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
+  after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
+  history=frame.locator('.history-log-main').filter(has_text='Ingeniørprøve AMRAP')
+  history.wait_for(timeout=20000)
+  assert history.count()==1
+  assert '1 rundar + 3 reps' in history.inner_text()
+  page.screenshot(path='ui-audit-results/tablet-lab-history.png')
  except Exception:
   print('LAB TIMER DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-timer-failure.png')
   raise
+ # H08: real composite runtime, including the timed and manual portions of prep.
+ page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=composite'")
+ page.wait_for_function('window.labReady===true',timeout=30000)
+ child=page.frames[-1]
+ def movement(block,identity,name,reps=None,seconds=None):
+  row={'block_id':block,'exercise_id':identity,'exercise_name':name,'category':'Styrke','equipment':'Kroppsvekt'}
+  if reps is not None:
+   row['reps']=reps
+   row['levels']={level:{'reps':str(reps),'loadMode':'none'} for level in ('rx','scaled','foundation')}
+  if seconds is not None:row.update({'work_seconds':seconds,'warmup_stage':'timed','equipment':'Romaskin'})
+  return row
+ blocks=[
+  {'id':'prep','title':'Oppvarming','format':'Eigen økt','duration_seconds':60,'flowPurpose':'prep','flowReporting':'done','transitionMode':'manual','items':[movement('prep','lab-row','Row',seconds=3),movement('prep','lab-bird','Bird dog',reps=8)]},
+  {'id':'emom','title':'Press EMOM','format':'EMOM','duration_seconds':540,'emomIntervalSeconds':180,'emomLayout':'all','transitionMode':'manual','items':[movement('emom','lab-push','Push-up',reps=5)]},
+  {'id':'fran','title':'Fran','format':'For Time','duration_seconds':600,'transitionMode':'manual','items':[movement('fran','lab-thruster','Thruster',reps='21-15-9'),movement('fran','lab-pull','Pull-up',reps='21-15-9')]}
+ ]
+ all_items=[item for block in blocks for item in block['items']]
+ for i,item in enumerate(all_items):item['sort_order']=i+1
+ composite={'name':'HEILWERK samansett prøve','format':'Samansett økt','duration_minutes':20,'movements':'Row, Bird dog, Push-up, Thruster, Pull-up','timer_settings':{'workout_schema':{'version':6,'format':'Samansett økt','items':all_items,'composite_blocks':blocks,'wod_engine':{'version':2,'participation':'individual','participant_count':1,'collaboration':'solo','blocks':blocks}}}}
+ page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",composite)
+ try:
+  frame.get_by_role('button',name='Tren no',exact=True).click(timeout=30000)
+  review=frame.get_by_role('region',name='Gjennomgang før start',exact=True)
+  review.get_by_role('button',name='Scaled',exact=True).click(timeout=10000)
+  review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=10000)
+  timer=frame.locator('.gg-live-timer')
+  timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
+  activation=frame.get_by_role('region',name='Aktivering og teknikk')
+  activation.get_by_text('Bird dog',exact=True).wait_for(timeout=15000)
+  activation.get_by_role('button',name='Ferdig med oppvarming',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
+  timer.get_by_text('AUTO · intervallskifte',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Forkorta · neste del',exact=True).click(timeout=10000)
+  frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Ja · ta med pågåande sett',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
+  timer.get_by_text('0/6 øvingstrinn · 0 reps stadfesta',exact=True).wait_for(timeout=10000)
+  total=0
+  for i,reps in enumerate((21,21,15,15,9)):
+   timer.get_by_role('button',name='FERDIG · NESTE ØVING',exact=True).click(timeout=15000)
+   total+=reps
+   timer.get_by_text(f'{i+1}/6 øvingstrinn · {total} reps stadfesta',exact=True).wait_for(timeout=10000)
+  page.screenshot(path='ui-audit-results/tablet-lab-fran-five.png')
+  timer.get_by_role('button',name='FERDIG · RESULTAT',exact=True).click(timeout=15000)
+  frame.get_by_role('button',name='Lagre økt',exact=True).or_(frame.get_by_role('button',name='Gå til samla resultatkontroll',exact=True)).wait_for(timeout=15000)
+  page.screenshot(path='ui-audit-results/tablet-lab-composite-result.png')
+  # Explicitly discard this synthetic composite so the following plan test
+  # cannot accidentally inherit its unfinished draft.
+  frame.get_by_role('button',name='Forkast økta · ikkje lagre',exact=True).click(timeout=15000)
+  frame.get_by_role('alertdialog',name='Forkasta økta?').get_by_role('button',name='Forkast økt',exact=True).click(timeout=15000)
+  frame.get_by_role('button',name='Forkast økta · ikkje lagre',exact=True).wait_for(state='hidden',timeout=15000)
+ except Exception:
+  print('COMPOSITE DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:8000],'errors':errors[-12:]},ensure_ascii=False),flush=True)
+  page.screenshot(path='ui-audit-results/tablet-lab-composite-failure.png')
+  raise
+ print('H08 actual composite prep, shortened EMOM, six guided Fran steps reached result review')
  # A fresh document tests plan preview without overwriting an active test session.
  page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=1'")
  page.wait_for_function('window.labReady===true',timeout=30000)
@@ -74,5 +163,5 @@ with sync_playwright() as pw:
  frame.get_by_text('Ingeniørprøve plan',exact=True).wait_for(timeout=30000)
  page.screenshot(path='ui-audit-results/tablet-lab-actual-plan.png')
  assert not external,external
- print('Tablet Lab: storage isolation, actual WOD card/timer, actual plan, no remote requests passed')
+ print('Tablet Lab: storage isolation, actual WOD card/timer, pause/resume, score/save/history, actual plan, no remote requests passed')
  browser.close()
