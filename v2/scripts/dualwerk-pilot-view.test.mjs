@@ -62,7 +62,7 @@ test('offline and visibility changes invalidate in-flight contact before recheck
   assert.ok(source.includes("window.addEventListener('"+event+"',recheckContact)"))
   assert.ok(source.includes("window.removeEventListener('"+event+"',recheckContact)"))
  }
- assert.match(source,/if\(busy\|\|disposed\|\|document.visibilityState==='hidden'\|\|navigator.onLine===false\)return/)
+ assert.match(source,/if\(busy\|\|disposed\|\|commandLock.current\|\|document.visibilityState==='hidden'\|\|navigator.onLine===false\)return/)
 })
 
 import {dualwerkControlAction,dualwerkCommandNotice} from '../src/lib/dualwerk-view.js'
