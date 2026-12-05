@@ -25,7 +25,20 @@ assert (mobile / "index.html").is_file()
 assert (mobile / "tablet-lab.html").is_file()
 assert "connect-src 'none'" in (mobile / "tablet-lab.html").read_text()
 assert any(b"fixture.supabase.test" in p.read_bytes() for p in (mobile / "assets").glob("*.js")), "Fixture configuration not verified"
-assert not any(b"sb_secret_" in p.read_bytes() for p in (mobile / "assets").glob("*.js")), "Possible secret key"
+# The Supabase SDK contains the literal prefix used to classify keys.
+# Reject a credential-shaped value, not its bare type marker.
+secret_pattern = re.compile(rb"sb_secret_[A-Za-z0-9_-]{16,}")
+jwt_pattern = re.compile(rb"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b")
+assert not secret_pattern.search(b'prefix = "sb_secret_"')
+assert secret_pattern.search(b"sb_secret_" + b"A" * 24)
+assert jwt_pattern.search(b"eyJfixture.payload.signature")
+for p in mobile.rglob("*"):
+    if p.is_file() and p.suffix.lower() in (".html", ".js", ".mjs", ".json", ".map", ".css", ".txt", ".webmanifest", ".svg"):
+        data = p.read_bytes()
+        assert not secret_pattern.search(data), "Possible secret key in " + p.relative_to(mobile).as_posix()
+        assert not jwt_pattern.search(data), "Possible JWT in " + p.relative_to(mobile).as_posix()
+        for token in re.findall(rb"sb_publishable_[A-Za-z0-9_-]{16,}", data):
+            assert token == b"sb_publishable_synthetic_fixture_only", "Unexpected publishable key in " + p.relative_to(mobile).as_posix()
 models = ("fenix7pro", "venu3s", "vivoactive4")
 checks = {}
 for line in (watch / "SHA256SUMS.txt").read_text().splitlines():
