@@ -2,7 +2,6 @@ import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {guidedRepPlan,guidedRepProgress} from '../src/lib/roundReps.js'
-import {dualwerkDisplaySeconds} from '../src/lib/dualwerk-view.js'
 test('Fran has six distinct steps and counts only confirmed movements',()=>{
  const plan=guidedRepPlan([{name:'Thruster',reps:'21-15-9'},{name:'Pull-up',reps:'21-15-9'}])
  assert.deepEqual(plan.map(x=>[x.name,x.reps]),[['Thruster',21],['Pull-up',21],['Thruster',15],['Pull-up',15],['Thruster',9],['Pull-up',9]])
@@ -20,16 +19,10 @@ test('individual selected level retains unequal reps; rejects incompatible round
  assert.equal(guidedRepProgress(plan,6).reps,94)
  assert.deepEqual(guidedRepPlan([{reps:'21-15-9'},{reps:'10-5'}]),[])
 })
-test('watch mirror advances between polls, holds zero, pauses and freezes stale data',()=>{
- const r={fresh:true,ageMs:1000,snapshot:{state:'running',direction:'down',displaySeconds:24}}
- const opts={now:4000,received:1000,failed:false}
- assert.equal(dualwerkDisplaySeconds(r,opts),20)
- assert.equal(dualwerkDisplaySeconds({...r,snapshot:{...r.snapshot,direction:'up'}},opts),28)
- assert.equal(dualwerkDisplaySeconds({...r,snapshot:{...r.snapshot,displaySeconds:2}},opts),0)
- assert.equal(dualwerkDisplaySeconds({...r,snapshot:{...r.snapshot,state:'paused'}},opts),24)
- assert.equal(dualwerkDisplaySeconds(r,{...opts,now:14000}),24)
- assert.equal(dualwerkDisplaySeconds(r,{...opts,failed:true}),24)
-})
+// Mirror interpolation is not part of this mobile-only release. Its full test remains
+// unchanged at 288b22d on the integrated candidate (run 47510335169).
+// This release retains the existing dualwerk-pilot-view and wake-lock regressions.
+
 
 test('guided plans reject incomplete movement rows without throwing or inventing steps',()=>{
  const thruster={name:'Thruster',reps:'21-15-9'}
