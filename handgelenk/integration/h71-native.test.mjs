@@ -48,9 +48,9 @@ test('zero-set review requires a deliberate second save and never invents sets',
 
 
 test('Venu has a single GG start for every loaded format; optional mirror follows preference',()=>{
- const fn=method('simplePlanStart');let starts=0,mirror=false;const v={screen:13,engine:{state:0,prep:false},program:{active:false,plan:{}},journal:{canStart:()=>true},bridge:{busy:false,token:'t',authDenied:false,validUrl:()=>true,dualEnabled:()=>mirror},startPreview(){starts++}};
+ const fn=method('simplePlanStart');let starts=0,mirror=false;const v={screen:13,dualChoice:null,engine:{state:0,prep:false},program:{active:false,plan:{}},journal:{canStart:()=>true},bridge:{busy:false,token:'t',authDenied:false,validUrl:()=>true,dualEnabled:()=>mirror},startPreview(){starts++}};
  for(const format of ['Strength','AMRAP','EMOM','Composite']){v.program.plan={format};fn.call(v);assert.equal(v.dualChoice,false)}
- assert.equal(starts,4);mirror=true;fn.call(v);assert.equal(v.dualChoice,true);assert.equal(starts,5);v.bridge.busy=true;fn.call(v);assert.equal(starts,5);v.bridge.busy=false;v.program.active=true;fn.call(v);assert.equal(starts,5);v.program.active=false;v.program.plan=null;fn.call(v);assert.equal(starts,5);
+ assert.equal(starts,4);mirror=true;fn.call(v);assert.equal(v.dualChoice,true);assert.equal(starts,5);v.bridge.busy=true;fn.call(v);assert.equal(starts,5);v.bridge.busy=false;v.program.active=true;fn.call(v);assert.equal(starts,5);v.program.active=false;v.program.plan=null;fn.call(v);assert.equal(starts,5);v.program.plan={format:'Strength'};v.bridge.token=null;fn.call(v);assert.equal(v.dualChoice,false);assert.equal(starts,6);v.bridge.token='t';v.bridge.authDenied=true;fn.call(v);assert.equal(v.dualChoice,false);assert.equal(starts,7);v.bridge.authDenied=false;v.journal.canStart=()=>false;fn.call(v);assert.equal(starts,7);
 });
 test('simple review still requires explicit second save when no performed sets exist',()=>{
  simple=true;try{const action=method('reviewSaveAction');let saved=0;const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>true,openReviewSets(){throw Error('unexpected editor')},finishRecording(){saved++}};action.call(v);assert.equal(saved,0);assert.equal(v.zeroSetPrompted,true);action.call(v);assert.equal(saved,1);}finally{simple=false}
