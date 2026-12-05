@@ -45,3 +45,21 @@ export function planWodDisplayName(session,liveWod){
  const snapshot=session?.workout_snapshot
  return String(snapshot?.wod_title||snapshot?.title||session?.title||liveWod?.name||'Program-WOD')
 }
+
+// Advisory equivalence only. Keep timing, dose, sequence and participation in the comparison.
+// Never match empty/legacy definitions based on title or movements alone.
+function canonicalPrescription(value){
+ if(Array.isArray(value))return value.map(canonicalPrescription)
+ if(!value||typeof value!=='object')return value
+ return Object.fromEntries(Object.keys(value).sort().filter(k=>!['analysis','coach_notes','library_category','rx_notes','scaled_notes','custom_instructions'].includes(k)).map(k=>[k,canonicalPrescription(value[k])]))
+}
+export function sameWodPrescription(a,b){
+ if(!a||!b)return false
+ if(a.id&&b.id&&a.id===b.id)return true
+ const x=a.timer_settings?.workout_schema,y=b.timer_settings?.workout_schema
+ if(!x||!y||!Array.isArray(x.items)||!x.items.length||!Array.isArray(y.items)||!y.items.length)return false
+ return JSON.stringify(canonicalPrescription(x))===JSON.stringify(canonicalPrescription(y))
+}
+export function matchingPlanSessions(wod,sessions=[]){
+ return sessions.filter(s=>!s.archived_at&&s.status!=='cancelled'&&(s.wod_id===wod?.id&&!!wod?.id||sameWodPrescription(wod,s.workout_snapshot)))
+}
