@@ -58,7 +58,7 @@ export function motionIdentity(ex={}){
  ['jerk',/jerk/],['snatch',/snatch|rykk/],['clean',/\bclean\b|vending/],['pushPress',/push press/],['thruster',/thruster/],
  ['incline',/incline.*press|skråbenk/],['bench',/bench press|benkpress/],['overhead',/overhead press|shoulder press|military press|strict press|skulderpress|arnold press/],
  ['pushup',/push ?up|armheving/],['step',/step ?up|step over|oppsteg/],['jump',/box jump|box over|jump squat/],['broadJump',/broad jump|standing long jump/],
- ['swing',/swing/],['carry',/carry|farmers walk|farmers carry/],['lunge',/lunge|utfall|split squat/],
+ ['aroundWorld',/(?:kettlebell|\bkb\b).*around (?:the )?world|around (?:the )?world.*(?:kettlebell|\bkb\b)/],['swing',/swing/],['carry',/carry|farmers walk|farmers carry/],['lunge',/lunge|utfall|split squat/],
  ['pullup',/pull ?up|chin ?up/],['hang',/dead hang/],['dip',/\bdips?\b/],['rollout',/rollout|roll out/],
  ['deadBug',/dead bug/],['bridge',/glute bridge|hip thrust|seteløft/],['legRaise',/leg raise|beinhev/],['situp',/sit ?up|crunch/],['plank',/plank/],
  ['row',/rowing|rowerg|romaskin|^row$|concept.?2/],['uprightRow',/upright row/],['trx',/trx.*row|slynge.*roing/],['trx',/ring row/],['bentRow',/\brow\b|roing/],['curl',/curl/],

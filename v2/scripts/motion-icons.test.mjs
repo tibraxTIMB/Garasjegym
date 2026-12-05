@@ -78,3 +78,12 @@ test('Jefferson curl uses a dedicated flexed trunk pose instead of an arm curl',
  assert.match(component,/jeffersonCurl:\[/)
  assert.match(component,/pose==='jeffersonCurl'\?/)
 })
+
+ test('Around the World has a waist-level orbit rather than a generic kettlebell mark',()=>{
+ assert.deepEqual(motionIdentity({name:'Kettlebell Around the World',equipment:'Kettlebell'}),{pose:'aroundWorld',gear:'kb'})
+ assert.deepEqual(motionIdentity({name:'KB Around the World'}),{pose:'aroundWorld',gear:'kb'})
+ assert.equal(exerciseMark({name:'Kettlebell Around the World'}),'kettlebell')
+ const component=readFileSync(new URL('../src/components/ExerciseMark.jsx',import.meta.url),'utf8')
+ assert.match(component,/aroundWorld:\[/)
+ assert.ok(component.includes("pose==='aroundWorld'"))
+ })
