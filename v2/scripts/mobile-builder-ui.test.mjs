@@ -170,7 +170,9 @@ test('member dashboard shows rank progress compactly and promotes the assigned P
   assert.match(app, /<SimpleCustomerHome/)
   assert.match(app, /onPlan={openMyTraining}/)
   assert.match(home, /Min treningsplan/)
-  assert.match(home, /Programmet ditt, neste økt/)
+  assert.match(home, /Heile planen og avtalar/)
+  assert.match(home, /rankForCount\(rankData.count\)/)
+  assert.match(app, /<MyTraining key=.*compactHome/)
   assert.match(overview, /overview-rank-progressbar/)
   assert.match(overview, /1 økt → ★/)
   assert.match(overview, /<details className="engine-section overview-ranking">/)
@@ -461,7 +463,8 @@ test('KLARWERK card shortcuts and local structural edits use the existing editor
 
 test('KLARWERK existing WOD quick save preserves source visibility and full save path',()=>{
  const builder=source('../src/components/WodBuilder.jsx')
- assert.match(builder,/mobileFlow&&editingWodId&&canPublishWod&&!copyMode&&!assignedClientId&&!planContext/)
- assert.match(builder,/save\(e,\{publishOverride:!!officeSource.current\?\.is_published\}\)/)
+ assert.match(builder,/editingWodId&&canPublishWod&&!copyMode&&!assignedClientId&&!planContext/)
+ assert.match(builder,/planContext&&onSavePlanWod&&selected.length>0/)
+ assert.match(builder,/save\(e,\{publishOverride:planContext\?false:!!officeSource.current\?\.is_published\}\)/)
  assert.match(builder,/validateCompositeBlocks\(compositeBlocksWithItems,selected\)/)
 })

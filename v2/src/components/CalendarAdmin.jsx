@@ -102,6 +102,7 @@ export default function CalendarAdmin({onNavigate=()=>{}}){
    const startsAt=startDate.toISOString(),endsAt=endDate.toISOString()
    if(editing?.source==='pt'){
     if(startDate<=new Date())throw Error('Vel eit nytt tidspunkt fram i tid.')
+    if(startDate<new Date(from.getFullYear(),from.getMonth()-1,1)||endDate>new Date(to.getFullYear(),to.getMonth()+1,1))throw Error('Opna månaden du vil flytta timen til først, slik at kalenderen kan kontrollera overlapp.')
     const original=sessions.find(s=>'pt-'+s.id===editing.id)
     if(!original||ptAppointmentState(original)!=='upcoming')throw Error('Berre komande PT-timar kan flyttast her.')
     const collision=rows.find(r=>r.id!==editing.id&&!r.all_day&&r.source!=='wod-plan'&&r.status!=='cancelled'&&!r.cancelled_at&&r.ends_at&&Date.parse(r.starts_at)<endDate.getTime()&&Date.parse(r.ends_at)>startDate.getTime())

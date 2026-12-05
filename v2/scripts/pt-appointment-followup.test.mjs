@@ -27,8 +27,11 @@ test('retrospective cancellation is compare-and-set with exact returned status, 
 test('contact actions visible in calendar and PT workspace',()=>{
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
  assert.match(read('../src/components/PT.jsx'),/<PtAppointmentFollowup/)
- assert.match(read('../src/components/CalendarAdmin.jsx'),/PT-avtalar som må avklarast/)
- assert.match(read('../src/components/PTStudio.jsx'),/PT-avtale\(r\) ventar på avklaring/)
+ assert.match(read('../src/components/CalendarAdmin.jsx'),/Utgåtte PT-avtalar/)
+ assert.match(read('../src/components/CalendarAdmin.jsx'),/onPointerDown=\{e=>beginPress\(e,d\)\}/)
+ assert.match(read('../src/components/CalendarAdmin.jsx'),/supabase\.rpc\('update_pt_session_details'/)
+ assert.match(read('../src/components/PTStudio.jsx'),/Neste PT-time/)
+ assert.match(read('../src/components/PT.jsx'),/Vis utgåtte timar/)
  assert.match(read('../src/components/PTStudio.jsx'),/onAppointmentChanged=\{refreshCalendar\}/)
  assert.match(read('../src/components/PtAppointmentFollowup.jsx'),/Stadfest at timen utgjekk/)
 })

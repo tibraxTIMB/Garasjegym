@@ -39,7 +39,7 @@ export default function KlarwerkEditSurface({planScope,onAddComplex,name,parts,c
  const quantity=activeMetric==='durationSeconds'?dose.durationSeconds:activeMetric==='distanceMeters'?dose.distanceMeters:activeMetric==='calories'?dose.calories:dose.reps
  const panelTitle=panel?.kind==='dose'?item?.name:panel?.kind==='actions'?item?.name:panel?.kind==='part'?'Treningsdel':panel?.kind==='add'?'Legg til øving':panel?.kind==='replace'?'Byt øving':panel?.kind==='notes'?'Mål og instruksjon':'WOD-innstillingar'
  return <section className="gg-direct-editor" aria-label="Direkte WOD-redigering">
-  <header className="gg-direct-head"><button type="button" aria-label="Avbryt redigering" onClick={onCancel}><ArrowLeft size={22}/></button><div><small>{planScope?'TILPASS PLANØKT':'REDIGER WOD'}</small><h2>{name}</h2></div><button type="button" aria-label="WOD-innstillingar" onClick={()=>open({kind:'notes'})}><Settings2 size={21}/></button></header>
+  <header className="gg-direct-head"><button type="button" aria-label="Avbryt redigering" onClick={onCancel}><ArrowLeft size={22}/></button><div><small>{planScope?'TILPASS PLANØKT':'REDIGER WOD'}</small>{planScope?<input aria-label="WOD-namn" value={name} maxLength={120} onChange={e=>setName(e.target.value)}/>:<h2>{name}</h2>}</div><button type="button" aria-label="WOD-innstillingar" onClick={()=>open({kind:'notes'})}><Settings2 size={21}/></button></header>
   {planScope&&<p className="gg-direct-scope">PT · {planScope.clientName} · Berre denne planøkta</p>}
   {error&&<p role="alert" className="gg-direct-error">{error}</p>}
   {undo&&<div className="gg-direct-undo"><span>{undo}</span><button type="button" onClick={onUndo}>Angra</button></div>}
