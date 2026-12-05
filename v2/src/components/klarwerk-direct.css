@@ -29,3 +29,17 @@
 @media(max-width:360px){.gg-direct-editor{padding-inline:8px}.gg-direct-exercise{grid-template-columns:minmax(0,1fr) minmax(65px,auto) 30px}.gg-direct-value{max-width:94px}.gg-direct-two{grid-template-columns:1fr}}
 
 .gg-direct-reps{display:grid;gap:6px}.gg-inline-reps-value{min-height:44px;text-align:left;background:#233143;color:#fff;border:1px solid #566477;border-radius:8px;padding:8px 12px}.gg-inline-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.gg-inline-keypad button{min-height:44px;border:1px solid #546273;background:#253443;color:#fff;border-radius:7px}.gg-inline-keypad .gg-inline-key-done{grid-column:1/-1;background:#ff9e48;color:#171717}.gg-direct-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}.gg-direct-search button{min-height:44px}
+
+.gg-direct-mini-search{display:grid;gap:5px;min-width:0}.gg-direct-mini-search .gg-direct-search{grid-template-columns:minmax(0,1fr) 40px 40px}.gg-direct-mini-search .gg-direct-search button{display:grid;place-items:center;border:1px solid #546273;border-radius:7px;background:#253443;color:#eef2f7;padding:3px}.gg-direct-mini-search .gg-ce-keyboard button{min-height:36px!important;min-width:0!important;padding:2px!important;font-size:14px!important}.gg-direct-mini-search .gg-direct-native-keyboard{min-height:36px;border:0;background:transparent;color:#adb9c7;text-align:right;font-size:12px;padding:0 4px}.gg-direct-mini-search .gg-ce-keyboard{min-width:0}
+
+/* Long complex prescriptions must never consume the name column. */
+.gg-direct-editor .gg-direct-exercise{grid-template-columns:minmax(0,1fr) minmax(64px, min(36%,120px)) 44px;min-width:0;align-items:center}
+.gg-direct-editor .gg-direct-name{min-width:0;max-width:100%;width:100%;align-items:center;gap:6px}
+.gg-direct-editor .gg-direct-name>.gg-exercise-title,.gg-direct-editor .gg-direct-name>span:last-child{min-width:0;overflow-wrap:break-word;word-break:normal;white-space:normal}
+.gg-direct-editor .gg-direct-exercise>.gg-direct-value{min-width:0;width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+.gg-direct-editor .gg-direct-more{width:44px;min-width:44px}
+.gg-direct-editor .gg-direct-complex-row{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:2px 5px}
+.gg-direct-editor .gg-direct-complex-row>.gg-direct-name{grid-column:1;grid-row:1}
+.gg-direct-editor .gg-direct-complex-row>.gg-direct-more{grid-column:2;grid-row:1}
+.gg-direct-editor .gg-direct-complex-row>.gg-direct-value{grid-column:1/-1;grid-row:2;justify-content:flex-start;text-align:left;width:fit-content;max-width:100%;min-height:44px;margin-left:0}
+.gg-direct-complex-dose{min-width:0;white-space:normal;overflow-wrap:break-word}

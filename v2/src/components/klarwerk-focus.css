@@ -24,3 +24,27 @@
 .gg-focus-row .gg-focus-row-controls>button:active{background:#473420}
 .gg-focus-row .gg-compact-dose-values{justify-content:flex-start}
 .gg-focus-row .gg-compact-dose-name .gg-focus-dose-label{font-size:12px;line-height:1.2;white-space:nowrap}
+
+/* Mobile direct dose edit: the keypad must be visible immediately, including when editing a long list. */
+.gg-three-stage .gg-compact-dose-grid[data-keypad-open=true]{padding-bottom:clamp(190px,38dvh,300px);scroll-padding-bottom:clamp(190px,38dvh,300px)}
+.gg-three-stage .gg-compact-dose-grid .gg-compact-keypad{position:fixed!important;inset:auto 8px max(8px,env(safe-area-inset-bottom,0px))!important;width:min(calc(100% - 16px),480px)!important;max-height:48dvh;overflow:auto;box-sizing:border-box;margin-inline:auto!important;z-index:2500!important;overscroll-behavior:contain}
+@media(max-height:500px){.gg-three-stage .gg-compact-dose-grid .gg-compact-keypad{max-height:58dvh}.gg-three-stage .gg-compact-dose-grid[data-keypad-open=true]{padding-bottom:60dvh}}
+/* Native dialog is portalled outside the builder: scope compact layout to the dialog itself. */
+.gg-focus-dose-sheet{height:auto!important;min-height:0!important;max-height:min(90dvh,640px)!important}
+.gg-focus-dose-sheet .gg-focus-dose-head{padding:6px 10px!important;gap:6px!important;flex:none;line-height:1.25}
+.gg-focus-dose-sheet .gg-focus-dose-body{padding:4px 8px!important;flex:0 1 auto!important;min-height:0!important}
+.gg-focus-dose-sheet .wizard-dose-card-body,.gg-focus-dose-sheet .gg-quick-dosage,.gg-focus-dose-sheet .gg-level-row{padding:2px!important;gap:5px!important;min-height:0!important}
+.gg-focus-dose-sheet .gg-level-row>strong{display:none!important}
+.gg-focus-dose-sheet .gg-klar-levels{gap:4px!important;margin:0!important}
+.gg-focus-dose-sheet .gg-klar-levels button{min-height:44px!important;height:auto!important;padding:4px!important}
+.gg-focus-dose-sheet .gg-level-fields{gap:5px!important;align-items:start!important}
+.gg-focus-dose-sheet .gg-level-fields label,.gg-focus-dose-sheet .gg-klar-sets{font-size:12px!important;gap:2px!important}
+.gg-focus-dose-sheet .gg-level-fields input,.gg-focus-dose-sheet .gg-klar-sets input,.gg-focus-dose-sheet select{min-height:44px!important;height:44px!important;padding:5px 8px!important;font-size:16px!important}
+.gg-focus-dose-sheet .gg-fw-choice-field{gap:3px!important;margin:0!important}
+.gg-focus-dose-sheet .gg-fw-choice-field .gg-dna-choice{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+.gg-focus-dose-sheet .gg-fw-choice-field .gg-dna-choice>button{min-height:44px!important;padding:4px!important;font-size:11px!important;line-height:1.2!important;white-space:normal!important;word-break:normal!important}
+.gg-focus-dose-sheet .gg-copy-rx{min-height:44px!important;margin:0!important;padding:5px!important;font-size:12px!important}
+.gg-focus-dose-sheet .gg-focus-details{margin:4px 0!important;padding:5px!important}
+.gg-focus-dose-sheet .gg-focus-details>summary{min-height:44px!important;display:flex;align-items:center;font-size:12px!important}
+.gg-focus-dose-sheet footer{padding:6px 10px!important;flex:none}
+.gg-focus-dose-sheet footer button{min-height:44px!important;height:auto!important;padding:5px!important}

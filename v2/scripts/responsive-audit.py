@@ -308,6 +308,14 @@ with sync_playwright() as pw:
                         expect(panel.locator(".gg-inline-reps-value")).to_have_text("8")
                         panel.get_by_role("button",name="Ferdig",exact=True).tap()
                         expect(editor.get_by_role("button",name="Dosering · Shoulder pass-through",exact=True)).to_have_text("8 reps")
+                        complex_row=editor.locator(".gg-direct-complex-row").first
+                        expect(complex_row).to_be_visible()
+                        name=complex_row.locator(".gg-direct-name")
+                        dose=complex_row.locator(".gg-direct-value")
+                        assert name.bounding_box()["width"]>=110,(w,h,name.bounding_box())
+                        assert dose.bounding_box()["y"]>=name.bounding_box()["y"]+name.bounding_box()["height"]-1
+                        assert complex_row.bounding_box()["height"]<180,(w,h,complex_row.bounding_box())
+                        check(direct,"klarwerk-complex-layout",w,h)
                         check(direct,"klarwerk-direct-edit",w,h)
                         assert not direct_errors,direct_errors
                     finally:
@@ -362,11 +370,61 @@ with sync_playwright() as pw:
                         assert picker.locator(".gg-composite-active-picker").count()==0
                         picker.locator(".wod-add-button").first.wait_for()
                         check_builder_geometry(warm,"warmup-exercise-library-geometry",w,h)
+                        # Open actual exercise descriptions in a constrained scrolling
+                        # catalogue, rather than only checking the collapsed list.
+                        rows=picker.locator(".wod-exercise-grid>.wod-exercise-card")
+                        assert rows.count()>=6
+                        def assert_exercise_cards_do_not_overlap():
+                            problems=rows.evaluate_all("""cards=>{
+                              const issues=[];
+                              for(let i=0;i<cards.length;i++){
+                                const card=cards[i],r=card.getBoundingClientRect(),next=cards[i+1]?.getBoundingClientRect();
+                                if(next&&next.top<r.bottom-1)issues.push({kind:'adjacent rows overlap',i,r:r.toJSON(),next:next.toJSON()});
+                                for(const child of card.querySelectorAll('.gg-picker-name,.wod-add-button,details[open],details[open] .gg-motion-detail__preview,details[open]>p')){
+                                  const b=child.getBoundingClientRect();
+                                  if(b.width&&b.height&&(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1))issues.push({kind:'content outside card',i,text:child.textContent.slice(0,60),card:r.toJSON(),child:b.toJSON()});
+                                }
+                              }
+                              return issues;
+                            }""")
+                            assert not problems,(w,h,problems[:5])
+                        assert_exercise_cards_do_not_overlap()
+                        first_detail=rows.nth(1).locator("details.gg-picker-exercise-info")
+                        second_detail=rows.nth(2).locator("details.gg-picker-exercise-info")
+                        first_height=rows.nth(1).bounding_box()["height"]
+                        first_detail.locator("summary").tap()
+                        expect(first_detail).to_have_attribute("open","")
+                        assert rows.nth(1).bounding_box()["height"]>first_height+30
+                        assert_exercise_cards_do_not_overlap()
+                        check_builder_geometry(warm,"exercise-info-expanded",w,h)
+                        second_detail.locator("summary").tap()
+                        expect(second_detail).to_have_attribute("open","")
+                        assert first_detail.get_attribute("open") is None
+                        assert_exercise_cards_do_not_overlap()
+                        check(warm,"exercise-info-next-expanded",w,h)
+                        second_detail.locator("summary").tap()
+                        assert second_detail.get_attribute("open") is None
+                        assert_exercise_cards_do_not_overlap()
                         for i in range(6):
                             picker.locator(".wod-add-button").nth(i).tap()
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
                         check_builder_geometry(warm,"warmup-exercises-added-geometry",w,h)
+                        # Direct edit must expose the numeric keys immediately, even
+                        # with six exercises and a constrained portrait viewport.
+                        rep=warm.locator(".gg-compact-dose-row .gg-compact-cell").filter(has=warm.get_by_text("Reps",exact=True)).first.locator("button")
+                        expect(rep).to_be_visible()
+                        rep.tap()
+                        panel=warm.get_by_role("group",name="Snøggdosering · tastaturpanel")
+                        expect(panel).to_be_visible()
+                        pb=panel.bounding_box()
+                        assert pb["y"]>=-1 and pb["y"]+pb["height"]<=h+1,(w,h,pb)
+                        panel.get_by_role("button",name="7",exact=True).tap()
+                        expect(rep).to_have_text("7")
+                        panel.get_by_role("button",name="Lukk tastatur").tap()
+                        expect(panel).to_have_count(0)
+                        expect(rep).to_have_text("7")
+                        warm.locator(".gg-compact-dose-row").first.scroll_into_view_if_needed()
                         if 390<=w<=430 and h>=800:
                             row=warm.locator(".gg-compact-dose-row").first
                             assert row.bounding_box()["y"]+row.bounding_box()["height"]<=h+1, "First dose row must fit initial portrait workspace"
@@ -774,14 +832,24 @@ with sync_playwright() as pw:
                     tile=page.locator(".librarium-open").first
                     tile.wait_for()
                     grid=page.locator(".librarium-grid").first
+                    if "librarium-list" in (grid.get_attribute("class") or ""):
+                        page.get_by_role("button",name="Byt listevisning").tap()
                     columns=grid.evaluate("(el)=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
                     assert columns==(3 if w>h else 2),f"Unexpected column count: {columns}"
                     title=tile.locator(".librarium-name")
                     assert title.evaluate("(el)=>el.getBoundingClientRect().height<=32.5")
                     assert page.get_by_role("combobox",name="Kategori").count()==0
+                    assert page.locator(".librarium-folder-entry").count()==0
                     page.get_by_role("button",name="Vis fleire filter").tap()
-                    assert page.get_by_role("combobox",name="Kategori").is_visible()
-                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters=page.get_by_role("dialog",name="Filter",exact=True)
+                    expect(filters).to_be_visible()
+                    assert filters.evaluate("(el)=>el.open&&el.matches(':modal')")
+                    expect(filters.get_by_role("group",name="Samlingar")).to_be_visible()
+                    filters.get_by_text("Avansert",exact=True).tap()
+                    expect(filters.get_by_role("combobox",name="Kategori")).to_be_visible()
+                    check(page,"librarium-filter-dialog",w,h)
+                    filters.get_by_role("button",name="Lukk filter").tap()
+                    expect(filters).to_have_count(0)
                     page.locator(".librarium-more").first.tap()
                     menu=page.get_by_role("dialog",name="Handlingar for",exact=False)
                     menu.wait_for()
@@ -801,7 +869,18 @@ with sync_playwright() as pw:
                     page,errors=open_page(context,"/video-demo.html?scenario=audit-folders")
                     page.wait_for_function("Boolean(window.__ggVideo)")
                     page.evaluate("window.__ggVideo.setScreen('wod')")
-                    page.get_by_role("button",name="Treningsplanar",exact=False).first.tap()
+                    page.locator(".librarium-tile").first.wait_for()
+                    assert page.locator(".librarium-folder-entry").count()==0
+                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters=page.get_by_role("dialog",name="Filter",exact=True)
+                    filters.get_by_role("button",name="Test WODs",exact=True).tap()
+                    filters.get_by_role("button",name="Vis 1 WOD-ar",exact=True).tap()
+                    expect(page.locator(".librarium-name")).to_have_text(["Sünde Böse"])
+                    check(page,"custom-category-filter",w,h)
+                    page.get_by_role("button",name="Tilbake til WOD-bibliotek").tap()
+                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters.get_by_role("button",name="Treningsplanar",exact=True).tap()
+                    filters.get_by_role("button",name="Vis",exact=False).filter(has_text="planar").tap()
                     folders=page.get_by_role("region",name="Treningsplanmapper")
                     folders.wait_for()
                     assert folders.get_by_role("button",name="Ny treningsplan",exact=False).is_visible()
@@ -814,7 +893,7 @@ with sync_playwright() as pw:
                     page.get_by_role("button",name="Tilbake til treningsplanar").tap()
                     folders.get_by_role("button",name="Ny treningsplan",exact=False).tap()
                     assert page.locator(".librarium-tile").count()==0
-                    page.get_by_role("combobox",name="Samling").select_option("recent")
+                    page.get_by_role("button",name="Nylege",exact=True).tap()
                     page.locator(".librarium-tile").first.wait_for()
                     assert page.locator(".librarium-name").all_text_contents()==["Stålsnakke · 12 min","Z – Første økt"]
                     check(page,"recent-personal-wods",w,h)
