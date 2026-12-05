@@ -9,12 +9,15 @@ import './dualwerk.css'
 const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
+const controlEnabled=import.meta.env.VITE_GG_DUAL_CONTROL_PILOT==='true'
 export const dualwerkEnabled=enabled
-import {readDualwerkSession,dualwerkPresentation,dualwerkDisplaySeconds,dualwerkLaunchState,dualwerkMonotonicNow,dualwerkWithTransit,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
+import {readDualwerkSession,dualwerkPresentation,dualwerkDisplaySeconds,dualwerkLaunchState,dualwerkMonotonicNow,dualwerkWithTransit,dualwerkControlAction,dualwerkCommandNotice,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(dualwerkMonotonicNow),[failed,setFailed]=useState(false)
  const [expanded,setExpanded]=useState(true)
+ const [commandBusy,setCommandBusy]=useState(false),[commandRequest,setCommandRequest]=useState(null)
+ const commandLock=useRef(false)
  const [hasWatch,setHasWatch]=useState(false),[waiting,setWaiting]=useState(false)
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
  const waitingRef=useRef(false);waitingRef.current=waiting
@@ -26,11 +29,11 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   if(!keepAwake)return
   return keepTrainingScreenAwake({nav:navigator,doc:document,win:window,onStatus:setWakeStatus})
  },[keepAwake,memberId])
- useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);setHasWatch(false);setWaiting(false);setExpanded(true);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
+ useEffect(()=>{setCurrent(null);setReceived(0);setFailed(false);setHasWatch(false);setWaiting(false);setExpanded(true);setCommandRequest(null);setCommandBusy(false);if(!enabled||!visible)return;if(!supabase||!publicKey||!memberId){onPresence?.({memberId,state:'unavailable'});setFailed(true);return}
   onPresence?.({memberId,state:'checking'});
   const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false;let lastPoll=-Infinity;let activeSession=false
   async function poll(){
-   if(busy||disposed||document.visibilityState==='hidden'||navigator.onLine===false)return
+   if(busy||disposed||commandLock.current||document.visibilityState==='hidden'||navigator.onLine===false)return
    if(!activeSession&&!waitingRef.current&&dualwerkMonotonicNow()-lastPoll<5000)return
    lastPoll=dualwerkMonotonicNow()
    const fence=responseFence.current;busy=true;controller=new AbortController()
@@ -61,8 +64,28 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   window.addEventListener('online',recheckContact);window.addEventListener('offline',recheckContact)
   return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',recheckContact);window.removeEventListener('online',recheckContact);window.removeEventListener('offline',recheckContact)}
  },[memberId,visible,onPresence])
+ async function remote(action){
+  if(!controlEnabled||commandLock.current||detachLock.current||commandRequest||dualwerkControlAction(current,{now:dualwerkMonotonicNow(),received,failed})!==action)return
+  if(!globalThis.crypto?.randomUUID)return
+  const commandId=crypto.randomUUID(),request={sessionId:current.id,revision:current.snapshot.revision,commandId,action}
+  commandLock.current=true;setCommandBusy(true);setCommandRequest(request)
+  const seq=generation.current,fence=++responseFence.current,controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4500)
+  try{
+   const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
+   if(seq!==generation.current||fence!==responseFence.current||navigator.onLine===false||document.visibilityState==='hidden')throw Error('Contact changed')
+   const sent=dualwerkMonotonicNow()
+   const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualCommand',body:request}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+   if(!res.ok)throw Error('Command')
+   const raw=await res.json()
+   if(seq!==generation.current||fence!==responseFence.current)return
+   const receipt=dualwerkMonotonicNow(),next=dualwerkWithTransit(readDualwerkSession(raw),sent,receipt)
+   if(next?.id!==request.sessionId||next.command?.id!==commandId)throw Error('Wrong command')
+   setCurrent(next);setReceived(receipt);setNow(receipt);setFailed(false)
+  }catch{if(seq===generation.current)setFailed(true)}
+  finally{clearTimeout(timeout);commandLock.current=false;if(seq===generation.current)setCommandBusy(false)}
+ }
  async function detach(){
-  if(!current?.canDetach||!confirmDetach||detachLock.current)return
+  if(!current?.canDetach||!confirmDetach||detachLock.current||commandLock.current)return
   const seq=generation.current;responseFence.current++;detachLock.current=true;setDetaching(true);setDetachError(false)
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000)
   try{
@@ -83,13 +106,16 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  }
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
  const displaySeconds=dualwerkDisplaySeconds(current,{now,received,failed})
+ const controlAction=controlEnabled?dualwerkControlAction(current,{now,received,failed}):null
+ const commandStatus=dualwerkCommandNotice(current,commandRequest)
+ const commandResolved=commandRequest&&current.command?.id===commandRequest.commandId&&['applied','rejected','expired','obsolete'].includes(current.command.status)
  // A display-only estimate. Never invent a phase transition or save on the phone.
  const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
  const content=<section className={expanded?'gg-live-timer gg-dualwerk-live':'gg-dualwerk'} aria-label="Samkøyrd trening">
-  <header className={expanded?"gg-live-timer__header":undefined}><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15} color="#43d98a"/>:<Unlink size={15} color="#9099a4"/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Klokka styrer · synkronisert vising':'Kontakt ikkje stadfesta'}</small></span><button type="button" className="gg-dualwerk-expand" aria-label={expanded?'Minimer timer':'Fullskjerm timer'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button></header>
+  <header className={expanded?"gg-live-timer__header":undefined}><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15} color="#43d98a"/>:<Unlink size={15} color="#9099a4"/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?controlEnabled&&s.allowed?.length?'Klokka styrer · fjernkontroll':'Klokka styrer · synkronisert vising':'Kontakt ikkje stadfesta'}</small></span><button type="button" className="gg-dualwerk-expand" aria-label={expanded?'Minimer timer':'Fullskjerm timer'} onClick={()=>setExpanded(v=>!v)}>{expanded?<Minimize2 size={20}/>:<Maximize2 size={20}/>}</button></header>
   <div className={expanded?'gg-live-timer__body gg-dualwerk-body':undefined}><div className={expanded?'gg-live-timer__clock-area':undefined}><div className="gg-live-timer__status"><h3>{current.title}</h3><div className="gg-live-timer__phase">{status}</div></div><div className={expanded?'gg-clock-digit-slot':undefined}><div className={expanded?'gg-live-timer__time':'gg-dualwerk-time'} role="timer" aria-label={fresh?'Estimert synkron tid':'Sist motteken tid'}>{time(displaySeconds)}</div></div><div className="gg-live-timer__time-label">{fresh?s.direction==='down'?'TID ATT':s.direction==='up'?'MEDGÅTT TID':'TID':'SIST STADFESTA TID'}</div></div><div className={expanded?'gg-live-timer__context':undefined}><div className="gg-live-timer__exercise"><div className="gg-live-timer__exercise-title"><span>AKTUELL DEL</span></div><strong>{current.partTitle}</strong><small>{current.format}</small></div>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
-  </div></div><footer className={expanded?'gg-live-timer__footer gg-dualwerk-footer':undefined}><p className="gg-dualwerk-note">{fresh?'Klokka styrer økta. Mobilen viser tida mellom stadfesta oppdateringar.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka held fram sjølvstendig.'}</p>
+  </div></div><footer className={expanded?'gg-live-timer__footer gg-dualwerk-footer':undefined}>{controlEnabled&&<div role="group" aria-label="Fjernstyring" className="gg-dualwerk-control">{controlAction&&<button type="button" className="primary-button" disabled={commandBusy||!!commandRequest} onClick={()=>remote(controlAction)}>{controlAction==='pause'?'Pause':'Fortset'}</button>}{(commandBusy||commandStatus)&&<p role="status">{commandBusy?'Sender til klokka …':commandStatus}</p>}{!commandBusy&&commandRequest&&(commandResolved||fresh&&!['pending','delivered'].includes(current.command?.status))&&<button type="button" className="secondary-button" onClick={()=>{if(commandResolved||window.confirm('Kontroller at klokka viser rett status. Vil du oppheva sperra utan å senda kommandoen på nytt?'))setCommandRequest(null)}}>{commandResolved?'OK':'Eg har kontrollert klokka'}</button>}</div>}<p className="gg-dualwerk-note">{fresh?'Klokka styrer økta. Mobilen viser tida mellom stadfesta oppdateringar.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka held fram sjølvstendig.'}</p>
   {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</p>}
   {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
  </footer></section>

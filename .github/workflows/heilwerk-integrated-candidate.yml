@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: f7e3e7184e6b1048d12b291126910d10e60eaf55
+          ref: 75f5a00de5464ab05272ab80e5d05c7dec3d2eb8
           path: _candidate/native
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify pinned native source and materialize exact disabled overlay
         run: |
-          test "$(git -C _candidate/native rev-parse HEAD)" = 'f7e3e7184e6b1048d12b291126910d10e60eaf55'
+          test "$(git -C _candidate/native rev-parse HEAD)" = '75f5a00de5464ab05272ab80e5d05c7dec3d2eb8'
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import path from 'node:path'
@@ -43,7 +43,7 @@ jobs:
             fs.mkdirSync(path.dirname(dest),{recursive:true})
             fs.writeFileSync(dest,f.content)
           }
-          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/integration/dualwerk-store.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
+          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/integration/dualwerk-store.mjs','handgelenk/integration/dualwerk-control-overlay.test.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
             fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true})
             fs.copyFileSync(path.join(src,p),path.join(root,p))
           }
@@ -51,7 +51,7 @@ jobs:
       - name: Verify exact edge overlay and cross-stack mobile contract
         run: |
           export HEILWERK_NATIVE_OVERLAY="$RUNNER_TEMP/heilwerk-native"
-          node --test "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-download.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-receipt.test.mjs" v2/scripts/heilwerk-cross-stack.test.mjs
+          node --test "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-download.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-receipt.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/integration/dualwerk-control-overlay.test.mjs" v2/scripts/heilwerk-cross-stack.test.mjs
       - name: Verify original FIT readback and owner-bound preview
         working-directory: _candidate/native
         run: node --test handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs
@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: bcd44c0787a7705cb9547578118ace82e7b3e437
+          ref: aa45de60678401b5e6824c3764344b6ded4d1195
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -98,7 +98,7 @@ jobs:
           node-version: '22'
       - name: Verify exact watch source and regression suite
         run: |
-          test "$(git rev-parse HEAD)" = 'bcd44c0787a7705cb9547578118ace82e7b3e437'
+          test "$(git rev-parse HEAD)" = 'aa45de60678401b5e6824c3764344b6ded4d1195'
           node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/signing-release.test.mjs
       - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:

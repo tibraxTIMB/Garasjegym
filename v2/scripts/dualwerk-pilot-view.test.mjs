@@ -64,3 +64,20 @@ test('offline and visibility changes invalidate in-flight contact before recheck
  }
  assert.match(source,/if\(busy\|\|disposed\|\|document.visibilityState==='hidden'\|\|navigator.onLine===false\)return/)
 })
+
+import {dualwerkControlAction,dualwerkCommandNotice} from '../src/lib/dualwerk-view.js'
+test('remote control needs fresh allowed action and exact command acknowledgement',()=>{
+ const running={...r,snapshot:{...r.snapshot,allowed:['pause']}}
+ const timing={now:10000,received:10000,failed:false}
+ assert.equal(dualwerkControlAction(running,timing),'pause')
+ assert.equal(dualwerkControlAction(running,{...timing,failed:true}),null)
+ assert.equal(dualwerkControlAction(running,{...timing,now:24000}),null)
+ for(const status of ['pending','delivered','uncertain'])assert.equal(dualwerkControlAction({...running,command:{status}},timing),null)
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume']}},timing),'resume')
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,state:'review'}},timing),null)
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,allowed:['register']}},timing),null)
+ const request={sessionId:running.id,commandId:'cmd-a'}
+ assert.match(dualwerkCommandNotice({...running,command:{id:'cmd-b',status:'applied'}},request),/Ikkje stadfesta/)
+ assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'applied'}},request),'Stadfesta på klokka')
+ assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'delivered'}},request),'Ventar på stadfesting')
+})

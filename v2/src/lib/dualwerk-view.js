@@ -42,3 +42,15 @@ export function dualwerkWithTransit(session,sent,received){
  if(!Number.isFinite(sent)||!Number.isFinite(received)||received<sent)throw Error('Invalid local relay timing')
  return {...session,localTransitMs:received-sent}
 }
+
+// The watch is the sole execution authority. Only fresh, explicitly advertised
+// pause/resume actions may be requested. Never infer success from HTTP 200.
+export function dualwerkControlAction(r,timing){
+ if(!r||!dualwerkPresentation(r,timing).fresh||['pending','delivered','uncertain'].includes(r.command?.status))return null
+ const action=r.snapshot.state==='running'?'pause':r.snapshot.state==='paused'?'resume':null
+ return action&&Array.isArray(r.snapshot.allowed)&&r.snapshot.allowed.includes(action)?action:null
+}
+export function dualwerkCommandNotice(r,request){
+ if(request&&(!r||r.id!==request.sessionId||r.command?.id!==request.commandId))return 'Ikkje stadfesta. Kontroller klokka før ny handling.'
+ return ({pending:'Ventar på klokka',delivered:'Ventar på stadfesting',applied:'Stadfesta på klokka',rejected:'Avvist av klokka',expired:'Førespurnaden gjekk ut',obsolete:'Økta har endra seg',uncertain:'Ikkje stadfesta. Kontroller klokka'})[r?.command?.status]||''
+}
