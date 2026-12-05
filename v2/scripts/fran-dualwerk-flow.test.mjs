@@ -51,3 +51,14 @@ test('active WOD shows the chosen dosing level instead of three disabled choices
  assert.match(control,/ACTIVE_WOD_LEVELS\.find\(level=>level\.id===wodLevel\)\?\.label\|\|wodLevel/)
  assert.match(control,/aria-pressed=\{wodLevel===level\.id\} onClick=\{\(\)=>\{chooseResultLevel\(level\.id\)\}\}/)
 })
+
+import {workoutCompletionFields} from '../src/lib/workoutFlow.js'
+test('ending a composite before the last part never records completed even after a completed part or cap',()=>{
+ for(const phase of ['Klar','FULLFØRT','AVBROTEN','TIDSGRENSE'])assert.deepEqual(workoutCompletionFields({phase,session_ended_early:true}),{completion_status:'incomplete',completed:false})
+ assert.deepEqual(workoutCompletionFields({phase:'FULLFØRT'}),{completion_status:'completed',completed:true})
+ assert.deepEqual(workoutCompletionFields({phase:'FULLFØRT'},{incomplete:true}),{completion_status:'incomplete',completed:false})
+ assert.deepEqual(workoutCompletionFields({phase:'TIDSGRENSE'},{incomplete:true}),{completion_status:'time_cap',completed:false})
+ assert.deepEqual(workoutCompletionFields({phase:'TIDSGRENSE'}),{completion_status:'time_cap',completed:true})
+ assert.deepEqual(workoutCompletionFields({session_ended_early:true},{manualEntry:true}),{completion_status:'completed',completed:true})
+ assert.match(readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8'),/\.\.\.workoutCompletionFields\(timerSnapshot,\{incomplete:/)
+})
