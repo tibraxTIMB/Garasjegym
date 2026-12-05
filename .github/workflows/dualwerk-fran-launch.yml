@@ -1,7 +1,7 @@
 name: DUALWERK Fran launch candidate
 on:
   push:
-    branches: [fix/dualwerk-fran-flow, fix/heilwerk-mobile-release]
+    branches: [fix/dualwerk-fran-flow, fix/heilwerk-dual-control-pilot]
   workflow_call:
 permissions:
   contents: read
@@ -34,6 +34,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
           VITE_GG_WATCH_ENABLED: 'true'
           VITE_GG_DUALWERK_ENABLED: 'true'
+          VITE_GG_DUAL_CONTROL_PILOT: 'true'
         run: npx vite build
       - name: Verify exact review action and Python browser scripts
         working-directory: v2
