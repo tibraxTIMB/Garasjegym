@@ -1773,12 +1773,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     event?.preventDefault()
     if (saving || saveLock.current || mode!=='active') return
     const fingerprint=workoutSaveFingerprint(draftSnapshot)
-    const submitted=submissionRef.current?.saveToken===saveToken?submissionRef.current:readWorkoutSubmission(memberId,saveToken)
-    if(workoutSubmissionConflict(submitted,saveToken,fingerprint)){
+    const conflictingSubmission=()=>[submissionRef.current,readWorkoutSubmission(memberId,saveToken)].some(receipt=>receipt?.memberId===memberId&&workoutSubmissionConflict(receipt,saveToken,fingerprint))
+    const stopConflictingSubmission=()=>{
       pendingSave.current=null;clearWorkoutRetry(memberId,saveToken)
       setSyncNotice('Førre lagring er ikkje stadfesta. Kontroller treningsloggen før du forkastar kladden eller gjenopprettar dei innsende tala. Eit endra resultat kan ikkje sendast med same lagringstoken.')
-      return
     }
+    if(conflictingSubmission()){stopConflictingSubmission();return}
     if(automatic&&(!pendingSave.current||pendingSave.current!==fingerprint||isOffline()))return
     if(!automatic){pendingSave.current=null;clearWorkoutRetry(memberId,saveToken);setSyncNotice('')}
     if(finishOpen&&!resultSummary&&!dedicatedSamspel){nextResult();return}
@@ -1927,9 +1927,14 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       // scores, planned weights, estimated 1RM, or combined partner results.
       try{if(!flowCompletionOnly&&!sessionSamspel&&!compositeTeam&&!flowSchema.session_contains_partner&&(!source||activeWodEngine.participation==='individual'))victories=await checkPRVictories(supabase,user.id,verifiedRows)}catch{/* The actual workout remains saveable. */}
       if(victories.length)resultData.pr_victories=victories
-      submissionRef.current={memberId,saveToken,fingerprint}
+      // A different browser tab may have submitted while auth/PR checks were awaiting.
+      if(conflictingSubmission()){stopConflictingSubmission();return}
       const receiptProtected=rememberWorkoutSubmission(memberId,saveToken,fingerprint)
-      if(!receiptProtected)setDraftProtected(false)
+      if(!receiptProtected){
+        setDraftProtected(false)
+        if(conflictingSubmission()){stopConflictingSubmission();return}
+      }
+      submissionRef.current={memberId,saveToken,fingerprint}
       const {data:workoutId,error:saveError}=await supabase.rpc('save_workout_with_pt_links',{
         p_workout:payload,
         p_assignment_id:launchLinkContext.assignmentId,

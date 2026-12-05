@@ -71,3 +71,29 @@ test('phone and tablet read the same owner-scoped attempt with independent local
   assert.equal(readDualwerkSession(relay.status(actor.memberId)).snapshot.state,'saved')
  }finally{store.close()}
 })
+
+test('two athletes can train the same WOD simultaneously without mixing pulse, progress or closure',()=>{
+ const store=openDualwerkStore(':memory:');let now=1796370000000
+ const second={id:'00000000-0000-4000-8000-000000000002',memberId:'synthetic-second-owner'}
+ try{
+  const relay=createDualwerk({store,enabled:true,clock:()=>now})
+  const snapshot={seq:1,revision:1,capturedAtEpoch:Math.floor(now/1000),state:'running',partIndex:0,phaseKey:'0:1',elapsedMs:0,displaySeconds:60,direction:'down',rounds:0,sets:0,pulse:142,allowed:[]}
+  const body=s=>({attemptId:'1796370000-1',planId:plan.planId,snapshot:s})
+  const a=readDualwerkSession(relay.publish(actor,body(snapshot),plan))
+  const b=readDualwerkSession(relay.publish(second,body({...snapshot,pulse:158}),plan))
+  assert.notEqual(a.id,b.id)
+  assert.equal(readDualwerkSession(relay.status(actor.memberId)).snapshot.pulse,142)
+  assert.equal(readDualwerkSession(relay.status(second.memberId)).snapshot.pulse,158)
+  now+=2000
+  const paused={...snapshot,seq:2,revision:2,capturedAtEpoch:Math.floor(now/1000),state:'paused',direction:'hold',elapsedMs:2000,displaySeconds:58}
+  relay.publish(actor,body(paused),plan)
+  assert.equal(readDualwerkSession(relay.status(second.memberId)).snapshot.state,'running')
+  assert.throws(()=>relay.publish({...actor,memberId:second.memberId},body(paused),plan),/Active session mismatch/)
+  const final={...paused,seq:3,revision:3,state:'saved',pulse:null}
+  assert.equal(relay.close(actor,body(final),plan).closed,true)
+  assert.equal(relay.close(actor,body(final),plan).closed,true)
+  assert.equal(readDualwerkSession(relay.status(actor.memberId)).snapshot.state,'saved')
+  assert.equal(readDualwerkSession(relay.status(second.memberId)).snapshot.state,'running')
+  assert.equal(readDualwerkSession(relay.status(second.memberId)).snapshot.pulse,158)
+ }finally{store.close()}
+})

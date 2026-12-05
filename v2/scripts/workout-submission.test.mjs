@@ -67,3 +67,18 @@ assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confi
 clearWorkoutSubmission('fixture-athlete',journey.saveToken,storage)
 assert.equal(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage),null)
 console.log('synthetic Fran submission receipt checks passed')
+
+// Separate members keep their own receipts even when save tokens coincide.
+assert.equal(rememberWorkoutSubmission('fixture-a','shared-token','a-result',storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-b','shared-token','b-result',storage),true)
+assert.equal(readWorkoutSubmission('fixture-a','shared-token',storage).fingerprint,'a-result')
+assert.equal(readWorkoutSubmission('fixture-b','shared-token',storage).fingerprint,'b-result')
+assert.equal(rememberWorkoutSubmission('fixture-a','shared-token','edited-a',storage),false)
+clearWorkoutSubmission('fixture-a','shared-token',storage)
+assert.equal(readWorkoutSubmission('fixture-b','shared-token',storage).fingerprint,'b-result')
+import {readFileSync} from 'node:fs'
+const trainingSource=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
+assert.match(trainingSource,/\[submissionRef.current,readWorkoutSubmission\(memberId,saveToken\)\]\.some/)
+assert.match(trainingSource,/if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}\s+const receiptProtected=rememberWorkoutSubmission/)
+assert.match(trainingSource,/if\(!receiptProtected\)\{\s+setDraftProtected\(false\)\s+if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}/)
+console.log('Separate member receipts and late conflict guards passed')
