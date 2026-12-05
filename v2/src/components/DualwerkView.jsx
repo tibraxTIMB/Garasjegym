@@ -10,7 +10,7 @@ const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VI
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
 export const dualwerkEnabled=enabled
-import {readDualwerkSession,dualwerkPresentation,dualwerkDisplaySeconds,dualwerkLaunchState,dualwerkMonotonicNow,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
+import {readDualwerkSession,dualwerkPresentation,dualwerkDisplaySeconds,dualwerkLaunchState,dualwerkMonotonicNow,dualwerkWithTransit,dualwerkTerminal as terminal} from '../lib/dualwerk-view.js'
 const time=s=>Math.floor(s/60).toString().padStart(2,'0')+':'+(s%60).toString().padStart(2,'0')
 export default function DualwerkView({memberId,visible=true,onPresence,onLocalOnly}){
  const [current,setCurrent]=useState(null),[received,setReceived]=useState(0),[now,setNow]=useState(dualwerkMonotonicNow),[failed,setFailed]=useState(false)
@@ -30,15 +30,17 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
   onPresence?.({memberId,state:'checking'});
   const seq=++generation.current;let busy=false;let disposed=false;let controller=null;let paired=null;let sawActive=false;let lastPoll=-Infinity;let activeSession=false
   async function poll(){
-   if(busy||disposed||document.visibilityState==='hidden')return
+   if(busy||disposed||document.visibilityState==='hidden'||navigator.onLine===false)return
    if(!activeSession&&!waitingRef.current&&dualwerkMonotonicNow()-lastPoll<5000)return
    lastPoll=dualwerkMonotonicNow()
    const fence=responseFence.current;busy=true;controller=new AbortController()
    const timeout=setTimeout(()=>controller?.abort(),7000)
    try{const {data,error}=await supabase.auth.getSession();if(error||data?.session?.user?.id!==memberId)throw Error('Login')
+    const sent=dualwerkMonotonicNow()
     const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'dualStatus',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
     if(!res.ok)throw Error('Network');const value=await res.json();if(disposed||seq!==generation.current||fence!==responseFence.current)return
-    const next=readDualwerkSession(value)
+    const responseAt=dualwerkMonotonicNow()
+    const next=dualwerkWithTransit(readDualwerkSession(value),sent,responseAt)
     const active=!!next&&!terminal(next.snapshot.state)
     if(!active&&!sawActive&&paired===null){
      const devicesRes=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'devices',body:{}}),signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
@@ -49,13 +51,15 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
     activeSession=active
     if(active){if(!sawActive)setExpanded(true);sawActive=true;setWaiting(false)}
     setHasWatch(!sawActive&&paired===true)
-    const receipt=dualwerkMonotonicNow();setCurrent(next);setReceived(receipt);setNow(receipt);setFailed(false);
+    const receipt=dualwerkMonotonicNow();setCurrent(next);setReceived(responseAt);setNow(receipt);setFailed(false);
     onPresence?.({memberId,state:dualwerkLaunchState({active,sawActive,paired})==='choice'&&waitingRef.current?'waiting':dualwerkLaunchState({active,sawActive,paired})})
    }catch{if(!disposed&&seq===generation.current&&fence===responseFence.current){setFailed(true);onPresence?.({memberId,state:'unavailable'})}}finally{clearTimeout(timeout);busy=false}
   }
   poll();const interval=setInterval(poll,1000),clock=setInterval(()=>setNow(dualwerkMonotonicNow()),100)
-  document.addEventListener('visibilitychange',poll)
-  return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',poll)}
+  const recheckContact=()=>{responseFence.current++;controller?.abort();setFailed(true);lastPoll=-Infinity;if(document.visibilityState!=='hidden'&&navigator.onLine!==false)poll()}
+  document.addEventListener('visibilitychange',recheckContact)
+  window.addEventListener('online',recheckContact);window.addEventListener('offline',recheckContact)
+  return()=>{disposed=true;generation.current++;controller?.abort();clearInterval(interval);clearInterval(clock);document.removeEventListener('visibilitychange',recheckContact);window.removeEventListener('online',recheckContact);window.removeEventListener('offline',recheckContact)}
  },[memberId,visible,onPresence])
  async function detach(){
   if(!current?.canDetach||!confirmDetach||detachLock.current)return

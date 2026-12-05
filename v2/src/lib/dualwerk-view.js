@@ -9,7 +9,7 @@ export function readDualwerkSession(value){
  return r
 }
 export function dualwerkPresentation(r,{now,received,failed}){
- const age=r.ageMs+Math.max(0,now-received)
+ const age=r.ageMs+Math.max(0,now-received)+transitMs(r)
  const fresh=!failed&&r.fresh&&age<=12000&&!dualwerkTerminal(r.snapshot.state)
  return {age,fresh,pulse:fresh?r.snapshot.pulse:null}
 }
@@ -25,10 +25,20 @@ export function dualwerkDisplaySeconds(r,{now,received,failed}){
  const s=r.snapshot
  const {age,fresh}=dualwerkPresentation(r,{now,received,failed})
  if(!fresh||s.state!=='running'||!['up','down'].includes(s.direction))return s.displaySeconds
- const seconds=Math.floor(Math.max(0,age)/1000)
+ // RTT bounds the unknown return-path delay. Half is an estimate, not a measurement.
+ const seconds=Math.floor(Math.max(0,age-transitMs(r)/2)/1000)
  return s.direction==='down'?Math.max(0,s.displaySeconds-seconds):Math.min(86400,s.displaySeconds+seconds)
 }
 
 // Relative monotonic time only: never compare with server Unix timestamps.
 // The relay supplies ageMs; this clock measures time since local receipt.
 export function dualwerkMonotonicNow(){return globalThis.performance.now()}
+
+const transitMs=r=>Number.isFinite(r?.localTransitMs)&&r.localTransitMs>=0?r.localTransitMs:0
+// Use the full request duration as a conservative freshness bound; use half
+// for display interpolation. This does not measure one-way latency.
+export function dualwerkWithTransit(session,sent,received){
+ if(session===null)return null
+ if(!Number.isFinite(sent)||!Number.isFinite(received)||received<sent)throw Error('Invalid local relay timing')
+ return {...session,localTransitMs:received-sent}
+}

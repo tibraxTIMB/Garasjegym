@@ -35,8 +35,32 @@ test('mobile clock uses monotonic local time and does not depend on wall-clock a
  const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
  assert.doesNotMatch(source,/Date\.now\(/)
  assert.match(source,/let lastPoll=-Infinity/)
- assert.match(source,/const receipt=dualwerkMonotonicNow\(\);setCurrent\(next\);setReceived\(receipt\);setNow\(receipt\)/)
+ assert.match(source,/const receipt=dualwerkMonotonicNow\(\);setCurrent\(next\);setReceived\(responseAt\);setNow\(receipt\)/)
  const snapshot={...r,snapshot:{...r.snapshot,direction:'down'}}
  assert.equal(dualwerkDisplaySeconds(snapshot,{now:2200,received:1000,failed:false}),41)
  assert.equal(dualwerkDisplaySeconds(snapshot,{now:900,received:1000,failed:false}),42)
+})
+
+import {dualwerkWithTransit} from '../src/lib/dualwerk-view.js'
+test('late relay response cannot rejuvenate stale contact; display uses bounded estimate',()=>{
+ const snapshot={...r,ageMs:10000,snapshot:{...r.snapshot,direction:'down'}}
+ const delayed=dualwerkWithTransit(snapshot,1000,3500)
+ assert.equal(dualwerkPresentation(delayed,{now:3500,received:3500,failed:false}).fresh,false)
+ assert.equal(dualwerkPresentation(delayed,{now:3500,received:3500,failed:false}).pulse,null)
+ assert.equal(dualwerkDisplaySeconds(delayed,{now:3500,received:3500,failed:false}),42)
+ const prompt=dualwerkWithTransit({...snapshot,ageMs:1000},1000,1800)
+ assert.equal(dualwerkPresentation(prompt,{now:1800,received:1800,failed:false}).age,1800)
+ assert.equal(dualwerkDisplaySeconds(prompt,{now:2400,received:1800,failed:false}),40)
+ assert.equal(dualwerkWithTransit(null,1000,2000),null)
+ assert.throws(()=>dualwerkWithTransit(snapshot,2000,1000),/Invalid local relay timing/)
+})
+test('offline and visibility changes invalidate in-flight contact before rechecking',()=>{
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/dualwerkWithTransit\(readDualwerkSession\(value\),sent,responseAt\)/)
+ assert.match(source,/const recheckContact=\(\)=>\{responseFence.current\+\+;controller\?\.abort\(\);setFailed\(true\);lastPoll=-Infinity/)
+ for(const event of ['online','offline']){
+  assert.ok(source.includes("window.addEventListener('"+event+"',recheckContact)"))
+  assert.ok(source.includes("window.removeEventListener('"+event+"',recheckContact)"))
+ }
+ assert.match(source,/if\(busy\|\|disposed\|\|document.visibilityState==='hidden'\|\|navigator.onLine===false\)return/)
 })
