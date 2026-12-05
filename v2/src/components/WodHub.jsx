@@ -15,7 +15,7 @@ export default function WodHub({doseVariant='common',onLaunchWod,staff,isAdmin=f
  if(officeMode&&projectDraft)return <WodBuilder officeMode projectDraft={projectDraft} onStage={onStage} onPreview={onPreview} onCancel={onProjectExit}/>;
  function saved(){setCopyMode(false);setEditWodId(null);setTab('library')}
  return <div className={simpleMode?'wod-hub simple-wod-hub':'wod-hub'}>
-  {!simpleMode&&<div className="training-heading wod-hub-compact-head"><div><h3>WOD</h3></div>{staff&&<button type="button" className="primary-button" onClick={()=>{setCopyMode(false);setEditWodId(null);setTab("builder")}}><Plus size={15}/> Opprett WOD</button>}</div>}
+  {!simpleMode&&(officeMode||tab==='library')&&<div className="training-heading wod-hub-compact-head"><div><h3>WOD</h3></div>{staff&&<button type="button" className="primary-button" onClick={()=>{setCopyMode(false);setEditWodId(null);setTab("builder")}}><Plus size={15}/> Opprett WOD</button>}</div>}
   {!simpleMode&&<div className="hub-tabs" role="tablist" aria-label="WOD">
    <button type="button" role="tab" aria-selected={tab==='library'} className={tab==='library'?'selected':''} onClick={()=>{setTab('library');setCopyMode(false);setEditWodId(null)}}><BookOpen size={16}/> Bibliotek</button>
    {staff&&<button type="button" role="tab" aria-selected={tab==='builder'} className={tab==='builder'?'selected':''} onClick={()=>{setTab('builder');setCopyMode(false);setEditWodId(null)}}><WandSparkles size={16}/> {editWodId?(copyMode?'Kopier WOD':'Rediger WOD'):'Bygg WOD'}</button>}

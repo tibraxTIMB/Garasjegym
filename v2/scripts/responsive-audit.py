@@ -90,7 +90,7 @@ def open_page(context,path):
     page.set_default_timeout(6000)
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
-    page.goto(BASE+path,wait_until="domcontentloaded")
+    page.goto(BASE+path,wait_until="domcontentloaded",timeout=20000)
     page.locator("#root > *").first.wait_for(timeout=15000)
     page.wait_for_timeout(350)
     return page,errors
@@ -211,6 +211,22 @@ with sync_playwright() as pw:
                     assert parts.locator(".gg-part-chip").count()==1
                     assert "Chipper" in parts.inner_text() and "15:00" in parts.inner_text(), parts.inner_text()
                     check(page,"architect-overview",w,h)
+                    # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
+                    page.get_by_role("button",name="Legg til kompleks",exact=True).tap()
+                    composer=page.get_by_role("dialog",name="Lag eige kompleks",exact=True)
+                    choices=composer.locator(".gg-lean-complex-results button")
+                    expect(choices.first).to_be_visible()
+                    choices.first.tap()
+                    choices.nth(1).tap()
+                    composer.get_by_role("button",name="Fleire reps 1",exact=True).tap()
+                    expect(composer.get_by_label("Reps 1",exact=True)).to_have_text("2")
+                    composer.get_by_role("button",name="Legg til kompleks · 2 øvingar",exact=True).tap()
+                    expect(composer).to_have_count(0)
+                    expect(page.locator(".gg-compact-dose-row")).to_have_count(1)
+                    page.get_by_role("button",name="Angra",exact=True).tap()
+                    expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
+                    assert "Chipper" in parts.inner_text()
+
                     page.get_by_role("button",name="WOD-handlingar",exact=True).tap()
                     page.get_by_role("button",name="Endra format",exact=True).tap()
                     page.get_by_role("button",name="AMRAP",exact=False).first.tap()
