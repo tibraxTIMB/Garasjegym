@@ -145,7 +145,7 @@ with sync_playwright() as pw:
         try:
             page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=acta")
             page.on("dialog",lambda d:d.accept())
-            page.get_by_role("button",name="Start hovudøkta",exact=True).click(timeout=15000)
+            page.get_by_role("button",name="Opne treningstimer",exact=True).click(timeout=15000)
             if not page.locator(".gg-live-timer").is_visible():
                 page.get_by_role("button",name="Stor klokke",exact=True).click()
             page.get_by_role("button",name="Start no",exact=True).first.click(timeout=10000)
@@ -153,7 +153,7 @@ with sync_playwright() as pw:
             confirm=page.get_by_role("dialog",name="Stadfest avslutning")
             if confirm.is_visible():
                 print("ACTA timer confirmation",confirm.inner_text(),flush=True)
-                confirm.get_by_role("button").filter(has_text="Avslutt").last.click()
+                confirm.get_by_role("button",name="Avslutt · resultat",exact=True).click()
             result=page.locator(".gg-acta-direct")
             expect(result).to_be_visible(timeout=15000)
             expect(result.get_by_role("button",name="Lagre økt",exact=True)).to_be_visible()
