@@ -21,6 +21,8 @@ jobs:
           java-version: '17'
       - name: Check existing navigation and timer regressions
         run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs
+      - name: Verify permanent signer fail-closed contract
+        run: node --test handgelenk/integration/signing-release.test.mjs
       - name: Install pinned Connect IQ SDK
         uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
