@@ -824,14 +824,24 @@ with sync_playwright() as pw:
                     tile=page.locator(".librarium-open").first
                     tile.wait_for()
                     grid=page.locator(".librarium-grid").first
+                    if "librarium-list" in (grid.get_attribute("class") or ""):
+                        page.get_by_role("button",name="Byt listevisning").tap()
                     columns=grid.evaluate("(el)=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
                     assert columns==(3 if w>h else 2),f"Unexpected column count: {columns}"
                     title=tile.locator(".librarium-name")
                     assert title.evaluate("(el)=>el.getBoundingClientRect().height<=32.5")
                     assert page.get_by_role("combobox",name="Kategori").count()==0
+                    assert page.locator(".librarium-folder-entry").count()==0
                     page.get_by_role("button",name="Vis fleire filter").tap()
-                    assert page.get_by_role("combobox",name="Kategori").is_visible()
-                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters=page.get_by_role("dialog",name="Filter",exact=True)
+                    expect(filters).to_be_visible()
+                    assert filters.evaluate("(el)=>el.open&&el.matches(':modal')")
+                    expect(filters.get_by_role("group",name="Samlingar")).to_be_visible()
+                    filters.get_by_text("Avansert",exact=True).tap()
+                    expect(filters.get_by_role("combobox",name="Kategori")).to_be_visible()
+                    check(page,"librarium-filter-dialog",w,h)
+                    filters.get_by_role("button",name="Lukk filter").tap()
+                    expect(filters).to_have_count(0)
                     page.locator(".librarium-more").first.tap()
                     menu=page.get_by_role("dialog",name="Handlingar for",exact=False)
                     menu.wait_for()
@@ -851,7 +861,18 @@ with sync_playwright() as pw:
                     page,errors=open_page(context,"/video-demo.html?scenario=audit-folders")
                     page.wait_for_function("Boolean(window.__ggVideo)")
                     page.evaluate("window.__ggVideo.setScreen('wod')")
-                    page.get_by_role("button",name="Treningsplanar",exact=False).first.tap()
+                    page.locator(".librarium-tile").first.wait_for()
+                    assert page.locator(".librarium-folder-entry").count()==0
+                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters=page.get_by_role("dialog",name="Filter",exact=True)
+                    filters.get_by_role("button",name="Test WODs",exact=True).tap()
+                    filters.get_by_role("button",name="Vis 1 WOD-ar",exact=True).tap()
+                    expect(page.locator(".librarium-name")).to_have_text(["Sünde Böse"])
+                    check(page,"custom-category-filter",w,h)
+                    page.get_by_role("button",name="Tilbake til WOD-bibliotek").tap()
+                    page.get_by_role("button",name="Vis fleire filter").tap()
+                    filters.get_by_role("button",name="Treningsplanar",exact=True).tap()
+                    filters.get_by_role("button",name="Vis",exact=False).filter(has_text="planar").tap()
                     folders=page.get_by_role("region",name="Treningsplanmapper")
                     folders.wait_for()
                     assert folders.get_by_role("button",name="Ny treningsplan",exact=False).is_visible()
@@ -864,7 +885,7 @@ with sync_playwright() as pw:
                     page.get_by_role("button",name="Tilbake til treningsplanar").tap()
                     folders.get_by_role("button",name="Ny treningsplan",exact=False).tap()
                     assert page.locator(".librarium-tile").count()==0
-                    page.get_by_role("combobox",name="Samling").select_option("recent")
+                    page.get_by_role("button",name="Nylege",exact=True).tap()
                     page.locator(".librarium-tile").first.wait_for()
                     assert page.locator(".librarium-name").all_text_contents()==["Stålsnakke · 12 min","Z – Første økt"]
                     check(page,"recent-personal-wods",w,h)
