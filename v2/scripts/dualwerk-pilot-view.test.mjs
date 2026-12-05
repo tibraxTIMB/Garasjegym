@@ -92,3 +92,20 @@ test('AMRAP round button only appears when explicitly offered by a fresh round-r
  assert.deepEqual(dualwerkControlActions({...running,command:{status:'delivered'}},timing),[])
  assert.deepEqual(dualwerkControlActions({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume','register']}},timing),['resume'])
 })
+
+test('shared next and early-finish controls are available for all supported modes only with explicit fresh watch permission',()=>{
+ const timing={now:10000,received:10000,failed:false}
+ for(const format of ['AMRAP','EMOM','Tabata','Interval','For Time','Chipper','Eigen økt','Strength']){
+  const running={...r,format,snapshot:{...r.snapshot,allowed:['pause','finish']}}
+  assert.deepEqual(dualwerkControlActions(running,timing),['pause','finish'])
+  assert.deepEqual(dualwerkControlActions({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume','finish']}},timing),['resume','finish'])
+  const transition={...running,snapshot:{...running.snapshot,state:'transition',allowed:['next']}}
+  assert.deepEqual(dualwerkControlActions(transition,timing),['next'])
+  assert.deepEqual(dualwerkControlActions({...transition,snapshot:{...transition.snapshot,allowed:[]}},timing),[])
+  assert.deepEqual(dualwerkControlActions(transition,{...timing,failed:true}),[])
+  assert.deepEqual(dualwerkControlActions({...transition,snapshot:{...transition.snapshot,state:'review'}},timing),[])
+ }
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/action==='finish'&&!window\.confirm/)
+ assert.match(source,/Start neste del/)
+})

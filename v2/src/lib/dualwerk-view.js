@@ -44,10 +44,10 @@ export function dualwerkWithTransit(session,sent,received){
 }
 
 // The watch is the sole execution authority. Only fresh, explicitly advertised
-// pause/resume and explicit AMRAP round actions may be requested.
+// Common pause/resume/finish/next and explicit AMRAP round actions.
 export function dualwerkControlActions(r,timing){
  if(!r||!dualwerkPresentation(r,timing).fresh||['pending','delivered','uncertain'].includes(r.command?.status)||!Array.isArray(r.snapshot.allowed))return []
- const actions=r.snapshot.state==='running'?(r.roundsRelevant===true?['register','pause']:['pause']):r.snapshot.state==='paused'?['resume']:[]
+ const actions=r.snapshot.state==='running'?(r.roundsRelevant===true?['register','pause','finish']:['pause','finish']):r.snapshot.state==='paused'?['resume','finish']:r.snapshot.state==='transition'?['next']:[]
  return actions.filter(action=>r.snapshot.allowed.includes(action))
 }
 // Compatibility for the existing pause/resume contract.
