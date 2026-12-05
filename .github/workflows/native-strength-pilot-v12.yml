@@ -61,6 +61,17 @@ jobs:
           deno-version: v2.9.8
       - name: Check deployed Deno module graph
         run: deno check --no-lock --no-config "$RUNNER_TEMP/native-v13/index.ts"
+      - name: Build physical strength pilot and test offline original audit
+        run: |
+          node --test handgelenk/nativwerk/physical-pilot.test.mjs
+          mkdir -p "$RUNNER_TEMP/physical-pilot"
+          node handgelenk/nativwerk/physical-pilot.mjs workout "$RUNNER_TEMP/physical-pilot/NW-BENCH-PILOT.fit"
+          printf '%s\n' 'WORKOUT instructions only, not a recorded activity.' 'Native Strength: 3x5 planned; record actual reps 5/4/3 and weights 20/22.5/25 kg only if performed.' 'Sync once with Garmin Connect; verify native sets and muscle map; export original FIT for offline audit.' 'Never import this workout file as an activity.' > "$RUNNER_TEMP/physical-pilot/LES-MEG.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NATIVWERK-physical-strength-pilot
+          path: ${{ runner.temp }}/physical-pilot/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: NATIVWERK-v13-receipt-candidate-NOT-DEPLOYED
