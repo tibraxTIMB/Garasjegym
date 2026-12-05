@@ -185,7 +185,7 @@ class Bruecke {
     }
     function initialize(){
         try{
-            var u=App.Properties.getValue("bridgeUrl");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
+            var u=safeProperty("bridgeUrl","");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
             var authRaw=App.Storage.getValue("hgBridgeAuth");
             if(authRaw!=null){
                 var auth=authRaw as L.Dictionary;
@@ -536,13 +536,22 @@ class Bruecke {
             return true;
         }catch(e){busy=false;status="GG NETTFEIL";Ui.requestUpdate();return false;}
     }
+    // Sideloaded settings may be missing or malformed. Keep defaults safe.
+    function safeProperty(key,fallback){
+        try{var value=App.Properties.getValue(key);return value==null?fallback:value;}catch(e){return fallback;}
+    }
+    function toggleMirror(){
+        if(busy){return;}
+        try{App.Properties.setValue("dualwerkPilot",!dualEnabled());status=dualEnabled()?"Mobilvising på":"Mobilvising av";}catch(e){status="Val ikkje lagra";}
+        Ui.requestUpdate();
+    }
     function selectedLevel(){
-        var level=App.Properties.getValue("wodLevel");
+        var level=safeProperty("wodLevel","rx");
         if(level instanceof L.String&&(level.equals("rx")||level.equals("scaled")||level.equals("foundation"))){return level;}
         return "rx";
     }
     function selectedVariant(){
-        var value=App.Properties.getValue("doseVariant");
+        var value=safeProperty("doseVariant","common");
         if(value instanceof L.String&&(value.equals("common")||value.equals("men")||value.equals("women"))){return value;}
         return "common";
     }
@@ -571,7 +580,7 @@ class Bruecke {
         // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
         if(!validUrl()){status="GG adresse manglar";Ui.requestUpdate();return;}
         if(token==null){
-            var code=App.Properties.getValue("pairCode");
+            var code=safeProperty("pairCode","");
             if(code==null||!(code instanceof L.String)||code.length()!=43){beginChallenge();return;}
             request("pair",{"code"=>code},method(:paired));return;
         }
