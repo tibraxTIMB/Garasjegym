@@ -263,7 +263,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const [discoveryRecord,setDiscoveryRecord]=useState(null),[discoveryAttempt,setDiscoveryAttempt]=useState(0)
   const [localFallback,setLocalFallback]=useState(null)
   const synchronActor=session?.user?.id
-  const watchAddon=watchPreference?.actor===synchronActor?watchPreference.enabled:watchAddonEnabled(synchronActor)
+  const watchAddon=!!synchronActor&&(watchPreference?.actor===synchronActor?watchPreference.enabled:watchAddonEnabled(synchronActor))
   function changeWatchAddon(enabled){if(!synchronActor)return;setWatchPreferenceError('');if(!saveWatchAddon(synchronActor,enabled)){setWatchPreferenceError('Valet kunne ikkje lagrast på denne eininga.');return}setWatchPreference({actor:synchronActor,enabled});setDualPresence(null);setDualLocalOnly(null)}
   // Stable per account: changing identity or losing approval closes the live route.
   const synchronRuntime=useMemo(()=>{
