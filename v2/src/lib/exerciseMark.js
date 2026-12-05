@@ -67,6 +67,7 @@ export function motionIdentity(ex={}){
  const pose=rules.find(([,re])=>re.test(n))?.[0]
  if(!pose)return null
  let gear=/pull.up.stong|pull.up.bar/.test(s)&&!/(over barbell|barbell)/.test(n)?'none':/medicine.?ball|medisinball|wall ball/.test(n)?'ball':/\bkb\b|kettlebell|goblet/.test(n)?'kb':/\bdb\b|dumbbell|manual/.test(n)?'db':/landmine/.test(s)?'landmine':/ez[ -]?(bar|stong)/.test(s)?'ez':/trx|slynge|ringar|rings/.test(s)?'suspension':/kabel|cable/.test(s)?'cable':/barbell|vektstong|stang|\bstong\b/.test(s)?'bar':/medicine.?ball|medisinball|wall ball/.test(s)?'ball':/\bkb\b|kettlebell/.test(s)?'kb':/\bdb\b|dumbbell|manual/.test(s)?'db':/band|strikk/.test(s)?'band':'none'
+ if(pose==='dip'&&/stativ|dip.?bar/.test(e))gear='none'
  if(gear==='none'&&/^(back squat|front squat|deadlift|bench press|push press|hang clean|power clean|power snatch)$/.test(n))gear='bar'
  return {pose,gear}
 }
