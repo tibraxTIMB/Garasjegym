@@ -34,7 +34,7 @@ test('Venu single start and back touch regions never overlap or invoke native ac
 });
 test('Venu pause and finish touch controls select only the intended action, with no hidden more menu',()=>{
  for(const [count,y,expected] of [[3,84,0],[3,130,1],[3,175,2],[2,84,0],[2,130,-1],[2,175,1],[3,216,-1]]){
-  let actual=-1;const v={screen:19,engine:{state:2,prep:false},prefs:{touchRequired:true},pauseChoice:0,acceptGesture:()=>true,pauseOptions:()=>Array(count).fill('action'),pauseAction(){actual=this.pauseChoice},openCommand(){throw Error('unexpected menu')}};
+  let actual=-1;const v={screen:19,engine:{state:2,prep:false},prefs:{touchRequired:true},pauseChoice:0,acceptGesture:()=>true,pauseOptions:()=>Object.assign(Array(count).fill('action'),{size:()=>count}),pauseAction(){actual=this.pauseChoice},openCommand(){throw Error('unexpected menu')}};
   tap.call(v,130,y);assert.equal(actual,expected);
  }
  for(const [y,expected] of [[144,0],[176,1],[208,2],[128,-1],[224,-1]]){
