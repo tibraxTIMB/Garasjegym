@@ -1,8 +1,15 @@
+import {useEffect,useState} from 'react'
+import {supabase} from '../lib/supabase.js'
+import {rankForCount} from './Overview.jsx'
 import { Activity, BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Dumbbell, History, MessageSquareText, Users } from 'lucide-react'
 import './customer-journey.css'
 
-export default function SimpleCustomerHome({ nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
+export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
+  const [rankData,setRankData]=useState(null)
+  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
+  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
   return <div className="simple-home customer-home">
+    {rank&&<div className="gg-simple-rank" aria-label={'Din rang: '+rank.title}><div><strong>{rank.title}</strong><small>Rang {rank.level} · {rankData.count} økter</small></div><span role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
     {nextTraining}
     <button type="button" className="customer-plan-hero" onClick={onPlan}>
       <span className="customer-plan-hero-icon"><CalendarCheck2 size={29} /></span>

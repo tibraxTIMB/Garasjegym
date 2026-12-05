@@ -32,3 +32,6 @@ test('contact actions visible in calendar and PT workspace',()=>{
  assert.match(read('../src/components/PTStudio.jsx'),/onAppointmentChanged=\{refreshCalendar\}/)
  assert.match(read('../src/components/PtAppointmentFollowup.jsx'),/Stadfest at timen utgjekk/)
 })
+
+import {isExpiredPtRequest} from '../src/lib/ptAppointmentFollowup.js'
+test('expired unanswered requests disappear from the working list without being archived or modified',()=>{const now=Date.parse('2026-12-05T12:00:00Z');const row={status:'pending',preferred_at:'2026-12-04T12:00:00Z'};assert.equal(isExpiredPtRequest(row,now),true);assert.equal(isExpiredPtRequest({...row,alternative_at:'2026-12-06T12:00:00Z'},now),false);assert.equal(isExpiredPtRequest({...row,pt_session_id:'x'},now),false);assert.equal(isExpiredPtRequest({status:'pending'},now),false);assert.equal(isExpiredPtRequest({...row,status:'approved'},now),false);assert.equal(row.status,'pending')})
