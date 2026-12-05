@@ -29,3 +29,15 @@ test('watch mirror advances between polls, holds zero, pauses and freezes stale 
  assert.equal(dualwerkDisplaySeconds(r,{...opts,now:14000}),24)
  assert.equal(dualwerkDisplaySeconds(r,{...opts,failed:true}),24)
 })
+
+test('guided plans reject incomplete movement rows without throwing or inventing steps',()=>{
+ const thruster={name:'Thruster',reps:'21-15-9'}
+ for(const rows of [[thruster,null],[thruster,undefined],[thruster,,],[thruster,'Pull-up'],[thruster,{is_rest:true}]])
+  assert.deepEqual(guidedRepPlan(rows),[])
+})
+test('fixed repetition doses tolerate surrounding whitespace without changing confirmed score',()=>{
+ const plan=guidedRepPlan([{name:'Thruster',reps:'21-15-9'},{name:'Pull-up',reps:' 5 '}])
+ assert.deepEqual(plan.map(x=>x.reps),[21,5,15,5,9,5])
+ assert.equal(guidedRepProgress(plan,6).reps,60)
+ assert.equal(guidedRepProgress(plan,5).complete,false)
+})

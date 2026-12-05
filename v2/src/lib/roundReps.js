@@ -28,14 +28,14 @@ export function applyRoundReps(item,sequence,applySharedReps){
 // explicit sequences must have the same number of rounds. Never infer a
 // movement or completion from elapsed time.
 export function guidedRepPlan(items=[],level='rx'){
- if(!Array.isArray(items)||!items.length||items.length>30||items.some(x=>x.is_rest))return []
+ if(!Array.isArray(items)||!items.length||items.length>30||Array.from(items).some(x=>!x||typeof x!=='object'||Array.isArray(x)||x.is_rest))return []
  const rows=items.map((item,index)=>{
   const levels=item.prescription_levels||item.levels
   const dose=levels?.[level]
   if(levels&&!dose)return null
   const raw=dose?.reps??item.reps
   const seq=parseRoundReps(raw)
-  const fixed=/^\d+$/.test(String(raw??''))?Number(raw):0
+  const fixed=/^\d+$/.test(String(raw??'').trim())?Number(raw):0
   return {index,name:item.exercise_name||item.name||'Øving',seq,fixed}
  })
  if(rows.some(r=>!r||!r.seq.length&&!(r.fixed>0&&r.fixed<=10000)))return []
