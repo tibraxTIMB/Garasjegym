@@ -18,8 +18,21 @@ test('actual performed values are imported into preview, not copied from prescri
  assert.deepEqual(r.performed.map(s=>[s.reps,s.loadKg,s.offsetSeconds]),[[4,22.5,10],[5,25,90],[6,20,170]])
  assert.equal(r.heartRateRecords,1);assert.equal(r.elapsedSeconds,210);assert.equal(r.timerSeconds,200)
 })
-test('never guesses missing sets, mappings or activity identity',()=>{
- for(const input of [{binding:{...binding,selectionConfirmed:false}},{binding:{...binding,planId:'b'.repeat(32)}},{binding:{...binding,launchEpoch:binding.launchEpoch-1000}},{rows:rows.slice(0,-1)},{rows:[session,set(10,4,20,999),...rows.slice(3)]},{rows:[session,set(10,4,null),...rows.slice(3)]}])assert.equal(previewNativeImport({binding,watchPlan,rows,...input}).status,'review-required')
+test('rejects invalid identity, exercise mapping, zero sets, surplus sets and overlap',()=>{
+ for(const input of [{binding:{...binding,selectionConfirmed:false}},{binding:{...binding,planId:'b'.repeat(32)}},{binding:{...binding,launchEpoch:binding.launchEpoch-1000}},{rows:[session]},{rows:[session,set(10,4,20,999),...rows.slice(3)]},{rows:[...rows,set(190,5,20)]},{rows:[session,set(10,4,20),set(15,5,20)]}]){
+  const r=previewNativeImport({binding,watchPlan,rows,...input})
+  assert.equal(r.status,'review-required');assert.equal(r.writes,0)
+ }
+})
+test('partial recording previews only observed sets; missing load stays unknown',()=>{
+ const partial=previewNativeImport({binding,watchPlan,rows:rows.slice(0,-1)})
+ assert.equal(partial.status,'native-import-preview');assert.equal(partial.writes,0)
+ assert.equal(partial.partial,true);assert.equal(partial.plannedSetCount,3);assert.equal(partial.performedSetCount,2)
+ assert.deepEqual(partial.performed.map(s=>[s.reps,s.loadKg]),[[4,22.5],[5,25]])
+ const unknown=previewNativeImport({binding,watchPlan,rows:[session,set(10,4,null),...rows.slice(3)]})
+ assert.equal(unknown.status,'native-import-preview');assert.equal(unknown.writes,0)
+ assert.equal(unknown.partial,false);assert.equal(unknown.unknownLoadCount,1)
+ assert.equal(unknown.performed[0].loadKg,null)
 })
 test('existing activity or attempt is blocked before another download',async()=>{
  let reads=0;const reader={get:async()=>{reads++;return {activityId:123}}}
