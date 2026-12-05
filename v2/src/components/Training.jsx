@@ -1316,7 +1316,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     if(flowCompact){nextFlowGroup();return}
     if(resultItem&&!resultItem.is_rest&&!isErgExercise(resultItem)&&resultSetIndex<resultItem.sets.length-1){setResultSetIndex(n=>n+1);return}
     if(resultItem)setReviewedResults(old=>({...old,[resultItem.key]:true}))
-    if(flowDetailed&&resultReturn.current){returnFromDetail();return}
+    if(flowDetailed&&(resultReturn.current||singleScoreReview)){returnFromDetail();return}
     const next=resultEligibleIndices.find(index=>index>activeExerciseIndex);if(next!=null){const continueDetails=flowDetailed&&flowItemGroup(items[next],flowSchema,format).id===resultGroup?.id;selectResult(next);if(continueDetails)setFlowDetailed(true)}
     else {setResultSummary(true);setError('')}
   }
@@ -1828,7 +1828,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     if (items.some(item => !Array.isArray(item.sets) || item.sets.length === 0)) {
       setError('Legg til minst eitt sett på kvar øving før du lagrar.'); return
     }
-    if(!dedicatedSamspel&&!manualEntry&&items.some(item=>item.prescribed_sets_prefilled)&&!confirmedPlannedEmom){setError('Stadfest at du har kontrollert dei førehandsutfylte tala, og rett eventuelle avvik før du lagrar.');resultCorrectionRef.current='confirmEmom';return}
+    if(!dedicatedSamspel&&!manualEntry&&items.some(item=>item.prescribed_sets_prefilled)&&!confirmedPlannedEmom){resultCorrectionRef.current='confirmEmom';setError('Stadfest at du har kontrollert dei førehandsutfylte tala, og rett eventuelle avvik før du lagrar.');return}
     if(!claimWorkoutAction(saveLock))return
     let protectedDraft=false
     let validated=false
@@ -2158,7 +2158,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           <FlowKeypad/>
            <div className="gg-result-footer">
             {(syncNotice||offline||!draftProtected)&&<p role="status" className="workout-finish-help">{syncNotice||(!draftProtected?'Lokal sikring feila. Hald appen open.':'Nettutfall · øktkladden blir sikra lokalt.')}</p>}
-            {(resultSummary||dedicatedSamspel||directResultSave)?<>{resultSummary&&!dedicatedSamspel&&resultEligibleIndices.length>0&&<button type="button" className="secondary-button gg-acta-back" onClick={()=>moveResult(-1)}>← Tilbake til registrering</button>}<button type="button" className="primary-button gg-result-save" disabled={saving} onClick={saveWorkout}><Save size={20}/>{saving?'Lagrar …':'Lagre økt'}</button></>:<><div className="gg-result-nav"><button type="button" className="secondary-button" disabled={!flowDetailed&&(flowGrid||flowCompact?resultPageIndex===0:activeExerciseIndex===resultEligibleIndices[0]&&resultSetIndex===0)} onClick={()=>moveResult(-1)}>{flowDetailed?'← Tilbake':'← Førre'}</button><button type="button" className="primary-button" onClick={nextResult} title="Stadfest resultata for denne øvinga">{flowGrid||flowCompact?(resultPageIndex<resultPages.length-1?'Neste del':'Kontroller resultat'):resultItem&&resultSetIndex<resultItem.sets.length-1?'Neste sett':flowDetailed&&resultReturn.current?'Ferdig':resultEligibleIndices.some(index=>index>activeExerciseIndex)?'Neste øving':'Kontroller resultat'} <ChevronRight size={19}/></button></div>{flowDetailed?<button type="button" className="secondary-button gg-acta-back" onClick={returnFromDetail}>Tilbake til resultat</button>:<button type="button" className="text-button gg-result-skip" onClick={()=>setResultSummary(true)}>Samla oversikt</button>}</>}
+            {(resultSummary||dedicatedSamspel||directResultSave)?<>{resultSummary&&!dedicatedSamspel&&resultEligibleIndices.length>0&&<button type="button" className="secondary-button gg-acta-back" onClick={()=>moveResult(-1)}>← Tilbake til registrering</button>}<button type="button" className="primary-button gg-result-save" disabled={saving} onClick={saveWorkout}><Save size={20}/>{saving?'Lagrar …':'Lagre økt'}</button></>:<><div className="gg-result-nav"><button type="button" className="secondary-button" disabled={!flowDetailed&&(flowGrid||flowCompact?resultPageIndex===0:activeExerciseIndex===resultEligibleIndices[0]&&resultSetIndex===0)} onClick={()=>moveResult(-1)}>{flowDetailed?'← Tilbake':'← Førre'}</button><button type="button" className="primary-button" onClick={nextResult} title="Stadfest resultata for denne øvinga">{flowGrid||flowCompact?(resultPageIndex<resultPages.length-1?'Neste del':'Kontroller resultat'):resultItem&&resultSetIndex<resultItem.sets.length-1?'Neste sett':flowDetailed&&(resultReturn.current||singleScoreReview)?'Ferdig':resultEligibleIndices.some(index=>index>activeExerciseIndex)?'Neste øving':'Kontroller resultat'} <ChevronRight size={19}/></button></div>{!flowDetailed&&<button type="button" className="text-button gg-result-skip" onClick={()=>setResultSummary(true)}>Samla oversikt</button>}</>}
             <button type="button" className="gg-result-discard" disabled={saving} onClick={leaveWorkout} aria-label={manualEntry?'Avbryt registrering · ikkje lagre':'Forkast økta · ikkje lagre'}><Trash2 size={16}/> Forkast</button>
           </div>
         </FlowEntryProvider>
