@@ -409,3 +409,16 @@ html[data-gg-device="tablet"][data-gg-orientation="portrait"] .app-more-backdrop
   .app-more-head-actions { gap: 5px; }
   .app-more-expand { gap: 4px; padding-inline: 8px; font-size: 11px; }
 }
+
+/* Critical primary action: same native DOM and legible content in classic and Leonardo. */
+.app-mobile-nav button.app-mobile-nav-item--start,
+.app-mobile-nav button.app-mobile-nav-item--start.is-active {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ background:#ff9e43;color:#17202c;border:1px solid #ffb66e;min-height:52px;
+}
+.app-mobile-nav button.app-mobile-nav-item--start > svg,
+.app-mobile-nav button.app-mobile-nav-item--start > span {
+ display:block;visibility:visible;opacity:1;color:#17202c;position:relative;z-index:1;flex-shrink:0;
+}
+.app-mobile-nav button.app-mobile-nav-item--start > svg {stroke:currentColor;fill:none;}
+.app-mobile-nav button.app-mobile-nav-item--start > span {font-size:11px;font-weight:800;line-height:1.2;}

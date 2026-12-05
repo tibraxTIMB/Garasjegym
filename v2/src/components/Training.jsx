@@ -1,3 +1,4 @@
+import {partInstruction} from '../lib/partInstruction.js'
 import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
@@ -273,6 +274,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
   })
   useEffect(() => { try { localStorage.setItem('garasjegym.timer.appearance', JSON.stringify(appearance)) } catch { /* Optional local preference. */ } }, [appearance])
   const schema = timerSettings?.workout_schema
+  const liveInstruction=partInstruction(schema?.part_instruction??schema?.custom_instructions)
   const samspel=samspelConfig(schema)
   const sharedTargets=format==='Chipper'&&samspelChipper(samspel)&&samspel.team_totals_only===true?samspel.targets:[]
   const guidedChipper=sharedTargets.length>0
@@ -753,7 +755,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
           {isDeathBy&&<div className="gg-live-timer__rounds"><span>{deathByStatus.failed?`STOPPA I RUNDE ${deathByStatus.failedRound}`:`RUNDE ${deathByStatus.round} · ${deathByStatus.intervalSeconds} SEKUND`}</span><strong>{deathByStatus.targetReps} reps</strong><small>{deathByCompletedRounds} rundar (førebels){deathByStatus.roundConfirmed?' · Klar for neste intervall':' · Neste runde startar automatisk'}</small></div>}
           {(isTimedInterval||isStationCircuit||isEMOM)&&<div className="gg-live-timer__rounds"><span>{isStationCircuit?'STASJON · RUNDE':isEMOM?'INTERVALL':'RUNDE'}</span><strong>{isStationCircuit?`${visibleStationIndex+1}/${stationCount} · ${Math.min(currentRound,Number(rounds)||1)}/${rounds}`:isEMOM?`${currentEmomRound}/${Math.ceil(target/emomCycle)}`:`${roundsShown}/${rounds}`}</strong></div>}
           {showPulse&&<HeartRateTrainingPanel compact/>}
-          <div className="gg-live-timer__exercise">{guidedChipper?null:samspelDisplay}{ghostDisplay}{pairedDoseSetup}{partnerSetupIssue&&<small role="alert" className="auth-error">{partnerSetupIssue}</small>}<div className="gg-live-timer__exercise-title"><span>{!stageRows.length&&onEditWorkout?'FRI TRENING':isAmrap?'WOD-ØVINGAR':isStationCircuit?'STASJONAR':isEMOM||isDeathBy?'DENNE RUNDA':'AKTUELL ØVING'}</span><button type="button" onClick={()=>setStagePanel('wod')}>Alle øvingar ({stageRows.length})</button></div>
+          <div className="gg-live-timer__exercise">{liveInstruction&&<div className="gg-live-instruction" aria-label="Instruksjon for øktdelen"><strong>Slik gjer de det</strong><p>{liveInstruction}</p></div>}{guidedChipper?null:samspelDisplay}{ghostDisplay}{pairedDoseSetup}{partnerSetupIssue&&<small role="alert" className="auth-error">{partnerSetupIssue}</small>}<div className="gg-live-timer__exercise-title"><span>{!stageRows.length&&onEditWorkout?'FRI TRENING':isAmrap?'WOD-ØVINGAR':isStationCircuit?'STASJONAR':isEMOM||isDeathBy?'DENNE RUNDA':'AKTUELL ØVING'}</span><button type="button" onClick={()=>setStagePanel('wod')}>Alle øvingar ({stageRows.length})</button></div>
             {!stageRows.length&&onEditWorkout?<button type="button" className="gg-live-timer__empty-add" onClick={onEditWorkout}><Plus size={17}/> Legg til øvingar eller WOD</button>:isAmrap?<ol>{stageRows.map((item,index)=><li key={`${item.id}-${index}`}><span><ExerciseMark exercise={{name:item.name,equipment:item.equipment}} size={30}/> {index+1}. {item.name}</span>{item.dose&&<small>{item.dose}</small>}</li>)}</ol>:activeStageRows.length?<div className="gg-current-doses">{activeStageRows.map((item,index)=><div key={item.id+'-'+index}><strong><ExerciseMark exercise={{name:item.name,equipment:item.equipment}} size={48}/> {item.name}</strong>{pairedSlot&&<small className="gg-paired-active-level">P{pairedSlot.worker} · {ACTIVE_WOD_LEVELS.find(x=>x.id===activePrescription)?.label||activePrescription}</small>}{item.dose&&<small>{item.dose}</small>}</div>)}</div>:<strong>{stageExerciseName||'Sjå øvingslista'}</strong>}
             {guidedReps&&<small className="gg-guided-progress">{guided.count}/{guided.total} øvingstrinn · {guided.reps} reps stadfesta</small>}
             {!isAmrap&&stageNextExercise&&stageNextExercise!==stageExerciseName&&<small className="gg-live-timer__next"><ExerciseMark exercise={exerciseList.find(ex=>(ex.exercise_name||ex.name)===stageNextExercise)||{name:stageNextExercise}} size={26}/> Neste: {stageNextExercise}</small>}
@@ -1339,7 +1341,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const interval=setInterval(retry,15000)
     return()=>{window.removeEventListener('online',retry);clearInterval(interval)}
   },[])
-  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared})},[timerSnapshot,title,format,mode,sessionPrepared,onTimerSnapshot])
+  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose'})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,onTimerSnapshot])
   useEffect(()=>()=>onTimerSnapshot?.({
     elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false,
     remaining:0,displayTime:0,countdown:false,currentRound:1,title:'',format:''

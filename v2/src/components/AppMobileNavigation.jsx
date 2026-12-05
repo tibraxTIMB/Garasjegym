@@ -37,7 +37,8 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
         const Icon = item.icon
         const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
-        const Control=item.id==='oversikt'?'button':(engine?.NavigationButton||'button')
+        // The central training action must stay a real button in every renderer.
+        const Control=['oversikt','trening'].includes(item.id)?'button':(engine?.NavigationButton||'button')
         return (
           <Control
             key={item.id}
@@ -53,7 +54,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
             onContextMenu={item.id==='oversikt'&&onQuickMenu?e=>e.preventDefault():undefined}
             onClick={() => {if(item.id==='oversikt'&&long.current){long.current=false;return}onNavigate?.(item.id)}}
           >
-            <Icon size={20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
+            <Icon size={item.id==='trening'?26:20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
             <span>{title}</span>
           </Control>
         )

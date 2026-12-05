@@ -1,3 +1,4 @@
+import {blockInstruction,instructionTimerSettings} from './partInstruction.js'
 import {sharedRoundReps} from './roundReps.js'
 import {chipperConfirmedTotals} from './chipperProgress.js'
 import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEmomComplete,samspelDouble,samspelClockedEmom,doubleEmomComplete,samspelStrength,samspelStrengthComplete,samspelRelay,relayTotal,samspelChipper,teamChipperComplete,teamChipperProgress,teamChipperTotals,samspelIssue,samspelParticipantResults,samspelResultIssue,normalizeSamspelSwaps} from './samspel.js'
@@ -132,7 +133,7 @@ export function compositeBlockForTimer(block,index=0){
 /** Build the block settings consumed by the existing Timer, not a new timer. */
 export function compositeTimerConfig(block) {
  const current=compositeBlockForTimer(block)
- if(current.session_timer_settings){const seconds=current.duration_seconds;return {format:current.format,minutes:String(Math.floor(seconds/60)),seconds:String(seconds%60),timerSettings:current.session_timer_settings}}
+ if(current.session_timer_settings){const seconds=current.duration_seconds;return {format:current.format,minutes:String(Math.floor(seconds/60)),seconds:String(seconds%60),timerSettings:instructionTimerSettings(current.session_timer_settings,current)}}
  const every=compositeIntervalMinutes(current.format,current)
  const interval=COMPOSITE_INTERVAL_FORMATS.includes(current.format)
  const station=current.format==='Stasjonssirkel'
@@ -152,6 +153,7 @@ export function compositeTimerConfig(block) {
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
+  part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
   format:current.format,

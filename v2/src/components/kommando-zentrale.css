@@ -6,3 +6,5 @@
 @media(min-width:600px){.kz-menu button{min-height:92px}.kz-profiles button{min-height:88px}.kz-advanced{padding:16px}.kz-preview svg{width:min(100%,270px)}}
 
 .kz-page-preview{width:100%;display:grid;gap:8px;text-align:left;padding:8px;box-sizing:border-box}.kz-page-preview>div{display:flex;flex-wrap:wrap;gap:5px}.kz-page-preview span{font-size:.8rem;border:1px solid #555;padding:6px 8px;border-radius:7px}
+
+.kz-addon{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--gg-shell-border,#394454);border-radius:12px}.kz-addon>div{display:grid;gap:5px}.kz-addon-switch{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:86px;background:#293343;color:#fff;border-radius:24px;border:1px solid #526076;font-weight:750}.kz-addon-switch.is-on{background:#276b51;border-color:#4db68c}.kz-addon-switch span{width:18px;height:18px;border-radius:50%;background:#fff}

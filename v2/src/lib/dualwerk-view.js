@@ -72,3 +72,16 @@ export function dualwerkPerformedSet(r,draft){
  if(!integer(reps,1,2000)||!integer(quarter,-1,4000)||draft.unknown!==true&&quarter<0)return null
  return {key:draft.key,reps,kgQuarter:quarter}
 }
+
+// Pairing is not an active workout. Mobile is the default once discovery confirms no active session.
+export function dualwerkBlocksLocal({eligible,actor,presence}){
+ if(!eligible)return false
+ if(!actor||presence?.memberId!==actor)return true
+ return !['none','choice'].includes(presence.state)
+}
+
+// Optional, device-local and scoped to the signed-in account. No watch pairing is revoked.
+const watchAddonKey=actor=>'garasjegym:watch-addon:'+actor
+export function watchAddonEnabled(actor,storage){if(!actor)return false;try{return (storage??globalThis.localStorage).getItem(watchAddonKey(actor))==='1'}catch{return false}}
+export function saveWatchAddon(actor,enabled,storage){if(!actor||typeof enabled!=='boolean')return false;try{(storage??globalThis.localStorage).setItem(watchAddonKey(actor),enabled?'1':'0');return true}catch{return false}}
+export function watchAddonEligible({enabled,manual}){return enabled===true&&!manual}
