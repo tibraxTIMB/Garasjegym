@@ -1,3 +1,4 @@
+import {expansionExercise} from './strengthExpansion.js'
 import {boxHeightExercise} from './doseProfile.js'
 import {isMobilityExercise} from './exerciseQuality.js'
 const HEIGHT_MOVEMENT = /box\s*(?:jump|step.?up|step.?over)|burpee\s*box|box\s*over/i;
@@ -43,6 +44,8 @@ export function getExerciseMeasurementFlags(exercise = {}) {
   const usesHeight = boxHeightExercise(exercise) || HEIGHT_MOVEMENT.test(name)
     || (boxEquipment && /step.?up|step.?over/i.test(name))
     || hasSavedHeight;
+  const explicit = expansionExercise(exercise.name||exercise.exercise_name);
+  if(explicit&&!exercise.is_complex)return {usesHeight,usesLoad:hasSavedLoad||['plate','kb','ball','bar','db'].includes(explicit.gear)};
   const externalLoad = EXTERNAL_LOAD.test(equipment) || EXTERNAL_LOAD.test(name);
   // Mobility defaults to repetitions/time; retain explicitly saved measurements.
   if (isMobilityExercise(exercise) && !externalLoad && !exercise.is_complex) return {usesHeight,usesLoad:hasSavedLoad};
