@@ -47,8 +47,8 @@ function hgEditorDirection(field,x,y,result){
 }
 // UHRWERK UI 2: one layout contract for painting and input, normalized by the view.
 function hgHomeRect(id){
-    if(id==0){return [40,57,180,82];}
-    if(id==1){return [56,158,148,44];}
+    if(id==0){return [40,91,180,68];}
+    if(id==1){return [56,170,148,40];}
     return [0,0,0,0];
 }
 function hgHomeHit(x,y){

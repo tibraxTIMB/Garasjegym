@@ -344,15 +344,28 @@ class Zifferblatt {
         if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,16);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-5);
     }
+    // The phone icon reports device Bluetooth, not an authenticated GG viewer.
+    // Green requires both the device's phone flag and recent GG authentication.
+    function homeConnection(dc,v){
+        var phone=v.bridge.phoneConnected();var verified=v.bridge.authFresh();
+        var col=phone?(verified?green:accent):dim;
+        dc.setColor(col,G.COLOR_TRANSPARENT);dc.setPenWidth(3);
+        dc.drawRoundedRectangle(76,22,24,36,5);
+        dc.drawLine(83,26,93,26);dc.fillCircle(88,53,2);
+        if(!phone){dc.drawLine(72,59,104,21);}
+        dc.setPenWidth(1);
+        boundedText(dc,148,35,G.FONT_XTINY,phone?"Mobil på":"Mobil av",col,94,19);
+        boundedText(dc,148,54,G.FONT_XTINY,verified?"GG verifisert":"GG uavklart",verified?green:dim,110,19);
+    }
     function homeDashboard(dc,v){
-        phoneMark(dc,82,24,v.bridge.phoneConnected());
-        boundedText(dc,145,24,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,19);
-        label(dc,46,v.homeSubtitle(),accent);
+        homeConnection(dc,v);
+        label(dc,77,v.homeSubtitle(),accent);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
         dc.setColor(selected?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
         if(selected){dc.drawRoundedRectangle(r[0]+2,r[1]+2,r[2]-4,r[3]-4,12);}
-        heroTitle(dc,v.homeTitle(),G.COLOR_WHITE);
-        boundedText(dc,130,113,G.FONT_XTINY,"Opne økt",accent,144,19);
+        // Keep both long titles and the large connection symbol visible.
+        boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
+        boundedText(dc,130,145,G.FONT_XTINY,"Opne økt",accent,144,19);
         homeTile(dc,1,"Meir",v.homeChoice==1);
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Til synk: "+waiting.toString():"START · Vel",waiting>0?accent:dim);
