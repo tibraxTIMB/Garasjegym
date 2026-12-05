@@ -32,3 +32,9 @@ test('native original activity must contain actual 5/4/3 reps and 20/22.5/25 kg,
  assert.equal(auditPhysicalPilot(fixture([5,4,3],999)).status,'review-required')
  const corrupt=fixture();corrupt[20]^=1;assert.throws(()=>auditPhysicalPilot(corrupt),/Invalid FIT/)
 })
+
+test('physical pilot accepts short standard header with valid file CRC',()=>{
+ const original=fixture();const header=Buffer.from(original.subarray(0,12));header[0]=12
+ const prefix=Buffer.concat([header,original.subarray(14,-2)]);const shortened=Buffer.concat([prefix,le(fitCRC(prefix),2)])
+ assert.equal(auditPhysicalPilot(shortened).status,'expected-test-values-present')
+})

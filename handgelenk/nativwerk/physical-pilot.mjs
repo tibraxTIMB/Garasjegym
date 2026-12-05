@@ -13,7 +13,7 @@ export function makePhysicalPilot(epochSeconds){
  return {plan,fit:Buffer.from(encodeWorkout(plan))}
 }
 export function auditPhysicalPilot(original){
- const rows=scanFit(original)
+ const rows=scanFit(original,{readOnly:true})
  const report=inspectNativeRows(rows,pilot)
  const expected=[{reps:5,kg:20},{reps:4,kg:22.5},{reps:3,kg:25}]
  const sets=report.active??[]
