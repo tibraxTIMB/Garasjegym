@@ -142,3 +142,14 @@ test('timed quality doses stay editable and legitimate loaded lifts remain metco
  assert.equal(isMetconCandidate({name:'Landmine press',category:'Styrke'}),true);
  assert.equal(isMetconCandidate({name:'Single-leg RDL',category:'Styrke'}),true);
 });
+
+import {boxHeightDefaults} from '../src/lib/doseProfile.js';
+test('adjustable box support movements expose height without suggesting a jump-box height or external load',()=>{
+ for(const name of ['Box Elevated Mountain Climber','Box Pike Push-up','Box Squat','Box Glute Bridge','Box Incline Push-up','Box Decline Push-up','Seated Box Knee Tuck','Copenhagen Plank']){
+  const ex={name,equipment:'Plyoboks'};
+  assert.deepEqual(getExerciseMeasurementFlags(ex),{usesHeight:true,usesLoad:false},name);
+  assert.deepEqual(boxHeightDefaults(ex,'rx'),{heightCm:'',heightCmMen:'',heightCmWomen:''},name);
+ }
+ assert.deepEqual(getExerciseMeasurementFlags({name:'Air squat',equipment:'Kroppsvekt'}),{usesHeight:false,usesLoad:false});
+ assert.equal(boxHeightDefaults({name:'Box Jump',equipment:'Plyoboks'},'rx').heightCmMen,'60');
+});
