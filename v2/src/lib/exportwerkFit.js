@@ -10,7 +10,7 @@ const known={
  'air squat':['squat','airSquat'],'goblet squat':['squat','gobletSquat'],'overhead squat':['squat','overheadSquat'],
  'dumbbell front squat':['squat','dumbbellFrontSquat'],'dumbbell step-up':['squat','dumbbellStepUp'],
  'deadlift':['deadlift','barbellDeadlift'],'romanian deadlift':['deadlift','romanianDeadlift'],
- 'kettlebell deadlift':['deadlift','kettlebellDeadlift'],'sumo deadlift':['deadlift','sumoDeadlift'],
+ 'kettlebell deadlift':['deadlift','kettlebellDeadlift'],'kettlebell markløft':['deadlift','kettlebellDeadlift'],'weighted box step-up':['squat','dumbbellStepUp'],'sumo deadlift':['deadlift','sumoDeadlift'],
  'sumo deadlift high pull':['deadlift','sumoDeadliftHighPull'],
  'power clean':['olympicLift','barbellPowerClean'],'hang power clean':['olympicLift','barbellHangPowerClean'],
  'hang squat clean':['olympicLift','barbellHangSquatClean'],'squat clean':['olympicLift','barbellSquatClean'],
@@ -30,8 +30,15 @@ const enumValue=(type,name)=>Object.entries(Profile.types[type]||{}).find(([,v])
 export function fitExerciseOptions(){
  return Object.values(Profile.types.exerciseCategory||{}).filter(c=>c!=='unknown'&&Profile.types[c+'ExerciseName']).map(c=>({category:c,exercises:Object.values(Profile.types[c+'ExerciseName']).filter(n=>typeof n==='string')}))
 }
+// Exact spelling after punctuation/case normalization only; reject ambiguous matches.
+const fitNameKey=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'')
+let exactFitNames=null
+function exactFitPair(name){
+ if(!exactFitNames){exactFitNames=new Map();for(const {category,exercises} of fitExerciseOptions())for(const subtype of exercises){const k=fitNameKey(subtype);if(!k)continue;exactFitNames.set(k,exactFitNames.has(k)?null:[category,subtype])}}
+ return exactFitNames.get(fitNameKey(name))||null
+}
 export function fitMapping(name,override){
- const pair=override||known[key(name)];if(!Array.isArray(pair)||pair.length!==2)return null
+ const pair=override||known[key(name)]||exactFitPair(name);if(!Array.isArray(pair)||pair.length!==2)return null
  const [category,subtype]=pair,a=enumValue('exerciseCategory',category),b=enumValue(category+'ExerciseName',subtype)
  if(a==null||b==null||category==='unknown')return null
  return {category,subtype,categoryCode:Number(a),subtypeCode:Number(b)}
