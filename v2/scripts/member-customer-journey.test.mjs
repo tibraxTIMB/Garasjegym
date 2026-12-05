@@ -112,3 +112,29 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
 test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
  test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/\{nextTraining\}/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
+
+test('Feldmeister keeps Garasjeprat available in simple mode',()=>{
+ const app=src('../src/App.jsx')
+ assert.match(app,/simpleMode&&!\[[^\]]*'fellesskap'[^\]]*\]\.includes\(active\)/)
+})
+test('daily WOD uses the same explicit assignment and preparation dialog',()=>{
+ const app=src('../src/App.jsx'),studio=src('../src/components/PTStudio.jsx'),schedule=src('../src/components/PTSchedule.jsx')
+ assert.match(app,/<PTStudio dailyWod=\{dailyWod\}/)
+ assert.match(studio,/openClientAssignment\('','free',dailyWod\.id\)/)
+ assert.match(studio,/initialWodId=\{assignRequest\.wodId\}/)
+ assert.match(schedule,/<PTPreparation session=\{\{workout_snapshot:wod/)
+ assert.match(schedule,/Stadfest tildeling/)
+})
+test('withdrawal preserves results and appointments',()=>{
+ const follow=src('../src/components/PTClientWods.jsx'),studio=src('../src/components/PTStudio.jsx')
+ assert.match(studio,/canCancelAssignment=\{staff\}/)
+ assert.match(follow,/update\(\{status:'cancelled'\}\)\.eq\('id',row\.id\)\.eq\('member_id',clientId\)\.eq\('status','assigned'\)\.is\('workout_log_id',null\)\.is\('linked_session_id',null\)/)
+ assert.match(follow,/data\?\.status!=='cancelled'/)
+ assert.doesNotMatch(follow,/\.delete\(/)
+})
+test('customer home promotes next training and provides preparation',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx'),plan=src('../src/components/MyTraining.jsx')
+ assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
+ assert.match(plan,/aria-label="Neste tildelte WOD"/)
+ assert.match(plan,/<PTPreparation session=\{nextSession\}/)
+})
