@@ -123,3 +123,9 @@ test('remote set registration uses explicit performed values, verifies exercise 
  assert.match(app,/confirmPlanSet\(\);\s*if\(program.totalSets\(\)!=before\+1\)\{program.cancelEdit\(\);return false;\}/)
  assert.match(app,/phaseKey=phaseKey\+":set"\+ix.toString\(\)/)
 })
+
+test('legacy read-only wire is unchanged when a performed-set target is not advertised',()=>{
+ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8')
+ assert.match(app,/if\(setTarget!=null\)\{snapshot\["setTarget"\]=setTarget;\}/)
+ assert.doesNotMatch(app,/"setTarget"=>setTarget/)
+})

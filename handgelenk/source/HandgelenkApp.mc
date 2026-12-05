@@ -573,7 +573,10 @@ class HandgelenkView extends Ui.View {
             var prev=bridge.dualAcceptedSnapshot;
             if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&dualSameActions(prev["allowed"],allowed)){revision=prev["revision"];}
         }
-        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed,"setTarget"=>setTarget}};
+        var snapshot={"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed};
+        // Old read-only endpoints reject unknown fields; extend the wire only when offered.
+        if(setTarget!=null){snapshot["setTarget"]=setTarget;}
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>snapshot};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
