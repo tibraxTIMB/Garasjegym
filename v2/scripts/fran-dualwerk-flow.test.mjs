@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {guidedRepPlan,guidedRepProgress} from '../src/lib/roundReps.js'
@@ -40,4 +41,13 @@ test('fixed repetition doses tolerate surrounding whitespace without changing co
  assert.deepEqual(plan.map(x=>x.reps),[21,5,15,5,9,5])
  assert.equal(guidedRepProgress(plan,6).reps,60)
  assert.equal(guidedRepProgress(plan,5).complete,false)
+})
+
+test('active WOD shows the chosen dosing level instead of three disabled choices',()=>{
+ const source=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
+ const control=source.split('\n').find(line=>line.includes('className="wod-execution-level"'))
+ assert.ok(control)
+ assert.match(control,/timerSnapshot\.hasStarted\?<span className="gg-active-dose-label"/)
+ assert.match(control,/ACTIVE_WOD_LEVELS\.find\(level=>level\.id===wodLevel\)\?\.label\|\|wodLevel/)
+ assert.match(control,/aria-pressed=\{wodLevel===level\.id\} onClick=\{\(\)=>\{chooseResultLevel\(level\.id\)\}\}/)
 })
