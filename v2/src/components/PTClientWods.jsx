@@ -1,7 +1,8 @@
-import {lazy,Suspense,useEffect,useMemo,useState} from 'react'
+import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
+import PTPreparation from './PTPreparation.jsx'
 import PTWodReview from './PTWodReview.jsx'
 import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
 import {synchronWodTargets} from '../lib/synchronPreparation.js'
@@ -16,11 +17,12 @@ const shortDate=value=>value?new Date(value).toLocaleDateString('nn-NO',{day:'nu
 /** PTs can see only explicit PT WOD assignments and their own PT program sessions.
  * No workout_logs query: a customer's unrelated private training remains private.
  */
-export default function PTClientWods({clientId,clientName='',clientRank=null,mode='full',planSessions=[],wods=[],initialReview=null,assignRequest=null,onAssignClosed=()=>{},onAssign=null,revisionToken=0,onOpenFull=()=>{},onOpenReview=()=>{},onReviewClosed=()=>{},onRecordCalibration=null,actorId=null,onPrepareSynchron=null,onReplaySaved}){
+export default function PTClientWods({clientId,clientName='',clientRank=null,mode='full',planSessions=[],wods=[],initialReview=null,assignRequest=null,onAssignClosed=()=>{},onAssign=null,revisionToken=0,onOpenFull=()=>{},onOpenReview=()=>{},onReviewClosed=()=>{},onRecordCalibration=null,actorId=null,onPrepareSynchron=null,onReplaySaved,canCancelAssignment=false,onAssignmentsChanged}){
  const [assignments,setAssignments]=useState([])
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
  const [revision,setRevision]=useState(0)
+ const cancelLock=useRef(false),[cancelling,setCancelling]=useState(null),[actionError,setActionError]=useState('')
  const [showAssign,setShowAssign]=useState(false)
  const [openedReview,setOpenedReview]=useState(null)
  const [replayMode,setReplayMode]=useState(null),[replayNotice,setReplayNotice]=useState('')
@@ -33,7 +35,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   if(!clientId){setLoading(false);return()=>{active=false}}
   setLoading(true)
   supabase.from('pt_wod_assignments')
-   .select('*,wods(id,name,format,duration_minutes,timer_settings)')
+   .select('*,wods(id,name,format,duration_minutes,movements,notes,timer_settings)')
    .eq('member_id',clientId).order('created_at',{ascending:false}).limit(150)
    .then(({data,error:readError})=>{
     if(!active)return
@@ -54,6 +56,18 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const shownActive=preview?activeAssignments.slice(0,3):activeAssignments
  const shownDone=preview?doneAssignments.slice(0,3):doneAssignments
  const shownProgram=preview?programWods.slice(0,2):programWods
+ async function cancelAssignment(row){
+  if(cancelLock.current||!canCancelAssignment||row.member_id!==clientId||row.status!=='assigned'||row.workout_log_id||row.linked_session_id)return
+  if(!window.confirm('Trekk tilbake '+(row.wods?.name||'denne WOD-en')+' for '+clientName+'? Treningshistorikken blir ikkje sletta.'))return
+  cancelLock.current=true;setCancelling(row.id);setActionError('')
+  try{
+   let q=supabase.from('pt_wod_assignments').update({status:'cancelled'}).eq('id',row.id).eq('member_id',clientId).eq('status','assigned').is('workout_log_id',null).is('linked_session_id',null)
+   if(row.updated_at)q=q.eq('updated_at',row.updated_at)
+   const {data,error:e}=await q.select('id,status').maybeSingle()
+   if(e||data?.status!=='cancelled')throw e||Error('Tildelinga vart ikkje trekt tilbake. Oppdater oversikta.')
+   setAssignments(rows=>rows.filter(a=>a.id!==row.id));onAssignmentsChanged?.()
+  }catch(e){setActionError(e.message||'Kunne ikkje trekkja tilbake tildelinga.')}finally{cancelLock.current=false;setCancelling(null)}
+ }
  const renderAssignment=row=><article className="ptfollow-wod-row" key={row.id}>
    <div className="ptfollow-wod-icon"><Dumbbell size={17}/></div>
    <div className="ptfollow-wod-main">
@@ -64,6 +78,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
     <span className={'ptfollow-status '+(completedStatus(row.status)?'is-done':'')}>{statusLabel(row.status)}</span>
     {completedStatus(row.status)&&row.workout_log_id&&<button type="button" className="secondary-button" aria-expanded={openedReview==='assignment:'+row.id} onClick={()=>{const key='assignment:'+row.id;if(preview)onOpenReview(key);else setOpenedReview(openedReview===key?null:key)}}>{openedReview==='assignment:'+row.id?'Lukk resultat':'Sjå resultat'}</button>}
    </div>
+   {!completedStatus(row.status)&&row.wods&&<div className="gg-assignment-row-prep"><PTPreparation session={{workout_snapshot:row.wods,coach_note:row.coach_note}}/>{canCancelAssignment&&row.status==='assigned'&&!row.workout_log_id&&!row.linked_session_id&&<button type="button" className="text-button gg-withdraw-assignment" disabled={!!cancelling} onClick={()=>cancelAssignment(row)}>{cancelling===row.id?'Trekkjer tilbake …':'Trekk tilbake tildeling'}</button>}</div>}
   </article>
  const renderProgram=session=><article className="ptfollow-wod-row" key={session.id}>
    <div className="ptfollow-wod-icon"><ClipboardList size={17}/></div>
@@ -105,6 +120,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
       <button type="button" className="primary-button" onClick={()=>onAssign?onAssign():setShowAssign(value=>!value)}><Plus size={16}/>{showAssign?'Lukk tildeling':'Tildel WOD'}</button>}
     </div>
    </div>
+   {actionError&&<p role="alert" className="auth-error">{actionError}</p>}
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}
    {!loading&&!error&&<>

@@ -74,3 +74,26 @@
 @media(max-width:400px){.customer-plan-hero{min-height:76px;padding:10px 12px}.customer-home-grid .simple-home-action{min-height:88px}.customer-home-quick-actions button{min-width:0;flex:1 1 100px;min-height:44px}}
 
 .gg-simple-rank{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #46566b;border-radius:12px}.gg-simple-rank>div{display:grid;gap:3px}.gg-simple-rank>span{color:#ffbf57;letter-spacing:2px}.simple-welcome + .gg-daily-strip,.gg-daily-strip{background:linear-gradient(110deg,#5a351a,#242b3a)!important;border:2px solid #ff9d42!important;color:#fff!important}.gg-daily-strip .gg-daily-kicker{color:#ffd0a4!important}.gg-daily-strip .gg-daily-date{background:#ff9d42!important;color:#161c26!important}.gg-daily-strip .gg-daily-copy strong{color:#fff!important;font-weight:800}.calendar-day-number{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+
+/* FELDMEISTER: the next action takes priority; preparation is a visible disclosure. */
+.gg-preparation-action{border:1px solid #9b723e;border-radius:10px;padding:0 10px;background:#242a2c;min-width:0;margin:4px 0}
+.gg-preparation-action>summary{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:9px 0;min-height:44px;line-height:1.3}
+.gg-preparation-action>summary>span{color:#ffc77d;font-size:14px;font-weight:800}
+.gg-preparation-action>summary>small{font-size:11px;color:#d1d9d5;font-weight:500}
+.gg-preparation-action[open]>summary{border-bottom:1px solid #46565b}
+.gg-customer-feldmeister{gap:9px}
+.gg-customer-feldmeister .customer-next-session{border:1px solid #dca04e;background:linear-gradient(145deg,#3a2c20,#202a2d 80%);padding:15px;gap:8px}
+.gg-customer-feldmeister .customer-next-session h4{font-size:clamp(21px,5vw,28px);overflow-wrap:anywhere}
+.gg-customer-feldmeister .customer-plan-hero{min-height:66px;padding:9px 12px;box-shadow:none}
+.gg-customer-feldmeister .customer-plan-hero-icon{width:38px;height:38px}
+.gg-customer-feldmeister .customer-plan-hero-copy strong{font-size:17px}
+.gg-customer-feldmeister .gg-simple-rank{padding:7px 10px}
+.gg-customer-feldmeister .customer-home-grid .simple-home-action{min-height:72px;padding:9px;gap:6px}
+.gg-customer-feldmeister .customer-home-grid .simple-home-action strong{font-size:15px}
+.gg-customer-feldmeister .customer-pt-invite{min-height:54px}
+.gg-assignment-prep,.gg-assignment-row-prep{min-width:0;display:grid;gap:5px}
+.gg-assignment-row-prep{grid-column:1/-1}
+.gg-withdraw-assignment{justify-self:start;min-height:44px;color:#ffcb8e!important}
+.gg-pt-extra-actions{margin-top:8px;padding:8px 0;border-top:1px solid #46565b}
+.gg-pt-extra-actions>summary{cursor:pointer;min-height:38px;color:#ffc77d;font-weight:700}
+@media(max-width:400px){.gg-customer-feldmeister .customer-home-grid .simple-home-action{min-height:76px;flex-direction:row;align-items:center}.gg-customer-feldmeister .customer-home-grid .simple-home-action svg{flex:none;width:20px;height:20px}}
