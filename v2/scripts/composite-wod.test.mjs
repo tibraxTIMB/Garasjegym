@@ -527,3 +527,16 @@ import {compositeBlockForTimer as layoutBlock} from '../src/lib/compositeWod.js'
 test('E3MOM x3 superset yields three sets per exercise; rotate remains distinct',()=>{const base={format:'EMOM',minutes:9,emomIntervalSeconds:180,items:[{exercise_name:'Knebøy'},{exercise_name:'Pendlay rows'}]};for(const mode of ['all','rotate']){const block=layoutBlock({...base,emomLayout:mode});assert.deepEqual(block.items.map(i=>i.minute_slot),mode==='all'?['1,2,3','1,2,3']:[null,null]);assert.deepEqual(block.items.map((i,exerciseIndex)=>emomPrescribedSetCount({format:'EMOM',interval:{work_every_seconds:180},durationSeconds:540,minuteSlot:i.minute_slot,exerciseIndex,exerciseCount:2})),mode==='all'?[3,3]:[2,1]);}assert.equal(emomLayoutSlots('all',720,180),'1,2,3,4');assert.equal(emomLayoutSlots('legacy',540,180,'2'),'2');assert.equal(layoutBlock(base).items[0].minute_slot,'1,2,3');});
 
 test('rotating composite EMOM result prescription matches each movement slot count',()=>{const group=[{block_id:'a',reps:5},{block_id:'a',reps:7}];const block={id:'a',format:'EMOM',minutes:9,emomIntervalSeconds:180,emomLayout:'rotate'};assert.deepEqual(group.map(item=>plannedFixedEmomSets(item,[block],'rx',false,group).sets.length),[2,1]);assert.deepEqual(group.map(item=>plannedFixedEmomSets(item,[{...block,emomLayout:'all'}],'rx',false,group).sets.length),[3,3]);});
+
+import {blockInstruction,instructionTimerSettings} from '../src/lib/partInstruction.js'
+import {cardParts as instructionCardParts} from '../src/lib/wodCard.js'
+import {compositeTimerConfig as instructionTimerConfig} from '../src/lib/compositeWod.js'
+test('simple partner instruction is visible in card and timer without changing scoring or exercise count',()=>{
+ const instruction='Medan ein ror, gjer den andre air squat og push-ups. Byt etter avtale.';
+ const block={id:'a',title:'Del A',format:'AMRAP',minutes:12,scoreMode:'calories',instruction,items:[{exercise_name:'Row'}]};
+ const before=instructionTimerConfig({...block,instruction:''}),after=instructionTimerConfig(block);
+ assert.equal(after.timerSettings.workout_schema.part_instruction,instruction);
+ assert.deepEqual({...after.timerSettings.workout_schema,part_instruction:''},before.timerSettings.workout_schema);
+ const parts=instructionCardParts({format:'Samansett økt',timer_settings:{workout_schema:{composite_blocks:[block,{id:'b',format:'AMRAP',items:[]}]}}});assert.equal(parts[0].instruction,instruction);assert.equal(parts[0].items.length,1);assert.equal(parts[1].instruction,'');
+ const saved={workout_schema:{items:[{exercise_name:'Row'}],duration_seconds:720}};assert.deepEqual(instructionTimerSettings(saved,block).workout_schema,{...saved.workout_schema,part_instruction:instruction});assert.equal(blockInstruction({instruction:42}),'');assert.equal(blockInstruction({instruction:'   '}),'');assert.equal(saved.workout_schema.part_instruction,undefined);
+})

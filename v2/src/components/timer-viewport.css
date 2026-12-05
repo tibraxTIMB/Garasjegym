@@ -677,3 +677,5 @@
 .gg-live-timer__exercise-more .gg-muscle-visual{width:100%;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
 .gg-live-timer__exercise-more .gg-muscle-visual span{white-space:normal}
 .gg-live-timer__exercise-more .gg-muscle-visual svg{width:100%;height:auto;aspect-ratio:1/2;display:block}
+
+.gg-live-instruction{padding:8px 12px;margin-bottom:8px;border:1px solid rgba(255,255,255,.2);border-radius:8px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}.gg-live-instruction strong{font-size:.8rem;display:block}.gg-live-instruction p{white-space:pre-wrap;margin:4px 0 0;font-size:clamp(.8rem,2.5vw,1rem)}
