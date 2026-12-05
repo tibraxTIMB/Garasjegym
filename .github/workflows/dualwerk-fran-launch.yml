@@ -1,7 +1,8 @@
 name: DUALWERK Fran launch candidate
 on:
   push:
-    branches: [fix/dualwerk-fran-flow, fix/heilwerk-integrated-candidate]
+    branches: [fix/dualwerk-fran-flow]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -75,3 +76,11 @@ jobs:
           path: v2/ui-audit-results/*.png
           if-no-files-found: ignore
           retention-days: 3
+      - name: Upload synthetic-configured mobile build for candidate packaging
+        if: github.ref_name == 'fix/heilwerk-integrated-candidate'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HEILWERK-mobile-FIXTURE-ONLY
+          path: v2/dist/
+          if-no-files-found: error
+          retention-days: 7

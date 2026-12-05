@@ -5,6 +5,8 @@ on:
 permissions:
   contents: read
 jobs:
+  mobile:
+    uses: ./.github/workflows/dualwerk-fran-launch.yml
   native-contract:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -122,3 +124,38 @@ jobs:
           path: handgelenk/bin/installation/
           if-no-files-found: error
           retention-days: 3
+  package:
+    needs: [mobile, native-contract, watch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: HEILWERK-mobile-FIXTURE-ONLY
+          path: _package/mobile-FIXTURE-ONLY
+      - uses: actions/download-artifact@v4
+        with:
+          name: HEILWERK-watch-test-only
+          path: _package/watch-TEST-SIGNED
+      - uses: actions/download-artifact@v4
+        with:
+          name: HEILWERK-native-overlay-NOT-DEPLOYED
+          path: _package/native-DISABLED
+      - uses: actions/download-artifact@v4
+        with:
+          name: HEILWERK-tablet-lab-screenshots
+          path: _package/screenshots
+      - name: Assemble and validate versioned test package
+        run: |
+          python3 v2/scripts/assemble-heilwerk-candidate.py _package
+          cd _package
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HEILWERK-RC1-FULL-TEST-PACKAGE-NOT-PRODUCTION
+          path: _package/
+          if-no-files-found: error
+          retention-days: 7
