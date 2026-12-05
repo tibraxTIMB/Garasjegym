@@ -45,3 +45,33 @@ jobs:
           python -m pip install 'playwright==1.56.0'
           python -m playwright install --with-deps chromium
           python scripts/session-start-review-layout.py
+      - name: Build isolated Tablet Lab for actual app journey
+        working-directory: v2
+        run: |
+          npx vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+      - name: Run actual WOD card to active timer journey in Chromium
+        working-directory: v2
+        run: |
+          set -eu
+          root="$(mktemp -d)"
+          mkdir -p "$root/Garasjegym" ui-audit-results
+          printf '<!doctype html><html><body></body></html>' > "$root/host.html"
+          cp dist/tablet-lab.html "$root/Garasjegym/"
+          cp -R dist/tablet-lab-assets "$root/Garasjegym/"
+          python3 -m http.server 4182 --bind 127.0.0.1 --directory "$root" > "$RUNNER_TEMP/tablet-lab-http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -rf "$root"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4182/host.html > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4182/host.html > /dev/null
+          python scripts/tablet-lab-browser-test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HEILWERK-tablet-lab-screenshots
+          path: v2/ui-audit-results/*.png
+          if-no-files-found: ignore
+          retention-days: 3
