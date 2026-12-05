@@ -34,12 +34,12 @@ jobs:
             fs.mkdirSync(path.dirname(dest),{recursive:true})
             fs.writeFileSync(dest,f.content)
           }
-          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
+          for(const p of ['handgelenk/integration/bridge-store.mjs','handgelenk/integration/dualwerk-store.mjs','handgelenk/integration/dualwerk-control-overlay.test.mjs','handgelenk/nativwerk/native-download.test.mjs','handgelenk/nativwerk/pilot.json','handgelenk/nativwerk/native-receipt.test.mjs','handgelenk/source/Bruecke.mc']){
             fs.mkdirSync(path.dirname(path.join(root,p)),{recursive:true});fs.copyFileSync(p,path.join(root,p))
           }
           JS
       - name: Test current native route, owner isolation, revocation and unsupported workouts
-        run: node --test "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-download.test.mjs" "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-receipt.test.mjs"
+        run: node --test "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-download.test.mjs" "$RUNNER_TEMP/native-v13/handgelenk/nativwerk/native-receipt.test.mjs" "$RUNNER_TEMP/native-v13/handgelenk/integration/dualwerk-control-overlay.test.mjs"
       - name: Verify adapter routing and default-off gate
         run: |
           cd "$RUNNER_TEMP/native-v13"
