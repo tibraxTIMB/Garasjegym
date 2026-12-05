@@ -402,6 +402,21 @@ with sync_playwright() as pw:
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
                         check_builder_geometry(warm,"warmup-exercises-added-geometry",w,h)
+                        # Direct edit must expose the numeric keys immediately, even
+                        # with six exercises and a constrained portrait viewport.
+                        rep=warm.locator(".gg-compact-dose-row .gg-compact-cell").filter(has=warm.get_by_text("Reps",exact=True)).first.locator("button")
+                        expect(rep).to_be_visible()
+                        rep.tap()
+                        panel=warm.get_by_role("group",name="Snøggdosering · tastaturpanel")
+                        expect(panel).to_be_visible()
+                        pb=panel.bounding_box()
+                        assert pb["y"]>=-1 and pb["y"]+pb["height"]<=h+1,(w,h,pb)
+                        panel.get_by_role("button",name="7",exact=True).tap()
+                        expect(rep).to_have_text("7")
+                        panel.get_by_role("button",name="Lukk tastatur").tap()
+                        expect(panel).to_have_count(0)
+                        expect(rep).to_have_text("7")
+                        warm.locator(".gg-compact-dose-row").first.scroll_into_view_if_needed()
                         if 390<=w<=430 and h>=800:
                             row=warm.locator(".gg-compact-dose-row").first
                             assert row.bounding_box()["y"]+row.bounding_box()["height"]<=h+1, "First dose row must fit initial portrait workspace"
