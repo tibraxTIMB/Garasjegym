@@ -103,21 +103,36 @@ jobs:
       - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
           sdk-version: '9.2.0'
-      - name: Compile test-signed watch builds
+      - name: Exercise stable-signer build with an ephemeral test identity
         working-directory: handgelenk
         run: |
+          set -eu
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
           openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
+          export HG_DEVELOPER_KEY="$RUNNER_TEMP/hg-test.der"
+          signer="$(openssl rsa -inform DER -in "$HG_DEVELOPER_KEY" -pubout -outform DER 2>/dev/null | sha256sum | cut -d ' ' -f1)"
           for target in fenix7pro venu3s vivoactive4; do
             test -s "$HOME/.Garmin/ConnectIQ/Devices/$target/compiler.json"
-            mkdir -p "bin/installation/$target"
-            monkeyc -f monkey.jungle -d "$target" -y "$RUNNER_TEMP/hg-test.der" -o "bin/installation/$target/Handgelenk.prg"
-            test -s "bin/installation/$target/Handgelenk.prg"
           done
+          export HG_OUTPUT_DIR="$RUNNER_TEMP/hg-signed-test-output"
+          if HG_EXPECTED_SIGNER_SHA256="$(printf '%064d' 0)" bash scripts/build-signed-release.sh; then
+            echo 'Mismatched signer must fail'; exit 1
+          fi
+          test ! -e "$HG_OUTPUT_DIR"
+          export HG_EXPECTED_SIGNER_SHA256="$signer"
+          bash scripts/build-signed-release.sh
+          test "$(cat "$HG_OUTPUT_DIR/SIGNER-SHA256.txt")" = "$signer"
+          test "$(cat "$HG_OUTPUT_DIR/SOURCE-SHA.txt")" = "$(git rev-parse HEAD)"
+          mkdir -p bin/installation
+          for target in fenix7pro venu3s vivoactive4; do
+            mkdir -p "bin/installation/$target"
+            cp "$HG_OUTPUT_DIR/$target/Handgelenk.prg" "bin/installation/$target/"
+          done
+          cp "$HG_OUTPUT_DIR/SIGNER-SHA256.txt" bin/installation/
           cd bin/installation
           sha256sum */Handgelenk.prg > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          printf '%s\n' 'Test only; not production signed. Preserve unsaved sessions before installation.' 'Physical sync and Garmin Connect remain unverified.' 'Watch source: bcd44c0787a7705cb9547578118ace82e7b3e437' "Integration: $GITHUB_SHA" > LES-MEG.txt
+          printf '%s\n' 'Test only; ephemeral signer; not production signed.' 'Stable signer build mechanism verified with disposable key.' 'Physical sync and Garmin Connect remain unverified.' "Watch source: $(git rev-parse HEAD)" "Integration: $GITHUB_SHA" > LES-MEG.txt
       - uses: actions/upload-artifact@v4
         with:
           name: HEILWERK-watch-test-only
