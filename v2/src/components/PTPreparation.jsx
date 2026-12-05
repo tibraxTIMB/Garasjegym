@@ -1,3 +1,4 @@
+import './customer-journey.css'
 import WarmupGuide from './WarmupGuide.jsx'
 import {compositeSamspelConfig} from '../lib/compositeWod.js'
 import {samspelConfig,samspelRoles,samspelRoundInstruction,samspelStationLabels} from '../lib/samspel.js'
