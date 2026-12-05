@@ -67,7 +67,7 @@ manifest = {
     "candidate": "HEILWERK-RC1",
     "integrationSha": sha,
     "mobileSha": sha,
-    "watchSha": "e4e58bc0c3fd268717b2afb927086be8474ef2ab",
+    "watchSha": "20827171d93b0d6d49f5392945ef9d05ca66bf5f",
     "nativeSha": "f7e3e7184e6b1048d12b291126910d10e60eaf55",
     "productionBase": "ae50066f4a676b12da1682a6b010f033eb56eabb",
     "workflowRun": run,

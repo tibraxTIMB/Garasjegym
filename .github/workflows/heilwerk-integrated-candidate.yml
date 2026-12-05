@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e4e58bc0c3fd268717b2afb927086be8474ef2ab
+          ref: 20827171d93b0d6d49f5392945ef9d05ca66bf5f
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -98,7 +98,7 @@ jobs:
           node-version: '22'
       - name: Verify exact watch source and regression suite
         run: |
-          test "$(git rev-parse HEAD)" = 'e4e58bc0c3fd268717b2afb927086be8474ef2ab'
+          test "$(git rev-parse HEAD)" = '20827171d93b0d6d49f5392945ef9d05ca66bf5f'
           node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs
       - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
@@ -117,7 +117,7 @@ jobs:
           cd bin/installation
           sha256sum */Handgelenk.prg > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          printf '%s\n' 'Test only; not production signed. Preserve unsaved sessions before installation.' 'Physical sync and Garmin Connect remain unverified.' 'Watch source: e4e58bc0c3fd268717b2afb927086be8474ef2ab' "Integration: $GITHUB_SHA" > LES-MEG.txt
+          printf '%s\n' 'Test only; not production signed. Preserve unsaved sessions before installation.' 'Physical sync and Garmin Connect remain unverified.' 'Watch source: 20827171d93b0d6d49f5392945ef9d05ca66bf5f' "Integration: $GITHUB_SHA" > LES-MEG.txt
       - uses: actions/upload-artifact@v4
         with:
           name: HEILWERK-watch-test-only
