@@ -141,13 +141,16 @@ test('lost command receipt requires fresh watch evidence and explicit recovery; 
  assert.throws(()=>relay.queue(actor.memberId,{...second,recoveryCommandId:first.commandId}),/Wait for watch acknowledgement/);
  now+=12000;beat={...beat,seq:3,capturedAtEpoch:now/1000,elapsedMs:17000,displaySeconds:43};
  assert.equal(relay.status(actor.memberId).session.command.recoverable,false);
- let current=relay.publish(actor,body(beat),plan).session;assert.equal(current.command.status,'uncertain');assert.equal(current.command.recoverable,true);
+ let current=relay.publish(actor,body({...beat,capturedAtEpoch:Math.floor(now/1000)-2}),plan).session;
+ assert.equal(current.command.status,'uncertain');assert.equal(current.command.recoverable,false);
+ beat={...beat,seq:4};current=relay.publish(actor,body(beat),plan).session;
+ assert.equal(current.command.status,'uncertain');assert.equal(current.command.recoverable,true);
  assert.equal(relay.take(actor,body(beat)).command,null);
  assert.throws(()=>relay.queue(actor.memberId,second),/Confirm current watch status/);
  assert.throws(()=>relay.queue(actor.memberId,{...second,recoveryCommandId:randomUUID()}),/Confirm current watch status/);
  assert.equal(relay.queue(actor.memberId,{...second,recoveryCommandId:first.commandId}).session.command.id,second.commandId);
  assert.equal(relay.take(actor,body(beat)).command.id,second.commandId);
  assert.equal(relay.take(actor,body(beat)).command,null);
- assert.throws(()=>relay.acknowledge(actor,{...body({...beat,seq:4,revision:2,state:'paused',direction:'hold',allowed:['resume']}),commandId:first.commandId,outcome:'applied'},plan),/Unknown command/);
+ assert.throws(()=>relay.acknowledge(actor,{...body({...beat,seq:5,revision:2,state:'paused',direction:'hold',allowed:['resume']}),commandId:first.commandId,outcome:'applied'},plan),/Unknown command/);
  }finally{store.close()}
 });
