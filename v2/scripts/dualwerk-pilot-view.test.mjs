@@ -19,3 +19,123 @@ test('paired member chooses before local start; active watch always wins, unpair
  assert.equal(dualwerkLaunchState({active:true,sawActive:false,paired:false}),'active');
  assert.equal(dualwerkLaunchState({active:false,sawActive:true,paired:true}),'none');
 });
+
+import {dualwerkMonotonicNow,dualwerkDisplaySeconds} from '../src/lib/dualwerk-view.js'
+import {readFileSync} from 'node:fs'
+test('mobile clock uses monotonic local time and does not depend on wall-clock adjustments',()=>{
+ const first=dualwerkMonotonicNow()
+ const original=Date.now
+ try{
+  Date.now=()=>0
+  const second=dualwerkMonotonicNow()
+  Date.now=()=>Number.MAX_SAFE_INTEGER
+  const third=dualwerkMonotonicNow()
+  assert.ok(second>=first&&third>=second&&third-first<1000)
+ }finally{Date.now=original}
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/Date\.now\(/)
+ assert.match(source,/let lastPoll=-Infinity/)
+ assert.match(source,/const receipt=dualwerkMonotonicNow\(\);setCurrent\(next\);setReceived\(responseAt\);setNow\(receipt\)/)
+ const snapshot={...r,snapshot:{...r.snapshot,direction:'down'}}
+ assert.equal(dualwerkDisplaySeconds(snapshot,{now:2200,received:1000,failed:false}),41)
+ assert.equal(dualwerkDisplaySeconds(snapshot,{now:900,received:1000,failed:false}),42)
+})
+
+import {dualwerkWithTransit} from '../src/lib/dualwerk-view.js'
+test('late relay response cannot rejuvenate stale contact; display uses bounded estimate',()=>{
+ const snapshot={...r,ageMs:10000,snapshot:{...r.snapshot,direction:'down'}}
+ const delayed=dualwerkWithTransit(snapshot,1000,3500)
+ assert.equal(dualwerkPresentation(delayed,{now:3500,received:3500,failed:false}).fresh,false)
+ assert.equal(dualwerkPresentation(delayed,{now:3500,received:3500,failed:false}).pulse,null)
+ assert.equal(dualwerkDisplaySeconds(delayed,{now:3500,received:3500,failed:false}),42)
+ const prompt=dualwerkWithTransit({...snapshot,ageMs:1000},1000,1800)
+ assert.equal(dualwerkPresentation(prompt,{now:1800,received:1800,failed:false}).age,1800)
+ assert.equal(dualwerkDisplaySeconds(prompt,{now:2400,received:1800,failed:false}),40)
+ assert.equal(dualwerkWithTransit(null,1000,2000),null)
+ assert.throws(()=>dualwerkWithTransit(snapshot,2000,1000),/Invalid local relay timing/)
+})
+test('offline and visibility changes invalidate in-flight contact before rechecking',()=>{
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/dualwerkWithTransit\(readDualwerkSession\(value\),sent,responseAt\)/)
+ assert.match(source,/const recheckContact=\(\)=>\{responseFence.current\+\+;controller\?\.abort\(\);setFailed\(true\);lastPoll=-Infinity/)
+ for(const event of ['online','offline']){
+  assert.ok(source.includes("window.addEventListener('"+event+"',recheckContact)"))
+  assert.ok(source.includes("window.removeEventListener('"+event+"',recheckContact)"))
+ }
+ assert.match(source,/if\(busy\|\|disposed\|\|commandLock.current\|\|document.visibilityState==='hidden'\|\|navigator.onLine===false\)return/)
+})
+
+import {dualwerkControlAction,dualwerkCommandNotice} from '../src/lib/dualwerk-view.js'
+test('remote control needs fresh allowed action and exact command acknowledgement',()=>{
+ const running={...r,snapshot:{...r.snapshot,allowed:['pause']}}
+ const timing={now:10000,received:10000,failed:false}
+ assert.equal(dualwerkControlAction(running,timing),'pause')
+ assert.equal(dualwerkControlAction(running,{...timing,failed:true}),null)
+ assert.equal(dualwerkControlAction(running,{...timing,now:24000}),null)
+ for(const status of ['pending','delivered','uncertain'])assert.equal(dualwerkControlAction({...running,command:{status}},timing),null)
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume']}},timing),'resume')
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,state:'review'}},timing),null)
+ assert.equal(dualwerkControlAction({...running,snapshot:{...running.snapshot,allowed:['register']}},timing),null)
+ const request={sessionId:running.id,commandId:'cmd-a'}
+ assert.match(dualwerkCommandNotice({...running,command:{id:'cmd-b',status:'applied'}},request),/Ikkje stadfesta/)
+ assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'applied'}},request),'Stadfesta på klokka')
+ assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'delivered'}},request),'Ventar på stadfesting')
+})
+
+import {dualwerkControlActions} from '../src/lib/dualwerk-view.js'
+test('AMRAP round button only appears when explicitly offered by a fresh round-relevant watch',()=>{
+ const running={...r,roundsRelevant:true,snapshot:{...r.snapshot,allowed:['pause','register']}}
+ const timing={now:10000,received:10000,failed:false}
+ assert.deepEqual(dualwerkControlActions(running,timing),['register','pause'])
+ assert.deepEqual(dualwerkControlActions({...running,roundsRelevant:false},timing),['pause'])
+ assert.deepEqual(dualwerkControlActions(running,{...timing,failed:true}),[])
+ assert.deepEqual(dualwerkControlActions({...running,command:{status:'delivered'}},timing),[])
+ assert.deepEqual(dualwerkControlActions({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume','register']}},timing),['resume'])
+})
+
+test('shared next and early-finish controls are available for all supported modes only with explicit fresh watch permission',()=>{
+ const timing={now:10000,received:10000,failed:false}
+ for(const format of ['AMRAP','EMOM','Tabata','Interval','For Time','Chipper','Eigen økt','Strength']){
+  const running={...r,format,snapshot:{...r.snapshot,allowed:['pause','finish']}}
+  assert.deepEqual(dualwerkControlActions(running,timing),['pause','finish'])
+  assert.deepEqual(dualwerkControlActions({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume','finish']}},timing),['resume','finish'])
+  const transition={...running,snapshot:{...running.snapshot,state:'transition',allowed:['next']}}
+  assert.deepEqual(dualwerkControlActions(transition,timing),['next'])
+  assert.deepEqual(dualwerkControlActions({...transition,snapshot:{...transition.snapshot,allowed:[]}},timing),[])
+  assert.deepEqual(dualwerkControlActions(transition,{...timing,failed:true}),[])
+  assert.deepEqual(dualwerkControlActions({...transition,snapshot:{...transition.snapshot,state:'review'}},timing),[])
+ }
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/action==='finish'&&!window\.confirm/)
+ assert.match(source,/Start neste del/)
+})
+
+import {dualwerkPerformedSet} from '../src/lib/dualwerk-view.js'
+test('set registration requires actual input and a current exercise revision',()=>{
+ const current={...r,setExercise:'Bench press',snapshot:{...r.snapshot,allowed:['set','pause'],setTarget:'0-0'}}
+ const d={sessionId:r.id,revision:r.snapshot.revision,key:'0-0',reps:'4',kg:'22.5',unknown:false}
+ assert.deepEqual(dualwerkPerformedSet(current,d),{key:'0-0',reps:4,kgQuarter:90})
+ assert.deepEqual(dualwerkPerformedSet(current,{...d,kg:'0'}),{key:'0-0',reps:4,kgQuarter:0})
+ assert.deepEqual(dualwerkPerformedSet(current,{...d,kg:'',unknown:true}),{key:'0-0',reps:4,kgQuarter:-1})
+ for(const x of [{reps:''},{kg:''},{kg:'22.3'},{reps:'0'},{key:'0-1'},{revision:1},{sessionId:'other'}])assert.equal(dualwerkPerformedSet(current,{...d,...x}),null)
+ const timing={now:10000,received:10000,failed:false}
+ assert.deepEqual(dualwerkControlActions(current,timing),['set','pause'])
+ assert.deepEqual(dualwerkControlActions({...current,setExercise:null},timing),['pause'])
+})
+
+import {dualwerkCanRecover,dualwerkRecoveryId} from '../src/lib/dualwerk-view.js'
+test('lost receipt recovery is explicit and tied to current command, revision and fresh contact',()=>{
+ const timing={now:10000,received:10000,failed:false}
+ const current={...r,command:{id:'cmd-a',status:'uncertain',recoverable:true},snapshot:{...r.snapshot,allowed:['pause']}}
+ const token={sessionId:r.id,commandId:'cmd-a',revision:r.snapshot.revision}
+ assert.equal(dualwerkCanRecover(current,timing),true)
+ assert.deepEqual(dualwerkControlActions(current,timing),[])
+ assert.deepEqual(dualwerkControlActions(current,timing,token),['pause'])
+ assert.equal(dualwerkRecoveryId(current,timing,token),'cmd-a')
+ for(const x of [{sessionId:'another'},{commandId:'cmd-b'},{revision:1}])assert.deepEqual(dualwerkControlActions(current,timing,{...token,...x}),[])
+ assert.deepEqual(dualwerkControlActions(current,{...timing,failed:true},token),[])
+ assert.deepEqual(dualwerkControlActions({...current,command:{...current.command,recoverable:false}},timing,token),[])
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/recoveryCommandId\?\{recoveryCommandId\}/)
+ assert.match(source,/opna fjernstyringa att utan å gjenta førre kommando/)
+})
