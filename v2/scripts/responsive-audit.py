@@ -362,6 +362,41 @@ with sync_playwright() as pw:
                         assert picker.locator(".gg-composite-active-picker").count()==0
                         picker.locator(".wod-add-button").first.wait_for()
                         check_builder_geometry(warm,"warmup-exercise-library-geometry",w,h)
+                        # Open actual exercise descriptions in a constrained scrolling
+                        # catalogue, rather than only checking the collapsed list.
+                        rows=picker.locator(".wod-exercise-grid>.wod-exercise-card")
+                        assert rows.count()>=6
+                        def assert_exercise_cards_do_not_overlap():
+                            problems=rows.evaluate_all("""cards=>{
+                              const issues=[];
+                              for(let i=0;i<cards.length;i++){
+                                const card=cards[i],r=card.getBoundingClientRect(),next=cards[i+1]?.getBoundingClientRect();
+                                if(next&&next.top<r.bottom-1)issues.push({kind:'adjacent rows overlap',i,r:r.toJSON(),next:next.toJSON()});
+                                for(const child of card.querySelectorAll('.gg-picker-name,.wod-add-button,details[open],details[open] .gg-motion-detail__preview,details[open]>p')){
+                                  const b=child.getBoundingClientRect();
+                                  if(b.width&&b.height&&(b.top<r.top-1||b.bottom>r.bottom+1||b.left<r.left-1||b.right>r.right+1))issues.push({kind:'content outside card',i,text:child.textContent.slice(0,60),card:r.toJSON(),child:b.toJSON()});
+                                }
+                              }
+                              return issues;
+                            }""")
+                            assert not problems,(w,h,problems[:5])
+                        assert_exercise_cards_do_not_overlap()
+                        first_detail=rows.nth(1).locator("details.gg-picker-exercise-info")
+                        second_detail=rows.nth(2).locator("details.gg-picker-exercise-info")
+                        first_height=rows.nth(1).bounding_box()["height"]
+                        first_detail.locator("summary").tap()
+                        expect(first_detail).to_have_attribute("open","")
+                        assert rows.nth(1).bounding_box()["height"]>first_height+30
+                        assert_exercise_cards_do_not_overlap()
+                        check_builder_geometry(warm,"exercise-info-expanded",w,h)
+                        second_detail.locator("summary").tap()
+                        expect(second_detail).to_have_attribute("open","")
+                        assert first_detail.get_attribute("open") is None
+                        assert_exercise_cards_do_not_overlap()
+                        check(warm,"exercise-info-next-expanded",w,h)
+                        second_detail.locator("summary").tap()
+                        assert second_detail.get_attribute("open") is None
+                        assert_exercise_cards_do_not_overlap()
                         for i in range(6):
                             picker.locator(".wod-add-button").nth(i).tap()
                         picker.locator(".wod-library-ok-top").tap()
