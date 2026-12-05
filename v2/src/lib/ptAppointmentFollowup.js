@@ -24,3 +24,10 @@ export async function cancelElapsedAppointment(client,session,note,now=Date.now(
  if(result.data?.id!==session.id||result.data.status!=='cancelled'||result.data.cancellation_note!==message)throw Error('Avlysinga vart ikkje stadfesta. Avtalen kan ha blitt endra. Oppdater før nytt forsøk.')
  return result.data
 }
+
+// Past unanswered suggested times are a display-only archive, not a refusal.
+export function isExpiredPtRequest(row,now=Date.now()){
+ if(!row||row.status!=='pending'||row.pt_session_id||row.archived_at)return false
+ const dates=[row.preferred_at,row.alternative_at].filter(Boolean).map(Date.parse)
+ return dates.length>0&&dates.every(d=>Number.isFinite(d)&&d<now)
+}

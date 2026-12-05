@@ -72,3 +72,5 @@
 .customer-home-grid .simple-home-action{min-height:84px;padding:10px;min-width:0}
 .customer-pt-invite{padding:10px 12px}
 @media(max-width:400px){.customer-plan-hero{min-height:76px;padding:10px 12px}.customer-home-grid .simple-home-action{min-height:88px}.customer-home-quick-actions button{min-width:0;flex:1 1 100px;min-height:44px}}
+
+.gg-simple-rank{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #46566b;border-radius:12px}.gg-simple-rank>div{display:grid;gap:3px}.gg-simple-rank>span{color:#ffbf57;letter-spacing:2px}.simple-welcome + .gg-daily-strip,.gg-daily-strip{background:linear-gradient(110deg,#5a351a,#242b3a)!important;border:2px solid #ff9d42!important;color:#fff!important}.gg-daily-strip .gg-daily-kicker{color:#ffd0a4!important}.gg-daily-strip .gg-daily-date{background:#ff9d42!important;color:#161c26!important}.gg-daily-strip .gg-daily-copy strong{color:#fff!important;font-weight:800}.calendar-day-number{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}

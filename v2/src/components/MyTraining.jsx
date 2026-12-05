@@ -12,7 +12,7 @@ const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', reco
 const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('nn-NO', { day: 'numeric', month: 'short' }) : ''
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
-export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false }) {
+export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false }) {
   const [assignments, setAssignments] = useState([])
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
@@ -80,6 +80,11 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
   if (loading) return <div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div>
 
+  if(compactHome){
+    if(error)return <section className="customer-plan-program"><p role="alert">Kunne ikkje henta neste økt.</p><button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></section>
+    if(!nextSession)return null
+    return <article className="customer-next-session" aria-label="Neste PT-økt"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p><button type="button" className="primary-button" disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17}/>{launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'}</button>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
+  }
   return <div className={simpleMode ? 'my-training simple-assigned customer-training-plan' : 'my-training customer-training-plan'}>
     <header className="training-heading customer-plan-heading">
       <div><span className="section-kicker">DI TRENING</span><h3>Min treningsplan</h3><p>Start med økta som er tilrådd nedanfor.</p></div>

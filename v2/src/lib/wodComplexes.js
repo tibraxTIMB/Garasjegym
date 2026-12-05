@@ -68,3 +68,6 @@ export function plannedComplexCycles(item,level='rx'){
 export function confirmWeightedComplexSets(sets=[],cycles=1){
  return sets.map(set=>!set.complex_status&&set.load_kg!=null&&String(set.load_kg).trim()!==''&&Number.isFinite(Number(set.load_kg))&&Number(set.load_kg)>=0?{...set,complex_status:'complete',reps:String(cycles)}:set)
 }
+
+// Keep complex as a movement inside compatible formats, not a required workout format.
+export function canAddComplex(format){return ['Strength','Superset','Complex','Eigen økt','AMRAP','EMOM','For Time','Chipper'].includes(format)||/^E[1-7](?:\.\d+)?MOM$/.test(format||'')}

@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   audit:
-    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203') && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203' || github.head_ref == 'fix/lean-wod-complex') && github.event.pull_request.head.repo.full_name == github.repository) }}
     env:
       AUDIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     runs-on: ubuntu-24.04
