@@ -19,3 +19,24 @@ test('paired member chooses before local start; active watch always wins, unpair
  assert.equal(dualwerkLaunchState({active:true,sawActive:false,paired:false}),'active');
  assert.equal(dualwerkLaunchState({active:false,sawActive:true,paired:true}),'none');
 });
+
+import {dualwerkMonotonicNow,dualwerkDisplaySeconds} from '../src/lib/dualwerk-view.js'
+import {readFileSync} from 'node:fs'
+test('mobile clock uses monotonic local time and does not depend on wall-clock adjustments',()=>{
+ const first=dualwerkMonotonicNow()
+ const original=Date.now
+ try{
+  Date.now=()=>0
+  const second=dualwerkMonotonicNow()
+  Date.now=()=>Number.MAX_SAFE_INTEGER
+  const third=dualwerkMonotonicNow()
+  assert.ok(second>=first&&third>=second&&third-first<1000)
+ }finally{Date.now=original}
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.doesNotMatch(source,/Date\.now\(/)
+ assert.match(source,/let lastPoll=-Infinity/)
+ assert.match(source,/const receipt=dualwerkMonotonicNow\(\);setCurrent\(next\);setReceived\(receipt\);setNow\(receipt\)/)
+ const snapshot={...r,snapshot:{...r.snapshot,direction:'down'}}
+ assert.equal(dualwerkDisplaySeconds(snapshot,{now:2200,received:1000,failed:false}),41)
+ assert.equal(dualwerkDisplaySeconds(snapshot,{now:900,received:1000,failed:false}),42)
+})

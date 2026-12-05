@@ -28,3 +28,7 @@ export function dualwerkDisplaySeconds(r,{now,received,failed}){
  const seconds=Math.floor(Math.max(0,age)/1000)
  return s.direction==='down'?Math.max(0,s.displaySeconds-seconds):Math.min(86400,s.displaySeconds+seconds)
 }
+
+// Relative monotonic time only: never compare with server Unix timestamps.
+// The relay supplies ageMs; this clock measures time since local receipt.
+export function dualwerkMonotonicNow(){return globalThis.performance.now()}
