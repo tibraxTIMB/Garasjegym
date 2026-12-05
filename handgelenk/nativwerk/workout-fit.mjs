@@ -17,10 +17,11 @@ export function encodeWorkout(plan,exerciseCatalogue=catalogue){
  for(const [i,s] of plan.steps.entries()){
   if(s.kind==='set'){
    const row=exerciseCatalogue.rows.find(r=>r.exerciseId===s.exerciseId)
-   if(!row||row.status!=='exact'||row.category!=='Styrke'||!row.mapping||!int(s.reps,1,999)||!int(s.kg*100,0,65534)||typeof s.kg!=='number')fail('Unsupported strength step or weight')
+   const weightUnits=Math.round(s.kg*100)
+   if(!row||row.status!=='exact'||row.category!=='Styrke'||!row.mapping||!int(s.reps,1,999)||typeof s.kg!=='number'||!Number.isFinite(s.kg)||s.kg<0||!int(weightUnits,0,65534)||Math.abs(s.kg*100-weightUnits)>1e-8)fail('Unsupported strength step or weight')
    const {categoryCode,subtypeCode}=row.mapping
    if(!int(categoryCode,0,65533)||!int(subtypeCode,0,65534))fail('Invalid mapping')
-   put(2,u(i,2),[29],u(s.reps,4),[2],u(0,4),[0],u(categoryCode,2),u(subtypeCode,2),u(s.kg*100,2),u(1,2));active++
+   put(2,u(i,2),[29],u(s.reps,4),[2],u(0,4),[0],u(categoryCode,2),u(subtypeCode,2),u(weightUnits,2),u(1,2));active++
   }else if(s.kind==='rest'){
    if(i===0||i===plan.steps.length-1||plan.steps[i-1].kind!=='set'||plan.steps[i+1].kind!=='set'||!int(s.seconds,1,1800))fail('Rest must be between actual planned sets')
    put(3,u(i,2),[0],u(s.seconds*1000,4),[2],u(0,4),[1])

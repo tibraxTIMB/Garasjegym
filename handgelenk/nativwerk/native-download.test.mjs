@@ -1,3 +1,4 @@
+import {encodeWorkout} from './workout-fit.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createNativeDownloadHandler} from './native-download.mjs'
@@ -33,4 +34,12 @@ test('unsupported plan never yields binary content',async()=>{
  const h=createNativeDownloadHandler({bridge,enabled:true,clock:now})
  const r=await h(new Request(url(id),{headers:{Authorization:'Bearer '+'x'.repeat(43)}}))
  assert.equal(r.status,422);assert.equal((await r.arrayBuffer()).byteLength,0)
+})
+
+test('FIT planned weights accept exact centi-kilograms despite floating point representation',()=>{
+ const plan=kg=>({...pilot,steps:[{...pilot.steps[0],kg}]})
+ for(const kg of [1.1,2.55,20.1,22.5,0,655.34])assert.ok(encodeWorkout(plan(kg)).length>14)
+ for(const kg of [-0.01,1.111,655.35,Infinity,NaN,'1.1'])assert.throws(()=>encodeWorkout(plan(kg)),/Unsupported strength step/)
+ const a=encodeWorkout(plan(1.1)),b=encodeWorkout(plan(1.10))
+ assert.deepEqual(a,b)
 })
