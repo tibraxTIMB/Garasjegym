@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createNativeReconciler} from './native-reconcile.mjs'
-import {fitCRC} from '../integration/eisenbruecke/b19-fit.mjs'
+import {fitCRC,scanFit} from '../integration/eisenbruecke/b19-fit.mjs'
 import pilot from './pilot.json' with {type:'json'}
 import catalogue from '../integration/eisenbruecke/e01-catalogue.json' with {type:'json'}
 const owner='00000000-0000-4000-8000-000000000001',device='00000000-0000-4000-8000-000000000002',planId='a'.repeat(32),launchEpoch=Date.parse('2026-12-04T12:00:00Z')/1000,start=launchEpoch-631065600+10
@@ -12,15 +12,15 @@ const activity={activityId:123,activityName:receipt.workoutName,activityType:{ty
 const le=(n,len)=>{const b=Buffer.alloc(len);b.writeUIntLE(n,0,len);return b}
 const def=(l,g,fields)=>Buffer.from([64|l,0,0,g&255,g>>8,fields.length,...fields.flat()])
 const msg=(l,...b)=>Buffer.concat([Buffer.from([l]),...b])
-function fixture(){
- const set=(offset,reps,kg)=>msg(2,le(1,1),le(20000,4),le(start+offset,4),le(reps,2),le(kg*16,2),le(m.categoryCode,2),le(m.subtypeCode,2))
- const body=Buffer.concat([def(0,0,[[0,1,0]]),msg(0,le(4,1)),def(1,18,[[2,4,134],[5,1,0],[6,1,0],[7,4,134],[8,4,134]]),msg(1,le(start,4),le(10,1),le(20,1),le(120000,4),le(110000,4)),def(2,225,[[5,1,0],[0,4,134],[6,4,134],[3,2,132],[4,2,132],[7,2,132],[8,2,132]]),set(5,4,22.5),set(85,6,25),def(3,20,[[3,1,2]]),msg(3,le(120,1))])
- const h=Buffer.alloc(14);h[0]=14;h[1]=32;h.writeUInt32LE(body.length,4);h.write('.FIT',8);h.writeUInt16LE(fitCRC(h.subarray(0,12)),12);const b=Buffer.concat([h,body]);return Buffer.concat([b,le(fitCRC(b),2)])
+function fixture({partial=false,unknownLoad=false,headerSize=14,wrongExercise=false}={}){
+ const set=(offset,reps,kg)=>msg(2,le(1,1),le(20000,4),le(start+offset,4),le(reps,2),le(kg===null?65535:kg*16,2),le(wrongExercise?65534:m.categoryCode,2),le(m.subtypeCode,2))
+ const body=Buffer.concat([def(0,0,[[0,1,0]]),msg(0,le(4,1)),def(1,18,[[2,4,134],[5,1,0],[6,1,0],[7,4,134],[8,4,134]]),msg(1,le(start,4),le(10,1),le(20,1),le(120000,4),le(110000,4)),def(2,225,[[5,1,0],[0,4,134],[6,4,134],[3,2,132],[4,2,132],[7,2,132],[8,2,132]]),set(5,4,unknownLoad?null:22.5),...(partial?[]:[set(85,6,25)]),def(3,20,[[3,1,2]]),msg(3,le(120,1))])
+ const h=Buffer.alloc(headerSize);h[0]=headerSize;h[1]=32;h.writeUInt32LE(body.length,4);h.write('.FIT',8);if(headerSize===14)h.writeUInt16LE(fitCRC(h.subarray(0,12)),12);const b=Buffer.concat([h,body]);return Buffer.concat([b,le(fitCRC(b),2)])
 }
 const args={verifiedOwnerId:owner,attemptId:receipt.attemptId}
-function setup({activities=[activity],existing=[],bound=true}={}){
+function setup({activities=[activity],existing=[],bound=true,original=fixture()}={}){
  const calls={list:0,get:0,download:0}
- const run=createNativeReconciler({enabled:true,loadReceipt:async(o,a)=>o===owner&&a===receipt.attemptId?receipt:null,getExistingLinks:async()=>existing,readerForOwner:async o=>bound&&o===owner?{list:async()=>{calls.list++;return activities},get:async id=>{calls.get++;return {activityId:id}},downloadOriginal:async()=>{calls.download++;return fixture()}}:null})
+ const run=createNativeReconciler({enabled:true,loadReceipt:async(o,a)=>o===owner&&a===receipt.attemptId?receipt:null,getExistingLinks:async()=>existing,readerForOwner:async o=>bound&&o===owner?{list:async()=>{calls.list++;return activities},get:async id=>{calls.get++;return {activityId:id}},downloadOriginal:async()=>{calls.download++;return original}}:null})
  return {run,calls}
 }
 test('automatic read-only discovery waits, handles renamed or ambiguous activities, never auto-imports',async()=>{
@@ -37,4 +37,21 @@ test('wrong owner, unbound account, linked attempt, unconfirmed or stale selecti
  for(const [opts,input] of [[{}, {...args,verifiedOwnerId:'other'}],[{bound:false},args],[{existing:[{ownerId:owner,attemptId:receipt.attemptId,activityId:'123'}]},args],[{}, {...args,selectedActivityId:'123'}],[{}, {...args,selectedActivityId:'124',selectionConfirmed:true}],[{existing:[{ownerId:owner,activityId:'123'}]}, {...args,selectedActivityId:'123',selectionConfirmed:true}]]){
   const {run,calls}=setup(opts);const r=await run(input);assert.notEqual(r.status,'native-import-preview');assert.equal(calls.download,0)
  }
+})
+
+test('early finish and unknown weight preserve actual recorded sets without creating planned values',async()=>{
+ const original=fixture({partial:true,unknownLoad:true,headerSize:12})
+ const before=Buffer.from(original)
+ const {run}=setup({original})
+ const r=await run({...args,selectedActivityId:'123',selectionConfirmed:true})
+ assert.equal(r.status,'native-import-preview')
+ assert.equal(r.partial,true);assert.equal(r.plannedSetCount,2);assert.equal(r.performedSetCount,1);assert.equal(r.unknownLoadCount,1)
+ assert.deepEqual(r.performed.map(s=>[s.reps,s.loadKg]),[[4,null]])
+ assert.equal(r.writes,0);assert.equal(r.autoImport,false);assert.deepEqual(original,before)
+ assert.throws(()=>scanFit(original),/Invalid FIT/)
+ assert.ok(scanFit(original,{readOnly:true}).some(row=>row.global===225&&!row.definition))
+ const corrupt=Buffer.from(original);corrupt[corrupt.length-3]^=1
+ assert.throws(()=>scanFit(corrupt,{readOnly:true}),/Invalid FIT/)
+ const wrong=setup({original:fixture({partial:true,wrongExercise:true})})
+ assert.equal((await wrong.run({...args,selectedActivityId:'123',selectionConfirmed:true})).status,'review-required')
 })

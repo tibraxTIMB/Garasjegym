@@ -10,9 +10,13 @@ const fail=m=>{throw Error(m)}
 const hash=b=>createHash('sha256').update(b).digest('hex')
 export function fitCRC(b){let c=0;for(const v of b){c^=v;for(let j=0;j<8;j++)c=(c&1)?(c>>>1)^0xa001:c>>>1}return c}
 function u(b,le=true){if(!b||![1,2,4].includes(b.length))fail('Missing or unsupported FIT field');return b.readUIntLE&&le?b.readUIntLE(0,b.length):b.readUIntBE(0,b.length)}
-export function scanFit(p){
- if(!Buffer.isBuffer(p)||p.length<16||p.length>32*1024*1024||p[0]!==14||p.toString('ascii',8,12)!=='.FIT'||p.readUInt32LE(4)+16!==p.length||fitCRC(p)!==0||fitCRC(p.subarray(0,14))!==0)fail('Invalid FIT header or CRC')
- let i=14,end=p.length-2;const defs=new Map(),rows=[]
+export function scanFit(p,{readOnly=false}={}){
+ // Keep the exact legacy header contract for FIT enrichment. Native readback
+ // can also inspect standard 12-byte headers, with mandatory file integrity.
+ if(!Buffer.isBuffer(p)||p.length<14||p.length>32*1024*1024)fail('Invalid FIT header or CRC')
+ const header=p[0]
+ if((header!==14&&!(readOnly&&header===12))||p.length<header+2||p.toString('ascii',8,12)!=='.FIT'||p.readUInt32LE(4)+header+2!==p.length||fitCRC(p)!==0||(header===14&&fitCRC(p.subarray(0,14))!==0))fail('Invalid FIT header or CRC')
+ let i=header,end=p.length-2;const defs=new Map(),rows=[]
  const take=n=>{if(!Number.isInteger(n)||n<0||i+n>end)fail('Truncated FIT');const v=p.subarray(i,i+n);i+=n;return v}
  while(i<end){
   const pos=i,h=take(1)[0],local=h&15

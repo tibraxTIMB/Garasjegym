@@ -32,18 +32,20 @@ export function previewNativeImport({binding,watchPlan,rows,existing=[]}){
  const audit=inspectNativeRows(rows,prepared.plan)
  if(!['native-sets-match-plan','native-sets-present-review'].includes(audit.status))return stop(audit.status)
  const planned=prepared.plan.steps.filter(s=>s.kind==='set')
- if(audit.active.length!==planned.length||audit.differences.some(d=>!/^set-\d+-(reps|kg)$/.test(d)))return stop('exercise-sequence-or-timing-mismatch')
+ // A shortened recording is acceptable only as an exact exercise prefix.
+ // Keep all structural/timing checks; never fabricate the omitted suffix.
+ if(!audit.active.length||audit.active.length>planned.length||audit.differences.some(d=>d!=='set-count'&&!/^set-\d+-(reps|kg)$/.test(d)))return stop('exercise-sequence-or-timing-mismatch')
  const performed=[]
- for(let i=0;i<planned.length;i++){
+ for(let i=0;i<audit.active.length;i++){
   const a=audit.active[i],p=planned[i]
-  if(!whole(a.reps,1,2000)||!Number.isFinite(a.kg)||a.kg<0||a.kg>1000||
+  if(!whole(a.reps,1,2000)||(a.kg!==null&&(!Number.isFinite(a.kg)||a.kg<0||a.kg>1000))||
    a.start===null||!Number.isFinite(a.durationSeconds)||a.durationSeconds<=0||
    a.start<start||a.start+a.durationSeconds>start+elapsed/1000+1)return stop('missing-or-invalid-performed-set')
   performed.push({exerciseId:p.exerciseId,reps:a.reps,loadKg:a.kg,offsetSeconds:a.start-start,durationSeconds:a.durationSeconds})
  }
  return {status:'native-import-preview',writes:0,ownerId:binding.ownerId,activityId:binding.activityId,attemptId:binding.attemptId,planId:binding.planId,
   workoutDate:binding.workoutDate,wodId:watchPlan.wodId,level:watchPlan.level,startedAtEpoch:start+epoch,elapsedSeconds:elapsed/1000,timerSeconds:timer/1000,
-  heartRateRecords:audit.heartRateRecords,performed,planDifferences:audit.differences}
+  heartRateRecords:audit.heartRateRecords,performed,plannedSetCount:planned.length,performedSetCount:performed.length,partial:performed.length<planned.length,unknownLoadCount:performed.filter(s=>s.loadKg===null).length,planDifferences:audit.differences}
 }
 export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  if(!validId(binding?.activityId)||binding.selectionConfirmed!==true)return stop('trusted-selection-required')
@@ -51,7 +53,7 @@ export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  const detail=await reader.get(binding.activityId)
  if(String(detail?.activityId)!==binding.activityId)return stop('activity-identity-mismatch')
  const bytes=await reader.downloadOriginal(binding.activityId)
- const preview=previewNativeImport({binding,watchPlan,existing,rows:scanFit(bytes)})
+ const preview=previewNativeImport({binding,watchPlan,existing,rows:scanFit(bytes,{readOnly:true})})
  if(preview.status!=='native-import-preview')return preview
  return {...preview,originalSHA256:createHash('sha256').update(bytes).digest('hex')}
 }
