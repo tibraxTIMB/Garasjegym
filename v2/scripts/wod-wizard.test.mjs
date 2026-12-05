@@ -172,7 +172,9 @@ test('mobile visual controls are scoped separately from Werkstatt',()=>{
 
 test('benchmark collection uses existing saved WOD ids in the folder and part picker',()=>{
  const library=readFileSync(new URL('../src/components/WodLibrary.jsx',import.meta.url),'utf8')
- assert.match(library,/changeCollection\('benchmark'\);setQuery\(''\);setShowAdvancedFilters\(false\)/)
+ assert.match(library,/\['benchmark','Benchmark-WOD'\]/)
+ assert.match(library,/onClick=\{\(\)=>\{changeCollection\(id\);setQuery\(''\)\}\}/)
+ assert.match(library,/aria-label="Samlingar"/)
  assert.match(library,/quickFilter==='benchmark'&&categoryOf\(w\)==='benchmark'/)
  assert.match(library,/quickFilter==='benchmark'&&<div className="librarium-plan-heading"/)
  assert.match(code,/<optgroup key=\{group\} label=\{group==='benchmark'\?'Benchmark-WOD':'Andre WOD-ar'\}/)
