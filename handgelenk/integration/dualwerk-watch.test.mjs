@@ -92,3 +92,15 @@ test('remote delivery is opt-in, ack is immediate and receipt loss retries only 
  a.advance(4000);a.x.dualSendAck();assert.deepEqual(a.requests[3].body,a.requests[2].body)
  a.response(a.requests[3],200,{session:{deviceId:'watch-a',attemptId:'1796370000-1',planId:'a'.repeat(32),snapshot:{seq:3},command:{id:'cmd',status:'applied'}}});assert.equal(a.x.dualRemoteAck,null);assert.equal(a.x.dualAccepted,3)
 })
+
+// Scope is intentionally AMRAP rounds, not strength sets or guided Fran reps.
+test('remote round confirmation uses the existing debounced watch lap action and acknowledges only an increment',()=>{
+ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8')
+ const apply=app.slice(app.indexOf('    function dualApplyRemote('),app.indexOf('    // Display snapshots never write a separate result.'))
+ assert.match(app,/engine\.mode==0&&!part\["warm"\]&&engine\.lapCount\(\)<120\)\{allowed\.add\("register"\)/)
+ assert.match(app,/dualSameActions\(prev\["allowed"\],allowed\)/)
+ assert.match(apply,/dualHasAction\(snap\["allowed"\],action\)/)
+ assert.match(apply,/action\.equals\("register"\)\)\{var before=engine\.lapCount\(\);back\(\);if\(engine\.lapCount\(\)==before\+1\)/)
+ assert.match(app,/tickDelta\(now,lastLap\)<2000/)
+ assert.match(app,/if\(after!=null\)\{after\["commandId"\]=c\["id"\];after\["outcome"\]=outcome/)
+})

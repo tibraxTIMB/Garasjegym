@@ -479,16 +479,27 @@ class HandgelenkView extends Ui.View {
             lastDraw=now;lastScreen=screen;Ui.requestUpdate();
         }
     }
-    // Experimental remote pause/resume only. Existing watch actions remain authoritative.
+    // Remote pause/resume and explicit AMRAP round confirmation. Watch actions remain authoritative.
+    function dualHasAction(allowed,action){
+        if(!(action instanceof L.String)){return false;}
+        for(var i=0;i<allowed.size();i+=1){if(allowed[i].equals(action)){return true;}}
+        return false;
+    }
+    function dualSameActions(a,b){
+        if(a.size()!=b.size()){return false;}
+        for(var i=0;i<a.size();i+=1){if(!a[i].equals(b[i])){return false;}}
+        return true;
+    }
     function dualApplyRemote(){
         var c=bridge.dualRemote;bridge.dualRemote=null;
         var now=Sys.getTimer();var body=dualSnapshot(now,null);
         if(body==null||!(c instanceof L.Dictionary)||!(c["id"] instanceof L.String)){return;}
         var snap=body["snapshot"];var valid=c["validForMs"];var age=tickDelta(now,bridge.dualRemoteSent);
         var accepted=bridge.dualAcceptedSnapshot;var action=c["action"];var outcome="rejected";
-        if(accepted!=null&&valid instanceof L.Number&&valid>0&&valid<=4000&&age>=0&&age<valid&&c["revision"]==accepted["revision"]&&snap["revision"]==c["revision"]&&c["phaseKey"] instanceof L.String&&c["phaseKey"].equals(snap["phaseKey"])&&snap["allowed"].size()==1&&snap["allowed"][0].equals(action)){
+        if(accepted!=null&&valid instanceof L.Number&&valid>0&&valid<=4000&&age>=0&&age<valid&&c["revision"]==accepted["revision"]&&snap["revision"]==c["revision"]&&c["phaseKey"] instanceof L.String&&c["phaseKey"].equals(snap["phaseKey"])&&dualHasAction(snap["allowed"],action)){
             if(action.equals("pause")){select();if(engine.state==2){outcome="applied";}}
             else if(action.equals("resume")){pauseChoice=0;pauseAction();if(engine.state==1){outcome="applied";}}
+            else if(action.equals("register")){var before=engine.lapCount();back();if(engine.lapCount()==before+1){outcome="applied";}}
         }
         var after=dualSnapshot(Sys.getTimer(),null);
         if(after!=null){after["commandId"]=c["id"];after["outcome"]=outcome;bridge.dualRemoteAck=after;}
@@ -527,11 +538,15 @@ class HandgelenkView extends Ui.View {
         var allowed=[];var phaseKey=program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase;var revision=seq;
         if(bridge.dualControl==true){
             if(terminalState==null&&!commandOpen&&!discarding&&!engine.prep&&storageOk&&!reviewReady&&!saveIntent){
-                if(state.equals("running")&&(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&(engine.limit()==0||partElapsed<engine.limit())){allowed.add("pause");}
+                if(state.equals("running")&&(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&(engine.limit()==0||partElapsed<engine.limit())){
+                    allowed.add("pause");
+                    // No remote strength set: a round is explicitly confirmed by the athlete.
+                    if(engine.mode==0&&!part["warm"]&&engine.lapCount()<120){allowed.add("register");}
+                }
                 else if(state.equals("paused")&&screen==19){allowed.add("resume");}
             }
             var prev=bridge.dualAcceptedSnapshot;
-            if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&prev["allowed"].size()==allowed.size()&&(allowed.size()==0||prev["allowed"][0].equals(allowed[0]))){revision=prev["revision"];}
+            if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&dualSameActions(prev["allowed"],allowed)){revision=prev["revision"];}
         }
         return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed}};
     }
