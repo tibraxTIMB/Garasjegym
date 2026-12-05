@@ -24,6 +24,13 @@ export const DETAILED_MUSCLE_LABELS={
   "rotatorCuff": "Rotatormansjett"
 }
 export const EXERCISE_MUSCLE_PROFILES={
+ "banded snatch deadlift": {"mode":"strength","primary":["glutes","quads","hamstrings"],"secondary":["upperBack","lowerBack"],"stabilizers":["abs","forearms","lats"]},
+ "beinhev på benk bench leg raise": {"mode":"strength","primary":["hipFlexors","abs"],"secondary":[],"stabilizers":["obliques"]},
+ "burpees over bar dbl hop": {"mode":"mixed","primary":["chest","triceps","quads","glutes"],"secondary":["calves","frontDelts"],"stabilizers":["abs","obliques"]},
+ "kettlebell around the world": {"mode":"stability","primary":["obliques","abs","forearms"],"secondary":["frontDelts","upperBack"],"stabilizers":["rotatorCuff","lowerBack"]},
+ "pendlay row": {"mode":"strength","primary":["lats","upperBack"],"secondary":["biceps","rearDelts"],"stabilizers":["abs","lowerBack","forearms","hamstrings"]},
+ "shuttle run box jump": {"mode":"mixed","primary":["quads","glutes","calves"],"secondary":["hamstrings","hipFlexors"],"stabilizers":["abs","abductors"]},
+
  "air squat": {
   "mode": "strength",
   "primary": [

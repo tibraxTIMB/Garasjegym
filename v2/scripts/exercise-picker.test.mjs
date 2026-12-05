@@ -32,3 +32,35 @@ test('recent choices are isolated by member, ordered and deduplicated',()=>{
  assert.equal(pickerViewMatch({name:'Halo'},'recent',[],readPickerRecent('a',storage)),true)
  assert.equal(pickerViewMatch({name:'Halo'},'favorites',['Swing'],[]),false)
 })
+
+import {motionIdentity} from '../src/lib/exerciseMark.js'
+import {exerciseBrowseCategory} from '../src/lib/exerciseCategories.js'
+import {exerciseMuscleProfile} from '../src/lib/exerciseMuscleProfiles.js'
+test('catalogue equipment gaps have named filters, not just an Other bucket',()=>{
+ const cases=[
+ ['90/90 hip switches','Matte','kroppsvekt'],['Calf stretch','Vegg','kroppsvekt'],
+ ['Pec doorway stretch','Dørkarm','kroppsvekt'],['Beinhev på benk (Bench Leg Raise)','Benk','bench'],
+ ['Incline press','Manualar / skråbenk','bench'],['Sit-to-stand','Stol','bench'],
+ ['Double Under','Hoppetau','rope'],['Ring row','Ringar','rings'],['Ab Wheel Rollout','Ab wheel','abwheel'],
+ ['Jogging','Løping','running'],['Leg Press','Beinpress','apparat']]
+ for(const [name,equipment,key] of cases){
+  assert.equal(matchesPickerEquipment({name,equipment},key),true,name)
+  assert.equal(matchesPickerEquipment({name,equipment},'other'),false,name)
+ }
+ assert.equal(matchesPickerEquipment({name:'New exercise',equipment:'Custom equipment'},'other'),true)
+})
+test('hanging movements are not classified as barbell strength',()=>{
+ for(const name of ['Active Hang','Dead Hang','Flexed-arm Hang']){
+  const ex={name,equipment:'Pull-up-stong',category:'Styrke'}
+  assert.equal(exerciseBrowseCategory(ex),'Gymnastikk')
+  assert.equal(matchesPickerEquipment(ex,'stong'),false)
+  assert.equal(motionIdentity(ex).gear,'none')
+ }
+ assert.deepEqual(motionIdentity({name:'Dips',equipment:'Stativ/ringar'}),{pose:'dip',gear:'none'})
+})
+test('six formerly missing catalogue names now have explicit qualitative muscle profiles',()=>{
+ for(const name of ['Banded Snatch Deadlift','Beinhev på benk (Bench Leg Raise)','Burpees Over Bar Dbl. Hop','Kettlebell Around the World','Pendlay Row','Shuttle Run Box Jump']){
+  const profile=exerciseMuscleProfile(name)
+  assert.ok(profile?.primary?.length,name)
+ }
+})
