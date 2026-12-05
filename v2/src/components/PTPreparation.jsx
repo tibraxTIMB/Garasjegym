@@ -21,8 +21,8 @@ export default function PTPreparation({session,references=[],onReview,expanded=f
  const items=equipmentItemsForSamspel(preparationItems(session?.workout_snapshot||{}),schema.samspel).concat(samspelParts.flatMap((part,i)=>equipmentItemsForSamspel([],part.config).map(x=>({...x,key:x.key+'-'+i}))))
  const {status:inventoryStatus,values:capacityValues,rows:inventoryRows}=useInventoryCapacity(items,session?.workout_snapshot?.timer_settings?.workout_schema?.equipment_plan||{})
  if(!p.format&&!p.minutes&&!p.focus&&!p.note&&!p.preparation&&!p.materials&&!items.length&&!referenceKey)return null
- return <details className="customer-plan-details" open={expanded||undefined}>
-  <summary>Førebu økta {referenceKey?'· tidlegare resultat':''}</summary>
+ return <details className="customer-plan-details gg-preparation-action" open={expanded||undefined}>
+  <summary><span>Førebu økta</span><small>{referenceKey?'Utstyr, oppvarming og tidlegare resultat':'Utstyr, oppvarming og øktinfo'}</small></summary>
   <div style={{display:'grid',gap:4,padding:'8px 0'}}>
    {(p.format||p.minutes)&&<small>{[p.format,p.minutes?p.minutes+' min':null].filter(Boolean).join(' · ')}</small>}
    {samspel&&<section aria-label="Samspel-førebuing"><strong>Samspel · {samspel.participant_count||2} utøvarar</strong><div className="gg-samspel-roles">{samspelStationLabels(samspel,samspelRoles(samspel,0)).map((role,i)=><small key={i}>P{i+1} · {role}</small>)}</div><small>{samspelRoundInstruction(samspel)}</small></section>}
