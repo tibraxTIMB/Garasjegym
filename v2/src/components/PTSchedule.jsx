@@ -4,6 +4,7 @@ import {createPortal} from 'react-dom'
 import {CalendarDays,ChevronLeft,ChevronRight,Plus,X,Clock3} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import WodPicker from './WodPicker.jsx'
+import PTPreparation from './PTPreparation.jsx'
 import {addDays,osloDay,weekStart,slotDate,dateSlot,validDate,validTime,planDate,planTime,calendarEntries,entriesForDay,makePlanRows,makeDirectRows,canMovePlan,canMoveDirect,appointmentTime} from '../lib/ptSchedule.js'
 import './pt-schedule.css'
 
@@ -42,10 +43,10 @@ function ScheduleModal({label,choosing=false,children}){
  },[])
  return createPortal(<div className="pt2-modal-backdrop gg-schedule-backdrop"><section ref={dialog} tabIndex={-1} className={'pt2-modal gg-schedule-dialog'+(choosing?' gg-schedule-choosing':'')} role="dialog" aria-modal="true" aria-label={label}>{children}</section></div>,document.body)
 }
-export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[],usage=null,appointments=[],initialDate='',initialMode,onClose,onSaved}){
+export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[],usage=null,appointments=[],initialDate='',initialMode,initialWodId,onClose,onSaved}){
  const [mode,setMode]=useState(initialMode||(program&&initialDate?'plan':'free'))
  const [date,setDate]=useState(initialDate||osloDay()),[time,setTime]=useState(''),[week,setWeek]=useState(()=>String(dateSlot(program,initialDate||osloDay())?.week||1)),[day,setDay]=useState(()=>String(dateSlot(program,initialDate||osloDay())?.day||1))
- const [appointmentId,setAppointmentId]=useState(''),[ids,setIds]=useState([]),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[choose,setChoose]=useState(true)
+ const [appointmentId,setAppointmentId]=useState(''),[ids,setIds]=useState(()=>wods.some(w=>w.id===initialWodId)?[initialWodId]:[]),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[choose,setChoose]=useState(()=>!wods.some(w=>w.id===initialWodId))
  const lock=useRef(false)
  const [standaloneReady,setStandaloneReady]=useState(false)
  useEffect(()=>{let live=true;supabase.from('pt_wod_assignments').select('scheduled_date,scheduled_time').limit(1).then(({error})=>{if(live)setStandaloneReady(!error)}).catch(()=>{if(live)setStandaloneReady(false)});return()=>{live=false}},[])
@@ -93,6 +94,7 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
   <header className="gg-schedule-head"><div><h3>Tildel WOD</h3><small>Mottakar: <b>{clientName}</b></small></div><button type="button" className="icon-button" aria-label="Lukk tildeling" disabled={busy} onClick={onClose}><X size={20}/></button></header>
   {choose?<WodPicker compact wods={wods} usage={usage} selectedIds={ids} multiple onChange={v=>{setIds(v);if(v.length)setChoose(false)}} onCancel={onClose} title="Vel ein eller fleire WOD-ar" hint="Gjenbruk frå biblioteket – ingen kopiar."/>:<>
    <div className="gg-schedule-selection"><strong>{chosen.map(w=>w.name).join(' · ')}</strong><button type="button" className="text-button" disabled={busy} onClick={()=>setChoose(true)}>Endra val</button></div>
+   {chosen.map(wod=><div key={wod.id} className="gg-assignment-prep">{chosen.length>1&&<strong>{wod.name}</strong>}<PTPreparation session={{workout_snapshot:wod,estimated_minutes:wod.duration_minutes,coach_note:note}}/>{(usage?.[wod.id]?.assigned||usage?.[wod.id]?.planned||usage?.[wod.id]?.completed)?<small role="status">Sjekk tidlegare tildelingar og planøkter før du tildeler denne WOD-en på nytt.</small>:null}</div>)}
    <section aria-label="Når og korleis?"><DnaChoice label="Tildelingstype" value={mode} disabled={busy} onChange={setMode} options={[{value:'free',label:'Valfri dag'},{value:'deadline',label:'Innan dato'},...(standaloneReady?[{value:'scheduled',label:'Dato og klokkeslett'}]:[]),{value:'appointment',label:'Eksisterande PT-avtale'},...(program?[{value:'plan',label:'Treningsplan'}]:[])]}/></section>
    {mode==='deadline'&&<label>Frist<DnaDateTimeInput type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}{mode==='scheduled'&&<><div className="gg-schedule-fields"><label>Planlagd dato<DnaDateTimeInput type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Klokkeslett (valfritt)<DnaDateTimeInput type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><small>Planlagd eigentrening. Dette opprettar ikkje ein PT-avtale eller låser starten.</small></>}
    {mode==='appointment'&&<label>PT-avtale<select value={appointmentId} onChange={e=>setAppointmentId(e.target.value)}><option value="">Vel dato og klokkeslett</option>{eligible.map(a=><option key={a.id} value={a.id}>{fmt(osloDay(a.starts_at))} kl. {appointmentTime(a.starts_at)} · {a.title}</option>)}</select>{!eligible.length&&<small>Ingen framtidige PT-avtalar. Opprett avtalen i PT-timar først.</small>}</label>}
