@@ -68,7 +68,7 @@ manifest = {
     "integrationSha": sha,
     "mobileSha": sha,
     "watchSha": "bed2521dc0c59ba43d91ab9a941c38b7fbfdcaf0",
-    "nativeSha": "b600f802e1dc6c22359227f597fed8206d6b61f3",
+    "nativeSha": "125fc2cf46bd775f81833ea2e69839f5a2ee4ab0",
     "productionBase": "ae50066f4a676b12da1682a6b010f033eb56eabb",
     "workflowRun": run,
     "automatedJobsPassed": ["mobile", "native-contract", "watch"],

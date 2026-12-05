@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: b600f802e1dc6c22359227f597fed8206d6b61f3
+          ref: 125fc2cf46bd775f81833ea2e69839f5a2ee4ab0
           path: _candidate/native
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify pinned native source and materialize exact disabled overlay
         run: |
-          test "$(git -C _candidate/native rev-parse HEAD)" = 'b600f802e1dc6c22359227f597fed8206d6b61f3'
+          test "$(git -C _candidate/native rev-parse HEAD)" = '125fc2cf46bd775f81833ea2e69839f5a2ee4ab0'
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import path from 'node:path'
@@ -54,7 +54,7 @@ jobs:
           node --test "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-download.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/nativwerk/native-receipt.test.mjs" "$HEILWERK_NATIVE_OVERLAY/handgelenk/integration/dualwerk-control-overlay.test.mjs" v2/scripts/heilwerk-cross-stack.test.mjs
       - name: Verify original FIT readback and owner-bound preview
         working-directory: _candidate/native
-        run: node --test handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs
+        run: node --test handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/nativwerk/physical-pilot.test.mjs
       - name: Verify disabled adapter and foreign origin protection
         run: |
           cd "$RUNNER_TEMP/heilwerk-native"
