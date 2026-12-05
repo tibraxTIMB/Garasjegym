@@ -1125,7 +1125,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Oppdater design");opts.add("Send ventande");if(!hgSimpleProfile()&&nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
+        else if(screen==24){opts.add("Oppdater WOD");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");opts.add("Send ventande");opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater design");if(!hgSimpleProfile()&&nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
@@ -1225,6 +1225,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Garmin: start styrke")&&(screen==12||screen==13)&&nativeCommandEligible()){bridge.launchNativeWorkout(screen==13?program.plan:bridge.planAt(programIndex));}
         else if(choice.equals("Native: hent test")&&screen==24&&nativeCommandEligible()){bridge.downloadNativePilot();}
         else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
+        else if((choice.equals("Mobilvising på")||choice.equals("Mobilvising av"))&&screen==24&&engine.state==0&&!engine.prep&&!program.active){bridge.toggleMirror();}
         else if(choice.equals("Test nett")){bridge.probe();}
         else if(choice.equals("Verifiser GG")){bridge.checkAuth();}
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
