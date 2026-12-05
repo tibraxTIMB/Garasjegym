@@ -17,16 +17,16 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
 }
 export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
  const [open,setOpen]=useState(false)
- const presets=(unit==='sek'?[20,30,40,45,60,90]:[5,10,15,20,30,45]).filter(n=>n<=maximum)
+ const presets=(unit==='sek'?[20,30,40,45,60,90]:[5,10,12,15,20,30,45]).filter(n=>n<=maximum)
  const choose=n=>onChange(String(n))
  return <div className="gg-compact-time gg-studio-clock-field">
   <div className="gg-studio-clock-row">
-   <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
+   <div className="gg-lean-time-value"><span>{label} ({unit})</span><button type="button" aria-label={label+' · endra tid'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{value||'–'}</button></div>
    <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Ferdig med klokke':'Still med klokke'} title={open?'Lukk klokke':'Still med klokke'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
   </div>
   {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
    <div className="gg-compact-time-presets" role="group" aria-label={'Hurtigval i '+unit}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
-   <label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={maximum} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
+   <label>Eige tal ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label><label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={maximum} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
   </div>}
  </div>
 }

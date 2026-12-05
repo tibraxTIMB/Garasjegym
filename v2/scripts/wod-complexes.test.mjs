@@ -64,3 +64,7 @@ test('quick complex confirmation uses programmed cycles but never confirms blank
  assert.deepEqual(confirmWeightedComplexSets(sets,cycles),[{load_kg:'40',reps:'2',complex_status:'complete'},...sets.slice(1)])
  assert.equal(plannedComplexCycles({levels:{rx:{reps:''}}}),1)
 })
+
+import {buildCustomComplex,canAddComplex} from '../src/lib/wodComplexes.js'
+test('a complex is a local movement, not a required separate workout format',()=>{
+ const source=[{exercise_id:'a',name:'Front squat',reps:2},{exercise_id:'b',name:'Push press',reps:1},{exercise_id:'a',name:'Front squat',reps:3}];const original=JSON.stringify(source);const result=buildCustomComplex(source);assert.equal(result.id,null);assert.equal(result.is_complex,true);assert.deepEqual(result.complex_steps,source);assert.equal(JSON.stringify(source),original);for(const format of ['Strength','EMOM','E3MOM','AMRAP','Complex'])assert.equal(canAddComplex(format),true);for(const format of ['Tabata','Stasjonssirkel','Death By',undefined])assert.equal(canAddComplex(format),false);assert.throws(()=>buildCustomComplex(source.slice(0,1)));})
