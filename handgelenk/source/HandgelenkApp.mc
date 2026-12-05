@@ -47,16 +47,12 @@ function hgEditorDirection(field,x,y,result){
 }
 // UHRWERK UI 2: one layout contract for painting and input, normalized by the view.
 function hgHomeRect(id){
-    if(id==0){return [40,57,180,66];}
-    if(id>=1&&id<=4){
-        var col=(id-1)%2;var row=idiv(id-1,2);
-        return [42+col*90,137+row*37,86,33];
-    }
-    if(id==5){return [76,17,108,25];}
+    if(id==0){return [40,57,180,82];}
+    if(id==1){return [56,158,148,44];}
     return [0,0,0,0];
 }
 function hgHomeHit(x,y){
-    for(var i=0;i<6;i+=1){if(hgEditorContains(hgHomeRect(i),x,y)){return i;}}
+    for(var i=0;i<2;i+=1){if(hgEditorContains(hgHomeRect(i),x,y)){return i;}}
     return -1;
 }
 // Settings and data-page rows: one contract for render and touch; no hidden gap actions.
@@ -278,7 +274,7 @@ class HandgelenkView extends Ui.View {
     function prefWindow(){return maxValue(0,minValue(prefRow-1,4));}
     function pageWindow(){return maxValue(0,minValue(pageChoice-1,2));}
     function changePref(delta){prefs.change(prefRow,delta);touchTraining=prefs.touch;applyPrefs();Ui.requestUpdate();}
-    function goHome(){bridge.restoreFirst();screen=22;Ui.requestUpdate();}
+    function goHome(){bridge.restoreFirst();homeChoice=0;screen=22;Ui.requestUpdate();}
     function homeAction(){
         if(homeChoice==0){
             if(bridge.busy){return;}
@@ -286,10 +282,7 @@ class HandgelenkView extends Ui.View {
             if(bridge.count()>0){programIndex=bridge.recommendedIndex();selectPlan();}
             else if(!bridge.validUrl()||bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;}
             else{openWods();}
-        }else if(homeChoice==1){openWods();}
-        else if(homeChoice==2){engine.mode=prefs.favorite;screen=0;}
-        else if(homeChoice==3){openHistory();}
-        else{helpFrom=22;prefRow=0;screen=6;}
+        }else if(homeChoice==1){openCommand();}
         Ui.requestUpdate();
     }
     function openWods(){
@@ -866,7 +859,7 @@ class HandgelenkView extends Ui.View {
         fit.lapWithDetail("SET "+strength.rows.size().toString()+" "+strength.exercises[strength.exercise]+" "+strength.reps.toString()+" reps "+strength.kgText(strength.load));checkpoint();screen=2;vibrate(storageOk?8:3);
     }
     function adjust(delta) {
-        if(screen==22){homeChoice=(homeChoice+delta+5)%5;}
+        if(screen==22){homeChoice=(homeChoice+delta+2)%2;}
         else if(screen==23){discardChoice=discarding?1:(discardChoice+delta+2)%2;}
         else if(screen==20){reviewChoice=(reviewChoice+delta+3)%3;}
         else if(screen==29){reviewPage=(reviewPage+delta+2)%2;}
@@ -1216,8 +1209,7 @@ class HandgelenkView extends Ui.View {
         // All rendered controls use the same normalized rectangles as hit testing.
         if(screen==22){
             var hit=hgHomeHit(x,y);
-            if(hit==5){connectionFrom=22;connectionChoice=0;screen=24;}
-            else if(hit>=0&&hit<5){homeChoice=hit;homeAction();}
+            if(hit>=0&&hit<2){homeChoice=hit;homeAction();}
         }else if(screen==23){
             if(x>=48&&x<212&&y>=125&&y<163){discardChoice=1;select();}
             else if(x>=48&&x<212&&y>=171&&y<207){back();}

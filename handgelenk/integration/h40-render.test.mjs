@@ -58,7 +58,7 @@ test('timer, menu, confirmation and dense list variants render within the circle
  for(const screen of [2,5,7,10,17,19,20,21,22,23,24]){
   for(let i=0;i<12;i++){
    const v=fixture(screen);v.engine.state=i%3;v.engine.mode=i%7;v.engine.prep=i%4===0;v.engine.prepUntil=4000;
-   v.program.active=i%2===0;v.touchTraining=i%2===1;v.homeChoice=i%5;v.connectionChoice=i%4;v.discardChoice=i%2;v.deleteChoice=i%2;v.reviewChoice=i%3;v.reviewPage=i%2;v.editField=i%3;
+   v.program.active=i%2===0;v.touchTraining=i%2===1;v.homeChoice=i%2;v.connectionChoice=i%4;v.discardChoice=i%2;v.deleteChoice=i%2;v.reviewChoice=i%3;v.reviewPage=i%2;v.editField=i%3;
    v.commandOpen=screen===19&&i%2===0;v.commandChoice=i%3;
    painter.render(makeDc(),v,1000);
   }
@@ -97,17 +97,17 @@ test('GIPFELWERK design profiles retain circular geometry across screens',()=>{f
 
 test('FEINSCHLIFF timer header contains pulse independently of interval next exercise',()=>{const v=fixture(2);v.engine.mode=3;v.engine.state=1;v.program.part().mode=3;v.program.part().format='INTERVALL';const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.type==='text'&&x.t.includes('142 bpm')));v.bridge.designValue=(key,fallback)=>key==='showPulse'?false:fallback;const off=makeDc();painter.render(off,v,1000);assert.ok(!off.records.some(x=>x.type==='text'&&x.t.includes('142 bpm')));});
 
-test('UHRWERK UI2 home tiles share exact visible geometry and input bounds',()=>{
+test('home WOD hero and Meir share exact visible geometry and input bounds',()=>{
  const rect=vm.runInContext('hgHomeRect',context),hit=vm.runInContext('hgHomeHit',context);
- for(let i=0;i<6;i++){
+ for(let i=0;i<2;i++){
   const [x,y,w,h]=rect(i);
   assert.equal(hit(x+w/2,y+h/2),i);
   for(const a of [x,x+w])for(const b of [y,y+h])assert.ok(Math.hypot(a-130,b-130)<=127.5);
  }
- assert.equal(hit(130,130),-1);
- for(let selected=0;selected<5;selected++){
+ assert.equal(hit(130,130),0);assert.equal(hit(130,148),-1);assert.equal(hit(130,24),-1);assert.equal(hit(85,145),-1);assert.equal(hit(130,180),1);
+ for(let selected=0;selected<2;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Timer','Historikk','Oppsett','Opne økt'])assert.ok(dc.records.some(x=>x.t===label),label);
+  for(const label of ['Meir','Opne økt'])assert.ok(dc.records.some(x=>x.t===label),label);
  }
 });
 
@@ -136,10 +136,10 @@ test('zero-set action labels fit the watch screen',()=>{for(const prompted of [f
 
 // UHRWERK 3: design quality regression, using actual renderer and synthetic fonts.
 test('home labels remain complete and debug version stays out of primary screen',()=>{
- for(let selected=0;selected<5;selected++){
+ for(let selected=0;selected<2;selected++){
   const v=fixture(22);v.homeChoice=selected;const dc=makeDc();painter.render(dc,v,1000);
-  for(const label of ['Økter','Timer','Historikk','Oppsett','Opne økt'])assert.ok(dc.records.some(r=>r.t===label),label);
-  assert.ok(!dc.records.some(r=>/R10|IQ|UP\/DOWN/.test(r.t??'')));
+  for(const label of ['Meir','Opne økt'])assert.ok(dc.records.some(r=>r.t===label),label);
+  assert.ok(!dc.records.some(r=>/R10|IQ|UP\/DOWN/.test(r.t??'')));for(const hidden of ['Økter','Timer','Historikk','Oppsett'])assert.ok(!dc.records.some(r=>r.t===hidden),hidden);
  }
 });
 test('interval screen has one interval counter and does not pretend untimed work has progress',()=>{
@@ -195,7 +195,7 @@ test('PIXELWERK solo stopwatch uses the largest native numeric font that fits',(
 test('PIXELWERK active geometry preserves complete strength name and load for both native profiles',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(2);v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);const dc=makeDc(metrics,.40);painter.render(dc,v,1000);const rows=dc.records.filter(r=>r.type==='text'&&r.x===130&&r.y>=27&&r.y<=178).sort((a,b)=>a.y-b.y);for(let i=1;i<rows.length;i++)assert.ok(rows[i].y-rows[i-1].y>=(metrics[rows[i].f]+metrics[rows[i-1].f])/2,device+' '+rows[i-1].t+' / '+rows[i].t);assert.ok(rows.some(r=>r.t==='Benkpress'));assert.ok(rows.some(r=>r.t==='6 reps · 50 kg'));}});
 
 // PXL03: native-height home labels, short and long title, library and preview remain visible.
-test('PIXELWERK home has an actionable title and all destinations on both native profiles',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){for(const name of ['Eber Donner','Lang økt med fleire ord og øvingar']){const v=fixture(22);v.homeTitle=()=>name;v.bridge.authLabel=()=> 'GG klar';for(let focus=0;focus<5;focus++){v.homeChoice=focus;const dc=makeDc(metrics,.40);painter.render(dc,v,1000);for(const label of ['Opne økt','Økter','Timer','Historikk','Oppsett'])assert.ok(dc.records.some(r=>r.t===label),device+': '+label);const hero=dc.records.filter(r=>r.type==='text'&&r.x===130&&r.y>=60&&r.y<=113).sort((a,b)=>a.y-b.y);for(let i=1;i<hero.length;i++)assert.ok(hero[i].y-hero[i-1].y>=(metrics[hero[i].f]+metrics[hero[i-1].f])/2,device+' home '+hero[i-1].t+' / '+hero[i].t);}}}});
+test('PIXELWERK home has one actionable WOD and Meir on both native profiles',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){for(const name of ['Eber Donner','Lang økt med fleire ord og øvingar']){const v=fixture(22);v.homeTitle=()=>name;v.bridge.authLabel=()=> 'GG klar';for(let focus=0;focus<2;focus++){v.homeChoice=focus;const dc=makeDc(metrics,.40);painter.render(dc,v,1000);for(const label of ['Opne økt','Meir'])assert.ok(dc.records.some(r=>r.t===label),device+': '+label);const hero=dc.records.filter(r=>r.type==='text'&&r.x===130&&r.y>=60&&r.y<=113).sort((a,b)=>a.y-b.y);for(let i=1;i<hero.length;i++)assert.ok(hero[i].y-hero[i-1].y>=(metrics[hero[i].f]+metrics[hero[i-1].f])/2,device+' home '+hero[i-1].t+' / '+hero[i].t);}}}});
 test('PIXELWERK library and preview retain actual plan name and explicit start',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(12);v.program.plan.title='Eber Donner';v.program.plan.parts[0].format='EMOM';let dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Eber Donner'),device+' library title');v.screen=13;v.program.part().items[0].name='Benkpress';dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Benkpress'),device+' preview title');assert.ok(dc.records.some(r=>r.t==='Start økt'),device+' preview start');}});
 
 test('VIVOWERK history renders actual program sets, including unknown load and old archives',()=>{for(const [device,metrics] of Object.entries(nativeProfiles)){const v=fixture(9);const row=v.selectedHistory();row.historySets=vm.runInContext('[["Benkpress",5,25],["Roing",8,null]]',context);let dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Benkpress'),device);assert.ok(dc.records.some(r=>r.t==='5 × 25.00 kg'),device);assert.ok(dc.records.some(r=>r.t==='Vent på GG-synk'),device);assert.ok(!dc.records.some(r=>r.t==='Slett lokalt'));v.detailPos=1;dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='8 × Ukjend kg'),device);row.historySets=null;row.programResult=vm.runInContext('({parts:[{sets:[{key:"0-0",reps:4,kg:20,confirmed:true}]}]})',context);v.detailPos=0;dc=makeDc(metrics,.40);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Ukjend øving'),device);assert.ok(dc.records.some(r=>r.t==='4 × 20.00 kg'),device);}});

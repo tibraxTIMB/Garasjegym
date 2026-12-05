@@ -10,11 +10,11 @@ function method(name,args,next){
  return vm.runInNewContext('(function('+args+'){with(this){'+body+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
-test('physical keys reach all five home destinations and safe discard defaults',()=>{
+test('physical keys reach both home choices and safe discard defaults',()=>{
  let opened=[];
  const v={screen:22,homeChoice:0,homeAction(){opened.push(this.homeChoice)},discarding:false,discardChoice:0,discardWorkout(){opened.push('discard')},back(){opened.push('cancel')},reviewChoice:0,askDiscard(){opened.push('ask')},finishRecording(){opened.push('save')}};
- for(let i=0;i<5;i++){select.call(v);adjust.call(v,1)}
- assert.deepEqual(opened,[0,1,2,3,4]);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
+ for(let i=0;i<2;i++){select.call(v);adjust.call(v,1)}
+ assert.deepEqual(opened,[0,1]);assert.equal(v.homeChoice,0);adjust.call(v,-1);assert.equal(v.homeChoice,1);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
  v.screen=20;v.reviewChoice=0;v.openReviewDetails=()=>opened.push('details');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'details');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'ask');
 });
 test('physical START advances through set fields and never requires MENU',()=>{
@@ -53,4 +53,11 @@ test('discard confirmation freezes scheduled automatic transition',()=>{
  const ask=method('askDiscard','','discardWorkout');
  const v={screen:14,transitionUntil:15000,discardRest:0,discardChoice:1,discardError:false};
  ask.call(v);assert.equal(v.screen,23);assert.equal(v.transitionUntil,0);assert.equal(v.discardRest,5000);assert.equal(v.discardChoice,0);
+});
+
+test('Meir opens the existing command menu; all secondary destinations remain accessible',()=>{
+ const home=method('homeAction','','openWods');let count=0;
+ home.call({homeChoice:1,openCommand(){count++}});assert.equal(count,1);
+ for(const label of ['Tildelte økter','WOD-bibliotek','Hurtigtimer','Historikk','GG-tilkopling','Innstillingar'])assert.ok(source.includes('opts.add("'+label+'")'),label);
+ assert.match(source,/function goHome\(\)\{bridge.restoreFirst\(\);homeChoice=0;/);
 });

@@ -349,11 +349,11 @@ class Zifferblatt {
         boundedText(dc,145,24,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:dim,108,19);
         label(dc,46,v.homeSubtitle(),accent);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
-        if(selected){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);}
+        dc.setColor(selected?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
+        if(selected){dc.drawRoundedRectangle(r[0]+2,r[1]+2,r[2]-4,r[3]-4,12);}
         heroTitle(dc,v.homeTitle(),G.COLOR_WHITE);
         boundedText(dc,130,113,G.FONT_XTINY,"Opne økt",accent,144,19);
-        var options=["Økter","Timer","Historikk","Oppsett"];
-        for(var i=0;i<4;i+=1){homeTile(dc,i+1,options[i],v.homeChoice==i+1);}
+        homeTile(dc,1,"Meir",v.homeChoice==1);
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Til synk: "+waiting.toString():"START · Vel",waiting>0?accent:dim);
     }
