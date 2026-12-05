@@ -397,9 +397,12 @@ class Bruecke {
     }
     // Read-only DUALWERK pilot. No remote action handler in this build.
     var dualPending=null;var dualAccepted=0;var dualAttempt=null;var dualBlocked=false;var dualLast=-10000;var dualClosing=null;var dualCloseBlocked=false;var dualFailures=0;var dualMarkerReady=false;var dualLastPhase=null;var dualLastRounds=-1;var dualLastSets=-1;
+    var dualControl=false;var dualAcceptedSnapshot=null;var dualRemote=null;var dualRemoteAck=null;var dualRemoteSent=0;
     function dualBegin(id){
         // Never overwrite an unresolved pilot session in the same app run.
         if(dualPending!=null||dualAttempt!=null||token==null||deviceId==null||authDenied||!validUrl()){return false;}
+        dualControl=false;try{dualControl=App.Properties.getValue("dualwerkControlPilot")==true;}catch(e){}
+        dualAcceptedSnapshot=null;dualRemote=null;dualRemoteAck=null;
         dualAttempt=id;dualLastPhase=null;dualLastRounds=-1;dualLastSets=-1;dualAccepted=0;dualBlocked=false;dualCloseBlocked=false;dualFailures=0;dualMarkerReady=false;dualLast=Sys.getTimer()-10000;return true;
     }
     function dualEnabled(){try{return App.Properties.getValue("dualwerkPilot")==true;}catch(e){return false;}}
@@ -418,7 +421,7 @@ class Bruecke {
     }
     function dualClose(body){
         if(body==null||dualAttempt==null||!dualAttempt.equals(body["attemptId"])){return false;}
-        dualClosing=body;dualFailures=0;dualCloseBlocked=false;
+        dualRemote=null;dualRemoteAck=null;dualClosing=body;dualFailures=0;dualCloseBlocked=false;
         try{App.Storage.setValue("hgDualClose1",{"url"=>endpoint,"deviceId"=>deviceId,"body"=>body});return true;}catch(e){return false;}
     }
     function dualRestoreClose(){
@@ -454,10 +457,11 @@ class Bruecke {
     }
     function dualPublish(body){
         if(dualBlocked||dualClosing!=null||dualAttempt==null||token==null||authDenied||!validUrl()||busy){return;}
+        if(dualRemote!=null||dualRemoteAck!=null){return;}
         var gap=5000;
         if(dualFailures==0&&body!=null){
             var snap=body["snapshot"];
-            gap=snap["state"].equals("running")?2000:5000;
+            gap=snap["state"].equals("running")||dualControl==true?2000:5000;
             if(dualPending==null&&(dualLastPhase==null||!snap["phaseKey"].equals(dualLastPhase)||snap["rounds"]!=dualLastRounds||snap["sets"]!=dualLastSets)){gap=0;}
         }else if(dualFailures>0){gap=5000*(1+dualFailures);}
         if(tickDelta(Sys.getTimer(),dualLast)<gap){return;}
@@ -478,7 +482,8 @@ class Bruecke {
             if(code==200&&data instanceof L.Dictionary&&dualPending!=null){
                 var r=data["session"];var sent=dualPending["snapshot"];
                 if(r!=null&&r["deviceId"].equals(deviceId)&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualPending["planId"])&&r["snapshot"]["seq"]==sent["seq"]){
-                    dualAccepted=sent["seq"];dualLastPhase=sent["phaseKey"];dualLastRounds=sent["rounds"];dualLastSets=sent["sets"];dualFailures=0;
+                    dualAccepted=sent["seq"];dualAcceptedSnapshot=sent;dualLastPhase=sent["phaseKey"];dualLastRounds=sent["rounds"];dualLastSets=sent["sets"];dualFailures=0;
+                    if(dualControl==true&&dualClosing==null&&r["delivery"] instanceof L.Dictionary){dualRemote=r["delivery"];dualRemoteSent=dualLast;}
                     var state=sent["state"];
                     dualPending=null;
                     if(state.equals("saved")||state.equals("discarded")||state.equals("interrupted")){dualAttempt=null;}
@@ -493,6 +498,30 @@ class Bruecke {
         }
         // Do not disrupt local recording or the established bridge on a pilot error.
         if(code==400||code==401||code==403||code==409){dualBlocked=true;dualPending=null;}
+        else{dualFailures=minValue(11,dualFailures+1);}
+    }
+    // Only exact, short-lived, same-phase pause/resume requests. No automatic replay.
+    function dualSendAck(){
+        if(dualRemoteAck==null||busy||dualClosing!=null||token==null||authDenied){return;}
+        if(dualFailures>0&&tickDelta(Sys.getTimer(),dualLast)<2000*(1+dualFailures)){return;}
+        dualLast=Sys.getTimer();
+        var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
+        busy=true;
+        try{C.makeWebRequest(endpoint,{"action"=>"dualAck","body"=>dualRemoteAck},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualAckDone));}
+        catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
+    }
+    function dualAckDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
+        busy=false;
+        try{
+            if(code==200&&data instanceof L.Dictionary&&dualRemoteAck!=null){
+                var r=data["session"];var ack=dualRemoteAck["snapshot"];
+                if(r!=null&&r["deviceId"].equals(deviceId)&&r["attemptId"].equals(dualAttempt)&&r["planId"].equals(dualRemoteAck["planId"])&&r["snapshot"]["seq"]==ack["seq"]&&r["command"]!=null&&r["command"]["id"].equals(dualRemoteAck["commandId"])&&r["command"]["status"].equals(dualRemoteAck["outcome"])){
+                    dualAccepted=ack["seq"];dualAcceptedSnapshot=ack;dualLastPhase=ack["phaseKey"];dualLastRounds=ack["rounds"];dualLastSets=ack["sets"];dualRemoteAck=null;dualFailures=0;return;
+                }
+            }
+        }catch(e){}
+        // Ambiguous receipt: never execute again. Keep local recording safe.
+        if(code==400||code==401||code==403||code==409){dualRemoteAck=null;dualBlocked=true;}
         else{dualFailures=minValue(11,dualFailures+1);}
     }
     function request(action,body,callback){
