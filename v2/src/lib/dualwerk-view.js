@@ -45,8 +45,14 @@ export function dualwerkWithTransit(session,sent,received){
 
 // The watch is the sole execution authority. Only fresh, explicitly advertised
 // Common pause/resume/finish/next and explicit AMRAP round actions.
-export function dualwerkControlActions(r,timing){
- if(!r||!dualwerkPresentation(r,timing).fresh||['pending','delivered','uncertain'].includes(r.command?.status)||!Array.isArray(r.snapshot.allowed))return []
+export function dualwerkCanRecover(r,timing){
+ return !!r&&r.command?.status==='uncertain'&&r.command.recoverable===true&&typeof r.command.id==='string'&&dualwerkPresentation(r,timing).fresh
+}
+export function dualwerkRecoveryId(r,timing,recovery){
+ return dualwerkCanRecover(r,timing)&&recovery?.sessionId===r.id&&recovery?.commandId===r.command.id&&recovery?.revision===r.snapshot.revision?r.command.id:null
+}
+export function dualwerkControlActions(r,timing,recovery=null){
+ if(!r||!dualwerkPresentation(r,timing).fresh||['pending','delivered'].includes(r.command?.status)||r.command?.status==='uncertain'&&!dualwerkRecoveryId(r,timing,recovery)||!Array.isArray(r.snapshot.allowed))return []
  const actions=r.snapshot.state==='running'?(r.roundsRelevant===true?['register','set','pause','finish']:['set','pause','finish']):r.snapshot.state==='paused'?['resume','finish']:r.snapshot.state==='transition'?['next']:[]
  return actions.filter(action=>r.snapshot.allowed.includes(action)&&(action!=='set'||typeof r.snapshot.setTarget==='string'&&typeof r.setExercise==='string'&&r.setExercise.length>0))
 }

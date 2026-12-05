@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 3267499bdb6e9f88b566607b5eac40134371f572
+          ref: a84b1aaba3a5c844f4e727ada18aae218de66672
           path: _candidate/native
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify pinned native source and materialize exact disabled overlay
         run: |
-          test "$(git -C _candidate/native rev-parse HEAD)" = '3267499bdb6e9f88b566607b5eac40134371f572'
+          test "$(git -C _candidate/native rev-parse HEAD)" = 'a84b1aaba3a5c844f4e727ada18aae218de66672'
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import path from 'node:path'

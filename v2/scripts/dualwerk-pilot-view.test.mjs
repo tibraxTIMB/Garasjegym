@@ -122,3 +122,20 @@ test('set registration requires actual input and a current exercise revision',()
  assert.deepEqual(dualwerkControlActions(current,timing),['set','pause'])
  assert.deepEqual(dualwerkControlActions({...current,setExercise:null},timing),['pause'])
 })
+
+import {dualwerkCanRecover,dualwerkRecoveryId} from '../src/lib/dualwerk-view.js'
+test('lost receipt recovery is explicit and tied to current command, revision and fresh contact',()=>{
+ const timing={now:10000,received:10000,failed:false}
+ const current={...r,command:{id:'cmd-a',status:'uncertain',recoverable:true},snapshot:{...r.snapshot,allowed:['pause']}}
+ const token={sessionId:r.id,commandId:'cmd-a',revision:r.snapshot.revision}
+ assert.equal(dualwerkCanRecover(current,timing),true)
+ assert.deepEqual(dualwerkControlActions(current,timing),[])
+ assert.deepEqual(dualwerkControlActions(current,timing,token),['pause'])
+ assert.equal(dualwerkRecoveryId(current,timing,token),'cmd-a')
+ for(const x of [{sessionId:'another'},{commandId:'cmd-b'},{revision:1}])assert.deepEqual(dualwerkControlActions(current,timing,{...token,...x}),[])
+ assert.deepEqual(dualwerkControlActions(current,{...timing,failed:true},token),[])
+ assert.deepEqual(dualwerkControlActions({...current,command:{...current.command,recoverable:false}},timing,token),[])
+ const source=readFileSync(new URL('../src/components/DualwerkView.jsx',import.meta.url),'utf8')
+ assert.match(source,/recoveryCommandId\?\{recoveryCommandId\}/)
+ assert.match(source,/opna fjernstyringa att utan å gjenta førre kommando/)
+})
