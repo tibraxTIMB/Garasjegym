@@ -98,6 +98,7 @@ const poses={
  lunge:[31,12,30,23,31,39,48,39,49,58,22,34,22,46,17,49,8,58],
  step:[24,10,25,21,28,35,45,34,45,43,18,31,16,41,20,46,18,58],
  jump:[31,11,30,21,25,34,42,37,39,48,41,17,48,10],
+ aroundWorld:[32,10,32,21,32,39,24,49,22,58,44,29,49,35,40,49,42,58],
  swing:[28,12,29,22,25,39,34,48,31,58,42,25,53,25],
  carry:[32,10,32,21,31,38,20,48,15,58,43,34,44,47,43,47,48,58],
  hang:[32,18,32,28,32,43,28,52,28,60,18,17,18,5,37,52,37,60],
@@ -123,6 +124,7 @@ function MotionFigure({identity}){
  const barY=['squat','frontSquat','clean'].includes(pose)?sy-3:wy
  const stand=['step','jump','burpeeBox'].includes(pose),bench=['bench','incline','pullover'].includes(pose)
  return <svg width="100%" height="100%" viewBox="0 0 64 64" fill="none" aria-hidden="true" strokeLinecap="round" strokeLinejoin="round">
+ {pose==='aroundWorld'&&<path d="M8 35C8 25 56 25 56 35" stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.3" strokeDasharray="3 3" opacity=".7"/>}
  <g stroke="currentColor" opacity=".38" strokeWidth="4"><path d={`M${px} ${py} L${k2x} ${k2y} L${f2x} ${f2y}`}/></g>
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.5">
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
@@ -140,11 +142,13 @@ function MotionFigure({identity}){
  {pose==='rollout'&&<circle cx="57" cy="54" r="5"/>}
  </g>
  <g stroke="currentColor" strokeWidth="5" fill="none"><path d={pose==='jeffersonCurl'?`M${sx} ${sy} Q32 23 ${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`:`M${sx} ${sy} L${px} ${py} L${kx} ${ky} L${fx} ${fy} M${sx} ${sy} L${ex} ${ey} L${wx} ${wy}`}/></g>
+ {pose==='aroundWorld'&&<path d="M32 21L20 29L15 35" stroke="currentColor" strokeWidth="4"/>}
  <circle cx={hx} cy={hy} r="5" fill="currentColor"/>
  <g stroke="var(--gg-motion-equipment, #e6a046)" strokeWidth="2.4">
  {['bar','ez'].includes(gear)&&pose==='burpee'&&<path d="M39 54H61M44 49V59M56 49V59"/>}
  {['bar','ez'].includes(gear)&&pose!=='burpee'&&<><path d={`M${Math.max(3,wx-23)} ${barY} H${Math.min(61,wx+23)}`}/><path d={`M${Math.max(5,wx-20)} ${barY-5}v10 M${Math.min(59,wx+20)} ${barY-5}v10`}/></>}
  {gear==='db'&&<path d={`M${wx-6} ${wy}h12 M${wx-6} ${wy-4}v8 M${wx+6} ${wy-4}v8`}/>}
+ {pose==='aroundWorld'&&<path d="M56 35C56 45 8 45 8 35M5 39L8 35L12 39" strokeWidth="2.3"/>}
  {gear==='kb'&&<><path d={`M${wx-4} ${wy+2}v-3q4 -5 8 0v3`}/><circle cx={wx} cy={wy+7} r="5" fill="var(--gg-motion-equipment, #e6a046)"/></>}
  {gear==='ball'&&<circle cx={wx} cy={wy} r="6" fill="var(--gg-motion-equipment, #e6a046)"/>}
  {gear==='suspension'&&<path d={`M61 3L${wx} ${wy} M56 3L${wx-4} ${wy+3}`}/>}
