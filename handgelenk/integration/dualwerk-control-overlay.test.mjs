@@ -77,3 +77,30 @@ test('AMRAP round command requires one actual round increment, is idempotent and
   assert.equal((await relay.acknowledge(actor,actual,plan)).session.snapshot.rounds,1)
  }finally{storage.close()}
 })
+
+test('common finish and next controls require exact watch transition across every supported engine mode',async()=>{
+ const now=1796370000000
+ for(const [mode,format] of [[0,'AMRAP'],[1,'EMOM'],[2,'Tabata'],[3,'Interval'],[4,'For Time'],[4,'Chipper'],[5,'Eigen økt'],[6,'Strength']]){
+  const store=openDualwerkStore(':memory:')
+  try{
+   const relay=createDualwerk({store,enabled:true,clock:()=>now})
+   const actor={id:randomUUID(),memberId:'fixture-'+format}
+   const plan={planId:'b'.repeat(32),title:'Composite',parts:[{title:format,format,mode,warm:mode===5},{title:'Next',format:'Strength',mode:6,warm:false}]}
+   const body=snapshot=>({attemptId:'1796370000-1',planId:plan.planId,snapshot})
+   const snap={seq:1,revision:1,capturedAtEpoch:now/1000,state:'running',partIndex:0,phaseKey:'0:work',elapsedMs:1000,displaySeconds:59,direction:'down',rounds:0,sets:0,pulse:142,allowed:['pause','finish']}
+   const session=(await relay.publish(actor,body(snap),plan)).session
+   const send=async(action,revision,snapshot)=>{const commandId=randomUUID();await relay.queue(actor.memberId,{sessionId:session.id,revision,commandId,action});assert.equal((await relay.take(actor,body(snapshot))).command.id,commandId);return commandId}
+   const finish=await send('finish',1,snap)
+   const ack=(snapshot,commandId)=>({...body(snapshot),commandId,outcome:'applied'})
+   const ended={...snap,seq:2,revision:2,state:'transition',phaseKey:'0:change',direction:'hold',allowed:['next']}
+   await assert.rejects(async()=>relay.acknowledge(actor,ack({...ended,sets:1},finish),plan),/Applied action lacks result/)
+   assert.equal((await relay.acknowledge(actor,ack(ended,finish),plan)).session.snapshot.state,'transition')
+   const next=await send('next',2,ended)
+   const prep={...ended,seq:3,revision:3,partIndex:1,phaseKey:'1:prep',allowed:[]}
+   await assert.rejects(async()=>relay.acknowledge(actor,ack({...prep,partIndex:0},next),plan),/Applied action lacks result/)
+   assert.equal((await relay.acknowledge(actor,ack(prep,next),plan)).session.snapshot.partIndex,1)
+   assert.equal((await relay.acknowledge(actor,ack(prep,next),plan)).session.snapshot.partIndex,1)
+   await assert.rejects(async()=>relay.publish(actor,body({...prep,seq:4,revision:4,allowed:['next']}),plan),/No next part/)
+  }finally{store.close()}
+ }
+})
