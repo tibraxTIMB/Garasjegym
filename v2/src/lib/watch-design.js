@@ -16,3 +16,11 @@ export function readWatchDesign(r,defaults){
  return {revision:r.revision,design:{...defaults,...d,...(d.accent==='red'?{accent:'orange'}:{})},devices:r.devices}
 }
 export function watchDesignScope(devices,device){return device?devices.filter(d=>d.deviceId===device):devices}
+
+// A successful HTTP response alone is not proof that the intended design was saved.
+export function verifyWatchDesignWrite(checked,request){
+ if(checked.revision!==request.expectedRevision+1||!Object.keys(request.design).every(k=>checked.design[k]===request.design[k]))throw Error('Lagringa er ikkje stadfesta. Hent designet frå GG på nytt.')
+ const scoped=watchDesignScope(checked.devices,request.deviceId)
+ if(!scoped.every(d=>d.targetRevision===checked.revision)||request.deviceId&&!scoped.length)throw Error('Klokka sitt designmål er ikkje stadfesta. Hent status på nytt.')
+ return checked
+}

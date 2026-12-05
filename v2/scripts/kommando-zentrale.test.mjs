@@ -4,7 +4,7 @@ const page=read('../src/components/MyPage.jsx'),kz=read('../src/components/Komma
 test('Mi side has one combined watch entry and preserves direct pulse links',()=>{assert.equal((page.match(/<strong>Klokke og puls<\/strong>/g)||[]).length,1);assert.match(page,/tab==='watch'&&<KommandoZentrale/);assert.match(page,/tab==='pulse'&&<KommandoZentrale[^>]+initialSection="pulse"/);});
 test('design writes are authenticated and revision bound',()=>{assert.match(kz,/session\?\.user\?\.id!==memberId/);assert.match(kz,/expectedRevision:revision,deviceId:device\|\|null/);assert.match(kz,/appliedRevision===d.targetRevision/);assert.match(kz,/GarminWatchSettings memberId=\{memberId\}/);assert.match(kz,/<HeartRateSettings\/>/);});
 
-test('watch hub opens overview with compact real status, live design preview with detailed settings collapsed',()=>{assert.match(kz,/initialSection='overview'/);assert.match(kz,/GarminWatchSettings memberId=\{memberId\} summaryOnly/);assert.match(kz,/\[advanced,setAdvanced\]=useState\(false\)/);assert.match(kz,/\[preview,setPreview\]=useState\(true\)/);assert.match(kz,/section==='overview'/);assert.match(kz,/preview&&<div className="kz-preview"/);assert.match(kz,/advanced&&<div className="kz-advanced"/);assert.match(kz,/disabled=\{busy\|\|!loaded\|\|!dirty\}/);});
+test('watch hub opens overview with compact real status, live design preview with detailed settings collapsed',()=>{assert.match(kz,/initialSection='overview'/);assert.match(kz,/GarminWatchSettings memberId=\{memberId\} summaryOnly/);assert.match(kz,/\[advanced,setAdvanced\]=useState\(false\)/);assert.match(kz,/\[preview,setPreview\]=useState\(true\)/);assert.match(kz,/section==='overview'/);assert.match(kz,/preview&&<div className="kz-preview"/);assert.match(kz,/advanced&&<div className="kz-advanced"/);assert.match(kz,/disabled=\{busy\|\|!loaded\|\|!dirty\|\|statusFailed\}/);});
 
 test('design has direct color choices, bounded requests and automatic acknowledgement refresh only without edits',()=>{assert.match(kz,/\[preview,setPreview\]=useState\(true\)/);assert.match(kz,/pendingAck\|\|dirty\|\|busy\)return/);assert.match(kz,/setTimeout\(refresh,5000\)/);assert.match(kz,/signal:controller.signal/);assert.match(kz,/aria-label="Aksentfarge"/);assert.match(kz,/busy\|\|editLocked/);assert.match(kz,/appliedRevision!==d.targetRevision/);});
 
@@ -25,3 +25,14 @@ test('design confirmation is scoped to selected device, validates all fields and
  assert.match(kz,/scopedDevices.some\(d=>d.targetRevision>0&&d.appliedRevision!==d.targetRevision\)/)
  assert.match(kz,/body.deviceId&&!checked.devices.some/)
 })
+
+import {verifyWatchDesignWrite} from '../src/lib/watch-design.js'
+test('design write must echo exact version and values and selected target; ambiguous write needs fresh read',()=>{
+ const design={accent:'blue',largeTimer:true,ring:false};const body={expectedRevision:2,deviceId:'a',design};
+ const response={revision:3,design,devices:[{deviceId:'a',targetRevision:3,appliedRevision:2},{deviceId:'b',targetRevision:2,appliedRevision:2}]};
+ assert.equal(verifyWatchDesignWrite(response,body),response);
+ for(const bad of [{...response,revision:2},{...response,design:{...design,ring:true}},{...response,devices:[response.devices[1]]},{...response,devices:[{...response.devices[0],targetRevision:2}]}])assert.throws(()=>verifyWatchDesignWrite(bad,body),/ikkje stadfesta/);
+ assert.throws(()=>verifyWatchDesignWrite(response,{...body,deviceId:null}),/ikkje stadfesta/);
+ assert.match(kz,/const confirmed=loaded&&!statusFailed/);assert.match(kz,/setStatusFailed\(true\)/);assert.match(kz,/if\(action==='designSet'\)verifyWatchDesignWrite/);
+ assert.match(kz,/Ulagra endringar i denne visinga blir erstatta berre dersom hentinga lukkast/);
+});
