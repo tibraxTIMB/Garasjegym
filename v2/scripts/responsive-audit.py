@@ -308,6 +308,14 @@ with sync_playwright() as pw:
                         expect(panel.locator(".gg-inline-reps-value")).to_have_text("8")
                         panel.get_by_role("button",name="Ferdig",exact=True).tap()
                         expect(editor.get_by_role("button",name="Dosering · Shoulder pass-through",exact=True)).to_have_text("8 reps")
+                        complex_row=editor.locator(".gg-direct-complex-row").first
+                        expect(complex_row).to_be_visible()
+                        name=complex_row.locator(".gg-direct-name")
+                        dose=complex_row.locator(".gg-direct-value")
+                        assert name.bounding_box()["width"]>=110,(w,h,name.bounding_box())
+                        assert dose.bounding_box()["y"]>=name.bounding_box()["y"]+name.bounding_box()["height"]-1
+                        assert complex_row.bounding_box()["height"]<180,(w,h,complex_row.bounding_box())
+                        check(direct,"klarwerk-complex-layout",w,h)
                         check(direct,"klarwerk-direct-edit",w,h)
                         assert not direct_errors,direct_errors
                     finally:
