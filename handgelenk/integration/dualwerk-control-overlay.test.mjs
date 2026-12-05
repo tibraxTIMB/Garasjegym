@@ -104,3 +104,24 @@ test('common finish and next controls require exact watch transition across ever
   }finally{store.close()}
  }
 })
+
+test('performed-set command carries actual reps and quarter-kg, is target-bound and never duplicates',async()=>{
+ const now=1796370000000,store=openDualwerkStore(':memory:');try{
+ const relay=createDualwerk({store,clock:()=>now,enabled:true}),actor={id:randomUUID(),memberId:'set-owner'}
+ const plan={planId:'c'.repeat(32),title:'Strength',parts:[{title:'Strength',format:'Strength',mode:6,warm:false,items:[{key:'0-0',name:'Bench press'},{key:'0-1',name:'Row'}]}]}
+ const body=snapshot=>({attemptId:'1796370000-1',planId:plan.planId,snapshot})
+ const initial={seq:1,revision:1,capturedAtEpoch:now/1000,state:'running',partIndex:0,phaseKey:'0:work:set0',elapsedMs:2000,displaySeconds:2,direction:'up',rounds:0,sets:0,pulse:142,allowed:['pause','set'],setTarget:'0-0'}
+ const session=(await relay.publish(actor,body(initial),plan)).session
+ assert.equal(session.setExercise,'Bench press')
+ const command={sessionId:session.id,revision:1,commandId:randomUUID(),action:'set',set:{key:'0-0',reps:4,kgQuarter:90}}
+ await assert.rejects(async()=>relay.queue(actor.memberId,{...command,set:{...command.set,reps:0}}),/Invalid performed set/)
+ await assert.rejects(async()=>relay.queue(actor.memberId,{...command,set:{...command.set,key:'0-1'}}),/Exercise changed/)
+ await relay.queue(actor.memberId,command);await relay.queue(actor.memberId,command)
+ await assert.rejects(async()=>relay.queue(actor.memberId,{...command,set:{...command.set,reps:5}}),/Command identity conflict/)
+ const delivery=(await relay.take(actor,body(initial))).command;assert.deepEqual(delivery.set,command.set)
+ assert.equal((await relay.take(actor,body(initial))).command,null)
+ const ack={...body({...initial,seq:2,revision:2,sets:1}),commandId:command.commandId,outcome:'applied'}
+ assert.equal((await relay.acknowledge(actor,ack,plan)).session.snapshot.sets,1)
+ assert.equal((await relay.acknowledge(actor,ack,plan)).session.snapshot.sets,1)
+ }finally{store.close()}
+})
