@@ -109,3 +109,16 @@ test('shared next and early-finish controls are available for all supported mode
  assert.match(source,/action==='finish'&&!window\.confirm/)
  assert.match(source,/Start neste del/)
 })
+
+import {dualwerkPerformedSet} from '../src/lib/dualwerk-view.js'
+test('set registration requires actual input and a current exercise revision',()=>{
+ const current={...r,setExercise:'Bench press',snapshot:{...r.snapshot,allowed:['set','pause'],setTarget:'0-0'}}
+ const d={sessionId:r.id,revision:r.snapshot.revision,key:'0-0',reps:'4',kg:'22.5',unknown:false}
+ assert.deepEqual(dualwerkPerformedSet(current,d),{key:'0-0',reps:4,kgQuarter:90})
+ assert.deepEqual(dualwerkPerformedSet(current,{...d,kg:'0'}),{key:'0-0',reps:4,kgQuarter:0})
+ assert.deepEqual(dualwerkPerformedSet(current,{...d,kg:'',unknown:true}),{key:'0-0',reps:4,kgQuarter:-1})
+ for(const x of [{reps:''},{kg:''},{kg:'22.3'},{reps:'0'},{key:'0-1'},{revision:1},{sessionId:'other'}])assert.equal(dualwerkPerformedSet(current,{...d,...x}),null)
+ const timing={now:10000,received:10000,failed:false}
+ assert.deepEqual(dualwerkControlActions(current,timing),['set','pause'])
+ assert.deepEqual(dualwerkControlActions({...current,setExercise:null},timing),['pause'])
+})

@@ -47,12 +47,22 @@ export function dualwerkWithTransit(session,sent,received){
 // Common pause/resume/finish/next and explicit AMRAP round actions.
 export function dualwerkControlActions(r,timing){
  if(!r||!dualwerkPresentation(r,timing).fresh||['pending','delivered','uncertain'].includes(r.command?.status)||!Array.isArray(r.snapshot.allowed))return []
- const actions=r.snapshot.state==='running'?(r.roundsRelevant===true?['register','pause','finish']:['pause','finish']):r.snapshot.state==='paused'?['resume','finish']:r.snapshot.state==='transition'?['next']:[]
- return actions.filter(action=>r.snapshot.allowed.includes(action))
+ const actions=r.snapshot.state==='running'?(r.roundsRelevant===true?['register','set','pause','finish']:['set','pause','finish']):r.snapshot.state==='paused'?['resume','finish']:r.snapshot.state==='transition'?['next']:[]
+ return actions.filter(action=>r.snapshot.allowed.includes(action)&&(action!=='set'||typeof r.snapshot.setTarget==='string'&&typeof r.setExercise==='string'&&r.setExercise.length>0))
 }
 // Compatibility for the existing pause/resume contract.
 export function dualwerkControlAction(r,timing){return dualwerkControlActions(r,timing).find(a=>a==='pause'||a==='resume')||null}
 export function dualwerkCommandNotice(r,request){
  if(request&&(!r||r.id!==request.sessionId||r.command?.id!==request.commandId))return 'Ikkje stadfesta. Kontroller klokka før ny handling.'
  return ({pending:'Ventar på klokka',delivered:'Ventar på stadfesting',applied:'Stadfesta på klokka',rejected:'Avvist av klokka',expired:'Førespurnaden gjekk ut',obsolete:'Økta har endra seg',uncertain:'Ikkje stadfesta. Kontroller klokka'})[r?.command?.status]||''
+}
+
+// Empty fields are never interpreted as zero; no planned values are pre-confirmed.
+export function dualwerkPerformedSet(r,draft){
+ if(!r||!draft||draft.sessionId!==r.id||draft.revision!==r.snapshot.revision||draft.key!==r.snapshot.setTarget||!r.snapshot.allowed?.includes('set')||typeof r.setExercise!=='string')return null
+ const reps=typeof draft.reps==='string'&&/^\d+$/.test(draft.reps)?Number(draft.reps):NaN
+ const kg=typeof draft.kg==='string'&&draft.kg.trim()!==''?Number(draft.kg):NaN
+ const quarter=draft.unknown===true?-1:kg*4
+ if(!integer(reps,1,2000)||!integer(quarter,-1,4000)||draft.unknown!==true&&quarter<0)return null
+ return {key:draft.key,reps,kgQuarter:quarter}
 }

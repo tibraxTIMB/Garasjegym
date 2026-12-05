@@ -5,3 +5,5 @@
 
 /* High-pulse action targets: one register action plus pause; no accidental double tap. */
 .gg-dualwerk-control-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}.gg-dualwerk-control-actions>button{flex:1 1 120px;min-height:60px;font-size:1.05rem}.gg-dualwerk-control-actions>button.primary-button{flex:2 1 140px}.gg-dualwerk-control [role=status]{margin:4px 0;font-size:.85rem}
+
+.gg-dualwerk-set{display:grid;gap:8px;padding:10px;border:1px solid #69717a;border-radius:10px}.gg-dualwerk-set-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.gg-dualwerk-set-fields label{min-width:0;display:grid;gap:4px}.gg-dualwerk-set-fields input{width:100%;min-width:0;box-sizing:border-box;min-height:48px;font-size:18px}.gg-dualwerk-set label{font-size:.95rem}
