@@ -3,7 +3,7 @@ import {isMobilityExercise} from './exerciseQuality.js'
 const HEIGHT_MOVEMENT = /box\s*(?:jump|step.?up|step.?over)|burpee\s*box|box\s*over/i;
 const BODYWEIGHT_MOVEMENT = /air squat|burpee|double under|single under|toes-to-bar|pull-up|push-up|handstand push-up/i;
 const LOAD_MOVEMENT = /squat|deadlift|press|curl|row|clean|snatch|jerk|thrust|pulldown|leg press|swing|lunge|carry|wall ball|step.?up|muscle-up/i;
-const EXTERNAL_LOAD = /manual|dumbbell|kettlebell|barbell|vektstang|stang|vektskive|landmine|medisinball|medicine ball|weight vest|vektvest/i;
+const EXTERNAL_LOAD = /manual|dumbbell|kettlebell|barbell|vektstang|stang|vektskive|\bplate\b|landmine|medisinball|medicine ball|weight vest|vektvest/i;
 const BOX_EQUIPMENT = /plyo.?boks|kasse|box/i;
 const HOLD_MOVEMENT = /dead hang|active hang|flexed.arm hang|wall sit|plank|handstand hold|l.?sit/i;
 
@@ -51,7 +51,8 @@ export function getExerciseMeasurementFlags(exercise = {}) {
   const boxOnly = usesHeight && boxEquipment && !externalLoad;
   const ordinaryLoad = LOAD_MOVEMENT.test(name) && !BODYWEIGHT_MOVEMENT.test(name)
     && (!usesHeight || /step.?up/i.test(name)) && !boxOnly;
-  const bodyweightOnly = /^trx\b/.test(name) || /^trx\b/.test(equipment) || HOLD_MOVEMENT.test(name) || /ab wheel|rollout|\bcrawl\b/.test(name);
+  const explicitBodyweight = /^(?:dipsstativ|pull.up.stong|plyoboks)$/.test(equipment.trim());
+  const bodyweightOnly = explicitBodyweight || /^trx\b/.test(name) || /^trx\b/.test(equipment) || HOLD_MOVEMENT.test(name) || /ab wheel|rollout|\bcrawl\b/.test(name);
   const usesLoad = !isErgExercise(exercise) && Boolean(exercise.is_complex || hasSavedLoad || externalLoad || (!bodyweightOnly && ordinaryLoad) || (!bodyweightOnly && !usesHeight && !boxOnly));
 
   return { usesHeight, usesLoad };
