@@ -130,7 +130,7 @@ function MotionFigure({identity}){
  {stand&&<path d="M38 44H61V59H38Z M38 49H61"/>}
  {bench&&<path d="M5 43H47M12 43V59M43 43V59"/>}
  {['hang','pullup','burpeePullup','hangingKnee','toesBar'].includes(pose)&&<path d="M8 5H56M9 5V60M55 5V60"/>}
- {pose==='dip'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
+ {pose==='dip'&&gear!=='suspension'&&<path d="M9 38H48M11 38V60M47 38V60"/>}
  {['wallSit','handstand','handstandPushup','ankle','wallSlide'].includes(pose)&&<path d="M17 4V60H60"/>}
  {pose==='row'&&<path d="M4 54H60M8 54V60M56 54V60M51 48L59 28M47 30L59 28"/>}
  {pose==='bike'&&<path d="M5 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M43 50a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14 50L24 35L52 50H14M52 50L51 32"/>}
