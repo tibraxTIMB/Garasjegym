@@ -1,1 +1,3 @@
-<settings><setting propertyKey="@Properties.bridgeUrl" title="@Strings.BridgeUrl"><settingConfig type="alphaNumeric" maxLength="250"/></setting><setting propertyKey="@Properties.pairCode" title="@Strings.PairCode"><settingConfig type="alphaNumeric" maxLength="43"/></setting><setting propertyKey="@Properties.wodLevel" title="@Strings.WodLevel"><settingConfig type="alphaNumeric" maxLength="10"/></setting><setting propertyKey="@Properties.doseVariant" title="@Strings.DoseVariant"><settingConfig type="alphaNumeric" maxLength="10"/></setting><setting propertyKey="@Properties.dualwerkPilot" title="@Strings.DualwerkPilot"><settingConfig type="boolean"/></setting><setting propertyKey="@Properties.dualwerkControlPilot" title="@Strings.DualwerkControlPilot"><settingConfig type="boolean"/></setting></settings>
+<!-- Private sideload: do not advertise Store-dependent mobile app settings.
+ Internal properties remain for backward compatibility and local choices. -->
+<settings/>
