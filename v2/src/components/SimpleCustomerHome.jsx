@@ -1,12 +1,12 @@
 import { Activity, BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Dumbbell, History, MessageSquareText, Users } from 'lucide-react'
 import './customer-journey.css'
 
-export default function SimpleCustomerHome({ onPlan, onFree, onWod, onManual, onSchedule, onHistory, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
+export default function SimpleCustomerHome({ nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
   return <div className="simple-home customer-home">
-    <div className="customer-home-intro"><h2>Kva vil du gjera?</h2></div>
+    {nextTraining}
     <button type="button" className="customer-plan-hero" onClick={onPlan}>
       <span className="customer-plan-hero-icon"><CalendarCheck2 size={29} /></span>
-      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Programmet ditt, neste økt</small></span>
+      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Heile planen og avtalar</small></span>
       {newPtWodCount > 0 ? <span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount === 1 ? '' : 'e'}</span> : <ChevronRight size={22} />}
     </button>
     <div className="simple-home-grid customer-home-grid">
