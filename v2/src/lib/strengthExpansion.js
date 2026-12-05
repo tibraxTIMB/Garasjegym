@@ -238,7 +238,7 @@ export const strengthExpansion=[
   "equipment": "Vektskive",
   "description": "Sit med stabil rygg og roter overkroppen kontrollert med skiva.",
   "body_area": "Kjerne",
-  "pose": "rotation",
+  "pose": "seatedRotation",
   "gear": "plate",
   "profile": {
    "mode": "stability",
@@ -576,7 +576,7 @@ export const strengthExpansion=[
   "equipment": "Medisinball",
   "description": "Sit stabilt og roter ballen kontrollert frå side til side.",
   "body_area": "Kjerne",
-  "pose": "rotation",
+  "pose": "seatedRotation",
   "gear": "ball",
   "profile": {
    "mode": "stability",
@@ -886,8 +886,7 @@ export const strengthExpansion=[
   "profile": {
    "mode": "strength",
    "primary": [
-    "lowerBack",
-    "upperBack"
+    "lats", "upperBack"
    ],
    "secondary": [
     "lats"
@@ -1235,7 +1234,7 @@ export const strengthExpansion=[
   "equipment": "Plyoboks",
   "description": "Hald hendene på ei stabil kasse og før eitt kne om gongen fram.",
   "body_area": "Kjerne",
-  "pose": "inclinePush",
+  "pose": "inclineClimber",
   "gear": "none",
   "profile": {
    "mode": "stability",
