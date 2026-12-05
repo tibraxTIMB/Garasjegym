@@ -87,3 +87,22 @@ test('Jefferson curl uses a dedicated flexed trunk pose instead of an arm curl',
  assert.match(component,/aroundWorld:\[/)
  assert.ok(component.includes("pose==='aroundWorld'"))
  })
+
+import {strengthExpansion} from '../src/lib/strengthExpansion.js'
+import {exerciseMuscleProfile,DETAILED_MUSCLE_LABELS} from '../src/lib/exerciseMuscleProfiles.js'
+import {matchesPickerEquipment,PICKER_EQUIPMENT} from '../src/lib/exercisePicker.js'
+import {getExerciseMeasurementFlags} from '../src/lib/exerciseMeasurements.js'
+test('expanded strength catalogue has explicit movement, equipment, dose and muscle coverage',()=>{
+ const component=readFileSync(new URL('../src/components/ExerciseMark.jsx',import.meta.url),'utf8')
+ assert.equal(strengthExpansion.length,71)
+ assert.equal(new Set(strengthExpansion.map(e=>e.name.toLowerCase())).size,71)
+ for(const ex of strengthExpansion){
+  assert.deepEqual(motionIdentity(ex),{pose:ex.pose,gear:ex.gear},ex.name)
+  assert.ok(component.includes(ex.pose+':['),ex.name)
+  assert.ok(PICKER_EQUIPMENT.some(([k])=>k!=='all'&&k!=='other'&&matchesPickerEquipment(ex,k)),ex.name)
+  const p=exerciseMuscleProfile(ex.name);assert.ok(p.primary.length,ex.name)
+  assert.ok([...p.primary,...p.secondary,...p.stabilizers].every(k=>DETAILED_MUSCLE_LABELS[k]),ex.name)
+  assert.equal(getExerciseMeasurementFlags(ex).usesLoad,['plate','kb','ball','bar','db'].includes(ex.gear),ex.name)
+  assert.ok(ex.description.length>20&&ex.body_area,ex.name)
+ }
+})
