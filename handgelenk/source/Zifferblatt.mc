@@ -359,7 +359,8 @@ class Zifferblatt {
     }
     function homeDashboard(dc,v){
         if(hgSimpleProfile()){
-            heading(dc,42,"Dagens økt",G.COLOR_WHITE);
+            heading(dc,42,"GarasjeGym",G.COLOR_WHITE);
+            boundedText(dc,130,77,G.FONT_XTINY,v.homeSubtitle(),accent,190,19);
             var r=hgHomeRect(0);
             dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
             boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
@@ -830,14 +831,11 @@ class Zifferblatt {
             else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
         } else if(screen==13||screen==16){
             if(screen==13&&hgSimpleProfile()){
-                heading(dc,35,v.simpleNativePlan()?"Styrketrening":"Trening",G.COLOR_WHITE);
-                boundedText(dc,130,74,G.FONT_MEDIUM,v.program.plan["title"],G.COLOR_WHITE,206,38);
-                var ready=v.simpleNativePlan()&&v.bridge.nativeWorkoutReady(v.program.plan);
-                var startText=v.bridge.busy?"Hentar økta":v.simpleNativePlan()?(ready?"Start styrke":"Gjer klar styrke"):"Start økt";
-                button(dc,42,120,176,45,startText,!v.bridge.busy);
-                if(v.simpleNativePlan()){button(dc,48,174,164,33,"Start i GG",false);}
-                button(dc,65,216,130,26,"Tilbake",false);
-                if(v.simpleNativePlan()&&!v.bridge.busy&&!ready){boundedText(dc,130,101,G.FONT_XTINY,v.bridge.nativeWorkoutEligible(v.program.plan)?"Garmin": "Oppdater økta",dim,200,18);}
+                heading(dc,35,"Trening",G.COLOR_WHITE);
+                boundedText(dc,130,79,G.FONT_MEDIUM,v.program.plan["title"],G.COLOR_WHITE,206,38);
+                boundedText(dc,130,104,G.FONT_XTINY,v.program.part()["format"],dim,200,18);
+                button(dc,42,120,176,45,v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy);
+                button(dc,65,180,130,36,"Tilbake",false);
                 return;
             }
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];

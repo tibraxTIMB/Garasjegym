@@ -47,9 +47,10 @@ test('zero-set review requires a deliberate second save and never invents sets',
 });
 
 
-test('Venu native-first choice never silently falls back to GG and does not launch while busy',()=>{
- const fn=method('simplePlanStart');let actions=[];let ready=false,eligible=true;const v={screen:13,engine:{state:0,prep:false},program:{active:false,plan:{}},journal:{canStart:()=>true},nativeCommandEligible:()=>true,simpleNativePlan:()=>true,bridge:{busy:false,nativeWorkoutReady:()=>ready,nativeWorkoutEligible:()=>eligible,launchNativeWorkout(){actions.push('native')},downloadNativeWorkout(){actions.push('download')}},simpleLocalStart(){actions.push('local')}};
- fn.call(v);assert.deepEqual(actions,['download']);ready=true;fn.call(v);assert.deepEqual(actions,['download','native']);ready=false;eligible=false;fn.call(v);assert.deepEqual(actions,['download','native']);v.bridge.busy=true;fn.call(v);assert.equal(actions.length,2);v.bridge.busy=false;v.simpleNativePlan=()=>false;fn.call(v);assert.equal(actions.at(-1),'local');v.program.active=true;fn.call(v);assert.equal(actions.length,3);
+test('Venu has a single GG start for every loaded format; optional mirror follows preference',()=>{
+ const fn=method('simplePlanStart');let starts=0,mirror=false;const v={screen:13,engine:{state:0,prep:false},program:{active:false,plan:{}},journal:{canStart:()=>true},bridge:{busy:false,token:'t',authDenied:false,validUrl:()=>true,dualEnabled:()=>mirror},startPreview(){starts++}};
+ for(const format of ['Strength','AMRAP','EMOM','Composite']){v.program.plan={format};fn.call(v);assert.equal(v.dualChoice,false)}
+ assert.equal(starts,4);mirror=true;fn.call(v);assert.equal(v.dualChoice,true);assert.equal(starts,5);v.bridge.busy=true;fn.call(v);assert.equal(starts,5);v.bridge.busy=false;v.program.active=true;fn.call(v);assert.equal(starts,5);v.program.active=false;v.program.plan=null;fn.call(v);assert.equal(starts,5);
 });
 test('simple review still requires explicit second save when no performed sets exist',()=>{
  simple=true;try{const action=method('reviewSaveAction');let saved=0;const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>true,openReviewSets(){throw Error('unexpected editor')},finishRecording(){saved++}};action.call(v);assert.equal(saved,0);assert.equal(v.zeroSetPrompted,true);action.call(v);assert.equal(saved,1);}finally{simple=false}

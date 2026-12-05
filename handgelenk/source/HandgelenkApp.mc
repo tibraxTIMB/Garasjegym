@@ -274,7 +274,7 @@ class HandgelenkView extends Ui.View {
     function applyPrefs(){engine.prepMillis=prefs.prepSeconds()*1000;strength.weightStep=prefs.weightStep();program.weightStep=prefs.weightStep();}
     function prefWindow(){return maxValue(0,minValue(prefRow-1,4));}
     function pageWindow(){return maxValue(0,minValue(pageChoice-1,2));}
-    function changePref(delta){prefs.change(prefRow,delta);touchTraining=prefs.touch;applyPrefs();Ui.requestUpdate();}
+    function changePref(delta){prefs.change(prefRow,delta);touchTraining=hgSimpleProfile()||prefs.touch;applyPrefs();Ui.requestUpdate();}
     function goHome(){bridge.restoreFirst();homeChoice=0;screen=22;Ui.requestUpdate();}
     function homeAction(){
         if(homeChoice==0){
@@ -676,20 +676,11 @@ class HandgelenkView extends Ui.View {
         menu.addItem(new Ui.MenuItem("Tilbake",null,:cancel,{}));
         Ui.pushView(menu,new HgPlanStartDelegate(self),Ui.SLIDE_IMMEDIATE);
     }
-    // Venu: native strength first. Never start a different activity silently.
-    function simpleNativePlan(){return program.plan!=null&&program.plan["format"].equals("Strength");}
+    // Venu: one GG training flow; optional mirroring follows the existing preference.
     function simplePlanStart(){
-        if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()){return;}
-        if(simpleNativePlan()){
-            if(!nativeCommandEligible()){return;}
-            if(bridge.nativeWorkoutReady(program.plan)){bridge.launchNativeWorkout(program.plan);}
-            else if(bridge.nativeWorkoutEligible(program.plan)){bridge.downloadNativeWorkout(program.plan);}
-            else{bridge.status="Oppdater økta";Ui.requestUpdate();}
-        }else{simpleLocalStart();}
-    }
-    function simpleLocalStart(){
-        if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()){return;}
-        dualChoice=bridge.token!=null&&!bridge.authDenied&&bridge.validUrl();startPreview();
+        if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()||program.plan==null){return;}
+        dualChoice=bridge.dualEnabled()&&bridge.token!=null&&!bridge.authDenied&&bridge.validUrl();
+        startPreview();
     }
     function planStartSelected(choice){
         if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
@@ -757,7 +748,7 @@ class HandgelenkView extends Ui.View {
     function liveScreen(){return screen==2||screen==3||screen==11||screen==16||screen==26||screen==27;}
     function dataPageProfile(){if(hgSimpleProfile()){return "performance";}return bridge.designValue("pageProfile","local");}
     function dataPages(){
-        var pages=[2];var profile=dataPageProfile();
+        var pages=[2];if(hgSimpleProfile()){if(program.active){pages.add(16);}pages.add(11);return pages;}var profile=dataPageProfile();
         var order=profile.equals("focus")?[16,26]:profile.equals("performance")?[16,11,26]:profile.equals("complete")?[16,11,3,26,27]:prefs.pageOrder;
         for(var i=0;i<order.size();i+=1){
             var id=order[i];
@@ -1111,7 +1102,7 @@ class HandgelenkView extends Ui.View {
         }
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(bridge.planAt(programIndex))){if(bridge.nativeWorkoutReady(bridge.planAt(programIndex))){opts.add("Garmin: start styrke");}else{opts.add("Garmin: hent (60s kvile)");}}}
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");if(!hgSimpleProfile()&&nativeCommandEligible()&&bridge.nativeWorkoutEligible(bridge.planAt(programIndex))){if(bridge.nativeWorkoutReady(bridge.planAt(programIndex))){opts.add("Garmin: start styrke");}else{opts.add("Garmin: hent (60s kvile)");}}}
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
@@ -1126,7 +1117,7 @@ class HandgelenkView extends Ui.View {
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
-            if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
+            if(!hgSimpleProfile()&&nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
                 if(bridge.nativeWorkoutReady(program.plan)){opts.add("Garmin: start styrke");}
                 else{opts.add("Garmin: hent (60s kvile)");}
             }
@@ -1134,7 +1125,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Oppdater design");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
+        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Oppdater design");opts.add("Send ventande");if(!hgSimpleProfile()&&nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
@@ -1407,8 +1398,7 @@ class HandgelenkView extends Ui.View {
         } else if(screen==13){
             if(hgSimpleProfile()){
                 if(x>=42&&x<218&&y>=120&&y<165){choosePlanStart();}
-                else if(simpleNativePlan()&&x>=48&&x<212&&y>=174&&y<207){simpleLocalStart();}
-                else if(x>=65&&x<195&&y>=216&&y<242){back();}
+                else if(x>=65&&x<195&&y>=180&&y<216){back();}
             }else if(y>=55&&y<85){adjust(-1);}
             else if(y>=105&&y<166){dosePage=(dosePage+1)%program.detailPages(itemIndex);}
             else if(y>=167&&y<195){adjust(1);}

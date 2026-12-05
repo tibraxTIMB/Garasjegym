@@ -7,7 +7,8 @@ const design=readFileSync(new URL('../source/HgDesign.mc',import.meta.url),'utf8
 const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48,8:40};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,FONT_NUMBER_MILD:8,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
-const context=vm.createContext({G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
+let simpleProfile=false;
+const context=vm.createContext({hgSimpleProfile:()=>simpleProfile,G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==="%.1f"?1:f==="%.2f"?2:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
@@ -249,3 +250,5 @@ test('save, details and discard each have unmistakable full-row focus and matchi
 })
 
 test('large home phone glyph separates device phone connection and authenticated GG status',()=>{for(const [phone,verified] of [[true,true],[true,false],[false,true],[false,false]]){const v=fixture(22);v.bridge.phoneConnected=()=>phone;v.bridge.authFresh=()=>verified;const dc=makeDc();let pen=1;let color=0;const glyphs=[];const draw=dc.drawRoundedRectangle;dc.setPenWidth=w=>pen=w;dc.setColor=c=>color=c;dc.drawRoundedRectangle=(x,y,w,h,r)=>{draw.call(dc,x,y,w,h,r);glyphs.push({x,y,w,h,pen,color})};painter.render(dc,v,1000);const glyph=glyphs.find(r=>r.w===24&&r.h===36);assert.ok(glyph);assert.equal(glyph.pen,3);assert.equal(glyph.color,phone?(verified?painter.green:painter.accent):painter.dim);assert.ok(dc.records.some(r=>r.t===(phone?'Mobil på':'Mobil av')));assert.ok(dc.records.some(r=>r.t===(verified?'GG verifisert':'GG uavklart')));}});
+
+ test('Venu Simple has one GG start, truthful cache label and readable pause/save actions',()=>{simpleProfile=true;try{for(const metrics of [fonts,...Object.values(nativeProfiles)]){for(const screen of [13,19,20,22]){const v=fixture(screen);v.prefs.touchRequired=true;v.homeSubtitle=()=> 'ELDRE DAGS-WOD';let dc=makeDc(metrics,.40);painter.render(dc,v,1000);const labels=dc.records.filter(r=>r.type==='text').map(r=>r.t);if(screen===13){assert.ok(labels.includes('Start økt'));assert.ok(!labels.includes('Start i GG'));assert.ok(!labels.includes('Start styrke'));}if(screen===22){assert.ok(labels.includes('Økter og logg'));assert.ok(labels.includes('ELDRE DAGS-WOD'));}if(screen===19)assert.ok(labels.includes('Avslutt økt'));if(screen===20)assert.ok(labels.includes('Lagre økt'));}}}finally{simpleProfile=false}});

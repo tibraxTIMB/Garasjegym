@@ -52,7 +52,7 @@ jobs:
           printf '%s\n' 'HANDGELENK - testbygg' 'Brako: Venu-3S/Handgelenk.prg' 'Fenix 7 Pro: Fenix-7-Pro/Handgelenk.prg' 'Vivoactive 4 er bevart for kompatibilitet.' 'USB-installering dersom klokka og maskina støttar dette.' 'Testsignert, ikkje permanent oppdatering. Ta vare på ulag ra økter før installering.' 'Fysisk AMOLED-, knapp-, touch- og Garmin Connect-test står att.' "Kjelde: $GITHUB_SHA" > LES-MEG.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-REVIEW-FOCUS-TEST-ZIP
+          name: HANDGELENK-VENU-SIMPLE-TEST-ZIP
           path: handgelenk/bin/installation/
           if-no-files-found: error
           retention-days: 14
