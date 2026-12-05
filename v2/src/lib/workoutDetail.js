@@ -119,3 +119,44 @@ export function compactPartResult(part){
  if(/death by|ladder/i.test(part.format||'')&&measured(s?.roundsCompleted))return s.roundsCompleted+' rundar'
  return part.title||'Sjå detaljar'
 }
+
+// History cards use stored results, never today's edited WOD prescription.
+export function reportUsesRoundScore(part){
+ const s=part?.score,m=part?.main
+ return !m&&(!s?.scoreMode||s.scoreMode==='auto')&&!s?.samspel&&(/amrap/i.test(part?.format||'')||s?.combination_mode==='AMRAP')&&measured(s?.roundsCompleted)&&measured(s?.extra_reps)
+}
+export function wodHistoryResults(log){
+ const d=log.result_data||{}
+ const snapshots=Array.isArray(d.report_parts)?d.report_parts:[]
+ const report=buildWorkoutReport(log,snapshots)
+ const labels=reportPartLabels(report?.sections||[])
+ const team=Array.isArray(d.samspel_blocks)?d.samspel_blocks:[]
+ const rows=(report?.sections||[]).flatMap((p,i)=>{
+  const s=p.score,m=p.main,t=team.find(x=>x.block_id===p.id)
+  if(p.warm||p.purpose==='prep')return []
+  let result=null
+  if(m){
+   if(m.type==='none')return []
+   if(m.type==='completion')result=({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'})[m.value]||'Ikkje registrert'
+   else result=measured(m.value)?(m.type==='time'||m.type==='slowest'||m.type==='fastest'?formatWorkoutSeconds(m.value):Number(m.value)+(m.unit?' '+m.unit:'')):'Ikkje registrert'
+  }else if(t||s?.samspel){
+   const b=t||s,values=[]
+   if(measured(b.calories))values.push(Number(b.calories)+' cal')
+   if(measured(b.distance))values.push(Number(b.distance)+' m')
+   if(measured(b.relay_rounds))values.push(Number(b.relay_rounds)+' lagrundar')
+   result=values.join(' · ')||(b.completed===true?'Utført':'Sjå lagresultat')
+  }else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+  else if(s?.scoreMode==='none')return []
+  else if(/death by|ladder/i.test(p.format||'')&&measured(s?.roundsCompleted))result=s.roundsCompleted+' rundar'
+  else if(s&&/for time|chipper/i.test(p.format||'')&&measured(s.elapsed))result=formatWorkoutSeconds(s.elapsed)+(s.completed===false?' · delvis':'')
+  else if(p.status)result=({done:'Utført',partial:'Delvis utført',skipped:'Ikkje utført',failed:'Ikkje utført'})[p.status.status]||null
+  if(result===null)return []
+  const explicitLetter=String(p.title||'').match(/^Del\s+([A-Z])\b/i)?.[1]?.toUpperCase()
+  return [{id:p.id,label:'Del '+(explicitLetter||labels[i])+(p.format?' · '+(p.formatLabel||p.format):''),result}]
+ })
+ // If per-part results exist, top-level scores would duplicate a part.
+ if(rows.length)return rows
+ if((report?.sections||[]).length>1)return []
+ const overall=[measured(log.score_rounds)?log.score_rounds+' rundar':'',measured(log.score_reps)?log.score_reps+' reps':'',measured(log.score_time_seconds)?formatWorkoutSeconds(log.score_time_seconds):'',measured(log.score_load_kg)?log.score_load_kg+' kg':'',measured(log.score_distance)?log.score_distance+' '+(log.score_unit||'m'):'',measured(log.score_calories)?log.score_calories+' cal':''].filter(Boolean).join(' · ')
+ return overall?[{id:'overall',label:'Resultat',result:overall}]:[]
+}
