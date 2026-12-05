@@ -72,3 +72,10 @@ export function dualwerkPerformedSet(r,draft){
  if(!integer(reps,1,2000)||!integer(quarter,-1,4000)||draft.unknown!==true&&quarter<0)return null
  return {key:draft.key,reps,kgQuarter:quarter}
 }
+
+// Pairing is not an active workout. Mobile is the default once discovery confirms no active session.
+export function dualwerkBlocksLocal({eligible,actor,presence}){
+ if(!eligible)return false
+ if(!actor||presence?.memberId!==actor)return true
+ return !['none','choice'].includes(presence.state)
+}

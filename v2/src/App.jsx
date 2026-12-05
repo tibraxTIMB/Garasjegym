@@ -49,6 +49,7 @@ const WodHub = lazy(() => import('./components/WodHub.jsx'))
 const ScheduleHub = lazy(() => import('./components/ScheduleHub.jsx'))
 const MyPage = lazy(() => import('./components/MyPage.jsx'))
 const DualwerkView = lazy(() => import('./components/DualwerkView.jsx'))
+import {dualwerkBlocksLocal} from './lib/dualwerk-view.js'
 const MyTraining = lazy(() => import('./components/MyTraining.jsx'))
 const SimpleCustomerHome = lazy(() => import('./components/SimpleCustomerHome.jsx'))
 const Infotainment = lazy(() => import('./components/Infotainment.jsx'))
@@ -284,7 +285,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const officeAllowed=profileReady&&!discoveryBlocked&&werkstattEntryAllowed(profile,synchronActor,{labMode,localSessionOpen,remoteLocked})
   const officeMode=officeAllowed&&officeRequested&&!labMode
   const dualEligible=!!synchronActor&&import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'&&active==='trening'&&!localSessionOpen&&!trainingLaunchLocked&&!ownedSynchron&&!officeMode&&!labMode&&dualLocalOnly!==synchronActor
-  const dualGate=dualEligible&&(dualPresence?.memberId!==synchronActor||dualPresence?.state!=='none')
+  const dualGate=dualwerkBlocksLocal({eligible:dualEligible,actor:synchronActor,presence:dualPresence})
   useEffect(()=>{if(active!=='trening'){setDualPresence(null);setDualLocalOnly(null)}},[active,synchronActor])
   useEffect(()=>{if(dualEligible&&dualPresence?.memberId===synchronActor&&dualPresence.state==='active'){setLaunchWodId(null);setLaunchAssignmentId(null);setLaunchProgramSessionId(null);setLaunchProgramSessionTitle('');setLaunchClassSessionId(null);setLaunchClassResult(false);setQuickStart(false);setQuickManualEntry(false);setSkillLaunch(null)}},[dualEligible,dualPresence?.memberId,dualPresence?.state,synchronActor])
   const officeDesktop=officeMode&&deviceProfile.width>=1000

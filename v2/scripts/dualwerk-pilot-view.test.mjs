@@ -139,3 +139,15 @@ test('lost receipt recovery is explicit and tied to current command, revision an
  assert.match(source,/recoveryCommandId\?\{recoveryCommandId\}/)
  assert.match(source,/opna fjernstyringa att utan å gjenta førre kommando/)
 })
+
+
+import {dualwerkBlocksLocal} from '../src/lib/dualwerk-view.js'
+test('paired idle watch never blocks the normal mobile workout; explicit waiting or active watch still does',()=>{
+ const actor='member-a';const gate=(state,memberId=actor,eligible=true)=>dualwerkBlocksLocal({eligible,actor,presence:{state,memberId}});
+ for(const state of ['none','choice'])assert.equal(gate(state),false,state)
+ for(const state of ['checking','waiting','active','unavailable',undefined])assert.equal(gate(state),true,state)
+ assert.equal(gate('choice','other'),true);assert.equal(gate('active',actor,false),false)
+ assert.equal(dualwerkBlocksLocal({eligible:true,actor,presence:null}),true)
+ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/dualGate=dualwerkBlocksLocal\(/)
+ const nav=readFileSync(new URL('../src/components/AppMobileNavigation.jsx',import.meta.url),'utf8');assert.match(nav,/\['oversikt','trening'\]\.includes\(item\.id\)\?'button'/)
+})
