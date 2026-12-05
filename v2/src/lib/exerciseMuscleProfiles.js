@@ -1,3 +1,4 @@
+import {expansionExercise} from './strengthExpansion.js'
 // Qualitative exercise-specific roles. Not measured muscle activation or training dose.
 // References: ACSM 2026 resistance-training position stand; NSCA Clean Variations;
 // ACE Clean and Jerk 2025; Vigotsky et al. 2022.
@@ -3766,4 +3767,4 @@ export const EXERCISE_MUSCLE_PROFILES={
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
 const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row'})
-export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name);return EXERCISE_MUSCLE_PROFILES[key]||EXERCISE_MUSCLE_PROFILES[PROFILE_ALIASES[key]]||null}
+export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name);return expansionExercise(name)?.profile||EXERCISE_MUSCLE_PROFILES[key]||EXERCISE_MUSCLE_PROFILES[PROFILE_ALIASES[key]]||null}
