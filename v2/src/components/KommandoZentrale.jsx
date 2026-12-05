@@ -14,11 +14,11 @@ export default function KommandoZentrale({memberId,initialSection='overview'}){
  const lock=useRef(false),alive=useRef(true)
  const editLocked=watchPanelEnabled&&!loaded
  const pendingAck=loaded&&devices.some(d=>d.targetRevision>0&&d.appliedRevision!==d.targetRevision)
- useEffect(()=>{if(section!=='design'||!watchPanelEnabled||!pendingAck||dirty||busy)return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)request('designGet',{deviceId:device||null})};const t=setTimeout(refresh,5000);return()=>clearTimeout(t)},[section,pendingAck,dirty,busy,device,devices])
+ useEffect(()=>{if(section!=='design'||!watchPanelEnabled||!pendingAck||dirty||busy)return;const refresh=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)request('designGet',{deviceId:device||null})};const t=setTimeout(refresh,5000);document.addEventListener('visibilitychange',refresh);window.addEventListener('online',refresh);return()=>{clearTimeout(t);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh)}},[section,pendingAck,dirty,busy,device,devices])
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
  useEffect(()=>{if(watchPanelEnabled&&section==='design'&&!loaded&&!lock.current)request('designGet',{deviceId:device||null})},[section,device])
  function editDesign(next){setDesign(next);setDirty(true)}
- function goOverview(){if(dirty&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;setDirty(false);setLoaded(false);setAdvanced(false);setPreview(false);setSection('overview')}
+ function goOverview(){if(dirty&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;setDirty(false);setLoaded(false);setAdvanced(false);setPreview(true);setSection('overview')}
  const activeProfile=Object.keys(profiles).find(k=>Object.keys(defaults).every(key=>profiles[k][key]===design[key]))||''
  async function request(action,body={}){
   if(lock.current||!watchPanelEnabled||!publicKey||!supabase)return
