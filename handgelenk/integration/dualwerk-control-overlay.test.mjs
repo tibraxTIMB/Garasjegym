@@ -125,3 +125,29 @@ test('performed-set command carries actual reps and quarter-kg, is target-bound 
  assert.equal((await relay.acknowledge(actor,ack,plan)).session.snapshot.sets,1)
  }finally{store.close()}
 })
+
+
+test('lost command receipt requires fresh watch evidence and explicit recovery; never redelivers',async()=>{
+ let now=1796370000000;const store=openDualwerkStore(':memory:');try{
+ const relay=createDualwerk({store,enabled:true,clock:()=>now}),actor={id:randomUUID(),memberId:'recovery-owner'};
+ const plan={planId:'d'.repeat(32),title:'AMRAP',parts:[{title:'AMRAP',format:'AMRAP',mode:0}]};
+ const body=snapshot=>({attemptId:'1796370000-1',planId:plan.planId,snapshot});
+ const initial={seq:1,revision:1,capturedAtEpoch:now/1000,state:'running',partIndex:0,phaseKey:'0:work',elapsedMs:0,displaySeconds:60,direction:'down',rounds:0,sets:0,pulse:142,allowed:['pause']};
+ const session=relay.publish(actor,body(initial),plan).session;
+ const first={sessionId:session.id,revision:1,commandId:randomUUID(),action:'pause'};
+ relay.queue(actor.memberId,first);assert.equal(relay.take(actor,body(initial)).command.id,first.commandId);
+ const second={...first,commandId:randomUUID()};
+ now+=5000;let beat={...initial,seq:2,capturedAtEpoch:now/1000,elapsedMs:5000,displaySeconds:55};relay.publish(actor,body(beat),plan);
+ assert.throws(()=>relay.queue(actor.memberId,{...second,recoveryCommandId:first.commandId}),/Wait for watch acknowledgement/);
+ now+=12000;beat={...beat,seq:3,capturedAtEpoch:now/1000,elapsedMs:17000,displaySeconds:43};
+ assert.equal(relay.status(actor.memberId).session.command.recoverable,false);
+ let current=relay.publish(actor,body(beat),plan).session;assert.equal(current.command.status,'uncertain');assert.equal(current.command.recoverable,true);
+ assert.equal(relay.take(actor,body(beat)).command,null);
+ assert.throws(()=>relay.queue(actor.memberId,second),/Confirm current watch status/);
+ assert.throws(()=>relay.queue(actor.memberId,{...second,recoveryCommandId:randomUUID()}),/Confirm current watch status/);
+ assert.equal(relay.queue(actor.memberId,{...second,recoveryCommandId:first.commandId}).session.command.id,second.commandId);
+ assert.equal(relay.take(actor,body(beat)).command.id,second.commandId);
+ assert.equal(relay.take(actor,body(beat)).command,null);
+ assert.throws(()=>relay.acknowledge(actor,{...body({...beat,seq:4,revision:2,state:'paused',direction:'hold',allowed:['resume']}),commandId:first.commandId,outcome:'applied'},plan),/Unknown command/);
+ }finally{store.close()}
+});
