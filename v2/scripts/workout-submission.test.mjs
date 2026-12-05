@@ -48,3 +48,37 @@ clearWorkoutRetry('a','token-a',storage)
 assert.equal(restoreWorkoutRetry('a',draft,storage),null)
 assert.equal(rememberWorkoutRetry('a','token-a',fingerprint,{getItem(){throw Error('storage disabled')}}),false)
 console.log('16 persistent workout retry checks passed')
+
+ 
+// An ambiguous network response must never allow a different result to
+// replace the original pending receipt for the same member and save token.
+const journey={mode:'active',saveToken:'fran-synthetic',items:[{exercise_name:'Thruster',sets:[{reps:21,load_kg:20},{reps:15,load_kg:20},{reps:9,load_kg:20}]},{exercise_name:'Pull-up',sets:[{reps:21},{reps:15},{reps:9}]}],timerSnapshot:{elapsed:420,phase:'FULLFØRT',running:false},scoreTime:'7:00'}
+const confirmed=workoutSaveFingerprint(journey)
+assert.equal(saveWorkoutDraft('fixture-athlete',journey,storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,storage),true)
+const edited=workoutSaveFingerprint({...journey,scoreTime:'6:59'})
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,edited,storage),false)
+assert.equal(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage).fingerprint,confirmed)
+assert.equal(workoutSubmissionConflict(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage),journey.saveToken,edited),true)
+assert.equal(readWorkoutSubmission('other-athlete',journey.saveToken,storage),null)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,{getItem:()=>null,setItem:()=>{}}),false)
+assert.equal(rememberWorkoutSubmission('fixture-athlete',journey.saveToken,confirmed,{getItem(){throw Error('storage unavailable')},setItem(){}}),false)
+clearWorkoutSubmission('fixture-athlete',journey.saveToken,storage)
+assert.equal(readWorkoutSubmission('fixture-athlete',journey.saveToken,storage),null)
+console.log('synthetic Fran submission receipt checks passed')
+
+// Separate members keep their own receipts even when save tokens coincide.
+assert.equal(rememberWorkoutSubmission('fixture-a','shared-token','a-result',storage),true)
+assert.equal(rememberWorkoutSubmission('fixture-b','shared-token','b-result',storage),true)
+assert.equal(readWorkoutSubmission('fixture-a','shared-token',storage).fingerprint,'a-result')
+assert.equal(readWorkoutSubmission('fixture-b','shared-token',storage).fingerprint,'b-result')
+assert.equal(rememberWorkoutSubmission('fixture-a','shared-token','edited-a',storage),false)
+clearWorkoutSubmission('fixture-a','shared-token',storage)
+assert.equal(readWorkoutSubmission('fixture-b','shared-token',storage).fingerprint,'b-result')
+import {readFileSync} from 'node:fs'
+const trainingSource=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
+assert.match(trainingSource,/\[submissionRef.current,readWorkoutSubmission\(memberId,saveToken\)\]\.some/)
+assert.match(trainingSource,/if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}\s+const receiptProtected=rememberWorkoutSubmission/)
+assert.match(trainingSource,/if\(!receiptProtected\)\{\s+setDraftProtected\(false\)\s+if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}/)
+console.log('Separate member receipts and late conflict guards passed')

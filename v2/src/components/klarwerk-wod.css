@@ -23,11 +23,24 @@
 @media(max-width:350px){.gg-klar-part-sheet .gg-emom-presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .gg-klar-alternative{display:grid;gap:8px;border-top:1px solid #465361;padding-top:10px}
-.gg-klar-alternative>div,.gg-klar-review-dose{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gg-klar-alternative>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .gg-klar-alternative button,.gg-klar-review-options button{min-height:44px}
-.gg-klar-review-row{display:grid;gap:6px;padding:6px 0;border-bottom:1px solid #36434d}
-.gg-klar-review-dose>span{min-width:0;overflow-wrap:anywhere}
-.gg-klar-review-dose>small{text-align:right;flex-shrink:0;color:#ffc08b}
+/* Review: a long prescription must never squeeze the movement name. */
+.gg-start-review,.gg-start-review>*,.gg-klar-review-row,.gg-klar-review-dose{min-width:0;max-width:100%;box-sizing:border-box}
+.gg-klar-review-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 0;border-bottom:1px solid #36434d}
+.gg-klar-review-dose{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px}
+.gg-start-review .gg-klar-review-dose>span,.gg-start-review .gg-klar-review-dose>small{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.4}
+.gg-start-review .gg-klar-review-dose>span{font-weight:600}
+.gg-start-review .gg-klar-review-dose>small{text-align:right;color:#ffc08b}
+.gg-start-review .engine-section-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.gg-start-review .engine-section-title h4,.gg-start-review .engine-section-title>span{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.gg-start-review .hub-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
+.gg-start-review .hub-tabs>button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;padding-inline:4px}
+.gg-start-review>button.primary-button{min-height:48px;width:100%;white-space:normal}
+@media(max-width:600px){
+ .gg-start-review .gg-klar-review-dose{grid-template-columns:minmax(0,1fr);gap:3px}
+ .gg-start-review .gg-klar-review-dose>small{text-align:left}
+}
 .gg-klar-review-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 
 .gg-klar-card-value{max-width:48%;min-width:44px;min-height:44px;border:1px solid #976034!important;border-radius:9px;padding:5px 9px;background:#3c3028!important;color:#ffc18c!important;font:inherit;font-size:.84rem;font-weight:600;white-space:normal;text-align:right;overflow-wrap:anywhere;flex-shrink:0}

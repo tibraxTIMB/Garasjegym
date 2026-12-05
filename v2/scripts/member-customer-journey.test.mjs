@@ -80,6 +80,7 @@ test('optional after-action entry appears only after a confirmed save and is mem
  assert.match(app,/afterActionMember===session\.user\.id/)
  assert.match(app,/setAfterActionMember\(session\.user\.id\)/)
  assert.match(app,/aria-label="Etter økta"/)
+ assert.match(app,/setAfterActionMember\(session\.user\.id\);if\(!victories\.length\)navigateRoot\('oversikt'\)/)
  assert.match(app,/setAfterActionMember\(null\);navigateTo\('kaffi'\)/)
  assert.match(app,/setAfterActionMember\(null\);setScheduleTab\('booking'\)/)
  assert.ok(training.indexOf('savedId=workoutId')<training.indexOf('onSaved?.({victories})'))
