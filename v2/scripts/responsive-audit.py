@@ -137,6 +137,63 @@ with sync_playwright() as pw:
         finally:
             if page:page.close()
             ctx.close()
+    # ACTA uses the actual Training component and isolated save RPC, not a visual fixture.
+    for w,h in [(390,844),(844,390)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=acta")
+            page.on("dialog",lambda d:d.accept())
+            page.get_by_role("button",name="Start hovudøkta",exact=True).click(timeout=15000)
+            if not page.locator(".gg-live-timer").is_visible():
+                page.get_by_role("button",name="Stor klokke",exact=True).click()
+            page.get_by_role("button",name="Start no",exact=True).first.click(timeout=10000)
+            page.locator(".gg-live-timer__finish").click(timeout=15000)
+            confirm=page.get_by_role("dialog",name="Stadfest avslutning")
+            if confirm.is_visible():
+                print("ACTA timer confirmation",confirm.inner_text(),flush=True)
+                confirm.get_by_role("button").filter(has_text="Avslutt").last.click()
+            result=page.locator(".gg-acta-direct")
+            expect(result).to_be_visible(timeout=15000)
+            expect(result.get_by_role("button",name="Lagre økt",exact=True)).to_be_visible()
+            expect(result.locator('[data-result-field="scoreRounds"]')).to_have_count(1)
+            expect(result.locator('[data-result-field="scoreReps"]')).to_have_count(1)
+            result.locator('[data-result-field="scoreRounds"]').fill("2")
+            result.locator('[data-result-field="scoreReps"]').fill("1")
+            result.get_by_label("Kettlebell Swing arbeidsvekt kg",exact=True).fill("16")
+            keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+            if keypad.is_visible():
+                keypad.get_by_role("button",name="Lukk taltastatur").click()
+            result.get_by_role("button",name="60 cm",exact=True).click()
+            result.get_by_text("Detaljregistrering (valfritt)",exact=True).click()
+            result.get_by_role("button",name="Box Elevated Mountain Climber",exact=True).click()
+            expect(page.locator(".gg-result-current")).to_be_visible()
+            page.get_by_role("button",name="← Tilbake",exact=True).click()
+            expect(result.locator('[data-result-field="scoreRounds"]')).to_have_value("2")
+            expect(result.locator('[data-result-field="scoreReps"]')).to_have_value("1")
+            expect(result.get_by_label("Box Elevated Mountain Climber høgd cm",exact=True)).to_have_value("60")
+            if result.locator('[data-result-field="confirmEmom"]').is_visible():
+                result.locator('[data-result-field="confirmEmom"]').check()
+            check(page,"acta-direct-score",w,h)
+            result.get_by_role("button",name="Lagre økt",exact=True).click()
+            page.wait_for_function("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')||'[]').length===1",timeout=15000)
+            payload=page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes'))[0].payload")
+            assert payload["score_rounds"]==2 and payload["score_reps"]==1,payload
+            rows={e["exercise_name"]:e for e in payload["exercises"]}
+            assert rows["Kettlebell Swing"]["sets"][0]["load_kg"]==16
+            assert rows["Box Elevated Mountain Climber"]["sets"][0]["height_cm"]==60
+            assert "Coach-instruksjon" not in payload["note"]
+            assert not payload["result_data"].get("pr_victories")
+            assert page.evaluate("Number(localStorage.getItem('gg.audit.frontdienst.attempts'))")==1
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"acta-direct {w}x{h}: {error}")
+            if page:
+                print("ACTA diagnostic:",page.locator("body").inner_text()[:3000],flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     for w,h in sizes:
         context=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO",timezone_id="Europe/Oslo",color_scheme="dark",reduced_motion="reduce")
         context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
@@ -303,7 +360,8 @@ with sync_playwright() as pw:
                         expect(keypad).to_be_visible()
                         keypad.get_by_role("button",name="7",exact=True).tap()
                         expect(panel.locator(".gg-inline-reps-value")).to_have_text("7")
-                        keypad.get_by_role("button",name="Ferdig",exact=True).tap()
+                        keypad.get_by_role("button",name="Lukk taltastatur",exact=True).tap()
+                        expect(keypad).to_have_count(0)
                         panel.get_by_role("button",name="8",exact=True).tap()
                         expect(panel.locator(".gg-inline-reps-value")).to_have_text("8")
                         panel.get_by_role("button",name="Ferdig",exact=True).tap()

@@ -28,11 +28,17 @@ export async function saveDoseProfile(auth,actorId,variant){
 }
 
 const validHeight=v=>has(v)&&Number(v)>0&&Number(v)<=300
-export function boxHeightExercise(ex={}){return /box[\s-]*(?:jump|step[\s-]*up|step[\s-]*over|over)|burpee[\s-]*box|(?:boks|kasse)[\s-]*(?:hopp|steg)|(?:step[\s-]*up|step[\s-]*over).*?(?:box|boks|kasse)/i.test(ex.name||ex.exercise_name||'')||(/box|boks|kasse/i.test(ex.equipment||'')&&/step.?up|step.?over/i.test(ex.name||ex.exercise_name||''))}
+function standardBoxHeightExercise(ex={}){return /box[\s-]*(?:jump|step[\s-]*up|step[\s-]*over|over)|burpee[\s-]*box|(?:boks|kasse)[\s-]*(?:hopp|steg)|(?:step[\s-]*up|step[\s-]*over).*?(?:box|boks|kasse)/i.test(ex.name||ex.exercise_name||'')||(/box|boks|kasse/i.test(ex.equipment||'')&&/step.?up|step.?over/i.test(ex.name||ex.exercise_name||''))}
+// Adjustable support height is useful even without a jump or step-up.
+// Do not suggest a standard jump height for exercises using a box as support.
+export function boxHeightExercise(ex={}){
+ const name=String(ex.name||ex.exercise_name||'')
+ return standardBoxHeightExercise(ex)||/\bbox\s+(?:elevated mountain climber|pike push.up|incline push.up|decline push.up|glute bridge|squat|knee tuck)\b|\bseated box knee tuck\b/i.test(name)||(/box|boks|kasse/i.test(ex.equipment||'')&&/copenhagen plank|bulgarian split squat/i.test(name))
+}
 export const BOX_HEIGHT_PRESETS=Object.freeze([50,60,75])
 const heightDefaults={rx:[60,50],scaled:[50,50],foundation:[50,50]}
 export function boxHeightDefaults(ex,level){
- if(!boxHeightExercise(ex)||!heightDefaults[level])return {heightCm:'',heightCmMen:'',heightCmWomen:''}
+ if(!standardBoxHeightExercise(ex)||!heightDefaults[level])return {heightCm:'',heightCmMen:'',heightCmWomen:''}
  const profile=ex.prescription_profiles?.levels?.[level]||{},[m,k]=heightDefaults[level]
  return {heightCm:'',heightCmMen:String(validHeight(profile.men_cm)?Number(profile.men_cm):m),heightCmWomen:String(validHeight(profile.women_cm)?Number(profile.women_cm):k)}
 }

@@ -1,0 +1,36 @@
+/* ACTA: keep one clear action surface, touch targets and bounded review cards. */
+.gg-acta-result .gg-result-body{display:flex;flex-direction:column;gap:9px;min-height:0;overscroll-behavior:contain}
+.gg-acta-result .gg-result-progress:not([hidden]){min-height:44px!important;align-items:center!important;gap:4px!important}
+.gg-acta-result .gg-result-progress button{min-height:44px!important;position:relative;border-radius:7px!important;min-width:24px}
+.gg-acta-result .gg-result-progress button[aria-current=step]{outline:2px solid #ff9e48;outline-offset:-2px}
+.gg-acta-result .gg-result-progress[hidden]{display:none!important}
+.gg-acta-result .gg-result-review-list .gg-result-row{display:grid!important;grid-template-columns:24px minmax(0,1fr) minmax(65px,auto) 18px;min-height:48px!important;width:100%!important;max-width:100%!important;align-items:center;gap:6px;text-align:left;box-sizing:border-box;margin:4px 0}
+.gg-acta-result .gg-result-row-text,.gg-acta-result .gg-result-row-state{min-width:0;white-space:normal;overflow-wrap:break-word}
+.gg-acta-result .gg-result-row-state{font-size:11px!important;max-width:92px}
+.gg-acta-result :is(.gg-flow-info,.gg-result-review-list,.gg-acta-details)>summary{min-height:48px!important;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px!important}
+.gg-acta-result .gg-acta-details{border:1px solid #4a5664;border-radius:9px;padding:0 8px;margin-top:5px}
+.gg-acta-result .gg-acta-details>summary::after{content:'⌄';margin-left:auto;color:#ff9e48;font-size:20px}
+.gg-acta-result .gg-acta-details[open]>summary::after{content:'⌃'}
+.gg-acta-result .gg-acta-details>button{display:grid;grid-template-columns:26px minmax(0,1fr) 20px;align-items:center;gap:8px;width:100%;min-height:48px;border:0;border-top:1px solid #394653;background:transparent;color:inherit;text-align:left;font-size:13px;padding:6px}
+.gg-acta-result .gg-acta-details label{display:grid;gap:4px;padding-bottom:6px}
+.gg-acta-result .gg-acta-details textarea{width:100%;min-height:66px}
+.gg-acta-result .gg-acta-back,.gg-acta-result .gg-result-skip{min-height:48px!important;width:100%;padding:6px 10px!important;font-size:13px!important}
+.gg-acta-result .gg-result-footer .gg-result-save{min-height:48px!important}
+.gg-acta-result .gg-result-footer .gg-result-discard{min-height:48px!important}
+.gg-acta-result .gg-flow-score-load-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 8px}
+.gg-acta-result .gg-flow-score-load-row>label{min-width:0;max-width:100%;display:flex;align-items:center;gap:4px}
+.gg-acta-result .gg-flow-score-load-row>label input{width:70px;min-height:48px}
+.gg-acta-result .gg-flow-score-load-row>span{min-width:0;overflow-wrap:break-word}
+.gg-acta-result .gg-acta-height-presets{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1}
+.gg-acta-result .gg-acta-height-presets>button{min-height:48px;flex:1 1 58px;border:1px solid #4c5d70;background:#202c43;color:#e5eaf0;border-radius:8px;padding:5px;font-size:13px}
+.gg-acta-result .gg-acta-height-presets>button[aria-pressed=true]{background:#ff9e48;color:#171717;border-color:#ff9e48}
+.gg-acta-result .gg-acta-suggested{grid-column:1/-1;color:#ddba85;font-size:11px}
+.gg-acta-result .gg-acta-erg{display:grid;gap:5px;padding:8px;border:1px solid #45505c;border-radius:9px}
+.gg-acta-result .gg-acta-erg-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,85px) minmax(65px,100px);align-items:center;gap:6px}
+.gg-acta-result .gg-acta-erg-row input{width:100%;min-width:0;min-height:48px}
+.gg-acta-result .gg-flow-confirm,.gg-acta-result .gg-result-confirm{min-height:48px;align-items:center}
+.gg-acta-result .workout-finish-summary{display:flex!important;flex-wrap:wrap;gap:6px!important}
+.gg-acta-result .workout-finish-summary>div{flex:1 1 80px;min-height:0!important;padding:6px 8px!important}
+.gg-acta-result .workout-finish-summary>div strong{font-size:16px!important}
+.gg-acta-direct .gg-result-header h3{font-size:clamp(18px,5vw,24px)!important;line-height:1.2}
+.gg-acta-result .gg-flow-level-buttons>button{min-height:48px}
