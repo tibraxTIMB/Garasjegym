@@ -160,9 +160,10 @@ class Bruecke {
     var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
-        return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean;
+        return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
     }
     function designValue(key,fallback){if(token==null||deviceId==null||designDevice==null||!deviceId.equals(designDevice)||remoteDesign==null){return fallback;}var value=remoteDesign[key];return value==null?fallback:value;}
+    function refreshDesign(){if(busy||token==null||deviceId==null){return;}designAt=0;designTick();}
     function designTick(){
         if(token==null||deviceId==null){return;}
         if(designDevice==null||!deviceId.equals(designDevice)){
@@ -170,17 +171,17 @@ class Bruecke {
             try{var r=App.Storage.getValue("hgRemoteDesign1");if(r instanceof L.Dictionary&&r["device"] instanceof L.String&&r["device"].equals(deviceId)&&r["revision"] instanceof L.Number&&r["revision"]>0&&validDesign(r["design"])){remoteDesign=r["design"];remoteRevision=r["revision"];}}catch(e){}
         }
         if(pendingDesign!=null&&pendingRevision>remoteRevision){
-            try{App.Storage.setValue("hgRemoteDesign1",{"device"=>deviceId,"revision"=>pendingRevision,"design"=>pendingDesign});remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;}catch(e){}
+            try{App.Storage.setValue("hgRemoteDesign1",{"device"=>deviceId,"revision"=>pendingRevision,"design"=>pendingDesign});remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;}catch(e){status="Design ikkje lagra";designFailures=minValue(4,designFailures+1);}
             pendingDesign=null;pendingRevision=0;Ui.requestUpdate();
         }
         var now=Time.now().value();
-        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=minValue(300,60*(designFailures+1)))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
+        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=(designFailures==0?15:minValue(300,30*(designFailures+1))))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
     }
     function designDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
         if(designRequestDevice==null||deviceId==null||!deviceId.equals(designRequestDevice)){return;}
         if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>remoteRevision&&validDesign(data["design"])){pendingDesign=data["design"];pendingRevision=data["revision"];}
-        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number){designFailures=0;status="GG design henta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{designFailures=minValue(4,designFailures+1);status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
+        if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>=remoteRevision&&(data["revision"]==remoteRevision||validDesign(data["design"]))){designFailures=0;status=pendingDesign!=null?"GG design motteke":"GG design stadfesta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{designFailures=minValue(4,designFailures+1);status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
     }
     function initialize(){
         try{

@@ -462,7 +462,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
         // Results and WOD refresh get first use of the single request channel.
-        if(screen==22&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
+        if((screen==22||screen==24||screen==6||screen==12||screen==28)&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null){
@@ -1113,7 +1113,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
+        else if(screen==24){opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater WOD");opts.add("Oppdater design");opts.add("Send ventande");if(nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
@@ -1216,6 +1216,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Test nett")){bridge.probe();}
         else if(choice.equals("Verifiser GG")){bridge.checkAuth();}
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
+        else if(choice.equals("Oppdater design")&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave()&&journal.pendingCount()==0){bridge.refreshDesign();}
         else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
         else if(choice.equals("Timer")){screen=2;}
         else if(choice.equals("Puls")){pulseZones=false;screen=11;}

@@ -45,3 +45,15 @@ test('native numeric picker exposes exact timer ranges and updates only the sele
  assert.match(design,/class HgNumberFactory extends Ui.PickerFactory/);
  assert.match(design,/function onCancel\(\)\{Ui.popView\(Ui.SLIDE_IMMEDIATE\);return true;\}/);
 });
+
+test('design updates are reachable while idle, with immediate manual refresh, validation and bounded backoff',()=>{
+ const bridge=read('Bruecke')
+ assert.match(app,/\(screen==22\|\|screen==24\|\|screen==6\|\|screen==12\|\|screen==28\)&&engine.state==0/)
+ assert.match(app,/opts.add\("Oppdater design"\)/)
+ assert.match(app,/choice.equals\("Oppdater design"\)&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave\(\)&&journal.pendingCount\(\)==0\)\{bridge.refreshDesign\(\)/)
+ assert.match(bridge,/function refreshDesign\(\)\{if\(busy\|\|token==null\|\|deviceId==null\)\{return;\}designAt=0;designTick\(\)/)
+ assert.match(bridge,/designFailures==0\?15:minValue\(300,30\*\(designFailures\+1\)\)/)
+ assert.match(bridge,/d\["pageProfile"\].equals\("complete"\)/)
+ assert.match(bridge,/App.Storage.setValue\("hgRemoteDesign1"[^;]+;remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;/)
+ assert.match(bridge,/data\["revision"\]>=remoteRevision/)
+})
