@@ -113,3 +113,13 @@ test('common finish and next actions use the same local part engine; no early au
  assert.match(app,/action\.equals\("finish"\)\)\{endPart\("incomplete"\);if\(engine\.state==3\)/)
  assert.match(app,/if\(screen!=14\|\|transitionUntil>0\|\|!program\.active\|\|program\.lastPart\(\)\)\{return;\}/)
 })
+
+test('remote set registration uses explicit performed values, verifies exercise and uses existing local confirmation',()=>{
+ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8')
+ assert.match(app,/setStartEpoch!=null\|\|engine.state!=1/)
+ assert.match(app,/ix=face.plannedIndex\(p,engine,now\)/)
+ assert.match(app,/!program.part\(\)\["items"\]\[ix\]\["key"\].equals\(key\)/)
+ assert.match(app,/program.reps=reps;program.repsKnown=true;program.kgQuarter=quarter;program.doseEdited=true;/)
+ assert.match(app,/confirmPlanSet\(\);\s*if\(program.totalSets\(\)!=before\+1\)\{program.cancelEdit\(\);return false;\}/)
+ assert.match(app,/phaseKey=phaseKey\+":set"\+ix.toString\(\)/)
+})

@@ -490,6 +490,26 @@ class HandgelenkView extends Ui.View {
         for(var i=0;i<a.size();i+=1){if(!a[i].equals(b[i])){return false;}}
         return true;
     }
+    // Resolve the same exercise used by the local set editor. Never infer actual reps or load.
+    function dualSetIndex(now){
+        if(!program.active||program.partRecorded||program.part()["warm"]||program.totalSets()>=60||setStartEpoch!=null||engine.state!=1||engine.prep){return -1;}
+        var p=program.part();var ix=program.ex;
+        if(engine.mode==1||engine.mode==2||engine.mode==3){ix=face.plannedIndex(p,engine,now);}
+        else if(engine.mode!=6&&engine.mode!=4){return -1;}
+        if(ix<0||ix>=p["items"].size()){return -1;}
+        return ix;
+    }
+    function dualRecordSet(c,now){
+        var data=c["set"];var ix=dualSetIndex(now);
+        if(ix<0||!(data instanceof L.Dictionary)){return false;}
+        var key=data["key"];var reps=data["reps"];var quarter=data["kgQuarter"];
+        if(!(key instanceof L.String)||!program.part()["items"][ix]["key"].equals(key)||!(reps instanceof L.Number)||reps<1||reps>2000||!(quarter instanceof L.Number)||quarter< -1||quarter>4000){return false;}
+        var before=program.totalSets();
+        program.beginEdit();program.ex=ix;program.reps=reps;program.repsKnown=true;program.kgQuarter=quarter;program.doseEdited=true;
+        confirmPlanSet();
+        if(program.totalSets()!=before+1){program.cancelEdit();return false;}
+        return true;
+    }
     function dualApplyRemote(){
         var c=bridge.dualRemote;bridge.dualRemote=null;
         var now=Sys.getTimer();var body=dualSnapshot(now,null);
@@ -502,6 +522,7 @@ class HandgelenkView extends Ui.View {
             else if(action.equals("register")){var before=engine.lapCount();back();if(engine.lapCount()==before+1){outcome="applied";}}
             else if(action.equals("next")){var beforePart=program.partIndex;startNextPart();if(program.partIndex==beforePart+1&&engine.prep){outcome="applied";}}
             else if(action.equals("finish")){endPart("incomplete");if(engine.state==3){outcome="applied";}}
+            else if(action.equals("set")){if(dualRecordSet(c,now)){outcome="applied";}}
         }
         var after=dualSnapshot(Sys.getTimer(),null);
         if(after!=null){after["commandId"]=c["id"];after["outcome"]=outcome;bridge.dualRemoteAck=after;}
@@ -537,13 +558,14 @@ class HandgelenkView extends Ui.View {
         }
         var pulseAge=tickDelta(now,pulswerk.lastSample);
         var currentPulse=state.equals("running")&&pulseAge>=0&&pulseAge<=2500?pulse:null;
-        var allowed=[];var phaseKey=program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase;var revision=seq;
+        var allowed=[];var setTarget=null;var phaseKey=program.partIndex.toString()+":"+state+":"+slot.toString()+":"+phase;var revision=seq;
         if(bridge.dualControl==true){
             if(terminalState==null&&!commandOpen&&!discarding&&!engine.prep&&storageOk&&!reviewReady&&!saveIntent){
                 if(state.equals("running")&&(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27)&&(engine.limit()==0||partElapsed<engine.limit())){
                     allowed.add("pause");allowed.add("finish");
                     // No remote strength set: a round is explicitly confirmed by the athlete.
                     if(engine.mode==0&&!part["warm"]&&engine.lapCount()<120){allowed.add("register");}
+                    var ix=dualSetIndex(now);if(ix>=0){setTarget=part["items"][ix]["key"];allowed.add("set");phaseKey=phaseKey+":set"+ix.toString();}
                 }
                 else if(state.equals("paused")&&screen==19){allowed.add("resume");allowed.add("finish");}
                 else if(state.equals("transition")&&screen==14&&transitionUntil<=0&&!program.lastPart()){allowed.add("next");}
@@ -551,7 +573,7 @@ class HandgelenkView extends Ui.View {
             var prev=bridge.dualAcceptedSnapshot;
             if(prev!=null&&prev["phaseKey"].equals(phaseKey)&&prev["rounds"]==minValue(10000,rounds)&&prev["sets"]==program.totalSets()&&dualSameActions(prev["allowed"],allowed)){revision=prev["revision"];}
         }
-        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed}};
+        return {"attemptId"=>sessionId,"planId"=>program.plan["planId"],"snapshot"=>{"seq"=>seq,"revision"=>revision,"capturedAtEpoch"=>Time.now().value(),"state"=>state,"partIndex"=>program.partIndex,"phaseKey"=>phaseKey,"elapsedMs"=>elapsed.toNumber(),"displaySeconds"=>minValue(86400,maxValue(0,seconds)).toNumber(),"direction"=>direction,"rounds"=>minValue(10000,rounds),"sets"=>program.totalSets(),"pulse"=>currentPulse,"allowed"=>allowed,"setTarget"=>setTarget}};
     }
     function reviewWireResult(){
         var result=program.result(sessionId,startedAt);
