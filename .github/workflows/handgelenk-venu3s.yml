@@ -1,7 +1,7 @@
 name: HANDGELENK - Venu 3S and Fenix 7 Pro test build
 on:
   push:
-    branches: [fix/handgelenk-review-focus]
+    branches: [fix/handgelenk-review-focus, fix/handgelenk-venu-simple]
   workflow_dispatch:
 permissions:
   contents: read

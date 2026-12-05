@@ -358,6 +358,15 @@ class Zifferblatt {
         boundedText(dc,148,54,G.FONT_XTINY,verified?"GG verifisert":"GG uavklart",verified?green:dim,110,19);
     }
     function homeDashboard(dc,v){
+        if(hgSimpleProfile()){
+            heading(dc,42,"Dagens økt",G.COLOR_WHITE);
+            var r=hgHomeRect(0);
+            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
+            boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
+            boundedText(dc,130,145,G.FONT_XTINY,"Opne",accent,144,19);
+            homeTile(dc,1,"Økter og logg",v.homeChoice==1);
+            label(dc,226,v.journal.pendingCount()>0?"GG · ventar på synk":"GG",dim);return;
+        }
         homeConnection(dc,v);
         label(dc,77,v.homeSubtitle(),accent);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
@@ -820,6 +829,17 @@ class Zifferblatt {
             else if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}
             else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
         } else if(screen==13||screen==16){
+            if(screen==13&&hgSimpleProfile()){
+                heading(dc,35,v.simpleNativePlan()?"Styrketrening":"Trening",G.COLOR_WHITE);
+                boundedText(dc,130,74,G.FONT_MEDIUM,v.program.plan["title"],G.COLOR_WHITE,206,38);
+                var ready=v.simpleNativePlan()&&v.bridge.nativeWorkoutReady(v.program.plan);
+                var startText=v.bridge.busy?"Hentar økta":v.simpleNativePlan()?(ready?"Start styrke":"Gjer klar styrke"):"Start økt";
+                button(dc,42,120,176,45,startText,!v.bridge.busy);
+                if(v.simpleNativePlan()){button(dc,48,174,164,33,"Start i GG",false);}
+                button(dc,65,216,130,26,"Tilbake",false);
+                if(v.simpleNativePlan()&&!v.bridge.busy&&!ready){boundedText(dc,130,101,G.FONT_XTINY,v.bridge.nativeWorkoutEligible(v.program.plan)?"Garmin": "Oppdater økta",dim,200,18);}
+                return;
+            }
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,(b["warm"]?"Oppvarming":"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString())+" · "+b["format"],accent);
             meta(dc,49,v.bridge.levelLabel(v.program.plan["level"]),dim);
@@ -888,7 +908,7 @@ class Zifferblatt {
             pauseButton(dc,42,66,176,38,"Fortset",v.pauseChoice==0,false);
             if(options.size()==3){pauseButton(dc,42,111,176,38,"Avslutt del",v.pauseChoice==1,false);}
             pauseButton(dc,53,156,154,38,"Avslutt økt",v.pauseChoice==options.size()-1,true);
-            if(v.prefs.touchRequired){button(dc,66,202,128,27,"Meir",false);foot(dc,242,"START ×2 · Neste");}
+            if(v.prefs.touchRequired){if(!hgSimpleProfile()){button(dc,66,202,128,27,"Meir",false);}foot(dc,hgSimpleProfile()?218:242,"START ×2 · Neste");}
             else{foot(dc,218,"START · Vel");}
         }else if(screen==20){
             var pw=v.pulswerk;
@@ -897,7 +917,7 @@ class Zifferblatt {
             boundedText(dc,130,79,G.FONT_XTINY,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE,210,19);
             boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
             boundedText(dc,130,117,G.FONT_XTINY,reviewSummary(v,e),G.COLOR_WHITE,214,19);
-            var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":"Registrer sett"):"Lagre økt";
+            var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":hgSimpleProfile()?"Lagre økt":"Registrer sett"):"Lagre økt";
             var values=[saveLabel,"Detaljar","Forkast"];
             for(var k=0;k<3;k+=1){
                 var y=129+k*32;

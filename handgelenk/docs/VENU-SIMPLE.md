@@ -1,0 +1,3 @@
+# Venu simple profile
+
+Venu 3S only. Fenix and Vivoactive retain existing UI. Native Garmin strength first for eligible plans; explicit separate GG fallback, no automatic launch or fallback, no claim of native result sync. Non-strength uses existing GG engine and automatically mirrors to a paired authenticated phone. Fixed short data-page list. Hide pause extras, retain finish-part where needed. Zero-set save requires explicit second confirmation, no forced editor. Existing START-only emergency navigation retained. Native launch-receipt server is currently disabled; bounded local receipt queue may limit repeated native starts. Before release, resolve receipt lifecycle, physically verify touch, save, Garmin Connect, and all supported plans. No production change.

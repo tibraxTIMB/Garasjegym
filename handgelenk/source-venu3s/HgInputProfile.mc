@@ -3,3 +3,5 @@ function hgTouchFirst(){return true;}
 function hgTargetSide(){return 390;}
 function hgAmoled(){return true;}
 function hgMenuRowHeight(){return 99;}
+
+function hgSimpleProfile(){return true;}

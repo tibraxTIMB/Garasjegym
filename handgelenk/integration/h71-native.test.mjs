@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=n=>readFileSync(new URL('../source/'+n+'.mc',import.meta.url),'utf8');
 const app=read('HandgelenkApp'),face=read('Zifferblatt');
-const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min});
+let simple=false;
+const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,hgSimpleProfile:()=>simple});
 vm.runInContext('Array.prototype.size=function(){return this.length};String.prototype.equals=function(x){return this==x}',ctx);
 function method(name){const from=app.indexOf('    function '+name+'('),begin=app.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(app[end]==='{')depth++;else if(app[end]==='}')depth--;end++;}const args=app.slice(app.indexOf('(',from)+1,app.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+app.slice(begin+1,end-1)+'}})',ctx);}
 test('native view is never pushed over active, paused, preparing, transitioning or unsaved training',()=>{
@@ -43,4 +44,13 @@ test('zero-set review requires a deliberate second save and never invents sets',
  sets=3;Object.assign(v,{reviewReady:true,saveIntent:false,zeroSetPrompted:false});action.call(v);assert.equal(saved,2);assert.equal(opened,1);
  assert.match(app,/if\(screen==20\).*reviewSaveAction\(\)/);
  assert.match(face,/Lagre utan sett/);
+});
+
+
+test('Venu native-first choice never silently falls back to GG and does not launch while busy',()=>{
+ const fn=method('simplePlanStart');let actions=[];let ready=false,eligible=true;const v={screen:13,engine:{state:0,prep:false},program:{active:false,plan:{}},journal:{canStart:()=>true},nativeCommandEligible:()=>true,simpleNativePlan:()=>true,bridge:{busy:false,nativeWorkoutReady:()=>ready,nativeWorkoutEligible:()=>eligible,launchNativeWorkout(){actions.push('native')},downloadNativeWorkout(){actions.push('download')}},simpleLocalStart(){actions.push('local')}};
+ fn.call(v);assert.deepEqual(actions,['download']);ready=true;fn.call(v);assert.deepEqual(actions,['download','native']);ready=false;eligible=false;fn.call(v);assert.deepEqual(actions,['download','native']);v.bridge.busy=true;fn.call(v);assert.equal(actions.length,2);v.bridge.busy=false;v.simpleNativePlan=()=>false;fn.call(v);assert.equal(actions.at(-1),'local');v.program.active=true;fn.call(v);assert.equal(actions.length,3);
+});
+test('simple review still requires explicit second save when no performed sets exist',()=>{
+ simple=true;try{const action=method('reviewSaveAction');let saved=0;const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>true,openReviewSets(){throw Error('unexpected editor')},finishRecording(){saved++}};action.call(v);assert.equal(saved,0);assert.equal(v.zeroSetPrompted,true);action.call(v);assert.equal(saved,1);}finally{simple=false}
 });

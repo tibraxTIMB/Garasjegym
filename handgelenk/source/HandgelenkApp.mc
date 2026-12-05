@@ -668,12 +668,28 @@ class HandgelenkView extends Ui.View {
     }
     function choosePlanStart(){
         if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
+        if(hgSimpleProfile()){simplePlanStart();return;}
         if(bridge.token==null||bridge.authDenied||!bridge.validUrl()||!(Ui has :Menu2)){dualChoice=false;startPreview();return;}
         var menu=new Ui.Menu2({:title=>"Kor vil du trena?"});
         menu.addItem(new Ui.MenuItem("Klokke + mobil","Mobil viser økta",:dual,{}));
         menu.addItem(new Ui.MenuItem("Berre klokke","Lokal klokkeøkt",:local,{}));
         menu.addItem(new Ui.MenuItem("Tilbake",null,:cancel,{}));
         Ui.pushView(menu,new HgPlanStartDelegate(self),Ui.SLIDE_IMMEDIATE);
+    }
+    // Venu: native strength first. Never start a different activity silently.
+    function simpleNativePlan(){return program.plan!=null&&program.plan["format"].equals("Strength");}
+    function simplePlanStart(){
+        if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()){return;}
+        if(simpleNativePlan()){
+            if(!nativeCommandEligible()){return;}
+            if(bridge.nativeWorkoutReady(program.plan)){bridge.launchNativeWorkout(program.plan);}
+            else if(bridge.nativeWorkoutEligible(program.plan)){bridge.downloadNativeWorkout(program.plan);}
+            else{bridge.status="Oppdater økta";Ui.requestUpdate();}
+        }else{simpleLocalStart();}
+    }
+    function simpleLocalStart(){
+        if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()){return;}
+        dualChoice=bridge.token!=null&&!bridge.authDenied&&bridge.validUrl();startPreview();
     }
     function planStartSelected(choice){
         if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
@@ -739,7 +755,7 @@ class HandgelenkView extends Ui.View {
         lapScroll=0;pulseZones=false;
     }
     function liveScreen(){return screen==2||screen==3||screen==11||screen==16||screen==26||screen==27;}
-    function dataPageProfile(){return bridge.designValue("pageProfile","local");}
+    function dataPageProfile(){if(hgSimpleProfile()){return "performance";}return bridge.designValue("pageProfile","local");}
     function dataPages(){
         var pages=[2];var profile=dataPageProfile();
         var order=profile.equals("focus")?[16,26]:profile.equals("performance")?[16,11,26]:profile.equals("complete")?[16,11,3,26,27]:prefs.pageOrder;
@@ -808,7 +824,7 @@ class HandgelenkView extends Ui.View {
     function needsZeroSetReview(){return canReviewSets()&&program.totalSets()==0;}
     function reviewSaveAction(){
         if(!reviewReady||saveIntent){return;}
-        if(needsZeroSetReview()&&!zeroSetPrompted){zeroSetPrompted=true;openReviewSets();return;}
+        if(needsZeroSetReview()&&!zeroSetPrompted){zeroSetPrompted=true;if(hgSimpleProfile()){Ui.requestUpdate();}else{openReviewSets();}return;}
         saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();
     }
     function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
@@ -1090,6 +1106,9 @@ class HandgelenkView extends Ui.View {
     function commandOptions(){
         var opts=["Tilbake"];
         if(discarding||engine.prep){return opts;}
+        if(hgSimpleProfile()&&screen==22){
+            opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Historikk");opts.add("GG-tilkopling");return opts;
+        }
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
             opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(bridge.planAt(programIndex))){if(bridge.nativeWorkoutReady(bridge.planAt(programIndex))){opts.add("Garmin: start styrke");}else{opts.add("Garmin: hent (60s kvile)");}}}
@@ -1310,7 +1329,7 @@ class HandgelenkView extends Ui.View {
             if(x>=42&&x<218&&y>=66&&y<104){pauseChoice=0;pauseAction();}
             else if(pauseOptions().size()==3&&x>=42&&x<218&&y>=111&&y<149){pauseChoice=1;pauseAction();}
             else if(x>=53&&x<207&&y>=156&&y<194){pauseChoice=pauseOptions().size()-1;pauseAction();}
-            else if(x>=66&&x<194&&y>=202&&y<229&&prefs.touchRequired){openCommand();}
+            else if(x>=66&&x<194&&y>=202&&y<229&&prefs.touchRequired&&!hgSimpleProfile()){openCommand();}
         }else if(screen==20){
             if(x>=52&&x<208){for(var k=0;k<3;k+=1){var rowY=129+k*32;if(y>=rowY&&y<rowY+31){reviewChoice=k;select();break;}}}
         }else if(screen==29){
@@ -1386,7 +1405,11 @@ class HandgelenkView extends Ui.View {
             else if(x>=45&&x<215&&y>=171&&y<202){adjust(1);}
             else if(x>=65&&x<195&&y>=207&&y<237&&!bridge.busy){programIndex=libraryMax();select();}
         } else if(screen==13){
-            if(y>=55&&y<85){adjust(-1);}
+            if(hgSimpleProfile()){
+                if(x>=42&&x<218&&y>=120&&y<165){choosePlanStart();}
+                else if(simpleNativePlan()&&x>=48&&x<212&&y>=174&&y<207){simpleLocalStart();}
+                else if(x>=65&&x<195&&y>=216&&y<242){back();}
+            }else if(y>=55&&y<85){adjust(-1);}
             else if(y>=105&&y<166){dosePage=(dosePage+1)%program.detailPages(itemIndex);}
             else if(y>=167&&y<195){adjust(1);}
             else if(y>=199&&y<231){select();}
@@ -1434,6 +1457,7 @@ class HandgelenkView extends Ui.View {
             else if(direction==Ui.SWIPE_LEFT){adjust(1);}
             else if(direction==Ui.SWIPE_RIGHT){adjust(-1);}
         } else if(screen==12||screen==13){
+            if(screen==13&&hgSimpleProfile()){if(direction==Ui.SWIPE_RIGHT){back();}return true;}
             if(direction==Ui.SWIPE_UP){adjust(1);}
             else if(direction==Ui.SWIPE_DOWN){adjust(-1);}
             else if(direction==Ui.SWIPE_LEFT&&screen==16){screen=3;lapScroll=0;}
