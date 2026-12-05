@@ -25,7 +25,8 @@ test('exact merged overlay supports guarded pause/resume and native receipt inde
   const command={sessionId:session.id,revision:1,commandId:randomUUID(),action:'pause'}
   await assert.rejects(()=>off.memberDualwerk('A',command,'dualCommand'),/Fjernstyring/)
   await assert.rejects(()=>bridge.memberDualwerk('B',command,'dualCommand'),/Session unavailable/)
-  await assert.rejects(()=>bridge.memberDualwerk('A',{...command,action:'register'},'dualCommand'),/Fjernstyring/)
+  await assert.rejects(()=>bridge.memberDualwerk('A',{...command,action:'register'},'dualCommand'),/Action no longer available/)
+  await assert.rejects(()=>watch('dualPublish',body({...snap,seq:2,revision:2,allowed:['pause','register']})),/Round confirmation requires AMRAP/)
   await bridge.memberDualwerk('A',command,'dualCommand')
   now+=1000
   const heartbeat={...snap,seq:2,capturedAtEpoch:now/1000,elapsedMs:2000,displaySeconds:58}
@@ -51,4 +52,28 @@ test('exact merged overlay supports guarded pause/resume and native receipt inde
   await bridge.handle({action:'revoke',token:a.token})
   await assert.rejects(()=>watch('dualPublish',body({...resumed,seq:6})),/unavailable/)
  }finally{relayStore.close();store.close()}
+})
+
+test('AMRAP round command requires one actual round increment, is idempotent and cannot create a strength set',async()=>{
+ let now=1796370000000
+ const storage=openDualwerkStore(':memory:')
+ const relay=createDualwerk({store:storage,enabled:true,clock:()=>now})
+ const actor={id:randomUUID(),memberId:'fixture-amrap'}
+ const plan={planId:'a'.repeat(32),title:'AMRAP',parts:[{title:'AMRAP',format:'AMRAP',mode:0,warm:false}]}
+ const body=snapshot=>({attemptId:'1796370000-1',planId:plan.planId,snapshot})
+ const initial={seq:1,revision:1,capturedAtEpoch:now/1000,state:'running',partIndex:0,phaseKey:'0:work',elapsedMs:1000,displaySeconds:59,direction:'down',rounds:0,sets:0,pulse:142,allowed:['pause','register']}
+ try{
+  const session=(await relay.publish(actor,body(initial),plan)).session
+  const commandId=randomUUID()
+  await relay.queue(actor.memberId,{sessionId:session.id,revision:1,commandId,action:'register'})
+  assert.equal((await relay.take(actor,body(initial))).command.id,commandId)
+  assert.equal((await relay.take(actor,body(initial))).command,null)
+  const ack=snapshot=>({...body(snapshot),commandId,outcome:'applied'})
+  const next={...initial,seq:2,revision:2}
+  await assert.rejects(async()=>relay.acknowledge(actor,ack({...next,sets:1}),plan),/Applied action lacks result/)
+  await assert.rejects(async()=>relay.acknowledge(actor,ack({...next,rounds:2}),plan),/Applied action lacks result/)
+  const actual=ack({...next,rounds:1})
+  assert.equal((await relay.acknowledge(actor,actual,plan)).session.snapshot.rounds,1)
+  assert.equal((await relay.acknowledge(actor,actual,plan)).session.snapshot.rounds,1)
+ }finally{storage.close()}
 })
