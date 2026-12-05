@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 75f5a00de5464ab05272ab80e5d05c7dec3d2eb8
+          ref: c5445f86e91b28748c4356a7fe1e22d52ec4f364
           path: _candidate/native
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -24,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Verify pinned native source and materialize exact disabled overlay
         run: |
-          test "$(git -C _candidate/native rev-parse HEAD)" = '75f5a00de5464ab05272ab80e5d05c7dec3d2eb8'
+          test "$(git -C _candidate/native rev-parse HEAD)" = 'c5445f86e91b28748c4356a7fe1e22d52ec4f364'
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import path from 'node:path'
@@ -87,7 +87,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: aa45de60678401b5e6824c3764344b6ded4d1195
+          ref: 7563abba955ef61fd7ac56b27903f1c57648bf32
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -98,7 +98,7 @@ jobs:
           node-version: '22'
       - name: Verify exact watch source and regression suite
         run: |
-          test "$(git rev-parse HEAD)" = 'aa45de60678401b5e6824c3764344b6ded4d1195'
+          test "$(git rev-parse HEAD)" = '7563abba955ef61fd7ac56b27903f1c57648bf32'
           node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/signing-release.test.mjs
       - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:

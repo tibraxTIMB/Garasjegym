@@ -81,3 +81,14 @@ test('remote control needs fresh allowed action and exact command acknowledgemen
  assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'applied'}},request),'Stadfesta på klokka')
  assert.equal(dualwerkCommandNotice({...running,command:{id:'cmd-a',status:'delivered'}},request),'Ventar på stadfesting')
 })
+
+import {dualwerkControlActions} from '../src/lib/dualwerk-view.js'
+test('AMRAP round button only appears when explicitly offered by a fresh round-relevant watch',()=>{
+ const running={...r,roundsRelevant:true,snapshot:{...r.snapshot,allowed:['pause','register']}}
+ const timing={now:10000,received:10000,failed:false}
+ assert.deepEqual(dualwerkControlActions(running,timing),['register','pause'])
+ assert.deepEqual(dualwerkControlActions({...running,roundsRelevant:false},timing),['pause'])
+ assert.deepEqual(dualwerkControlActions(running,{...timing,failed:true}),[])
+ assert.deepEqual(dualwerkControlActions({...running,command:{status:'delivered'}},timing),[])
+ assert.deepEqual(dualwerkControlActions({...running,snapshot:{...running.snapshot,state:'paused',allowed:['resume','register']}},timing),['resume'])
+})
