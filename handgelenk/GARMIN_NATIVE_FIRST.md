@@ -24,3 +24,8 @@ Gjeld alle klokkemodellar og alle framtidige endringar i menyar, trening, touch 
 
 ## Første revisjon
 Venu: fjerna det særskilde START-dobbelttrykket og forseinka val i pause/resultat. Andre modellprofilar er uendra. Attståande avvik å undersøkje: horisontale sveip i verdi-editorar, fysisk knappelogikk i alle skjermtilstandar, styrke/kvile-flyt og eksakt visuell samsvar med Garmin. Fysisk test og byggstatus må dokumenterast separat.
+
+## Andre revisjon — Venu-editorar
+- Vertikalt sveip flyttar fokus i sett-, resultat- og etterregistreringseditorar. Horisontalt sveip endrar ikkje reps, vekt eller resultat. Høgresveip brukar eksisterande tilbake/avbryt-flyt; ved resultatregistrering kan dette vise den eksisterande avslutningsdialogen. Venstresveip er utan handling. Eksplisitte pluss/minus-kontrollar er framleis tilgjengelege. Andre modellar er uendra.
+- Kjeldekodetest dekkjer alle seks editor-skjermar, fokus, retningsendring, ingen utilsikta registrering, og uendra eldre profil.
+- Garmin original brukar vertikale sveip mellom aktivitetsdata, høgresveip til urskive/glances og venstresveip tilbake til aktivitet. HANDGELENK si høgresveip-retur til timer på live-sider er framleis eit dokumentert avvik; fysisk styrke/kvile-flyt er framleis ikkje verifisert.

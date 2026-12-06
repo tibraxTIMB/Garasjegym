@@ -1427,6 +1427,26 @@ class HandgelenkView extends Ui.View {
         if(!acceptGesture()) {return true;}
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(engine.prep){return true;}
+        // Venu native-first: scrolling moves focus, never changes a dose.
+        // Only explicit +/- controls change reps/weight; right swipe uses the
+        // existing return/cancel path (result review retains its exit prompt).
+        if((screen==7||screen==15||screen==17||screen==21||screen==30||screen==31)&&hgSimpleProfile()){
+            if(direction==Ui.SWIPE_RIGHT){return back();}
+            if(direction==Ui.SWIPE_UP||direction==Ui.SWIPE_DOWN){
+                var step=direction==Ui.SWIPE_UP?1:-1;
+                if(screen==30||screen==31){
+                    var reviewCount=screen==30?2:3;
+                    reviewField=(reviewField+reviewCount+step)%reviewCount;
+                }else if(screen==15){
+                    var resultCount=program.maxExtra()>0?2:1;
+                    resultField=(resultField+resultCount+step)%resultCount;
+                }else{
+                    editField=(editField+3+step)%3;
+                }
+                Ui.requestUpdate();
+            }
+            return true;
+        }
         if(screen==22||screen==23||screen==20||screen==29||screen==10){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==30||screen==31){if(direction==Ui.SWIPE_UP){reviewField=(reviewField+(screen==30?1:2))%(screen==30?2:3);Ui.requestUpdate();}else if(direction==Ui.SWIPE_DOWN){reviewField=(reviewField+1)%(screen==30?2:3);Ui.requestUpdate();}else if(direction==Ui.SWIPE_LEFT){reviewAdjust(1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}

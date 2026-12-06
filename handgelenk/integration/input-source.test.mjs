@@ -42,3 +42,31 @@ test('Venu pause and finish touch controls select only the intended action, with
   tap.call(v,130,y);assert.equal(actual,expected);
  }
 });
+
+test('Venu editor swipes navigate focus without modifying or recording values',()=>{
+ const at=source.indexOf('    function swipe(direction) {'),begin=source.indexOf('{',at);let end=begin+1,depth=1;
+ while(depth){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++;}
+ const Ui={SWIPE_UP:1,SWIPE_DOWN:2,SWIPE_LEFT:3,SWIPE_RIGHT:4,requestUpdate(){}};
+ let simple=true;
+ const swipe=vm.runInNewContext('(function(direction){with(this){'+source.slice(begin+1,end-1)+'}})',{Ui,hgSimpleProfile:()=>simple});
+ for(const screen of [7,15,17,21,30,31]){
+  for(const extra of [0,5]){
+   let returned=0;const illegal=()=>{throw Error('gesture must not modify or record values')};
+   const v={screen,engine:{state:1,prep:false},touchTraining:true,acceptGesture:()=>true,editField:0,resultField:0,reviewField:0,
+    program:{maxExtra:()=>extra},strength:{adjust:illegal},adjust:illegal,reviewAdjust:illegal,select:illegal,recordPart:illegal,
+    back(){returned++;return true;}};
+   const field=screen===15?'resultField':screen>=30?'reviewField':'editField';
+   const count=screen===15?(extra>0?2:1):screen===30?2:3;
+   swipe.call(v,Ui.SWIPE_LEFT);assert.equal(v[field],0);
+   swipe.call(v,Ui.SWIPE_UP);assert.equal(v[field],1%count);
+   swipe.call(v,Ui.SWIPE_DOWN);assert.equal(v[field],0);
+   swipe.call(v,Ui.SWIPE_DOWN);assert.equal(v[field],count-1);
+   swipe.call(v,Ui.SWIPE_RIGHT);assert.equal(returned,1);assert.equal(v[field],count-1);
+   v.engine.prep=true;swipe.call(v,Ui.SWIPE_RIGHT);assert.equal(returned,1);
+  }
+ }
+ // Other model profiles preserve their established horizontal editor controls.
+ simple=false;let deltas=[];
+ const v={screen:17,engine:{state:1,prep:false},touchTraining:true,acceptGesture:()=>true,editField:0,adjust:d=>deltas.push(d)};
+ swipe.call(v,Ui.SWIPE_LEFT);swipe.call(v,Ui.SWIPE_RIGHT);assert.deepEqual(deltas,[1,-1]);
+});
