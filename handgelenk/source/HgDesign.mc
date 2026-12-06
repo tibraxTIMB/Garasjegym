@@ -34,12 +34,14 @@ class HgMenuLabel extends Ui.Drawable {
             dc.setColor(ink,G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle((w-cap)/2,h-5,cap,2,1);
         }
-        var font=G.FONT_SMALL;
+        var fenix=hgMeasuredStrengthProfile()&&!hgSimpleProfile();
+        var font=fenix&&subtitle==null&&dc.getFontHeight(G.FONT_MEDIUM)<=h-12?G.FONT_MEDIUM:G.FONT_SMALL;
+        if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_SMALL;}
         if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_TINY;}
         var center=subtitle==null?h/2:h*0.32;
         hgMenuText(dc,title,center,font,focused?ink:G.COLOR_WHITE,cap);
         if(subtitle!=null){
-            hgMenuText(dc,subtitle,h*0.73,G.FONT_XTINY,focused?G.COLOR_WHITE:0xAAAAAA,cap);
+            hgMenuText(dc,subtitle,h*0.73,G.FONT_XTINY,focused?G.COLOR_WHITE:fenix?0xDDDDDD:0xAAAAAA,cap);
         }
     }
 }

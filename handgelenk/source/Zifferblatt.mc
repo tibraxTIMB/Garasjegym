@@ -331,6 +331,16 @@ class Zifferblatt {
     }
     function pauseButton(dc,x,y,w,h,value,focused,danger){
         if(hgSimpleProfile()){fullTarget(dc,[x,y,w,h],value,focused,danger);return;}
+        if(hgMeasuredStrengthProfile()&&!hgSimpleProfile()){
+            // Fenix: full visible row, high-contrast text and non-colour focus marker.
+            var ink=danger?red:accent;var cy=y+h/2;
+            dc.setColor(focused?ink:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
+            if(focused){dc.fillRoundedRectangle(x,y,w,h,14);}
+            else{dc.drawRoundedRectangle(x,y,w,h,14);}
+            boundedText(dc,x+w/2+3,cy,G.FONT_SMALL,value,focused?G.COLOR_BLACK:G.COLOR_WHITE,w-32,h-4);
+            if(focused){dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(3);dc.drawLine(x+9,cy-5,x+15,cy);dc.drawLine(x+15,cy,x+9,cy+5);dc.setPenWidth(1);}
+            return;
+        }
         var col=danger?red:accent;
         // Native list rhythm: one selected capsule, unselected actions on black.
         if(focused){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,18);}
@@ -354,6 +364,11 @@ class Zifferblatt {
         var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
         // The entire existing tile remains the touch target; no tiny icon column.
         if(hgSimpleProfile()){fullTarget(dc,r,value,active,false);return;}
+        if(hgMeasuredStrengthProfile()){
+            dc.setColor(active?accent:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
+            if(active){dc.fillRoundedRectangle(x,y,w,h,16);}else{dc.drawRoundedRectangle(x,y,w,h,16);}
+            boundedText(dc,x+w/2,y+h/2,G.FONT_MEDIUM,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-12,h-6);return;
+        }
         if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,16);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-5);
     }
@@ -493,7 +508,7 @@ class Zifferblatt {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
         var theme=v.bridge.designValue("accent","orange");
-        dim=v.bridge.designValue("highContrast",false)?0xFFFFFF:0xAAAAAA;
+        dim=v.bridge.designValue("highContrast",false)?0xFFFFFF:hgMeasuredStrengthProfile()&&!hgSimpleProfile()?0xDDDDDD:0xAAAAAA;
         accent=hgAccent(theme);
         var title=e.mode==6?"STYRKE":v.names[e.mode];
         if(v.commandOpen&&v.commandValid()){

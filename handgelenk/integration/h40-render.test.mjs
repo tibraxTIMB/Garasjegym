@@ -362,3 +362,22 @@ test('Fenix MIP rep-first retains time, next exercise, and full prescribed count
   assert.ok(nativeProfiles.fenix7pro[dc.records.find(r=>r.t==='15').f]>nativeProfiles.fenix7pro[dc.records.find(r=>r.t==='00:42').f]);
  }finally{fenixProfile=false;}
 });
+
+test('Fenix UU pause uses complete labelled rows, focus shape and large font where it fits',()=>{
+ const v=fixture(19);v.prefs.touchRequired=false;fenixProfile=true;
+ try{
+  for(let choice=0;choice<3;choice++){
+   v.pauseChoice=choice;const dc=makeDc(nativeProfiles.fenix7pro,.40);const fills=[],outlines=[],lines=[];
+   const fill=dc.fillRoundedRectangle.bind(dc),outline=dc.drawRoundedRectangle.bind(dc),line=dc.drawLine.bind(dc);
+   dc.fillRoundedRectangle=(...r)=>{fills.push(r);fill(...r)};
+   dc.drawRoundedRectangle=(...r)=>{outlines.push(r);outline(...r)};
+   dc.drawLine=(...r)=>{lines.push(r);line(...r)};
+   painter.render(dc,v,1000);
+   for(const t of ['Fortset','Avslutt del','Avslutt økt'])assert.ok(dc.records.some(r=>r.t===t),t);
+   assert.ok(fills.some(r=>r[1]===[66,111,156][choice]&&r[3]===38));
+   assert.equal(outlines.filter(r=>r[3]===38).length,2);
+   assert.ok(lines.length>=2);
+   assert.equal(painter.dim,0xdddddd);
+  }
+ }finally{fenixProfile=false;}
+});
