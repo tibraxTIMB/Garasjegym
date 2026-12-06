@@ -258,7 +258,7 @@ class Zifferblatt {
         if(value.equals("Rundar / sett")){return "Rundar / sett";}
         if(value.equals("Neste øving / dose")){return "Neste øving";}
         if(value.equals("Førre øving / dose")){return "Førre øving";}
-        if(value.equals("GG-tilkopling")){return "GG-kopling";}
+        if(value.equals("Klokka mi")){return "Klokka mi";}
         return value;
     }
     function editorButtons(dc,field,result){
@@ -383,7 +383,7 @@ class Zifferblatt {
         if(!phone){dc.drawLine(72,59,104,21);}
         dc.setPenWidth(1);
         boundedText(dc,148,35,G.FONT_XTINY,phone?"Mobil på":"Mobil av",col,94,19);
-        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"GG verifisert":"GG uavklart",verified&&phone?green:dim,110,19);
+        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"Tilkopla":"Sjekk kontakt",verified&&phone?green:dim,110,19);
     }
     function homeDashboard(dc,v){
         // Same information hierarchy on both devices, scaled by the actual canvas.
@@ -502,7 +502,7 @@ class Zifferblatt {
         }
         if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
         if(work>0){return work.toString()+(work==1?" del":" delar")+" logga"+(sets>0?" · "+sets.toString()+" sett":"");}
-        return sets>0?sets.toString()+" logga sett":"Resultat til kontroll";
+        return sets>0?sets.toString()+" logga sett":"Resultat";
     }
     // Shared preview hierarchy on Fenix and Venu. No extra pixels used for extra density.
     // Exact recognised movement names only. Unknown movements stay text-only.
@@ -594,7 +594,7 @@ class Zifferblatt {
             button(dc,48,125,164,38,v.discarding?"Prøv igjen":"Forkast",v.discardChoice==1||v.discarding);
             button(dc,48,171,164,36,"Tilbake",v.discardChoice==0&&!v.discarding);
         }else if(screen==0) {
-            heading(dc,30,"Hurtigtimer",G.COLOR_WHITE);
+            heading(dc,30,"Fri trening",G.COLOR_WHITE);
             var n=v.names.size();
             button(dc,48,49,164,36,v.names[(e.mode+n-1)%n],false);
             if(e.mode==v.prefs.favorite){label(dc,101,"Favoritt",dim);}else{pager(dc,101,e.mode,n);}
@@ -819,7 +819,7 @@ class Zifferblatt {
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
-            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg","Mobilvising"];
+            var names=["Touch","Signal","Energi","Klokka mi","Førebuing","Vektsteg","Mobilvising"];
             var first=v.prefWindow();
             for(var k=0;k<3;k+=1){var i=first+k;settingRow(dc,k,names[i],i==3?null:i==6?(v.bridge.dualEnabled()?"På":"Av"):v.prefs.value(i),v.prefRow==i);}
             if(!v.prefs.saved){label(dc,196,"Ikkje lagra",red);}else{pager(dc,198,v.prefRow,7);}
@@ -848,9 +848,9 @@ class Zifferblatt {
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
             label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
             label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
-            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk GG","Hent økter","Synk resultat","Tilbake"];
+            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter","Send resultat","Tilbake"];
             for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
-            label(dc,235,"Ventande: "+v.journal.pendingCount().toString(),dim);
+            label(dc,235,"Ikkje sendt: "+v.journal.pendingCount().toString(),dim);
         } else if(screen==7) {
             heading(dc,32,"Sett "+(v.strength.rows.size()+1).toString(),accent);
             var st=v.strength;
@@ -863,7 +863,7 @@ class Zifferblatt {
             button(dc,50,190,160,35,"Lagre sett",true);
             foot(dc,234,v.editField==2?"START · Lagre":"START · Neste");
         } else if(screen==25){
-            heading(dc,30,"GG-historikk",G.COLOR_WHITE);
+            heading(dc,30,"Treningslogg",G.COLOR_WHITE);
             button(dc,70,52,120,31,"Nyare",false);
             var row=v.bridge.ggHistoryRow();
             if(row!=null){
@@ -888,7 +888,7 @@ class Zifferblatt {
                 fittedClock(dc,140,v.mmss(row["seconds"]),G.COLOR_WHITE,27);
                 var incomplete=row["reason"].equals("interrupted")||row["reason"].equals("incomplete");
                 var synced=row["syncState"]!=null&&row["syncState"].equals("synced");
-                label(dc,163,incomplete?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"GG ventar":synced?"GG lagra":row["fitStatus"],incomplete?accent:synced?green:dim);
+                label(dc,163,incomplete?"Avbrote":row["syncState"]!=null&&row["syncState"].equals("pending")?"Ikkje sendt":synced?"Lagra":row["fitStatus"],incomplete?accent:synced?green:dim);
             }else{text(dc,130,120,G.FONT_SMALL,"Ingen klokkeøkter enno",dim);}
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,70,207,120,30,"Tilbake",false);
@@ -917,7 +917,7 @@ class Zifferblatt {
             }
             button(dc,70,166,120,29,"Neste",false);
             var pending=row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending");
-            if(pending){boundedText(dc,130,214,G.FONT_XTINY,"Vent på GG-synk",accent,170,19);}
+            if(pending){boundedText(dc,130,214,G.FONT_XTINY,"Ventar på GG",accent,170,19);}
             else{button(dc,57,199,146,31,"Meir",false);foot(dc,239,"START · Tilbake");}
         } else if(screen==10) {
             heading(dc,48,"Slett lokal kopi?",red);

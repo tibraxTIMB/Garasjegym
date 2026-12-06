@@ -26,8 +26,8 @@ export default function GarminPreflight({code,job,onAuthorize}){
   check()
   return()=>{alive=false;clearTimeout(timer);controller.abort()}
  },[enabled,code,job])
- return <div className="gg-werkstatt-preview" aria-label="GARMIN BRÜCKE førehandskontroll">
-  <h5>GARMIN BRÜCKE · vent på klokka</h5>
+ return <div className="gg-werkstatt-preview" aria-label="Sjekk Garmin-tilkopling">
+  <h5>Vent på klokka</h5>
   <p>Kontrollerer vald økt med 30 sekund mellom kontrollane, maksimalt 20 gonger medan panelet er ope. Ingen automatisk skriving.</p>
   <button type="button" onClick={()=>{if(enabled){setEnabled(false);setChecking(false)}else{setRow(null);setAttempts(0);setEnabled(true)}}}>{enabled?'Stopp automatisk kontroll':'Start automatisk kontroll'}</button>
   <p role="status" aria-live="polite">{checking?'Kontrollerer …':row?.message||'Ikkje starta'}{attempts>0?' · '+attempts+'/'+MAX_CHECKS:''}</p>

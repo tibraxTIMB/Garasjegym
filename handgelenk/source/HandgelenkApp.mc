@@ -336,7 +336,7 @@ class HandgelenkView extends Ui.View {
             var p=bridge.planAt(i);
             factory.add(menu,p["planId"],p["title"],p["kind"].equals("daily")?"DAGENS WOD":p["kind"].equals("assigned")?"TILDELT":p["format"]);
         }
-        factory.add(menu,"#refresh","Oppdater frå GG","Hent økter");
+        factory.add(menu,"#refresh","Hent økter","Hent økter");
         if(bridge.morePlans){factory.add(menu,"#next","Neste side","Fleire økter");}
         Ui.pushView(menu,new HgNativeLibraryDelegate(self),Ui.SLIDE_IMMEDIATE);
     }
@@ -357,7 +357,7 @@ class HandgelenkView extends Ui.View {
         if(index<0||index>libraryMax()){return "";}
         var plan=bridge.planAt(index);
         if(plan!=null){return plan["title"];}
-        return index>bridge.count()?"Neste side":"Oppdater frå GG";
+        return index>bridge.count()?"Neste side":"Hent økter";
     }
     function homeTitle(){return bridge.homeTitle();}
     function historyDate(row){
@@ -1213,11 +1213,11 @@ class HandgelenkView extends Ui.View {
         var opts=["Tilbake"];
         if(discarding||engine.prep){return opts;}
         if(screen==22){
-            opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");return opts;
+            opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Fri trening");opts.add("Treningslogg");opts.add("Klokka mi");opts.add("Innstillingar");return opts;
         }
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Fri trening");opts.add("Treningslogg");opts.add("Klokka mi");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
@@ -1235,10 +1235,10 @@ class HandgelenkView extends Ui.View {
         else if(screen==13){
             opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");
         }
-        else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
+        else if(screen==6){opts.add("Klokka mi");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Oppdater WOD");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send ventande");}opts.add("Verifiser GG");}
-        else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
+        else if(screen==24){opts.add("Hent økter");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send resultat");}opts.add("Sjekk kontakt");}
+        else if(screen==25){opts.add("Oppdater logg");opts.add("Klokkelogg");opts.add("Klokka mi");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
     }
@@ -1317,14 +1317,14 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Dagens økt")){homeChoice=0;homeAction();}
         else if(choice.equals("Tildelte økter")){assignedShortcut();}
         else if(choice.equals("WOD-bibliotek")){if(screen==13){program.reset();}openWods();}
-        else if(choice.equals("Hurtigtimer")){engine.mode=prefs.favorite;screen=0;}
+        else if(choice.equals("Fri trening")){engine.mode=prefs.favorite;screen=0;}
         else if(choice.equals("Set favoritt")&&screen==0){prefs.setFavorite(engine.mode);}
         else if(choice.equals("Byt nivå")&&screen==12){bridge.cycleLevel();}
         else if(choice.equals("Favorittar")&&screen==12){bridge.openFavorites();}
         else if(choice.equals("Merk / fjern favoritt")&&screen==12){bridge.toggleFavorite(bridge.planAt(programIndex));}
         else if(choice.equals("Alle økter")&&screen==12&&!bridge.busy){bridge.restoreFirst();programIndex=0;if(bridge.count()==0){bridge.refreshPlans();}}
-        else if(choice.equals("Historikk")){openHistory();}
-        else if(choice.equals("Oppdater GG-logg")&&screen==25){bridge.loadGGHistory(0);}
+        else if(choice.equals("Treningslogg")){openHistory();}
+        else if(choice.equals("Oppdater logg")&&screen==25){bridge.loadGGHistory(0);}
         else if(choice.equals("Klokkelogg")&&screen==25){openLocalHistory(25);}
         else if(choice.equals("Slett lokal kopi")&&screen==9){requestHistoryDelete();}
         else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
@@ -1332,17 +1332,17 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Flytt opp")&&screen==28){pageChoice=prefs.movePage(pageChoice,-1);}
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
         else if(choice.equals("Standard")&&screen==28){prefs.resetPages();pageChoice=0;}
-        else if(choice.equals("GG-tilkopling")){connectionFrom=screen;connectionChoice=0;screen=24;}
+        else if(choice.equals("Klokka mi")){connectionFrom=screen;connectionChoice=0;screen=24;}
         else if(choice.equals("Garmin: hent (60s kvile)")&&(screen==12||screen==13)&&nativeCommandEligible()){bridge.downloadNativeWorkout(screen==13?program.plan:bridge.planAt(programIndex));}
         else if(choice.equals("Garmin: start styrke")&&(screen==12||screen==13)&&nativeCommandEligible()){bridge.launchNativeWorkout(screen==13?program.plan:bridge.planAt(programIndex));}
         else if(choice.equals("Native: hent test")&&screen==24&&nativeCommandEligible()){bridge.downloadNativePilot();}
         else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
         else if((choice.equals("Mobilvising på")||choice.equals("Mobilvising av"))&&screen==24&&engine.state==0&&!engine.prep&&!program.active){bridge.toggleMirror();}
         else if(choice.equals("Test nett")){bridge.probe();}
-        else if(choice.equals("Verifiser GG")){bridge.checkAuth();}
-        else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
+        else if(choice.equals("Sjekk kontakt")){bridge.checkAuth();}
+        else if(choice.equals("Hent økter")){bridge.refreshPlans();}
         else if(choice.equals("Oppdater design")&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave()&&journal.pendingCount()==0){bridge.refreshDesign();}
-        else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
+        else if(choice.equals("Send resultat")){bridge.sendPending(journal);}
         else if(choice.equals("Timer")){screen=2;}
         else if(choice.equals("Puls")){pulseZones=false;screen=11;}
         else if(choice.equals("Soneoversikt")&&screen==11){pulseZones=true;}
