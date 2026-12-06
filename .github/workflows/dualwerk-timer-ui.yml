@@ -2,7 +2,7 @@ name: DUALWERK compact timer UI
 on:
   push:
     branches: [fix/handgelenk-venu-simple]
-    paths: ['v2/src/components/Training.jsx','v2/src/components/DualwerkView.jsx','v2/src/components/WatchTimerBadge.jsx','v2/src/components/dualwerk.css','v2/src/lib/dualwerk-view.js','handgelenk/integration/dualwerk-view.test.mjs','.github/workflows/dualwerk-timer-ui.yml']
+    paths: ['v2/src/components/SessionStartReview.jsx','v2/src/components/Training.jsx','v2/src/components/DualwerkView.jsx','v2/src/components/WatchTimerBadge.jsx','v2/src/components/dualwerk.css','v2/src/lib/dualwerk-view.js','handgelenk/integration/dualwerk-view.test.mjs','.github/workflows/dualwerk-timer-ui.yml']
   workflow_dispatch:
 permissions:
   contents: read

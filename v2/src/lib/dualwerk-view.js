@@ -15,7 +15,7 @@ export function dualwerkPresentation(r,{now,received,failed}){
 }
 
 export function watchTimerLabel(state){
- return state==='linked'?'Klokkeøkt · samkøyrd vising':state==='stale'?'Klokkekontakt ikkje stadfesta':'Mobiløkt · klokka styrer ikkje';
+ return state==='linked'?'Mobil og klokke · tilkopla':state==='stale'?'Mista kontakt med klokka':'Berre mobil';
 }
 
 const remoteActions=['pause','resume','register'];

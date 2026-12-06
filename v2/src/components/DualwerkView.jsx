@@ -77,28 +77,28 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  }
  if(!enabled||!visible)return null
  if(!current||terminal(current.snapshot.state)){
-  if(failed)return <section className="gg-dualwerk" role="status"><strong>Klokkestatus ikkje stadfesta</strong><p>Har du starta ei økt på klokka, må du fullføra der. Elles kan du velja lokal mobiltrening.</p><button type="button" className="secondary-button" onClick={onLocalOnly}>Tren utan klokke</button></section>
-  return received?null:<section className="gg-dualwerk" role="status">Ser etter aktiv klokkeøkt …</section>
+  if(failed)return <section className="gg-dualwerk" role="status"><strong>Får ikkje kontakt med klokka</strong><p>Pågår det ei økt på klokka? Fullfør der. Elles kan du trena på mobilen.</p><button type="button" className="secondary-button" onClick={onLocalOnly}>Tren på mobilen</button></section>
+  return received?null:<section className="gg-dualwerk" role="status">Ser etter klokka …</section>
  }
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
  // Never extrapolate across an unseen phase boundary. Frozen last acknowledged value.
  const actions=controlEnabled?dualwerkActions(current,{now,received,failed,request}):[];
  const pending=controlEnabled&&dualwerkPending(current,request);
  const commandStatus=current.command?.id===request?.id?current.command?.status:null;
- const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
+ const status=fresh?({running:'Pågår',paused:'Pause',transition:'Neste del',review:'Resultat'})[s.state]:'Sist oppdatert'
  return <section className="gg-dualwerk gg-dualwerk--timer" aria-label="Samkøyrd trening">
   <header className="gg-live-timer__header"><div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{current.format}</strong></div><div className="gg-live-timer__tools"><WatchTimerBadge state={fresh?'linked':'stale'} expanded={showWatch} onClick={()=>setShowWatch(v=>!v)}/></div></header>
   <div className="gg-live-timer__status"><span className="gg-live-timer__wod-name">{current.title}</span><span className="gg-live-timer__phase">{status}</span></div>
   <div className="gg-dualwerk-time gg-live-timer__time" role="timer" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
-  <div className="gg-live-timer__time-label">{fresh?'TID FRÅ KLOKKA':'SIST MOTTEKEN TID'}</div>
+  <div className="gg-live-timer__time-label">{fresh?'TID':'SISTE TID'}</div>
   <p className="gg-dualwerk-part">{current.partTitle}</p>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
   {actions.length>0&&<div className="gg-dualwerk-actions">{actions.map(action=><button type="button" key={action} className="gg-dualwerk-action" onClick={()=>sendCommand(action)}>{action==='pause'?<><Pause size={24}/> Pause</>:action==='resume'?<><Play size={24}/> Fortset</>:<><Plus size={24}/> Runde</>}</button>)}</div>}
-  {pending&&<p role="status" className="gg-dualwerk-note">{request?.uncertain?'Ikkje stadfesta · sjekk klokka. Ingen automatisk ny sending.':'Ventar på stadfesting frå klokka'}</p>}
-  {!pending&&['expired','rejected','obsolete','uncertain'].includes(commandStatus)&&<p role="status" className="gg-dualwerk-note">Handling ikkje stadfesta. Kontroller klokka.</p>}
-  <p className="gg-dualwerk-note">{fresh?(actions.length?'Klokka og mobilen · éi økt':'Beten økta på klokka.'):'Kontakt broten · klokka kan halda fram.'}</p>
-  {showWatch&&<p className="gg-dualwerk-note" role="status">{fresh?'Samkøyrd vising. Klokka styrer økta; mobilen viser siste stadfesta status.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Ingen ny tid eller puls vert rekna ut.'}</p>}
-  {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</p>}
-  {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
+  {pending&&<p role="status" className="gg-dualwerk-note">{request?.uncertain?'Sjekk klokka før du prøver igjen.':'Ventar på klokka …'}</p>}
+  {!pending&&['expired','rejected','obsolete','uncertain'].includes(commandStatus)&&<p role="status" className="gg-dualwerk-note">Sjekk klokka.</p>}
+  <p className="gg-dualwerk-note">{fresh?(actions.length?'Mobil og klokke':'Bruk klokka.'):'Mista kontakt. Fortset på klokka.'}</p>
+  {showWatch&&<p className="gg-dualwerk-note" role="status">{fresh?'Same økt på mobil og klokke.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan.'}</p>}
+  {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermen kan sløkna. Sjekk skjerminnstillingane.</p>}
+  {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Lukk klokkevising</button>{confirmDetach&&<div role="group" aria-label="Lukk klokkevising"><p>Klokka kan framleis vera i gang. Sjekk henne før du startar ei ny økt. Ingen data blir sletta.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Lukk vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Kunne ikkje lukka. Sjekk klokka.</p>}</div>}</>}
  </section>
 }

@@ -15,9 +15,9 @@ test('UI hides stale and failed pulse without inventing timer or count values',(
 
 import {watchTimerLabel} from '../../v2/src/lib/dualwerk-view.js';
 test('Watch indicator distinguishes confirmed mirror, stale and local authority',()=>{
- assert.match(watchTimerLabel('linked'),/samkøyrd/);
- assert.match(watchTimerLabel('stale'),/ikkje stadfesta/);
- assert.match(watchTimerLabel('local'),/styrer ikkje/);
+ assert.match(watchTimerLabel('linked'),/tilkopla/);
+ assert.match(watchTimerLabel('stale'),/Mista kontakt/);
+ assert.match(watchTimerLabel('local'),/Berre mobil/);
  assert.equal(dualwerkPresentation(r,{now:23001,received:10000,failed:false}).fresh,false);
 });
 
@@ -38,4 +38,10 @@ test('controls only offered by current watch phase; no optimistic actions or sta
  assert.equal(dualwerkPending({...x,snapshot:{...x.snapshot,revision:3}},request),false);
  assert.ok(dualwerkPending({...x,command:{id,status:'delivered'}},request));
  assert.deepEqual(dualwerkActions({...x,command:{id,status:'pending'}},c),[]);
+});
+
+test('short labels describe actual session state without transport jargon',()=>{
+ assert.equal(watchTimerLabel('linked'),'Mobil og klokke · tilkopla');
+ assert.equal(watchTimerLabel('local'),'Berre mobil');
+ assert.equal(watchTimerLabel('stale'),'Mista kontakt med klokka');
 });
