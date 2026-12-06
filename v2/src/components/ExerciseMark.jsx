@@ -146,7 +146,15 @@ const poses={
  throw:[32,14,32,24,30,39,23,49,23,58,45,17,49,8,39,49,39,58],
  calf:[32,10,32,21,32,39,26,49,28,55,42,27,44,37,38,49,40,55]
 }
+// Cluster = squat clean directly into a thruster. Two compact silhouettes distinguish it from either movement alone.
+function ClusterFigure({gear}){
+ const equipment='var(--gg-motion-equipment, #e6a046)'
+ return <svg viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+ <g stroke="currentColor" strokeWidth="3.3"><circle cx="15" cy="21" r="3.6" fill="currentColor" stroke="none"/><path d="M15 27L10 39L22 42L17 55M10 39L4 47L7 55M15 27L24 32L20 26"/><circle cx="46" cy="19" r="3.6" fill="currentColor" stroke="none"/><path d="M46 25V40L40 48L40 55M46 40L52 48L52 55M46 25L38 16L38 8M46 25L54 16L54 8"/></g>
+ <g stroke={equipment} strokeWidth="2">{gear==='db'?<path d="M14 25H24M14 22V28M24 22V28M34 8H42M34 5V11M42 5V11M50 8H58M50 5V11M58 5V11"/>:<path d="M3 26H29M6 22V30M26 22V30M32 8H60M35 4V12M57 4V12"/>}<path d="M27 43Q33 35 34 26M30 29L34 25L37 29" strokeDasharray="2 2"/></g></svg>
+}
 function MotionFigure({identity}){
+ if(identity.pose==='cluster')return <ClusterFigure gear={identity.gear}/>
  const {pose,gear}=identity,p=poses[pose]||poses.stretch
  const [hx,hy,sx,sy,px,py,kx,ky,fx,fy,ex,ey,wx,wy,k2x=kx-8,k2y=ky,f2x=fx-8,f2y=fy]=p
  const barY=['squat','frontSquat','clean'].includes(pose)?sy-3:wy

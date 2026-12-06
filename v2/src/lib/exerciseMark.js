@@ -27,7 +27,9 @@ export function exerciseMark(ex={}){
 
 export function motionIdentity(ex={}){
  const n=String(ex.name||ex.exercise_name||'').toLowerCase().replace(/[_–-]/g,' '),e=String(ex.equipment||'').toLowerCase(),s=n+' '+e
- if(ex.is_rest||ex.is_complex||String(ex.category||'').toLowerCase()==='complex'||!n)return null
+ if(ex.is_rest||!n)return null
+ if(/\bclusters?\b/.test(n)&&!/cluster sets?/.test(n))return {pose:'cluster',gear:/\bdb\b|dumbbell|manual/.test(s)?'db':'bar'}
+ if(ex.is_complex||String(ex.category||'').toLowerCase()==='complex')return null
  const explicit=expansionExercise(ex.name||ex.exercise_name);if(explicit)return {pose:explicit.pose,gear:explicit.gear}
  // Specific names first: never let a barbell or a box mask the movement.
  const rules=[
