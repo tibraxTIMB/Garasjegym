@@ -668,7 +668,7 @@ class HandgelenkView extends Ui.View {
     }
     function choosePlanStart(){
         if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
-        if(hgSimpleProfile()){simplePlanStart();return;}
+        if(hgSimpleProfile()||!hgTouchFirst()){simplePlanStart();return;}
         if(bridge.token==null||bridge.authDenied||!bridge.validUrl()||!(Ui has :Menu2)){dualChoice=false;startPreview();return;}
         var menu=new Ui.Menu2({:title=>"Kor vil du trena?"});
         menu.addItem(new Ui.MenuItem("Klokke + mobil","Mobil viser økta",:dual,{}));
@@ -1097,12 +1097,12 @@ class HandgelenkView extends Ui.View {
     function commandOptions(){
         var opts=["Tilbake"];
         if(discarding||engine.prep){return opts;}
-        if(hgSimpleProfile()&&screen==22){
-            opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Historikk");opts.add("GG-tilkopling");return opts;
+        if(screen==22){
+            opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");return opts;
         }
         if(screen==22||screen==0||screen==12){
             if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");if(!hgSimpleProfile()&&nativeCommandEligible()&&bridge.nativeWorkoutEligible(bridge.planAt(programIndex))){if(bridge.nativeWorkoutReady(bridge.planAt(programIndex))){opts.add("Garmin: start styrke");}else{opts.add("Garmin: hent (60s kvile)");}}}
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Hurtigtimer");opts.add("Historikk");opts.add("GG-tilkopling");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
@@ -1117,15 +1117,11 @@ class HandgelenkView extends Ui.View {
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
-            if(!hgSimpleProfile()&&nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
-                if(bridge.nativeWorkoutReady(program.plan)){opts.add("Garmin: start styrke");}
-                else{opts.add("Garmin: hent (60s kvile)");}
-            }
             opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");
         }
         else if(screen==6){opts.add("GG-tilkopling");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Oppdater WOD");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");opts.add("Send ventande");opts.add("Test nett");opts.add("Verifiser GG");opts.add("Oppdater design");if(!hgSimpleProfile()&&nativeCommandEligible()&&!bridge.busy){opts.add("Native: hent test");if(bridge.nativePilot!=null){opts.add("Native: start test");}}}
+        else if(screen==24){opts.add("Oppdater WOD");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send ventande");}opts.add("Verifiser GG");}
         else if(screen==25){opts.add("Oppdater GG-logg");opts.add("Klokkelogg");opts.add("GG-tilkopling");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         return opts;
