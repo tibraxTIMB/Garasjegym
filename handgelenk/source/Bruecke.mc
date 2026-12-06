@@ -189,7 +189,7 @@ class Bruecke {
             var authRaw=App.Storage.getValue("hgBridgeAuth");
             if(authRaw!=null){
                 var auth=authRaw as L.Dictionary;
-                if(auth["url"].equals(endpoint)){token=auth["token"];deviceId=auth["deviceId"];}
+                if(auth["url"] instanceof L.String&&auth["url"].equals(endpoint)&&auth["token"] instanceof L.String&&auth["token"].length()>0&&auth["deviceId"] instanceof L.String&&auth["deviceId"].length()>0){token=auth["token"];deviceId=auth["deviceId"];}
             }
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
@@ -682,7 +682,7 @@ class Bruecke {
         busy=false;
         if(code==200&&data instanceof L.Dictionary){
             var r=data as L.Dictionary;
-            if(r["attemptId"]!=null&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
+            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
             else{status="GG SVARFEIL";}
         }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";if(code==503){saveGate=null;saveGateAt=0;}}
         pendingJournal=null;pendingId=null;Ui.requestUpdate();
