@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check native Garmin workout delivery and distinct strength doses
+        run: node --test handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs
       - name: Install existing FIT test dependencies
         working-directory: v2
         run: npm ci --ignore-scripts
