@@ -35,7 +35,7 @@ test('workout dialog keeps history read-only, with notes and corrections behind 
  assert.match(component,/> Tilbake<\/button>/)
  assert.match(component,/Fleire val for økta/)
  assert.match(component,/Rediger notat/)
- assert.match(component,/Korriger feil i resultat/)
+ assert.match(component,/onClick=\{\(\)=>beginEdit\('correction'\)\}[^\n]*?> Rett resultat<\/button>/)
  assert.match(component,/editMode==='note'\?\[\]:exercises\.flatMap/)
  assert.match(component,/Lagre endringar/)
  assert.match(component,/\.eq\('member_id',memberId\)/)
