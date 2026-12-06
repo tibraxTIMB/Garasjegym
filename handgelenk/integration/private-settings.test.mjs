@@ -34,3 +34,22 @@ test('malformed or empty save acknowledgements cannot acknowledge pending result
  assert.match(m,/r\["logId"\] instanceof L.String&&r\["logId"\].length\(\)>0&&pendingJournal!=null&&pendingJournal.ack/);
  assert.match(bridge,/auth\["token"\] instanceof L.String&&auth\["token"\].length\(\)>0/);
 });
+
+test('old, partial and corrupt local preference records retain usable defaults',()=>{
+ const src=read('source/HgPrefs.mc');
+ const body=src.slice(src.indexOf('    function initialize(){'),src.indexOf('    function restorePages(raw)'));
+ // JS test harness models Monkey C Dictionary type and strict boolean values.
+ const js=body.trim().replace('function initialize(){','function(){with(this){').replace('r instanceof L.Dictionary','r!==null && typeof r==="object" && !Array.isArray(r)').replaceAll('==true','===true').replaceAll('==false','===false')+'}';
+ for(const [raw,legacy,expected] of [
+  [{},null,[true,false,0,3,0,2,true]],
+  [{touch:false,eco:true,prep:2,weight:1,favorite:6,signal:1},null,[false,true,2,1,6,1,true]],
+  [{touch:"false",eco:5,prep:-1,weight:99,favorite:7,signal:-1},null,[true,false,0,3,0,2,true]],
+  [null,false,[false,false,0,3,0,2,true]],
+  ["corrupt",null,[true,false,0,3,0,2,false]]
+ ]){
+  const fn=vm.runInNewContext('('+js+')',{App:{Storage:{getValue:key=>key==='hgPrefs1'?raw:legacy}}});
+  const v={touch:true,eco:false,prepIndex:0,weightIndex:3,favorite:0,signal:2,saved:true,validIndex:(n,f,h)=>Number.isInteger(n)&&n>=0&&n<=h?n:f,restorePages(){}};
+  fn.call(v);
+  assert.deepEqual([v.touch,v.eco,v.prepIndex,v.weightIndex,v.favorite,v.signal,v.saved],expected);
+ }
+});
