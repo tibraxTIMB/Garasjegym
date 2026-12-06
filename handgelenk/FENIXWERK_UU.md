@@ -41,3 +41,6 @@ Automatisk: kompilering på alle tre profilar; syntetisk fontmåling av tekst og
 
 ## Første kodeendringar
 Fenix får lysare sekundærtekst, større native menyfont for korte namn utan undertekst, synleg fullflate på heimval og pauseval, og eigen kontrastmarkør (pil) på aktiv pauserad. Nye kjeldebaserte testar. Illustrasjonar, ytterlegare layoutløft på live/innstillingar og fysisk verifisering står att. F02–F08 CI 47667162422 godkjend før denne endringa.
+
+## WOD-oversikt 1.0 (Fenix + Venu)
+Skjerm 13 startar på oversikt over valde WOD, med verkeleg øktnamn og opp til tre øktdelar per side, utan å dikte dose eller tidsbruk. UP/DOWN på Fenix, sveip opp/ned på Venu; vidare bla viser kvar øving og doseringsside. Alle delar er tilgjengelege, også >3. START og same synlege touchknapp startar frå alle sidene, alltid frå første del. BACK/fysisk retur eller høgresveip går ut av førebuinga. Vivoactive 4 beheld tidlegare presentasjon. Delillustrasjonar/øvingsteikningar er ikkje implementerte i dette steget; tekst og dose har prioritet. UU-testfeil frå manglande profil og fontmetode i JS-harness er retta. Kjeldebasert test for oversiktsrender, alle dose-sider og touchstart. Ny CI og fysisk fontkontroll står att.

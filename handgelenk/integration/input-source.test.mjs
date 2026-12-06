@@ -7,7 +7,7 @@ const marker='    function tap(x,y) {',end='    function swipe(direction) {';
 const body=source.slice(source.indexOf(marker)+marker.length,source.indexOf(end)).trim().slice(0,-1);
 const geometry=source.slice(source.indexOf('function hgRect(id)'),source.indexOf('class Uhrwerk {'));
 const hgHit=vm.runInNewContext(geometry+';hgHit');
-const tap=vm.runInNewContext('(function(x,y){with(this){'+body+'}})',{Ui:{requestUpdate(){}},minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b),hgHit,hgSimpleProfile:()=>true,hgHomeHit:vm.runInNewContext(geometry+';hgHomeHit'),...vm.runInNewContext(geometry+';({hgReviewHit,hgCorrectionRect,hgEditorContains,hgEditorField,hgEditorDirection})')});
+const tap=vm.runInNewContext('(function(x,y){with(this){'+body+'}})',{Ui:{requestUpdate(){}},minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b),hgHit,hgSimpleProfile:()=>true,hgMeasuredStrengthProfile:()=>true,hgPreviewHit:vm.runInNewContext(geometry+";hgPreviewHit"),hgHomeHit:vm.runInNewContext(geometry+';hgHomeHit'),...vm.runInNewContext(geometry+';({hgReviewHit,hgCorrectionRect,hgEditorContains,hgEditorField,hgEditorDirection})')});
 test('20000 actual touch-handler routes on training screen: guarded actions only',()=>{
  for(let i=0;i<20000;i++){
   const x=(i*71)%260,y=(i*137+Math.floor(i/260))%260;
@@ -27,7 +27,7 @@ test('20000 actual touch-handler routes on training screen: guarded actions only
 });
 
 test('Venu single start and back touch regions never overlap or invoke native activity',()=>{
- for(const [x,y,expected] of [[130,142,'start'],[130,198,'back'],[130,173,'none'],[130,234,'none'],[30,142,'none']]){
+ for(const [x,y,expected] of [[130,211,'start'],[130,192,'none'],[130,173,'none'],[130,234,'none'],[30,211,'none']]){
   let actual='none';const v={screen:13,engine:{state:0,prep:false},acceptGesture:()=>true,choosePlanStart(){actual='start'},back(){actual='back'}};
   tap.call(v,x,y);assert.equal(actual,expected);
  }

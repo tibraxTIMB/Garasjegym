@@ -504,6 +504,30 @@ class Zifferblatt {
         if(work>0){return work.toString()+(work==1?" del":" delar")+" logga"+(sets>0?" · "+sets.toString()+" sett":"");}
         return sets>0?sets.toString()+" logga sett":"Resultat til kontroll";
     }
+    // Shared preview hierarchy on Fenix and Venu. No extra pixels used for extra density.
+    function workoutPreview(dc,v){
+        var p=v.program.plan;var parts=p["parts"];var group=v.previewGroup;
+        if(group>=0){
+            var first=group*3;var last=minValue(parts.size(),first+3);
+            heading(dc,29,"ØKT · "+parts.size().toString()+" delar",accent);
+            titlePair(dc,72,p["title"],G.COLOR_WHITE);
+            for(var i=first;i<last;i+=1){
+                var part=parts[i];var text=(i+1).toString()+" · "+(part["warm"]?"Oppvarming":part["format"]);
+                boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,text,G.COLOR_WHITE,210,27);
+            }
+            if(last<parts.size()){label(dc,183,"Fleire delar · bla ned",dim);}
+        }else{
+            var b=v.program.part();var items=b["items"];var it=items[v.itemIndex];
+            heading(dc,29,(v.program.partIndex+1).toString()+"/"+parts.size().toString()+" · "+(b["warm"]?"Oppvarming":b["format"]),accent);
+            label(dc,52,"Øving "+(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
+            titlePair(dc,96,it["name"],G.COLOR_WHITE);
+            boundedText(dc,130,145,G.FONT_MEDIUM,v.program.detailLine(v.itemIndex,v.dosePage),accent,216,36);
+            if(v.program.detailPages(v.itemIndex)>1){pager(dc,171,v.dosePage,v.program.detailPages(v.itemIndex));}
+            else if(b["seconds"]!=null&&b["seconds"]>0){label(dc,172,"Del · "+v.mmss(b["seconds"]),dim);}
+        }
+        fullTarget(dc,hgPreviewRect(),v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy,false);
+        label(dc,239,hgSimpleProfile()?"Sveip for detaljar":"UP / DOWN · Bla",dim);
+    }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
         var e=v.engine;var screen=v.screen;
@@ -892,6 +916,7 @@ class Zifferblatt {
             else if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}
             else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
         } else if(screen==13||screen==16){
+            if(screen==13&&hgMeasuredStrengthProfile()){workoutPreview(dc,v);return;}
             if(screen==13&&hgSimpleProfile()){
                 heading(dc,35,"Trening",G.COLOR_WHITE);
                 boundedText(dc,130,79,G.FONT_MEDIUM,v.program.plan["title"],G.COLOR_WHITE,206,38);

@@ -7,7 +7,7 @@ function method(name,args,next){
  const marker='    function '+name+'('+args+')', end='    function '+next+'(';
  const from=source.indexOf(marker);assert.ok(from>=0,name);
  const body=source.slice(source.indexOf('{',from)+1,source.indexOf(end,from)).trim().slice(0,-1);
- return vm.runInNewContext('(function('+args+'){with(this){'+body.replaceAll('=>',':')+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
+ return vm.runInNewContext('(function('+args+'){with(this){'+body.replaceAll('=>',':')+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),hgMeasuredStrengthProfile:()=>false});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
 test('physical keys reach both home choices and safe discard defaults',()=>{
@@ -177,4 +177,15 @@ test('last-set editor focus and minus do not turn an unknown load into zero',()=
  const fn=method('changeLastSetCorrection','field,delta','cancelLastSetCorrection');
  const v={correctionKg:-1,correctionReps:6,program:{weightStep:10}};
  fn.call(v,2,0);assert.equal(v.correctionKg,-1);fn.call(v,2,-1);assert.equal(v.correctionKg,-1);fn.call(v,2,1);assert.equal(v.correctionKg,0);
+});
+
+test('overview pages cover every part, then every dose; reverse navigation returns to overview',()=>{
+ const fn=method('adjustPreview','delta','adjust');
+ const parts=Array.from({length:7},(_,i)=>({items:Object.assign([{id:i},{id:i}],{size(){return this.length}})}));parts.size=()=>parts.length;
+ const v={previewGroup:0,itemIndex:0,dosePage:0,program:{plan:{parts},partIndex:0,part(){return parts[this.partIndex]},lastPart(){return this.partIndex===6},next(){this.partIndex++},detailPages:()=>2}};
+ fn.call(v,1);assert.equal(v.previewGroup,1);fn.call(v,1);assert.equal(v.previewGroup,2);fn.call(v,1);assert.equal(v.previewGroup,-1);
+ for(let i=0;i<27;i++)fn.call(v,1);
+ assert.deepEqual([v.program.partIndex,v.itemIndex,v.dosePage],[6,1,1]);fn.call(v,1);assert.deepEqual([v.program.partIndex,v.itemIndex,v.dosePage],[6,1,1]);
+ for(let i=0;i<28;i++)fn.call(v,-1);assert.equal(v.previewGroup,2);assert.equal(v.program.partIndex,0);
+ fn.call(v,-1);fn.call(v,-1);assert.equal(v.previewGroup,0);
 });

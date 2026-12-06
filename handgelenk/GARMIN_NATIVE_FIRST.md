@@ -67,3 +67,6 @@ Fysisk akseptanse: (1) start reell testøkt, (2) hald START i 2 s, vel Garmin si
 
 ## Venu baseline preserved
 CI 47664111205 passed for Venu RC2 commit a742cc29275a5f0a6a2472df766e2e32a49ec540. Fenix development tracked separately in FENIXWERK.md. Venu behaviour retained; new shared capabilities explicitly target selected profiles.
+
+## WOD-oversikt 1.0 (Fenix + Venu)
+Skjerm 13 startar på oversikt over valde WOD, med verkeleg øktnamn og opp til tre øktdelar per side, utan å dikte dose eller tidsbruk. UP/DOWN på Fenix, sveip opp/ned på Venu; vidare bla viser kvar øving og doseringsside. Alle delar er tilgjengelege, også >3. START og same synlege touchknapp startar frå alle sidene, alltid frå første del. BACK/fysisk retur eller høgresveip går ut av førebuinga. Vivoactive 4 beheld tidlegare presentasjon. Delillustrasjonar/øvingsteikningar er ikkje implementerte i dette steget; tekst og dose har prioritet. UU-testfeil frå manglande profil og fontmetode i JS-harness er retta. Kjeldebasert test for oversiktsrender, alle dose-sider og touchstart. Ny CI og fysisk fontkontroll står att.

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=n=>readFileSync(new URL('../source/'+n+'.mc',import.meta.url),'utf8');
 const app=read('HandgelenkApp'),design=read('HgDesign'),face=read('Zifferblatt');
-const context=vm.createContext({G:{FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2},L:{Number:Number},Ui:{requestUpdate(){}}});
+const context=vm.createContext({hgMeasuredStrengthProfile:()=>true,hgSimpleProfile:()=>false,G:{FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2},L:{Number:Number},Ui:{requestUpdate(){}}});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};String.prototype.equals=function(x){return this==x};',context);
 vm.runInContext(design.slice(design.indexOf('function hgAccent('),design.indexOf('class HgMenuLabel')).replaceAll('.length()','.length'),context);
 function method(source,name){
@@ -24,7 +24,7 @@ test('Garmin native custom menu is shared across idle library and shortcuts; no 
 test('native menu card drawing is measured inside item context at varied sizes, labels and focus states',()=>{
  const draw=method(design,'draw');const fonts={1:12,2:16,3:22,4:30};
  for(const w of [140,180,220,260])for(const h of [40,60,80])for(const focused of [false,true])for(const subtitle of [null,'DAGENS WOD'])for(const title of ['Økter','Rosenrot Schlachtschiff med mykje tekst']){
-  const dc={getWidth:()=>w,getHeight:()=>h,getTextWidthInPixels:(s,f)=>s.length*fonts[f]*.5,setColor(){},
+  const dc={getWidth:()=>w,getHeight:()=>h,getFontHeight:f=>fonts[f],getTextWidthInPixels:(s,f)=>s.length*fonts[f]*.5,setColor(){},
    fillRoundedRectangle(x,y,width,height){assert.ok(x>=0&&y>=0&&x+width<=w&&y+height<=h)},
    drawText(x,y,font,s){assert.ok(s.length*fonts[font]*.5<=w*.76);assert.ok(x>=0&&x<=w&&y>=0&&y<=h)}};
   draw.call({title,subtitle,ink:0xffaa00,isTitle:false,focused},dc);
