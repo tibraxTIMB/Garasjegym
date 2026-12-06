@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {Watch,ShieldCheck,Copy,RefreshCw} from 'lucide-react'
+import {Watch,RefreshCw} from 'lucide-react'
 import './garmin-watch-settings.css'
 import {supabase} from '../lib/supabase.js'
 import {watchContact,removableWatch,age,CONTACT_MS} from '../lib/watchContact.js'
@@ -12,11 +12,11 @@ export const watchPanelEnabled=enabled
 export default function GarminWatchSettings({memberId,summaryOnly=false}){
  const [claimCode,setClaimCode]=useState('');
  const [nameEdit,setNameEdit]=useState(null),[nameDraft,setNameDraft]=useState(''),[replaceDevice,setReplaceDevice]=useState('');
- const [devices,setDevices]=useState([]),[code,setCode]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[remaining,setRemaining]=useState(0),[loaded,setLoaded]=useState(false),[pairOpen,setPairOpen]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[refresh,setRefresh]=useState(0),[checkedAt,setCheckedAt]=useState(0)
+ const [devices,setDevices]=useState([]),[code,setCode]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[remaining,setRemaining]=useState(0),[loaded,setLoaded]=useState(false),[pairOpen,setPairOpen]=useState(false),[refresh,setRefresh]=useState(0),[checkedAt,setCheckedAt]=useState(0)
  const generation=useRef(0),lock=useRef(false)
  const [failed,setFailed]=useState(false),[now,setNow]=useState(Date.now())
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[])
- useEffect(()=>{generation.current++;setDevices([]);setNameEdit(null);setNameDraft('');setReplaceDevice('');setClaimCode('');setCode(null);setNotice('');setConfirm(null);setLoaded(false);setPairOpen(false);setHistoryOpen(false);setCheckedAt(0);setFailed(false);return()=>{generation.current++}},[memberId])
+ useEffect(()=>{generation.current++;setDevices([]);setNameEdit(null);setNameDraft('');setReplaceDevice('');setClaimCode('');setCode(null);setNotice('');setConfirm(null);setLoaded(false);setPairOpen(false);setCheckedAt(0);setFailed(false);return()=>{generation.current++}},[memberId])
  useEffect(()=>{if(!code)return;const tick=()=>{const n=Math.max(0,Math.ceil((code.expires-Date.now())/1000));setRemaining(n);if(n===0)setCode(null)};tick();const t=setInterval(tick,1000);return()=>clearInterval(t)},[code])
  useEffect(()=>{if(!enabled)return;const poll=()=>{if(document.visibilityState!=='hidden')request('devices',{},true)};poll();const t=setInterval(poll,30000);document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)}},[memberId,refresh])
  async function request(action,body={},silent=false){
