@@ -1,0 +1,22 @@
+name: MUSKELWERK M02-M04 local validation
+on:
+  push:
+    branches: [fix/handgelenk-venu-simple]
+    paths: ['handgelenk/integration/muskelwerk*', '.github/workflows/muskelwerk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: v2
+      - run: node --test handgelenk/integration/muskelwerk.test.mjs handgelenk/integration/garmin-native-fit.test.mjs
