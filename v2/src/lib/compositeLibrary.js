@@ -7,8 +7,13 @@ import {flowPurpose} from './workoutFlow.js'
 /** Snapshot a library WOD into one composite part; future source edits do not mutate it. */
 export function prepareLibraryWodPart(wod,oldBlock){
  if(!wod?.id||!oldBlock?.id)throw new Error('Vel ein gyldig WOD og øktdel.')
- if(wod.format===COMPOSITE_FORMAT)throw new Error('Vel ein enkelt-WOD. Ei samansett økt kan ikkje leggjast inni ei anna.')
  const schema=wod.timer_settings?.workout_schema||{}
+ if(wod.format===COMPOSITE_FORMAT){
+  if(schema.standalone_part!==true||schema.composite_blocks?.length!==1)throw new Error('Vel ein enkelt-WOD. Ei samansett økt kan ikkje leggjast inni ei anna.')
+  const b=JSON.parse(JSON.stringify(schema.composite_blocks[0])),items=sortWodItems(getWodSchemaItems(schema));
+  if(!items.length||items.some(i=>i.block_id!==b.id))throw Error('WOD-en manglar gyldige øvingar.')
+  return {block:{...b,id:oldBlock.id,title:oldBlock.title||wod.name,transitionMode:oldBlock.transitionMode||'manual',transitionSeconds:oldBlock.transitionSeconds||0,source_wod_id:null,source_wod_snapshot:null},items:items.map(i=>({...JSON.parse(JSON.stringify(i)),block_id:oldBlock.id}))}
+ }
  const samspel=samspelConfig(schema)
  if(schema.samspel&&(!samspel||!(samspelNoncompetitive(samspel)||samspelClockedEmom(samspel)||samspelStrength(samspel)||samspelRelay(samspel)||samspelChipper(samspel))))throw Error('Samspel-oppsettet kan ikkje brukast som øktdel.')
  const items=sortWodItems(getWodSchemaItems(schema))
