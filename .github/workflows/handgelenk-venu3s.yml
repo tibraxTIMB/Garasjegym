@@ -1,4 +1,4 @@
-name: HANDGELENK - Venu 3S and Fenix 7 Pro test build
+name: HANDGELENK - GOLD private USB installation candidate
 on:
   push:
     branches: [fix/handgelenk-review-focus, fix/handgelenk-venu-simple]
@@ -21,8 +21,16 @@ jobs:
           java-version: '17'
       - name: Check existing navigation and timer regressions
         run: node --test handgelenk/integration/input-source.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/integration/pixelwerk-device.test.mjs handgelenk/integration/dualwerk-start-choice.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/private-settings.test.mjs handgelenk/integration/h67-pairing.test.mjs
-      - name: Verify permanent signer fail-closed contract
-        run: node --test handgelenk/integration/signing-release.test.mjs
+      - name: Check synchronization snapshots and optional stable signer safety
+        run: node --test handgelenk/integration/dualwerk-snapshot.test.mjs handgelenk/integration/signing-release.test.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install existing FIT test dependencies
+        working-directory: v2
+        run: npm ci --ignore-scripts
+      - name: Check FIT integrity and mobile training screen recovery
+        run: node --test handgelenk/integration/garmin-native-fit.test.mjs handgelenk/integration/training-wake-lock.test.mjs v2/scripts/exportwerk-fit.test.mjs
       - name: Install pinned Connect IQ SDK
         uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
         with:
@@ -49,10 +57,13 @@ jobs:
           test -s Vivoactive-4/Handgelenk.prg
           sha256sum */Handgelenk.prg > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          printf '%s\n' 'HANDGELENK - testbygg' 'Brako: Venu-3S/Handgelenk.prg' 'Fenix 7 Pro: Fenix-7-Pro/Handgelenk.prg' 'Vivoactive 4 er bevart for kompatibilitet.' 'USB-installering dersom klokka og maskina støttar dette.' 'Testsignert, ikkje permanent oppdatering. Ta vare på ulag ra økter før installering.' 'Fysisk AMOLED-, knapp-, touch- og Garmin Connect-test står att.' "Kjelde: $GITHUB_SHA" > LES-MEG.txt
+          printf '%s\n' 'HANDGELENK - privat USB-testkandidat' 'Signert med mellombels utviklarnøkkel; ingen butikkpublisering.' "Kjelde: $GITHUB_SHA" > SOURCE-SHA.txt
+          cp ../../PRIVATE_INSTALL.md LES-MEG.md
+          sha256sum */Handgelenk.prg SOURCE-SHA.txt LES-MEG.md > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: HANDGELENK-VENU-SIMPLE-TEST-ZIP
+          name: HANDGELENK-GOLD-USB-TEST-ZIP
           path: handgelenk/bin/installation/
           if-no-files-found: error
           retention-days: 14

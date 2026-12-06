@@ -397,3 +397,14 @@ test('Fenix and Venu selected WOD previews show real part sequence, direct start
   }finally{fenixProfile=false;simpleProfile=false;}
  }
 });
+
+test('GOLD overview uses larger measured text for short part names and does not hide additional parts',()=>{
+ const v=fixture(13);v.program.plan.title='Fran';v.program.plan.parts=vm.runInContext('([{warm:true,format:"Oppvarming"},{warm:false,format:"Styrke"},{warm:false,format:"AMRAP"},{warm:false,format:"For time"}])',context);
+ fenixProfile=true;try{
+  let dc=makeDc(nativeProfiles.fenix7pro,.4);painter.render(dc,v,1000);
+  const row=dc.records.find(r=>r.t==='2 · Styrke');assert.ok(row);assert.ok(nativeProfiles.fenix7pro[row.f]>=28);
+  assert.ok(dc.records.some(r=>r.t.includes('Fleire delar')));
+  v.previewGroup=1;dc=makeDc(nativeProfiles.fenix7pro,.4);painter.render(dc,v,1000);
+  assert.ok(dc.records.some(r=>r.t==='4 · For time'));assert.ok(dc.records.some(r=>r.t==='Start økt'));
+ }finally{fenixProfile=false;}
+});

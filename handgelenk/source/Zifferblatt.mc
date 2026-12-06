@@ -513,7 +513,7 @@ class Zifferblatt {
             titlePair(dc,72,p["title"],G.COLOR_WHITE);
             for(var i=first;i<last;i+=1){
                 var part=parts[i];var text=(i+1).toString()+" · "+(part["warm"]?"Oppvarming":part["format"]);
-                boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,text,G.COLOR_WHITE,210,27);
+                boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,text,G.COLOR_WHITE,210,28);
             }
             if(last<parts.size()){label(dc,183,"Fleire delar · bla ned",dim);}
         }else{
@@ -526,7 +526,7 @@ class Zifferblatt {
             else if(b["seconds"]!=null&&b["seconds"]>0){label(dc,172,"Del · "+v.mmss(b["seconds"]),dim);}
         }
         fullTarget(dc,hgPreviewRect(),v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy,false);
-        label(dc,239,hgSimpleProfile()?"Sveip for detaljar":"UP / DOWN · Bla",dim);
+        label(dc,239,hgSimpleProfile()?"Sveip · Bla":"UP/DOWN · Bla",G.COLOR_WHITE);
     }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
