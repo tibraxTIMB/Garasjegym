@@ -103,7 +103,7 @@ test('last-set correction updates the existing row, preserves timing and never r
 
 test('cancelled preparation in a later WOD block preserves prior work and offers review',()=>{
  const back=method('back','','mmss');
- const v={screen:2,engine:{state:0,prep:true},program:{active:true,finished:false},sessionId:'saved-session',discardRest:0,transitionUntil:0,
+ const v={screen:2,engine:{state:0,prep:true},program:{active:true,finished:false},sessionId:'saved-session',discardRest:0,transitionUntil:0,planMenuFrom:0,partialFinish:false,finishReason:'stopped',
   askDiscard(){throw Error('must not offer whole-workout discard');},openReview(){this.screen=20;}};
  back.call(v);assert.equal(v.engine.prep,false);assert.equal(v.screen,2);
  back.call(v);assert.equal(v.screen,18);assert.equal(v.planMenuFrom,2);assert.equal(v.sessionId,'saved-session');
@@ -119,4 +119,32 @@ test('duplicate part completion cannot repeat transition, recording or review',(
  }
  const waiting={screen:15,program:{active:true,partRecorded:false,finished:false},clearSetTiming(){throw Error('pending score must not be reset');}};
  end.call(waiting,'completed');
+});
+
+test('all seven timer modes preserve one completed block and require explicit AMRAP score review',()=>{
+ const end=method('endPart','status','recordPart'),record=method('recordPart','','startNextPart');
+ for(let mode=0;mode<7;mode++){
+  for(const last of [false,true]){
+   for(const reason of ['completed','incomplete',...(mode===4?['time_cap']:[])]){
+    const status={equals:s=>s===reason};
+    let records=0,checkpoints=0,reviews=0,pauses=0;
+    const part={mode,warm:false,transition:0};
+    const program={active:true,finished:false,partRecorded:false,rounds:0,extra:0,part:()=>part,lastPart:()=>last,
+     record(seconds,st,laps){assert.equal(seconds,42);assert.equal(st,status);assert.deepEqual(laps,[10,20]);this.partRecorded=true;records++;}};
+    const v={screen:2,program,engine:{state:1,accumulated:42000,laps:[10,20],emomSets:8,lapCount:()=>2,finish(){this.state=3;}},
+      pendingPartStatus:null,partialFinish:false,finishReason:'stopped',resultField:0,transitionUntil:0,
+      clearSetTiming(){},captureActivityTotals(){},fit:{pause(){pauses++;}},checkpoint(){checkpoints++;},vibrate(){},
+      openReview(){reviews++;this.screen=20;},recordPart:record};
+    end.call(v,status);
+    assert.equal(pauses,1);
+    if(mode===0){assert.equal(v.screen,15);assert.equal(records,0);assert.equal(program.rounds,2);program.extra=3;end.call(v,status);assert.equal(program.extra,3);record.call(v);}
+    assert.equal(records,1);assert.equal(v.screen,last?20:14);assert.equal(reviews,last?1:0);
+    assert.equal(program.finished,last);
+    if(last)assert.equal(v.finishReason,reason==='incomplete'?'incomplete':reason==='time_cap'?'time_cap':'stopped');
+    if(mode===1&&reason==='completed')assert.equal(program.rounds,8);
+    if(!last)assert.ok(checkpoints>=1);
+    end.call(v,status);record.call(v);assert.equal(records,1);assert.equal(pauses,1);
+   }
+  }
+ }
 });
