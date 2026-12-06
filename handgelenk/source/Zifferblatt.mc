@@ -214,6 +214,16 @@ class Zifferblatt {
         dc.drawRoundedRectangle(x-4,y-7,8,14,2);dc.fillCircle(x,y+4,1);
         if(!connected){dc.drawLine(x-7,y+7,x+7,y-7);}
     }
+    // Venu: a visible full target, not a label-sized capsule over a larger hitbox.
+    // Call only with round-screen-safe shared or existing button rectangles.
+    function fullTarget(dc,r,value,active,danger){
+        var radius=minValue(14,idiv(r[3],2));
+        var col=danger?red:accent;
+        dc.setColor(active?col:track,G.COLOR_TRANSPARENT);
+        if(active){dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],radius);}
+        else{dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],radius);}
+        boundedText(dc,r[0]+r[2]/2,r[1]+r[3]/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:danger?red:G.COLOR_WHITE,r[2]-10,r[3]-4);
+    }
     function liveButton(dc,id,value,active){
         var r=hgRect(id);
         if(id==0||id==1){
@@ -228,7 +238,8 @@ class Zifferblatt {
             boundedText(dc,r[0]+r[2]/2,r[1]+r[3]/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE,r[2]-8,r[3]-8);
             return;
         }
-        button(dc,r[0],r[1],r[2],r[3],value,active);
+        if(hgSimpleProfile()){fullTarget(dc,r,value,active,false);}
+        else{button(dc,r[0],r[1],r[2],r[3],value,active);}
     }
     function rule(dc,y) {
         dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawLine(49,y,211,y);
@@ -319,6 +330,7 @@ class Zifferblatt {
         label(dc,y,"--",color);
     }
     function pauseButton(dc,x,y,w,h,value,focused,danger){
+        if(hgSimpleProfile()){fullTarget(dc,[x,y,w,h],value,focused,danger);return;}
         var col=danger?red:accent;
         // Native list rhythm: one selected capsule, unselected actions on black.
         if(focused){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,18);}
@@ -341,6 +353,7 @@ class Zifferblatt {
     function homeTile(dc,id,value,active){
         var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
         // The entire existing tile remains the touch target; no tiny icon column.
+        if(hgSimpleProfile()){fullTarget(dc,r,value,active,false);return;}
         if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,16);}
         boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-5);
     }
@@ -890,8 +903,8 @@ class Zifferblatt {
             fieldValue(dc,115,v.correctionReps.toString()+" reps",v.correctionField==1);
             fieldValue(dc,157,v.correctionKg<0?"Ukjend kg":(v.correctionKg/4.0).format("%.2f")+" kg",v.correctionField==2);
             var saveRect=hgCorrectionRect(0);var cancelRect=hgCorrectionRect(1);
-            button(dc,saveRect[0],saveRect[1],saveRect[2],saveRect[3],"Lagre retting",true);
-            button(dc,cancelRect[0],cancelRect[1],cancelRect[2],cancelRect[3],"Avbryt",false);
+            fullTarget(dc,saveRect,"Lagre retting",true,false);
+            fullTarget(dc,cancelRect,"Avbryt",false,false);
         } else if(screen==17||screen==21){
             heading(dc,32,screen==21?"Neste sett":"Registrer sett",accent);
             var st=v.program;var name=st.currentItem()["name"];
@@ -915,8 +928,8 @@ class Zifferblatt {
             pauseButton(dc,42,66,176,38,"Fortset",v.pauseChoice==0,false);
             if(options.size()==3){pauseButton(dc,42,111,176,38,"Avslutt del",v.pauseChoice==1,false);}
             pauseButton(dc,53,156,154,38,"Avslutt økt",v.pauseChoice==options.size()-1,true);
-            if(hgSimpleProfile()){foot(dc,218,"Trykk · Sveip");}else if(v.prefs.touchRequired){button(dc,66,202,128,27,"Meir",false);foot(dc,242,"START ×2 · Neste");}
-            else{foot(dc,218,"START · Vel");}
+            if(!hgSimpleProfile()){if(v.prefs.touchRequired){button(dc,66,202,128,27,"Meir",false);foot(dc,242,"START ×2 · Neste");}
+            else{foot(dc,218,"START · Vel");}}
         }else if(screen==20){
             var pw=v.pulswerk;
             heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført økt":"Økt ferdig",accent);

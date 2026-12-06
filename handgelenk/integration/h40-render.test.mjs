@@ -246,7 +246,8 @@ test('save, details and discard each have unmistakable full-row focus and matchi
   assert.equal(rows[0].color,chosen===2?painter.red:painter.accent);
   for(const label of ['Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(r=>r.t===label),label)
  }
- assert.match(app,/var rowY=129\+k\*32;if\(y>=rowY&&y<rowY\+31\)\{reviewChoice=k;select\(\);break;\}/)
+ assert.match(app,/hgReviewHit\(x,y,hgSimpleProfile\(\)\);if\(hitRow>=0\)\{reviewChoice=hitRow;select\(\);\}/)
+ assert.match(face,/hgReviewRect\(k,hgSimpleProfile\(\)\)/)
 })
 
 test('large home phone glyph separates device phone connection and authenticated GG status',()=>{for(const [phone,verified] of [[true,true],[true,false],[false,true],[false,false]]){const v=fixture(22);v.bridge.phoneConnected=()=>phone;v.bridge.authFresh=()=>verified;const dc=makeDc();let pen=1;let color=0;const glyphs=[];const draw=dc.drawRoundedRectangle;dc.setPenWidth=w=>pen=w;dc.setColor=c=>color=c;dc.drawRoundedRectangle=(x,y,w,h,r)=>{draw.call(dc,x,y,w,h,r);glyphs.push({x,y,w,h,pen,color})};painter.render(dc,v,1000);const glyph=glyphs.find(r=>r.w===24&&r.h===36);assert.ok(glyph);assert.equal(glyph.pen,3);assert.equal(glyph.color,phone?(verified?painter.green:painter.accent):painter.dim);assert.ok(dc.records.some(r=>r.t===(phone?'Mobil på':'Mobil av')));assert.ok(dc.records.some(r=>r.t===(verified&&phone?'GG verifisert':'GG uavklart')));}});
@@ -312,4 +313,18 @@ test('Venu result controls remain visible and separated on native-style font met
  const v=fixture(20);simpleProfile=true;
  try{for(const choice of [0,1,2]){v.reviewChoice=choice;const dc=makeDc();painter.render(dc,v,1000);for(const t of ['Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(r=>r.t===t),t);}}
  finally{simpleProfile=false;}
+});
+
+test('Venu uses visible full-sized start, pause, resume and cancel targets',()=>{
+ const dc=makeDc(),drawn=[];const fill=dc.fillRoundedRectangle.bind(dc),stroke=dc.drawRoundedRectangle.bind(dc);
+ dc.fillRoundedRectangle=(x,y,w,h,r)=>{fill(x,y,w,h,r);drawn.push([x,y,w,h]);};
+ dc.drawRoundedRectangle=(x,y,w,h,r)=>{stroke(x,y,w,h,r);drawn.push([x,y,w,h]);};
+ simpleProfile=true;
+ try{
+  for(const [id,label,active,expected] of [[2,'Start',true,[47,177,166,34]],[3,'Tilbake',false,[78,213,104,26]],[4,'Avbryt',false,[65,188,130,30]]]){
+   drawn.length=0;painter.liveButton(dc,id,label,active);assert.ok(drawn.some(r=>r.join()===expected.join()),label);
+  }
+  drawn.length=0;painter.pauseButton(dc,42,66,176,38,'Fortset',false,false);assert.ok(drawn.some(r=>r.join()==='42,66,176,38'));
+  drawn.length=0;painter.pauseButton(dc,53,156,154,38,'Avslutt økt',true,true);assert.ok(drawn.some(r=>r.join()==='53,156,154,38'));
+ }finally{simpleProfile=false;}
 });
