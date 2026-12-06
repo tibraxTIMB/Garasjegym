@@ -28,7 +28,9 @@ export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
  </div>
 }
 export function StudioNumberChoices({label,value,onChange,choices,min=1,max=100,unit=''}){
- return <div className="gg-number-choices"><label>{label}{unit?' ('+unit+')':''}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={value} onChange={e=>onChange(e.target.value)}/></label><div className="gg-direct-choices" role="group" aria-label={label+' · hurtigval'}>{choices.filter(n=>n>=min&&n<=max).map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>onChange(String(n))}>{n}</button>)}</div></div>
+ const [draft,setDraft]=useState(null)
+ function finish(){if(draft!==null&&draft.trim()!==''&&Number.isInteger(Number(draft))&&Number(draft)>=min&&Number(draft)<=max)onChange(draft);setDraft(null)}
+ return <div className="gg-number-choices"><label>{label}{unit?' ('+unit+')':''}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={draft??value} onFocus={()=>setDraft(String(value??''))} onChange={e=>setDraft(e.target.value)} onBlur={finish} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/></label><div className="gg-direct-choices" role="group" aria-label={label+' · hurtigval'}>{choices.filter(n=>n>=min&&n<=max).map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>onChange(String(n))}>{n}</button>)}</div></div>
 }
 // Optional touch shortcut, never the only way to act. Native scrolling remains vertical.
 export function useStudioSwipe(onSwipe){
