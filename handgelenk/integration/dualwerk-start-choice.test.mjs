@@ -15,7 +15,8 @@ test('explicit paired-watch choice sets per-attempt mirror mode and starts once;
 })
 test('start selection is not restricted to native strength and Fran uses the normal engine',()=>{
  assert.match(src,/if\(screen==13\)\{choosePlanStart\(\);return;\}/)
- assert.match(src,/menu.addItem\(new Ui.MenuItem\("Klokke \+ mobil"/)
+ assert.doesNotMatch(src,/menu.addItem\(new Ui.MenuItem\("Klokke \+ mobil"/)
+ assert.match(src,/function choosePlanStart\(\)\{[\s\S]*?simplePlanStart\(\);\s*\}/)
  assert.match(src,/dualChoice==null\?bridge.dualEnabled\(\):dualChoice/)
  assert.match(src,/dualChoice=null;screen=13/)
 })
