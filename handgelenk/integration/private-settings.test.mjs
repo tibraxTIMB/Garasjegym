@@ -27,3 +27,10 @@ test('mirror remains an explicit idle-only local choice and does not enable remo
  assert.match(toggle,/App.Properties.setValue\("dualwerkPilot",!dualEnabled\(\)\)/);
  assert.doesNotMatch(toggle,/dualwerkControlPilot/);
 });
+
+test('malformed or empty save acknowledgements cannot acknowledge pending results',()=>{
+ const m=bridge.slice(bridge.indexOf('    function saved(code,data){'));
+ assert.match(m,/r\["attemptId"\] instanceof L.String&&pendingId instanceof L.String/);
+ assert.match(m,/r\["logId"\] instanceof L.String&&r\["logId"\].length\(\)>0&&pendingJournal!=null&&pendingJournal.ack/);
+ assert.match(bridge,/auth\["token"\] instanceof L.String&&auth\["token"\].length\(\)>0/);
+});
