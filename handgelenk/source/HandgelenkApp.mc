@@ -666,17 +666,11 @@ class HandgelenkView extends Ui.View {
         sessionId=null;startedAt=0;pulse=null;storageOk=true;finishReason="stopped";recordNotice=null;
         correctionCount=0;reviewReady=false;saveIntent=false;partialFinish=false;program.partIndex=0;program.active=true;configurePart();screen=2;Ui.requestUpdate();
     }
+    // One explicit start for every supported device; mirror preference is persistent.
     function choosePlanStart(){
         if(screen!=13||engine.state!=0||engine.prep||program.active){return;}
-        if(hgSimpleProfile()||!hgTouchFirst()){simplePlanStart();return;}
-        if(bridge.token==null||bridge.authDenied||!bridge.validUrl()||!(Ui has :Menu2)){dualChoice=false;startPreview();return;}
-        var menu=new Ui.Menu2({:title=>"Kor vil du trena?"});
-        menu.addItem(new Ui.MenuItem("Klokke + mobil","Mobil viser økta",:dual,{}));
-        menu.addItem(new Ui.MenuItem("Berre klokke","Lokal klokkeøkt",:local,{}));
-        menu.addItem(new Ui.MenuItem("Tilbake",null,:cancel,{}));
-        Ui.pushView(menu,new HgPlanStartDelegate(self),Ui.SLIDE_IMMEDIATE);
+        simplePlanStart();
     }
-    // Venu: one GG training flow; optional mirroring follows the existing preference.
     function simplePlanStart(){
         if(screen!=13||engine.state!=0||engine.prep||program.active||bridge.busy||!journal.canStart()||program.plan==null){return;}
         dualChoice=bridge.dualEnabled()&&bridge.token!=null&&!bridge.authDenied&&bridge.validUrl();
@@ -746,14 +740,13 @@ class HandgelenkView extends Ui.View {
         lapScroll=0;pulseZones=false;
     }
     function liveScreen(){return screen==2||screen==3||screen==11||screen==16||screen==26||screen==27;}
-    function dataPageProfile(){if(hgSimpleProfile()){return "performance";}return bridge.designValue("pageProfile","local");}
+    // Fixed, predictable navigation: timer, exercise context, pulse, optional laps.
+    function dataPageProfile(){return "performance";}
     function dataPages(){
-        var pages=[2];if(hgSimpleProfile()){if(program.active){pages.add(16);}pages.add(11);return pages;}var profile=dataPageProfile();
-        var order=profile.equals("focus")?[16,26]:profile.equals("performance")?[16,11,26]:profile.equals("complete")?[16,11,3,26,27]:prefs.pageOrder;
-        for(var i=0;i<order.size();i+=1){
-            var id=order[i];
-            if(id>0&&(program.active||(id!=16&&id!=27))){pages.add(id);}
-        }
+        var pages=[2];
+        if(program.active){pages.add(16);}
+        pages.add(11);
+        if(engine.mode==0||engine.mode==1||engine.mode==4||engine.mode==6){pages.add(3);}
         return pages;
     }
     function dataPageIndex(){
