@@ -131,14 +131,14 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
   if(event.type==='class')onOpenClass(event.classId);else if(event.type==='pt')onOpenPT(event.clientId,event.sessionId);else if(event.type==='assigned'&&event.wodId)onOpenAssignment(event.wodId,event.assignmentId)
  }
 
- return <section className="gg-personal-calendar" aria-label="Min timeplan">
-  <header className="gg-cal-intro"><div><span className="section-kicker">MI TIMEPLAN</span><h3>Kalender</h3><p>PT-timar, påmeldingar og trening samla på éin stad.</p></div><div><CalendarDays size={25} aria-hidden="true"/><button type="button" className="secondary-button" onClick={onOpenClasses}>Sjå og meld deg på gruppetimar</button></div></header>
+ return <section className="gg-personal-calendar" aria-label="Min kalender">
+  <header className="gg-cal-intro"><div><span className="section-kicker">MIN KALENDER</span><h3>Kalender</h3><p>PT-timar, påmeldingar og trening samla på éin stad.</p></div><div><CalendarDays size={25} aria-hidden="true"/><button type="button" className="secondary-button" onClick={onOpenClasses}>Sjå og meld deg på gruppetimar</button></div></header>
   <div className="gg-cal-controls">
    <div className="gg-cal-period"><button type="button" aria-label="Førre periode" onClick={()=>changePeriod(-1)}><ChevronLeft size={20}/></button><strong>{periodTitle}</strong><button type="button" aria-label="Neste periode" onClick={()=>changePeriod(1)}><ChevronRight size={20}/></button><button type="button" className="gg-cal-today-jump" onClick={jumpToday}>I dag</button></div>
    <div className="gg-cal-modes" role="group" aria-label="Kalendervisning">{[['month','Månad'],['week','Veke'],['day','Dag']].map(([key,label])=><button key={key} type="button" className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}</div>
   </div>
   <div className="gg-cal-legend"><span><i className="gg-cal-dot class"/>Gruppetime</span><span><i className="gg-cal-dot pt"/>PT</span><span><i className="gg-cal-dot assigned"/>Planlagt</span><span><i className="gg-cal-dot completed"/>Utført</span></div>
-  {loading?<div className="training-state"><LoaderCircle className="spin"/> Hentar timeplan …</div>:<div className={'gg-cal-board gg-cal-board--'+view}>
+  {loading?<div className="training-state"><LoaderCircle className="spin"/> Lastar kalender …</div>:<div className={'gg-cal-board gg-cal-board--'+view}>
    {view!=='day'&&<div className="gg-cal-weekdays">{['Mån','Tys','Ons','Tor','Fre','Lau','Søn'].map(day=><span key={day}>{day}</span>)}</div>}
    <div className="gg-cal-days">{visibleDays.map((date,index)=>{
     if(!date)return <div className="gg-cal-blank" key={'blank-'+index}/>

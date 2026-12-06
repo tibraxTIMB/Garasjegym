@@ -17,11 +17,11 @@ export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenW
  const changeTab=value=>{const next=allowedTab(value);setTab(next);onTabChange(next)}
  const activeTab=allowedTab(tab)
  return <div className={simpleMode?'schedule-hub simple-schedule-hub':'schedule-hub'}>
-  {!simpleMode&&<div className="training-heading"><div><span className="section-kicker">TIMEPLAN OG BOOKING</span><h3>Timeplan</h3><p>Alt du skal på, i ein kalender.</p></div></div>}
-  <div className="hub-tabs" role="tablist" aria-label="Timeplan og booking">
+  {!simpleMode&&<div className="training-heading"><div><span className="section-kicker">KALENDER</span><h3>Kalender</h3><p>Alt du skal på, i ein kalender.</p></div></div>}
+  <div className="hub-tabs" role="tablist" aria-label="Kalender">
    {!hidePTTab&&<button type="button" role="tab" aria-selected={activeTab==='mine'} className={activeTab==='mine'?'selected':''} onClick={()=>changeTab('mine')}><CalendarDays size={16}/> Min kalender</button>}
    <button type="button" role="tab" aria-selected={activeTab==='booking'} className={activeTab==='booking'?'selected':''} onClick={()=>changeTab('booking')}><Users size={16}/> Gruppetimar</button>
-   {simpleMode&&!hidePTTab&&<button type="button" role="tab" aria-selected={false} onClick={onContactPT}><UserRound size={16}/> Spør om PT</button>}
+   {simpleMode&&!hidePTTab&&<button type="button" role="tab" aria-selected={false} onClick={onContactPT}><UserRound size={16}/> PT</button>}
    {!simpleMode&&!hidePTTab&&<button type="button" role="tab" aria-selected={activeTab==='pt'} className={activeTab==='pt'?'selected':''} onClick={()=>changeTab('pt')}><UserRound size={16}/> PT-timar</button>}
    {isStaff(profile)&&<button type="button" role="tab" aria-selected={activeTab==='calendar'} className={activeTab==='calendar'?'selected':''} onClick={()=>changeTab('calendar')}><CalendarDays size={16}/> Administrer</button>}
   </div>

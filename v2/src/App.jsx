@@ -66,15 +66,15 @@ const Werkstatt=lazy(()=>import('./components/Werkstatt.jsx'))
 const TabletLabDock=lazy(()=>import('./components/TabletLabDock.jsx'))
 
 const sections = [
-  { id: 'oversikt', label: 'Oversikt', icon: LayoutDashboard, note: 'Dashboard og treningsstatus' },
+  { id: 'oversikt', label: 'Heim', icon: LayoutDashboard, note: 'Trening og aktivitet' },
   { id: 'trening', label: 'Økt', icon: PlayCircle, note: 'Start ei økt med timer, logging og resultat' },
-  { id: 'timeplan', label: 'Timeplan og booking', icon: CalendarDays, note: 'Gruppetimar og påmelding' },
-  { id: 'pt-studio', label: 'PT Studio', icon: UserRound, note: 'Kundeoppfølging, WOD-ar, timar og dialog' },
+  { id: 'timeplan', label: 'Kalender', icon: CalendarDays, note: 'Gruppetimar og påmelding' },
+  { id: 'pt-studio', label: 'PT', icon: UserRound, note: 'Kundeoppfølging, WOD-ar, timar og dialog' },
   { id: 'wod', label: 'WOD', icon: Dumbbell, note: 'WOD-bibliotek og programmering' },
   { id: 'fellesskap', label: 'Fellesskap', icon: Users, note: 'Garasjeprat' },
-  { id: 'kaffi', label: 'Kaffebar', icon: Coffee, note: 'Meny og bestillingar' },
+  { id: 'kaffi', label: 'Kaffibar', icon: Coffee, note: 'Meny og bestillingar' },
   { id: 'musikk', label: 'Musikk', icon: Music2, note: 'Personleg Spotify' },
-  { id: 'mi-side', label: 'Mi side', icon: UserRound, note: 'Profil, treningshistorikk og PR' },
+  { id: 'mi-side', label: 'Mi side', icon: UserRound, note: 'Profil, treningslogg og rekordar' },
 ]
 
 function AuthScreen({ recovery = false, invitation = false, onRecoveryComplete, onInvitationComplete }) {
@@ -601,14 +601,14 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   }
 
   if (!simpleModeReady) return <LoadingScreen text="Hentar medlemsinnstillingar …" />
-  if(localDiscoveryBlocked&&!localSessionOpen)return <main className="auth-shell"><div className="auth-card"><h1>Kontrollerer fellesøkt</h1><p role={discoveryStatus==='error'?'alert':'status'}>{discoveryStatus==='error'?'Fellesøktstatus er ukjend. Du kan prøva igjen, eller velja vanleg lokal trening utan SYNCHRON.':'Ser etter ei aktiv fellesøkt …'}</p>{discoveryStatus==='error'&&<><button type="button" className="primary-button" onClick={retrySynchronDiscovery}>Prøv igjen</button>{!remoteLocked&&<button type="button" className="secondary-button" onClick={()=>setLocalFallback({actor:synchronActor,runtime:synchronRuntime})}>Berre lokal trening</button>}</>}</div></main>
+  if(localDiscoveryBlocked&&!localSessionOpen)return <main className="auth-shell"><div className="auth-card"><h1>Kontrollerer fellesøkt</h1><p role={discoveryStatus==='error'?'alert':'status'}>{discoveryStatus==='error'?'Fellesøktstatus er ukjend. Du kan prøva igjen, eller velja vanleg lokal trening utan SYNCHRON.':'Ser etter ei aktiv fellesøkt …'}</p>{discoveryStatus==='error'&&<><button type="button" className="primary-button" onClick={retrySynchronDiscovery}>Prøv igjen</button>{!remoteLocked&&<button type="button" className="secondary-button" onClick={()=>setLocalFallback({actor:synchronActor,runtime:synchronRuntime})}>Tren på mobilen</button>}</>}</div></main>
 
   const staffNavigation=sections.filter(item=>item.id!=='pt-info')
-  const memberNavigation=[sections[0],sections[1],sections[4],sections[2],{...sections[3],label:'PT-oppfølging',note:'Dine program, mål og kontakt med PT'},sections[8],sections[5],sections[6],sections[7]]
-  const coachNavigation=memberNavigation.map(item=>item.id==='pt-studio'?{...item,label:'PT Studio',note:'Dine tildelte kundar, program og PT-oppfølging'}:item)
-  const baseSections = simpleMode ? [] : (isStaff(profile) ? staffNavigation.concat([{id:'admin',label:'Administrasjon',icon:Settings,note:'Medlemmer og drift'}]) : isPTCoach ? coachNavigation : memberNavigation)
-  const visibleSections=officeMode?[{id:'office',label:'Werkstatt',icon:MonitorPlay,note:'PC-arbeidsflate'},...baseSections]:baseSections
-  const mobileNavItems = simpleMode ? [...sections.filter(item=>['oversikt','trening','wod','timeplan','mi-side'].includes(item.id)),{...sections[3],label:isPTCoach?'PT Studio':'PT'}] : visibleSections
+  const memberNavigation=[sections[0],sections[1],sections[4],sections[2],{...sections[3],label:'PT',note:'Dine program, mål og kontakt med PT'},sections[8],sections[5],sections[6],sections[7]]
+  const coachNavigation=memberNavigation.map(item=>item.id==='pt-studio'?{...item,label:'PT',note:'Dine tildelte kundar, program og PT-oppfølging'}:item)
+  const baseSections = simpleMode ? [] : (isStaff(profile) ? staffNavigation.concat([{id:'admin',label:'Drift',icon:Settings,note:'Medlemmer og drift'}]) : isPTCoach ? coachNavigation : memberNavigation)
+  const visibleSections=officeMode?[{id:'office',label:'PC-verktøy',icon:MonitorPlay,note:'Planlegging og drift'},...baseSections]:baseSections
+  const mobileNavItems = simpleMode ? [...sections.filter(item=>['oversikt','trening','wod','timeplan','mi-side'].includes(item.id)),{...sections[3],label:'PT'}] : visibleSections
   const current = visibleSections.find((item) => item.id === active) || sections[0]
   const Icon = current.icon
 
@@ -643,7 +643,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           <button type="button" className="mobile-brand gg-quick-brand" onClick={()=>setQuickMenu(true)} aria-label="Opna hurtigmeny" title="Hurtigmeny">GARASJEGYM <span>{RELEASE_SHORT}</span><span className="gg-quick-caret" aria-hidden="true">⌄</span></button>
           {active!=='oversikt'&&navigationStack.length>0&&<button type="button" className={simpleMode?'simple-back-button':'route-back-button'} onClick={()=>navigateBack('oversikt')}>← Tilbake</button>}
           <div className="top-meta">
-            <span className="member-name">{profile.display_name || session.user.email}</span>{officeDesktop&&<button type="button" className="secondary-button" onClick={()=>setTabletOpen(x=>!x)}>Nettbrett · PiP</button>}{officeAllowed&&!labMode&&deviceProfile.width>=1000&&<button type="button" className="secondary-button" onClick={officeMode?exitOffice:openOffice}>{officeMode?"Vanleg app":"Werkstatt · PC"}</button>}
+            <span className="member-name">{profile.display_name || session.user.email}</span>{officeDesktop&&<button type="button" className="secondary-button" onClick={()=>setTabletOpen(x=>!x)}>Nettbrett · PiP</button>}{officeAllowed&&!labMode&&deviceProfile.width>=1000&&<button type="button" className="secondary-button" onClick={officeMode?exitOffice:openOffice}>{officeMode?"Vanleg app":"PC-verktøy"}</button>}
             <Notifications isAdmin={profile.role==='admin'} staff={isStaff(profile)} onNavigate={handleNotificationNavigate} />
             {isStaff(profile)&&<button className="icon-button" onClick={()=>setInfotainmentActive(true)} title="Opna infotainment" aria-label="Opna infotainment"><MonitorPlay size={16}/></button>}<button className="icon-button" onClick={toggleAppFullscreen} title={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"} aria-label={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"}>{appFullscreen?<Minimize size={16}/>:<Maximize size={16}/>}</button><button className="icon-button" onClick={() => supabase.auth.signOut()} title="Logg ut" aria-label="Logg ut"><LogOut size={16} /></button>
           </div>
@@ -651,7 +651,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
         {discoveryBlocked&&(localSessionOpen||localOnly)&&<section className="content-card" role="status">{localOnly?'Lokal trening · SYNCHRON er ikkje tilgjengeleg.':'Fellesøktstatus er ikkje stadfesta. Du kan fullføra den lokale økta.'} {discoveryStatus==='error'&&<button type="button" className="text-button" onClick={retrySynchronDiscovery}>Prøv igjen</button>}</section>}
         {fullscreenNotice&&<section className="content-card" role="status">{fullscreenNotice} <button type="button" className="text-button" onClick={()=>setFullscreenNotice('')}>Lukk</button></section>}
         {synchronNotice&&<section className="content-card" role="status">{synchronNotice} <button type="button" className="text-button" onClick={()=>setSynchronNotice('')}>Lukk</button></section>}
-        {active==='oversikt'&&(isStaff(profile)||isPTCoach)&&<button type="button" className="gg-pt-home-shortcut" onClick={openPTClientWorkspace}><Users size={17}/><span>PT Studio</span><small>Dagleg kundeoppfølging</small><span aria-hidden="true">›</span></button>}
+        {active==='oversikt'&&(isStaff(profile)||isPTCoach)&&<button type="button" className="gg-pt-home-shortcut" onClick={openPTClientWorkspace}><Users size={17}/><span>PT</span><small>Dagleg kundeoppfølging</small><span aria-hidden="true">›</span></button>}
         {active!=='synchron-session'&&ownedSynchron&&!localSessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateTo('synchron-session')}><span className="ongoing-workout-status">{remotePresence?.phase==='finished'?'ETTERØKTA':remoteLocked?'FELLESØKT':'INVITASJON'}</span><strong>{synchronSnapshot?.title||'Samspel Live'}</strong><span className="ongoing-workout-action">Tilbake til fellesøkta →</span></button>}
         {active!=='trening'&&timerSnapshot.sessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateRoot('trening')} aria-label="Tilbake til den pågåande økta">
           <span className="ongoing-workout-status"><span aria-hidden="true" className={timerSnapshot.running?'ongoing-live-dot is-running':'ongoing-live-dot'}/>{timerSnapshot.running?'ØKT PÅGÅR':timerSnapshot.sessionPrepared?'ØKT PAUSA':'ØKT KLAR'}</span>
@@ -659,12 +659,12 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           <span className="ongoing-workout-action">{String(Math.floor((timerSnapshot.elapsed||0)/60)).padStart(2,'0')}:{String((timerSnapshot.elapsed||0)%60).padStart(2,'0')} · Tilbake til økta →</span>
         </button>}
         {simpleMode && active==='oversikt' ? <section className="welcome simple-welcome">
-          <div className="eyebrow"><Activity size={14} /> GARASJEGYM · SUPERENKEL</div>
+          <div className="eyebrow"><Activity size={14} /> GARASJEGYM</div>
           <h1>Hei, <em>{profile.display_name?.split(' ')[0]||'der'}.</em></h1>
           
         </section> : null}{simpleMode&&active==='oversikt'&&dailyWod&&<DailyWodStrip wod={dailyWod} date={dailyWod.scheduled_date} onOpen={id=>{setFocusWodId(id);navigateTo('wod')}}/>}
         {active==='oversikt'&&afterActionMember===session.user.id&&<section className="content-card training-content" aria-label="Etter økta"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong role="status">Økta er lagra</strong><button type="button" className="text-button" onClick={()=>setAfterActionMember(null)}>Lukk</button></div><div className="customer-home-quick-actions"><button type="button" onClick={()=>{setAfterActionMember(null);navigateTo('mi-historikk')}}>Treningslogg</button><button type="button" onClick={()=>{setAfterActionMember(null);navigateTo('kaffi')}}><Coffee size={17}/> Kaffibar</button><button type="button" onClick={()=>{setAfterActionMember(null);setScheduleTab('booking');navigateTo('timeplan')}}>Neste gruppetime</button></div></section>}
-        <Suspense fallback={<section className="content-card training-content" role="status" aria-live="polite"><div className="training-state">Lastar modul …</div></section>}>
+        <Suspense fallback={<section className="content-card training-content" role="status" aria-live="polite"><div className="training-state">Lastar …</div></section>}>
         {ownedSynchron&&!localSessionOpen&&<section style={{display:active==='synchron-session'?undefined:'none'}} aria-hidden={active!=='synchron-session'}><SynchronLaunch key={synchronActor+':'+synchronEntry.href} runtime={synchronRuntime} href={synchronEntry.href} onSnapshot={handleSynchronSnapshot} onCancelOpening={cancelSynchronOpening} onBack={()=>navigateBack('oversikt')}/></section>}
         {dualEligible&&<DualwerkView key={session.user.id} memberId={session.user.id} onPresence={handleDualPresence} onLocalOnly={()=>setDualLocalOnly(synchronActor)}/>}
         {!dualGate&&(trainingVisited||active==='trening')&&<section className="content-card training-content workout-entry" style={{display:active==='trening'?undefined:'none'}} aria-hidden={active!=='trening'}>

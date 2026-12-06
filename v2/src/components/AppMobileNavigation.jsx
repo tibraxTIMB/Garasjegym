@@ -8,8 +8,8 @@ const PRIMARY_IDS = ['oversikt', 'wod', 'trening', 'timeplan', 'mi-side']
 
 function labelFor(id) {
   if (id === 'oversikt') return 'Heim'
-  if (id === 'trening') return 'ØKT'
-  if (id === 'timeplan') return 'Timeplan'
+  if (id === 'trening') return 'Økt'
+  if (id === 'timeplan') return 'Kalender'
   if (id === 'mi-side') return 'Mi side'
   if (id === 'pt-studio') return 'PT'
   if (id === 'admin') return 'Drift'
@@ -26,7 +26,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
   const baseDestination = items.find(item => item.id === destination)
   const last = baseDestination ? {
     ...baseDestination,
-    label: staff ? (admin ? 'Drift' : 'Admin') : (coach ? 'PT Studio' : 'PT'),
+    label: staff ? 'Drift' : 'PT',
     icon: staff ? Settings2 : UsersRound,
   } : null
   const destinations = last ? [...primary, last] : primary

@@ -12,8 +12,8 @@ export const HELP_CATEGORIES = [
 ]
 
 export const HELP_TOPICS = [
-  { id:'navigation', category:'start', title:'Finn fram i GarasjeGym', summary:'Kva finn du på Heim, WOD, ØKT, Timeplan og Mi side?', time:'1 min', steps:[
-    'Bruk botnmenyen til å gå mellom Heim, WOD, ØKT, Timeplan, Mi side og Meir.',
+  { id:'navigation', category:'start', title:'Finn fram i GarasjeGym', summary:'Kva finn du på Heim, WOD, Økt, Kalender og Mi side?', time:'1 min', steps:[
+    'Bruk botnmenyen til å gå mellom Heim, WOD, Økt, Kalender, Mi side og PT eller Drift.',
     'Heim viser snarvegar til trening, treningsplan, gruppetimar og PT-hjelp.',
     'ØKT er inngangen til å gjennomføra trening. WOD er biblioteket med ferdige økter.',
     'Mi side har eigen knapp i botnmenyen og samlar profil, logg, rekordar og denne hjelpa.',
@@ -112,12 +112,12 @@ export const HELP_TOPICS = [
     'Bruk opplysningane til å samanlikna trening over tid.',
   ], tip:'Historikken viser det du faktisk har lagra, ikkje automatisk alle WOD-ane du har sett på.', action:'history', actionLabel:'Opna treningsloggen' },
   { id:'pr-center', category:'results', title:'Registrer og forstå PR', summary:'Personlege rekordar, måleeiningar og progresjon.', time:'2 min', steps:[
-    'Opna Mi side og vel «PR-senter».',
+    'Opna Mi side og vel «Rekordar».',
     'Finn øvinga du vil sjå rekord for, eller registrer ein ny PR manuelt.',
     'Bruk rett eining: til dømes kg for styrke, cm for boks, meter for roing og sekund for statiske hald.',
     'Opna historikken til øvinga for å samanlikna rekordar over tid.',
     'Du kan sletta ein feilregistrert PR utan å sletta andre rekordar.',
-  ], tip:'Ein PR kan koma automatisk frå ei lagra økt eller registrerast manuelt.', action:'pr', actionLabel:'Opna PR-senter' },
+  ], tip:'Ein PR kan koma automatisk frå ei lagra økt eller registrerast manuelt.', action:'pr', actionLabel:'Opna Rekordar' },
   { id:'pt-contact', category:'pt', title:'Ta kontakt med ein PT', summary:'Slik sender du ein uforpliktande førespurnad.', time:'1 min', steps:[
     'På Heim, trykk «Mi PT-oversikt».',
     'Les skilnaden mellom personleg trening og gruppetime.',
@@ -132,7 +132,7 @@ export const HELP_TOPICS = [
     'Du kan gjennomføra tildelte økter både med PT og som eigentrening.',
   ], tip:'PT-timar er individuelle avtalar. Ein førespurnad er ikkje det same som ein stadfesta time.', action:'pt', actionLabel:'Sjå PT-førespurnader' },
   { id:'group-booking', category:'pt', title:'Meld deg på ein gruppetime', summary:'Faste tidspunkt, kapasitet og venteliste.', time:'1 min', steps:[
-    'Trykk «Gruppetimar» på heimesida, eller opna Timeplan og vel Gruppetimar.',
+    'Trykk «Gruppetimar» på heimesida, eller opna Kalender og vel Gruppetimar.',
     'Finn ein oppsett time og les tidspunkt, innhald og kapasitet.',
     'Vel «Meld på». Om timen er full, kan du få tilbod om venteliste.',
     'Sjå dine påmeldingar i kalenderen, og meld deg av dersom du ikkje kan delta.',
@@ -141,7 +141,7 @@ export const HELP_TOPICS = [
     'Etter ein gruppetime kan ein tilknytt WOD vera tilgjengeleg for resultatregistrering.',
     'Opna timen eller den tildelte WOD-en frå oversikta.',
     'Registrer dine eigne resultat og lagre økta på profilen din.',
-  ], tip:'Oppvarming treng ikkje same detaljregistrering som hovuddelen av økta.', action:'group', actionLabel:'Opna Timeplan' },
+  ], tip:'Oppvarming treng ikkje same detaljregistrering som hovuddelen av økta.', action:'group', actionLabel:'Opna Kalender' },
   { id:'coffee-order', category:'coffee', title:'Bestill kaffi', summary:'Vel drikk, tilval og send bestillinga.', time:'2 min', steps:[
     'Trykk «Bestill kaffi» på Heim, eller opna Kaffibar under Meir.',
     'Bla i menyen eller vel kategori som Espresso og Mjølkekaffi.',
@@ -181,27 +181,27 @@ export const HELP_TOPICS = [
     'Trykk på varselet for å opna aktuell funksjon når det har ei lenkje.',
     'Lesne og arkiverte varsel skal ikkje ta merksemda frå nye hendingar.',
   ], tip:'Du kan alltid finna treningsplanen, timeplanen og kaffibestillingane direkte frå menyen.', action:'home', actionLabel:'Til heimesida' },
-  { id:'coach-studio', category:'staff', title:'Bruk PT Studio som trenar', summary:'Finn tildelte kundar, følg opp planar og svar på status.', audience:'coach', time:'3 min', steps:[
-    'Opna PT Studio frå Meir. Som registrert PT får du ei arbeidsflate for kundane du er knytt til.',
+  { id:'coach-studio', category:'staff', title:'Bruk PT som trenar', summary:'Finn tildelte kundar, følg opp planar og svar på status.', audience:'coach', time:'3 min', steps:[
+    'Opna PT. Der finn du kundane du følgjer opp.',
     'Vel ein kunde før du arbeider med individuelle planar og oppfølging.',
     'Bruk «Kurs og plan» til å sjå treningsopplegg, og «Mål og fokus» til å følgja utvikling.',
     'Under «Statussjekk» kan du senda spørsmål og gjennomgå svar når det er relevant.',
     'I «PT-timar og dialog» finn du timeavtalar og kontaktpunkta for kunden.',
-  ], tip:'Som PT ser du ikkje automatisk alle medlemmar. Tilgangen følgjer rolla og kundetildelinga di.', action:'pt', actionLabel:'Opna PT Studio' },
+  ], tip:'Som PT ser du ikkje automatisk alle medlemmar. Tilgangen følgjer rolla og kundetildelinga di.', action:'pt', actionLabel:'Opna PT' },
   { id:'staff-pt', category:'staff', title:'Registrer og presenter PT-ar', summary:'Lag offentlege PT-profilar og følg opp førespurnader.', audience:'staff', time:'3 min', steps:[
-    'Opna PT Studio og vel «PT-administrasjon» øvst.',
+    'Opna PT og vel «PT-administrasjon» øvst.',
     'Gå til «PT-register» for å registrera ein trenar frå medlemsregisteret.',
     'Fyll inn namnet som skal visast til medlemmane, kort presentasjon og kompetanseområde.',
     'Gå til «Bestillingar» for å sjå nye førespurnader. Tildel rett PT når du har avklart vidare oppfølging.',
     'Legg eventuelt inn PT-tenester i tenestekatalogen.',
   ], tip:'PT-registeret er ikkje automatisk oppretta frå alle medlemmar. Garasjen vel kven som blir presentert.', action:'pt-admin', actionLabel:'Opna PT-administrasjon' },
   { id:'staff-class', category:'staff', title:'Opprett og administrer gruppetimar', summary:'Publiser time, kapasitet og eventuell WOD.', audience:'staff', time:'3 min', steps:[
-    'Opna PT Studio og vel «Gruppetimeadministrasjon».',
+    'Opna PT og vel «Gruppetimar».',
     'Opprett ein time med dato, tidspunkt, kapasitet og innhald.',
     'Knyt til ein eller fleire WOD-ar ved behov.',
     'Publiser timen slik at medlemmane kan melda seg på.',
     'Følg opp påmeldingar, venteliste og resultatregistrering.',
-  ], tip:'Individuelle PT-avtalar skal ikkje leggjast ut som gruppetimar.', action:'group', actionLabel:'Opna Timeplan' },
+  ], tip:'Individuelle PT-avtalar skal ikkje leggjast ut som gruppetimar.', action:'group', actionLabel:'Opna Kalender' },
   { id:'staff-wod', category:'staff', title:'Bygg og publiser ein WOD', summary:'Format, øvingar, dosering og gjennomgang.', audience:'staff', time:'4 min', steps:[
     'Gå til WOD Studio og opprett ei ny økt.',
     'Vel WOD-format, namn og relevante tidsinnstillingar.',
@@ -228,7 +228,7 @@ export const HELP_TOPICS = [
     'Bruk administrasjonen til å invitera nye medlemmar.',
     'Eit medlem må ha godkjend konto før vanlege medlemsfunksjonar er tilgjengelege.',
     'Bruk rolletildeling berre når nokon skal ha utvida tilgang som manager.',
-    'Kontroller alltid kven du arbeider med før du tildeler ein plan eller WOD i PT Studio.',
+    'Kontroller alltid kven du arbeider med før du tildeler ein plan eller WOD i PT.',
   ], tip:'Medlemmar kan sjølve endra visingsnamn, men ikkje rolle, medlemsstatus eller andre sin profil.', action:'admin', actionLabel:'Opna administrasjon' },
 ]
 
