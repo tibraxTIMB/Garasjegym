@@ -69,3 +69,11 @@ test('Fenix and Venu share one start action and the same small home menu',()=>{
   assert.ok(menu.call(connection).includes('Send ventande'));
  }finally{simple=false;touchFirst=false}
 });
+
+test('data page order is fixed, relevant to format and independent of remote customisation',()=>{
+ const pages=method('dataPages');
+ for(const active of [false,true])for(const mode of [0,1,2,3,4,5,6]){
+  const expected=[2,...(active?[16]:[]),11,...([0,1,4,6].includes(mode)?[3]:[])];
+  assert.deepEqual(Array.from(pages.call({program:{active},engine:{mode}})),expected);
+ }
+});
