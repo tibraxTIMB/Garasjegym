@@ -1,0 +1,56 @@
+name: HANDGELENK - stable signer readiness (no distribution)
+on:
+  push:
+    branches: [fix/handgelenk-venu-simple]
+    paths: ['.github/workflows/handgelenk-signer-readiness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/fix/handgelenk-venu-simple'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify presence and pinned identity without exposing key material
+        env:
+          HG_KEY: ${{ secrets.HANDGELENK_DEVELOPER_KEY_B64 }}
+          EXPECTED_SIGNER: ${{ vars.HANDGELENK_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$HG_KEY" || { echo 'Permanent developer key not configured'; exit 1; }
+          [[ "$EXPECTED_SIGNER" =~ ^[0-9a-f]{64}$ ]] || { echo 'Pinned signer fingerprint not configured'; exit 1; }
+          key="$(mktemp "$RUNNER_TEMP/hg-signer.XXXXXX")"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$HG_KEY" | base64 -d > "$key"
+          unset HG_KEY
+          openssl rsa -inform DER -in "$key" -check -noout >/dev/null 2>&1
+          signer="$(openssl rsa -inform DER -in "$key" -pubout -outform DER 2>/dev/null | sha256sum | cut -d ' ' -f1)"
+          test "$signer" = "$EXPECTED_SIGNER" || { echo 'Pinned signer mismatch'; exit 1; }
+          echo 'Permanent signer identity verified.'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Compile using existing stable key, then remove all temporary output
+        env:
+          HG_KEY: ${{ secrets.HANDGELENK_DEVELOPER_KEY_B64 }}
+          HG_EXPECTED_SIGNER_SHA256: ${{ vars.HANDGELENK_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          temp="$(mktemp -d "$RUNNER_TEMP/hg-verify.XXXXXX")"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s' "$HG_KEY" | base64 -d > "$temp/key.der"
+          unset HG_KEY
+          export HG_DEVELOPER_KEY="$temp/key.der"
+          export HG_OUTPUT_DIR="$temp/output"
+          bash handgelenk/scripts/build-signed-release.sh
+          echo 'Stable signing compilation passed; no distributable files uploaded.'
