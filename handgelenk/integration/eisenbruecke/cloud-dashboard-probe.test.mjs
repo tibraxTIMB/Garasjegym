@@ -31,3 +31,10 @@ test('C12 modern default secret apikey is validated exactly; publishable keys, f
  assert.equal(calls,0)
  const r=await run(req('sb_secret_fixture_only'));assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'official-read-verified',mode:'read-only',sensorRecords:221,nativeSets:0,writes:0});assert.equal(calls,1)
 })
+
+
+test('persistent upstream 500 stays red and diagnostic reveals only safe stage/status',async()=>{
+ const h=createDashboardProbe({enabled:true,serviceKey:'fixture-secret',reader:{},pilotId:'123',probe:async()=>{throw Object.assign(Error('private-secret'),{garminStage:'authentication',garminStatus:500})}});
+ const r=await h(new Request('https://example.test',{method:'POST',headers:{authorization:'Bearer fixture-secret'}}));
+ assert.equal(r.status,503);assert.deepEqual(await r.json(),{status:'garmin-upstream-unavailable',stage:'authentication',upstreamStatus:500,mode:'read-only',writes:0});
+});

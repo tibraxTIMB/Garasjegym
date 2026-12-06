@@ -18,7 +18,13 @@ export function createDashboardProbe({enabled,serviceKey,secretKey='',reader,pil
   try{
    const r=await probe({reader,activityId:pilotId})
    return send(200,{status:r.status,mode:'read-only',sensorRecords:r.sensorRecords,nativeSets:r.nativeSets,writes:0})
-  }catch{return send(422,{status:'garmin-read-failed',mode:'read-only',writes:0})}
+  }catch(e){
+   const status=e?.garminStatus;
+   const stage=['authentication','activity','download','archive'].includes(e?.garminStage)?e.garminStage:'validation';
+   // Never return upstream bodies, tokens, identifiers or exception messages.
+   const transient=Number.isInteger(status)&&status>=500&&status<=599;
+   return send(transient?503:422,{status:transient?'garmin-upstream-unavailable':'garmin-read-failed',stage,...(Number.isInteger(status)&&status>=400&&status<=599?{upstreamStatus:status}:{}),mode:'read-only',writes:0});
+  }
   finally{busy=false}
  }
 }

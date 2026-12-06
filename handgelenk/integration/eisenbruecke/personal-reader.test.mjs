@@ -14,3 +14,12 @@ test('401 renews only once; 429 does not retry',async()=>{
  let tokens=0,reads=0;const reader=createPersonalReader({apiKey:'fixture',now,fetcher:async(u,o)=>o.method==='POST'?(tokens++,new Response(jwt)):(reads++,new Response('',{status:reads===1?401:429}))})
  await assert.rejects(reader.list(job),/429/);assert.equal(tokens,2);assert.equal(reads,2)
 })
+
+
+test('transient Garmin token error retries once, persistent 500 remains a failure, rejected key never retries',async()=>{
+ for(const [statuses,ok] of [[[500,200],true],[[500,500],false],[[401],false],[[429],false]]){
+  let tokens=0,reads=0;const reader=createPersonalReader({apiKey:'fixture',now,fetcher:async(u,o)=>{if(o.method==='POST'){const status=statuses[tokens++];return new Response(status===200?jwt:'',{status})}reads++;return Response.json({activityId:1})}});
+  if(ok)assert.equal((await reader.get(1)).activityId,1);else await assert.rejects(reader.get(1),e=>e.garminStage==='authentication'&&e.garminStatus===statuses.at(-1));
+  assert.equal(tokens,statuses.length);assert.equal(reads,ok?1:0);
+ }
+});

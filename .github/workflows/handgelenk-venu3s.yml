@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Check Garmin Personal API transient recovery and safe diagnostics
+        run: node --test handgelenk/integration/eisenbruecke/personal-reader.test.mjs handgelenk/integration/eisenbruecke/cloud-dashboard-probe.test.mjs
       - name: Check watch bridge and mixed round ladder regression
         run: node --test handgelenk/integration/bruecke.test.mjs
       - name: Check native Garmin workout delivery and distinct strength doses

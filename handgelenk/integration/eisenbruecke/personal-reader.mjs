@@ -20,7 +20,13 @@ export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
  async function authenticate(){
   if(token&&now()<expires)return token
   if(!pending)pending=(async()=>{
-   const r=await request(TOKEN,'ApiKey '+apiKey,'POST')
+   let r=await request(TOKEN,'ApiKey '+apiKey,'POST')
+   // One bounded retry for transient upstream 5xx only; never retry rejected keys or throttling.
+   if([500,502,503,504].includes(r.status)){
+    await r.body?.cancel();
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    r=await request(TOKEN,'ApiKey '+apiKey,'POST');
+   }
    if(!r.ok)throw readFailure('authentication','http-error',r.status)
    const raw=(await r.text()).trim()
    if(!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(raw))throw readFailure('authentication','unexpected-token')
