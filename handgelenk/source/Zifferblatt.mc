@@ -894,7 +894,7 @@ class Zifferblatt {
             pauseButton(dc,42,66,176,38,"Fortset",v.pauseChoice==0,false);
             if(options.size()==3){pauseButton(dc,42,111,176,38,"Avslutt del",v.pauseChoice==1,false);}
             pauseButton(dc,53,156,154,38,"Avslutt økt",v.pauseChoice==options.size()-1,true);
-            if(v.prefs.touchRequired){if(!hgSimpleProfile()){button(dc,66,202,128,27,"Meir",false);}foot(dc,hgSimpleProfile()?218:242,"START ×2 · Neste");}
+            if(hgSimpleProfile()){foot(dc,218,"Trykk · Sveip");}else if(v.prefs.touchRequired){button(dc,66,202,128,27,"Meir",false);foot(dc,242,"START ×2 · Neste");}
             else{foot(dc,218,"START · Vel");}
         }else if(screen==20){
             var pw=v.pulswerk;
@@ -915,7 +915,7 @@ class Zifferblatt {
                 boundedText(dc,130,y+15,G.FONT_SMALL,values[k],chosen?G.COLOR_BLACK:G.COLOR_WHITE,140,25);
                 if(chosen){dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(62,y+11,66,y+15);dc.drawLine(66,y+15,62,y+19);dc.setPenWidth(1);}
             }
-            if(v.prefs.touchRequired){foot(dc,238,"START ×2 · Neste");}else{foot(dc,238,"START · Vel");}
+            if(hgSimpleProfile()){foot(dc,238,"Trykk · Sveip");}else if(v.prefs.touchRequired){foot(dc,238,"START ×2 · Neste");}else{foot(dc,238,"START · Vel");}
         }else if(screen==29){
             var pw=v.pulswerk;
             heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);

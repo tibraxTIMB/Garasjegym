@@ -70,7 +70,8 @@ test('touch debounce accepts first gesture even with a negative Garmin uptime an
  const v={lastGesture:null};assert.equal(fn.call(v),true);now+=10;assert.equal(fn.call(v),false);now+=300;assert.equal(fn.call(v),true);now=-2147483640;assert.equal(fn.call(v),true);
 });
 test('single working START button navigates pause and review without touch or automatic destructive actions',()=>{
- function readMethod(name){const at=source.indexOf('    function '+name+'('),start=source.indexOf('{',at);let end=start+1,depth=1;while(depth){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++;}const args=source.slice(source.indexOf('(',at)+1,source.indexOf(')',at));return vm.runInNewContext('(function('+args+'){with(this){'+source.slice(start+1,end-1)+'}})',{Ui:{requestUpdate(){}},tickDelta:(a,b)=>(a-b)|0});}
+ let simple=false;
+ function readMethod(name){const at=source.indexOf('    function '+name+'('),start=source.indexOf('{',at);let end=start+1,depth=1;while(depth){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;end++;}const args=source.slice(source.indexOf('(',at)+1,source.indexOf(')',at));return vm.runInNewContext('(function('+args+'){with(this){'+source.slice(start+1,end-1)+'}})',{Ui:{requestUpdate(){}},tickDelta:(a,b)=>(a-b)|0,hgSimpleProfile:()=>simple});}
  let selected=[];const v={prefs:{touchRequired:true},commandOpen:false,discarding:false,screen:19,pauseChoice:0,reviewChoice:0,primaryAt:null,primaryScreen:-1,primaryChoice:-1,adjust(d){if(this.screen===19)this.pauseChoice=(this.pauseChoice+d)%3;else this.reviewChoice=(this.reviewChoice+d)%3},select(){selected.push([this.screen,this.primaryChoiceNow()])}};
  for(const name of ['primaryChoiceNow','cancelPrimary','primaryEligible','primaryPress','primaryTick'])v[name]=readMethod(name);
  v.primaryPress(1000);v.primaryPress(1200);v.primaryTick(1800);assert.equal(v.pauseChoice,1);assert.deepEqual(selected,[]);
@@ -78,4 +79,8 @@ test('single working START button navigates pause and review without touch or au
  v.screen=20;v.primaryPress(4000);v.primaryTick(4500);assert.deepEqual(selected,[[19,2],[20,0]]);
  v.primaryPress(5000);v.screen=2;v.primaryTick(5600);assert.equal(selected.length,2);
  v.prefs.touchRequired=false;v.screen=19;v.primaryPress(6000);assert.equal(selected.length,3);
+ // Venu: one press selects immediately; no delayed or double-press navigation.
+ simple=true;v.prefs.touchRequired=true;v.pauseChoice=0;v.primaryPress(7000);assert.equal(v.primaryAt,null);assert.deepEqual(selected.at(-1),[19,0]);assert.equal(selected.length,4);
+ v.primaryTick(7500);assert.equal(selected.length,4);
+ v.screen=20;v.reviewChoice=0;v.primaryPress(8000);assert.deepEqual(selected.at(-1),[20,0]);assert.equal(selected.length,5);v.primaryTick(8500);assert.equal(selected.length,5);
 });

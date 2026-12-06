@@ -1267,7 +1267,7 @@ class HandgelenkView extends Ui.View {
     // Single press confirms after the double-click window; double press only moves focus.
     function primaryChoiceNow(){return screen==19?pauseChoice:reviewChoice;}
     function cancelPrimary(){primaryAt=null;primaryScreen=-1;primaryChoice=-1;}
-    function primaryEligible(){return prefs.touchRequired&&!commandOpen&&!discarding&&(screen==19||screen==20);}
+    function primaryEligible(){return prefs.touchRequired&&!hgSimpleProfile()&&!commandOpen&&!discarding&&(screen==19||screen==20);}
     function primaryPress(now){
         if(!primaryEligible()){cancelPrimary();select();return;}
         if(primaryAt!=null&&primaryScreen==screen&&primaryChoice==primaryChoiceNow()){

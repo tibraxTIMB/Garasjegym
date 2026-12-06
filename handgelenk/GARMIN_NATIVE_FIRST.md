@@ -1,0 +1,26 @@
+# HANDGELENK — Garmin Native First (obligatorisk utviklingsstandard)
+
+Gjeld alle klokkemodellar og alle framtidige endringar i menyar, trening, touch og knappar. Venu 3S er touch-first; Fenix og Vivoactive har eigne modellprofilar. Kontroller alltid mot den aktuelle modellen, ikkje berre mot denne teksten.
+
+## Primærreferansar, Venu 3S
+- [Garmin: styrketrening](https://www8.garmin.com/manuals/webhelp/GUID-9CC4A873-E034-4A06-B2E0-636DCFE760EE/EN-US/GUID-49D892BF-429E-454D-B0C6-D4AE07E9D4A0.html)
+- [Garmin: touch](https://www8.garmin.com/manuals/webhelp/GUID-9CC4A873-E034-4A06-B2E0-636DCFE760EE/EN-US/GUID-76DE4728-5749-4F73-A611-B77A796EFE5E.html)
+- [Garmin: knappar](https://www8.garmin.com/manuals/webhelp/GUID-9CC4A873-E034-4A06-B2E0-636DCFE760EE/EN-GB/GUID-10835D5E-CDD4-42B7-9592-632C063C41F8.html)
+
+## Krav
+- Ein berøring vel det synlege elementet; ingen skjulte treffflater eller dobbelttrykk for vanlege val.
+- Vertikale sveip blar i lister og treningsdata. Høgresveip skal gå tilbake utan å registrere sett, rundar eller endre verdiar. Live-sider kan returnere til timer som ein eksplisitt avgrensa tilpassing til Connect IQ.
+- Fysisk action-knapp startar/stoppar aktivitet; tilbake/lap markerer sett eller neste steg under aktivitet. I menyar er tilbake navigasjon, ikkje registrering. Ingen forseinka val på Venu.
+- Styrke: sett, kvile, valfri justering av reps og vekt, neste sett, avslutning og eksplisitt lagring. Ikkje krev administrasjon under aktivt arbeid.
+- Bruk native menyar der dei er kompatible med kontinuerleg timer. Touch og knappar skal ikkje dobbelregistrere; utilsikta berøring skal ikkje føre til forkasting.
+- Avvik skal dokumenterast med treningsbehov eller Connect IQ-avgrensing. Ingen avvik vert automatisk godkjende.
+
+## Kvalitetsport før utgjeving
+1. Kryssreferer endringa mot offisiell Garmin-rettleiing og fysisk original styrkeapp for modellen. Logg avvik.
+2. Test treffflater, enkelttrykk, sveip, tilbake, langtrykk, knapp og touch om kvarandre. Test òg at navigasjon aldri registrerer arbeid.
+3. Test styrke og alle støtta WOD-format frå start via pause/kvile til lagring, forkasting og synkronisering. Test høg puls/sveitte fingrar på fysisk klokke.
+4. Kjør automatiske regresjonstestar og bygg kvar målmodell separat. Simulator/kjeldekodetest er ikkje fysisk godkjenning.
+5. Marker kvar port som bestått/ikkje bestått/ikkje verifisert. Ikkje kall utgåva saumlaus før fysisk test er bestått.
+
+## Første revisjon
+Venu: fjerna det særskilde START-dobbelttrykket og forseinka val i pause/resultat. Andre modellprofilar er uendra. Attståande avvik å undersøkje: horisontale sveip i verdi-editorar, fysisk knappelogikk i alle skjermtilstandar, styrke/kvile-flyt og eksakt visuell samsvar med Garmin. Fysisk test og byggstatus må dokumenterast separat.
