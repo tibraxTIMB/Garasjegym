@@ -35,3 +35,6 @@ Venu si målt-styrkevising (éin planlagd øving med sett) skil no mellom klar, 
 
 ## Fjerde revisjon — retting i kvile
 For Venu, éin førehandsdefinert styrkeøving, kan utøvaren opna «Endre siste sett» frå treningsmenyen (langtrykk på dosering). Reps og vekt vert endra i eit eige utkast; eksplisitt lagring endrar siste rad utan ny LAP. Høgresveip avbryt. Ved lokal lagringsfeil vert rada tilbakestilt og rettinga ikkje stadfesta. FIT sine rå rundefelt kan ikkje skrivast om; eksisterande korrigeringsmerking og korrigert sluttsamandrag vert nytta. GG-resultat brukar den korrigerte rada. Fysisk test og Garmin Connect-samanlikning står att.
+
+## Femte revisjon — ergonomi og treffflater
+Venu-resultatvising nyttar separate 34/34/30 logiske einingar (51/51/45 skjermpikslar på 390px) med synlege mellomrom og ei smalare, separat forkastingsrad. Teikning og trefftest nyttar same rektangel. Rettedialogen får synleg Avbryt-knapp og felles geometri for lagring/avbryting; høgresveip står ved lag. Avbryt-knappen er mindre (33 skjermpikslar høg) på grunn av rund skjerm, med sveip som alternativ. Andre klokkers resultatlayout er bevart. Kjeldekodetestar sjekkar kvar logisk piksel, avstand og rundskjermgeometri; fysisk sveittetest står att.

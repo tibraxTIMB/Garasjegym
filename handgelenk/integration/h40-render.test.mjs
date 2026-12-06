@@ -305,5 +305,11 @@ test('Venu measured strength displays ready, work, rest and complete without cha
 
 test('last-set correction editor has explicit save and cancel guidance',()=>{
  const v=fixture(32);v.program.part().items[0].name='Benkpress';v.correctionReps=7;v.correctionKg=110;v.correctionField=1;
- const dc=makeDc();painter.render(dc,v,1000);for(const t of ['Endre siste sett','7 reps','27.50 kg','Lagre retting'])assert.ok(dc.records.some(r=>r.t===t),t);
+ const dc=makeDc();painter.render(dc,v,1000);for(const t of ['Endre siste sett','7 reps','27.50 kg','Lagre retting','Avbryt'])assert.ok(dc.records.some(r=>r.t===t),t);
+});
+
+test('Venu result controls remain visible and separated on native-style font metrics',()=>{
+ const v=fixture(20);simpleProfile=true;
+ try{for(const choice of [0,1,2]){v.reviewChoice=choice;const dc=makeDc();painter.render(dc,v,1000);for(const t of ['Lagre økt','Detaljar','Forkast'])assert.ok(dc.records.some(r=>r.t===t),t);}}
+ finally{simpleProfile=false;}
 });

@@ -28,6 +28,22 @@ function hgRect(id){
     return [0,0,0,0];
 }
 function hgHit(id,x,y){var r=hgRect(id);return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];}
+// Review and correction geometry: visible controls and touch share one contract.
+// Venu's destructive action is separated by a gap and follows the round bezel.
+function hgReviewRect(row,simple){
+    if(!simple){return [52,129+row*32,156,31];}
+    if(row==0){return [42,128,176,34];}
+    if(row==1){return [49,166,162,34];}
+    return [67,204,126,30];
+}
+function hgReviewHit(x,y,simple){
+    for(var i=0;i<3;i+=1){if(hgEditorContains(hgReviewRect(i,simple),x,y)){return i;}}
+    return -1;
+}
+function hgCorrectionRect(id){
+    if(id==0){return [61,182,138,34];}
+    return [86,220,88,22];
+}
 // Shared editor geometry. Side hit targets are identical to rendered rows.
 function hgEditorRect(field,side,result){
     var y=result?65+field*63:54+field*42;
@@ -1344,8 +1360,8 @@ class HandgelenkView extends Ui.View {
         if(screen==32){
             var cf=hgEditorField(x,y,false);
             if(cf==1||cf==2){correctionField=cf;changeLastSetCorrection(cf,hgEditorDirection(cf,x,y,false));}
-            else if(y>=190&&y<225&&x>=50&&x<210){saveLastSetCorrection();}
-            else if(y>=229&&x>=65&&x<195){cancelLastSetCorrection();}
+            else if(hgEditorContains(hgCorrectionRect(0),x,y)){saveLastSetCorrection();}
+            else if(hgEditorContains(hgCorrectionRect(1),x,y)){cancelLastSetCorrection();}
         }else if(screen==22){
             var hit=hgHomeHit(x,y);
             if(hit>=0&&hit<2){homeChoice=hit;homeAction();}
@@ -1358,7 +1374,7 @@ class HandgelenkView extends Ui.View {
             else if(x>=53&&x<207&&y>=156&&y<194){pauseChoice=pauseOptions().size()-1;pauseAction();}
             else if(x>=66&&x<194&&y>=202&&y<229&&prefs.touchRequired&&!hgSimpleProfile()){openCommand();}
         }else if(screen==20){
-            if(x>=52&&x<208){for(var k=0;k<3;k+=1){var rowY=129+k*32;if(y>=rowY&&y<rowY+31){reviewChoice=k;select();break;}}}
+            var hitRow=hgReviewHit(x,y,hgSimpleProfile());if(hitRow>=0){reviewChoice=hitRow;select();}
         }else if(screen==29){
             if(x>=65&&x<195&&y>=193&&y<229){select();}
         }else if(screen==30||screen==31){

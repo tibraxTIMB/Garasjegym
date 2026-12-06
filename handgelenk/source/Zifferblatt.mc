@@ -889,8 +889,9 @@ class Zifferblatt {
             editorButtons(dc,1,false);editorButtons(dc,2,false);
             fieldValue(dc,115,v.correctionReps.toString()+" reps",v.correctionField==1);
             fieldValue(dc,157,v.correctionKg<0?"Ukjend kg":(v.correctionKg/4.0).format("%.2f")+" kg",v.correctionField==2);
-            button(dc,50,190,160,35,"Lagre retting",true);
-            foot(dc,234,"Sveip høgre · Avbryt");
+            var saveRect=hgCorrectionRect(0);var cancelRect=hgCorrectionRect(1);
+            button(dc,saveRect[0],saveRect[1],saveRect[2],saveRect[3],"Lagre retting",true);
+            button(dc,cancelRect[0],cancelRect[1],cancelRect[2],cancelRect[3],"Avbryt",false);
         } else if(screen==17||screen==21){
             heading(dc,32,screen==21?"Neste sett":"Registrer sett",accent);
             var st=v.program;var name=st.currentItem()["name"];
@@ -926,16 +927,16 @@ class Zifferblatt {
             var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":hgSimpleProfile()?"Lagre økt":"Registrer sett"):"Lagre økt";
             var values=[saveLabel,"Detaljar","Forkast"];
             for(var k=0;k<3;k+=1){
-                var y=129+k*32;
+                var rr=hgReviewRect(k,hgSimpleProfile());var y=rr[1];var mid=y+idiv(rr[3],2);
                 var chosen=v.reviewChoice==k;
                 // Strong full-row focus, independent of label length.
                 var col=k==2?red:accent;
-                if(chosen){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(52,y,156,31,14);}
-                else{dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(52,y,156,31,14);}
-                boundedText(dc,130,y+15,G.FONT_SMALL,values[k],chosen?G.COLOR_BLACK:G.COLOR_WHITE,140,25);
-                if(chosen){dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(62,y+11,66,y+15);dc.drawLine(66,y+15,62,y+19);dc.setPenWidth(1);}
+                if(chosen){dc.setColor(col,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(rr[0],y,rr[2],rr[3],14);}
+                else{dc.setColor(track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(rr[0],y,rr[2],rr[3],14);}
+                boundedText(dc,130,mid,G.FONT_SMALL,values[k],chosen?G.COLOR_BLACK:G.COLOR_WHITE,rr[2]-16,25);
+                if(chosen){var ax=rr[0]+10;dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(ax,mid-4,ax+4,mid);dc.drawLine(ax+4,mid,ax,mid+4);dc.setPenWidth(1);}
             }
-            if(hgSimpleProfile()){foot(dc,238,"Trykk · Sveip");}else if(v.prefs.touchRequired){foot(dc,238,"START ×2 · Neste");}else{foot(dc,238,"START · Vel");}
+            if(!hgSimpleProfile()){if(v.prefs.touchRequired){foot(dc,238,"START ×2 · Neste");}else{foot(dc,238,"START · Vel");}}
         }else if(screen==29){
             var pw=v.pulswerk;
             heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);
