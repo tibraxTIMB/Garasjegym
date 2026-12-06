@@ -505,6 +505,43 @@ class Zifferblatt {
         return sets>0?sets.toString()+" logga sett":"Resultat til kontroll";
     }
     // Shared preview hierarchy on Fenix and Venu. No extra pixels used for extra density.
+    // Exact recognised movement names only. Unknown movements stay text-only.
+    function exerciseGlyphKind(name){
+        if(name.equals("Benkpress")||name.equals("Bench press")||name.equals("Bench Press")){return 1;}
+        if(name.equals("Air squat")||name.equals("Air Squat")||name.equals("Knebøy")||name.equals("Squat")){return 2;}
+        if(name.equals("Roing")||name.equals("Row")||name.equals("Rowing")){return 3;}
+        if(name.equals("Burpees")||name.equals("Burpee")){return 4;}
+        if(name.equals("Markløft")||name.equals("Deadlift")){return 5;}
+        return 0;
+    }
+    function exerciseGlyph(dc,kind,x,y){
+        // Original line icons: schematic recognition aids, not technique instruction.
+        dc.setColor(G.COLOR_WHITE,G.COLOR_TRANSPARENT);dc.setPenWidth(3);
+        if(kind==1){
+            dc.drawLine(x-17,y+9,x+13,y+9);dc.drawLine(x-12,y+9,x-12,y+15);
+            dc.drawCircle(x-11,y+2,4);dc.drawLine(x-6,y+4,x+10,y+4);dc.drawLine(x+10,y+4,x+16,y+12);
+            dc.drawLine(x-1,y+4,x-1,y-11);dc.drawLine(x-12,y-11,x+10,y-11);
+            dc.drawLine(x-12,y-16,x-12,y-6);dc.drawLine(x+10,y-16,x+10,y-6);
+        }else if(kind==2){
+            dc.drawCircle(x-5,y-12,4);dc.drawLine(x-5,y-6,x-12,y+5);
+            dc.drawLine(x-12,y+5,x+4,y+6);dc.drawLine(x+4,y+6,x+1,y+15);
+            dc.drawLine(x-2,y-3,x+13,y-5);dc.drawLine(x-3,y+15,x+9,y+15);
+        }else if(kind==3){
+            dc.drawCircle(x-7,y-12,4);dc.drawLine(x-8,y-6,x-12,y+6);
+            dc.drawLine(x-12,y+6,x+1,y-1);dc.drawLine(x+1,y-1,x+17,y+9);
+            dc.drawLine(x-6,y-4,x+13,y+1);dc.drawLine(x-18,y+13,x+19,y+13);
+        }else if(kind==4){
+            dc.drawCircle(x-13,y-1,4);dc.drawLine(x-7,y+1,x+7,y+5);
+            dc.drawLine(x-5,y+2,x-9,y+12);dc.drawLine(x+7,y+5,x+17,y+11);
+            dc.drawLine(x-17,y+15,x+19,y+15);
+        }else if(kind==5){
+            dc.drawCircle(x-5,y-12,4);dc.drawLine(x-5,y-6,x-10,y+3);
+            dc.drawLine(x-10,y+3,x+2,y+7);dc.drawLine(x+2,y+7,x+1,y+15);
+            dc.drawLine(x-5,y-4,x+10,y+9);dc.drawLine(x+5,y+9,x+17,y+9);
+            dc.drawLine(x+6,y+4,x+6,y+14);dc.drawLine(x+16,y+4,x+16,y+14);
+        }
+        dc.setPenWidth(1);
+    }
     function workoutPreview(dc,v){
         var p=v.program.plan;var parts=p["parts"];var group=v.previewGroup;
         if(group>=0){
@@ -512,8 +549,8 @@ class Zifferblatt {
             heading(dc,29,"ØKT · "+parts.size().toString()+" delar",accent);
             titlePair(dc,72,p["title"],G.COLOR_WHITE);
             for(var i=first;i<last;i+=1){
-                var part=parts[i];var text=(i+1).toString()+" · "+(part["warm"]?"Oppvarming":part["format"]);
-                boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,text,G.COLOR_WHITE,210,28);
+                var part=parts[i];var partLabel=(i+1).toString()+" · "+(part["warm"]?"Oppvarming":part["format"]);
+                boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,partLabel,G.COLOR_WHITE,210,28);
             }
             if(last<parts.size()){label(dc,183,"Fleire delar · bla ned",dim);}
         }else{
@@ -522,8 +559,10 @@ class Zifferblatt {
             label(dc,52,"Øving "+(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
             titlePair(dc,96,it["name"],G.COLOR_WHITE);
             boundedText(dc,130,145,G.FONT_MEDIUM,v.program.detailLine(v.itemIndex,v.dosePage),accent,216,36);
+            var glyph=exerciseGlyphKind(it["name"]);
             if(v.program.detailPages(v.itemIndex)>1){pager(dc,171,v.dosePage,v.program.detailPages(v.itemIndex));}
             else if(b["seconds"]!=null&&b["seconds"]>0){label(dc,172,"Del · "+v.mmss(b["seconds"]),dim);}
+            else if(glyph>0){exerciseGlyph(dc,glyph,130,171);}
         }
         fullTarget(dc,hgPreviewRect(),v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy,false);
         label(dc,239,hgSimpleProfile()?"Sveip · Bla":"UP/DOWN · Bla",G.COLOR_WHITE);
@@ -965,7 +1004,7 @@ class Zifferblatt {
             for(var k=0;k<fields;k+=1){
                 var y=65+k*63;label(dc,y-10,k==0?"RUNDAR":"EKSTRA REPS",dim);
                 editorButtons(dc,k,true);
-                text(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE);
+                boundedText(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE,100,38);
             }
             button(dc,65,193,130,36,"Stadfest",true);
         } else if(screen==32){

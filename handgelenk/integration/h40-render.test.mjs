@@ -408,3 +408,25 @@ test('GOLD overview uses larger measured text for short part names and does not 
   assert.ok(dc.records.some(r=>r.t==='4 · For time'));assert.ok(dc.records.some(r=>r.t==='Start økt'));
  }finally{fenixProfile=false;}
 });
+
+test('G06 preview then AMRAP result never shadows drawing method',()=>{
+ const v=fixture(13);v.program.plan.title='Fran';fenixProfile=true;
+ try{
+  painter.render(makeDc(nativeProfiles.fenix7pro,.4),v,1000);
+  assert.equal(typeof painter.text,'function');
+  v.screen=15;const dc=makeDc(nativeProfiles.fenix7pro,.4);painter.render(dc,v,1000);
+  assert.ok(dc.records.some(r=>r.t==='RUNDAR'));assert.ok(dc.records.some(r=>r.t==='Stadfest'));
+ }finally{fenixProfile=false;}
+});
+test('G08 recognised exercise glyphs are bounded and unknown movement never gets misleading illustration',()=>{
+ const cases=[['Benkpress',1],['Air squat',2],['Roing',3],['Burpees',4],['Markløft',5],['Ukjend øving',0]];
+ for(const [name,kind] of cases){
+  assert.equal(painter.exerciseGlyphKind(vm.runInContext(JSON.stringify(name),context)),kind);
+  const dc=makeDc(nativeProfiles.fenix7pro,.4);let lines=0;const draw=dc.drawLine.bind(dc);
+  dc.drawLine=(...args)=>{lines++;draw(...args)};
+  if(kind>0)painter.exerciseGlyph(dc,kind,130,171);
+  assert.equal(lines>0,kind>0);
+ }
+ const v=fixture(13);v.previewGroup=-1;v.program.part().items[0].name='Benkpress';v.program.detailPages=()=>1;
+ fenixProfile=true;try{const dc=makeDc(nativeProfiles.fenix7pro,.4);painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Benkpress'));assert.ok(dc.records.some(r=>r.t==='Start økt'));}finally{fenixProfile=false;}
+});
