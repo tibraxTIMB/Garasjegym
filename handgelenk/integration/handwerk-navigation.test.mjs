@@ -148,3 +148,20 @@ test('all seven timer modes preserve one completed block and require explicit AM
   }
  }
 });
+
+test('explicit For Time movement progression registers only a completed full round',()=>{
+ const fn=method('sequentialRoundAction','now','timedStrength');
+ let laps=0,fitLaps=0,ends=0,checkpoints=0,allow=true;
+ const p={items:Object.assign([{reps:10},{reps:5}],{size(){return this.length}}),roundGoal:2};
+ const v={roundMovement:0,engine:{state:1,prep:false,mode:4,registerLap(){if(!allow)return false;laps++;return true;},lapCount:()=>laps},program:{active:true,part:()=>p,rounds:0},hgSequentialRound:()=>true,fit:{lap(){fitLaps++;}},endPart(){ends++;},checkpoint(){checkpoints++;},storageOk:true,vibrate(){}};
+ assert.equal(fn.call(v,1000),true);assert.equal(v.roundMovement,1);assert.equal(laps,0);
+ allow=false;fn.call(v,1200);assert.equal(v.roundMovement,1);assert.equal(laps,0);
+ allow=true;fn.call(v,3000);assert.equal(v.roundMovement,0);assert.equal(laps,1);assert.equal(fitLaps,1);assert.equal(checkpoints,1);
+ fn.call(v,5000);fn.call(v,7000);assert.equal(laps,2);assert.equal(fitLaps,2);assert.equal(ends,1);
+ v.engine.state=2;assert.equal(fn.call(v,8000),false);
+});
+test('Venu completed strength opens review or transition directly without extra lap',()=>{
+ const fn=method('timedSetAction','','fastSet');let ended=0;
+ const v={engine:{state:1},program:{remainingSets:()=>0,totalSets:()=>3},timedStrength:()=>true,hgSimpleProfile:()=>true,endPart:s=>{assert.equal(s,'completed');ended++;},vibrate(){throw Error('unexpected vibration')}};
+ fn.call(v);assert.equal(ended,1);
+});

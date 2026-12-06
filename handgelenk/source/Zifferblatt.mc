@@ -391,7 +391,7 @@ class Zifferblatt {
             if(!part["warm"]){
                 if(e.mode==6){
                     if(part["items"].size()==1&&part["items"][0]["sets"]!=null){
-                        if(v.program.remainingSets()==0){return "Alle sett";}
+                        if(v.program.remainingSets()==0){return hgSimpleProfile()?"Fullfør":"Alle sett";}
                         return v.setStartEpoch==null?"Start sett":"Sett ferdig";
                     }
                     if(v.program.quickEligible()){return "Sett ferdig";}
@@ -400,7 +400,7 @@ class Zifferblatt {
                 if(e.mode==1||e.mode==2||e.mode==3){
                     return v.program.quickEligible()?"Sett ferdig":"Sett";
                 }
-                if(e.mode==4&&part["roundGoal"]!=null){return "Runde ferdig";}
+                if(e.mode==4&&part["roundGoal"]!=null){if(hgSequentialRound(part)&&v.roundMovement<part["items"].size()-1){return "Neste øving";}return "Runde ferdig";}
             }
         }else if(e.mode==6){
             return v.strength.repeatEligible()?"Same sett":"Sett";
@@ -417,6 +417,37 @@ class Zifferblatt {
         if(v.program.remainingSets()==0){return ["Alle sett",idiv(e.elapsed(now),1000)];}
         if(e.lapCount()>0){return ["Kvile",maxValue(0,idiv(e.elapsed(now),1000)-e.laps[e.lapCount()-1])];}
         return ["Klar til sett",0];
+    }
+    // Reps are the primary instrument for explicit rep-driven work.
+    // Time remains visible, and the prescribed count is never implied to be sensor-counted.
+    function repInstrument(dc,v,e,now,phase){
+        if(!hgSimpleProfile()||e.state!=1||e.prep||!v.program.active){return false;}
+        var p=v.program.part();var row=null;var count=null;var time=null;var status=null;var next=null;var col=accent;
+        if(e.mode==4&&hgSequentialRound(p)){
+            var round=e.lapCount();var idx=maxValue(0,minValue(p["items"].size()-1,v.roundMovement));
+            row=p["items"][idx];count=hgRoundReps(row,round);
+            var ni=(idx+1)%p["items"].size();var nr=round+(ni==0?1:0);
+            if(nr<p["roundGoal"]){var niRow=p["items"][ni];next="Neste: "+liveMovement(niRow,nr);}
+            else{next="Siste øving";}
+            time=v.mmss(idiv(e.elapsed(now),1000));status="Runde "+(round+1).toString()+"/"+p["roundGoal"].toString()+" · "+(idx+1).toString()+"/"+p["items"].size().toString();
+        }else if(phase!=null&&v.program.repsKnown){
+            row=v.program.currentItem();count=v.program.reps;time=v.mmss(phase[1]);
+            status=v.program.progressText()+" · "+phase[0];col=phase[0].equals("Kvile")?blue:accent;
+            next=v.program.kgQuarter>=0?v.program.kgText():null;
+        }else{return false;}
+        if(count==null||count<=0){return false;}
+        timerHeader(dc,v,p["format"]);
+        meta(dc,49,status,col);
+        boundedText(dc,130,73,G.FONT_MEDIUM,time,G.COLOR_WHITE,190,27);
+        fittedClock(dc,112,count.toString(),accent,50);
+        label(dc,142,"REPS",accent);
+        boundedText(dc,130,160,G.FONT_SMALL,row["name"],G.COLOR_WHITE,220,20);
+        if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
+        if(!v.storageOk){label(dc,178,"Lagringsfeil",red);}
+        var action=liveLapAction(v,e);
+        if(v.touchTraining){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
+        else{boundedText(dc,130,199,G.FONT_SMALL,"LAP · "+action,accent,208,24);label(dc,217,"START · Pause",dim);}
+        livePager(dc,v);return true;
     }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function settingRow(dc,row,name,value,active){
@@ -510,6 +541,7 @@ class Zifferblatt {
         } else if(screen==2) {
             var elapsed=e.elapsed(now);var limit=e.limit();
             var strengthPhase=measuredStrengthPhase(v,e,now);
+            if(repInstrument(dc,v,e,now,strengthPhase)){return;}
             var rest=phaseRest(e,now)||(strengthPhase!=null&&strengthPhase[0].equals("Kvile"));
             var color=e.state==2?dim:rest?blue:accent;
             // Ring represents the currently displayed countdown, not a different total.

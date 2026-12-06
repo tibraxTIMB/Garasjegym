@@ -28,6 +28,21 @@ function hgRect(id){
     return [0,0,0,0];
 }
 function hgHit(id,x,y){var r=hgRect(id);return x>=r[0]&&x<r[0]+r[2]&&y>=r[1]&&y<r[1]+r[3];}
+// Explicit rep-based For Time rounds only; no guessing timed or mixed prescriptions.
+function hgRoundReps(item,round){
+    var seq=item["roundReps"];
+    if(seq!=null&&seq.size()>0){return seq[minValue(round,seq.size()-1)];}
+    return item["reps"];
+}
+function hgSequentialRound(p){
+    if(!hgSimpleProfile()||p["warm"]||p["roundGoal"]==null||p["roundGoal"]<=0||p["items"].size()<2){return false;}
+    var items=p["items"];
+    for(var i=0;i<items.size();i+=1){
+        var it=items[i];var n=hgRoundReps(it,0);
+        if(n==null||n<=0||it["durationSeconds"]!=null||it["distanceMeters"]!=null||it["calories"]!=null){return false;}
+    }
+    return true;
+}
 // Review and correction geometry: visible controls and touch share one contract.
 // Venu's destructive action is separated by a gap and follows the round bezel.
 function hgReviewRect(row,simple){
@@ -212,7 +227,7 @@ class HandgelenkView extends Ui.View {
     var program;
     var resultField=0;
     var programIndex=0;
-    var itemIndex=0;
+    var itemIndex=0;var roundMovement=0;
     var planMenuFrom=0;
     var transitionUntil=0;
     var pendingPartStatus="completed";
@@ -709,7 +724,7 @@ class HandgelenkView extends Ui.View {
         engine.reset();engine.mode=b["mode"];engine.exactCap=b["seconds"];
         if(engine.mode==1){engine.every=b["every"];engine.emomSets=b["slots"];}
         if(engine.mode==2||engine.mode==3){engine.work=b["work"];engine.rest=b["rest"];engine.slots=b["slots"];engine.finalRest=b["includeFinalRest"];}
-        program.beginPart();itemIndex=0;dosePage=0;lapScroll=0;
+        program.beginPart();itemIndex=0;roundMovement=0;dosePage=0;lapScroll=0;
     }
     function endPart(status){
         // A completed block or pending AMRAP review must not be finalized again.
@@ -744,7 +759,8 @@ class HandgelenkView extends Ui.View {
         if(!program.active||engine.prep){return;}
         var count=program.part()["items"].size();
         itemIndex=maxValue(0,minValue(count-1,program.ex));dosePage=0;screen=16;lapScroll=0;
-        if(engine.mode==1||engine.mode==2||engine.mode==3){
+        if(engine.mode==4&&hgSequentialRound(program.part())){itemIndex=roundMovement;}
+        else if(engine.mode==1||engine.mode==2||engine.mode==3){
             var scheduled=face.plannedRows(program.part(),engine,Sys.getTimer());if(scheduled.size()>0){itemIndex=scheduled[0];}
         }else if(engine.mode==0||engine.mode==4){itemIndex=0;}
     }
@@ -785,11 +801,21 @@ class HandgelenkView extends Ui.View {
         else if(delta<0&&itemIndex>0){itemIndex-=1;dosePage=program.detailPages(itemIndex)-1;}
     }
     // Narrow pilot: one explicit strength exercise, not EMOM or a compound WOD.
+    function sequentialRoundAction(now){
+        if(engine.state!=1||engine.prep||!program.active||engine.mode!=4||!hgSequentialRound(program.part())){return false;}
+        var n=program.part()["items"].size();
+        if(roundMovement<n-1){roundMovement+=1;Ui.requestUpdate();vibrate(2);return true;}
+        if(!engine.registerLap(now)){return true;}
+        roundMovement=0;fit.lap();program.rounds=engine.lapCount();
+        if(program.rounds>=program.part()["roundGoal"]){endPart("completed");return true;}
+        checkpoint();vibrate(storageOk?8:3);Ui.requestUpdate();return true;
+    }
     function timedStrength(){return program.active&&engine.mode==6&&!program.part()["warm"]&&program.part()["items"].size()==1&&program.part()["items"][0]["sets"]!=null;}
     function clearSetTiming(){setStartEpoch=null;setStartTick=null;setTiming=null;}
     function timedSetAction(){
-        if(engine.state!=1||program.totalSets()>=60||!timedStrength()){return;}
-        if(program.remainingSets()==0){vibrate(3);return;}
+        if(engine.state!=1||!timedStrength()){return;}
+        if(program.remainingSets()==0){if(hgSimpleProfile()){endPart("completed");}else{vibrate(3);}return;}
+        if(program.totalSets()>=60){return;}
         if(setStartEpoch==null){
             setTiming=null;setStartEpoch=Time.now().value();setStartTick=Sys.getTimer();vibrate(2);Ui.requestUpdate();return;
         }
@@ -1137,6 +1163,7 @@ class HandgelenkView extends Ui.View {
             else if (engine.state==2) { pauseChoice=0;screen=19; }
             else if(engine.state==1&&program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){if(timedStrength()){timedSetAction();}else{fastSet();}}
             else if(engine.state==1 && engine.mode==6&&!program.active) {localSetAction();}
+            else if(engine.state==1&&engine.mode==4&&program.active&&sequentialRoundAction(now)){return true;}
             else if (engine.state==1 && engine.registerLap(now)) {
                 fit.lap();
                 if(program.active&&engine.mode==4&&program.part()["roundGoal"]!=null&&program.part()["roundGoal"]>0){
