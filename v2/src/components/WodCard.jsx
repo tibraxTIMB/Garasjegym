@@ -1,3 +1,5 @@
+import SaveWodPart from './SaveWodPart.jsx'
+import {reusablePartIds} from '../lib/wodPartReuse.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import WarmupGuide from './WarmupGuide.jsx'
 import {compareGhostRecordedLoads} from '../lib/roundGhost.js'
@@ -17,7 +19,7 @@ import {personalWeightSuggestion,weightSuggestionText} from '../lib/personalDose
 
 const tabs=[['workout','Økt',Dumbbell],['dose','Dosering',Layers],['muscle','Muskelkart',Scan],['history','Historikk',History]]
 const dateISO=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
-export default function WodCard({doseVariant='common',wod,memberId,staff,onClose,onLaunch,onPlan,onEdit,onActions}){
+export default function WodCard({doseVariant='common',wod,memberId,staff,onClose,onLaunch,onPlan,onEdit,onActions,onPartSaved}){
  const [muscleChoice,setMuscleChoice]=useState('all')
  const [tab,setTab]=useState('workout'),[level,setLevel]=useState('rx'),[days,setDays]=useState(7),[logs,setLogs]=useState([]),[status,setStatus]=useState('idle')
  const dialog=useRef(null),touch=useRef(null),scroll=useRef(null)
@@ -45,6 +47,7 @@ export default function WodCard({doseVariant='common',wod,memberId,staff,onClose
     <div className="gg-wod-part-top"><span className="gg-wod-letter">{part.partLabel||String.fromCharCode(65+i)}</span><div><strong>{part.title}</strong><small>{FLOW_PURPOSES.find(([key])=>key===part.purpose)?.[1]} · {part.formatLabel}{part.intervalSeconds?' · kvart '+formatCardTime(part.intervalSeconds):''}</small></div><b>{part.seconds?formatCardTime(part.seconds):'–'}</b></div>
     {part.items.map((item,j)=><div className="gg-wod-movement" key={j}><span className="gg-wod-movement-name"><ExerciseMark exercise={item} size={30}/><span>{item.exercise_name||item.name||'Øving'}</span></span><small>{cardDose(item,level,true,doseVariant)}</small></div>)}
     {!part.items.length&&<small className="gg-wod-empty">Ingen øvingar spesifiserte.</small>}
+    {onPartSaved&&reusablePartIds(wod).includes(part.id)&&<SaveWodPart wod={wod} partId={part.id} title={part.title||part.format} memberId={memberId} onSaved={onPartSaved}/>}
    </section>)}</div>}
    {tab==='dose'&&<div className="gg-wod-back"><h2>Dosering</h2><small>Personlege vektforslag brukar registrerte 1-repssett siste 30 dagar, ikkje eit estimert maksløft.</small><div className="gg-wod-levels" role="group" aria-label="Vis doseringsnivå">{[['rx','RX'],['scaled','Scaled'],['foundation','Foundation']].map(([k,l])=><button type="button" key={k} aria-pressed={level===k} onClick={()=>setLevel(k)}>{l}</button>)}</div>{parts.map(p=><section key={p.id}><h3>{p.title}</h3>{p.items.map((item,i)=><div className="gg-wod-movement" key={i}><strong><ExerciseMark exercise={item} size={28}/> {item.exercise_name||item.name}</strong><small>{cardDose(item,level,false,doseVariant)}</small>{status==='ready'&&weightSuggestionText(personalWeightSuggestion(item,level,logs))&&<small className="gg-personal-dose">{weightSuggestionText(personalWeightSuggestion(item,level,logs))}</small>}</div>)}</section>)}{staff&&wod.notes&&<section><h3>Coach-notat</h3><p>{wod.notes}</p></section>}</div>}
    {tab==='muscle'&&<div className="gg-wod-back"><h2>Muskelkart</h2><section><h3>Muskelinvolvering</h3><label className="gg-wod-muscle-choice">Vis øving<select value={muscleChoice} onChange={e=>setMuscleChoice(e.target.value)}><option value="all">Heile WOD-en</option>{muscleChoices.map(({key,item})=><option key={key} value={key}>{item.exercise_name||item.name}</option>)}</select></label>{profile.known?<MuscleMap key={muscleChoice} items={selectedMuscles} interactive/>:<p>Ingen klassifiserte øvingar.</p>}<p>Rørsletypar: {profile.modes.map(m=>modeLabels[m]||m).join(' · ')||'Ukjend'}. Faktisk stimulus avheng av dosering, tempo og innsats.</p></section><section><h3><Target size={16}/> Dokumentert treningshistorikk</h3><div className="gg-wod-levels" role="group" aria-label="Filtrer treningsperiode">{[7,14,30].map(n=><button type="button" key={n} aria-pressed={days===n} onClick={()=>setDays(n)}>Siste {n} dagar</button>)}</div>{status==='loading'?<p>Hentar eigne treningsloggar …</p>:status==='error'||status==='unavailable'?<p>Treningsloggen er ikkje tilgjengeleg.</p>:<><AnatomyEvidence exercises={historyExercises} scope={'Siste '+days+' dagar'} expanded/>{status==='partial'&&<p>Berre eit utsnitt av loggen er analysert.</p>}<small>Berre individuelt dokumenterte øvingar. Fråvær av registrering er ikkje bevis for at muskelen ikkje er brukt.</small></>}</section></div>}
