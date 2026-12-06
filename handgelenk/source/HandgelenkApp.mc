@@ -35,7 +35,7 @@ function hgRoundReps(item,round){
     return item["reps"];
 }
 function hgSequentialRound(p){
-    if(!hgSimpleProfile()||p["warm"]||p["roundGoal"]==null||p["roundGoal"]<=0||p["items"].size()<2){return false;}
+    if(!hgMeasuredStrengthProfile()||p["warm"]||p["roundGoal"]==null||p["roundGoal"]<=0||p["items"].size()<2){return false;}
     var items=p["items"];
     for(var i=0;i<items.size();i+=1){
         var it=items[i];var n=hgRoundReps(it,0);
@@ -923,7 +923,7 @@ class HandgelenkView extends Ui.View {
     // Editing a completed set is not another LAP. Restrict to a single
     // prescribed exercise and no active measured set or recorded part.
     function canCorrectLastSet(){
-        return hgSimpleProfile()&&engine.state==1&&!engine.prep&&sessionId!=null&&storageOk&&timedStrength()&&!program.partRecorded&&setStartEpoch==null&&program.rows.size()>0&&engine.lapCount()>0;
+        return hgMeasuredStrengthProfile()&&engine.state==1&&!engine.prep&&sessionId!=null&&storageOk&&timedStrength()&&!program.partRecorded&&setStartEpoch==null&&program.rows.size()>0&&engine.lapCount()>0;
     }
     function openLastSetCorrection(){
         if(!canCorrectLastSet()){return;}
@@ -933,9 +933,10 @@ class HandgelenkView extends Ui.View {
         correctionField=1;screen=32;Ui.requestUpdate();
     }
     function changeLastSetCorrection(field,delta){
+        if(delta==0){Ui.requestUpdate();return;}
         if(field==1){correctionReps=maxValue(1,minValue(2000,correctionReps+delta));}
         else if(field==2){
-            if(correctionKg<0&&delta>0){correctionKg=0;}
+            if(correctionKg<0){if(delta>0){correctionKg=0;}}
             else if(correctionKg==0&&delta<0){correctionKg=-1;}
             else{correctionKg=maxValue(0,minValue(4000,correctionKg+delta*program.weightStep));}
         }
@@ -963,7 +964,13 @@ class HandgelenkView extends Ui.View {
             if(strength.rows.size()==0){return;}
             var next=[];for(var i=0;i<strength.rows.size()-1;i+=1){next.add(strength.rows[i]);}strength.rows=next;strength.restoreLast();recordNotice=null;
         }
-        if(engine.undoLap()){correctionCount+=1;fit.noteCorrection();checkpoint();vibrate(2);}
+        if(engine.undoLap()){if(program.active&&engine.mode==4){roundMovement=0;program.rounds=engine.lapCount();}correctionCount+=1;fit.noteCorrection();checkpoint();vibrate(2);}
+    }
+    function manualPartStatus(now){
+        if(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()){return "incomplete";}
+        if(engine.mode==4&&program.part()["roundGoal"]!=null&&program.part()["roundGoal"]>0&&engine.lapCount()<program.part()["roundGoal"]){return "incomplete";}
+        if(timedStrength()&&program.remainingSets()>0){return "incomplete";}
+        return "completed";
     }
     function pauseAction(){
         var options=pauseOptions();pauseChoice=maxValue(0,minValue(options.size()-1,pauseChoice));
@@ -971,7 +978,7 @@ class HandgelenkView extends Ui.View {
         if(choice.equals("FORTSET")){screen=2;select();if(engine.state==1){screen=pausedPage;}}
         else if(choice.equals("AVSLUTT DEL")){screen=4;}
         else if(choice.equals("AVSLUTT OKT")){
-            if(program.active){partialFinish=!program.lastPart();endPart(engine.mode<=3&&engine.limit()>0&&engine.elapsed(Sys.getTimer())<engine.limit()?"incomplete":partialFinish?"incomplete":"completed");}
+            if(program.active){partialFinish=!program.lastPart();endPart(partialFinish?"incomplete":manualPartStatus(Sys.getTimer()));}
             else{finishReason="stopped";engine.finish(Sys.getTimer());openReview();}
         }
         Ui.requestUpdate();
@@ -1109,7 +1116,7 @@ class HandgelenkView extends Ui.View {
             var wasPaused=engine.state==2;engine.toggle(now); screen=wasPaused&&engine.state==1?pausedPage:2;
             if(sessionId!=null) {checkpoint();}
         } else if (screen==4) {
-            if(program.active){endPart(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()?"incomplete":"completed");}
+            if(program.active){endPart(manualPartStatus(now));}
             else{finishReason="stopped";engine.finish(now);openReview();}
         } else if (screen==5) {
             if(fit.needsSave()||!storageOk) {finishRecording();}
@@ -1193,7 +1200,7 @@ class HandgelenkView extends Ui.View {
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
-                if(engine.mode==6&&hgSimpleProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
+                if(engine.mode==6&&hgMeasuredStrengthProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
                 if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
                 opts.add("Pause");
@@ -1632,6 +1639,8 @@ class HandgelenkView extends Ui.View {
         displaySide=canvas.side;displayX=canvas.ox;displayY=canvas.oy;
         face.render(canvas,self,Sys.getTimer());
     }
+    // Fenix button-only preference blocks every live gesture, not just timer taps.
+    function trainingTouchBlocked(){return !prefs.touchRequired&&!touchTraining&&(engine.state==1||engine.prep);}
     function logicalTouch(p){return [((p[0]-displayX)*260.0/displaySide).toNumber(),((p[1]-displayY)*260.0/displaySide).toNumber()];}
 
 }
@@ -1685,9 +1694,9 @@ class HandgelenkDelegate extends Ui.InputDelegate {
         if(key==Ui.KEY_DOWN) {view.adjust(1);return true;}
         return false;
     }
-    function onTap(event) {var p=view.logicalTouch(event.getCoordinates());if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}view.cancelPrimary();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
-    function onSwipe(event) {view.cancelPrimary();var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
-    function onHold(event) {var p=view.logicalTouch(event.getCoordinates());lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
+    function onTap(event) {var p=view.logicalTouch(event.getCoordinates());if(view.trainingTouchBlocked()){return true;}if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}view.cancelPrimary();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
+    function onSwipe(event) {if(view.trainingTouchBlocked()){return true;}view.cancelPrimary();var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
+    function onHold(event) {var p=view.logicalTouch(event.getCoordinates());if(view.trainingTouchBlocked()){return true;}lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;

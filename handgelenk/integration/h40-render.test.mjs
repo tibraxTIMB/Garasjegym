@@ -353,3 +353,12 @@ test('Fenix 7 Pro uses measured strength phases and direct LAP finish with nativ
   assert.ok(dc.records.some(r=>r.t==='LAP · Fullfør'));assert.equal(e.elapsed(1000),42000);
  }finally{fenixProfile=false;}
 });
+
+test('Fenix MIP rep-first retains time, next exercise, and full prescribed count',()=>{
+ const v=fixture(2),p=v.program.part(),e=v.engine;p.mode=e.mode=4;p.roundGoal=3;p.format='FOR TIME';p.items=vm.runInContext('([{name:"Air squat",reps:21,roundReps:[21,15,9]},{name:"Burpees",reps:21,roundReps:[21,15,9]}])',context);
+ e.lapCount=()=>1;v.roundMovement=0;v.touchTraining=false;fenixProfile=true;
+ try{const dc=makeDc(nativeProfiles.fenix7pro,.43);painter.render(dc,v,1000);
+  for(const t of ['15','REPS','Air squat','Neste: 15 × Burpees','00:42','LAP · Neste øving'])assert.ok(dc.records.some(r=>r.t===t),t);
+  assert.ok(nativeProfiles.fenix7pro[dc.records.find(r=>r.t==='15').f]>nativeProfiles.fenix7pro[dc.records.find(r=>r.t==='00:42').f]);
+ }finally{fenixProfile=false;}
+});

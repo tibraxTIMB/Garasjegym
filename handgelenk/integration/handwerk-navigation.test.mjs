@@ -165,3 +165,16 @@ test('Venu completed strength opens review or transition directly without extra 
  const v={engine:{state:1},program:{remainingSets:()=>0,totalSets:()=>3},timedStrength:()=>true,hgMeasuredStrengthProfile:()=>true,endPart:s=>{assert.equal(s,'completed');ended++;},vibrate(){throw Error('unexpected vibration')}};
  fn.call(v);assert.equal(ended,1);
 });
+
+test('manual end distinguishes completed prescribed work from incomplete sets or rounds',()=>{
+ const status=method('manualPartStatus','now','pauseAction');
+ const v={engine:{mode:4,limit:()=>120000,elapsed:()=>42000,lapCount:()=>2},program:{part:()=>({roundGoal:3}),remainingSets:()=>1},timedStrength:()=>false};
+ assert.equal(status.call(v,10000),'incomplete');v.engine.lapCount=()=>3;assert.equal(status.call(v,10000),'completed');
+ v.engine.mode=6;v.timedStrength=()=>true;assert.equal(status.call(v,10000),'incomplete');v.program.remainingSets=()=>0;assert.equal(status.call(v,10000),'completed');
+ v.engine.mode=0;assert.equal(status.call(v,10000),'incomplete');
+});
+test('last-set editor focus and minus do not turn an unknown load into zero',()=>{
+ const fn=method('changeLastSetCorrection','field,delta','cancelLastSetCorrection');
+ const v={correctionKg:-1,correctionReps:6,program:{weightStep:10}};
+ fn.call(v,2,0);assert.equal(v.correctionKg,-1);fn.call(v,2,-1);assert.equal(v.correctionKg,-1);fn.call(v,2,1);assert.equal(v.correctionKg,0);
+});

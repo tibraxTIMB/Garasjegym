@@ -94,3 +94,20 @@ test('native-first Venu keeps screen locking and long START with firmware, witho
  assert.match(source,/if\(key==Ui.KEY_MENU\) \{view.openCommand\(\);return true;\}/);
  assert.match(source,/var delay=hgSimpleProfile\(\)\?220:300/);
 });
+
+test('Fenix button-only setting gates all three live touch routes; physical key routes are unchanged',()=>{
+ const at=source.indexOf('function trainingTouchBlocked()'),b=source.indexOf('{',at),end=source.indexOf('}',b);
+ const gate=vm.runInNewContext('(function(){with(this){'+source.slice(b+1,end)+'}})');
+ for(const required of [false,true])for(const enabled of [false,true])for(const state of [0,1,2,3])for(const prep of [false,true]){
+  assert.equal(gate.call({prefs:{touchRequired:required},touchTraining:enabled,engine:{state,prep}}),!required&&!enabled&&(state===1||prep));
+ }
+ for(const name of ['onTap','onSwipe','onHold']){
+  const s=source.slice(source.indexOf('function '+name+'(event)'));
+  assert.ok(s.indexOf('if(view.trainingTouchBlocked()){return true;}')<s.indexOf('view.cancelPrimary()')||name==='onHold');
+  const b=s.indexOf('{');let d=1,e=b+1;while(d){if(s[e]==='{')d++;else if(s[e]==='}')d--;e++;}
+  const fn=vm.runInNewContext('(function(event){with(this){'+s.slice(b+1,e-1)+'}})');
+  assert.equal(fn.call({view:{trainingTouchBlocked:()=>true,logicalTouch:()=>[130,130]}},{getCoordinates:()=>[130,130]}),true);
+ }
+ assert.match(source,/if\(key==Ui.KEY_UP\) \{view.adjust\(-1\);return true;\}/);
+ assert.match(source,/if\(key==Ui.KEY_DOWN\) \{view.adjust\(1\);return true;\}/);
+});

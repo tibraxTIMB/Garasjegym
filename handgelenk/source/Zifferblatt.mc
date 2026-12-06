@@ -421,7 +421,7 @@ class Zifferblatt {
     // Reps are the primary instrument for explicit rep-driven work.
     // Time remains visible, and the prescribed count is never implied to be sensor-counted.
     function repInstrument(dc,v,e,now,phase){
-        if(!hgSimpleProfile()||e.state!=1||e.prep||!v.program.active){return false;}
+        if(!hgMeasuredStrengthProfile()||e.state!=1||e.prep||!v.program.active){return false;}
         var p=v.program.part();var row=null;var count=null;var time=null;var status=null;var next=null;var col=accent;
         if(e.mode==4&&hgSequentialRound(p)){
             var round=e.lapCount();var idx=maxValue(0,minValue(p["items"].size()-1,v.roundMovement));
@@ -440,10 +440,10 @@ class Zifferblatt {
         meta(dc,49,status,col);
         boundedText(dc,130,73,G.FONT_MEDIUM,time,G.COLOR_WHITE,190,27);
         fittedClock(dc,112,count.toString(),accent,50);
-        label(dc,142,"REPS",accent);
-        boundedText(dc,130,160,G.FONT_SMALL,row["name"],G.COLOR_WHITE,220,20);
-        if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
+        label(dc,hgSimpleProfile()?142:140,"REPS",accent);
+        boundedText(dc,130,hgSimpleProfile()?160:159,G.FONT_SMALL,row["name"],G.COLOR_WHITE,220,20);
         if(!v.storageOk){label(dc,178,"Lagringsfeil",red);}
+        else if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
         var action=liveLapAction(v,e);
         if(v.touchTraining){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
         else{boundedText(dc,130,199,G.FONT_SMALL,"LAP · "+action,accent,208,24);label(dc,217,"START · Pause",dim);}
