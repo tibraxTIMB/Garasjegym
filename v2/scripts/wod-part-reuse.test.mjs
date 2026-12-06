@@ -18,3 +18,14 @@ test('EMOM keeps exact interval and no unrelated exercise',()=>{
  const s=extractWodPart(wod,'a','EMOM').timer_settings.workout_schema,b=s.wod_engine.blocks[0];
  assert.equal(compositeTimerConfig(b).timerSettings.workout_schema.interval.work_every_seconds,120);assert.equal(b.items.length,1);
 });
+
+test('single-part validation is opt-in and still rejects malformed prescriptions',()=>{
+ const schema=extractWodPart(wod,'a','Test').timer_settings.workout_schema;
+ const parts=schema.composite_blocks,rows=schema.items;
+ assert.match(validateCompositeBlocks(parts,rows),/2–8/);
+ assert.equal(validateCompositeBlocks(parts,rows,{allowSingle:true}),'');
+ assert.ok(validateCompositeBlocks(parts,[],{allowSingle:true}));
+ assert.ok(validateCompositeBlocks(parts,[...rows,{block_id:'other',exercise_name:'Extra'}],{allowSingle:true}));
+ assert.ok(validateCompositeBlocks([{...parts[0],minutes:5}],rows,{allowSingle:true}));
+ assert.ok(validateCompositeBlocks([{...parts[0],format:'Unknown'}],rows,{allowSingle:true}));
+});
