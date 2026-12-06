@@ -34,7 +34,7 @@ function collectExerciseHistory(history){
 
 function LineChart({points,metric,label,unit}){
  const values=points.map(point=>point[metric]).filter(value=>Number.isFinite(value)&&value>0)
- if(!values.length)return <div className="pr-chart-empty">Ingen historikk for denne måleverdien enno.</div>
+ if(!values.length)return <div className="pr-chart-empty">Ingen tidlegare resultat.</div>
  const width=620,height=190,pad=28,min=Math.min(...values),max=Math.max(...values),range=max-min||1
  const plotted=points.map((point,index)=>({point,value:point[metric]})).filter(x=>Number.isFinite(x.value)&&x.value>0)
  const coords=plotted.map((item,index)=>({x:pad+(plotted.length===1?(width-pad*2)/2:index*(width-pad*2)/(plotted.length-1)),y:height-pad-((item.value-min)/range)*(height-pad*2),...item}))
@@ -71,7 +71,7 @@ export default function PerformanceCenter({history=[],records=[]}){
  useEffect(()=>{if(!availableMetrics.some(item=>item.key===metric))setMetric(availableMetrics[0]?.key||'load')},[availableMetrics,metric])
  const best=active?points.reduce((result,point)=>{for(const key of ['load','reps','height','distance','calories'])if(point[key]>0)result[key]=Math.max(result[key]||0,point[key]);if(Number.isFinite(point.time)&&point.time>0)result.time=result.time?Math.min(result.time,point.time):point.time;return result},{ }):{}
  return <section className="pr-center">
-  <div className="pr-center-heading"><div><span className="section-kicker">PRESTASJONSDATA</span><h4><Trophy size={17}/> PR-senter og progresjon</h4><p>Historiske resultat frå treningsloggen, samla per øving.</p></div><span className="count-pill">{exerciseHistory.length} øvingar</span></div>
+  <div className="pr-center-heading"><div><span className="section-kicker">TRENINGSRESULTAT</span><h4><Trophy size={17}/> Rekordar og framgang</h4><p>Historiske resultat frå treningsloggen, samla per øving.</p></div><span className="count-pill">{exerciseHistory.length} øvingar</span></div>
   {exerciseHistory.length>0?<>
    <div className="pr-center-controls"><label>Vel øving<select value={selected} onChange={event=>setSelected(event.target.value)}>{exerciseHistory.map(item=><option key={item.name} value={item.name}>{item.name}</option>)}</select></label><label>Nivå<select value={level} onChange={event=>setLevel(event.target.value)}><option value="all">Alle nivå</option><option value="rx">RX</option><option value="intermediate">Intermediate</option><option value="scaled">Scaled</option><option value="foundation">Foundation</option></select></label><label>Vis utvikling<select value={metric} onChange={event=>setMetric(event.target.value)}>{availableMetrics.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}</select></label></div>
    {active&&<><div className="pr-best-grid">{best.load>0&&<article><small>BESTE BELASTNING</small><strong>{best.load} kg</strong></article>}{best.reps>0&&<article><small>FLEST REPS I EITT SETT</small><strong>{best.reps}</strong></article>}{best.height>0&&<article><small>STØRSTE HØGDE</small><strong>{best.height} cm</strong></article>}{best.distance>0&&<article><small>LENGSTE DISTANSE</small><strong>{best.distance} m</strong></article>}{best.calories>0&&<article><small>FLEST KALORIAR</small><strong>{best.calories} cal</strong></article>}{best.time>0&&<article><small>BESTE TID</small><strong>{best.time} sek</strong></article>}</div>
