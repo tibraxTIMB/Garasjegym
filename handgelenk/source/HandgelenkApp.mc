@@ -993,7 +993,7 @@ class HandgelenkView extends Ui.View {
         if(screen==13){choosePlanStart();return;}
         if(screen==14){startNextPart();return;}
         if(screen==18){partialFinish=true;transitionUntil=0;if(planMenuFrom==15){pendingPartStatus="incomplete";recordPart();}else{program.finished=true;finishReason="incomplete";openReview();}return;}
-        if(screen==15){if(resultField==0){resultField=1;Ui.requestUpdate();}else{recordPart();Ui.requestUpdate();}return;}
+        if(screen==15){if(resultField==0&&program.maxExtra()>0){resultField=1;Ui.requestUpdate();}else{recordPart();Ui.requestUpdate();}return;}
         if(screen==16||screen==26||screen==27){screen=2;Ui.requestUpdate();return;}
         if(screen==17){if(editField<2){editField+=1;}else{confirmPlanSet();}Ui.requestUpdate();return;}
         if(screen==7) {if(editField<2){editField+=1;}else{confirmStrength();}Ui.requestUpdate();return;}
@@ -1236,7 +1236,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Hurtigval")&&screen==1){quickPreset();}
         else if(choice.equals("Neste felt")||choice.equals("Førre felt")){
             var delta=choice.equals("Neste felt")?1:-1;
-            if(screen==15){resultField=(resultField+delta+2)%2;}
+            if(screen==15){var fields=program.maxExtra()>0?2:1;resultField=(resultField+delta+fields)%fields;}
             else if(screen==1){var n=engine.mode==1?2:(engine.mode==2||engine.mode==3?3:1);field=(field+delta+n)%n;}
             else{editField=(editField+delta+3)%3;}
         }
@@ -1286,7 +1286,7 @@ class HandgelenkView extends Ui.View {
     function editTouch(x,y,multiplier,allowFocus){
         var result=screen==15;
         var f=hgEditorField(x,y,result);
-        if(f<0){return false;}
+        if(f<0||(result&&f==1&&program.maxExtra()==0)){return false;}
         var delta=hgEditorDirection(f,x,y,result)*multiplier;
         if(delta==0&&!allowFocus){return false;}
         if(result){resultField=f;if(delta!=0){adjust(delta);}}
@@ -1431,7 +1431,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==30||screen==31){if(direction==Ui.SWIPE_UP){reviewField=(reviewField+(screen==30?1:2))%(screen==30?2:3);Ui.requestUpdate();}else if(direction==Ui.SWIPE_DOWN){reviewField=(reviewField+1)%(screen==30?2:3);Ui.requestUpdate();}else if(direction==Ui.SWIPE_LEFT){reviewAdjust(1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==19){if(direction==Ui.SWIPE_UP){adjust(1);}else if(direction==Ui.SWIPE_DOWN){adjust(-1);}else if(direction==Ui.SWIPE_RIGHT){back();}}
         else if(screen==15||screen==17||screen==21){
-            var fields=screen==15?2:3;
+            var fields=screen==15?(program.maxExtra()>0?2:1):3;
             if(direction==Ui.SWIPE_UP){if(screen==15){resultField=(resultField+fields-1)%fields;}else{editField=(editField+fields-1)%fields;}}
             else if(direction==Ui.SWIPE_DOWN){if(screen==15){resultField=(resultField+1)%fields;}else{editField=(editField+1)%fields;}}
             else if(direction==Ui.SWIPE_LEFT){adjust(1);}
