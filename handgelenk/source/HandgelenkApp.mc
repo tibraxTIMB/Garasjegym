@@ -1250,6 +1250,15 @@ class HandgelenkView extends Ui.View {
         else if(screen==24){opts.add("Hent økter");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send resultat");}opts.add("Sjekk kontakt");}
         else if(screen==25){opts.add("Oppdater logg");opts.add("Klokkelogg");opts.add("Klokka mi");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
+        // Native Garmin is opt-in, visible only for an eligible idle strength plan.
+        // Keep the ordinary GG start and every live-training menu unchanged.
+        if((screen==12||screen==13)&&nativeCommandEligible()){
+            var nativePlan=screen==13?program.plan:bridge.planAt(programIndex);
+            if(bridge.nativeWorkoutEligible(nativePlan)){
+                if(bridge.nativeWorkoutReady(nativePlan)){opts.add("Garmin: start styrke");}
+                else{opts.add("Garmin: hent (60s kvile)");}
+            }
+        }
         return opts;
     }
     function closeCommand(){commandOpen=false;Ui.requestUpdate();}

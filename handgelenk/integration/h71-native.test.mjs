@@ -77,3 +77,15 @@ test('data page order is fixed, relevant to format and independent of remote cus
   assert.deepEqual(Array.from(pages.call({program:{active},engine:{mode}})),expected);
  }
 });
+
+
+test('idle strength preview exposes existing Garmin download and launch actions, never while active',()=>{
+ const menu=method('commandOptions'),plan={format:'Strength',planId:'test'};
+ let ready=false,eligible=true;
+ const v={screen:13,discarding:false,engine:{state:0,prep:false},program:{plan,active:false},sessionId:null,fit:{needsSave:()=>false},nativeCommandEligible(){return this.engine.state===0&&!this.program.active&&this.sessionId===null},bridge:{nativeWorkoutEligible:p=>p===plan&&eligible,nativeWorkoutReady:p=>p===plan&&ready}};
+ assert.ok(menu.call(v).includes('Garmin: hent (60s kvile)'));assert.ok(!menu.call(v).includes('Garmin: start styrke'));
+ ready=true;assert.ok(menu.call(v).includes('Garmin: start styrke'));assert.ok(!menu.call(v).includes('Garmin: hent (60s kvile)'));
+ eligible=false;assert.ok(!Array.from(menu.call(v)).some(s=>s.startsWith('Garmin:')));
+ eligible=true;v.program.active=true;assert.ok(!Array.from(menu.call(v)).some(s=>s.startsWith('Garmin:')));
+ v.program.active=false;v.sessionId='pending';assert.ok(!Array.from(menu.call(v)).some(s=>s.startsWith('Garmin:')));
+});
