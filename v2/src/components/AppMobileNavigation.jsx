@@ -8,8 +8,8 @@ const PRIMARY_IDS = ['oversikt', 'wod', 'trening', 'timeplan', 'mi-side']
 
 function labelFor(id) {
   if (id === 'oversikt') return 'Heim'
-  if (id === 'trening') return 'ØKT'
-  if (id === 'timeplan') return 'Timeplan'
+  if (id === 'trening') return 'Økt'
+  if (id === 'timeplan') return 'Kalender'
   if (id === 'mi-side') return 'Mi side'
   if (id === 'pt-studio') return 'PT'
   if (id === 'admin') return 'Drift'
