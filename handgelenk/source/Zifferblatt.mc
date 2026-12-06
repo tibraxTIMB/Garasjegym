@@ -355,7 +355,7 @@ class Zifferblatt {
         if(!phone){dc.drawLine(72,59,104,21);}
         dc.setPenWidth(1);
         boundedText(dc,148,35,G.FONT_XTINY,phone?"Mobil på":"Mobil av",col,94,19);
-        boundedText(dc,148,54,G.FONT_XTINY,verified?"GG verifisert":"GG uavklart",verified&&phone?green:dim,110,19);
+        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"GG verifisert":"GG uavklart",verified&&phone?green:dim,110,19);
     }
     function homeDashboard(dc,v){
         // Same information hierarchy on both devices, scaled by the actual canvas.
@@ -684,9 +684,9 @@ class Zifferblatt {
             button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
-            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg",v.bridge.designValue("pageProfile","local").equals("local")?"Datasider":"Datasider i GG"];
+            var names=["Touch","Signal","Energi","GG-tilkopling","Førebuing","Vektsteg","Mobilvising"];
             var first=v.prefWindow();
-            for(var k=0;k<3;k+=1){var i=first+k;settingRow(dc,k,names[i],i==3||i==6?null:v.prefs.value(i),v.prefRow==i);}
+            for(var k=0;k<3;k+=1){var i=first+k;settingRow(dc,k,names[i],i==3?null:i==6?(v.bridge.dualEnabled()?"På":"Av"):v.prefs.value(i),v.prefRow==i);}
             if(!v.prefs.saved){label(dc,196,"Ikkje lagra",red);}else{pager(dc,198,v.prefRow,7);}
             button(dc,65,212,130,27,"Tilbake",false);
         }else if(screen==28){
