@@ -69,10 +69,13 @@ with sync_playwright() as pw:
   timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
   timer.get_by_role('button',name='Avslutt',exact=True).click(timeout=10000)
   frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Avslutt · resultat',exact=True).click(timeout=10000)
-  summary=frame.get_by_role('button',name='Gå til samla resultatkontroll',exact=True)
-  summary.click(timeout=15000)
-  rounds=frame.locator('input[data-result-field="scoreRounds"]:visible')
-  reps=frame.locator('input[data-result-field="scoreReps"]:visible')
+  # ACTA 2.0: a standalone AMRAP saves directly; no duplicate summary screen.
+  result=frame.locator('.gg-acta-direct')
+  result.wait_for(state='visible',timeout=15000)
+  result.get_by_role('button',name='Lagre økt',exact=True).wait_for(timeout=10000)
+  rounds=result.locator('input[data-result-field="scoreRounds"]:visible')
+  reps=result.locator('input[data-result-field="scoreReps"]:visible')
+  assert rounds.count()==1 and reps.count()==1
   rounds.fill('1')
   reps.fill('3')
   frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
@@ -143,7 +146,7 @@ with sync_playwright() as pw:
    timer.get_by_text(f'{i+1}/6 øvingstrinn · {total} reps stadfesta',exact=True).wait_for(timeout=10000)
   page.screenshot(path='ui-audit-results/tablet-lab-fran-five.png')
   timer.get_by_role('button',name='FERDIG · RESULTAT',exact=True).click(timeout=15000)
-  frame.get_by_role('button',name='Lagre økt',exact=True).or_(frame.get_by_role('button',name='Gå til samla resultatkontroll',exact=True)).wait_for(timeout=15000)
+  frame.get_by_role('button',name='Lagre økt',exact=True).or_(frame.get_by_role('button',name='Samla oversikt',exact=True)).wait_for(timeout=15000)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-result.png')
   # Explicitly discard this synthetic composite so the following plan test
   # cannot accidentally inherit its unfinished draft.
