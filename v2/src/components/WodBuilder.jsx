@@ -875,7 +875,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    <label className="gg-composite-library-pick">Bruk ferdig WOD frå biblioteket
     <select value={block.source_wod_id||''} onChange={e=>{const source=libraryWods.find(w=>w.id===e.target.value);if(source)reuseLibraryWod(block,source)}}>
      <option value="">Vel ein WOD for denne delen …</option>
-     {libraryWods.filter(w=>w.id!==editingWodId&&w.format!==COMPOSITE_FORMAT&&COMPOSITE_BLOCK_FORMATS.includes(isEmomFormat(w.format)?'EMOM':w.format)).map(w=><option key={w.id} value={w.id}>{w.name} · {w.format}</option>)}
+     {libraryWods.filter(w=>w.id!==editingWodId&&((w.format!==COMPOSITE_FORMAT&&COMPOSITE_BLOCK_FORMATS.includes(isEmomFormat(w.format)?'EMOM':w.format))||(w.timer_settings?.workout_schema?.standalone_part===true&&w.timer_settings.workout_schema.composite_blocks?.length===1))).map(w=><option key={w.id} value={w.id}>{w.name} · {w.format}</option>)}
     </select>
    </label>
    {block.source_wod_id&&<small className="wod-help">Kopla til «{block.source_wod_name}». Originalen ligg uendra i biblioteket; denne delen har eige lagra oppsett.</small>}
