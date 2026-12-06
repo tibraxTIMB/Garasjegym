@@ -1,0 +1,26 @@
+name: WOD builder quick entry
+on:
+  push:
+    branches: [fix/handgelenk-venu-simple]
+    paths: ['v2/src/**','v2/scripts/wod-builder-quick-entry.test.mjs','.github/workflows/wod-builder-quick-entry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci --ignore-scripts
+        working-directory: v2
+      - run: node --test scripts/wod-builder-quick-entry.test.mjs scripts/compact-dose-grid.test.mjs scripts/composite-wod.test.mjs scripts/wod-part-reuse.test.mjs scripts/natural-wod-composition.test.mjs
+        working-directory: v2
+      - run: npm run build
+        working-directory: v2

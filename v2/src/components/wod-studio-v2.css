@@ -167,3 +167,25 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:has([aria-label="Byt oppvarming"]),.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child{grid-template-columns:18px minmax(0,1fr)!important;gap:2px!important;padding-inline:3px!important}
 }
+
+/* Direct inputs: no extra click for common time values. */
+.gg-studio-clock-row.gg-time-direct{display:grid!important;grid-template-columns:minmax(0,1fr) 44px 44px!important;gap:6px;align-items:end}
+.gg-time-direct>button,.gg-time-direct-presets>button,.gg-number-choices button,.gg-simple-instructions button,.gg-dose-load-options button{min-height:44px;min-width:44px;font-weight:650}
+.gg-time-direct-presets{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;margin-top:5px}
+.gg-time-fields-together{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}
+.gg-time-fields-together.gg-time-fields-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gg-time-fields-together label,.gg-number-choices label{display:grid;gap:4px;min-width:0;font-size:13px}
+.gg-time-fields-together input,.gg-number-choices input{width:100%;min-width:0;box-sizing:border-box;min-height:44px;font-variant-numeric:tabular-nums;text-align:center}
+.gg-number-choices{display:grid;gap:5px}
+.gg-number-choices>label{grid-template-columns:minmax(0,1fr) 90px;align-items:center}
+.gg-number-choices .gg-direct-choices,.gg-simple-instructions .gg-direct-choices,.gg-dose-load-options .gg-direct-choices{display:flex;flex-wrap:wrap;gap:5px}
+.gg-number-choices .gg-direct-choices button,.gg-simple-instructions .gg-direct-choices button{flex:1}
+.gg-dose-load-options{margin-top:4px}
+.gg-dose-load-options>summary{min-height:36px;cursor:pointer;color:var(--studio-text,#edf2f4);font-size:13px;padding:5px 0}
+.gg-simple-instructions{display:grid;gap:8px;padding:8px 0;border-top:1px solid var(--studio-line,#35434c)}
+.gg-simple-instructions h3{margin:0;font-size:15px}
+.gg-simple-instructions label{display:grid;gap:4px}
+.gg-simple-instructions textarea{width:100%;box-sizing:border-box;min-height:70px}
+.gg-simple-instructions summary{min-height:44px;cursor:pointer}
+.gg-studio-v2 .gg-time-direct-presets button[aria-pressed=true]{background:#33271f;color:#ffad70;border-color:#ff9340;font-weight:750}
+@media(max-width:380px){.gg-studio-clock-row.gg-time-direct>label{grid-template-columns:minmax(0,1fr) 55px!important}}

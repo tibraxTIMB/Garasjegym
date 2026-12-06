@@ -1,6 +1,6 @@
 import {useState,useRef} from 'react'
-import {Clock,ChevronDown,RefreshCw} from 'lucide-react'
-import {clampWodDuration} from '../lib/wodTimeDial.js'
+import {ChevronDown,RefreshCw} from 'lucide-react'
+import {clampWodDuration,wodTimePresets} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
 // Presentation only: all changes go through the existing builder's controlled state.
@@ -16,19 +16,19 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
  </section>
 }
 export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
- const [open,setOpen]=useState(false)
- const presets=(unit==='sek'?[20,30,40,45,60,90]:[5,10,15,20,30,45]).filter(n=>n<=maximum)
- const choose=n=>onChange(String(n))
+ const presets=wodTimePresets(unit,maximum)
+ const choose=n=>onChange(String(clampWodDuration(n,maximum)))
  return <div className="gg-compact-time gg-studio-clock-field">
-  <div className="gg-studio-clock-row">
-   <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
-   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Ferdig med klokke':'Still med klokke'} title={open?'Lukk klokke':'Still med klokke'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
+  <div className="gg-studio-clock-row gg-time-direct">
+   <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))choose(value)}}/></label>
+   <button type="button" aria-label={label+' minus eitt '+unit} disabled={Number(value)<=1} onClick={()=>choose((Number(value)||2)-1)}>−</button>
+   <button type="button" aria-label={label+' pluss eitt '+unit} disabled={Number(value)>=maximum} onClick={()=>choose((Number(value)||0)+1)}>+</button>
   </div>
-  {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
-   <div className="gg-compact-time-presets" role="group" aria-label={'Hurtigval i '+unit}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
-   <label className="gg-studio-clock-slider">Finjuster <input type="range" min="1" max={maximum} value={Math.max(1,Math.min(maximum,Number(value)||1))} onChange={e=>choose(e.target.value)}/></label>
-  </div>}
+  <div className="gg-compact-time-presets gg-time-direct-presets" role="group" aria-label={label+' · hurtigval'}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
  </div>
+}
+export function StudioNumberChoices({label,value,onChange,choices,min=1,max=100,unit=''}){
+ return <div className="gg-number-choices"><label>{label}{unit?' ('+unit+')':''}<input type="number" inputMode="numeric" min={min} max={max} step="1" value={value} onChange={e=>onChange(e.target.value)}/></label><div className="gg-direct-choices" role="group" aria-label={label+' · hurtigval'}>{choices.filter(n=>n>=min&&n<=max).map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>onChange(String(n))}>{n}</button>)}</div></div>
 }
 // Optional touch shortcut, never the only way to act. Native scrolling remains vertical.
 export function useStudioSwipe(onSwipe){

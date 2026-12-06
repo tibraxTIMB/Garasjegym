@@ -13,3 +13,7 @@ export function clampWodDuration(value, maximum = 600) {
 export function wodFormatNeedsTime(format) {
   return !['Strength', 'Superset', 'Complex', 'Eigen økt', 'Samansett økt'].includes(format)
 }
+
+export function wodTimePresets(unit='min',maximum=600){
+ return (unit==='sek'?[10,20,30,40,45,60,90]:[5,8,10,12,15,20,30,45]).filter(n=>n<=maximum)
+}
