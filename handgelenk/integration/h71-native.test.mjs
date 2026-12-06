@@ -6,7 +6,7 @@ const read=n=>readFileSync(new URL('../source/'+n+'.mc',import.meta.url),'utf8')
 const app=read('HandgelenkApp'),face=read('Zifferblatt');
 let simple=false,touchFirst=false;
 const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,hgSimpleProfile:()=>simple,hgTouchFirst:()=>touchFirst});
-vm.runInContext('Array.prototype.size=function(){return this.length};String.prototype.equals=function(x){return this==x}',ctx);
+vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(x){return this==x}',ctx);
 function method(name){const from=app.indexOf('    function '+name+'('),begin=app.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(app[end]==='{')depth++;else if(app[end]==='}')depth--;end++;}const args=app.slice(app.indexOf('(',from)+1,app.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+app.slice(begin+1,end-1)+'}})',ctx);}
 test('native view is never pushed over active, paused, preparing, transitioning or unsaved training',()=>{
  const eligible=method('nativeCommandEligible');
