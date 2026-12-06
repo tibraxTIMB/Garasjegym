@@ -71,8 +71,15 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
    });
    if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
+   // A rep ladder may vary on only one movement; fixed-rep rows repeat every round.
    const seqs=rows.map(r=>r.roundReps||[]);
-   const fixedRoundGoal=mode===4&&f==='For Time'&&seqs[0].length&&seqs.every(seq=>seq.length===seqs[0].length)?seqs[0].length:0;
+   const sequenceLength=seqs.find(seq=>seq.length)?.length||0;
+   const explicitRounds=number(bs.planned_for_time_rounds??bs.rounds??settings.rounds??b.rounds);
+   const fixedRoundGoal=mode===4&&f==='For Time'&&sequenceLength&&rows.every((r,i)=>
+     (seqs[i].length===sequenceLength||(!seqs[i].length&&whole(r.reps,1,2000)))&&
+     r.durationSeconds==null&&r.distanceMeters==null&&r.calories==null)&&
+     (explicitRounds==null||explicitRounds===sequenceLength)?sequenceLength:0;
+   if(mode===4&&f==='For Time'&&sequenceLength&&!fixedRoundGoal)fail('Incompatible explicit For Time round prescriptions');
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');
    return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
@@ -124,10 +131,11 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      if(!whole(r.rounds,0,10000)||!whole(r.extra,0,perRound-1))fail('AMRAP score must be confirmed');rounds=r.rounds;extra=r.extra;measured=true;
    }
    if(part.mode===4&&!part.warm&&r.status==='completed'&&r.elapsed>0)measured=true;
-   if(part.mode===4&&whole(part.roundGoal,1,60)&&whole(r.rounds,0,part.roundGoal)&&r.rounds>0){
-     // LAP represents a user-confirmed round, not individual repetitions or loads.
-     if(r.rounds>(r.splits??[]).length)fail('Unconfirmed For Time rounds');
-     rounds=r.rounds;
+   if(part.mode===4&&whole(part.roundGoal,1,60)){
+     // Count only athlete-confirmed complete rounds, never scheduled work.
+     if(!whole(r.rounds,0,part.roundGoal)||r.rounds>(r.splits??[]).length)fail('Unconfirmed For Time rounds');
+     if(r.status==='completed'&&r.rounds!==part.roundGoal)fail('Incomplete prescribed For Time rounds');
+     rounds=r.rounds;if(rounds>0)measured=true;
    }
    const splits=validateSplits(r.splits??[],r.elapsed);
    summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});

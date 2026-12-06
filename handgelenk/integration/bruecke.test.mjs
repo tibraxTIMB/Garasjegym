@@ -40,3 +40,17 @@ test('one-time pairing, revocation, scoped plans, idempotent save and conflictin
 });
 
 test('valid device contact renews without pairing, expired or revoked devices never renew',async()=>{let now=1000000,touches=0;const d={id:'device',memberId:'member',expires:now+1000,revoked:false};const store={findDevice:async()=>d,touchDevice:async(k,id,m)=>{assert.equal(id,'device');assert.equal(m,'member');touches++;d.lastSeen=now;d.expires=now+90*86400000;return true;}};const b=createBridge({store,repository:{isActiveMember:async()=>true},clock:()=>now});assert.equal((await b.handle({action:'status',token:'a'.repeat(43),body:{}})).deviceId,'device');assert.equal(touches,1);now+=1000;await b.handle({action:'status',token:'a'.repeat(43),body:{}});assert.equal(touches,1);d.revoked=true;await assert.rejects(()=>b.handle({action:'status',token:'a'.repeat(43),body:{}}));d.revoked=false;now=d.expires+1;await assert.rejects(()=>b.handle({action:'status',token:'a'.repeat(43),body:{}}));assert.equal(touches,1);});
+
+
+test('mixed ladder with fixed companion movements preserves ten rounds and cap, including partial results',()=>{
+ const row=(i,name,reps)=>({exercise_id:ex,exercise_name:name,sort_order:i,block_id:'b',levels:{rx:{reps,loadMode:'none'}}});
+ const items=[{...item,block_id:'a',sort_order:1},row(2,'Cluster','1-2-3-4-5-6-7-8-9-10'),row(3,'Burpee','3'),row(4,'Sit-up','5')];
+ const w={id,name:'Mixed ladder regression',format:'Samansett økt',timer_settings:{workout_schema:{items,composite_blocks:[{id:'a',format:'Strength',minutes:17},{id:'b',format:'For Time',minutes:14,rounds:10}]}}};
+ const p=compileWatchPlan(w);p.planId='mixed';const b=p.parts[1];
+ assert.equal(b.seconds,840);assert.equal(b.roundGoal,10);assert.deepEqual(b.items[0].roundReps,[1,2,3,4,5,6,7,8,9,10]);assert.deepEqual(b.items.slice(1).map(x=>x.reps),[3,5]);
+ const opt={saveToken:id,workoutDate:'2026-12-07'},result={planId:'mixed',parts:[{id:'a',elapsed:120,status:'incomplete',sets:[]},{id:'b',elapsed:840,status:'time_cap',sets:[],rounds:4,splits:[60,130,205,290]}]};
+ const out=makeWatchPayload(p,result,opt);assert.equal(out.result_data.block_summary[1].roundsCompleted,4);assert.equal(out.result_data.completed,false);assert.ok(out.exercises.every(x=>x.sets.length===0));
+ result.parts[1].status='completed';assert.throws(()=>makeWatchPayload(p,result,opt),/Incomplete prescribed/);
+ result.parts[1].rounds=10;result.parts[1].elapsed=700;result.parts[1].splits=Array.from({length:10},(_,i)=>(i+1)*70);assert.equal(makeWatchPayload(p,result,opt).result_data.block_summary[1].roundsCompleted,10);
+ const bad=structuredClone(w);bad.timer_settings.workout_schema.items[2].levels.rx.reps='3-4';assert.throws(()=>compileWatchPlan(bad),/Incompatible/);
+});
