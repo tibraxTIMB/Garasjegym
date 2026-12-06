@@ -7,8 +7,8 @@ const design=readFileSync(new URL('../source/HgDesign.mc',import.meta.url),'utf8
 const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48,8:40};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,FONT_NUMBER_MILD:8,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
-let simpleProfile=false;
-const context=vm.createContext({hgSimpleProfile:()=>simpleProfile,G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),tickDelta:(a,b)=>(a-b)|0});
+let simpleProfile=false,fenixProfile=false;
+const context=vm.createContext({hgSimpleProfile:()=>simpleProfile,hgMeasuredStrengthProfile:()=>simpleProfile||fenixProfile,G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),tickDelta:(a,b)=>(a-b)|0});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==="%.1f"?1:f==="%.2f"?2:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
@@ -339,4 +339,17 @@ test('Venu For Time renders prescribed rep count larger than the clock and advan
   assert.ok(fonts[dc.records.find(r=>r.t===n).f]>fonts[dc.records.find(r=>r.t==='00:42').f]);
   assert.equal(painter.liveLapAction(v,e),idx===0?'Neste øving':'Runde ferdig');
  }}finally{simpleProfile=false;}
+});
+
+test('Fenix 7 Pro uses measured strength phases and direct LAP finish with native MIP metrics',()=>{
+ const v=fixture(2),e=v.engine;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:6}])',context);v.program.part().format='STYRKE';v.touchTraining=false;
+ v.mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ let remaining=1;v.program.remainingSets=()=>remaining;v.setStartEpoch=null;v.setStartTick=null;
+ fenixProfile=true;
+ try{
+  let dc=makeDc(nativeProfiles.fenix7pro,.43);painter.render(dc,v,1000);
+  assert.ok(dc.records.some(r=>r.t.includes('Kvile')));assert.ok(dc.records.some(r=>r.t==='00:22'));assert.ok(dc.records.some(r=>r.t==='LAP · Start sett'));
+  remaining=0;dc=makeDc(nativeProfiles.fenix7pro,.43);painter.render(dc,v,1000);
+  assert.ok(dc.records.some(r=>r.t==='LAP · Fullfør'));assert.equal(e.elapsed(1000),42000);
+ }finally{fenixProfile=false;}
 });

@@ -5,3 +5,6 @@ function hgAmoled(){return true;}
 function hgMenuRowHeight(){return 99;}
 
 function hgSimpleProfile(){return true;}
+
+// Prescribed strength phases and direct finish are independent of menu layout.
+function hgMeasuredStrengthProfile(){return true;}

@@ -814,7 +814,7 @@ class HandgelenkView extends Ui.View {
     function clearSetTiming(){setStartEpoch=null;setStartTick=null;setTiming=null;}
     function timedSetAction(){
         if(engine.state!=1||!timedStrength()){return;}
-        if(program.remainingSets()==0){if(hgSimpleProfile()){endPart("completed");}else{vibrate(3);}return;}
+        if(program.remainingSets()==0){if(hgMeasuredStrengthProfile()){endPart("completed");}else{vibrate(3);}return;}
         if(program.totalSets()>=60){return;}
         if(setStartEpoch==null){
             setTiming=null;setStartEpoch=Time.now().value();setStartTick=Sys.getTimer();vibrate(2);Ui.requestUpdate();return;

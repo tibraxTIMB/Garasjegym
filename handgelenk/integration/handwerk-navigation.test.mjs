@@ -162,6 +162,6 @@ test('explicit For Time movement progression registers only a completed full rou
 });
 test('Venu completed strength opens review or transition directly without extra lap',()=>{
  const fn=method('timedSetAction','','fastSet');let ended=0;
- const v={engine:{state:1},program:{remainingSets:()=>0,totalSets:()=>3},timedStrength:()=>true,hgSimpleProfile:()=>true,endPart:s=>{assert.equal(s,'completed');ended++;},vibrate(){throw Error('unexpected vibration')}};
+ const v={engine:{state:1},program:{remainingSets:()=>0,totalSets:()=>3},timedStrength:()=>true,hgMeasuredStrengthProfile:()=>true,endPart:s=>{assert.equal(s,'completed');ended++;},vibrate(){throw Error('unexpected vibration')}};
  fn.call(v);assert.equal(ended,1);
 });

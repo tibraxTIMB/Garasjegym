@@ -391,7 +391,7 @@ class Zifferblatt {
             if(!part["warm"]){
                 if(e.mode==6){
                     if(part["items"].size()==1&&part["items"][0]["sets"]!=null){
-                        if(v.program.remainingSets()==0){return hgSimpleProfile()?"Fullfør":"Alle sett";}
+                        if(v.program.remainingSets()==0){return hgMeasuredStrengthProfile()?"Fullfør":"Alle sett";}
                         return v.setStartEpoch==null?"Start sett":"Sett ferdig";
                     }
                     if(v.program.quickEligible()){return "Sett ferdig";}
@@ -410,7 +410,7 @@ class Zifferblatt {
     // Native-first measured strength: distinguish work, rest and ready.
     // Keep the activity timer untouched; only the displayed phase clock changes.
     function measuredStrengthPhase(v,e,now){
-        if(!hgSimpleProfile()||e.state!=1||e.prep||e.mode!=6||!v.program.active){return null;}
+        if(!hgMeasuredStrengthProfile()||e.state!=1||e.prep||e.mode!=6||!v.program.active){return null;}
         var part=v.program.part();
         if(part["warm"]||part["items"].size()!=1||part["items"][0]["sets"]==null){return null;}
         if(v.setStartEpoch!=null&&v.setStartTick!=null){return ["Arbeid",maxValue(0,idiv(tickDelta(now,v.setStartTick),1000))];}
