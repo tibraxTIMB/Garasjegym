@@ -100,3 +100,23 @@ test('last-set correction updates the existing row, preserves timing and never r
  v.screen=32;v.correctionRow=other;ok=true;save.call(v);assert.equal(saved,2);assert.equal(other.reps,6);
  v.screen=32;v.correctionRow=row;v.correctionReps=7;v.correctionKg=110;save.call(v);assert.equal(saved,2);
 });
+
+test('cancelled preparation in a later WOD block preserves prior work and offers review',()=>{
+ const back=method('back','','mmss');
+ const v={screen:2,engine:{state:0,prep:true},program:{active:true,finished:false},sessionId:'saved-session',discardRest:0,transitionUntil:0,
+  askDiscard(){throw Error('must not offer whole-workout discard');},openReview(){this.screen=20;}};
+ back.call(v);assert.equal(v.engine.prep,false);assert.equal(v.screen,2);
+ back.call(v);assert.equal(v.screen,18);assert.equal(v.planMenuFrom,2);assert.equal(v.sessionId,'saved-session');
+ back.call(v);assert.equal(v.screen,2);assert.equal(v.program.finished,false);
+ back.call(v);select.call(v);assert.equal(v.screen,20);assert.equal(v.program.finished,true);assert.equal(v.finishReason,'incomplete');assert.equal(v.sessionId,'saved-session');
+ const first={screen:2,engine:{state:0,prep:false},program:{active:true},sessionId:null};back.call(first);assert.equal(first.screen,13);assert.equal(first.program.active,false);
+});
+test('duplicate part completion cannot repeat transition, recording or review',()=>{
+ const end=method('endPart','status','recordPart'),record=method('recordPart','','startNextPart');
+ for(const flags of [{active:false},{partRecorded:true},{finished:true}]){
+  const v={screen:2,program:{active:true,...flags},clearSetTiming(){throw Error('duplicate end');}};
+  end.call(v,'completed');record.call(v);
+ }
+ const waiting={screen:15,program:{active:true,partRecorded:false,finished:false},clearSetTiming(){throw Error('pending score must not be reset');}};
+ end.call(waiting,'completed');
+});

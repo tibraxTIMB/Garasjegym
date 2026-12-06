@@ -712,6 +712,8 @@ class HandgelenkView extends Ui.View {
         program.beginPart();itemIndex=0;dosePage=0;lapScroll=0;
     }
     function endPart(status){
+        // A completed block or pending AMRAP review must not be finalized again.
+        if(!program.active||program.partRecorded||program.finished||screen==15){return;}
         clearSetTiming();
         if(engine.state!=3){engine.finish(Sys.getTimer());}
         captureActivityTotals();fit.pause();pendingPartStatus=status;
@@ -723,6 +725,7 @@ class HandgelenkView extends Ui.View {
         Ui.requestUpdate();
     }
     function recordPart(){
+        if(!program.active||program.partRecorded||program.finished){return;}
         program.record(engine.accumulated/1000,pendingPartStatus,engine.laps);
         if(program.lastPart()||partialFinish){
             program.finished=true;finishReason=partialFinish||pendingPartStatus.equals("incomplete")?"incomplete":pendingPartStatus.equals("time_cap")?"time_cap":"stopped";openReview();
@@ -1121,7 +1124,16 @@ class HandgelenkView extends Ui.View {
         else if(screen==3||screen==11){screen=2;}
         else if (screen==2) {
             if (engine.prep) { engine.prep=false; }
-            else if(engine.state==0){if(program.active){if(sessionId==null){program.active=false;screen=13;}else{askDiscard();}}else{screen=1;if(engine.mode>=4){screen=0;}}}
+            else if(engine.state==0){
+                if(program.active){
+                    if(sessionId==null){program.active=false;screen=13;}
+                    else{
+                        // The previous blocks already belong to this session.
+                        // Offer an incomplete review, never default to discarding them.
+                        planMenuFrom=2;screen=18;discardRest=0;
+                    }
+                }else{screen=1;if(engine.mode>=4){screen=0;}}
+            }
             else if (engine.state==2) { pauseChoice=0;screen=19; }
             else if(engine.state==1&&program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){if(timedStrength()){timedSetAction();}else{fastSet();}}
             else if(engine.state==1 && engine.mode==6&&!program.active) {localSetAction();}
