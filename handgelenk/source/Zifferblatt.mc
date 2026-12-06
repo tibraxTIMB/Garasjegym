@@ -355,30 +355,20 @@ class Zifferblatt {
         if(!phone){dc.drawLine(72,59,104,21);}
         dc.setPenWidth(1);
         boundedText(dc,148,35,G.FONT_XTINY,phone?"Mobil på":"Mobil av",col,94,19);
-        boundedText(dc,148,54,G.FONT_XTINY,verified?"GG verifisert":"GG uavklart",verified?green:dim,110,19);
+        boundedText(dc,148,54,G.FONT_XTINY,verified?"GG verifisert":"GG uavklart",verified&&phone?green:dim,110,19);
     }
     function homeDashboard(dc,v){
-        if(hgSimpleProfile()){
-            heading(dc,42,"GarasjeGym",G.COLOR_WHITE);
-            boundedText(dc,130,77,G.FONT_XTINY,v.homeSubtitle(),accent,190,19);
-            var r=hgHomeRect(0);
-            dc.setColor(v.homeChoice==0?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
-            boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
-            boundedText(dc,130,145,G.FONT_XTINY,"Opne",accent,144,19);
-            homeTile(dc,1,"Økter og logg",v.homeChoice==1);
-            label(dc,226,v.journal.pendingCount()>0?"GG · ventar på synk":"GG",dim);return;
-        }
+        // Same information hierarchy on both devices, scaled by the actual canvas.
         homeConnection(dc,v);
-        label(dc,77,v.homeSubtitle(),accent);
+        boundedText(dc,130,77,G.FONT_XTINY,v.homeSubtitle(),accent,190,19);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
         dc.setColor(selected?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
         if(selected){dc.drawRoundedRectangle(r[0]+2,r[1]+2,r[2]-4,r[3]-4,12);}
-        // Keep both long titles and the large connection symbol visible.
         boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
         boundedText(dc,130,145,G.FONT_XTINY,"Opne økt",accent,144,19);
-        homeTile(dc,1,"Meir",v.homeChoice==1);
+        homeTile(dc,1,"Økter og logg",v.homeChoice==1);
         var waiting=v.journal.pendingCount();
-        label(dc,226,waiting>0?"Til synk: "+waiting.toString():"START · Vel",waiting>0?accent:dim);
+        label(dc,226,waiting>0?"Til synk: "+waiting.toString():"",waiting>0?accent:dim);
     }
     // Shared label for physical LAP and the equivalent touch action.
     // This describes the action; it does not register a set or alter the timer.
@@ -854,10 +844,7 @@ class Zifferblatt {
             arrow(dc,130,181,false,dim);
             button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
             if(screen==13){
-                var nativePlan=v.program.plan;
-                if(v.bridge.nativeWorkoutReady(nativePlan)){label(dc,239,"MENU · Start",accent);}
-                else if(v.bridge.nativeWorkoutEligible(nativePlan)){label(dc,239,"MENU · Garmin",dim);}
-                else{label(dc,239,"BACK · Økter",dim);}
+                label(dc,239,"BACK · Økter",dim);
             }else{livePager(dc,v);}
         } else if(screen==14){
             var status=v.partStatusLabel();
