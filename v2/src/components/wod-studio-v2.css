@@ -189,3 +189,5 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-simple-instructions summary{min-height:44px;cursor:pointer}
 .gg-studio-v2 .gg-time-direct-presets button[aria-pressed=true]{background:#33271f;color:#ffad70;border-color:#ff9340;font-weight:750}
 @media(max-width:380px){.gg-studio-clock-row.gg-time-direct>label{grid-template-columns:minmax(0,1fr) 55px!important}}
+
+.gg-studio-clock-field>strong{font-size:14px}.gg-studio-clock-field .gg-time-fields-pair{margin-top:5px}.gg-studio-clock-field button:focus-visible,.gg-number-choices button:focus-visible{outline:2px solid currentColor;outline-offset:2px}

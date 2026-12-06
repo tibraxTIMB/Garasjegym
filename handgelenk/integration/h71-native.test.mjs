@@ -64,9 +64,9 @@ test('Fenix and Venu share one start action and the same small home menu',()=>{
   for(const profile of [[false,false],[true,true]]){[simple,touchFirst]=profile;start.call(v);assert.deepEqual(Array.from(menu.call({screen:22,engine:{prep:false},discarding:false})),['Tilbake','Tildelte økter','WOD-bibliotek','Fri trening','Treningslogg','Klokka mi','Innstillingar'])}
   assert.equal(starts,2);
   const connection={screen:24,engine:{prep:false},discarding:false,bridge:{dualEnabled:()=>false},journal:{pendingCount:()=>0}};
-  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Oppdater WOD','Mobilvising på','Verifiser GG']);
+  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Hent økter','Mobilvising på','Sjekk kontakt']);
   connection.journal.pendingCount=()=>1;
-  assert.ok(menu.call(connection).includes('Send ventande'));
+  assert.ok(menu.call(connection).includes('Send resultat'));
  }finally{simple=false;touchFirst=false}
 });
 

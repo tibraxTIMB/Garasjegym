@@ -87,7 +87,7 @@ test('metric-sensitive RX input and saving handle reps, distance, calories and t
   assert.match(code, /metric==='calories'/)
   assert.match(code, /metric==='time'/)
   assert.match(code, /architectDoseIssue\(x,\{/ )
-  assert.match(code, /const invalidItem=selected\.find\(x=>issueFor\(x\)\)/)
+  assert.match(code, /const invalidItem=selected\.find\(x=>\(!extractPartId\|\|x\.blockId===extractPartId\)&&issueFor\(x\)\)/)
   assert.match(code, /setEditingSelectedKey\(invalidItem\.key\)/)
 })
 
@@ -123,7 +123,7 @@ test('an explicit reset to RX resumes automatic inheritance', () => {
 test('mobile wizard has three stages, one exercise list and preserved engine',()=>{
  assert.match(code,/const MOBILE_WOD_STEPS=\[0,2,4\]/)
  assert.match(code,/onFormat=\{f=>isComposite\?changePartFormat\(compositeBlocks.find\(b=>!b.warmup_group\),f\):chooseFormat\(f,false\)\}/)
- assert.match(code,/Legg til treningsdel/)
+ assert.match(code,/Legg til del/)
  assert.match(code,/Legg til oppvarming/)
  assert.doesNotMatch(code,/const MOBILE_MAIN_FORMATS=\[[^\n]*COMPOSITE_FORMAT/)
  const studio=readFileSync(new URL('../src/components/WodStudioSurface.jsx',import.meta.url),'utf8')

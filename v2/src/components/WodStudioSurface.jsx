@@ -1,6 +1,6 @@
 import {useState,useRef} from 'react'
 import {ChevronDown,RefreshCw} from 'lucide-react'
-import {clampWodDuration,wodTimePresets} from '../lib/wodTimeDial.js'
+import {clampWodDuration,wodTimePresets,wodMinuteParts,wodMinutesFromParts} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
 // Presentation only: all changes go through the existing builder's controlled state.
@@ -15,9 +15,12 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
   {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>setMore(v=>!v)}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
  </section>
 }
-export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
+export function StudioClockField({label,value,onChange,unit='min',maximum=600,precision=false}){
  const presets=wodTimePresets(unit,maximum)
  const choose=n=>onChange(String(clampWodDuration(n,maximum)))
+ const parts=wodMinuteParts(value)
+ function exact(m,s){const next=wodMinutesFromParts(m,s,maximum);if(next!==null)onChange(next)}
+ if(precision&&unit==='min')return <div className="gg-compact-time gg-studio-clock-field"><strong>{label}</strong><div className="gg-time-fields-together gg-time-fields-pair"><label>Minutt<input type="number" inputMode="numeric" min="0" max={maximum} value={parts.minutes} onChange={e=>exact(e.target.value,parts.seconds)}/></label><label>Sekund<input type="number" inputMode="numeric" min="0" max="59" value={parts.seconds} onChange={e=>exact(parts.minutes,e.target.value)}/></label></div><div className="gg-compact-time-presets gg-time-direct-presets" role="group" aria-label={label+' · hurtigval'}>{presets.map(n=><button type="button" key={n} aria-pressed={parts.total===n*60} onClick={()=>exact(n,0)}>{n}</button>)}</div></div>
  return <div className="gg-compact-time gg-studio-clock-field">
   <div className="gg-studio-clock-row gg-time-direct">
    <label>{label} ({unit})<input type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))choose(value)}}/></label>
