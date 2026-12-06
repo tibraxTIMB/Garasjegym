@@ -8,8 +8,19 @@ class HgPrefs {
     function initialize(){
         try{
             var r=App.Storage.getValue("hgPrefs1");
-            if(r!=null){var p=r as L.Dictionary;touch=p["touch"]==true;eco=p["eco"]==true;prepIndex=validIndex(p["prep"],0,2);weightIndex=validIndex(p["weight"],3,4);favorite=validIndex(p["favorite"],0,6);restorePages(p["pages"]);signal=p["signal"];if(!(signal instanceof L.Number)||signal<0||signal>2){signal=2;}}
-            else{var prior=App.Storage.getValue("touchTraining");touch=prior==null?true:prior==true;}
+            if(r instanceof L.Dictionary){
+                // A partial or older preference record must retain safe defaults.
+                if(r["touch"]==true||r["touch"]==false){touch=r["touch"]==true;}
+                if(r["eco"]==true||r["eco"]==false){eco=r["eco"]==true;}
+                prepIndex=validIndex(r["prep"],0,2);
+                weightIndex=validIndex(r["weight"],3,4);
+                favorite=validIndex(r["favorite"],0,6);
+                signal=validIndex(r["signal"],2,2);
+                restorePages(r["pages"]);
+            }else if(r==null){
+                var prior=App.Storage.getValue("touchTraining");
+                if(prior==true||prior==false){touch=prior==true;}
+            }else{saved=false;}
         }catch(e){saved=false;}
     }
     function restorePages(raw){
