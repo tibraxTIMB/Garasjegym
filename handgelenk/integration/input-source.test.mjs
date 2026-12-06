@@ -86,3 +86,17 @@ test('Venu review controls use separate 45+ native-pixel heights, with zero off-
   tap.call(v,x,y);assert.equal(actual,expected);
  }
 });
+
+test('Venu live touch lock consumes taps, swipes and holds without touching LAP or START',()=>{
+ const delegate=source.slice(source.indexOf('class HandgelenkDelegate extends'));
+ const Ui={KEY_MENU:1,KEY_ENTER:2,KEY_START:3,KEY_LAP:4,KEY_ESC:5,KEY_UP:6,KEY_DOWN:7,requestUpdate(){}};
+ function get(name){const m=delegate.indexOf('function '+name+'('),b=delegate.indexOf('{',m);let end=b+1,d=1;while(d){if(delegate[end]==='{')d++;else if(delegate[end]==='}')d--;end++;}return vm.runInNewContext('(function(event){with(this){'+delegate.slice(b+1,end-1)+'}})',{Ui,Sys:{getTimer:()=>1000}});}
+ const v={touchLocked:true,screen:2,engine:{state:1},commandOpen:false,primaryPress(){this.starts=(this.starts||0)+1;},cancelPrimary(){},primaryEligible:()=>false,back(){this.laps=(this.laps||0)+1;return true;}};
+ const d={view:v};
+ for(const name of ['onTap','onSwipe','onHold'])assert.equal(get(name).call(d,{}),true);
+ assert.equal(get('onKey').call(d,{getKey:()=>Ui.KEY_LAP}),true);assert.equal(v.laps,1);assert.equal(v.touchLocked,true);
+ get('onKey').call(d,{getKey:()=>Ui.KEY_START});assert.equal(v.starts,1);assert.equal(v.touchLocked,false);
+ v.touchLocked=true;get('onKey').call(d,{getKey:()=>Ui.KEY_MENU});assert.equal(v.touchLocked,false);assert.equal(v.starts,1);
+ assert.match(source,/if\(cue==1\)\{touchLocked=hgSimpleProfile\(\)&&prefs.autoTouchLock;\}/);
+ assert.match(source,/if\(screen!=2\|\|engine.state!=1\|\|engine.prep\)\{touchLocked=false;\}/);
+});

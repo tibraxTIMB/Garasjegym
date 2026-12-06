@@ -264,7 +264,7 @@ class HandgelenkView extends Ui.View {
     var commandChoice=0;
     var face;
     var displaySide=hgTargetSide();var displayX=0;var displayY=0;
-    var touchTraining=false;
+    var touchTraining=false;var touchLocked=false;
     var lastGesture=null;
     var primaryAt=null;var primaryScreen=-1;var primaryChoice=-1;
     var lapScroll=0;
@@ -462,6 +462,7 @@ class HandgelenkView extends Ui.View {
         if(engine.state==0&&!engine.prep){pulswerk.preflightEnabled(wantPreflight);}
         if(engine.prep){var n=engine.displaySeconds(tickNow);if(n>0&&n<=3&&n!=lastPrepCue){lastPrepCue=n;vibrate(5);}}else{lastPrepCue=-1;}
         var cue=engine.tick(tickNow);
+        if(cue==1){touchLocked=hgSimpleProfile()&&prefs.autoTouchLock;}
         if(cue==1 && program.active && sessionId!=null) {
             fit.resume();checkpoint();
         } else if(cue==1) {
@@ -1193,6 +1194,7 @@ class HandgelenkView extends Ui.View {
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
+                if(hgSimpleProfile()){opts.add("Lås touch");}
                 if(engine.mode==6&&hgSimpleProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
                 if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
@@ -1315,6 +1317,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Oppdater WOD")){bridge.refreshPlans();}
         else if(choice.equals("Oppdater design")&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave()&&journal.pendingCount()==0){bridge.refreshDesign();}
         else if(choice.equals("Send ventande")){bridge.sendPending(journal);}
+        else if(choice.equals("Lås touch")&&hgSimpleProfile()&&engine.state==1&&!engine.prep){screen=2;touchLocked=true;}
         else if(choice.equals("Timer")){screen=2;}
         else if(choice.equals("Puls")){pulseZones=false;screen=11;}
         else if(choice.equals("Soneoversikt")&&screen==11){pulseZones=true;}
@@ -1356,7 +1359,8 @@ class HandgelenkView extends Ui.View {
     }
     function acceptGesture() {
         var now=Sys.getTimer();
-        if(lastGesture!=null){var age=tickDelta(now,lastGesture);if(age>=0&&age<300){return false;}}
+        var delay=hgSimpleProfile()?220:300;
+        if(lastGesture!=null){var age=tickDelta(now,lastGesture);if(age>=0&&age<delay){return false;}}
         lastGesture=now;return true;
     }
     // Touch-first devices must be able to navigate pause/save even with only START.
@@ -1627,6 +1631,8 @@ class HandgelenkView extends Ui.View {
         return true;
     }
     function onUpdate(dc) {
+        // App-local lock protects the live timer only; review/editor/pause remain usable.
+        if(screen!=2||engine.state!=1||engine.prep){touchLocked=false;}
         var canvas=new HgCanvas(dc);
         displaySide=canvas.side;displayX=canvas.ox;displayY=canvas.oy;
         face.render(canvas,self,Sys.getTimer());
@@ -1666,6 +1672,9 @@ class HandgelenkDelegate extends Ui.InputDelegate {
     function initialize(v) { InputDelegate.initialize();view=v; }
     function onKey(event) {
         var key=event.getKey();
+        // START always pauses and unlocks; LAP stays a real training action.
+        if(view.touchLocked==true&&key==Ui.KEY_MENU){view.touchLocked=false;Ui.requestUpdate();return true;}
+        if(key==Ui.KEY_ENTER||key==Ui.KEY_START){view.touchLocked=false;}
         if(view.commandOpen){
             if(key==Ui.KEY_MENU||key==Ui.KEY_ESC||key==Ui.KEY_LAP){view.closeCommand();return true;}
             if(key==Ui.KEY_ENTER||key==Ui.KEY_START){view.commandSelect();return true;}
@@ -1682,9 +1691,9 @@ class HandgelenkDelegate extends Ui.InputDelegate {
         if(key==Ui.KEY_DOWN) {view.adjust(1);return true;}
         return false;
     }
-    function onTap(event) {var p=view.logicalTouch(event.getCoordinates());if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}view.cancelPrimary();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
-    function onSwipe(event) {view.cancelPrimary();var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
-    function onHold(event) {var p=view.logicalTouch(event.getCoordinates());lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
+    function onTap(event) {if(view.touchLocked==true&&view.screen==2&&view.engine.state==1){return true;}var p=view.logicalTouch(event.getCoordinates());if(suppressHoldTap(p[0],p[1],Sys.getTimer())){return true;}view.cancelPrimary();if(view.commandOpen){return view.commandTap(p[0],p[1]);}return view.tap(p[0],p[1]);}
+    function onSwipe(event) {if(view.touchLocked==true&&view.screen==2&&view.engine.state==1){return true;}view.cancelPrimary();var d=event.getDirection();if(view.commandOpen){if(view.acceptGesture()){if(d==Ui.SWIPE_UP){view.commandAdjust(1);}else if(d==Ui.SWIPE_DOWN){view.commandAdjust(-1);}else if(d==Ui.SWIPE_RIGHT){view.closeCommand();}}return true;}return view.swipe(d);}
+    function onHold(event) {if(view.touchLocked==true&&view.screen==2&&view.engine.state==1){return true;}var p=view.logicalTouch(event.getCoordinates());lastHoldTick=Sys.getTimer();lastHoldX=p[0];lastHoldY=p[1];if(view.commandOpen){return true;}if((view.engine.state!=1||view.touchTraining)&&p[0]>=70&&p[0]<190&&p[1]>=12&&p[1]<45&&view.acceptGesture()){view.openCommand();return true;}return view.hold(p[0],p[1]);}
 }
 class HandgelenkApp extends App.AppBase {
     var view;

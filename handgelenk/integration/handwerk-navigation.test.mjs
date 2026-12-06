@@ -7,7 +7,7 @@ function method(name,args,next){
  const marker='    function '+name+'('+args+')', end='    function '+next+'(';
  const from=source.indexOf(marker);assert.ok(from>=0,name);
  const body=source.slice(source.indexOf('{',from)+1,source.indexOf(end,from)).trim().slice(0,-1);
- return vm.runInNewContext('(function('+args+'){with(this){'+body+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
+ return vm.runInNewContext('(function('+args+'){with(this){'+body.replaceAll('=>',':')+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
 test('physical keys reach both home choices and safe discard defaults',()=>{
@@ -66,7 +66,7 @@ test('Meir opens the existing command menu; all secondary destinations remain ac
 test('touch debounce accepts first gesture even with a negative Garmin uptime and recovers after timer reset',()=>{
  const raw=source.slice(source.indexOf('    function acceptGesture()'),source.indexOf('    // Touch-first devices must'));
  const body=raw.slice(raw.indexOf('{')+1,raw.lastIndexOf('}'));let now=-2000000000;
- const fn=vm.runInNewContext('(function(){with(this){'+body+'}})',{Sys:{getTimer:()=>now},tickDelta:(a,b)=>(a-b)|0});
+ const fn=vm.runInNewContext('(function(){with(this){'+body+'}})',{Sys:{getTimer:()=>now},tickDelta:(a,b)=>(a-b)|0,hgSimpleProfile:()=>false});
  const v={lastGesture:null};assert.equal(fn.call(v),true);now+=10;assert.equal(fn.call(v),false);now+=300;assert.equal(fn.call(v),true);now=-2147483640;assert.equal(fn.call(v),true);
 });
 test('single working START button navigates pause and review without touch or automatic destructive actions',()=>{
