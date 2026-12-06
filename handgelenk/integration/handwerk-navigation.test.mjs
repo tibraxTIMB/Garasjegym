@@ -189,3 +189,17 @@ test('overview pages cover every part, then every dose; reverse navigation retur
  for(let i=0;i<28;i++)fn.call(v,-1);assert.equal(v.previewGroup,2);assert.equal(v.program.partIndex,0);
  fn.call(v,-1);fn.call(v,-1);assert.equal(v.previewGroup,0);
 });
+
+
+test('bounded multi-row strength cannot log surplus sets and completes the part after the last confirmed row',()=>{
+ const confirm=method('confirmPlanSet','','captureActivityTotals');
+ let laps=0,ended=0,checkpoints=0,fitLaps=0;const counts=[0,0];
+ const items=[{sets:1},{sets:1}];items.size=()=>items.length;
+ const program={ex:0,repsKnown:true,part:()=>({warm:false,items}),totalSets:()=>counts[0]+counts[1],plannedStrengthRemaining:()=>2-counts[0]-counts[1],remainingSets(){return 1-counts[this.ex]},confirmSet(){counts[this.ex]++},advanceSet(){if(this.ex===0&&counts[0]===1){this.ex=1}},lapText:()=>''};
+ const v={engine:{state:1,mode:6,registerLap(){laps++;return true}},program,setTiming:null,clearSetTiming(){},fit:{lapWithDetail(){fitLaps++}},checkpoint(){checkpoints++},vibrate(){},storageOk:true,screen:17,endPart(s){assert.equal(s,'completed');ended++;this.screen=14;this.engine.state=3}};
+ confirm.call(v);assert.deepEqual(counts,[1,0]);assert.equal(program.ex,1);assert.equal(ended,0);
+ program.ex=0;confirm.call(v);assert.deepEqual(counts,[1,0]);assert.equal(laps,1);
+ program.ex=1;confirm.call(v);assert.deepEqual(counts,[1,1]);assert.equal(ended,1);assert.equal(v.screen,14);
+ for(let i=0;i<7;i++)confirm.call(v);
+ assert.equal(laps,2);assert.equal(fitLaps,2);assert.equal(ended,1);assert.equal(checkpoints,1);
+});

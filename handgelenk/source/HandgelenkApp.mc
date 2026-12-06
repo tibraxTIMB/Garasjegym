@@ -832,6 +832,7 @@ class HandgelenkView extends Ui.View {
         if(program.quickEligible()){confirmPlanSet();}else{openPlanSet();}
     }
     function fastSet(){
+        if(engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         if(!program.quickEligible()||program.totalSets()>=60){openPlanSet();return;}
         confirmPlanSet();
     }
@@ -844,10 +845,15 @@ class HandgelenkView extends Ui.View {
         editField=0;screen=17;Ui.requestUpdate();
     }
     function confirmPlanSet(){
-        if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown||!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
+        if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown){vibrate(3);return;}
+        var boundedMulti=engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()!=null;
+        if(boundedMulti&&program.remainingSets()==0){vibrate(3);return;}
+        if(!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
         program.confirmSet();
         if(setTiming!=null&&timedStrength()){program.rows[program.rows.size()-1]["timing"]=setTiming;}
-        clearSetTiming();fit.lapWithDetail(program.lapText());program.advanceSet();checkpoint();screen=2;vibrate(storageOk?8:3);
+        clearSetTiming();fit.lapWithDetail(program.lapText());program.advanceSet();
+        if(boundedMulti&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
+        checkpoint();screen=2;vibrate(storageOk?8:3);
     }
     function captureActivityTotals(){if(sessionId!=null&&fit.isActive()){pulswerk.captureTotals();}}
     function openReview(){
@@ -972,6 +978,10 @@ class HandgelenkView extends Ui.View {
         if(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()){return "incomplete";}
         if(engine.mode==4&&program.part()["roundGoal"]!=null&&program.part()["roundGoal"]>0&&engine.lapCount()<program.part()["roundGoal"]){return "incomplete";}
         if(timedStrength()&&program.remainingSets()>0){return "incomplete";}
+        if(engine.mode==6&&!timedStrength()){
+            var remaining=program.plannedStrengthRemaining();
+            if(remaining!=null&&remaining>0){return "incomplete";}
+        }
         return "completed";
     }
     function pauseAction(){

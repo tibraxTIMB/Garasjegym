@@ -46,6 +46,16 @@ class Planwerk {
         if(part()["mode"]!=6||item["sets"]==null){return null;}
         return maxValue(0,item["sets"]-countFor(item["key"]));
     }
+    // Null means open strength, not a bounded prescription.
+    function plannedStrengthRemaining(){
+        if(part()["mode"]!=6||part()["warm"]){return null;}
+        var items=part()["items"];var remaining=0;
+        for(var i=0;i<items.size();i+=1){
+            var goal=items[i]["sets"];if(goal==null){return null;}
+            remaining+=maxValue(0,goal-countFor(items[i]["key"]));
+        }
+        return remaining;
+    }
     function countFor(key){var n=0;for(var i=0;i<rows.size();i+=1){if(rows[i]["key"].equals(key)){n+=1;}}return n;}
     function quickEligible(){
         var p=part();var it=currentItem();
@@ -57,7 +67,14 @@ class Planwerk {
     function advanceSet(){
         if(part()["mode"]!=6){return;}
         var items=part()["items"];
-        if(currentItem()["sets"]!=null&&countFor(currentItem()["key"])>=currentItem()["sets"]&&ex+1<items.size()){ex+=1;prefill();}
+        if(currentItem()["sets"]!=null&&countFor(currentItem()["key"])>=currentItem()["sets"]){
+            if(plannedStrengthRemaining()!=null){
+                for(var offset=1;offset<items.size();offset+=1){
+                    var candidate=(ex+offset)%items.size();
+                    if(countFor(items[candidate]["key"])<items[candidate]["sets"]){ex=candidate;prefill();return;}
+                }
+            }else if(ex+1<items.size()){ex+=1;prefill();}
+        }
     }
     function undoSet(){
         if(rows.size()==0){return;}
