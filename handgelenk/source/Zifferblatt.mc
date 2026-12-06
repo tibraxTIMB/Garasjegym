@@ -394,6 +394,17 @@ class Zifferblatt {
         }
         return "Runde";
     }
+    // Native-first measured strength: distinguish work, rest and ready.
+    // Keep the activity timer untouched; only the displayed phase clock changes.
+    function measuredStrengthPhase(v,e,now){
+        if(!hgSimpleProfile()||e.state!=1||e.prep||e.mode!=6||!v.program.active){return null;}
+        var part=v.program.part();
+        if(part["warm"]||part["items"].size()!=1||part["items"][0]["sets"]==null){return null;}
+        if(v.setStartEpoch!=null&&v.setStartTick!=null){return ["Arbeid",maxValue(0,idiv(tickDelta(now,v.setStartTick),1000))];}
+        if(v.program.remainingSets()==0){return ["Alle sett",idiv(e.elapsed(now),1000)];}
+        if(e.lapCount()>0){return ["Kvile",maxValue(0,idiv(e.elapsed(now),1000)-e.laps[e.lapCount()-1])];}
+        return ["Klar til sett",0];
+    }
     function livePager(dc,v){var i=v.dataPageIndex();if(i>=0){pager(dc,239,i,v.dataPages().size());}}
     function settingRow(dc,row,name,value,active){
         var r=hgSettingRect(row);var y=r[1]+r[3]/2;
@@ -485,15 +496,16 @@ class Zifferblatt {
             foot(dc,234,"MENU · Hurtigval");
         } else if(screen==2) {
             var elapsed=e.elapsed(now);var limit=e.limit();
-            var rest=phaseRest(e,now);
+            var strengthPhase=measuredStrengthPhase(v,e,now);
+            var rest=phaseRest(e,now)||(strengthPhase!=null&&strengthPhase[0].equals("Kvile"));
             var color=e.state==2?dim:rest?blue:accent;
             // Ring represents the currently displayed countdown, not a different total.
             var progress=phaseFraction(e,now);
             // A countdown ring is meaningful only with a known duration.
             if(e.prep){ring(dc,progress,color);}
-            else if(limit>0&&!v.prefs.eco&&v.bridge.designValue("ring",true)){ring(dc,progress,color);}
+            else if(strengthPhase==null&&limit>0&&!v.prefs.eco&&v.bridge.designValue("ring",true)){ring(dc,progress,color);}
             timerHeader(dc,v,v.program.active?v.program.part()["format"]:title);
-            var phase=e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
+            var phase=strengthPhase!=null?strengthPhase[0]:e.prep?"Gjer deg klar":e.state==0?"Klar":e.state==2?"Pause":rest?"Kvile":"Arbeid";
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
             if(e.mode==6&&e.state==1){context=v.program.active?v.program.progressText():"Sett "+e.lapCount().toString();}
             if(e.mode==0&&e.state==1){context=e.lapCount().toString()+" rundar";}
@@ -505,7 +517,7 @@ class Zifferblatt {
             if(!v.program.active&&e.state==1&&!e.prep&&e.mode==4){context=e.lapCount().toString()+" rundar";}
             if(context.length()>0){stateLabel=context+" · "+stateLabel;}
             meta(dc,49,!v.storageOk?"Lagringsfeil":stateLabel,!v.storageOk?red:color);
-            var time=e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
+            var time=strengthPhase!=null?v.mmss(strengthPhase[1]):e.prep?e.displaySeconds(now).toString():v.mmss(e.mode==4?idiv(elapsed,1000):e.displaySeconds(now));
             var solo=e.mode==5&&!v.program.active&&e.state==1&&!e.prep;
             var exerciseY=e.state==1?147:144;var doseY=e.state==1?(v.touchTraining?174:178):164;
             // When no movement details are needed, give the clock the entire centre.

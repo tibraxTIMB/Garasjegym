@@ -8,7 +8,7 @@ const app=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'ut
 const fonts={1:12,2:16,3:22,4:30,5:42,6:64,7:48,8:40};
 const G={FONT_XTINY:1,FONT_TINY:2,FONT_SMALL:3,FONT_MEDIUM:4,FONT_LARGE:5,FONT_NUMBER_HOT:6,FONT_NUMBER_MEDIUM:7,FONT_NUMBER_MILD:8,COLOR_BLACK:0,COLOR_WHITE:0xffffff,COLOR_TRANSPARENT:-1,ARC_CLOCKWISE:0,TEXT_JUSTIFY_CENTER:1,TEXT_JUSTIFY_VCENTER:2};
 let simpleProfile=false;
-const context=vm.createContext({hgSimpleProfile:()=>simpleProfile,G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b)});
+const context=vm.createContext({hgSimpleProfile:()=>simpleProfile,G,M:Math,minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),tickDelta:(a,b)=>(a-b)|0});
 vm.runInContext('Number.prototype.toNumber=function(){return Math.trunc(this)};Number.prototype.format=function(f){return this.toFixed(f==="%.1f"?1:f==="%.2f"?2:0)};Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=function(v){const i=this.indexOf(v);return i<0?null:i};',context);
 const geometry=app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {'));
 vm.runInContext(geometry,context);
@@ -275,4 +275,30 @@ test('AMRAP shows a single score field when extra reps cannot be recorded',()=>{
    assert.ok(dc.records.some(r=>r.t==='Stadfest'));
   }
  }
+});
+
+test('Venu measured strength displays ready, work, rest and complete without changing activity clock',()=>{
+ const v=fixture(2),e=v.engine;
+ v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);
+ v.program.part().format='Styrke';v.touchTraining=true;
+ v.mmss=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ let count=0,remaining=3;e.lapCount=()=>count;v.program.remainingSets=()=>remaining;
+ v.setStartEpoch=null;v.setStartTick=null;
+ const check=(phase,seconds,now)=>{
+  assert.deepEqual(Array.from(painter.measuredStrengthPhase(v,e,now)),[phase,seconds]);
+  const dc=makeDc();painter.render(dc,v,now);
+  assert.ok(dc.records.some(r=>r.t.includes(phase)),phase);
+  assert.ok(dc.records.some(r=>r.t===v.mmss(seconds)),phase+' timer');
+  assert.equal(e.elapsed(now),42000);
+ };
+ simpleProfile=true;
+ try{
+  check('Klar til sett',0,1000);
+  v.setStartEpoch=123;v.setStartTick=1000;check('Arbeid',5,6500);
+  v.setStartEpoch=null;v.setStartTick=null;count=2;remaining=1;check('Kvile',22,6500);
+  remaining=0;check('Alle sett',42,6500);
+  e.state=2;assert.equal(painter.measuredStrengthPhase(v,e,6500),null);
+  e.state=1;e.mode=1;assert.equal(painter.measuredStrengthPhase(v,e,6500),null);
+ }finally{simpleProfile=false;}
+ e.mode=6;assert.equal(painter.measuredStrengthPhase(v,e,6500),null);
 });
