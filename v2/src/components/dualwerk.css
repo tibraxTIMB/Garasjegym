@@ -1,2 +1,14 @@
 .gg-dualwerk{display:grid;gap:10px;padding:18px;margin:0 0 14px;border:1px solid #505050;border-radius:16px;background:#101010;color:#fff}
 .gg-dualwerk header{display:flex;align-items:center;gap:12px}.gg-dualwerk header strong,.gg-dualwerk header small{display:block}.gg-dualwerk small,.gg-dualwerk p,.gg-dualwerk-note{color:#b6b6b6}.gg-dualwerk-icon{display:inline-flex;align-items:center;gap:2px;color:#ffaa00;flex:none}.gg-dualwerk h3,.gg-dualwerk p{margin:0;overflow-wrap:anywhere}.gg-dualwerk-time{font-size:clamp(48px,12vw,104px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.04em}.gg-dualwerk-status{text-align:center;color:#ffaa00;font-weight:600}.gg-dualwerk-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.gg-dualwerk-metrics span{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;color:#ccc}.gg-dualwerk-metrics strong{color:#fff}.gg-dualwerk-metrics svg{color:#ff6666}.gg-dualwerk-note{font-size:.84rem;line-height:1.45}
+
+/* Same visual vocabulary as the normal timer; only one compact watch control. */
+.gg-watch-timer-badge{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px;color:#abbfc7}
+.gg-watch-timer-badge.is-linked{color:#64d995!important}.gg-watch-timer-badge.is-stale{color:#f0a33a!important}
+.gg-watch-timer-badge .gg-watch-state-dot{position:absolute;width:7px;height:7px;border-radius:50%;right:4px;top:4px;background:currentColor;border:1px solid #050a0e}
+.gg-watch-timer-badge:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.gg-dualwerk--timer{background:#050a0e;border-color:#34434b;gap:12px;text-align:center;padding:12px;min-height:clamp(260px,60dvh,620px);align-content:space-between}
+.gg-dualwerk--timer .gg-live-timer__header{display:flex;justify-content:space-between;align-items:center;text-align:left}
+.gg-dualwerk--timer .gg-live-timer__status{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.gg-dualwerk--timer .gg-dualwerk-time{font-size:clamp(64px,22vw,160px);line-height:1;font-variant-numeric:tabular-nums;color:#f5f8f9}
+.gg-dualwerk--timer .gg-dualwerk-part{color:#f5f8f9;font-weight:600}
+@media(max-width:360px){.gg-live-timer__tools .gg-watch-timer-badge{min-width:30px;width:30px;padding:0}}

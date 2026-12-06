@@ -1,6 +1,7 @@
 import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
 import {useEffect,useState,useRef} from 'react'
-import {Watch,Smartphone,Link,Unlink,HeartPulse} from 'lucide-react'
+import {HeartPulse} from 'lucide-react'
+import WatchTimerBadge from './WatchTimerBadge.jsx'
 import {supabase} from '../lib/supabase.js'
 import './dualwerk.css'
 const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'
@@ -14,7 +15,7 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  const [confirmDetach,setConfirmDetach]=useState(false),[detaching,setDetaching]=useState(false),[detachError,setDetachError]=useState(false)
  const detachLock=useRef(false),responseFence=useRef(0)
  const generation=useRef(0)
- const [wakeStatus,setWakeStatus]=useState('requesting')
+ const [wakeStatus,setWakeStatus]=useState('requesting'),[showWatch,setShowWatch]=useState(false)
  const keepAwake=enabled&&visible&&!!current&&!terminal(current.snapshot.state)
  useEffect(()=>{
   if(!keepAwake)return
@@ -61,13 +62,15 @@ export default function DualwerkView({memberId,visible=true,onPresence,onLocalOn
  const s=current.snapshot,{age,fresh,pulse}=dualwerkPresentation(current,{now,received,failed})
  // Never extrapolate across an unseen phase boundary. Frozen last acknowledged value.
  const status=fresh?({running:'I gang',paused:'På pause',transition:'Neste del',review:'Kontroller resultat'})[s.state]:'Sist motteken status'
- return <section className="gg-dualwerk" aria-label="Samkøyrd trening">
-  <header><span className="gg-dualwerk-icon" aria-hidden="true"><Watch size={22}/>{fresh?<Link size={15}/>:<Unlink size={15}/>}<Smartphone size={22}/></span><span><strong>Samkøyrd trening</strong><small>{fresh?'Oppdatert frå klokka':'Kontakt ikkje stadfesta'}</small></span></header>
-  <h3>{current.title}</h3><p>{current.partTitle} · {current.format}</p>
-  <div className="gg-dualwerk-time" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
-  <div className="gg-dualwerk-status">{status}</div>
+ return <section className="gg-dualwerk gg-dualwerk--timer" aria-label="Samkøyrd trening">
+  <header className="gg-live-timer__header"><div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{current.format}</strong></div><div className="gg-live-timer__tools"><WatchTimerBadge state={fresh?'linked':'stale'} expanded={showWatch} onClick={()=>setShowWatch(v=>!v)}/></div></header>
+  <div className="gg-live-timer__status"><span className="gg-live-timer__wod-name">{current.title}</span><span className="gg-live-timer__phase">{status}</span></div>
+  <div className="gg-dualwerk-time gg-live-timer__time" role="timer" aria-label="Sist motteken tid">{time(s.displaySeconds)}</div>
+  <div className="gg-live-timer__time-label">{fresh?'TID FRÅ KLOKKA':'SIST MOTTEKEN TID'}</div>
+  <p className="gg-dualwerk-part">{current.partTitle}</p>
   <div className="gg-dualwerk-metrics" style={{gridTemplateColumns:current.roundsRelevant?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}}>{current.roundsRelevant&&<span><strong>{s.rounds}</strong> rundar</span>}<span><strong>{s.sets}</strong> sett i økta</span><span><HeartPulse size={18}/><strong>{pulse??'–'}</strong> bpm</span></div>
-  <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka. Visninga blir oppdatert frå klokka.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Klokka kan halda fram sjølvstendig.'}</p>
+  <p className="gg-dualwerk-note">{fresh?'Beten økta på klokka.':'Kontakt broten · klokka kan halda fram.'}</p>
+  {showWatch&&<p className="gg-dualwerk-note" role="status">{fresh?'Samkøyrd vising. Klokka styrer økta; mobilen viser siste stadfesta status.':'Sist oppdatert for '+Math.floor(age/1000)+' s sidan. Ingen ny tid eller puls vert rekna ut.'}</p>}
   {(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<p className="gg-dualwerk-note" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</p>}
   {!fresh&&!failed&&current.canDetach&&<><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(v=>!v)}>Fjern forelda vising</button>{confirmDetach&&<div role="group" aria-label="Stadfest fjerning"><p>Dette stoppar ikkje klokka og slettar ingen treningsdata. Kontroller klokka før du startar ei ny økt.</p><button type="button" className="secondary-button" disabled={detaching} onClick={detach}>{detaching?'Vent …':'Fjern vising'}</button><button type="button" className="text-button" disabled={detaching} onClick={()=>setConfirmDetach(false)}>Avbryt</button>{detachError&&<p role="alert">Visinga kunne ikkje fjernast. Kontroller klokkestatus.</p>}</div>}</>}
  </section>

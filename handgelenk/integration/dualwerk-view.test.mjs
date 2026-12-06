@@ -12,3 +12,11 @@ test('UI hides stale and failed pulse without inventing timer or count values',(
  assert.equal(dualwerkPresentation(r,{now:10000,received:10000,failed:true}).pulse,null);
  assert.ok(dualwerkTerminal('detached'));assert.equal(r.snapshot.displaySeconds,42);
 });
+
+import {watchTimerLabel} from '../../v2/src/lib/dualwerk-view.js';
+test('Watch indicator distinguishes confirmed mirror, stale and local authority',()=>{
+ assert.match(watchTimerLabel('linked'),/samkøyrd/);
+ assert.match(watchTimerLabel('stale'),/ikkje stadfesta/);
+ assert.match(watchTimerLabel('local'),/styrer ikkje/);
+ assert.equal(dualwerkPresentation(r,{now:23001,received:10000,failed:false}).fresh,false);
+});

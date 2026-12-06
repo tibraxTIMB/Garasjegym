@@ -1,0 +1,24 @@
+name: DUALWERK compact timer UI
+on:
+  push:
+    branches: [fix/handgelenk-venu-simple]
+    paths: ['v2/src/components/Training.jsx','v2/src/components/DualwerkView.jsx','v2/src/components/WatchTimerBadge.jsx','v2/src/components/dualwerk.css','v2/src/lib/dualwerk-view.js','handgelenk/integration/dualwerk-view.test.mjs','.github/workflows/dualwerk-timer-ui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+        working-directory: v2
+      - run: node --test handgelenk/integration/dualwerk-view.test.mjs handgelenk/integration/dualwerk-watch.test.mjs handgelenk/integration/dualwerk-snapshot.test.mjs handgelenk/integration/training-wake-lock.test.mjs
+      - run: npm run build
+        working-directory: v2

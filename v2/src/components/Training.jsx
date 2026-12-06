@@ -1,4 +1,5 @@
 import {keepTrainingScreenAwake} from '../lib/trainingWakeLock.js'
+import WatchTimerBadge,{watchTimerEnabled} from './WatchTimerBadge.jsx'
 import ExerciseMark from './ExerciseMark.jsx'
 import SessionStartReview from './SessionStartReview.jsx'
 import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
@@ -715,6 +716,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
       <header className="gg-live-timer__header">
         <div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{format}</strong><span className="gg-live-timer__origin">{originLabel}</span></div>
         <div className="gg-live-timer__tools">
+          {watchTimerEnabled&&<WatchTimerBadge state="local" expanded={stagePanel==='watch'} onClick={()=>setStagePanel(p=>p==='watch'?null:'watch')}/>}
           {onEditWorkout&&<button type="button" onClick={onEditWorkout} aria-label="Legg til øving eller WOD" title="Legg til øving eller WOD"><Plus size={21}/></button>}
           <button type="button" className={stagePanel==='wod'?'is-selected':''} onClick={()=>setStagePanel(value=>value==='wod'?null:'wod')} aria-label="Vis WOD og øvingar" title="Vis WOD og øvingar" aria-expanded={stagePanel==='wod'}><List size={21}/></button>
           <button type="button" onClick={()=>setSoundOn(value=>!value)} aria-label={soundOn?'Slå av lydsignal frå timeren':'Slå på lydsignal frå timeren'} title={soundOn?'Timerlyd på':'Timerlyd av'}>{soundOn?<Volume2 size={21}/>:<VolumeX size={21}/>}</button>
@@ -770,6 +772,7 @@ function Timer({ doseVariant='common', format, minutes, seconds = 0, activeExerc
       {stagePanel==='wod'&&<aside className="gg-live-timer__drawer" aria-label="Øvingar i WOD-en"><header><strong>Øvingar · {stageRows.length}</strong><button type="button" onClick={()=>setStagePanel(null)} aria-label="Lukk øvingslista"><X size={20}/></button></header><ol className="gg-live-timer__all-exercises">{stageRows.map((item,index)=><li key={`${item.id}-${index}`}>
         {item.steps.length||item.description||item.equipment||item.previous||muscleProfile([item.muscleItem]).known>0?<details className="gg-live-timer__exercise-detail"><summary><span><ExerciseMark exercise={{name:item.name,equipment:item.equipment}} size={32}/> {index+1}. {item.name}</span><small>{item.dose}</small><ChevronDown size={15}/></summary><div className="gg-live-timer__exercise-more"><div className="gg-motion-detail__preview"><ExerciseMark exercise={{name:item.name,equipment:item.equipment}} size={108}/><strong>{item.name}</strong></div>{item.steps.length>0&&<><strong>Rørslesekvens</strong><ol>{item.steps.map((step,stepIndex)=><li key={stepIndex}>{step.reps?`${step.reps} × `:''}{step.name||step.exercise_name||'Rørsle'}</li>)}</ol></>}{item.description&&<p>{item.description}</p>}{item.equipment&&<p><b>Utstyr:</b> {item.equipment}</p>}{item.previous&&<small className="gg-previous-result">Ditt sist lagra · {item.previous.date}: {item.previous.summary}</small>}<MuscleMap items={[item.muscleItem]} visualOnly/></div></details>:<div className="gg-live-timer__exercise-simple"><span><ExerciseMark exercise={{name:item.name,equipment:item.equipment}} size={32}/> {index+1}. {item.name}</span><small>{item.dose}</small></div>}
       </li>)}</ol>{!stageRows.length&&<p>Ingen øvingar er lagde til.</p>}</aside>}
+      {stagePanel==='watch'&&<aside className="gg-live-timer__drawer" aria-label="Klokke"><header><strong>Klokke</strong><button type="button" onClick={()=>setStagePanel(null)} aria-label="Lukk klokkestatus"><X size={20}/></button></header><p>Mobilen styrer denne økta.</p><p>For samkøyrd vising: start WOD-en på HANDGELENK med mobilvising på før du startar ei eiga mobiløkt. Ikkje start ei ny økt på klokka medan mobiløkta går.</p></aside>}
       {stagePanel==='laps'&&<aside className="gg-live-timer__drawer" aria-label={stageLapLabel}><header><strong>{stageLapLabel} · {laps.length}</strong><button type="button" onClick={()=>setStagePanel(null)} aria-label="Lukk rundetider"><X size={20}/></button></header><ol className="gg-live-timer__all-laps">{stageLapHistory.map((lap,index)=>{
         const previous=stageLapHistory[index-1]
         const delta=previous?lap.duration-previous.duration:null
