@@ -84,3 +84,19 @@ test('single working START button navigates pause and review without touch or au
  v.primaryTick(7500);assert.equal(selected.length,4);
  v.screen=20;v.reviewChoice=0;v.primaryPress(8000);assert.deepEqual(selected.at(-1),[20,0]);assert.equal(selected.length,5);v.primaryTick(8500);assert.equal(selected.length,5);
 });
+
+test('last-set correction updates the existing row, preserves timing and never records another lap',()=>{
+ function extract(name){const at=source.indexOf('    function '+name+'('),start=source.indexOf('{',at);let end=start+1,d=1;while(d){if(source[end]==='{')d++;else if(source[end]==='}')d--;end++;}const args=source.slice(source.indexOf('(',at)+1,source.indexOf(')',at));return vm.runInNewContext('(function('+args+'){with(this){'+source.slice(start+1,end-1)+'}})',{Ui:{requestUpdate(){}}});}
+ const row={key:'a',reps:5,kg:25,confirmed:true,timing:{offsetSeconds:2,durationSeconds:20}};
+ const other={key:'a',reps:6,kg:20};const rows=[other,row];rows.size=()=>rows.length;
+ let notes=0,prefills=0,saved=0,ok=true;
+ const v={screen:32,correctionRow:row,correctionReps:7,correctionKg:110,correctionCount:0,canCorrectLastSet:()=>true,
+ program:{rows,prefill(){prefills++;}},fit:{noteCorrection(){notes++;},lapWithDetail(){throw Error('no lap');}},
+ checkpoint(){saved++;return ok;},vibrate(){},cancelLastSetCorrection:extract('cancelLastSetCorrection')};
+ const save=extract('saveLastSetCorrection');
+ save.call(v);assert.equal(row.reps,7);assert.equal(row.kg,27.5);assert.deepEqual(row.timing,{offsetSeconds:2,durationSeconds:20});assert.equal(rows.length,2);assert.equal(other.reps,6);assert.equal(v.correctionCount,1);assert.equal(notes,1);assert.equal(prefills,1);assert.equal(v.screen,2);
+ v.screen=32;v.correctionRow=row;v.correctionReps=8;v.correctionKg=120;ok=false;
+ save.call(v);assert.equal(row.reps,7);assert.equal(row.kg,27.5);assert.equal(v.correctionCount,1);assert.equal(notes,1);assert.equal(saved,2);
+ v.screen=32;v.correctionRow=other;ok=true;save.call(v);assert.equal(saved,2);assert.equal(other.reps,6);
+ v.screen=32;v.correctionRow=row;v.correctionReps=7;v.correctionKg=110;save.call(v);assert.equal(saved,2);
+});

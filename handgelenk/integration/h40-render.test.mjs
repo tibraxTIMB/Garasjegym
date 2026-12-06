@@ -302,3 +302,8 @@ test('Venu measured strength displays ready, work, rest and complete without cha
  }finally{simpleProfile=false;}
  e.mode=6;assert.equal(painter.measuredStrengthPhase(v,e,6500),null);
 });
+
+test('last-set correction editor has explicit save and cancel guidance',()=>{
+ const v=fixture(32);v.program.part().items[0].name='Benkpress';v.correctionReps=7;v.correctionKg=110;v.correctionField=1;
+ const dc=makeDc();painter.render(dc,v,1000);for(const t of ['Endre siste sett','7 reps','27.50 kg','Lagre retting'])assert.ok(dc.records.some(r=>r.t===t),t);
+});

@@ -883,6 +883,14 @@ class Zifferblatt {
                 text(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE);
             }
             button(dc,65,193,130,36,"Stadfest",true);
+        } else if(screen==32){
+            heading(dc,32,"Endre siste sett",accent);
+            trainingTitle(dc,73,v.program.currentItem()["name"],G.COLOR_WHITE);
+            editorButtons(dc,1,false);editorButtons(dc,2,false);
+            fieldValue(dc,115,v.correctionReps.toString()+" reps",v.correctionField==1);
+            fieldValue(dc,157,v.correctionKg<0?"Ukjend kg":(v.correctionKg/4.0).format("%.2f")+" kg",v.correctionField==2);
+            button(dc,50,190,160,35,"Lagre retting",true);
+            foot(dc,234,"Sveip høgre · Avbryt");
         } else if(screen==17||screen==21){
             heading(dc,32,screen==21?"Neste sett":"Registrer sett",accent);
             var st=v.program;var name=st.currentItem()["name"];

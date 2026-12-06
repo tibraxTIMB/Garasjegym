@@ -210,6 +210,7 @@ class HandgelenkView extends Ui.View {
     var recordNotice=null;
     var pauseChoice=0;var pausedPage=2;
     var correctionCount=0;
+    var correctionRow=null;var correctionReps=1;var correctionKg=-1;var correctionField=1;
     var reviewReady=false;
     var homeChoice=0;
     var reviewChoice=0;var reviewPage=0;var zeroSetPrompted=false;
@@ -874,6 +875,41 @@ class HandgelenkView extends Ui.View {
         engine.reset();program.reset();strength.reset();fit.reset();pulswerk.reset();ghost=null;recordNotice=null;
         goHome();
     }
+    // Editing a completed set is not another LAP. Restrict to a single
+    // prescribed exercise and no active measured set or recorded part.
+    function canCorrectLastSet(){
+        return hgSimpleProfile()&&engine.state==1&&!engine.prep&&sessionId!=null&&storageOk&&timedStrength()&&!program.partRecorded&&setStartEpoch==null&&program.rows.size()>0&&engine.lapCount()>0;
+    }
+    function openLastSetCorrection(){
+        if(!canCorrectLastSet()){return;}
+        correctionRow=program.rows[program.rows.size()-1];
+        correctionReps=correctionRow["reps"];
+        correctionKg=correctionRow["kg"]==null?-1:(correctionRow["kg"]*4).toNumber();
+        correctionField=1;screen=32;Ui.requestUpdate();
+    }
+    function changeLastSetCorrection(field,delta){
+        if(field==1){correctionReps=maxValue(1,minValue(2000,correctionReps+delta));}
+        else if(field==2){
+            if(correctionKg<0&&delta>0){correctionKg=0;}
+            else if(correctionKg==0&&delta<0){correctionKg=-1;}
+            else{correctionKg=maxValue(0,minValue(4000,correctionKg+delta*program.weightStep));}
+        }
+        Ui.requestUpdate();
+    }
+    function cancelLastSetCorrection(){correctionRow=null;screen=2;Ui.requestUpdate();}
+    function saveLastSetCorrection(){
+        if(screen!=32||!canCorrectLastSet()||correctionRow==null||program.rows[program.rows.size()-1]!=correctionRow){cancelLastSetCorrection();return;}
+        var oldReps=correctionRow["reps"];var oldKg=correctionRow["kg"];
+        var newKg=correctionKg<0?null:correctionKg/4.0;
+        if(oldReps==correctionReps&&oldKg==newKg){cancelLastSetCorrection();return;}
+        correctionRow["reps"]=correctionReps;correctionRow["kg"]=newKg;correctionCount+=1;
+        if(!checkpoint()){
+            correctionRow["reps"]=oldReps;correctionRow["kg"]=oldKg;correctionCount-=1;
+            cancelLastSetCorrection();vibrate(3);return;
+        }
+        // FIT lap records already written are raw; final summary is corrected.
+        fit.noteCorrection();program.prefill();cancelLastSetCorrection();vibrate(2);
+    }
     function undoLast(){
         if(engine.state!=2||engine.lapCount()==0){return;}
         if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==2||engine.mode==3||engine.mode==6)){
@@ -931,7 +967,8 @@ class HandgelenkView extends Ui.View {
         fit.lapWithDetail("SET "+strength.rows.size().toString()+" "+strength.exercises[strength.exercise]+" "+strength.reps.toString()+" reps "+strength.kgText(strength.load));checkpoint();screen=2;vibrate(storageOk?8:3);
     }
     function adjust(delta) {
-        if(screen==22){homeChoice=(homeChoice+delta+2)%2;}
+        if(screen==32){changeLastSetCorrection(correctionField,delta);}
+        else if(screen==22){homeChoice=(homeChoice+delta+2)%2;}
         else if(screen==23){discardChoice=discarding?1:(discardChoice+delta+2)%2;}
         else if(screen==20){reviewChoice=(reviewChoice+delta+3)%3;}
         else if(screen==29){reviewPage=(reviewPage+delta+2)%2;}
@@ -981,6 +1018,7 @@ class HandgelenkView extends Ui.View {
     }
     function select() {
         var now=Sys.getTimer();
+        if(screen==32){if(correctionField==1){correctionField=2;Ui.requestUpdate();}else{saveLastSetCorrection();}return;}
         if(screen==22){homeAction();return;}
         if(screen==23){if(discardChoice==1||discarding){discardWorkout();}else{back();}return;}
         if(screen==19){pauseAction();return;}
@@ -1036,6 +1074,7 @@ class HandgelenkView extends Ui.View {
     }
     function back() {
         var now=Sys.getTimer();
+        if(screen==32){cancelLastSetCorrection();return true;}
         if(screen==22){return false;}
         if(screen==23){if(!discarding){screen=discardFrom;if(screen==14&&discardRest>0){transitionUntil=Sys.getTimer()+discardRest;}discardRest=0;}Ui.requestUpdate();return true;}
         if(screen==19){screen=2;Ui.requestUpdate();return true;}
@@ -1099,6 +1138,7 @@ class HandgelenkView extends Ui.View {
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
+                if(engine.mode==6&&hgSimpleProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
                 if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
                 opts.add("Pause");
@@ -1226,6 +1266,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Pulsgraf")&&screen==11){pulseZones=false;}
         else if(choice.equals("Rundar / sett")){screen=3;lapScroll=0;}
         else if(choice.equals("Øvingsoversikt")&&program.active){openLiveOverview();}
+        else if(choice.equals("Endre siste sett")){openLastSetCorrection();}
         else if(choice.equals("Endre sett")&&engine.state==1&&!engine.prep){
             if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){openPlanSet();}
             else if(!program.active&&engine.mode==6){openStrength();}
@@ -1300,7 +1341,12 @@ class HandgelenkView extends Ui.View {
         if(!acceptGesture()) {return true;}
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         // All rendered controls use the same normalized rectangles as hit testing.
-        if(screen==22){
+        if(screen==32){
+            var cf=hgEditorField(x,y,false);
+            if(cf==1||cf==2){correctionField=cf;changeLastSetCorrection(cf,hgEditorDirection(cf,x,y,false));}
+            else if(y>=190&&y<225&&x>=50&&x<210){saveLastSetCorrection();}
+            else if(y>=229&&x>=65&&x<195){cancelLastSetCorrection();}
+        }else if(screen==22){
             var hit=hgHomeHit(x,y);
             if(hit>=0&&hit<2){homeChoice=hit;homeAction();}
         }else if(screen==23){
@@ -1427,6 +1473,11 @@ class HandgelenkView extends Ui.View {
         if(!acceptGesture()) {return true;}
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
         if(engine.prep){return true;}
+        if(screen==32){
+            if(direction==Ui.SWIPE_RIGHT){cancelLastSetCorrection();}
+            else if(direction==Ui.SWIPE_UP||direction==Ui.SWIPE_DOWN){correctionField=3-correctionField;Ui.requestUpdate();}
+            return true;
+        }
         // Venu native-first: scrolling moves focus, never changes a dose.
         // Only explicit +/- controls change reps/weight; right swipe uses the
         // existing return/cancel path (result review retains its exit prompt).
@@ -1507,6 +1558,7 @@ class HandgelenkView extends Ui.View {
     }
     function hold(x,y) {
         if(engine.state==1&&!touchTraining&&(screen==7||screen==17)){return true;}
+        if(screen==32){return true;}
         if(liveHold(x,y)){return true;}
         if(screen==0&&x>=65&&x<195&&y>=202&&y<235&&acceptGesture()){goHome();return true;}
         if(screen==30||screen==31){if(acceptGesture()){reviewSetTouch(x,y,5);}return true;}
