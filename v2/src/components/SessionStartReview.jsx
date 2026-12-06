@@ -7,7 +7,7 @@ export default function SessionStartReview({wod,exercises,level,levels,onLevel,o
  const editable=editableWarmupParts(wod)
  const valid=selected&&Number.isInteger(Number(dose))&&Number(dose)>=1&&Number(dose)<=600
  function close(){setPart(null);setQuery('');setSelected(null);setDose('8');setUnit('reps')}
- return <section className="gg-start-review" aria-label="Gjennomgang før start" style={{display:'grid',gap:12}}>
+ return <section className="gg-start-review" aria-label="Økta di" style={{display:'grid',gap:12}}>
  {levels.length>0&&<div><strong>Ditt nivå</strong><div className="hub-tabs" role="group" aria-label="Vel nivå">{levels.map(l=><button type="button" key={l.id} className={level===l.id?'selected':''} aria-pressed={level===l.id} onClick={()=>onLevel(l.id)}>{l.label}</button>)}</div></div>}
  <button type="button" className="primary-button" disabled={part!==null} onClick={onStart}><Play size={18}/> Start økta</button>
  {cardParts(wod).map(p=><section className="engine-section" key={p.id}><div className="engine-section-title"><h4>{p.title}</h4><span>{p.format}{p.seconds?' · '+formatCardTime(p.seconds):''}</span></div>{p.items.map((item,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'5px 0'}}><span>{item.exercise_name||item.name||'Pause'}</span><small>{cardDose(item,level,true,doseVariant)}</small></div>)}

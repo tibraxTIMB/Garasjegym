@@ -58,7 +58,7 @@ test('discard confirmation freezes scheduled automatic transition',()=>{
 test('Meir opens the existing command menu; all secondary destinations remain accessible',()=>{
  const home=method('homeAction','','openWods');let count=0;
  home.call({homeChoice:1,openCommand(){count++}});assert.equal(count,1);
- for(const label of ['Tildelte økter','WOD-bibliotek','Hurtigtimer','Historikk','GG-tilkopling','Innstillingar'])assert.ok(source.includes('opts.add("'+label+'")'),label);
+ for(const label of ['Tildelte økter','WOD-bibliotek','Fri trening','Treningslogg','Klokka mi','Innstillingar'])assert.ok(source.includes('opts.add("'+label+'")'),label);
  assert.match(source,/function goHome\(\)\{bridge.restoreFirst\(\);homeChoice=0;/);
 });
 

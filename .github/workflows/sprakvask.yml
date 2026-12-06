@@ -1,0 +1,28 @@
+name: Sprakvask full app regression
+on:
+  push:
+    branches: [fix/handgelenk-venu-simple]
+    paths: ['v2/src/**','v2/scripts/**','handgelenk/source/**','handgelenk/integration/**','.github/workflows/sprakvask.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci --ignore-scripts
+        working-directory: v2
+      - run: node --test scripts/sprakvask.test.mjs
+        working-directory: v2
+      - run: npm test
+        working-directory: v2
+      - run: npm run build
+        working-directory: v2

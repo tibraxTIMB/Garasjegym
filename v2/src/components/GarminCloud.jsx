@@ -15,7 +15,7 @@ export default function GarminCloud({preview,owner,ready,onAuthorize}){
   }catch{setStatus({status:'Kontroll stoppa. Ingen Garmin-data er endra.'})}finally{setBusy(false)}
  }
  return <section className="gg-werkstatt-preview"><h5>EISENBRÜCKE Cloud · eigen konto</h5><p>Kontroller Garmin utan PC-program. Berre lesing. Ingen opplasting eller ny aktivitet.</p>
- <button type="button" disabled={busy} onClick={()=>run('probe')}>Kontroller Garmin-tilkopling</button>
+ <button type="button" disabled={busy} onClick={()=>run('probe')}>Sjekk Garmin-tilkopling</button>
  <button type="button" disabled={busy||!ready} onClick={()=>run('prepare')}>Førebu styrkedata på server</button>
  {status&&<p role="status">{status.status==='official-read-verified'?'Original Garmin-aktivitet henta. '+status.sensorRecords+' sensorregistreringar.':status.status==='cloud-candidate-verified'?'Kandidat kontrollert: '+status.activeSets+' sett, '+status.repetitions+' reps. Ingen skriving.':status.status}</p>}
  </section>

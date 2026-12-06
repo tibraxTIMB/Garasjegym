@@ -169,7 +169,7 @@ test('member dashboard shows rank progress compactly and promotes the assigned P
   const overview = source('../src/components/Overview.jsx')
   assert.match(app, /<SimpleCustomerHome/)
   assert.match(app, /onPlan={openMyTraining}/)
-  assert.match(home, /Min treningsplan/)
+  assert.match(home, /Treningsplan/)
   assert.match(home, /Programmet ditt, neste økt/)
   assert.match(overview, /overview-rank-progressbar/)
   assert.match(overview, /1 økt → ★/)
