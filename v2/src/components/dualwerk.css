@@ -12,3 +12,7 @@
 .gg-dualwerk--timer .gg-dualwerk-time{font-size:clamp(64px,22vw,160px);line-height:1;font-variant-numeric:tabular-nums;color:#f5f8f9}
 .gg-dualwerk--timer .gg-dualwerk-part{color:#f5f8f9;font-weight:600}
 @media(max-width:360px){.gg-live-timer__tools .gg-watch-timer-badge{min-width:30px;width:30px;padding:0}}
+
+.gg-dualwerk-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.gg-dualwerk-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;flex:1;max-width:320px;border:1px solid #586c78;background:#18242c;color:#f5f8f9;border-radius:12px;font-size:1.1rem;font-weight:750;padding:12px}
+.gg-dualwerk-action:focus-visible{outline:2px solid #f0a33a;outline-offset:2px}

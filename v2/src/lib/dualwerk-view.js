@@ -17,3 +17,22 @@ export function dualwerkPresentation(r,{now,received,failed}){
 export function watchTimerLabel(state){
  return state==='linked'?'Klokkeøkt · samkøyrd vising':state==='stale'?'Klokkekontakt ikkje stadfesta':'Mobiløkt · klokka styrer ikkje';
 }
+
+const remoteActions=['pause','resume','register'];
+export function dualwerkPending(r,request){
+ if(!r||dualwerkTerminal(r.snapshot.state))return false;
+ if(['pending','delivered'].includes(r.command?.status))return true;
+ if(!request||request.sessionId!==r.id)return false;
+ if(r.command?.id===request.id)return !['applied','rejected','expired','obsolete','uncertain'].includes(r.command.status);
+ // An ambiguous network response must not cause a repeat in the same revision.
+ return r.snapshot.revision===request.revision;
+}
+export function dualwerkActions(r,context){
+ if(!r||!dualwerkPresentation(r,context).fresh||dualwerkPending(r,context.request)||!Array.isArray(r.snapshot.allowed))return [];
+ const state=r.snapshot.state;
+ return remoteActions.filter(a=>r.snapshot.allowed.includes(a)&&(a==='resume'?state==='paused':state==='running'));
+}
+export function dualwerkCommandBody(r,context,action,id){
+ if(!dualwerkActions(r,context).includes(action)||typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return null;
+ return {sessionId:r.id,revision:r.snapshot.revision,commandId:id,action};
+}

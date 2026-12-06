@@ -20,3 +20,22 @@ test('Watch indicator distinguishes confirmed mirror, stale and local authority'
  assert.match(watchTimerLabel('local'),/styrer ikkje/);
  assert.equal(dualwerkPresentation(r,{now:23001,received:10000,failed:false}).fresh,false);
 });
+
+import {dualwerkActions,dualwerkPending,dualwerkCommandBody} from '../../v2/src/lib/dualwerk-view.js';
+test('controls only offered by current watch phase; no optimistic actions or stale commands',()=>{
+ const x={...r,snapshot:{...r.snapshot,allowed:['pause','register','finish','set','resume']}};
+ const c={now:10000,received:10000,failed:false,request:null};
+ const id='10000000-0000-4000-8000-000000000000';
+ assert.deepEqual(dualwerkActions(x,c),['pause','register']);
+ assert.deepEqual(dualwerkCommandBody(x,c,'pause',id),{sessionId:x.id,revision:2,commandId:id,action:'pause'});
+ assert.equal(dualwerkCommandBody(x,c,'finish',id),null);
+ assert.equal(dualwerkCommandBody(x,{...c,now:30000},'pause',id),null);
+ assert.deepEqual(dualwerkActions({...x,snapshot:{...x.snapshot,state:'paused'}},c),['resume']);
+ const request={id,sessionId:x.id,revision:2,uncertain:true};
+ assert.ok(dualwerkPending(x,request));
+ assert.deepEqual(dualwerkActions(x,{...c,request}),[]);
+ assert.equal(dualwerkPending({...x,command:{id,status:'applied'}},request),false);
+ assert.equal(dualwerkPending({...x,snapshot:{...x.snapshot,revision:3}},request),false);
+ assert.ok(dualwerkPending({...x,command:{id,status:'delivered'}},request));
+ assert.deepEqual(dualwerkActions({...x,command:{id,status:'pending'}},c),[]);
+});
