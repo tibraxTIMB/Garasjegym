@@ -340,8 +340,3 @@ test('Venu For Time renders prescribed rep count larger than the clock and advan
   assert.equal(painter.liveLapAction(v,e),idx===0?'Neste øving':'Runde ferdig');
  }}finally{simpleProfile=false;}
 });
-
-test('locked Venu timer shows clear locked status and physical controls instead of touch targets',()=>{
- const v=fixture(2);v.touchLocked=true;v.touchTraining=true;v.engine.mode=6;v.program.part().items=vm.runInContext('([{name:"Benkpress",sets:3,reps:5}])',context);
- simpleProfile=true;try{const dc=makeDc();painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t.includes('LÅST')));assert.ok(dc.records.some(r=>r.t.includes('LAP ·')));assert.ok(dc.records.some(r=>r.t==='START · Pause'));}finally{simpleProfile=false;}
-});

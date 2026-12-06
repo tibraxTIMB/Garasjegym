@@ -15,7 +15,6 @@ class Zifferblatt {
     function trainingTitle(dc,y,value,color){boundedText(dc,130,y,G.FONT_MEDIUM,value,color,224,y>=147?28:22);}
     function trainingDose(dc,y,value,color){boundedText(dc,130,y,G.FONT_SMALL,value,color,220,21);}
     function timerHeader(dc,v,title){
-        if(v.touchLocked==true){boundedText(dc,130,27,G.FONT_SMALL,title+" · LÅST",accent,212,22);return;}
         var hr=v.bridge.designValue("showPulse",true)&&v.engine.state==1? (v.pulse==null?" · -- bpm":" · "+v.pulse.toString()+" bpm"):"";
         boundedText(dc,130,27,G.FONT_SMALL,title+hr,G.COLOR_WHITE,212,22);
     }
@@ -446,7 +445,7 @@ class Zifferblatt {
         if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
         if(!v.storageOk){label(dc,178,"Lagringsfeil",red);}
         var action=liveLapAction(v,e);
-        if(v.touchTraining&&v.touchLocked!=true){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
+        if(v.touchTraining){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
         else{boundedText(dc,130,199,G.FONT_SMALL,"LAP · "+action,accent,208,24);label(dc,217,"START · Pause",dim);}
         livePager(dc,v);return true;
     }
@@ -638,7 +637,7 @@ class Zifferblatt {
             if(e.prep) {if(v.touchTraining){liveButton(dc,4,"Avbryt",false);}else{label(dc,194,"START · Avbryt",dim);}}
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
-            else if(v.touchTraining&&v.touchLocked!=true) {
+            else if(v.touchTraining) {
                 var action=liveLapAction(v,e);
                 var complete=action.equals("Alle sett");
                 liveButton(dc,0,action,!complete);liveButton(dc,1,"Pause",complete);livePager(dc,v);
