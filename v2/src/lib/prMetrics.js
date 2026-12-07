@@ -1,7 +1,7 @@
 import {benchmarkVariant} from './benchmarkVariants.js'
 import {isQualityOnlyExercise,qualityName} from './exerciseQuality.js'
 import { isErgExercise } from './exerciseMeasurements.js'
-import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
+import {isIndividualPerformance,isPersonalExercisePerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
 export {isIndividualPerformance} from './performanceEvidence.js'
 
 const positive = value => {
@@ -39,7 +39,7 @@ const bestBy = (candidates, key, direction = 'max') => {
 export function deriveExerciseRecords(logs = []) {
   const exercises = new Map()
   for (const log of logs) {
-    if(!isIndividualPerformance(log))continue
+    if(!isPersonalExercisePerformance(log))continue
     const rows = [...(log.workout_exercises || [])].sort((a,b)=>(a.sort_order||0)-(b.sort_order||0))
     for (const [index, exercise] of rows.entries()) {
       const result = performanceSnapshot(log,exercise,index) || {}
@@ -86,7 +86,7 @@ export function deriveExerciseRecords(logs = []) {
       if (!name || isQualityOnlyExercise(name)) continue
       const side = result.side_mode || ''
       const key = `${exercise.exercise_id || name.toLowerCase()}|${side}`
-      const sets = (Array.isArray(exercise.workout_sets)?recordedSetsWithStatus(exercise,result):result.sets||[]).filter(isUsablePerformedSet)
+      const sets = (Array.isArray(exercise.workout_sets)?recordedSetsWithStatus(exercise,result):result.sets||[]).filter(isUsablePerformedSet).filter(set=>isIndividualPerformance(log)||!positive(set.load_kg)||positive(set.reps))
       const type = exerciseRecordType(name, sets, result)
       if (!exercises.has(key)) exercises.set(key,{key,name,side,type,performances:[]})
       const distance = result.row_unit === 'km' ? positive(result.row_value)*1000 : result.row_unit === 'm' ? positive(result.row_value) : positive(result.meters)
