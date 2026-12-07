@@ -1,7 +1,7 @@
 // BRÜCKE: authenticated transport core, not a deployed endpoint.
 // The supplied store must be transactional/durable and the repository must use
 // verified user-scoped authorization (RLS) for every query and atomic save.
-import {randomBytes,randomUUID,createHash} from 'node:crypto';
+import {randomBytes,randomInt,randomUUID,createHash} from 'node:crypto';
 import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
 import {prepareNativeWatchPlan} from '../nativwerk/watch-plan-fit.mjs';
 import {watchGhostSignature} from './ghost.mjs';
@@ -12,7 +12,7 @@ const physicalHash=v=>typeof v==='string'&&/^[A-Za-z0-9]{8,128}$/.test(v)?hash('
 const deviceUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
-export function createBridge({repository,store,clock=Date.now,saveEnabled=true,nativeReceiptEnabled=false,dualwerk=null}){
+export function createBridge({repository,store,clock=Date.now,saveEnabled=true,nativeReceiptEnabled=false,dualwerk=null,shortPairingEnabled=false}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
  const designKeys=['accent','largeTimer','ring','showPulse','showNext'];
  const optionalDesign={showGraph:true,highContrast:false,pageProfile:'local'};
@@ -41,7 +41,13 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
  // Watch-initiated pairing: the displayed code is never a device credential.
  async function pairStart(body){
    if(typeof store.startChallenge!=='function')throw fail(503,'Watch pairing unavailable');
-   const pollToken=secret(),code=randomBytes(6).toString('hex').toUpperCase(),deviceId=randomUUID();
+   const pollToken=secret(),deviceId=randomUUID();
+   if(shortPairingEnabled&&body?.codeFormat==='digits6'&&typeof store.startShortChallenge==='function'&&typeof store.claimShortChallenge==='function'){
+     const code=String(randomInt(0,1000000)).padStart(6,'0');
+     if(!await store.startShortChallenge(hash(pollToken),hash('gg-short-v1:'+code),deviceId,physicalHash(body?.physicalId)))throw fail(429,'Pairing busy; try later');
+     return {code,pollToken,expiresInSeconds:300};
+   }
+   const code=randomBytes(6).toString('hex').toUpperCase();
    if(!await store.startChallenge(hash(pollToken),hash(code),deviceId,physicalHash(body?.physicalId)))throw fail(429,'Pairing busy; try later');
    return {code,pollToken,expiresInSeconds:600};
  }
@@ -59,9 +65,12 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
    const member=await memberAuth(session);
    if(typeof code!=='string')throw fail(400,'Invalid pairing code');
    code=code.replace(/[ -]/g,'').toUpperCase();
-   if(!/^[A-F0-9]{12}$/.test(code))throw fail(400,'Invalid pairing code');
+   const short=/^[0-9]{6}$/.test(code);
+   if(!(short&&shortPairingEnabled)&&!/^[A-F0-9]{12}$/.test(code))throw fail(400,'Invalid pairing code');
    if(replacement!==null&&!deviceUuid(replacement))throw fail(400,'Invalid existing device');
-   if(typeof store.claimChallenge!=='function'||!await store.claimChallenge(hash(code),member.id,replacement))throw fail(404,'Pairing expired or already used');
+   if(short){
+     if(typeof store.claimShortChallenge!=='function'||!await store.claimShortChallenge(hash('gg-short-v1:'+code),member.id,replacement))throw fail(404,'Pairing unavailable, expired or already used');
+   }else if(typeof store.claimChallenge!=='function'||!await store.claimChallenge(hash(code),member.id,replacement))throw fail(404,'Pairing expired or already used');
    return {claimed:true};
  }
  async function auth(token){
