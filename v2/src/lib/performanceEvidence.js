@@ -17,7 +17,7 @@ export function recordedSetsWithStatus(exercise,snapshot){
  const matching=String(exercise?.exercise_name||'').trim().toLowerCase()===String(snapshot?.exercise_name||'').trim().toLowerCase()
  const old=matching&&Array.isArray(snapshot?.sets)?snapshot.sets:[]
  return rows.map((set,i)=>{
-  const prev=old[(Number(set.set_number)||i+1)-1]
+  const prev=snapshotSetAt(old,Number(set.set_number)||i+1)
   // A negative or unrecognized marker in either source cannot be erased by a conflicting positive marker.
   if(!prev)return set
   if(!isUsablePerformedSet(set))return set
@@ -29,3 +29,5 @@ export function performanceSnapshot(log,exercise,index){
  const pos=Number.isInteger(exercise?.sort_order)&&exercise.sort_order>0?exercise.sort_order-1:index
  return snapshots[pos]
 }
+
+export function snapshotSetAt(rows,n){return rows.some(s=>s?.set_number!=null)?rows.find(s=>Number(s?.set_number)===n):rows[n-1]}

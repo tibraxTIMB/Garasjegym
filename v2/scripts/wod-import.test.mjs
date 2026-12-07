@@ -135,3 +135,12 @@ test('bare timed interval movements do not invent ten reps',()=>{
  assert.deepEqual(draft.items.map(x=>x.reps),['','']);
  assert.equal(draft.rounds,3);
 });
+
+import {exerciseDisplayName,exerciseTechniqueDetail} from '../src/lib/exerciseDisplayName.js'
+import {suggestWodExercises as suggestLunges} from '../src/lib/wodImport.js'
+assert.equal(exerciseDisplayName('BR Reverse Lunge'),'Barbell Lunges')
+assert.equal(exerciseDisplayName('Front Rack Reverse Lunge'),'Barbell Lunges')
+assert.equal(exerciseTechniqueDetail('BR Reverse Lunge'),'Bakre rack · steg bakover')
+assert.equal(exerciseDisplayName('Dumbbell Reverse Lunge'),'Dumbbell Reverse Lunge')
+assert.equal(suggestLunges('BR Reverse Lunge',[{name:'Front Rack Reverse Lunge'}])[0].score,.85)
+assert.equal(suggestLunges('BR Reverse Lunge',[{name:'Back Rack Reverse Lunge'}])[0].score,.97)

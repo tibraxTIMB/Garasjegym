@@ -104,3 +104,14 @@ export function samspelCorrectionPatch(workout,draft){
  if(s.main_track==='relay'){const rounds=relayTotal(s,rows);patch.score_rounds=rounds;patch.score_reps=null;result_data.completed_rounds=rounds;result_data.extra_reps=null}
  return {patch}
 }
+
+// Correct measured values without transferring historical metadata to a different set.
+export function correctedSetSnapshots(exercise,snapshot,drafts,added,removed,number){
+ const old=Array.isArray(snapshot?.sets)&&sameMovement(snapshot.exercise_name,exercise.exercise_name)?snapshot.sets:[]
+ const values=row=>({reps:number(row.reps),load_kg:number(row.load_kg),height_cm:number(row.height_cm),time_seconds:number(row.time_seconds),time_text:String(row.time_text||'').trim()||null})
+ const existing=(exercise.workout_sets||[]).map((set,i)=>({set,n:Number(set.set_number)||i+1})).filter(({set})=>!removed[set.id]).map(({set,n})=>{
+  const prior=old.some(s=>s?.set_number!=null)?old.find(s=>Number(s?.set_number)===n):old[n-1]
+  return {...prior,set_number:n,...values(drafts[set.id]||set)}
+ })
+ return [...existing,...added.filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({set_number:row.set_number,...values(row)}))].sort((a,b)=>a.set_number-b.set_number)
+}

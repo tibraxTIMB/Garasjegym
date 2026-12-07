@@ -1,3 +1,4 @@
+import {exerciseDisplayName,exerciseTechniqueDetail} from '../lib/exerciseDisplayName.js'
 import {parseRoundReps} from '../lib/roundReps.js'
 import {substitutionOptions,actualExerciseSnapshot} from '../lib/benchmarkVariants.js'
 import ExerciseMark from './ExerciseMark.jsx'
@@ -8,7 +9,7 @@ import SynchronDisposition from './SynchronDisposition.jsx'
 import {synchronHistoryTimeline} from '../lib/synchronDisposition.js'
 import {synchronHistoryExposure} from '../lib/synchronAnatomy.js'
 import AnatomyEvidence from './AnatomyEvidence.jsx'
-import {workoutAnatomyExercises} from '../lib/anatomicalIntelligence.js'
+import {workoutAnatomyExercises,documentedExerciseRows,summarizeMuscleExposure} from '../lib/anatomicalIntelligence.js'
 import SamspelParticipantResults from './SamspelParticipantResults.jsx'
 import {synchronHistoryRows} from '../lib/synchronLog.js'
 import {useEffect,useState} from 'react'
@@ -17,7 +18,7 @@ import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories} from '../lib/prVictory.js'
 import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,reportUsesRoundScore} from '../lib/workoutDetail.js'
-import {suggestedEmomSets,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
+import {correctedSetSnapshots,suggestedEmomSets,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
 import {cardParts,cardDose,cardTone,formatCardTime} from '../lib/wodCard.js'
 import './workout-detail.css'
 import './wod-card.css'
@@ -40,7 +41,7 @@ const initialForm=workout=>{
 const dateLabel=date=>date?new Date(date+'T12:00:00').toLocaleDateString('nn-NO',{day:'numeric',month:'long',year:'numeric'}):'Dato manglar'
 const isAmrap=p=>/amrap/i.test(p.format||'')||p.score?.combination_mode==='AMRAP'
 const hasNumber=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))
-function ReportRows({rows,interval=false}){return rows.map((exercise,index)=><article key={exercise.id||index} className="acta-exercise"><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong>{exercise.source_text&&<small>{exercise.source_text}</small>}{(exercise.workout_sets||[]).length?<div className="workout-detail-set-list">{[...exercise.workout_sets].sort((a,b)=>a.set_number-b.set_number).map((set,i)=><div key={set.id||i}><span>{interval&&set.reps==null&&set.load_kg!=null?'Arbeidsvekt':interval?'Intervall '+(set.set_number||i+1):'Sett '+(set.set_number||i+1)}</span><strong>{formatWorkoutSet(set)}{set.reps==null&&set.load_kg!=null&&<small className="acta-missing-reps">Reps ikkje registrerte</small>}</strong></div>)}</div>:<small>Ingen individuelle måleverdiar</small>}</article>)}
+function ReportRows({rows,interval=false}){return rows.map((exercise,index)=><article key={exercise.id||index} className="acta-exercise"><strong><ExerciseMark exercise={exercise} size={28}/> {exerciseDisplayName(exercise.exercise_name)}</strong>{exerciseTechniqueDetail(exercise.exercise_name)&&<small>{exerciseTechniqueDetail(exercise.exercise_name)}</small>}{exercise.source_text&&<small>{exercise.source_text}</small>}{(exercise.workout_sets||[]).length?<div className="workout-detail-set-list">{[...exercise.workout_sets].sort((a,b)=>a.set_number-b.set_number).map((set,i)=><div key={set.id||i}><span>{interval&&set.reps==null&&set.load_kg!=null?'Arbeidsvekt':interval?'Intervall '+(set.set_number||i+1):'Sett '+(set.set_number||i+1)}</span><strong>{formatWorkoutSet(set)}{set.reps==null&&set.load_kg!=null&&<small className="acta-missing-reps">Reps ikkje registrerte</small>}</strong></div>)}</div>:<small>Ingen individuelle måleverdiar</small>}</article>)}
 function ComplexLines({results}){return results.map((r,i)=><div className="acta-complex" key={i}><strong>{r.name}</strong><span>{r.best_load_kg==null?'Tyngste ikkje registrert':r.best_load_kg+' kg · tyngste godkjende'}</span><small>{r.completed??'–'} fullførte · {r.partial??'–'} delvise · {r.failed??'–'} mislukka</small></div>)}
 function ActaReport({report,historical,victories=[]}){const labels=reportPartLabels(report.sections);return <section className="acta-report" aria-label="Treningsrapport per del"><small className="acta-kicker">ØKTDELAR</small>
  {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,amrap=isAmrap(p),scored=reportUsesRoundScore(p),totals=historical&&scored?reportRepTotals(p,s,report.level):null;const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0;const prs=victories.filter(v=>!p.warm&&p.rows.some(row=>String(row.exercise_name||'').toLowerCase()===String(v.name||'').toLowerCase()&&row.workout_sets?.some(set=>Number(set.reps)>0&&Number(set.load_kg)===Number(v.load_kg))));return <details key={p.id||i} className={'acta-part acta-accordion gg-wod-tone-'+cardTone(p)}>
@@ -69,6 +70,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [setDrafts,setSetDrafts]=useState({})
  const [teamDraft,setTeamDraft]=useState({})
  const [addedSets,setAddedSets]=useState({})
+ const [removedSets,setRemovedSets]=useState({})
  const [afterEntry,setAfterEntry]=useState(false),[variantDraft,setVariantDraft]=useState({}),[variantCatalogue,setVariantCatalogue]=useState([]),[confirmedParts,setConfirmedParts]=useState({}),[batchDraft,setBatchDraft]=useState({})
  const [sourceSchema,setSourceSchema]=useState(null)
  const [sourceStatus,setSourceStatus]=useState('')
@@ -77,7 +79,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [deleting,setDeleting]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setAfterEntry(false);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
+ useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setRemovedSets({});setAfterEntry(false);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
  useEffect(()=>{
   if(!workout.exercises)return
   setSetDrafts(Object.fromEntries(workout.exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))))
@@ -99,6 +101,9 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const relevantRoundScore=(!report&&(/amrap|for time|death by|ladder|couplet|triplet/i.test(workout.format||'')||isSamspel))||report?.sections.some(p=>isAmrap(p)||/death by|ladder/i.test(p.format||'')||p.format==='For Time'&&Number(p.score?.roundsCompleted)>0)
  const topStats=report?[...(hasNumber(data.elapsed_seconds)?[{label:'Registrert tid',value:formatWorkoutSeconds(data.elapsed_seconds)}]:[]),...(plannedSeconds>0&&historical?[{label:'Planlagt · øktdelar',value:formatCardTime(plannedSeconds)}]:[]),...(victories.length?[{label:'Personlege rekordar',value:victories.length}]:[])]:[]
  const exercises=workout.exercises||[]
+ const anatomicalExercises=workoutAnatomyExercises(workout)
+ const hasMuscleEvidence=summarizeMuscleExposure(documentedExerciseRows(anatomicalExercises)).classifiedSets>0
+ const plannedMuscleItems=ptSessionMuscleItems(workout).length?ptSessionMuscleItems(workout):exercises
  const canAfterEntry=!isSamspel&&!workout.detailLoading&&!workout.detailError&&!data.complex_results?.length&&!data.block_primary_results?.length&&data.source==='handgelenk'&&exercises.length>0
  const recordedParts=Array.isArray(data.block_summary)?data.block_summary:[]
  const originalFor=(ex,i)=>data.exercise_results?.[i]?.substitution?.original?.exercise_name||ex.exercise_name
@@ -117,13 +122,13 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const setField=(id,field,value)=>setSetDrafts(previous=>({...previous,[id]:{...previous[id],[field]:value}}))
  useEffect(()=>{const handle=e=>{e.preventDefault();if(menuOpen){setMenuOpen(false);return}requestBack()};window.addEventListener('gg:workout-back',handle);return()=>window.removeEventListener('gg:workout-back',handle)},[editing,menuOpen,onBack,saving,deleting])
  function requestBack(){if(saving||deleting)return;if(editing&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;onBack()}
- function cancelEdit(){setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setError('')}
+ function cancelEdit(){setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setRemovedSets({});setError('')}
  function beginEdit(nextMode,completeEntry=false){
   setError('');setNotice('');setMenuOpen(false)
   if(nextMode==='correction'&&isSynchron){setError('SYNCHRON-resultat krev samordna korrigering av lagfordelinga. Notat kan redigerast.');return}
   if(nextMode==='correction'&&isSamspel){if(!samspelCorrectionFields(workout).length){setError('Dette eldre lagoppsettet kan ikkje korrigerast her. Notat kan redigerast.');return}setTeamDraft(samspelCorrectionDraft(workout));setForm(initialForm(workout));setEditMode('team');setEditing(true);return}
   if(nextMode==='correction'&&(complexResults.length||primaryResults.length)){setError('Programmerte delresultat krev eiga resultatkorrigering. Notat kan framleis redigerast.');return}
-  setAfterEntry(completeEntry);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setForm(initialForm(workout));setEditMode(nextMode);setEditing(true)
+  setRemovedSets({});setAfterEntry(completeEntry);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setForm(initialForm(workout));setEditMode(nextMode);setEditing(true)
   if(nextMode==='correction')supabase.from('exercises').select('id,name,is_active').eq('is_active',true).order('name').then(({data,error})=>{if(!error)setVariantCatalogue(data||[]);else setSourceStatus('Øvingsvariantane kunne ikkje hentast. Prøv på nytt.');})
   if(nextMode==='correction'&&workout.source_wod_id){
    setSourceStatus('Hentar oppsett frå WOD-biblioteket …')
@@ -214,6 +219,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    if(editMode==='correction'&&patch.score_reps!=null&&!Number.isInteger(patch.score_reps))throw new Error('Reps må vera eit heilt tal.')
    // Validate all set values before writing anything.
    const changedSets=editMode==='note'?[]:exercises.flatMap(ex=>(ex.workout_sets||[]).flatMap(set=>{
+    if(removedSets[set.id])return []
     const draft=setDrafts[set.id]||initialSetValues(set)
     if(Object.keys(draft).every(key=>String(draft[key]??'')===String(set[key]??'')))return []
     return [{id:set.id,values:{
@@ -222,6 +228,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      time_text:String(draft.time_text??'').trim()||null
     }}]
    }))
+   const deletedSets=editMode==='correction'?exercises.flatMap(ex=>(ex.workout_sets||[]).filter(set=>removedSets[set.id]).map(set=>({id:set.id,exerciseId:ex.id}))):[]
    const newValues=editMode==='note'?[]:exercises.flatMap(ex=>(addedSets[ex.id]||[]).filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({
      workout_exercise_id:ex.id,set_number:row.set_number,reps:optionalNumber(row.reps),
      load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),
@@ -231,6 +238,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      if(row.reps!=null&&!Number.isInteger(row.reps))throw new Error('Repetisjonar må vera heile tal.')
      if(row.height_cm!=null&&row.height_cm<=0)throw new Error('Bokshøgd må vera større enn null.')
    }
+   if(deletedSets.length&&Array.isArray(data.exercise_results)&&data.exercise_results.length&&(!exercises.every((ex,i)=>data.exercise_results[i]?.exercise_name===ex.exercise_name)||data.exercise_results.length!==exercises.length))throw new Error('Øvingane i den lagra økta samsvarar ikkje. Kan ikkje fjerna sett sikkert.')
    const substitutions=editMode==='correction'?exercises.flatMap((ex,index)=>{
     const draft=variantDraft[ex.id];if(!draft?.id)return []
     const choice=variantsFor(ex,index).find(x=>x.id===draft.id)
@@ -239,15 +247,10 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
     if(!snapshot||snapshot.exercise_name!==ex.exercise_name)throw Error('Kan ikkje identifisera øvinga sikkert i den lagra økta.')
     return [{ex,index,choice,snapshot:actualExerciseSnapshot(ex,snapshot,choice,draft.standard||'')}]
    }):[]
-   if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
+   if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||deletedSets.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
      const snapshots=workout.result_data.exercise_results||[]
      patch.result_data={...workout.result_data,exercise_results:exercises.map((ex,index)=>{
-       const sets=[...(ex.workout_sets||[]).map(set=>{
-         const row=setDrafts[set.id]||initialSetValues(set)
-         return {reps:optionalNumber(row.reps),load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),time_seconds:optionalNumber(row.time_seconds),time_text:String(row.time_text||'').trim()||null}
-       }),...(addedSets[ex.id]||[]).filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({
-         reps:optionalNumber(row.reps),load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),time_seconds:optionalNumber(row.time_seconds),time_text:String(row.time_text||'').trim()||null
-       }))]
+       const sets=correctedSetSnapshots(ex,snapshots[index],setDrafts,addedSets[ex.id]||[],removedSets,optionalNumber)
        const substitute=substitutions.find(s=>s.index===index)
        return {...(substitute?.snapshot||snapshots[index]||{}),exercise_name:substitute?.choice.name||ex.exercise_name,sets}
      })}
@@ -271,6 +274,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    for(const change of substitutions){
     const {data:updated,error:variantError}=await supabase.from('workout_exercises').update({exercise_id:change.choice.id,exercise_name:change.choice.name,source_text:'Skalert frå '+change.snapshot.substitution.original.exercise_name+(change.snapshot.substitution.standard?' · '+change.snapshot.substitution.standard:'')}).eq('id',change.ex.id).eq('workout_log_id',workout.id).select('id').maybeSingle()
     if(variantError||!updated)throw variantError||Error('Øvingsvarianten kunne ikkje lagrast.')
+    updatedCount++
+   }
+   for(const set of deletedSets){
+    const {data:removed,error:removeError}=await supabase.from('workout_sets').delete().eq('id',set.id).eq('workout_exercise_id',set.exerciseId).select('id').maybeSingle()
+    if(removeError||!removed)throw removeError||new Error('Eitt sett kunne ikkje fjernast. Opna økta på nytt.')
     updatedCount++
    }
    const {data:savedWorkout,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
@@ -310,11 +318,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      <p className="workout-finish-help">Kontroller kvar øving. Legg til sett der resultat manglar; inga vekt blir gjetta.</p>
      <div className="workout-detail-exercise-list">
       {exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
-       <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
+       <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exerciseDisplayName(exercise.exercise_name)}</strong></div>{exerciseTechniqueDetail(exercise.exercise_name)&&<small className="gg-exercise-technique">{exerciseTechniqueDetail(exercise.exercise_name)}</small>}
        {variantsFor(exercise,index).length>0&&<div className="workout-detail-edit-card"><label>Faktisk utført øving<select value={variantDraft[exercise.id]?.id||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{id:e.target.value,standard:''}}))}><option value="">{exercise.exercise_name} · uendra</option>{variantsFor(exercise,index).filter(x=>x.id!==exercise.exercise_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{variantDraft[exercise.id]?.id&&<label>Standard / oppsett (t.d. ringhøgd, fotplassering, strikk)<input maxLength={120} value={variantDraft[exercise.id]?.standard||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{...v[exercise.id],standard:e.target.value}}))}/></label>}</div>}
        {afterEntry&&!exercise.workout_sets?.length&&<div className="workout-detail-edit-grid">{[['count','Sett'],['reps','Reps / mønster'],['load','Kg per sett']].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={exercise.exercise_name+' · '+label} pattern={field==='reps'} decimal={field==='load'} field={'batch-'+field} placeholder={field==='reps'?'6 eller 21-15-9':''} value={batchDraft[exercise.id]?.[field]||''} onValueChange={value=>setBatchDraft(v=>({...v,[exercise.id]:{...v[exercise.id],[field]:value}}))}/></label>)}<button type="button" className="secondary-button" onClick={()=>batchSets(exercise)}>Fyll inn sett</button></div>}
-       {(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
-        <span>Sett {set.set_number}</span>
+       {(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=>removedSets[set.id]?<div key={set.id} className="gg-removed-set"><span>Sett {set.set_number} · blir fjerna ved lagring</span><button type="button" className="secondary-button" onClick={()=>setRemovedSets(v=>({...v,[set.id]:false}))}>Angra</button></div>:<div className="workout-detail-edit-set" key={set.id}>
+        <span>Sett {set.set_number}<button type="button" className="gg-remove-set" aria-label={'Fjern sett '+set.set_number+' i '+exercise.exercise_name} onClick={()=>{inputPad.close();setRemovedSets(v=>({...v,[set.id]:true}))}}><Trash2 size={17}/></button></span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={label+' · sett '+set.set_number+' · '+exercise.exercise_name} decimal={field!=='reps'} field={field} value={setDrafts[set.id]?.[field]??''} onValueChange={value=>setField(set.id,field,value)}/></label>)}
         <label className="workout-detail-edit-time">Tidsnotat<input aria-label={'Tidsnotat for sett '+set.set_number} value={setDrafts[set.id]?.time_text??''} onChange={e=>setField(set.id,'time_text',e.target.value)}/></label>
        </div>)}
@@ -322,7 +330,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
         <span>Sett {row.set_number} · nytt</span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={label+' · nytt sett '+row.set_number+' · '+exercise.exercise_name} decimal={field!=='reps'} field={field} value={row[field]??''} onValueChange={value=>updateAdded(exercise.id,row.localId,field,value)}/></label>)}
         <label className="workout-detail-edit-time">Tidsnotat<input value={row.time_text??''} onChange={e=>updateAdded(exercise.id,row.localId,'time_text',e.target.value)}/></label>
-        <button type="button" className="secondary-button" onClick={()=>setAddedSets(prev=>({...prev,[exercise.id]:(prev[exercise.id]||[]).filter(x=>x.localId!==row.localId)}))}>Fjern nytt sett</button>
+        <button type="button" className="gg-remove-new-set secondary-button" aria-label={'Fjern nytt sett '+row.set_number} onClick={()=>{inputPad.close();setAddedSets(prev=>({...prev,[exercise.id]:(prev[exercise.id]||[]).filter(x=>x.localId!==row.localId)}))}}><Trash2 size={17}/> Fjern sett</button>
        </div>)}
        <button type="button" className="secondary-button" onClick={()=>addSet(exercise)}><Dumbbell size={15}/> Legg til sett</button>
       </article>)}
@@ -335,14 +343,14 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {isSynchron&&<SynchronDisposition timeline={synchronHistoryTimeline(workout)}/>}
      {Array.isArray(data.skill_practice)&&data.skill_practice.length>0&&<section className="workout-detail-timing" aria-label="Ferdigheitstrening"><h3>Progresjonstrening</h3>{data.skill_practice.filter(p=>['practiced','skipped'].includes(p.status)).map(p=><div className="gg-skill-progress-row" key={p.block_id}><div><strong>{p.title||p.concept_id}</strong><small>Steg {p.stage} · {p.status==='practiced'?'Øvd':'Hoppa over'}</small></div></div>)}<small>Øvingshistorikk, ikkje PT-godkjend meistring.</small></section>}
      {isSynchron&&<section className="workout-detail-timing" aria-label="Samspel · mitt resultat"><h3>Samspel · mitt resultat</h3><p>{data.completed===true?'Lagets mål nådd':'Delvis / ikkje stadfesta fullført'}{Number.isFinite(data.elapsed_seconds)?' · Felles økttid '+formatWorkoutSeconds(data.elapsed_seconds):''}</p><small>Individuelt kontrollert bidrag. Estimat og sjølvrapporterte lagbidrag gir ikkje personleg rekord.</small>{synchronRows.length===0?<p>Individuelle resultatdata manglar eller har ukjent versjon.</p>:synchronRows.map((row,i)=><article key={i} className="workout-detail-edit-card"><strong>{row.exercise_name}</strong><p>{row.amount===null?'Ukjend mengd':row.amount+' '+({reps:'reps',seconds:'sek',meters:'m',calories:'cal'}[row.unit])} · {row.quality==='confirmed'?'Sjølvrapportert faktisk mengd':row.quality==='estimated'?'Estimert':'Ukjend'}</p><small>Arbeidsbolk {formatWorkoutSeconds(Math.round(row.assigned_seconds))}{row.team_actual!==null?' · Lagresultat '+row.team_actual+' '+({reps:'reps',seconds:'sek',meters:'m',calories:'cal'}[row.unit]):''}</small>{row.segments.length>0&&<details><summary>Belastning og arbeidsbolkar</summary>{row.segments.map((seg,j)=><p key={j}>{formatWorkoutSeconds(Math.round(seg.seconds))} · {seg.variant}{seg.loadKg!==null?' · '+seg.loadKg+' kg':''}{seg.relativeLoad&&<small> · {seg.relativeLoad.percent} % av dokumentert 1RM ({seg.relativeLoad.referenceKg} kg, {seg.relativeLoad.ageDays} dagar før økta)</small>}</p>)}</details>}</article>)}</section>}
-     {data.samspel&&<section className="workout-detail-timing"><h3>Samspel · lagresultat</h3><p>{data.completed===false||data.completion_status==='incomplete'?'Delvis / ikkje stadfesta':data.completed===true?'Registrert fullført':'Gjennomføringsstatus ikkje registrert'}</p>{data.samspel.main_track==='relay'&&workout.score_rounds!=null&&<p>{workout.score_rounds} fullførte lagrundar</p>}{!data.samspel.main_track&&workout.score_rounds!=null&&<p>{workout.score_rounds} rundar{workout.score_reps!=null?' + '+workout.score_reps+' reps':''}</p>}{['quality','emom',undefined].includes(data.samspel.main_track)&&!Array.isArray(data.samspel.station_tasks)&&<p>{data.samspel.metric==='distance'?workout.score_distance!=null?workout.score_distance+' m':'Distanse ikkje registrert':workout.score_calories!=null?workout.score_calories+' cal':'Kaloriar ikkje registrerte'}</p>}<small>Lagresultat, ikkje individuell prestasjon. Sjå registrerte utøvarbidrag nedanfor.</small></section>}<SamspelParticipantResults samspel={workout.result_data?.samspel}/>{compositeSamspel&&data.samspel_blocks.map(part=><section className="workout-detail-timing" key={part.block_id}><h3>{part.title} · Samspel</h3><p>{part.completed?'Registrert fullført':'Delvis / ikkje utført'}{part.distance!=null?' · '+part.distance+' m':''}{part.calories!=null?' · '+part.calories+' cal':''}{part.relay_rounds!=null?' · '+part.relay_rounds+' lagrundar':''}</p><SamspelParticipantResults samspel={part.samspel}/></section>)}{report&&<ActaReport key={workout.id} report={report} historical={historical} victories={victories}/>}     {!workout.detailLoading&&!workout.detailError&&<details className="acta-aux"><summary><Activity size={18}/><span>Muskelkart<small>Utført økt</small></span><ChevronDown className="acta-chevron" size={17}/></summary><div className="acta-aux-content">{isSynchron?<AnatomyEvidence observedSegments={synchronHistoryExposure(workout)} scope="Observerte Samspel-bolkar"/>:isSamspel||data.wod_engine?.participation&&data.wod_engine.participation!=='individual'?<AnatomyEvidence exercises={ptSessionMuscleItems(workout)} scope="Lagøkta · øvingsprofil" planned compact/>:<AnatomyEvidence exercises={workoutAnatomyExercises(workout)} scope="Registrert individuelt arbeid" compact/>}</div></details>}{note.personal&&<details className="acta-aux"><summary><FileText size={18}/><span>Notat frå økta<small>{note.personal.split('\n')[0]}</small></span><ChevronDown className="acta-chevron" size={17}/></summary><div className="acta-aux-content"><p className="acta-note-text">{note.personal}</p></div></details>} {!isSamspel&&!report&&(workout.result_data?.flow_session_status==='done'||workout.result_data?.flow_completion?.length>0)&&<section className="workout-detail-timing"><h3>Gjennomføring</h3>{workout.result_data.flow_session_status==='done'&&<p>Økta er stadfesta utført.</p>}{(workout.result_data.flow_completion||[]).map(part=><div key={part.id}><strong>{part.title}</strong><p>{part.status==='done'?'Utført':part.status==='partial'?'Delvis utført':'Ikkje utført'}</p></div>)}</section>}{!isSamspel&&!report&&primaryResults.length>0&&<section className="workout-detail-timing"><h3>Hovudresultat per del</h3>{primaryResults.map((result,index)=><div key={result.block_id||index}><strong>{result.title}</strong><p>{result.label}: {result.type==='none'?'Ingen score':result.value==null?'Ikkje registrert':result.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[result.value]||'Ikkje registrert'):result.value+' '+(result.unit||'')}</p></div>)}</section>}
+     {data.samspel&&<section className="workout-detail-timing"><h3>Samspel · lagresultat</h3><p>{data.completed===false||data.completion_status==='incomplete'?'Delvis / ikkje stadfesta':data.completed===true?'Registrert fullført':'Gjennomføringsstatus ikkje registrert'}</p>{data.samspel.main_track==='relay'&&workout.score_rounds!=null&&<p>{workout.score_rounds} fullførte lagrundar</p>}{!data.samspel.main_track&&workout.score_rounds!=null&&<p>{workout.score_rounds} rundar{workout.score_reps!=null?' + '+workout.score_reps+' reps':''}</p>}{['quality','emom',undefined].includes(data.samspel.main_track)&&!Array.isArray(data.samspel.station_tasks)&&<p>{data.samspel.metric==='distance'?workout.score_distance!=null?workout.score_distance+' m':'Distanse ikkje registrert':workout.score_calories!=null?workout.score_calories+' cal':'Kaloriar ikkje registrerte'}</p>}<small>Lagresultat, ikkje individuell prestasjon. Sjå registrerte utøvarbidrag nedanfor.</small></section>}<SamspelParticipantResults samspel={workout.result_data?.samspel}/>{compositeSamspel&&data.samspel_blocks.map(part=><section className="workout-detail-timing" key={part.block_id}><h3>{part.title} · Samspel</h3><p>{part.completed?'Registrert fullført':'Delvis / ikkje utført'}{part.distance!=null?' · '+part.distance+' m':''}{part.calories!=null?' · '+part.calories+' cal':''}{part.relay_rounds!=null?' · '+part.relay_rounds+' lagrundar':''}</p><SamspelParticipantResults samspel={part.samspel}/></section>)}{report&&<ActaReport key={workout.id} report={report} historical={historical} victories={victories}/>}     {!workout.detailLoading&&!workout.detailError&&<details className="acta-aux"><summary><Activity size={18}/><span>Muskelkart<small>Utført økt</small></span><ChevronDown className="acta-chevron" size={17}/></summary><div className="acta-aux-content">{isSynchron?<AnatomyEvidence observedSegments={synchronHistoryExposure(workout)} scope="Observerte Samspel-bolkar"/>:isSamspel||data.wod_engine?.participation&&data.wod_engine.participation!=='individual'?<AnatomyEvidence exercises={ptSessionMuscleItems(workout)} scope="Lagøkta · øvingsprofil" planned compact/>:<><AnatomyEvidence exercises={anatomicalExercises} scope="Registrert individuelt arbeid" compact/>{!hasMuscleEvidence&&plannedMuscleItems.length>0&&<details className="gg-planned-muscle-fallback"><summary>Sjå muskelgruppene for øvingane i programmet</summary><AnatomyEvidence exercises={plannedMuscleItems} scope="Øvingsprofil – ikkje stadfesta gjennomføring" planned compact/></details>}</>}</div></details>}{note.personal&&<details className="acta-aux"><summary><FileText size={18}/><span>Notat frå økta<small>{note.personal.split('\n')[0]}</small></span><ChevronDown className="acta-chevron" size={17}/></summary><div className="acta-aux-content"><p className="acta-note-text">{note.personal}</p></div></details>} {!isSamspel&&!report&&(workout.result_data?.flow_session_status==='done'||workout.result_data?.flow_completion?.length>0)&&<section className="workout-detail-timing"><h3>Gjennomføring</h3>{workout.result_data.flow_session_status==='done'&&<p>Økta er stadfesta utført.</p>}{(workout.result_data.flow_completion||[]).map(part=><div key={part.id}><strong>{part.title}</strong><p>{part.status==='done'?'Utført':part.status==='partial'?'Delvis utført':'Ikkje utført'}</p></div>)}</section>}{!isSamspel&&!report&&primaryResults.length>0&&<section className="workout-detail-timing"><h3>Hovudresultat per del</h3>{primaryResults.map((result,index)=><div key={result.block_id||index}><strong>{result.title}</strong><p>{result.label}: {result.type==='none'?'Ingen score':result.value==null?'Ikkje registrert':result.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[result.value]||'Ikkje registrert'):result.value+' '+(result.unit||'')}</p></div>)}</section>}
      {!isSamspel&&!report&&complexResults.length>0&&<section className="workout-detail-timing"><h3>Kompleksresultat</h3>{complexResults.map((result,i)=><div key={i}><strong>{result.name}</strong><p>Tyngste godkjende: {result.best_load_kg==null?'Ikkje registrert':result.best_load_kg+' kg'} · {result.completed} fullførte · {result.partial} delvise · {result.failed} mislukka</p></div>)}</section>}
      {(splitSeconds.length>0||note.system.length>0)&&<details className="acta-aux"><summary><Clock3 size={17}/><span>Timer og rundetider</span><ChevronDown className="acta-chevron" size={17}/></summary><div className="acta-aux-content">{note.system.filter(line=>!/^Mellomtider:/i.test(line)).map((line,index)=><p key={index}>{line}</p>)}{splitSeconds.length>0?<div className="workout-detail-splits">{splitSeconds.map((seconds,index)=><span key={index}>R{index+1} <b>{formatWorkoutSeconds(seconds)}</b></span>)}</div>:note.system.filter(line=>/^Mellomtider:/i.test(line)).map((line,index)=><p key={index}>{line}</p>)}</div></details>}
      {!isSamspel&&!report&&<div className="workout-detail-exercises-head"><h3><Dumbbell size={18}/> Øvingar og sett</h3><span>{exercises.length} øvingar</span></div>}
      {workout.detailLoading&&<div className="training-state"><LoaderCircle className="spin" size={17}/> Hentar øvingsdetaljane …</div>}
      {workout.detailError&&<div className="auth-error" role="alert">{workout.detailError}</div>}
      {!isSamspel&&!report&&<div className="workout-detail-exercise-list">{exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
-      <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
+      <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exerciseDisplayName(exercise.exercise_name)}</strong>{exerciseTechniqueDetail(exercise.exercise_name)&&<small>{exerciseTechniqueDetail(exercise.exercise_name)}</small>}</div>
       {exercise.source_text&&<p>{exercise.source_text}</p>}
       <div className="workout-detail-set-list">{(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div key={set.id}><span>Sett {set.set_number}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>
      </article>)}</div>}

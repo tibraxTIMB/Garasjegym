@@ -113,3 +113,12 @@ const correctedSkipped={workout_exercises:[{exercise_name:'Bench Press',workout_
 assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises(correctedSkipped)),[])
 
 assert.deepEqual(workoutAnatomyExercises({...ergLog,result_data:{...ergLog.result_data,samspel:{main_track:'quality',participant_results:[{slot:1,quality_status:'done',erg_value:500}]}}}),[])
+
+assert.ok(anatomyForExercise('BR Reverse Lunge').primary.includes('quadriceps'))
+assert.ok(anatomyForExercise('Cluster').primary.includes('front_deltoids'))
+assert.ok(anatomyForExercise('Situps').primary.includes('abdominals'))
+const correctedLunge={exercises:[{exercise_name:'BR Reverse Lunge',workout_sets:[{set_number:1,reps:6,load_kg:55}]}],workout_exercises:[]};
+assert.equal(summarizeMuscleExposure(documentedExerciseRows(workoutAnatomyExercises(correctedLunge))).roles.quadriceps.primary,1)
+
+const sparse={exercises:[{exercise_name:'BR Reverse Lunge',workout_sets:[{set_number:3,reps:6,load_kg:55}]}],workout_exercises:[],result_data:{exercise_results:[{exercise_name:'BR Reverse Lunge',sets:[{set_number:1,reps:6,flow_status:'skipped'},{set_number:3,reps:6,flow_status:'done'}]}]}};
+assert.equal(documentedExerciseRows(workoutAnatomyExercises(sparse)).length,1)
