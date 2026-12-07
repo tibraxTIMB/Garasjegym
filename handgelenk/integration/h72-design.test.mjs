@@ -16,7 +16,8 @@ test('Garmin native custom menu is shared across idle library and shortcuts; no 
  assert.match(design,/class HgMenuCard extends Ui.CustomMenuItem/);
  assert.match(design,/CustomMenuItem.initialize\(id,\{:drawable=>labelView\}\)/);
  assert.match(design,/labelView.focused=isFocused\(\)/);
- assert.equal((app.match(/new HgMenuFactory\(hgAccent\(/g)||[]).length,2);
+ assert.equal((app.match(/new HgMenuFactory\(hgAccent\(/g)||[]).length,3);
+ assert.match(app,/Ui.pushView\(menu,new HgFreeTrainingDelegate/);
  assert.match(app,/if\(!nativeCommandEligible\(\)\|\|!\(Ui has :Menu2\)\)/);
  assert.match(app,/Ui.pushView\(menu,new HgNativeLibraryDelegate/);
  assert.match(face,/accent=hgAccent\(theme\)/);
