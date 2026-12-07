@@ -38,3 +38,14 @@ input[type="checkbox"]:not([role="switch"]):disabled{opacity:.42;cursor:not-allo
 @media (prefers-reduced-motion:no-preference){
  input[type="checkbox"]:not([role="switch"]){transition:background-color .12s,border-color .12s}
 }
+
+/* Mobile input and popup contract: retain real native semantics. */
+.app-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea):focus-visible{outline:2px solid #ffd083;outline-offset:2px}
+.app-shell :is(input,select,textarea)[aria-invalid=true]{border-color:#f09b90!important}
+.app-shell input[type=range]{accent-color:#f3ad48;min-height:44px;max-width:100%}
+.app-shell input[type=range]:focus-visible{outline:2px solid #ffd083;outline-offset:2px}
+.app-shell input[type=radio]{accent-color:#f3ad48}
+input[type=checkbox]:not([role=switch]):indeterminate{border-color:#f3ad48;background:#f3ad48 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14' stroke='%231b1c1a' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.gg-native-select-sheet{overscroll-behavior:contain}
+.gg-native-option-group button:focus-visible{outline:2px solid #ffd083;outline-offset:-3px}
+@media(pointer:coarse){.gg-native-option-group button{min-height:44px}.app-shell :is(.inline-check,.pt2-check){min-height:44px}}
