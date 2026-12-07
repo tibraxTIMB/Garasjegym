@@ -85,3 +85,37 @@ test('calendar program launch retains session identity and uses server start aut
  assert.match(hub,/onOpenProgramSession=\{onOpenProgramSession\}/)
  assert.match(app,/<ScheduleHub[^\n]*onOpenProgramSession=\{session=>\{setLaunchWodId\(session\.wod_id\|\|null\);setLaunchAssignmentId\(null\);setLaunchProgramSessionId\(session\.id\)/)
 })
+
+import {appointmentDuration,appointmentEnd,shiftAppointmentStart,linkedAppointmentWods} from '../src/lib/calendarAppointment.js'
+test('moving tomorrow preserves one-hour appointment; duration uses actual elapsed time',()=>{
+ assert.equal(shiftAppointmentStart('2026-12-08T19:00','2026-12-07T19:00','2026-12-07T20:00'),'2026-12-08T20:00')
+ assert.equal(appointmentEnd('2026-12-08T19:00',45),'2026-12-08T19:45')
+ assert.equal(appointmentDuration('2026-12-08T19:00','2026-12-07T20:00'),60)
+ assert.equal(shiftAppointmentStart('2026-12-08T23:30','2026-12-07T19:00','2026-12-07T20:00'),'2026-12-09T00:30')
+})
+test('calendar editor uses independent scroll and persistent submit; WOD picker locks saved appointment',()=>{
+ const admin=read('../src/components/CalendarAdmin.jsx')
+ const schedule=read('../src/components/PTSchedule.jsx')
+ const css=read('../src/components/calendar-appointment.css')
+ assert.match(admin,/showForm&&createPortal/)
+ assert.match(admin,/gg-appointment-footer/)
+ assert.match(admin,/initialAppointmentId=\{assignTarget.session.id\}/)
+ assert.match(schedule,/useState\(initialAppointmentId\)/)
+ assert.match(schedule,/disabled=\{!!initialAppointmentId\|\|busy\}/)
+ assert.match(css,/\.gg-appointment-body[^\n]*\{[^}]*overflow:auto/)
+})
+
+test('customer calendar consolidates only own active assignments with a real appointment',()=>{
+ const s={id:'pt1',client_id:'me',status:'planned',starts_at:'2026-12-08T18:00:00Z'}
+ const a={id:'a1',member_id:'me',linked_session_id:'pt1',status:'assigned',wods:{id:'w1',name:'Introkurs 4'},coach_note:'Les om snatch'}
+ const second={...a,id:'a2',status:'in_progress',wods:{id:'w2',name:'Oppfølging'}}
+ const result=linkedAppointmentWods([s],[a,a,second,{...a,id:'foreign',member_id:'other'},{...a,id:'cancelled',status:'cancelled'},{...a,id:'missing',wods:null}], 'me')
+ assert.deepEqual([...result.attached],['a1','a2'])
+ assert.deepEqual(result.grouped.get('pt1').map(x=>[x.wodId,x.id]),[['w1','a1'],['w2','a2']])
+ for(const status of ['cancelled','completed'])assert.equal(linkedAppointmentWods([{...s,status}],[a],'me').attached.size,0)
+ assert.equal(linkedAppointmentWods([{...s,client_id:'other'}],[a],'me').attached.size,0)
+ assert.equal(linkedAppointmentWods([],[a],'me').attached.size,0)
+ const personal=read('../src/components/PersonalCalendar.jsx')
+ assert.match(personal,/if\(linked.attached.has\(assignment.id\)\)continue/)
+ assert.match(personal,/onOpenAssignment\(w.wodId,w.id\)/)
+})
