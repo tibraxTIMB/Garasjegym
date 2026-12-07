@@ -31,7 +31,7 @@ export function useResultInputPad(editing){
 export function ResultNumberInput({value,onValueChange,decimal=false,negative=false,pattern=false,field,...props}){
  const pad=useContext(ResultInputContext)
  const activate=element=>pad?.activate({element,onValueChange,decimal,negative,pattern,label:props['aria-label']||'Tal'})
- return <input {...props} type="text" inputMode="none" autoComplete="off" data-gg-result-number="" data-flow-field={field||undefined} value={value??''} onFocus={e=>activate(e.currentTarget)} onClick={e=>activate(e.currentTarget)} onChange={e=>{const next=flowAcceptValue(e.target.value,{decimal,negative,pattern});if(next!==null){pad?.hardwareEdit();onValueChange(next)}}} onKeyDown={e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.key==='Enter'?pad?.move(1):pad?.close()}}}/>
+ return <input {...props} type="text" inputMode="none" autoComplete="off" data-gg-result-number="" data-flow-field={field||undefined} value={value??''} onFocus={e=>activate(e.currentTarget)} onClick={e=>activate(e.currentTarget)} onChange={e=>{const next=flowAcceptValue(e.target.value,{decimal,negative,pattern});if(next!==null){pad?.hardwareEdit();onValueChange(next)}}} onKeyDown={e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.key==='Enter'?pad?.move(e.shiftKey?-1:1):pad?.close()}}}/>
 }
 export function ResultInputPad({pad}){
  const a=pad.active,list=pad.fields(),index=list.indexOf(a.element)
