@@ -1,0 +1,37 @@
+name: SAMSPEL Lean · isolated checks
+on:
+  pull_request:
+    paths:
+      - 'v2/src/lib/personalPartnerRuntime.js'
+      - 'v2/src/lib/personalYgig.js'
+      - 'v2/src/components/Training.jsx'
+      - 'v2/src/components/WorkoutDetail.jsx'
+      - 'v2/src/components/SessionStartReview.jsx'
+      - 'v2/scripts/personal-ygig.test.mjs'
+      - '.github/workflows/samspel-lean-check.yml'
+  push:
+    branches:
+      - 'feature/samspel-lean-rotation'
+permissions:
+  contents: read
+concurrency:
+  group: samspel-lean-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  partner-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/personal-ygig.test.mjs scripts/pr-metrics.test.mjs scripts/pr-victory.test.mjs
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_isolated-test-not-production

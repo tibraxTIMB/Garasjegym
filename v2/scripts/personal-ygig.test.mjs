@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed} from '../src/lib/personalYgig.js'
+import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed,personalPartnerLabel,withoutPersonalPartnerNote,renamePersonalPartner} from '../src/lib/personalYgig.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from '../src/lib/performanceEvidence.js'
 import {youGoIGoConfig,samspelRotation,appendSamspelSwap} from '../src/lib/samspel.js'
 const wod={id:'wod-1',format:'AMRAP',duration_minutes:4,timer_settings:{workout_schema:{duration_seconds:240,items:[{exercise_name:'Wall Ball',reps:6}],wod_engine:{participation:'individual',blocks:[{format:'AMRAP',participation:'individual'}]}}}}
@@ -29,7 +29,7 @@ test('manual role changes do not count rounds',()=>{
 test('launch stays optional and personal result uses existing owner RPC',()=>{
  const source=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
  assert.match(source,/personalYgig=personalYgigSelected/)
- assert.match(source,/onStartYgig=\{canPersonalYgig\?/)
+ assert.match(source,/partnerOptions=\{personalOptions\}/)
  assert.match(source,/personalYgigResult\(personalYgig\)/)
  assert.match(source,/member_id:memberId,save_token:saveToken/)
  assert.match(source,/supabase\.rpc\('save_workout_with_pt_links'/)
@@ -58,4 +58,69 @@ test('own actual weighted repetitions count; team results and load without reps 
  assert.equal(deriveExerciseRecords([own,team,unconfirmed])[0].records.find(r=>r.key==='load').value,100)
  assert.equal(deriveBenchmarkRecords([own],['wod-1']).length,0)
  assert.equal(findPRVictories([{exercise_name:'Deadlift',sets:[{reps:1,load_kg:110}]}],[own,team,unconfirmed])[0].previous_kg,100)
+})
+
+import {personalPartnerOptions,selectedPersonalPartner,chipperCountDown,invalidPersonalPartnerSelection,personalPartnerIncomplete} from '../src/lib/personalPartnerRuntime.js'
+const withFormat=(format,items,extra={})=>({...wod,format,timer_settings:{workout_schema:{duration_seconds:240,items,...extra}}})
+test('only compatible modes, no modifications to prescribed source',()=>{
+ const amrap=withFormat('AMRAP',[{exercise_name:'Burpees',reps:6}])
+ assert.deepEqual(personalPartnerOptions(amrap).map(p=>p.mode),['YGIG','Synkron'])
+ const selected={...amrap,personal_partner_mode:'Synkron'}
+ assert.equal(selectedPersonalPartner(selected).mode,'Synkron')
+ assert.equal(selectedPersonalPartner(selected,{assignmentId:'a'}),null)
+ assert.equal(selected.timer_settings,amrap.timer_settings)
+ const engine=withFormat('AMRAP',[{exercise_name:'Row',row_unit:'cal',row_value:10},{exercise_name:'Burpee',reps:6}])
+ assert.equal(personalPartnerOptions(engine).find(p=>p.mode==='Engine Swap').manual,true)
+})
+test('timed swaps use complete rotations, with no inferred personal sets',()=>{
+ const items=[{exercise_name:'Back Squat',reps:6},{exercise_name:'Pendlay Row',reps:8}]
+ const emom=withFormat('EMOM',items)
+ const d=personalPartnerOptions(emom).find(p=>p.mode==='Double EMOM')
+ assert.equal(d.sets,2)
+ assert.deepEqual(samspelRotation(d.config,{elapsed:0,target:240}).roles,['A · Back Squat','B · Pendlay Row'])
+ assert.deepEqual(samspelRotation(d.config,{elapsed:60,target:240}).roles,['B · Pendlay Row','A · Back Squat'])
+ assert.equal(personalPartnerOptions(withFormat('EMOM',items,{duration_seconds:180})).some(p=>p.mode==='Double EMOM'),false)
+ const engine=personalPartnerOptions(withFormat('EMOM',[{exercise_name:'Row',row_unit:'cal'},items[0]])).find(p=>p.mode==='Engine Swap')
+ assert.equal(engine.sets,2)
+ assert.equal(engine.config.switch_seconds,60)
+})
+test('Free Split target dimensions and explicit bounded count-down',()=>{
+ const chipper=withFormat('Chipper',[{exercise_name:'Wall Ball',reps:100},{exercise_name:'Row',row_unit:'cal',row_value:80}])
+ const p=personalPartnerOptions(chipper).find(x=>x.mode==='Free Split')
+ assert.deepEqual(p.config.targets.map(t=>[t.target_reps,t.unit]),[[100,'reps'],[80,'cal']])
+ assert.equal(chipperCountDown(100,95,10),100)
+ assert.equal(chipperCountDown(100,95,5),100)
+ assert.equal(chipperCountDown(100,20,5),25)
+ assert.equal(chipperCountDown(100,20,-5),20)
+ assert.deepEqual(personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:0}])),[])
+})
+
+test('restored mode cannot silently degrade to solo and early timed exit is incomplete',()=>{
+ const emom=withFormat('EMOM',[{exercise_name:'Back Squat',reps:6},{exercise_name:'Pendlay Row',reps:8}])
+ const selected={...emom,personal_partner_mode:'Double EMOM'}
+ const runtime=selectedPersonalPartner(selected)
+ assert.equal(invalidPersonalPartnerSelection(selected,runtime),false)
+ assert.equal(invalidPersonalPartnerSelection(selected,null),true)
+ assert.equal(invalidPersonalPartnerSelection(emom,null),false)
+ assert.equal(personalPartnerIncomplete(runtime,{elapsed:239}),true)
+ assert.equal(personalPartnerIncomplete(runtime,{elapsed:240}),false)
+ assert.equal(personalPartnerIncomplete(runtime,{},true),false)
+ const chipper=personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:100}])).find(p=>p.mode==='Free Split')
+ assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:false}),true)
+ assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:true}),false)
+ assert.equal(personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:10},{exercise_name:'Wall Ball',reps:20}])).length,0)
+})
+
+test('partner annotation stays consistent after name correction without changing score provenance',()=>{
+ const data={...personalPartnerResult('YGIG','Brako'),completed:true,exercise_results:[{sets:[{reps:5,load_kg:40}]}]}
+ const note='Eige notat\n'+personalPartnerLabel(data)+'\nTimer: AMRAP'
+ assert.equal(withoutPersonalPartnerNote(note,data),'Eige notat\nTimer: AMRAP')
+ const changed=renamePersonalPartner(data,'Anna\nB')
+ assert.equal(personalPartnerLabel(changed),'Partnar: YGIG · Anna B')
+ assert.equal(changed.participation_verified,'partner')
+ assert.equal(changed.exercise_results,data.exercise_results)
+ assert.equal(changed.completed,true)
+ assert.equal(personalPartnerLabel(data),'Partnar: YGIG · Brako')
+ const solo={participation_verified:'individual'}
+ assert.equal(renamePersonalPartner(solo,'Anna'),solo)
 })
