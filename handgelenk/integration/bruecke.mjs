@@ -1,9 +1,9 @@
+import {prepareNativeWatchPlan} from '../nativwerk/watch-plan-fit.mjs';
 // BRÜCKE: authenticated transport core, not a deployed endpoint.
 // The supplied store must be transactional/durable and the repository must use
 // verified user-scoped authorization (RLS) for every query and atomic save.
 import {randomBytes,randomInt,randomUUID,createHash} from 'node:crypto';
 import {compileWatchPlan,makeWatchPayload} from './minimalwerk.mjs';
-import {prepareNativeWatchPlan} from '../nativwerk/watch-plan-fit.mjs';
 import {watchGhostSignature} from './ghost.mjs';
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const secret=()=>randomBytes(32).toString('base64url');
@@ -12,7 +12,7 @@ const physicalHash=v=>typeof v==='string'&&/^[A-Za-z0-9]{8,128}$/.test(v)?hash('
 const deviceUuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuidFrom=s=>{const h=hash(s).slice(0,32).split('');h[12]='5';h[16]=((parseInt(h[16],16)&3)|8).toString(16);const x=h.join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);};
-export function createBridge({repository,store,clock=Date.now,saveEnabled=true,nativeReceiptEnabled=false,dualwerk=null,shortPairingEnabled=false}){
+export function createBridge({repository,store,clock=Date.now,saveEnabled=true,dualwerk=null,nativeReceiptEnabled=false,controlEnabled=false,shortPairingEnabled=false}){
  if(!repository||!store)throw Error('Explicit scoped repository and durable store required');
  const designKeys=['accent','largeTimer','ring','showPulse','showNext'];
  const optionalDesign={showGraph:true,highContrast:false,pageProfile:'local'};
@@ -209,15 +209,28 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
    if(!(await store.revokeMemberDevice(m.id,deviceId)))throw fail(404,'Device unavailable');
    return {revoked:true,deviceId};
  }
+ // DUALWERK read-only by default. Explicit opt-in pause/resume only; watch is authoritative.
  async function memberDualwerk(session,body,action){
    const m=await memberAuth(session);if(!dualwerk)throw fail(503,'Samkøyrd trening ikkje aktivert');
-   return action==='dualDetach'?dualwerk.detach(m.id,body):action==='dualCommand'?dualwerk.queue(m.id,body):dualwerk.status(m.id);
+   if(action==='dualStatus')return dualwerk.status(m.id);
+   if(action==='dualDetach')return dualwerk.detach(m.id,body);
+   if(controlEnabled===true&&action==='dualCommand'&&['pause','resume','register','finish','next','set'].includes(body?.action))return dualwerk.queue(m.id,body);
+   throw fail(403,'Fjernstyring ikkje aktivert');
  }
  async function watchDualwerk(token,body,action){
    const d=await auth(token);if(!dualwerk)throw fail(503,'Samkøyrd trening ikkje aktivert');
-   if(action==='dualTake')return dualwerk.take(d,body);
+   if(action!=='dualPublish'&&action!=='dualClose'&&!(controlEnabled===true&&action==='dualAck'))throw fail(403,'Fjernstyring ikkje aktivert');
    const plan=await store.getPlan(d.id,body?.planId);if(!plan)throw fail(409,'Unknown issued plan');
-   return action==='dualAck'?dualwerk.acknowledge(d,body,plan):action==='dualClose'?dualwerk.close(d,body,plan):dualwerk.publish(d,body,plan);
+   if(!Array.isArray(body?.snapshot?.allowed)||body.snapshot.allowed.some(a=>controlEnabled!==true||!['pause','resume','register','finish','next','set'].includes(a)))throw fail(403,'Fjernstyring ikkje aktivert');
+   if(body.snapshot.allowed.includes('register')&&(plan.parts[body.snapshot.partIndex]?.mode!==0||plan.parts[body.snapshot.partIndex]?.warm===true))throw fail(403,'Round confirmation requires AMRAP');
+   if(action==='dualAck')return dualwerk.acknowledge(d,body,plan);
+   if(action==='dualClose')return dualwerk.close(d,body,plan);
+   const result=await dualwerk.publish(d,body,plan);
+   if(controlEnabled===true&&result?.session?.fresh&&body.snapshot.allowed.length){
+     const {command}=await dualwerk.take(d,body);
+     if(command&&['pause','resume','register','finish','next','set'].includes(command.action))result.session.delivery=command;
+   }
+   return result;
  }
  async function handle({action,token,body}){
    switch(action){
@@ -225,12 +238,12 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,n
      case 'pairStart':return pairStart(body);
      case 'pairPoll':return pairPoll(body?.pollToken);
      case 'status':{const d=await auth(token);const identitySupplied=physicalHash(body?.physicalId)!==null;const recognized=identitySupplied?await identify(d,body.physicalId):false;return {authenticated:true,deviceId:d.id,saveEnabled:saveEnabled===true,...(identitySupplied?{recognized}:{})};}
+     case 'dualPublish':case 'dualClose':case 'dualTake':case 'dualAck':return watchDualwerk(token,body,action);
      case 'design':return watchDesign(token,body);
      case 'plans':return plans(token,body);
      case 'history':return history(token,body?.offset??0);
      case 'received':return received(token,body?.deliveryId);
      case 'nativeReceipt':return nativeReceipt(token,body);
-     case 'dualPublish':case 'dualTake':case 'dualAck':case 'dualClose':return watchDualwerk(token,body,action);
      case 'save':return save(token,body);
      case 'revoke':{const d=await auth(token);if(typeof store.revoke!=='function')throw fail(503,'Revocation unavailable');await store.revoke(d.tokenHash);return {revoked:true};}
      default:throw fail(404,'Unknown action');
@@ -277,7 +290,7 @@ export function createMemberHttpHandler(bridge){
      if(!auth.startsWith('Bearer ')||auth.length<=7||auth.length>8192)return json(401,{error:'Member session required'});
      const body=await boundedJson(req,8192),session=auth.slice(7);
      if(body.action==='designGet'||body.action==='designSet')return json(200,await bridge.memberDesign(session,body.body,body.action==='designSet'));
-     if(['dualStatus','dualCommand','dualDetach'].includes(body.action))return json(200,await bridge.memberDualwerk(session,body.body,body.action));
+     if(['dualStatus','dualDetach','dualCommand'].includes(body.action))return json(200,await bridge.memberDualwerk(session,body.body,body.action));
      if(body.action==='sendWod')return json(200,await bridge.memberSend(session,body.body?.wodId));
      if(body.action==='claimCode')return json(200,await bridge.claimCode(session,body.body?.code,body.body?.replaceDeviceId??null));
      if(body.action==='enroll')return json(200,await bridge.enroll(session));
