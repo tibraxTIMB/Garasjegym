@@ -14,3 +14,14 @@ export function personalYgigSelected(wod,context){
 export function personalYgigResult(selected){
  return selected?{personal_ygig:true,participation_verified:'partner'}:{}
 }
+
+export const PERSONAL_PARTNER_MODES=['YGIG','Engine Swap','Double EMOM','Synkron','Free Split','Vanleg trening saman']
+export function personalPartnerAllowed(wod,{assignmentId=null,programSessionId=null,classSessionId=null}={}){
+ const s=wod?.timer_settings?.workout_schema||{}
+ const engine=s.wod_engine||{}
+ return !assignmentId&&!programSessionId&&!classSessionId&&!s.samspel&&!s.session_contains_partner&&(!engine.participation||engine.participation==='individual')&&!engine.blocks?.some(b=>b.samspel||b.participation&&b.participation!=='individual')&&!s.composite_blocks?.some(b=>b.samspel||b.participation&&b.participation!=='individual')
+}
+export function personalPartnerResult(mode,name=''){
+ if(!PERSONAL_PARTNER_MODES.includes(mode))return {}
+ return {personal_partner:{mode,name:String(name||'').trim().slice(0,120)},participation_verified:'partner'}
+}
