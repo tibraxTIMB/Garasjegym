@@ -127,7 +127,7 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
 
  if(tab==='help')return <div className="my-page"><HelpCenter profile={profile} isCoach={isPTCoach} initialTopic={initialHelpTopic} onClose={()=>setTab('home')} onNavigate={target=>target==='profile'?setTab('profile'):onHelpNavigate(target)}/></div>
 
- const pageTitles={home:'Mi side',watch:'Klokke og puls',profile:'Profil og konto',pulse:'Klokke og puls',records:'PR-senter',history:'Treningslogg',anatomy:'Muskelkart · utført trening',favorites:'Favoritt-WOD-ar','class-results':'Resultat frå gruppetimar'}
+ const pageTitles={home:'Mi side',watch:'Klokke og puls',profile:'Profil og konto',pulse:'Klokke og puls',records:'PR-senter',history:'Treningslogg',anatomy:'Muskelkart · utført trening',favorites:'Favoritt-WOD-ar','class-results':'Resultat frå gruppetimar',help:'Hjelp og rettleiing'}
 
  return <div className="my-page">
   <div className="training-heading my-hub-heading"><div><span className="section-kicker">GARASJEGYM · PERSONLEG</span><h3>{pageTitles[tab]||'Mi side'}</h3>{tab==='home'&&<p>Trening, profil og innstillingar – samla på éin stad.</p>}</div>{tab!=='home'&&<button type="button" className="my-hub-back" onClick={()=>setTab('home')}><ChevronLeft size={16}/> Mi side</button>}</div>
