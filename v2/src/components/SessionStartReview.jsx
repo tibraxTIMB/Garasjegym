@@ -4,7 +4,7 @@ import {Plus,Search} from 'lucide-react'
 import {cardParts,cardDose,formatCardTime} from '../lib/wodCard.js'
 import {editableWarmupParts} from '../lib/sessionWarmupEdit.js'
 import {prepAlternativeOptions} from '../lib/prepAlternatives.js'
-export default function SessionStartReview({wod,exercises,level,levels,onLevel,onAdd,onChooseAlternative,onStart,doseVariant}){
+export default function SessionStartReview({wod,exercises,level,levels,onLevel,onAdd,onChooseAlternative,onStart,onStartYgig,doseVariant}){
  const [part,setPart]=useState(null),[query,setQuery]=useState(''),[selected,setSelected]=useState(null),[unit,setUnit]=useState('reps'),[dose,setDose]=useState('8')
  const editable=editableWarmupParts(wod)
  const valid=selected&&Number.isInteger(Number(dose))&&Number(dose)>=1&&Number(dose)<=600
@@ -16,5 +16,6 @@ export default function SessionStartReview({wod,exercises,level,levels,onLevel,o
  {part===p.id&&<div style={{display:'grid',gap:8,marginTop:8}}><small>Berre denne gjennomføringa. Tidsramma blir ikkje endra.</small><label><Search size={16}/><input value={query} onChange={e=>{setQuery(e.target.value);setSelected(null)}} placeholder="Søk i øvingsbiblioteket"/></label>{!selected&&query.trim()&&exercises.filter(e=>e.is_active!==false&&String(e.name).toLowerCase().includes(query.trim().toLowerCase())).slice(0,12).map(e=><button type="button" className="secondary-button" key={e.id} onClick={()=>setSelected(e)}>{e.name}</button>)}{selected&&<><strong>{selected.name}</strong><div className="engine-fields"><label>Mengd<input type="number" min="1" max="600" inputMode="numeric" value={dose} onChange={e=>setDose(e.target.value)}/></label><label>Eining<select value={unit} onChange={e=>setUnit(e.target.value)}><option value="reps">Reps</option><option value="s">Sekund</option></select></label></div><button type="button" className="primary-button" disabled={!valid} onClick={()=>{if(onAdd(p.id,selected,dose,unit))close()}}>Legg til</button></>}<button type="button" className="text-button" onClick={close}>Avbryt</button></div>}
  </section>)}
  <button type="button" className="primary-button" disabled={part!==null} onClick={onStart}>Opne treningstimer</button>
+ {onStartYgig&&<button type="button" className="secondary-button" disabled={part!==null} onClick={onStartYgig}>Tren med partnar · YGIG</button>}
  </section>
 }
