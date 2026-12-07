@@ -138,3 +138,10 @@
 .workout-mode-intro .workout-log-shortcut svg{flex:0 0 auto}
 .workout-mode-intro .workout-log-shortcut span{margin-left:auto;color:#c9d0d0;font-size:11px;font-weight:650}
 @media(max-width:420px){.workout-mode-intro .workout-log-shortcut span{font-size:10px}}
+
+/* Linked PT workout is part of the appointment, not a second calendar entry. */
+.gg-cal-pt-message { margin:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; }
+.gg-cal-linked-wod { min-width:0; display:grid; gap:6px; margin-top:6px; padding:8px 0 0; border-top:1px solid currentColor; }
+.gg-cal-linked-wod > button { min-height:44px; width:100%; border:1px solid #617e6d; border-radius:8px; background:#284131; color:#e2f8e8; font-weight:750; }
+.gg-cal-agenda-item:has(.gg-cal-linked-wod) { grid-template-columns:46px minmax(0,1fr); align-items:start; }
+.gg-cal-agenda-item:has(.gg-cal-linked-wod) > button { grid-column:2; justify-self:start; min-height:44px; }
