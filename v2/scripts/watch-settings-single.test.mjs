@@ -13,3 +13,11 @@ test('BEDIENWERK keeps secondary connections collapsed when a primary exists',()
  assert.match(s,/confirmed:'Kontakt stadfesta'/)
  assert.match(s,/setClaimCode\(''\);setPairOpen\(v=>!v\)/)
 })
+
+test('pairing accepts six numeric or twelve legacy hex characters without altering authentication',()=>{
+ const s=read('../src/components/GarminWatchSettings.jsx');
+ assert.match(s,/\^\(\?:\[0-9\]\{6\}\|\[A-F0-9\]\{12\}\)\$/);
+ const valid=code=>/^(?:[0-9]{6}|[A-F0-9]{12})$/.test(code.replace(/[ -]/g,'').toUpperCase());
+ for(const code of ['000 123','482619','ABCD 1234 5678'])assert.equal(valid(code),true);
+ for(const code of ['12345','1234567','ABCDEF','123456789','GGGG12345678'])assert.equal(valid(code),false);
+})
