@@ -97,7 +97,7 @@ export function historyAnatomyExercises(logs,days=7,now=new Date()){
 export function workoutAnatomyExercises(log={}){
  const data=log.result_data||{}
  if(!isIndividualPerformance(log))return []
- const recorded=log.workout_exercises||log.exercises||[],snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[]
+ const recorded=log.workout_exercises?.length?log.workout_exercises:log.exercises||[],snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[]
  if(!recorded.length)return snapshots
  return [...recorded].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)).map((ex,i)=>{
   const pos=Number.isInteger(ex.sort_order)&&ex.sort_order>0?ex.sort_order-1:i
