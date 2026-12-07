@@ -1,3 +1,4 @@
+import {readableMemberTables} from './memberWorkoutSummary.js'
 import {historyTables} from './memberWodHistory.js'
 // PC-only admin export. Existing authenticated RLS remains authoritative.
 import {exportAllowed,validateExportRange} from './exportwerk.js'
@@ -39,7 +40,7 @@ export async function loadMemberWorkoutExport(client,actor,{member='all',from=nu
  const logs=await exactPages(()=>{let q=client.from('workout_logs').select('id,member_id,source_wod_id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,result_data',{count:'exact'});if(member!=='all')q=q.eq('member_id',member);if(from!==null)q=q.gte('workout_date',from).lte('workout_date',to);return q},10000)
  if(logs.some(l=>!ids.has(l.member_id)))throw Error('Økt utan stadfesta medlemskopling. Eksport stoppa.')
  const exercises=[],sets=[]
- for(const batch of chunks(logs.map(l=>l.id))){exercises.push(...await exactPages(()=>client.from('workout_exercises').select('id,workout_log_id,exercise_name,sort_order',{count:'exact'}).in('workout_log_id',batch),50000));if(exercises.length>50000)throw Error('Vel kortare periode.')}
+ for(const batch of chunks(logs.map(l=>l.id))){exercises.push(...await exactPages(()=>client.from('workout_exercises').select('id,workout_log_id,exercise_name,sort_order,row_value,row_unit,meters,calories,work_seconds',{count:'exact'}).in('workout_log_id',batch),50000));if(exercises.length>50000)throw Error('Vel kortare periode.')}
  for(const batch of chunks(exercises.map(e=>e.id))){sets.push(...await exactPages(()=>client.from('workout_sets').select('id,workout_exercise_id,set_number,reps,load_kg,height_cm,time_seconds,time_text',{count:'exact'}).in('workout_exercise_id',batch),100000));if(sets.length>100000)throw Error('Vel kortare periode.')}
  await assertMemberExportAdmin(client,actor)
  return makeMemberExport(selected,logs,exercises,sets)
@@ -71,5 +72,5 @@ export function makeMemberExport(members,logs,exercises,sets){
  }
  sheets[5][1].push(['Historisk plan','WOD-arka brukar berre lagra programmering frå økta. Manglande historikk blir ikkje fylt med dagens WOD.'],['Plan mot faktisk','Berre eintydige øvingskoplingar; nivådose er ikkje nødvendigvis individuelt programmert sett. Ingen vektprofil blir gjetta.'],['WOD-planlagde sett','Den lagra settemalen kan gjelda standardnivået, ikkje vald utøvar. Sjå WOD-dosering for alle nivå.'],['WOD-programdata','Strukturerte programfelt i tekst eller JSON; lange felt er delte i nummererte bitar.'])
  sheets.push(...historyTables(members,logs,exercises,sets))
- return {members:members.length,logs:logs.length,exercises:exercises.length,sets:sets.length,sheets}
+ return {members:members.length,logs:logs.length,exercises:exercises.length,sets:sets.length,sheets,readableSheets:readableMemberTables(members,logs,exercises,sets)}
 }
