@@ -3,8 +3,8 @@ import {Download} from 'lucide-react'
 import {listExportMembers,loadMemberWorkoutExport,assertMemberExportAdmin} from '../lib/memberWorkoutExport.js'
 import {tabularXlsx} from '../lib/exportwerkXlsx.js'
 import {saveExchange} from '../lib/werkstattExchange.js'
-export default function MemberWorkoutExport({client,profile}){
- const [members,M]=useState([]),[member,S]=useState('all'),[all,A]=useState(true),[from,F]=useState('2026-01-01'),[to,T]=useState(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'})),[mode,Mode]=useState('readable'),[previewTab,PreviewTab]=useState('sessions'),[preview,P]=useState(null),[approved,C]=useState(false),[busy,B]=useState(false),[error,E]=useState('')
+export default function MemberWorkoutExport({client,profile,initialMember='all'}){
+ const [members,M]=useState([]),[member,S]=useState(initialMember),[all,A]=useState(true),[from,F]=useState('2026-01-01'),[to,T]=useState(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Oslo'})),[mode,Mode]=useState('readable'),[previewTab,PreviewTab]=useState('sessions'),[preview,P]=useState(null),[approved,C]=useState(false),[busy,B]=useState(false),[error,E]=useState('')
  const alive=useRef(true),lock=useRef(false)
  useEffect(()=>{alive.current=true;listExportMembers(client,profile).then(rows=>{if(alive.current)M(rows)}).catch(e=>{if(alive.current)E(e.message)});return()=>{alive.current=false}},[client,profile.id])
  const invalidate=()=>{P(null);C(false);E('');PreviewTab('sessions')}
