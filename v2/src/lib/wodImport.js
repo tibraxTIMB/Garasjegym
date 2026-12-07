@@ -14,6 +14,8 @@ const aliases=[
  ['push jerk','push jerks','pj'],
  ['split jerk','split jerks'],
  ['front squat','front squats','fs'],
+ // A common display name; raw source stays available and ambiguous catalogue matches require confirmation.
+ ['barbell lunge','barbell reverse lunge','br reverse lunge','fr reverse lunge','back rack reverse lunge','front rack reverse lunge','back rack lunge','front rack lunge'],
  ['shoulder to overhead','stoh','s2oh'],
  ['ground to overhead','gtoh','g2oh'],
  ['dumbbell bench press','db bench press'],
