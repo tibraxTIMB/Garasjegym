@@ -1,0 +1,51 @@
+name: EINHEITWERK isolated short pairing candidate
+on:
+  push:
+    branches: [feature/handgelenk-short-pairing-candidate]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: gg_watch_fixture
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U postgres -d gg_watch_fixture" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test compatibility and authenticated short-code routing
+        run: node --test handgelenk/integration/bruecke.test.mjs handgelenk/integration/h67-pairing.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/handwerk-navigation.test.mjs
+      - name: Real PostgreSQL isolation, expiry, replay and stable identity
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          psql -X -h 127.0.0.1 -U postgres -d gg_watch_fixture -v ON_ERROR_STOP=1 -f handgelenk/integration/watch-pg-fixture.sql -f v2/supabase/migrations/20261118212320_workout_save_idempotency.sql -f v2/supabase/migrations/20261119095912_atomic_workout_pt_linkage.sql -f handgelenk/integration/watch-pg-candidate.sql -f handgelenk/integration/h67-device-pairing.sql -f handgelenk/integration/h69-sync.sql -f handgelenk/integration/h73-identity-candidate.sql -f handgelenk/integration/short-pairing-candidate.sql -f handgelenk/integration/short-pairing-check.sql
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Compile Fenix and Venu with test-only signing key
+        working-directory: handgelenk
+        env:
+          _JAVA_OPTIONS: '-Xmx4g'
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
+          mkdir -p bin
+          monkeyc -f monkey.jungle -d fenix7pro -y "$RUNNER_TEMP/hg-test.der" -o bin/Fenix.prg
+          monkeyc -f monkey.jungle -d venu3s -y "$RUNNER_TEMP/hg-test.der" -o bin/Venu.prg
+          test -s bin/Fenix.prg && test -s bin/Venu.prg
