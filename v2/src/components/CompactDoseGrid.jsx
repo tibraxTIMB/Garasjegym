@@ -21,10 +21,10 @@ export default function CompactDoseGrid({rows,level,onLevel,onEdit,onItemEdit,on
  const fields=displayRows.flatMap(row=>(matrixActive?row.groups.flatMap(g=>g.cells):row.cells).map(cell=>({...cell,key:cellKey(row,cell),row})))
  const field=fields.find(cell=>cell.key===active)
  function select(cell){input.current={key:cell.key,value:cell.value,fresh:true};setDraft(cell.value);setActive(cell.key);respond(cell.key,'next');if(unified)requestAnimationFrame(()=>buttons.current.get(cell.key)?.scrollIntoView({block:'center',behavior:'auto'}))}
- function move(delta){
+ function move(delta,keyboard=false){
   if(!field)return
   const next=fields[fields.indexOf(field)+delta]
-  if(next){select(next);buttons.current.get(next.key)?.scrollIntoView({block:'nearest',behavior:'auto'})}
+  if(next){select(next);buttons.current.get(next.key)?.scrollIntoView({block:'nearest',behavior:'auto'});if(keyboard)buttons.current.get(next.key)?.focus({preventScroll:true})}
   else if(delta>0)close();else respond('previous','reject')
  }
  function moveSame(){const next=fields.slice(fields.indexOf(field)+1).find(cell=>cell.id===field.id&&cell.label===field.label);if(next){select(next);buttons.current.get(next.key)?.scrollIntoView({block:'nearest',behavior:'auto'})}else respond('same','reject')}
@@ -37,7 +37,7 @@ export default function CompactDoseGrid({rows,level,onLevel,onEdit,onItemEdit,on
   if(!doseKeyAllowed(value,field)||(key===','||key==='.')&&value===current.value){respond(key,'reject');return}
   commitValue(value,key)
  }
- function hardware(e){if(!field||e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();move(1)}else if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}else if(e.key==='ArrowDown'){e.preventDefault();moveSame()}else if(e.key==='Escape'){e.preventDefault();close()}else if(/^[0-9.,]$/.test(e.key)||e.key==='Backspace'||e.key==='Delete'){e.preventDefault();write(e.key==='Backspace'?'backspace':e.key==='Delete'?'clear':e.key)}}
+ function hardware(e){if(!field||e.target.closest('input,select,textarea'))return;if(e.key==='Enter'&&buttons.current.get(field.key)===e.target){e.preventDefault();move(e.shiftKey?-1:1,true)}else if(e.key==='ArrowRight'){e.preventDefault();move(1,true)}else if(e.key==='ArrowLeft'){e.preventDefault();move(-1,true)}else if(e.key==='ArrowDown'){e.preventDefault();moveSame()}else if(e.key==='Escape'){e.preventDefault();close()}else if(/^[0-9.,]$/.test(e.key)||e.key==='Backspace'||e.key==='Delete'){e.preventDefault();write(e.key==='Backspace'?'backspace':e.key==='Delete'?'clear':e.key)}}
  if(desktopTable)return <DesktopDoseTable {...{rows,level,onLevel,onEdit,onItemEdit,onDetails,activeDetails,rowIssue,allLevelRows,onLevelEdit,onLoadMode}}/>
  return <section className={'gg-compact-dose-grid'+(matrixActive?' gg-leonardo-matrix':'')} aria-label="Snøggdosering" data-keypad-open={Boolean(field)} onKeyDown={hardware}>
   <div className="gg-compact-dose-tabs" role="group" aria-label="Doseringsnivå">{levels.map(([id,label])=><button type="button" key={id} aria-pressed={!matrixActive&&level===id} onClick={()=>{setActive(null);setDraft(null);input.current=null;respond(id,'next');setMatrix(false);onLevel(id)}}>{label}</button>)}{allLevelRows&&<button type="button" aria-pressed={matrixActive} onClick={()=>{setActive(null);setDraft(null);input.current=null;setMatrix(value=>!value)}}>Alle nivå</button>}</div>
@@ -54,15 +54,28 @@ export function DesktopDoseTable({rows,level,onLevel,onEdit,onItemEdit,onDetails
  const visible=rows.flatMap(row=>show.map(([id,label])=>({row:allLevelRows?.[id]?.find(x=>x.key===row.key)||row,id,label})))
  const columnKey=c=>c.id==='row'?c.id+':'+c.label:c.id
  const columns=[...new Map(visible.flatMap(({row})=>row.cells.map(c=>[columnKey(c),c.label]))).entries()]
- function change(row,id,cell,raw){const value=raw.replace(',','.'),key=row.key+'-'+id+'-'+cell.id
+ function change(row,id,cell,raw){const value=raw.replace(',','.'),key=row.key+'-'+id+'-'+columnKey(cell)
   const valid=cell.id==='reps'?value===''||/^\d{1,5}$/.test(value)||parseRoundReps(value).length>0:doseKeyAllowed(value,cell)
-  if(!valid){I(v=>({...v,[key]:'Kontroller verdien'}));return false}
+  if(!valid){I(v=>({...v,[key]:'Ugyldig verdi. Bruk rett talformat og kontroller grensene.'}));return false}
   I(v=>({...v,[key]:null}));const apply=patch=>onLevelEdit?onLevelEdit(row.key,id,patch):onEdit(row.key,patch)
   if(cell.kind==='item')onItemEdit(row.key,cell.patch(value));else{if(cell.kind==='row')onItemEdit(row.key,{rowValue:value});apply(cell.patch(value))}return true
  }
- return <section className="gg-pc-dose-table" aria-label="WOD-dosering i tabell"><div className="gg-werkstatt-toolbar" hidden={!showLevelControls}><strong>Dosering · tabell</strong>{levels.map(([id,label])=><button type="button" key={id} aria-pressed={!all&&level===id} onClick={()=>{A(false);onLevel(id)}}>{label}</button>)}{allLevelRows&&<button type="button" aria-pressed={all} onClick={()=>A(v=>!v)}>Alle nivå</button>}<small>Tab / Shift+Tab mellom felt · Enter stadfestar</small></div><div className="gg-werkstatt-table-wrap"><table><thead><tr><th>Øving</th><th>Nivå</th><th>Lasttype</th>{columns.map(([id,label])=><th key={id}>{label}</th>)}<th>Detaljar</th></tr></thead><tbody>{visible.map(({row,id,label})=><tr key={row.key+'-'+id}><th scope="row">{row.name}<small>{row.special||row.equipment}{rowIssue?.(row.key)?' · '+rowIssue(row.key):''}</small></th><td>{label}</td><td>{row.hasLoad&&onLoadMode?<select aria-label={row.name+' '+label+' lasttype'} value={row.loadMode||'none'} onChange={e=>onLoadMode(row.key,id,{loadMode:e.target.value})}><option value="none">Fri</option><option value="kg">Kg</option><option value="rir">RIR</option><option value="percent">% 1RM</option><option value="bodyweight">Kroppsvekt</option></select>:row.special||'–'}{row.loadMode==='rir'&&onLevelEdit&&<input aria-label={row.name+' '+label+' RIR'} value={row.rirValue||''} onChange={e=>onLevelEdit(row.key,id,{rirRange:e.target.value,rir:''})}/>}</td>{columns.map(([column])=>{const cell=row.cells.find(c=>columnKey(c)===column);return <td key={column}>{cell?<DesktopDoseCell key={row.key+'-'+id+'-'+column} cell={cell} label={row.name+' '+label+' '+cell.label} invalid={invalid[row.key+'-'+id+'-'+column]} onCommit={raw=>change(row,id,cell,raw)}/>:<span aria-hidden="true">–</span>}</td>})}<td><button type="button" className="secondary-button" aria-expanded={activeDetails===row.key} onClick={()=>{onLevel(id);onDetails(row.key)}}>Detaljar</button>{onRowAction&&id===level&&<div className="wk-dose-row-tools"><button type="button" aria-label={'Flytt '+row.name+' opp'} onClick={()=>onRowAction(row.key,'up')}>↑</button><button type="button" aria-label={'Flytt '+row.name+' ned'} onClick={()=>onRowAction(row.key,'down')}>↓</button><button type="button" aria-label={'Fjern '+row.name} onClick={()=>onRowAction(row.key,'remove')}>×</button></div>}</td></tr>)}</tbody></table></div></section>
+ return <section className="gg-pc-dose-table" aria-label="WOD-dosering i tabell"><div className="gg-werkstatt-toolbar" hidden={!showLevelControls}><strong>Dosering · tabell</strong>{levels.map(([id,label])=><button type="button" key={id} aria-pressed={!all&&level===id} onClick={()=>{A(false);onLevel(id)}}>{label}</button>)}{allLevelRows&&<button type="button" aria-pressed={all} onClick={()=>A(v=>!v)}>Alle nivå</button>}<small>Tab / Shift+Tab mellom felt · Enter vidare · Esc angra</small></div><div className="gg-werkstatt-table-wrap"><table><thead><tr><th>Øving</th><th>Nivå</th><th>Lasttype</th>{columns.map(([id,label])=><th key={id}>{label}</th>)}<th>Detaljar</th></tr></thead><tbody>{visible.map(({row,id,label})=><tr key={row.key+'-'+id}><th scope="row">{row.name}<small>{row.special||row.equipment}{rowIssue?.(row.key)?' · '+rowIssue(row.key):''}</small></th><td>{label}</td><td>{row.hasLoad&&onLoadMode?<select aria-label={row.name+' '+label+' lasttype'} value={row.loadMode||'none'} onChange={e=>onLoadMode(row.key,id,{loadMode:e.target.value})}><option value="none">Fri</option><option value="kg">Kg</option><option value="rir">RIR</option><option value="percent">% 1RM</option><option value="bodyweight">Kroppsvekt</option></select>:row.special||'–'}{row.loadMode==='rir'&&onLevelEdit&&<input aria-label={row.name+' '+label+' RIR'} value={row.rirValue||''} onChange={e=>onLevelEdit(row.key,id,{rirRange:e.target.value,rir:''})}/>}</td>{columns.map(([column])=>{const cell=row.cells.find(c=>columnKey(c)===column);return <td key={column}>{cell?<DesktopDoseCell key={row.key+'-'+id+'-'+column} cell={cell} label={row.name+' '+label+' '+cell.label} invalid={invalid[row.key+'-'+id+'-'+column]} onCancel={()=>I(v=>({...v,[row.key+'-'+id+'-'+column]:null}))} onCommit={raw=>change(row,id,cell,raw)}/>:<span aria-hidden="true">–</span>}</td>})}<td><button type="button" className="secondary-button" aria-expanded={activeDetails===row.key} onClick={()=>{onLevel(id);onDetails(row.key)}}>Detaljar</button>{onRowAction&&id===level&&<div className="wk-dose-row-tools"><button type="button" aria-label={'Flytt '+row.name+' opp'} onClick={()=>onRowAction(row.key,'up')}>↑</button><button type="button" aria-label={'Flytt '+row.name+' ned'} onClick={()=>onRowAction(row.key,'down')}>↓</button><button type="button" aria-label={'Fjern '+row.name} onClick={()=>onRowAction(row.key,'remove')}>×</button></div>}</td></tr>)}</tbody></table></div></section>
 }
-function DesktopDoseCell({cell,label,onCommit,invalid}){
- const [value,V]=useState(cell.value);useEffect(()=>V(cell.value),[cell.value]);const commit=()=>{if(!onCommit(value))V(cell.value)}
- return <input type="text" aria-label={label} aria-invalid={!!invalid} title={invalid||label} value={value} onChange={e=>V(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}else if(e.key==='Escape'){e.preventDefault();V(cell.value)}}}/>
+function DesktopDoseCell({cell,label,onCommit,onCancel,invalid}){
+ const [value,V]=useState(cell.value),skipBlur=useRef(false)
+ useEffect(()=>V(cell.value),[cell.value])
+ function blur(){if(skipBlur.current){skipBlur.current=false;return}if(value!==cell.value&&!onCommit(value))V(cell.value)}
+ function keys(e){
+  if(e.key==='Escape'){e.preventDefault();skipBlur.current=true;V(cell.value);onCancel();e.currentTarget.blur();return}
+  if(e.key!=='Enter'||e.nativeEvent.isComposing)return
+  e.preventDefault()
+  if(!onCommit(value))return
+  const el=e.currentTarget,scope=el.closest('.wk-wod-workbench')||el.closest('.gg-pc-dose-table')
+  const fields=Array.from(scope?.querySelectorAll('input[data-dose-cell]:not(:disabled)')||[]).filter(node=>node.getClientRects().length)
+  const next=fields[fields.indexOf(el)+(e.shiftKey?-1:1)]
+  skipBlur.current=true
+  if(next){next.focus();next.select()}else el.blur()
+ }
+ return <div className="gg-pc-dose-field"><input type="text" data-dose-cell="true" aria-label={label} aria-invalid={!!invalid} title={invalid||label} value={value} onFocus={e=>e.currentTarget.select()} onChange={e=>{V(e.target.value);if(invalid)onCancel()}} onBlur={blur} onKeyDown={keys}/>{invalid&&<small className="gg-pc-dose-error" role="alert">Ugyldig verdi · ikkje lagra</small>}</div>
 }
