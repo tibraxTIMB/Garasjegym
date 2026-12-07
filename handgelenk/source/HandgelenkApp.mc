@@ -328,6 +328,23 @@ class HandgelenkView extends Ui.View {
         else{screen=12;bridge.refreshPlans();}
         Ui.requestUpdate();
     }
+    // Native list only while idle. Selection opens the existing configuration flow.
+    function openFreeTraining(){
+        engine.mode=prefs.favorite;screen=0;
+        if(!nativeCommandEligible()||!(Ui has :Menu2)){return;}
+        var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
+        var menu=factory.create("FRI TRENING");
+        for(var i=0;i<names.size();i+=1){
+            factory.add(menu,i.toString(),names[i],i==prefs.favorite?"Favoritt":null);
+        }
+        Ui.pushView(menu,new HgFreeTrainingDelegate(self),Ui.SLIDE_IMMEDIATE);
+    }
+    function nativeFreeTrainingSelected(choice){
+        if(screen!=0||!nativeCommandEligible()){return;}
+        for(var i=0;i<names.size();i+=1){
+            if(choice.equals(i.toString())){engine.mode=i;select();return;}
+        }
+    }
     function openNativeLibrary(){
         if(screen!=12||!nativeCommandEligible()||bridge.busy||bridge.count()==0||!(Ui has :Menu2)){return;}
         var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
@@ -1336,7 +1353,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Dagens økt")){homeChoice=0;homeAction();}
         else if(choice.equals("Tildelte økter")){assignedShortcut();}
         else if(choice.equals("WOD-bibliotek")){if(screen==13){program.reset();}openWods();}
-        else if(choice.equals("Fri trening")){engine.mode=prefs.favorite;screen=0;}
+        else if(choice.equals("Fri trening")){openFreeTraining();}
         else if(choice.equals("Set favoritt")&&screen==0){prefs.setFavorite(engine.mode);}
         else if(choice.equals("Byt nivå")&&screen==12){bridge.cycleLevel();}
         else if(choice.equals("Favorittar")&&screen==12){bridge.openFavorites();}
@@ -1696,6 +1713,12 @@ class HgPlanStartDelegate extends Ui.Menu2InputDelegate {
     var target;
     function initialize(v){Menu2InputDelegate.initialize();target=v;}
     function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.planStartSelected(choice);}
+}
+class HgFreeTrainingDelegate extends Ui.Menu2InputDelegate {
+    var target;
+    function initialize(v){Menu2InputDelegate.initialize();target=v;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.nativeFreeTrainingSelected(choice);}
+    function onBack(){Ui.popView(Ui.SLIDE_IMMEDIATE);target.goHome();}
 }
 class HgNativeLibraryDelegate extends Ui.Menu2InputDelegate {
     var target;
