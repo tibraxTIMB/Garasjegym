@@ -18,7 +18,7 @@ export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTrain
     </button>
     <div className="simple-home-grid customer-home-grid">
       <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong><small>Start trening</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel ein WOD</strong><small>Vel økt og start</small></span></button>
+      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel ein WOD</strong><small>Vel treningsøkt</small></span></button>
       <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong><small>Sjå timar og meld deg på</small></span></button>
       <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong><small>Øktene du har gjort</small></span></button>
     </div>
