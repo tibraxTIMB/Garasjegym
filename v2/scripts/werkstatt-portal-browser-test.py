@@ -39,6 +39,9 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 authenticated=False
                 return reply({})
             if p=="/rest/v1/rpc/is_admin":return reply(server_admin)
+            if p=="/rest/v1/rpc/get_coffee_stats":return reply({"bought":1,"made":0,"sold":0,"revenue":0,"popular":[{"name":"Testkaffi","quantity":1}]})
+            if p=="/rest/v1/garage_maintenance_schedule":return reply({"started_at":"2026-11-01T00:00:00Z"})
+            if p=="/rest/v1/coffee_settings":return reply({"is_open":True,"closed_message":""})
             if p=="/rest/v1/profiles" and "application/vnd.pgrst.object+json" in r.request.headers.get("accept",""):return reply(profile)
             if method=="HEAD":return r.fulfill(status=200,headers={**headers,"content-range":"*/4"},body="")
             if method=="POST" and p=="/rest/v1/wods" and allowed:
@@ -63,6 +66,9 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 query=parse_qs(u.query)
                 if p=="/rest/v1/profiles":
                     rows=[member] if query.get("role")==["eq.member"] else [profile]
+                elif p=="/rest/v1/coffee_products":rows=[{"id":"audit-coffee","name":"Testkaffi","category":"Kaffi","description":"Testprodukt","price":0,"is_active":True,"prep_minutes":3,"option_groups":[]}]
+                elif p=="/rest/v1/coffee_orders":rows=[{"id":"audit-order","status":"new","member_id":member["id"],"total":0,"created_at":"2026-12-07T08:00:00Z","profiles":{"display_name":"Testkunde"},"coffee_order_items":[{"id":"audit-line","product_name":"Testkaffi","quantity":1,"unit_price":0,"options":[]}]}]
+                elif p=="/rest/v1/garage_maintenance_log":rows=[]
                 elif p=="/rest/v1/garage_equipment_inventory":rows=[{"equipment_key":"audit-item","equipment_label":"Teststong","available":2,"inventory_kind":"item","group_key":"anna","weight_kg":20,"notes":"","updated_at":"2026-12-01T00:00:00Z"}]
                 elif p=="/rest/v1/exercises":rows=[{"id":"audit-squat","name":"Air squat","category":"Styrke","equipment":"Ingen","body_area":"Bein","is_active":True}]
                 elif p=="/rest/v1/wods":
@@ -241,6 +247,28 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 return [...document.querySelectorAll('.wk-inventory-office th,.wk-inventory-office td,.wk-inventory-office select,.wk-inventory-office .wk-secondary')].filter(el=>el.getClientRects().length).map(el=>[el.textContent.slice(0,60),ratio(el)])
             }""")
             assert contrast and all(r>=4.5 for _,r in contrast),contrast
+            print("PC inventory contrast minimum",min(r for _,r in contrast),flush=True)
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
+            page.get_by_role("button",name="Vedlikehald",exact=True).click()
+            maintenance=page.get_by_role("table",name="Vedlikehaldsplan på PC",exact=True)
+            expect(maintenance).to_be_visible(timeout=15000)
+            expect(maintenance.get_by_role("row").filter(has_text="Vekesjekk")).to_contain_text("7 dagar")
+            maintenance.get_by_role("row").filter(has_text="Vekesjekk").get_by_role("button",name="Sjekkliste").click()
+            expect(page.get_by_role("button",name="Kvitter og lagre",exact=True)).to_be_disabled()
+            page.get_by_role("checkbox",name="Tørk av benk, matter, handtak og utstyr med synleg sveitte.").check()
+            expect(page.get_by_role("button",name="Kvitter og lagre",exact=True)).to_be_disabled()
+            nav.get_by_role("button",name="Kaffebar",exact=True).click()
+            queue=page.get_by_role("table",name="Ordrekø på PC",exact=True)
+            expect(queue).to_be_visible(timeout=15000)
+            queue.get_by_role("button",name="Testkunde",exact=False).click()
+            expect(page.get_by_role("table",name="Ordrelinjer",exact=True)).to_contain_text("Testkaffi")
+            expect(page.get_by_role("button",name="Stadfest",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Meny",exact=True).click()
+            products=page.get_by_role("table",name="Produktregister på PC",exact=True)
+            expect(products).to_be_visible()
+            products.get_by_role("button",name="Rediger",exact=True).click()
+            expect(page.get_by_role("textbox",name="Produktnamn",exact=True)).to_have_value("Testkaffi")
+            expect(page.locator(".coffee-product-grid")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
             nav.get_by_role("button",name="WOD Studio",exact=True).click()
             page.get_by_role("button",name="Fullt WOD-bibliotek",exact=True).click()
@@ -279,7 +307,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(page.get_by_role("navigation",name="Administrasjonsmeny")).to_have_count(0)
             assert not any(p.startswith("/rest/v1/") and p not in ("/rest/v1/profiles","/rest/v1/rpc/is_admin") for m,p in requests),requests
         assert not errors,errors
-        assert not any(m in ("PATCH","DELETE","PUT") or m=="POST" and p not in ("/auth/v1/token","/auth/v1/logout","/rest/v1/rpc/is_admin","/rest/v1/wods","/rest/v1/pt_program_templates") for m,p in requests),requests
+        assert not any(m in ("PATCH","DELETE","PUT") or m=="POST" and p not in ("/auth/v1/token","/auth/v1/logout","/rest/v1/rpc/is_admin","/rest/v1/rpc/get_coffee_stats","/rest/v1/wods","/rest/v1/pt_program_templates") for m,p in requests),requests
         assert transfer_writes==(1 if allowed else 0)
         assert plan_writes==(1 if allowed else 0)
         print("PASS",role,approved,server_admin,"locked",locked,width,height,flush=True)
