@@ -1,5 +1,5 @@
 import {STANDARD_PR_LIFTS,exerciseKey} from './prDirectory.js'
-import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
+import {isIndividualPerformance,isPersonalExercisePerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
 const names=new Map(STANDARD_PR_LIFTS.map(lift=>[exerciseKey(lift.name),lift]))
 const positive=value=>{const n=Number(String(value??'').replace(',','.'));return Number.isFinite(n)&&n>0?n:0}
 const strictKey=name=>String(name||'').trim().toLocaleLowerCase('nn-NO')
@@ -16,7 +16,7 @@ function topLoads(rows,requireReps){
 export function hasVictoryCandidate(rows){return topLoads(rows,true).size>0}
 export function findPRVictories(rows,logs=[],manualRecords=[]){
  const current=topLoads(rows,true),previous=new Map()
- for(const log of logs.filter(isIndividualPerformance))for(const [key,value] of topLoads((log.workout_exercises||[]).map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),false))previous.set(key,Math.max(previous.get(key)||0,value))
+ for(const log of logs.filter(isPersonalExercisePerformance))for(const [key,value] of topLoads((log.workout_exercises||[]).map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),!isIndividualPerformance(log)))previous.set(key,Math.max(previous.get(key)||0,value))
  for(const record of manualRecords){
   const key=strictKey(record.exercise_name)
   if(names.has(key)&&record.unit==='kg')previous.set(key,Math.max(previous.get(key)||0,positive(record.result)))
@@ -49,7 +49,7 @@ export async function checkPRVictories(client,memberId,rows){
 // longer match, hide the historical marker rather than showing a false PR.
 export function workoutPRVictories(log){
  const saved=log?.result_data?.pr_victories
- if(!Array.isArray(saved)||!isIndividualPerformance(log))return []
+ if(!Array.isArray(saved)||!isPersonalExercisePerformance(log))return []
  const sets=log.workout_exercises
  if(!Array.isArray(sets))return []
  const actual=topLoads(sets.map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),true)
@@ -78,7 +78,7 @@ export function historicalPRVictories(logs=[],manualRecords=[],complete=true){
  const sorted=[...logs].filter(log=>log?.id&&log.workout_date).sort((a,b)=>String(a.workout_date).localeCompare(String(b.workout_date))||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id)))
  const prior=[]
  for(const log of sorted){
-  if(!isIndividualPerformance(log))continue
+  if(!isPersonalExercisePerformance(log))continue
   const rows=(log.workout_exercises||[]).map((ex,i)=>{
    const snapshot=performanceSnapshot(log,ex,i)
    const block=log.result_data?.wod_engine?.blocks?.find(b=>b.id===snapshot?.block_id)
