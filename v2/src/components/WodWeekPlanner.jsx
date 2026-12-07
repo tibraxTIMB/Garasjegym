@@ -23,7 +23,7 @@ export default function WodWeekPlanner({initialDate=osloDay(),initialWod=null,in
     supabase.from('classes').select('id,title,starts_at').eq('published',true).is('cancelled_at',null).gte('starts_at',new Date(addDays(start,-1)+'T00:00:00Z').toISOString()).lt('starts_at',new Date(addDays(end,2)+'T00:00:00Z').toISOString()).order('starts_at')
    ])
    const failed=[w,m,d,a,c].find(r=>r.error);if(failed)throw failed.error
-   if(live){if(!initialChoice.current){initialChoice.current=true;if(!initialWod&&initialMode==='daily'){const row=(d.data||[]).find(x=>x.scheduled_date===initialDate&&!x.target_class_id);if(row){setWodId(row.wod_id);setPublished(row.is_published)}}}loadedWeek.current=start;setWods(w.data||[]);setClients(m.data||[]);setDaily(d.data||[]);setAssignments(a.data||[]);setClasses(c.data||[])}
+   if(live){if(!initialChoice.current){initialChoice.current=true;if(!initialWod&&initialMode==='daily'){const row=(d.data||[]).find(x=>x.scheduled_date===initialDate&&!x.target_class_id);if(row){setWodId(row.wod_id);setPublished(quickDaily?true:row.is_published)}}}loadedWeek.current=start;setWods(w.data||[]);setClients(m.data||[]);setDaily(d.data||[]);setAssignments(a.data||[]);setClasses(c.data||[])}
   }catch(e){if(live)setError(e.message||'Kunne ikkje henta vekeplanen.')}
   finally{if(live)setLoading(false)}
  })();return()=>{live=false}},[start,end,reload])
