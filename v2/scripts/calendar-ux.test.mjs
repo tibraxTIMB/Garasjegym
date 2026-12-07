@@ -85,3 +85,22 @@ test('calendar program launch retains session identity and uses server start aut
  assert.match(hub,/onOpenProgramSession=\{onOpenProgramSession\}/)
  assert.match(app,/<ScheduleHub[^\n]*onOpenProgramSession=\{session=>\{setLaunchWodId\(session\.wod_id\|\|null\);setLaunchAssignmentId\(null\);setLaunchProgramSessionId\(session\.id\)/)
 })
+
+import {appointmentDuration,appointmentEnd,shiftAppointmentStart} from '../src/lib/calendarAppointment.js'
+test('moving tomorrow preserves one-hour appointment; duration uses actual elapsed time',()=>{
+ assert.equal(shiftAppointmentStart('2026-12-08T19:00','2026-12-07T19:00','2026-12-07T20:00'),'2026-12-08T20:00')
+ assert.equal(appointmentEnd('2026-12-08T19:00',45),'2026-12-08T19:45')
+ assert.equal(appointmentDuration('2026-12-08T19:00','2026-12-07T20:00'),60)
+ assert.equal(shiftAppointmentStart('2026-12-08T23:30','2026-12-07T19:00','2026-12-07T20:00'),'2026-12-09T00:30')
+})
+test('calendar editor uses independent scroll and persistent submit; WOD picker locks saved appointment',()=>{
+ const admin=read('../src/components/CalendarAdmin.jsx')
+ const schedule=read('../src/components/PTSchedule.jsx')
+ const css=read('../src/components/calendar-appointment.css')
+ assert.match(admin,/showForm&&createPortal/)
+ assert.match(admin,/gg-appointment-footer/)
+ assert.match(admin,/initialAppointmentId=\{assignTarget.session.id\}/)
+ assert.match(schedule,/useState\(initialAppointmentId\)/)
+ assert.match(schedule,/disabled=\{!!initialAppointmentId\|\|busy\}/)
+ assert.match(css,/\.gg-appointment-body[^\n]*\{[^}]*overflow:auto/)
+})
