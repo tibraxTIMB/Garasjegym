@@ -1,0 +1,27 @@
+name: HANDGELENK single active watch isolated PostgreSQL
+on:
+  push:
+    branches: [fix/watch-single-active-db]
+    paths:
+      - 'handgelenk/integration/single-watch-*'
+      - '.github/workflows/single-watch-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: gg_watch_fixture
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres -d gg_watch_fixture" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rehearse exact server functions on disposable synthetic database
+        env:
+          PGPASSWORD: fixture-only
+        run: psql -X -h 127.0.0.1 -U postgres -d gg_watch_fixture -v ON_ERROR_STOP=1 -f handgelenk/integration/single-watch-fixture.sql -f handgelenk/integration/single-watch-candidate.sql -f handgelenk/integration/single-watch-test.sql
