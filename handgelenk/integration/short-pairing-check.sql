@@ -26,7 +26,7 @@ BEGIN
  IF (SELECT count(*) FROM gg_watch_private.short_claim_attempts WHERE member_id=a)<>3 THEN RAISE EXCEPTION 'attempt budget'; END IF;
  IF public.gg_watch_short_pairing_query(jsonb_build_object('op','claim','claimKey',repeat('8',64),'member',a)) IS DISTINCT FROM 'false'::jsonb THEN RAISE EXCEPTION 'limit'; END IF;
  IF (SELECT count(*) FROM gg_watch_private.short_claim_attempts WHERE member_id=a)<>3 THEN RAISE EXCEPTION 'budget exceeded'; END IF;
- req:=jsonb_build_object('op','start','key',repeat('6',64),'claimKey',repeat('7',64),'device',nd,'physicalHash',ph);
+ req:=jsonb_build_object('op','start','key',repeat('6',64),'claimKey',repeat('7',64),'device','51000000-0000-4000-8000-000000000003','physicalHash',ph);
  IF public.gg_watch_short_pairing_query(req) IS DISTINCT FROM 'true'::jsonb THEN RAISE EXCEPTION 'new short challenge'; END IF;
  UPDATE gg_watch_private.challenges SET expires_at=clock_timestamp()-interval '1 second' WHERE key=repeat('6',64);
  IF public.gg_watch_short_pairing_query(jsonb_build_object('op','claim','claimKey',repeat('7',64),'member',b)) IS DISTINCT FROM 'false'::jsonb THEN RAISE EXCEPTION 'expired code'; END IF;
