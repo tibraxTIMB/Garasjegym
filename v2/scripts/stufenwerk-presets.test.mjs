@@ -136,3 +136,16 @@ test('session launch freezes queue and rejects an invalid assessment set',()=>{
  assert.match(s,/disabled=\{starting\|\|i===0\}/)
  assert.match(s,/disabled=\{starting\|\|i===queue\.length-1\}/)
 })
+
+ test('practice guidance covers every stage without changing assessment thresholds',()=>{
+ for(const c of SKILL_CONCEPTS){
+ const original=c.id==='pullup'?null:PT_FLOW_PRESETS.find(p=>p.id===c.id)
+ for(let i=0;i<c.steps.length;i++){
+ const part=makeSkillPart(c.id,i+1)
+ assert.ok(!part.skill.description.includes('undefined'))
+ assert.match(part.skill.description,/kroppsvekt|vekt|fotstøtte|strikk|TRX|pinne|stong|tau/i)
+ if(original)assert.equal(part.skill.criterion,original.steps[i][3])
+ assert.equal(part.skill.stage,i+1)
+ }
+ }
+})
