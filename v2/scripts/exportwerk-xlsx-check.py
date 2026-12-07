@@ -15,3 +15,22 @@ assert '"<="&$B$4' in w['Dashboard']['B7'].value
 assert w['Belastning']['D2'].data_type=='f'
 assert w['Oktlogg'].auto_filter.ref
 print('EXPORTWERK XLSX verified: native charts, validation, formulas, numeric and null preservation, non-executable text')
+
+p='/tmp/member-workouts.xlsx'
+with zipfile.ZipFile(p) as z: assert z.testzip() is None
+w=load_workbook(p)
+assert w.sheetnames==['Medlemmer','Økter','Øvingar','Sett','Delresultat','Les meg','WOD-historikk','WOD-delar','WOD-dosering','WOD-planlagde sett','Plan mot faktisk','WOD-programdata']
+assert w['Medlemmer']['B2'].value=='=1+1' and w['Medlemmer']['B2'].data_type=='s'
+assert w['Sett']['J2'].value==6 and w['Sett']['K2'].value==55 and w['Sett']['P2'].value==330
+assert w['Sett']['J3'].value==0 and w['Sett']['K3'].value is None
+assert w['Sett'].auto_filter.ref and w['Sett'].freeze_panes=='A2'
+print('Member workout workbook verified')
+
+w=load_workbook('/tmp/member-wod-history.xlsx')
+assert w['WOD-dosering'].max_row==4
+assert w['WOD-dosering']['N2'].value==60
+assert w['Plan mot faktisk']['O2'].value==60
+assert w['Plan mot faktisk']['R2'].value==55
+assert w['Plan mot faktisk']['T2'].value==-5
+assert w['WOD-dosering'].auto_filter.ref and w['WOD-dosering'].freeze_panes=='A2'
+print('Historical WOD programming workbook verified')

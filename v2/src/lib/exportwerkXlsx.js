@@ -80,3 +80,11 @@ export function workoutXlsx(data,from,to){
  sheets.forEach((s,i)=>entries['xl/worksheets/sheet'+(i+1)+'.xml']=s[1])
  return zipStore(entries)
 }
+
+// Native XLSX for arbitrary small-width administrative tables, with frozen headers and filters.
+export function tabularXlsx(tables){
+ if(!Array.isArray(tables)||!tables.length||tables.length>20)throw Error('Ugyldig tabellutval.')
+ const sheets=tables.map(([name,rows,widths])=>{if(typeof name!=='string'||!name||name.length>31||!Array.isArray(rows)||!Array.isArray(widths)||widths.length<1||widths.length>26||rows.length>1048576||rows.some(r=>r.length>widths.length))throw Error('Ugyldig Excel-tabell.');return [name,sheet(rows.map(row=>row.map(v=>v==null||typeof v==='number'||typeof v==='string'?v:String(v))),widths,true)]})
+ const types=sheets.map((_,i)=>['/xl/worksheets/sheet'+(i+1)+'.xml','spreadsheetml.worksheet']).concat([['/xl/workbook.xml','spreadsheetml.sheet.main'],['/xl/styles.xml','spreadsheetml.styles']]);const mime=t=>'application/vnd.openxmlformats-officedocument.'+t+'+xml'
+ const entries={'[Content_Types].xml':H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+types.map(([p,t])=>'<Override PartName="'+p+'" ContentType="'+mime(t)+'"/>').join('')+'</Types>','_rels/.rels':rels(rel(1,'officeDocument','xl/workbook.xml')),'xl/workbook.xml':H+'<workbook xmlns="'+S+'" xmlns:r="'+R+'"><sheets>'+sheets.map(([name],i)=>'<sheet name="'+xml(name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>','xl/_rels/workbook.xml.rels':rels(sheets.map((_,i)=>rel(i+1,'worksheet','worksheets/sheet'+(i+1)+'.xml')).join('')+rel(sheets.length+1,'styles','styles.xml')),'xl/styles.xml':styles};sheets.forEach((s,i)=>entries['xl/worksheets/sheet'+(i+1)+'.xml']=s[1]);return zipStore(entries)
+}

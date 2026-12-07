@@ -17,7 +17,7 @@ import './werkstatt.css'
 
 export default function Werkstatt({profile,coachMode,onOpenWod,onBuildWod,onLibraryWod,onOpenPT,onOpenAdmin,onOpenCalendar,onOpenImport,onExit,onPreview,onOpenSavedPlan,onStagePlan,initialTab='home',desktopPortal=false}){
  const role={...exchangeRole(profile,coachMode),office:werkstattEntryAllowed(profile,profile?.id)}
- const [planView,PlanView]=useState('board')
+ const [planView,PlanView]=useState(desktopPortal?'table':'board')
  const [tab,setTab]=useState(initialTab),[wods,setWods]=useState([]),[catalog,setCatalog]=useState([]),[loaded,setLoaded]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [query,setQuery]=useState(''),[selected,setSelected]=useState([]),[source,setSource]=useState(''),[sourceVersion,setSourceVersion]=useState(0)
  const [planSource,setPlanSource]=useState(''),[planFormat,setPlanFormat]=useState('csv'),[planTitle,setPlanTitle]=useState('Importert treningsplan'),[preview,setPreview]=useState(null),[confirmed,setConfirmed]=useState(false),[saving,setSaving]=useState(false),[savedPlan,SetSavedPlan]=useState(null)
