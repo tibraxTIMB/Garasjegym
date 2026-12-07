@@ -23,5 +23,26 @@ export function personalPartnerAllowed(wod,{assignmentId=null,programSessionId=n
 }
 export function personalPartnerResult(mode,name=''){
  if(!PERSONAL_PARTNER_MODES.includes(mode))return {}
- return {personal_partner:{mode,name:String(name||'').trim().slice(0,120)},participation_verified:'partner'}
+ return {personal_partner:{mode,name:String(name||'').replace(/[\r\n]+/g,' ').trim().slice(0,120)},participation_verified:'partner'}
+}
+
+export function personalPartnerLabel(data={}){
+ const p=data.personal_partner
+ if(data.participation_verified!=='partner'||!PERSONAL_PARTNER_MODES.includes(p?.mode))return ''
+ const name=String(p.name||'').replace(/[\r\n]+/g,' ').trim().slice(0,120)
+ return 'Partnar: '+p.mode+(name?' · '+name:'')
+}
+// Remove only the generated annotation, not arbitrary user notes.
+export function withoutPersonalPartnerNote(note,data={}){
+ const label=personalPartnerLabel(data)
+ if(!label)return String(note||'')
+ const lines=String(note||'').replace(/\\n/g,'\n').replace(/\r\n?/g,'\n').split('\n')
+ const i=lines.lastIndexOf(label)
+ if(i>=0)lines.splice(i,1)
+ return lines.join('\n').trim()
+}
+export function renamePersonalPartner(data,name){
+ if(!personalPartnerLabel(data))return data
+ const updated=personalPartnerResult(data.personal_partner.mode,name)
+ return {...data,personal_partner:updated.personal_partner}
 }
