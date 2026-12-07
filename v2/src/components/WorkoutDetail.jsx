@@ -271,10 +271,10 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
     if(variantError||!updated)throw variantError||Error('Øvingsvarianten kunne ikkje lagrast.')
     updatedCount++
    }
-   const {data,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
-   if(saveError||!data)throw saveError||new Error('Økta kunne ikkje lagrast.')
+   const {data:savedWorkout,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
+   if(saveError||!savedWorkout)throw saveError||new Error('Økta kunne ikkje lagrast.')
    setEditing(false);setEditMode(null);setNotice(editMode==='note'?'Notatet er lagra i treningsloggen.':'Korrigeringane er lagra i treningsloggen.')
-   await onSaved?.(data)
+   await onSaved?.(savedWorkout)
   }catch(saveError){
    setError((saveError.message||'Kunne ikkje lagra økta.')+(updatedCount?' Nokre sett kan vera oppdaterte. Opna økta på nytt for å kontrollera.':''))
   }finally{setSaving(false)}
