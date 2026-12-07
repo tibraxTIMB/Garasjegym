@@ -60,7 +60,7 @@ test('own actual weighted repetitions count; team results and load without reps 
  assert.equal(findPRVictories([{exercise_name:'Deadlift',sets:[{reps:1,load_kg:110}]}],[own,team,unconfirmed])[0].previous_kg,100)
 })
 
-import {personalPartnerOptions,selectedPersonalPartner,chipperCountDown} from '../src/lib/personalPartnerRuntime.js'
+import {personalPartnerOptions,selectedPersonalPartner,chipperCountDown,invalidPersonalPartnerSelection,personalPartnerIncomplete} from '../src/lib/personalPartnerRuntime.js'
 const withFormat=(format,items,extra={})=>({...wod,format,timer_settings:{workout_schema:{duration_seconds:240,items,...extra}}})
 test('only compatible modes, no modifications to prescribed source',()=>{
  const amrap=withFormat('AMRAP',[{exercise_name:'Burpees',reps:6}])
@@ -93,4 +93,20 @@ test('Free Split target dimensions and explicit bounded count-down',()=>{
  assert.equal(chipperCountDown(100,20,5),25)
  assert.equal(chipperCountDown(100,20,-5),20)
  assert.deepEqual(personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:0}])),[])
+})
+
+test('restored mode cannot silently degrade to solo and early timed exit is incomplete',()=>{
+ const emom=withFormat('EMOM',[{exercise_name:'Back Squat',reps:6},{exercise_name:'Pendlay Row',reps:8}])
+ const selected={...emom,personal_partner_mode:'Double EMOM'}
+ const runtime=selectedPersonalPartner(selected)
+ assert.equal(invalidPersonalPartnerSelection(selected,runtime),false)
+ assert.equal(invalidPersonalPartnerSelection(selected,null),true)
+ assert.equal(invalidPersonalPartnerSelection(emom,null),false)
+ assert.equal(personalPartnerIncomplete(runtime,{elapsed:239}),true)
+ assert.equal(personalPartnerIncomplete(runtime,{elapsed:240}),false)
+ assert.equal(personalPartnerIncomplete(runtime,{},true),false)
+ const chipper=personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:100}])).find(p=>p.mode==='Free Split')
+ assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:false}),true)
+ assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:true}),false)
+ assert.equal(personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:10},{exercise_name:'Wall Ball',reps:20}])).length,0)
 })
