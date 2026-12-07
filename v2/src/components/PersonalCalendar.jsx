@@ -1,3 +1,4 @@
+import CalendarDayActions from './CalendarDayActions.jsx'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {CalendarDays,ChevronLeft,ChevronRight,LoaderCircle} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
@@ -9,7 +10,7 @@ const eventTypes={class:'Gruppetime',pt:'PT-time',assigned:'Tildelt WOD',complet
 const dateFromKey=key=>new Date(key+'T12:00:00')
 const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):''
 
-export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{}}) {
+export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay}) {
  const [cursor,setCursor]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1))
  const [selectedDay,setSelectedDay]=useState(()=>localCalendarDay(new Date()))
  const [view,setView]=useState('month')
@@ -19,6 +20,13 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
  const sequence=useRef(0)
  const launchLock=useRef(false)
  const [launching,setLaunching]=useState(false)
+ const [quickDay,setQuickDay]=useState(null)
+ const press=useRef(null)
+ const canPlan=isStaff(profile)&&typeof onPlanDay==='function'
+ function cancelPress(){if(press.current)clearTimeout(press.current.timer);press.current=null}
+ useEffect(()=>()=>cancelPress(),[])
+ function beginPress(e,date){if(!canPlan||e.button!==0)return;cancelPress();press.current={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press.current=null;chooseDay(date);setQuickDay(localCalendarDay(date))},550)}}
+ function movePress(e){if(press.current&&Math.hypot(e.clientX-press.current.x,e.clientY-press.current.y)>10)cancelPress()}
  const today=localCalendarDay(new Date())
 
  useEffect(()=>{
@@ -143,10 +151,11 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
    <div className="gg-cal-days">{visibleDays.map((date,index)=>{
     if(!date)return <div className="gg-cal-blank" key={'blank-'+index}/>
     const key=localCalendarDay(date),dayEvents=grouped[key]||[]
-    return <button type="button" key={key} className={'gg-cal-date'+(key===today?' is-today':'')+(key===selectedDay?' is-selected':'')} aria-current={key===today?'date':undefined} aria-pressed={key===selectedDay} aria-label={`${date.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})}, ${dayEvents.length} aktivitetar`} onClick={()=>chooseDay(date)}><strong>{date.getDate()}</strong><span className="gg-cal-markers">{dayEvents.slice(0,4).map(event=><i key={event.id} className={'gg-cal-dot '+event.type}/>)}{dayEvents.length>4&&<small>+{dayEvents.length-4}</small>}</span><span className="gg-cal-day-preview">{dayEvents.slice(0,2).map(event=><span className={'gg-cal-preview '+event.type} key={event.id}>{event.time&&event.time+' '}{event.title}</span>)}</span></button>
+    return <button type="button" key={key} className={'gg-cal-date'+(key===today?' is-today':'')+(key===selectedDay?' is-selected':'')} aria-current={key===today?'date':undefined} aria-pressed={key===selectedDay} aria-label={`${date.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})}, ${dayEvents.length} aktivitetar`} onPointerDown={e=>beginPress(e,date)} onPointerMove={movePress} onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress} onContextMenu={e=>{if(canPlan){e.preventDefault();cancelPress();chooseDay(date);setQuickDay(key)}}} onClick={()=>chooseDay(date)}><strong>{date.getDate()}</strong><span className="gg-cal-markers">{dayEvents.slice(0,4).map(event=><i key={event.id} className={'gg-cal-dot '+event.type}/>)}{dayEvents.length>4&&<small>+{dayEvents.length-4}</small>}</span><span className="gg-cal-day-preview">{dayEvents.slice(0,2).map(event=><span className={'gg-cal-preview '+event.type} key={event.id}>{event.time&&event.time+' '}{event.title}</span>)}</span></button>
    })}</div>
   </div>}
   {error&&<div className="gg-cal-error auth-error" role="alert"><span>{error}</span><button type="button" className="secondary-button" onClick={()=>setReload(value=>value+1)}>Prøv igjen</button></div>}
-  <div className="gg-cal-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{selectedEvents.length?selectedEvents.map(event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||<CalendarDays size={16}/>}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{(['class','pt'].includes(event.type)||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':event.type==='assigned'?'Opne WOD':'Opne'}</button>}</article>):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>
+  <div className="gg-cal-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{canPlan&&<div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><button type="button" className="primary-button" onClick={()=>onPlanDay(selectedDay,'daily')}>Dagens WOD</button><button type="button" className="secondary-button" onClick={()=>setQuickDay(selectedDay)}>+ Legg til</button></div>}{selectedEvents.length?selectedEvents.map(event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||<CalendarDays size={16}/>}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{(['class','pt'].includes(event.type)||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':event.type==='assigned'?'Opne WOD':'Opne'}</button>}</article>):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>
+  {quickDay&&canPlan&&<CalendarDayActions date={quickDay} onClose={()=>setQuickDay(null)} onChoose={action=>{const date=quickDay;setQuickDay(null);onPlanDay(date,action)}}/>}
  </section>
 }
