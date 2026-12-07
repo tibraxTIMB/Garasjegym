@@ -270,7 +270,7 @@ class HandgelenkView extends Ui.View {
     var lastGesture=null;
     var primaryAt=null;var primaryScreen=-1;var primaryChoice=-1;
     var lapScroll=0;
-    var helpFrom=0;
+    var helpFrom=0;var historyListPending=false;
     var lastDraw=-1;
     var lastScreen=-1;
     var journal;
@@ -343,6 +343,51 @@ class HandgelenkView extends Ui.View {
         if(screen!=0||!nativeCommandEligible()){return;}
         for(var i=0;i<names.size();i+=1){
             if(choice.equals(i.toString())){engine.mode=i;select();return;}
+        }
+    }
+    function openNativeSettings(){
+        if(screen!=6||!nativeCommandEligible()||!(Ui has :Menu2)){return;}
+        var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
+        var menu=factory.create("INNSTILLINGAR");
+        var labels=["Touch","Signal","Energi","Klokka mi","Førebuing","Vektsteg","Mobilvising"];
+        for(var i=0;i<labels.size();i+=1){
+            if(i==0&&prefs.touchRequired){continue;}
+            factory.add(menu,i.toString(),labels[i],i==3?null:i==6?(bridge.dualEnabled()?"På":"Av"):prefs.value(i));
+        }
+        if(dataPageProfile().equals("local")){factory.add(menu,"#pages","Datasider",null);}
+        Ui.pushView(menu,new HgSettingsDelegate(self),Ui.SLIDE_IMMEDIATE);
+    }
+    function nativeSettingsSelected(choice){
+        if(screen!=6||!nativeCommandEligible()){return;}
+        if(choice.equals("#pages")&&dataPageProfile().equals("local")){pageChoice=0;screen=28;Ui.requestUpdate();return;}
+        for(var i=0;i<7;i+=1){
+            if(choice.equals(i.toString())&&!(i==0&&prefs.touchRequired)){
+                prefRow=i;select();if(screen==6){openNativeSettings();}return;
+            }
+        }
+    }
+    function openNativeHistory(){
+        if(screen!=25||!nativeCommandEligible()||bridge.busy||bridge.ggHistoryWanted!=null||!(Ui has :Menu2)){return;}
+        var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
+        var menu=factory.create("TRENINGSLOGG");
+        for(var i=0;i<bridge.ggHistory.size();i+=1){
+            var row=bridge.ggHistory[i];
+            factory.add(menu,i.toString(),row["title"],row["date"]+" · "+row["format"]);
+        }
+        if(bridge.ggHistoryOffset>0){factory.add(menu,"#newer","Nyare økter",null);}
+        if(bridge.ggHistoryMore){factory.add(menu,"#older","Eldre økter",null);}
+        factory.add(menu,"#refresh","Oppdater logg",null);
+        factory.add(menu,"#local","Klokkelogg",null);
+        Ui.pushView(menu,new HgHistoryDelegate(self,bridge.ggHistoryOffset),Ui.SLIDE_IMMEDIATE);
+    }
+    function nativeHistorySelected(choice,offset){
+        if(screen!=25||!nativeCommandEligible()||bridge.busy||bridge.ggHistoryOffset!=offset){return;}
+        if(choice.equals("#local")){openLocalHistory(25);return;}
+        if(choice.equals("#refresh")){historyListPending=true;bridge.loadGGHistory(0);return;}
+        if(choice.equals("#newer")&&offset>0){historyListPending=true;bridge.loadGGHistory(maxValue(0,offset-12));return;}
+        if(choice.equals("#older")&&bridge.ggHistoryMore){historyListPending=true;bridge.loadGGHistory(offset+12);return;}
+        for(var i=0;i<bridge.ggHistory.size();i+=1){
+            if(choice.equals(i.toString())){bridge.ggHistoryPos=i;Ui.requestUpdate();return;}
         }
     }
     function openNativeLibrary(){
@@ -508,7 +553,7 @@ class HandgelenkView extends Ui.View {
         if (cue==4) { var status=naturalFinishStatus(engine.mode);if(program.active){endPart(status);}else{finishReason=status.equals("completed")?"stopped":status;captureActivityTotals();fit.pause();openReview();} }
         if(screen==14&&transitionUntil>0&&Sys.getTimer()>=transitionUntil) {transitionUntil=0;startNextPart();}
         if((screen==22||screen==24)&&engine.state==0&&!engine.prep){bridge.pairingTick();}
-        if(screen==25){bridge.historyTick();}
+        if(screen==25){bridge.historyTick();if(historyListPending&&!bridge.busy&&bridge.ggHistoryWanted==null){historyListPending=false;openNativeHistory();}}else{historyListPending=false;}
         if(screen==22&&!bridge.busy&&bridge.showingFavorites){bridge.restoreFirst();}
         if((screen==22||screen==0||screen==5||screen==12||screen==24)&&engine.state!=1&&!engine.prep&&!fit.needsSave()&&storageOk&&Sys.getTimer()-lastBridgeTick>=30000) {
             lastBridgeTick=Sys.getTimer();bridge.sendPending(journal);if(!bridge.busy&&screen==22&&bridge.shouldRefresh()){bridge.refreshPlans();}if(!bridge.busy){bridge.syncNativeReceipt();}
@@ -1019,7 +1064,7 @@ class HandgelenkView extends Ui.View {
         if(!r["id"].equals(program.part()["id"])||r["splits"]==null||engine.lapCount()>r["splits"].size()){return null;}
         var n=engine.lapCount()-1;return engine.laps[n]-r["splits"][n];
     }
-    function openHistory() {if(archiveFault||!journal.canStart()){openLocalHistory(22);return;}screen=25;bridge.loadGGHistory(0);Ui.requestUpdate();}
+    function openHistory() {if(archiveFault||!journal.canStart()){openLocalHistory(22);return;}screen=25;historyListPending=true;bridge.loadGGHistory(0);Ui.requestUpdate();}
     function openLocalHistory(from){historyFrom=from;historyPos=0;detailPos=0;screen=8;Ui.requestUpdate();}
     function selectedHistory() {return journal.readAt(historyPos);}
     function canDeleteHistory(){
@@ -1265,7 +1310,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==6){opts.add("Klokka mi");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
         else if(screen==24){opts.add("Hent økter");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send resultat");}opts.add("Sjekk kontakt");}
-        else if(screen==25){opts.add("Oppdater logg");opts.add("Klokkelogg");opts.add("Klokka mi");opts.add("Heim");}
+        else if(screen==25){opts.add("Vel økt");opts.add("Oppdater logg");opts.add("Klokkelogg");opts.add("Klokka mi");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         // Native Garmin is opt-in, visible only for an eligible idle strength plan.
         // Keep the ordinary GG start and every live-training menu unchanged.
@@ -1360,10 +1405,11 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Merk / fjern favoritt")&&screen==12){bridge.toggleFavorite(bridge.planAt(programIndex));}
         else if(choice.equals("Alle økter")&&screen==12&&!bridge.busy){bridge.restoreFirst();programIndex=0;if(bridge.count()==0){bridge.refreshPlans();}}
         else if(choice.equals("Treningslogg")){openHistory();}
-        else if(choice.equals("Oppdater logg")&&screen==25){bridge.loadGGHistory(0);}
+        else if(choice.equals("Vel økt")&&screen==25){openNativeHistory();}
+        else if(choice.equals("Oppdater logg")&&screen==25){historyListPending=true;bridge.loadGGHistory(0);}
         else if(choice.equals("Klokkelogg")&&screen==25){openLocalHistory(25);}
         else if(choice.equals("Slett lokal kopi")&&screen==9){requestHistoryDelete();}
-        else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;}
+        else if(choice.equals("Innstillingar")){helpFrom=screen;prefRow=0;screen=6;openNativeSettings();}
         else if(choice.equals("Datasider")&&screen==6&&dataPageProfile().equals("local")){pageChoice=0;screen=28;}
         else if(choice.equals("Flytt opp")&&screen==28){pageChoice=prefs.movePage(pageChoice,-1);}
         else if(choice.equals("Flytt ned")&&screen==28){pageChoice=prefs.movePage(pageChoice,1);}
@@ -1713,6 +1759,17 @@ class HgPlanStartDelegate extends Ui.Menu2InputDelegate {
     var target;
     function initialize(v){Menu2InputDelegate.initialize();target=v;}
     function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.planStartSelected(choice);}
+}
+class HgSettingsDelegate extends Ui.Menu2InputDelegate {
+    var target;
+    function initialize(v){Menu2InputDelegate.initialize();target=v;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.nativeSettingsSelected(choice);}
+    function onBack(){Ui.popView(Ui.SLIDE_IMMEDIATE);target.back();}
+}
+class HgHistoryDelegate extends Ui.Menu2InputDelegate {
+    var target;var offset;
+    function initialize(v,o){Menu2InputDelegate.initialize();target=v;offset=o;}
+    function onSelect(item){var choice=item.getId();Ui.popView(Ui.SLIDE_IMMEDIATE);target.nativeHistorySelected(choice,offset);}
 }
 class HgFreeTrainingDelegate extends Ui.Menu2InputDelegate {
     var target;
