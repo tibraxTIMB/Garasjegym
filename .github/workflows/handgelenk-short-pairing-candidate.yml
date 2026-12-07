@@ -45,10 +45,23 @@ jobs:
         run: |
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$RUNNER_TEMP/hg-test.pem"
           openssl pkcs8 -topk8 -inform PEM -outform DER -in "$RUNNER_TEMP/hg-test.pem" -out "$RUNNER_TEMP/hg-test.der" -nocrypt
-          mkdir -p bin
-          monkeyc -f monkey.jungle -d fenix7pro -y "$RUNNER_TEMP/hg-test.der" -o bin/Fenix.prg
-          monkeyc -f monkey.jungle -d venu3s -y "$RUNNER_TEMP/hg-test.der" -o bin/Venu.prg
-          test -s bin/Fenix.prg && test -s bin/Venu.prg
+          set -euo pipefail
+          mkdir -p bin/usb-candidate/{Fenix-7-Pro,Venu-3S,Vivoactive-4}
+          monkeyc -f monkey.jungle -d fenix7pro -y "$RUNNER_TEMP/hg-test.der" -o bin/usb-candidate/Fenix-7-Pro/Handgelenk.prg
+          monkeyc -f monkey.jungle -d venu3s -y "$RUNNER_TEMP/hg-test.der" -o bin/usb-candidate/Venu-3S/Handgelenk.prg
+          monkeyc -f monkey.jungle -d vivoactive4 -y "$RUNNER_TEMP/hg-test.der" -o bin/usb-candidate/Vivoactive-4/Handgelenk.prg
+          for f in bin/usb-candidate/*/Handgelenk.prg; do test -s "$f"; done
+          cp PRIVATE_INSTALL.md bin/usb-candidate/LES-MEG.md
+          printf '%s\n' "$GITHUB_SHA" > bin/usb-candidate/SOURCE-SHA.txt
+          printf '%s\n' 'USB test candidate; negotiated six-digit pairing; temporary test signer; not a stable update guarantee.' > bin/usb-candidate/VERSION.txt
+          (cd bin/usb-candidate && sha256sum */Handgelenk.prg SOURCE-SHA.txt VERSION.txt LES-MEG.md > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          rm -f "$RUNNER_TEMP/hg-test.pem" "$RUNNER_TEMP/hg-test.der"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-EINHEITWERK-6DIGIT-USB-TEST
+          path: handgelenk/bin/usb-candidate/
+          if-no-files-found: error
+          retention-days: 30
 
   signed-package:
     needs: contract
