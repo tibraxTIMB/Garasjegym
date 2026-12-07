@@ -9,7 +9,67 @@ export const PULLUP_SKILL={id:'pullup',label:'Strict pull-up',source:'https://ww
  ['Første strict pull-up','Forsøk berre når PT vurderer at kunden er klar.','Strict pull-up','Éin full kontrollert repetisjon frå strake armar til haka over stanga, utan kip.']
 ]}
 const SOURCES={clean:'https://www.catalystathletics.com/exercise/69/Hang-Power-Clean/', 'wall-handstand':'https://www.crossfit.com/essentials/hspu-and-you-master-the-movement'}
-export const SKILL_CONCEPTS=[PULLUP_SKILL,...PT_FLOW_PRESETS.filter(p=>p.type==='progression').map(p=>({...p,label:p.label.split(' · ')[0],source:p.source||SOURCES[p.id]}))]
+// Rettleiande dosering for øving, ikkje nye meistringskrav eller faste vektkrav.
+const PRACTICE_GUIDANCE={
+ "pullup": [
+  "3 × 10–20 sek heng og 2 × 5 skuldertrekk. Kroppsvekt med fotstøtte; strake albogar i skuldertrekka.",
+  "2–3 × 6–8 trekk. Vel TRX-vinkel med 2–3 reps i reserve; hald kroppen rett.",
+  "3 × 3–5 reps. Bruk nok fotstøtte eller strikk til kontrollert trekk.",
+  "2 × 2–3 senkingar på 3–5 sek. Bruk fotstøtte ved behov.",
+  "3–5 enkeltforsøk med god pause. Kroppsvekt, inga ekstra vekt; stopp før teknikken sviktar."
+ ],
+ "clean": [
+  "2 × 5 av kvar drill. Pinne først, så lett teknikkstong ved god kontroll; hald stonga tett.",
+  "3 × 3 trekk frå heng med pinne eller lett teknikkstong; strekk hofte og kne før armane trekkjer.",
+  "2 × 5 front squat og 3 × 2 mottaksdrill med pinne/lett stong; albogane fram, stabil heil fot.",
+  "3 × 2–3 reps med lett teknikkstong; stonga tett, mjuke kne i mottaket.",
+  "3 × 2 reps med same lette vekt som frå heng; ikkje auk før starten er jamn.",
+  "3–5 enkeltreps med pause på ei allereie meistra lett vekt; vurder start, stangbane og mottak."
+ ],
+ "wall-handstand": [
+  "Kroppsvekt; avlast handledda ved behov. Aktiv skulderstøtte.",
+  "Kroppsvekt, korte hald. Press golvet frå deg og stopp før armane sviktar.",
+  "Kroppsvekt på låg, stabil boks. Vel lågare høgd om trygg retur er vanskeleg.",
+  "Kroppsvekt. Berre så høgt at kunden kan gå kontrollert tilbake; pause mellom forsøka.",
+  "Kroppsvekt, korte forsøk. PT sikrar trygg retur; inga ekstra belastning.",
+  "Kroppsvekt. God pause mellom forsøka; stopp før tap av skulderkontroll."
+ ],
+ "toes-to-bar": [
+  "3 × 10–15 sek hollow hold og 2 × 5 dead bug per side. Kroppsvekt; stabil korsrygg.",
+  "3 × 10–15 sek heng og 2 × 5 skuldertrekk. Bruk fotstøtte ved behov.",
+  "3 × 3–5 kneløft. Kroppsvekt; roleg nedgang og stopp sving før neste rep.",
+  "3 × 3–5 beinløft. Kroppsvekt; vel ei høgd kunden kontrollerer utan kip.",
+  "3–5 enkeltreps med god pause. Kroppsvekt, inga ekstra vekt eller tvungen rørsle."
+ ],
+ "pistol": [
+  "2 × 20 sek balanse per side, 2 × 5 ankelrørsler og 2 × 5 air squat. Kroppsvekt.",
+  "2–3 × 3–5 per side. Kroppsvekt, høg boks og støtte ved behov; kontrollert nedgang.",
+  "3 × 3–5 per side. Kroppsvekt; bruk nok TRX-støtte og hald kneet i fotretninga.",
+  "3 × 3 per side. Kroppsvekt; vel bokshøgd med god kontroll, ikkje dropp ned.",
+  "3 × 2–3 per side. Kroppsvekt; avgrens djupn eller bruk støtte ved behov."
+ ],
+ "push-jerk": [
+  "3 × 3 hopp og landingar utan vekt. Kort, loddrett dip og stabil fotplassering.",
+  "3 × 3 reps utan vekt. Hald overkroppen oppreist og driv med beina.",
+  "3 × 3 reps utan vekt. Driv først, press under og stabiliser mottaket.",
+  "3 × 2–3 reps med pinne først. Lett teknikkstong berre ved stabilt mottak; ingen maksløft."
+ ],
+ "snatch": [
+  "2 × 5 av kvar drill med pinne. Tilpass grep og djupn; stabil overhead-posisjon først.",
+  "3 × 3 med pinne eller lett teknikkstong. Stonga tett og kontrollert vending.",
+  "3 × 2 med pinne eller svært lett teknikkstong. Vel trygg mottaksdjupn og stabil fot.",
+  "3 × 2 frå heng med lett teknikkstong. God pause; same vekt ved ujamn teknikk.",
+  "3–5 enkeltreps med ei allereie meistra lett vekt; ikkje auk vekt for å nå kriteriet."
+ ],
+ "double-under": [
+  "3 × 15–20 sek utan tau. Små, mjuke hopp; stopp ved tap av rytme.",
+  "3 × 15–20 sek med lett hoppetau. Små handleddsrørsler, rolege skuldrer.",
+  "3 × 10 hopp med tau. Litt høgare loddrette hopp, ikkje trekk knea opp.",
+  "5 korte forsøk med single-under mellom. Lett tau og god pause.",
+  "3–5 korte sett med 2–5 forsøk med lett hoppetau. Avslutt før rytmen blir dårleg."
+ ]
+}
+export const SKILL_CONCEPTS=[PULLUP_SKILL,...PT_FLOW_PRESETS.filter(p=>p.type==='progression').map(p=>({...p,label:p.label.split(' · ')[0],source:p.source||SOURCES[p.id]}))].map(c=>({...c,steps:c.steps.map(([title,description,drills,criterion],i)=>[title,description+' '+PRACTICE_GUIDANCE[c.id][i],drills,criterion])}))
 const PRECAUTIONS={'wall-handstand':'Bruk stabil vegg, rydda område og PT-tilsyn ved nye inverterte steg. Øv trygg veg ned.',clean:'Bruk pinne eller lett teknikkstong. Ingen maksløft.',snatch:'Bruk pinne eller lett teknikkstong. Trygg og tolerert mottaksposisjon først.', 'push-jerk':'Bruk svært lett belastning; trygg og stabil mottaksposisjon først.',pistol:'Tilpass djupn og støtte på begge sider.'}
 export const SKILL_FORMAT='Progresjon'
 export const isSkillPart=p=>p?.kind==='skill'&&p?.skill?.version===1
