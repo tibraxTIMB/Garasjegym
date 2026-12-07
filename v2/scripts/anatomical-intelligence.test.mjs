@@ -119,3 +119,6 @@ assert.ok(anatomyForExercise('Cluster').primary.includes('front_deltoids'))
 assert.ok(anatomyForExercise('Situps').primary.includes('abdominals'))
 const correctedLunge={exercises:[{exercise_name:'BR Reverse Lunge',workout_sets:[{set_number:1,reps:6,load_kg:55}]}],workout_exercises:[]};
 assert.equal(summarizeMuscleExposure(documentedExerciseRows(workoutAnatomyExercises(correctedLunge))).roles.quadriceps.primary,1)
+
+const sparse={exercises:[{exercise_name:'BR Reverse Lunge',workout_sets:[{set_number:3,reps:6,load_kg:55}]}],workout_exercises:[],result_data:{exercise_results:[{exercise_name:'BR Reverse Lunge',sets:[{set_number:1,reps:6,flow_status:'skipped'},{set_number:3,reps:6,flow_status:'done'}]}]}};
+assert.equal(documentedExerciseRows(workoutAnatomyExercises(sparse)).length,1)
