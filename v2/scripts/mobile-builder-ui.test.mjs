@@ -473,3 +473,17 @@ test('KLARWERK existing WOD quick save preserves source visibility and full save
  assert.match(builder,/save\(e,\{publishOverride:planContext\?false:!!officeSource.current\?\.is_published\}\)/)
  assert.match(builder,/validateCompositeBlocks\(compositeBlocksWithItems,selected\)/)
 })
+
+test('BEDIENWERK module navigation preserves direct actions and explicit current state',()=>{
+ const read=name=>source('../src/components/'+name+'.jsx')
+ assert.match(read('ResultInputPad'),/pad\?\.move\(e\.shiftKey\?-1:1\)/)
+ assert.match(read('GroupClassResults'),/onClick=\{\(\)=>load\(false\)\}><RefreshCw/)
+ assert.match(read('CalendarAdmin'),/aria-label="Førre periode"/)
+ assert.match(read('CalendarAdmin'),/aria-pressed=\{mode===x\}/)
+ assert.match(read('Booking'),/aria-current=\{createStep===index\+1\?'step':undefined\}/)
+ assert.match(read('MyPage'),/help:'Hjelp og rettleiing'/)
+ assert.match(read('PTStudio'),/onClick=\{\(\)=>followupTab\('meir'\)\}>Fleire PT-verktøy/)
+ assert.match(read('PlanProduction'),/open=\{weeks<=8\?true:undefined\}/)
+ assert.match(read('Admin'),/aria-current=\{adminTab===id\?'page':undefined\}/)
+ assert.match(read('GarminWatchSettings'),/aria-expanded=\{nameEdit===selected\.deviceId\}/)
+})
