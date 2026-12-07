@@ -10,6 +10,7 @@ const jwt=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  if(typeof client?.rpc!=='function'||typeof client?.auth?.getUser!=='function'||typeof issuer!=='string'||!issuer.startsWith('https://'))throw Error('Trusted server configuration required');
  const rpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_edge_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG operation unavailable'),{status:503});return data;};
+ const shortPairRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_short_pairing_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG short pairing unavailable'),{status:503});return data;};
  const pairRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_pairing_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG pairing unavailable'),{status:503});return data;};
  const syncRpc=async(op,args={})=>{const {data,error}=await client.rpc('gg_watch_sync_query',{p_request:{op,...args}});if(error)throw Object.assign(Error('GG sync unavailable'),{status:503});return data;};
  const bound=d=>({member:d.memberId,device:d.id,tokenHash:d.tokenHash});
@@ -52,6 +53,8 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
   recordNativeLaunch:(id,attemptId,digest,receipt,d)=>{if(id!==d?.id||receipt.ownerId!==d.memberId||!hex.test(d.tokenHash))throw Error('Unbound native receipt');return nativeRpc('record',{...bound(d),attemptId,digest,receipt});},
   identifyDevice:(d,physicalHash)=>identityRpc('identify',{...bound(d),physicalHash}),
   setMemberIdentity:(member,device,op,name)=>identityRpc(op,{member,device,name}),
+  startShortChallenge:(key,claimKey,device,physicalHash)=>shortPairRpc('start',{key,claimKey,device,physicalHash}),
+  claimShortChallenge:(claimKey,member,replaceDeviceId)=>shortPairRpc('claim',{claimKey,member,replaceDeviceId}),
   startChallenge:(key,claimKey,device,physicalHash)=>pairRpc('start',{key,claimKey,device,physicalHash}),
   challengePending:key=>pairRpc('pending',{key}),
   claimChallenge:(claimKey,member,replaceDeviceId)=>pairRpc('claim',{claimKey,member,replaceDeviceId}),
@@ -74,10 +77,10 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
  * when enabled. Disabled mode intentionally requires no client or credentials.
  * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], nativeEnabled?: boolean, clock?: () => number}} [options]
  */
-export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,nativeReceiptEnabled=false,dualwerkEnabled=false,clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,nativeReceiptEnabled=false,dualwerkEnabled=false,shortPairingEnabled=false,clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  const dualwerk=dualwerkEnabled===true?createDualwerk({store:createDualwerkPgStore(client),clock,enabled:true}):null;
- const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled,nativeReceiptEnabled,dualwerk});
+ const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled,nativeReceiptEnabled,dualwerk,shortPairingEnabled});
  const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge),native=createNativeDownloadHandler({bridge,enabled:nativeEnabled,clock});
  return async req=>{
   const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
