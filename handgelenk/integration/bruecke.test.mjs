@@ -54,3 +54,24 @@ test('mixed ladder with fixed companion movements preserves ten rounds and cap, 
  result.parts[1].rounds=10;result.parts[1].elapsed=700;result.parts[1].splits=Array.from({length:10},(_,i)=>(i+1)*70);assert.equal(makeWatchPayload(p,result,opt).result_data.block_summary[1].roundsCompleted,10);
  const bad=structuredClone(w);bad.timer_settings.workout_schema.items[2].levels.rx.reps='3-4';assert.throws(()=>compileWatchPlan(bad),/Incompatible/);
 });
+
+test('short pairing requires explicit capability and server opt-in; legacy stays available',async()=>{
+ const claims=[],starts=[];
+ const store={
+  startChallenge:async(...args)=>{starts.push(['legacy',...args]);return true},
+  startShortChallenge:async(...args)=>{starts.push(['short',...args]);return true},
+  claimChallenge:async(...args)=>{claims.push(['legacy',...args]);return true},
+  claimShortChallenge:async(...args)=>{claims.push(['short',...args]);return true}
+ };
+ const repository={verifyMember:async s=>s==='valid'?{id,active:true}:null,isActiveMember:async m=>m===id};
+ const off=createBridge({store,repository}),on=createBridge({store,repository,shortPairingEnabled:true});
+ const request={action:'pairStart',body:{physicalId:'watch-test-unsupported',codeFormat:'digits6'}};
+ const legacy=await off.handle(request);assert.match(legacy.code,/^[0-9A-F]{12}$/);assert.equal(legacy.expiresInSeconds,600);
+ await assert.rejects(()=>off.claimCode('valid','123456'),/Invalid pairing code/);
+ const short=await on.handle(request);assert.match(short.code,/^[0-9]{6}$/);assert.equal(short.expiresInSeconds,300);assert.match(short.pollToken,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal(starts.at(-1)[0],'short');assert.notEqual(starts.at(-1)[2],short.code);
+ await assert.rejects(()=>on.claimCode('invalid',short.code),/Active membership/);
+ await on.claimCode('valid',short.code);assert.equal(claims.at(-1)[0],'short');assert.equal(claims.at(-1)[1],starts.at(-1)[2]);
+ const old=await on.handle({action:'pairStart',body:{}});assert.match(old.code,/^[0-9A-F]{12}$/);
+ await on.claimCode('valid',old.code);assert.equal(claims.at(-1)[0],'legacy');
+})
