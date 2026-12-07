@@ -1865,7 +1865,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     // Unlock during the save gesture, not after the asynchronous database call.
     const victoryPrefs=readPRVictoryAudio()
     let victoryContext=null
-    const verifiedRows=items.filter(item=>(reviewedResults[item.key]||confirmedPlannedEmom&&item.prescribed_sets_prefilled)&&!isWarmupResultItem(item,flowSchema,format)&&flowItemGroup(item,flowSchema,format).reporting!=='done')
+    const verifiedRows=items.filter(item=>!isWarmupResultItem(item,flowSchema,format)&&flowItemGroup(item,flowSchema,format).reporting!=='done').flatMap(item=>{
+      if(reviewedResults[item.key]||confirmedPlannedEmom&&item.prescribed_sets_prefilled)return [item]
+      if(!personalRuntime||item.prescribed_sets_prefilled)return []
+      const sets=(item.sets||[]).filter(set=>!set.planned_fields?.length&&Number.isInteger(Number(set.reps))&&Number(set.reps)>0&&Number(set.load_kg)>0)
+      return sets.length?[{...item,sets}]:[]
+    })
     if(victoryPrefs.enabled&&victoryPrefs.volume>0&&hasVictoryCandidate(verifiedRows)){
       try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){if(!sharedTrainingAudioContext||sharedTrainingAudioContext.state==='closed')sharedTrainingAudioContext=new AudioContextClass();victoryContext=sharedTrainingAudioContext;unlockSoundPack(victoryContext,victoryPrefs.profile).catch(()=>{})}}catch{}
     }
