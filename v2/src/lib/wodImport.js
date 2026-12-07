@@ -1,3 +1,4 @@
+import {exerciseDisplayName} from './exerciseDisplayName.js'
 // Sikkert bibliotektreff automatisk; liknande øvingar må stadfestast før import.
 const normalize=value=>String(value||'').toLocaleLowerCase('nn-NO').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').replace(/[^a-z0-9]+/g,' ').trim()
 const stem=value=>normalize(value).split(' ').map(word=>word.length>3&&!word.endsWith('ss')?word.replace(/ies$/,'y').replace(/(ches|shes|xes|zes)$/,(end)=>end.slice(0,-2)).replace(/s$/,''):word).join(' ')
@@ -15,7 +16,11 @@ const aliases=[
  ['split jerk','split jerks'],
  ['front squat','front squats','fs'],
  // A common display name; raw source stays available and ambiguous catalogue matches require confirmation.
- ['barbell lunge','barbell reverse lunge','br reverse lunge','fr reverse lunge','back rack reverse lunge','front rack reverse lunge','back rack lunge','front rack lunge'],
+ ['barbell lunge'],
+ ['barbell reverse lunge'],
+ ['br reverse lunge','back rack reverse lunge'],
+ ['fr reverse lunge','front rack reverse lunge'],
+ ['back rack lunge'],['front rack lunge'],
  ['shoulder to overhead','stoh','s2oh'],
  ['ground to overhead','gtoh','g2oh'],
  ['dumbbell bench press','db bench press'],
@@ -59,6 +64,7 @@ const matchScore=(query,exercise)=>{
  if(!a||!b)return 0
  if(a===b)return 1
  if(aliasGroup.has(a)&&aliasGroup.get(a)===aliasGroup.get(b))return .97
+ if(exerciseDisplayName(query)==='Barbell Lunges'&&exerciseDisplayName(exercise.name)==='Barbell Lunges')return .85 // Suggest, never infer rack position or direction.
  const aWords=words(query),bWords=words(exercise.name)
  const overlap=aWords.filter(word=>bWords.includes(word)).length
  const wordScore=overlap/Math.max(aWords.length,bWords.length)
