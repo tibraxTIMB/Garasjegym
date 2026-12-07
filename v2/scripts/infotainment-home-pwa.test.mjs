@@ -22,8 +22,10 @@ test('Homepage shows daily WOD once and provides immediately accessible main tas
  assert.match(app,/simpleMode&&active==='oversikt'&&dailyWod/)
  assert.match(overview,/overview-primary-actions/)
  assert.match(overview,/onNavigate\('trening'\)/)
- assert.match(overview,/onNavigate\('mi-side'\)/)
- assert.match(overview,/Min treningsprofil/)
+ assert.match(overview,/onNavigate\('pr-senter'\)/)
+ assert.match(overview,/PR-senter/)
+ assert.match(file('../src/components/AppMobileNavigation.jsx'),/return 'Resultat'/)
+ assert.match(app,/navigateTo\('profil'\)/)
 })
 
 test('Android PWA manifest resolves a real maskable gorilla icon',()=>{
