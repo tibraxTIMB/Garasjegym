@@ -6,7 +6,7 @@ import CalendarAdmin from './CalendarAdmin.jsx'
 import PersonalCalendar from './PersonalCalendar.jsx'
 import {isStaff} from '../lib/auth.js'
 
-export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenWod,onOpenAssignment,onOpenProgramSession,onContactPT=()=>{},focusRequestId,onFocusConsumed,initialClassId=null,initialTab='mine',onTabChange=()=>{},simpleMode=false,hidePTTab=false,onInitialClassConsumed=()=>{},onPrepareSynchron=null}){
+export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenWod,onOpenAssignment,onOpenProgramSession,onContactPT=()=>{},focusRequestId,onFocusConsumed,initialClassId=null,initialTab='mine',onTabChange=()=>{},simpleMode=false,hidePTTab=false,onInitialClassConsumed=()=>{},onPrepareSynchron=null,officeMode=false}){
  const [tab,setTab]=useState(initialTab)
  const [focusClassId,setFocusClassId]=useState(initialClassId)
  const [focusPTClientId,setFocusPTClientId]=useState(null)
@@ -16,8 +16,8 @@ export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenW
  const allowedTab=value=>(hidePTTab&&['pt','mine'].includes(value))?'booking':((!isStaff(profile)&&value==='calendar')||(simpleMode&&value==='pt'))?'mine':value
  const changeTab=value=>{const next=allowedTab(value);setTab(next);onTabChange(next)}
  const activeTab=allowedTab(tab)
- return <div className={simpleMode?'schedule-hub simple-schedule-hub':'schedule-hub'}>
-  {!simpleMode&&<div className="training-heading"><div><span className="section-kicker">TIMEPLAN OG BOOKING</span><h3>Timeplan</h3><p>Alt du skal på, i ein kalender.</p></div></div>}
+ return <div className={officeMode?'schedule-hub wk-schedule-office':simpleMode?'schedule-hub simple-schedule-hub':'schedule-hub'}>
+  {!simpleMode&&!officeMode&&<div className="training-heading"><div><span className="section-kicker">TIMEPLAN OG BOOKING</span><h3>Timeplan</h3><p>Alt du skal på, i ein kalender.</p></div></div>}
   <div className="hub-tabs" role="tablist" aria-label="Timeplan og booking">
    {!hidePTTab&&<button type="button" role="tab" aria-selected={activeTab==='mine'} className={activeTab==='mine'?'selected':''} onClick={()=>changeTab('mine')}><CalendarDays size={16}/> Min kalender</button>}
    <button type="button" role="tab" aria-selected={activeTab==='booking'} className={activeTab==='booking'?'selected':''} onClick={()=>changeTab('booking')}><Users size={16}/> Gruppetimar</button>

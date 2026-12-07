@@ -34,3 +34,16 @@ assert w['Plan mot faktisk']['R2'].value==55
 assert w['Plan mot faktisk']['T2'].value==-5
 assert w['WOD-dosering'].auto_filter.ref and w['WOD-dosering'].freeze_panes=='A2'
 print('Historical WOD programming workbook verified')
+
+w=load_workbook('/tmp/member-readable-history.xlsx')
+assert w.sheetnames==['Treningshistorikk','Øvingar og belastning']
+assert w['Treningshistorikk']['D2'].value=='=WOD' and w['Treningshistorikk']['D2'].data_type=='s'
+assert w['Treningshistorikk']['G2'].alignment.wrap_text
+assert w['Øvingar og belastning']['H2'].alignment.wrap_text
+assert w['Øvingar og belastning']['J2'].value==11
+assert w['Øvingar og belastning']['K2'].value is None
+assert w['Øvingar og belastning']['L2'].value=='55 / 60'
+assert w['Øvingar og belastning']['M2'].value==630
+assert w['Øvingar og belastning']['N3'].value==500
+assert w['Øvingar og belastning'].freeze_panes=='A2'
+print('Readable two-sheet training history workbook verified')
