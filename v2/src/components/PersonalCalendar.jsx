@@ -6,11 +6,11 @@ import {isStaff} from '../lib/auth.js'
 import {localCalendarDay,monthCalendarCells,weekCalendarDays} from '../lib/calendarView.js'
 import {calendarEntries,memberPlanCalendarEntries} from '../lib/ptSchedule.js'
 
-const eventTypes={class:'Gruppetime',pt:'PT-time',assigned:'Tildelt WOD',completed:'Utført økt',meeting:'Avtale'}
+const eventTypes={daily:'Dagens WOD',class:'Gruppetime',pt:'PT-time',assigned:'Tildelt WOD',completed:'Utført økt',meeting:'Avtale'}
 const dateFromKey=key=>new Date(key+'T12:00:00')
 const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):''
 
-export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay}) {
+export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily}) {
  const [cursor,setCursor]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1))
  const [selectedDay,setSelectedDay]=useState(()=>localCalendarDay(new Date()))
  const [view,setView]=useState('month')
@@ -43,7 +43,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
     const lower=beginning.toISOString(),upper=ending.toISOString()
     const lowerDay=localCalendarDay(beginning),upperDay=localCalendarDay(ending)
     const staff=isStaff(profile)
-    const [classBookings,createdClasses,ptBookings,ownPT,assignments,workouts,appointments,programs]=await Promise.all([
+    const [classBookings,createdClasses,ptBookings,ownPT,assignments,workouts,appointments,programs,dailySchedules]=await Promise.all([
      supabase.from('class_bookings').select('id,class_id,status,classes(id,title,starts_at,duration_minutes,cancelled_at,cancellation_note)').eq('member_id',userId).in('status',['confirmed','pending','waitlist']).limit(300),
      staff?supabase.from('classes').select('id,title,starts_at,duration_minutes,cancelled_at').gte('starts_at',lower).lt('starts_at',upper).or(`created_by.eq.${userId},instructor_id.eq.${userId}`):Promise.resolve({data:[],error:null}),
      supabase.from('pt_bookings').select('id,session_id,status').eq('member_id',userId).in('status',['booked','waitlist']).limit(300),
@@ -51,16 +51,18 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
      supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes)').eq('member_id',userId).in('status',['assigned','in_progress']).limit(300),
      supabase.from('workout_logs').select('id,title,workout_date,format').eq('member_id',userId).gte('workout_date',lowerDay).lt('workout_date',upperDay).limit(300),
      staff?supabase.from('calendar_events').select('id,title,event_type,starts_at,ends_at,client_id,created_by').gte('starts_at',lower).lt('starts_at',upper).or(`client_id.eq.${userId},created_by.eq.${userId}`):Promise.resolve({data:[],error:null}),
-     supabase.from('pt_programs').select('id,client_id,title,status,start_date,archived_at,flow_unlock_mode').eq('client_id',userId).eq('status','active').is('archived_at',null).order('created_at',{ascending:false}).limit(1)
+     supabase.from('pt_programs').select('id,client_id,title,status,start_date,archived_at,flow_unlock_mode').eq('client_id',userId).eq('status','active').is('archived_at',null).order('created_at',{ascending:false}).limit(1),
+     supabase.from('wod_daily_schedules').select('id,wod_id,scheduled_date,wods(id,name,format)').is('target_class_id',null).eq('is_published',true).gte('scheduled_date',lowerDay).lt('scheduled_date',upperDay)
     ])
     const bookedIds=[...new Set((ptBookings.data||[]).map(b=>b.session_id).filter(Boolean))]
     const bookedPT=bookedIds.length?await supabase.from('pt_sessions').select('id,title,starts_at,duration_minutes,status,client_id').in('id',bookedIds):{data:[],error:null}
     const program=programs.error?null:programs.data?.[0]
     const programSessions=program?await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,wod_id,workout_snapshot,workout_log_id,archived_at,flow_requires_approval,flow_approved,flow_override').eq('program_id',program.id).is('archived_at',null):{data:[],error:null}
     if(!live||request!==sequence.current)return
-    const failures=[classBookings,createdClasses,ptBookings,ownPT,assignments,workouts,appointments,bookedPT,programs,programSessions].filter(result=>result.error).map(result=>result.error.message)
+    const failures=[classBookings,createdClasses,ptBookings,ownPT,assignments,workouts,appointments,bookedPT,programs,programSessions,dailySchedules].filter(result=>result.error).map(result=>result.error.message)
     setError(failures.length?'Nokre avtalar kunne ikkje hentast. Sjekk tilkoplinga og prøv igjen.':'')
     const items=[]
+    for(const daily of dailySchedules.data||[])if(daily.wods?.id)items.push({id:'daily-'+daily.id,type:'daily',title:daily.wods.name||'Dagens WOD',date:daily.scheduled_date,time:'',detail:daily.wods.format||'WOD',wodId:daily.wod_id})
     const seenClassIds=new Set()
     for(const booking of classBookings.data||[]) {
      const c=booking.classes
@@ -136,6 +138,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
    finally{launchLock.current=false;setLaunching(false)}
    return
   }
+  if(event.type==='daily'){onOpenDaily?.(event.wodId);return}
   if(event.type==='class')onOpenClass(event.classId);else if(event.type==='pt')onOpenPT(event.clientId,event.sessionId);else if(event.type==='assigned'&&event.wodId)onOpenAssignment(event.wodId,event.assignmentId)
  }
 
@@ -145,7 +148,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
    <div className="gg-cal-period"><button type="button" aria-label="Førre periode" onClick={()=>changePeriod(-1)}><ChevronLeft size={20}/></button><strong>{periodTitle}</strong><button type="button" aria-label="Neste periode" onClick={()=>changePeriod(1)}><ChevronRight size={20}/></button><button type="button" className="gg-cal-today-jump" onClick={jumpToday}>I dag</button></div>
    <div className="gg-cal-modes" role="group" aria-label="Kalendervisning">{[['month','Månad'],['week','Veke'],['day','Dag']].map(([key,label])=><button key={key} type="button" className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}</div>
   </div>
-  <div className="gg-cal-legend"><span><i className="gg-cal-dot class"/>Gruppetime</span><span><i className="gg-cal-dot pt"/>PT</span><span><i className="gg-cal-dot assigned"/>Planlagt</span><span><i className="gg-cal-dot completed"/>Utført</span></div>
+  <div className="gg-cal-legend"><span><i className="gg-cal-dot daily"/>Dagens WOD</span><span><i className="gg-cal-dot class"/>Gruppetime</span><span><i className="gg-cal-dot pt"/>PT</span><span><i className="gg-cal-dot assigned"/>Planlagt</span><span><i className="gg-cal-dot completed"/>Utført</span></div>
   {loading?<div className="training-state"><LoaderCircle className="spin"/> Hentar timeplan …</div>:<div className={'gg-cal-board gg-cal-board--'+view}>
    {view!=='day'&&<div className="gg-cal-weekdays">{['Mån','Tys','Ons','Tor','Fre','Lau','Søn'].map(day=><span key={day}>{day}</span>)}</div>}
    <div className="gg-cal-days">{visibleDays.map((date,index)=>{
@@ -155,7 +158,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
    })}</div>
   </div>}
   {error&&<div className="gg-cal-error auth-error" role="alert"><span>{error}</span><button type="button" className="secondary-button" onClick={()=>setReload(value=>value+1)}>Prøv igjen</button></div>}
-  <div className="gg-cal-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{canPlan&&<div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><button type="button" className="primary-button" onClick={()=>onPlanDay(selectedDay,'daily')}>Dagens WOD</button><button type="button" className="secondary-button" onClick={()=>setQuickDay(selectedDay)}>+ Legg til</button></div>}{selectedEvents.length?selectedEvents.map(event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||<CalendarDays size={16}/>}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{(['class','pt'].includes(event.type)||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':event.type==='assigned'?'Opne WOD':'Opne'}</button>}</article>):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>
+  <div className="gg-cal-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{canPlan&&<div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><button type="button" className="primary-button" onClick={()=>onPlanDay(selectedDay,'daily')}>Dagens WOD</button><button type="button" className="secondary-button" onClick={()=>setQuickDay(selectedDay)}>+ Legg til</button></div>}{selectedEvents.length?selectedEvents.map(event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||<CalendarDays size={16}/>}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{((event.type==='daily'&&onOpenDaily)||['class','pt'].includes(event.type)||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':['assigned','daily'].includes(event.type)?'Opne WOD':'Opne'}</button>}</article>):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>
   {quickDay&&canPlan&&<CalendarDayActions date={quickDay} onClose={()=>setQuickDay(null)} onChoose={action=>{const date=quickDay;setQuickDay(null);onPlanDay(date,action)}}/>}
  </section>
 }
