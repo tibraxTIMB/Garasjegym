@@ -138,3 +138,10 @@
 .workout-mode-intro .workout-log-shortcut svg{flex:0 0 auto}
 .workout-mode-intro .workout-log-shortcut span{margin-left:auto;color:#c9d0d0;font-size:11px;font-weight:650}
 @media(max-width:420px){.workout-mode-intro .workout-log-shortcut span{font-size:10px}}
+
+/* Daily WOD remains distinct from booked or completed activity. */
+.gg-cal-dot.daily { background:#56d4d9; }
+.gg-cal-preview.daily { color:#c0f8f9; background:#164047; }
+.gg-cal-agenda-item.daily { border-left-color:#56d4d9; }
+.gg-cal-date { touch-action:pan-y; }
+.calendar-admin .calendar-day { touch-action:pan-y; }
