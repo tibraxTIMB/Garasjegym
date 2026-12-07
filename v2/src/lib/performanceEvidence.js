@@ -29,3 +29,13 @@ export function performanceSnapshot(log,exercise,index){
  const pos=Number.isInteger(exercise?.sort_order)&&exercise.sort_order>0?exercise.sort_order-1:index
  return snapshots[pos]
 }
+
+/** Own personal exercise evidence is distinct from comparable solo WOD scores.
+ * Only explicit personal-partner records, never historical combined team data.
+ */
+export function isPersonalExercisePerformance(log){
+ if(isIndividualPerformance(log))return true
+ const d=log?.result_data||{}
+ if(d.participation_verified!=='partner'||!['YGIG','Engine Swap','Double EMOM','Synkron','Free Split','Vanleg trening saman'].includes(d.personal_partner?.mode))return false
+ return isIndividualPerformance({result_data:{...d,participation_verified:'individual'}})
+}
