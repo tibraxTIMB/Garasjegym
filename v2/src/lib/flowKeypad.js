@@ -1,7 +1,13 @@
-export function flowKeyValue(value,key,{decimal=false,negative=false,time=false,fresh=false}={}){
+export function flowKeyValue(value,key,{decimal=false,negative=false,time=false,pattern=false,fresh=false}={}){
  let v=String(value??'').replace(',','.')
  if(key==='clear')return ''
  if(key==='backspace')return fresh?'':v.slice(0,-1)
+ if(pattern){
+  if(key==='-'){const next=v+'-';return !fresh&&v&&flowAcceptValue(next,{pattern:true})!==null?next:v}
+  if(!/^[0-9]$/.test(key))return v
+  const next=fresh?key:v+key
+  return flowAcceptValue(next,{pattern:true})??v
+ }
  if(key==='-')return negative?(v.startsWith('-')?v.slice(1):'-'+v):v
  if(key==='.'||key===','){if(!decimal||time)return v;return fresh?'0.':v.includes('.')?v:(v||'0')+'.'}
  if(key===':'){if(!time||fresh||!v||v.endsWith(':')||v.split(':').length>=3)return v;const next=v+':';return flowAcceptValue(next,{time:true})??v}
@@ -13,8 +19,12 @@ export function flowStepValue(value,delta,min=0,max=Infinity){
  if(value==null||String(value).trim()===''||!Number.isFinite(Number(value)))return String(value??'')
  return String(Math.min(Number(max),Math.max(Number(min),Math.round((Number(value)+delta)*1000)/1000)))
 }
-export function flowAcceptValue(value,{decimal=false,negative=false,time=false}={}){
+export function flowAcceptValue(value,{decimal=false,negative=false,time=false,pattern=false}={}){
  const v=String(value??'').replace(',','.')
+ if(pattern){
+  const normalized=v.replace(/[–—]/g,'-')
+  return /^(?:\d{1,5}(?:-\d{1,5}){0,58}(?:-\d{0,5})?)?$/.test(normalized)?normalized:null
+ }
  if(time)return /^(?:\d{1,3}(?::\d{0,2}){0,2})?$/.test(v)&&!v.includes('::')?v:null
  const rule=decimal?(negative?/^-?\d*(?:\.\d*)?$/:/^\d*(?:\.\d*)?$/):(negative?/^-?\d*$/:/^\d*$/)
  return rule.test(v)?v:null

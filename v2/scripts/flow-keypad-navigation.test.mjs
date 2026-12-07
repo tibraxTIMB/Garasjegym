@@ -50,3 +50,24 @@ dnaAssert.equal(shouldDismissSheet(4,70),true)
 dnaAssert.equal(shouldDismissSheet(80,70),false)
 dnaAssert.equal(shouldDismissSheet(4,-70),false)
 dnaAssert.equal(shouldDismissSheet(0,30),false)
+
+// Rep patterns share the existing parser; typing allows a trailing separator, saving does not.
+import {parseRoundReps} from '../src/lib/roundReps.js'
+const pattern={pattern:true}
+let patternValue=''
+for(const k of '21-15-9')patternValue=flowKeyValue(patternValue,k,pattern)
+assert.equal(patternValue,'21-15-9')
+assert.deepEqual(parseRoundReps(patternValue),[21,15,9])
+assert.equal(flowKeyValue('21-','-',pattern),'21-')
+assert.equal(flowKeyValue('','-',pattern),'')
+assert.equal(flowKeyValue('21-15-9','1',{...pattern,fresh:true}),'1')
+assert.equal(flowKeyValue('21-15-9','clear',pattern),'')
+assert.equal(flowKeyValue('21-15-9','backspace',pattern),'21-15-')
+assert.equal(flowAcceptValue('21–15–9',pattern),'21-15-9')
+assert.equal(flowAcceptValue('21-15.5',pattern),null)
+assert.equal(flowAcceptValue('21--15',pattern),null)
+assert.equal(flowAcceptValue(Array(60).fill('1').join('-'),pattern),Array(60).fill('1').join('-'))
+assert.equal(flowAcceptValue(Array(61).fill('1').join('-'),pattern),null)
+assert.deepEqual(parseRoundReps('21-15-'),[])
+assert.deepEqual(parseRoundReps('21-0-9'),[])
+console.log('GG InputPad rep pattern checks passed')
