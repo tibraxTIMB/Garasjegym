@@ -203,7 +203,7 @@ class Bruecke {
     function restoreChallenge(){
         try{
             var raw=App.Storage.getValue("hgPairPending1");
-            if(raw instanceof L.Dictionary&&raw["url"] instanceof L.String&&raw["url"].equals(endpoint)&&raw["code"] instanceof L.String&&raw["code"].length()==12&&raw["secret"] instanceof L.String&&raw["secret"].length()==43){
+            if(raw instanceof L.Dictionary&&raw["url"] instanceof L.String&&raw["url"].equals(endpoint)&&raw["code"] instanceof L.String&&(raw["code"].length()==12||raw["code"].length()==6)&&raw["secret"] instanceof L.String&&raw["secret"].length()==43){
                 pairDisplay=raw["code"];pairSecret=raw["secret"];pairDeadline=raw["deadline"];lastPairPoll=0;
             }
         }catch(e){}
@@ -220,14 +220,14 @@ class Bruecke {
     function beginChallenge(){
         if(busy){return;}
         if(pairSecret!=null){pollChallenge();return;}
-        if(request("pairStart",{"physicalId"=>physicalIdentity()},method(:challengeStarted))){status="Lagar kode";}
+        if(request("pairStart",{"physicalId"=>physicalIdentity(),"codeFormat"=>"digits6"},method(:challengeStarted))){status="Lagar kode";}
         Ui.requestUpdate();
     }
     function challengeStarted(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
-        if(code==200&&data instanceof L.Dictionary&&data["code"] instanceof L.String&&data["code"].length()==12&&data["pollToken"] instanceof L.String&&data["pollToken"].length()==43){
+        if(code==200&&data instanceof L.Dictionary&&data["code"] instanceof L.String&&(data["code"].length()==12||data["code"].length()==6)&&data["pollToken"] instanceof L.String&&data["pollToken"].length()==43){
             try{
-                pairDisplay=data["code"];pairSecret=data["pollToken"];pairDeadline=Time.now().value()+600;lastPairPoll=0;
+                pairDisplay=data["code"];pairSecret=data["pollToken"];pairDeadline=Time.now().value()+(data["code"].length()==6?300:600);lastPairPoll=0;
                 App.Storage.setValue("hgPairPending1",{"url"=>endpoint,"code"=>pairDisplay,"secret"=>pairSecret,"deadline"=>pairDeadline});
                 status="Stadfest i GG";
             }catch(e){clearChallenge();status="Kode ikkje lagra";}
