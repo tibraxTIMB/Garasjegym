@@ -35,6 +35,6 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
  IF has_function_privilege(current_user,'public.gg_watch_short_pairing_query(jsonb)','EXECUTE') THEN RAISE EXCEPTION 'client has RPC access'; END IF;
- IF has_table_privilege(current_user,'gg_watch_private.short_claim_attempts','SELECT') THEN RAISE EXCEPTION 'client has attempt access'; END IF;
+ BEGIN PERFORM 1 FROM gg_watch_private.short_claim_attempts; RAISE EXCEPTION 'client has attempt access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 ROLLBACK;
