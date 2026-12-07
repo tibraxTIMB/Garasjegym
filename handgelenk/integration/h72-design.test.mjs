@@ -16,7 +16,9 @@ test('Garmin native custom menu is shared across idle library and shortcuts; no 
  assert.match(design,/class HgMenuCard extends Ui.CustomMenuItem/);
  assert.match(design,/CustomMenuItem.initialize\(id,\{:drawable=>labelView\}\)/);
  assert.match(design,/labelView.focused=isFocused\(\)/);
- assert.equal((app.match(/new HgMenuFactory\(hgAccent\(/g)||[]).length,3);
+ assert.equal((app.match(/new HgMenuFactory\(hgAccent\(/g)||[]).length,5);
+ assert.match(app,/Ui.pushView\(menu,new HgSettingsDelegate/);
+ assert.match(app,/Ui.pushView\(menu,new HgHistoryDelegate/);
  assert.match(app,/Ui.pushView\(menu,new HgFreeTrainingDelegate/);
  assert.match(app,/if\(!nativeCommandEligible\(\)\|\|!\(Ui has :Menu2\)\)/);
  assert.match(app,/Ui.pushView\(menu,new HgNativeLibraryDelegate/);
@@ -59,4 +61,13 @@ test('design updates run automatically while idle, with validation and bounded b
  assert.match(bridge,/d\["pageProfile"\].equals\("complete"\)/)
  assert.match(bridge,/App.Storage.setValue\("hgRemoteDesign1"[^;]+;remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;/)
  assert.match(bridge,/data\["revision"\]>=remoteRevision/)
+})
+
+test('native settings and history use idle-only guards and preserve pagination',()=>{
+ assert.match(app,/function openNativeSettings\(\)\{\s*if\(screen!=6\|\|!nativeCommandEligible\(\)/);
+ assert.match(app,/if\(i==0&&prefs.touchRequired\)\{continue;\}/);
+ assert.match(app,/function openNativeHistory\(\)\{\s*if\(screen!=25\|\|!nativeCommandEligible\(\)\|\|bridge.busy/);
+ assert.match(app,/bridge.ggHistoryOffset!=offset\)\{return;\}/);
+ assert.match(app,/bridge.loadGGHistory\(offset\+12\)/);
+ assert.match(app,/bridge.ggHistoryPos=i;Ui.requestUpdate\(\);return;/);
 })
