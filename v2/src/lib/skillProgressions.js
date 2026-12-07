@@ -66,7 +66,7 @@ const PRACTICE_GUIDANCE={
   "3 × 15–20 sek med lett hoppetau. Små handleddsrørsler, rolege skuldrer.",
   "3 × 10 hopp med tau. Litt høgare loddrette hopp, ikkje trekk knea opp.",
   "5 korte forsøk med single-under mellom. Lett tau og god pause.",
-  "3–5 korte sett med 2–5 forsøk. Avslutt før rytmen blir dårleg."
+  "3–5 korte sett med 2–5 forsøk med lett hoppetau. Avslutt før rytmen blir dårleg."
  ]
 }
 export const SKILL_CONCEPTS=[PULLUP_SKILL,...PT_FLOW_PRESETS.filter(p=>p.type==='progression').map(p=>({...p,label:p.label.split(' · ')[0],source:p.source||SOURCES[p.id]}))].map(c=>({...c,steps:c.steps.map(([title,description,drills,criterion],i)=>[title,description+' '+PRACTICE_GUIDANCE[c.id][i],drills,criterion])}))
