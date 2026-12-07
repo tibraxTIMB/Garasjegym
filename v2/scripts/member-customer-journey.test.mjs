@@ -138,3 +138,24 @@ test('customer home promotes next training and provides preparation',()=>{
  assert.match(plan,/aria-label="Neste tildelte WOD"/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}/)
 })
+
+test('BEDIENWERK: direct personal favorites keep separate controls and server confirmation',()=>{
+ const library=src('../src/components/WodLibrary.jsx'),card=src('../src/components/WodCard.jsx');
+ assert.match(library,/favoriteLock\.current=true/);
+ assert.match(library,/if\(result.error\)throw result.error\s+setFavorites/);
+ assert.match(library,/gg-wod-tile-actions/);
+ assert.match(library,/aria-pressed=\{favorites.includes\(w.id\)\}/);
+ assert.match(card,/aria-pressed=\{favorite\}/);
+ assert.match(card,/onClick=\{onFavorite\}/);
+});
+test('BEDIENWERK: Resultat and profile are independently reachable',()=>{
+ const nav=src('../src/components/AppMobileNavigation.jsx'),app=src('../src/App.jsx'),page=src('../src/components/MyPage.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');
+ assert.match(nav,/return 'Resultat'/);
+ assert.match(nav,/return 'Bibliotek'/);
+ assert.match(nav,/return 'Tren'/);
+ assert.match(app,/navigateTo\('profil'\)/);
+ assert.match(home,/onClick=\{onPR\}/);
+ assert.match(page,/<SkillProgress memberId=\{profile.id\} actorId=\{profile.id\} showEmpty/);
+ assert.match(page,/tabHistory\.current\.pop\(\)/);
+ assert.match(app,/gg:page-back/);
+});
