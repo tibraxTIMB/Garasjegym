@@ -63,6 +63,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 query=parse_qs(u.query)
                 if p=="/rest/v1/profiles":
                     rows=[member] if query.get("role")==["eq.member"] else [profile]
+                elif p=="/rest/v1/garage_equipment_inventory":rows=[{"equipment_key":"audit-item","equipment_label":"Teststong","available":2,"inventory_kind":"item","group_key":"anna","weight_kg":20,"notes":"","updated_at":"2026-12-01T00:00:00Z"}]
                 elif p=="/rest/v1/exercises":rows=[{"id":"audit-squat","name":"Air squat","category":"Styrke","equipment":"Ingen","body_area":"Bein","is_active":True}]
                 elif p=="/rest/v1/wods":
                     rows=([transferred] if transferred else []) if query.get("id")==["eq."+transfer_id] else [fixture]+([transferred] if transferred else [])
@@ -226,6 +227,21 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             pip.get_by_role("button",name="Vis nettbrett",exact=True).click()
             pip.get_by_role("button",name="Lukk nettbrett",exact=True).click()
             expect(pip).to_have_count(0)
+            nav.get_by_role("button",name="Drift og utstyr",exact=True).click()
+            inventory=page.get_by_role("table",name="Utstyrsregister på PC",exact=True)
+            expect(inventory).to_be_visible(timeout=15000)
+            expect(inventory.get_by_role("row").filter(has_text="Teststong")).to_contain_text("20")
+            page.get_by_role("combobox",name="Filtrer utstyrstype",exact=True).select_option("anna")
+            expect(inventory.get_by_role("row").filter(has_text="Teststong")).to_be_visible()
+            # Check readable contrast on real computed table headers / cells and focus outlines.
+            contrast=page.evaluate("""() => {
+                const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(Number);
+                const lum=c=>c.map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[0.2126,0.7152,0.0722][i],0);
+                const ratio=el=>{const fg=lum(rgb(getComputedStyle(el).color));let bg=el;while(bg&&['rgba(0, 0, 0, 0)','transparent'].includes(getComputedStyle(bg).backgroundColor))bg=bg.parentElement;const l=lum(rgb(getComputedStyle(bg||document.body).backgroundColor));return (Math.max(fg,l)+.05)/(Math.min(fg,l)+.05)};
+                return [...document.querySelectorAll('.wk-inventory-office th,.wk-inventory-office td,.wk-inventory-office select,.wk-inventory-office .wk-secondary')].filter(el=>el.getClientRects().length).map(el=>[el.textContent.slice(0,60),ratio(el)])
+            }""")
+            assert contrast and all(r>=4.5 for _,r in contrast),contrast
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
             nav.get_by_role("button",name="WOD Studio",exact=True).click()
             page.get_by_role("button",name="Fullt WOD-bibliotek",exact=True).click()
             register=page.get_by_role("table",name="WOD-register på PC",exact=True)
