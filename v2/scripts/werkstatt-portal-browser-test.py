@@ -173,6 +173,8 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             published_pip.get_by_role("button",name="Lukk nettbrett",exact=True).click()
             expect(published_pip).to_have_count(0)
             nav.get_by_role("button",name="Plan Studio",exact=True).click()
+            expect(page.get_by_role("region",name="Planproduksjon")).to_be_visible()
+            page.get_by_role("button",name="Programmeringsbord",exact=True).click()
             board=page.get_by_role("region",name="Programmeringsbord")
             expect(board).to_be_visible(timeout=20000)
             expect(board.get_by_role("button",name="Vel veke 2 Måndag",exact=True)).to_be_visible()
