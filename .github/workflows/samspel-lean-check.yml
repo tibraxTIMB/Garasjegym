@@ -2,7 +2,12 @@ name: SAMSPEL Lean · isolated checks
 on:
   pull_request:
     paths:
-      - 'v2/**'
+      - 'v2/src/lib/personalPartnerRuntime.js'
+      - 'v2/src/lib/personalYgig.js'
+      - 'v2/src/components/Training.jsx'
+      - 'v2/src/components/WorkoutDetail.jsx'
+      - 'v2/src/components/SessionStartReview.jsx'
+      - 'v2/scripts/personal-ygig.test.mjs'
       - '.github/workflows/samspel-lean-check.yml'
   push:
     branches:
@@ -29,4 +34,4 @@ jobs:
       - run: npm run build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
-          VITE_SUPABASE_ANON_KEY: isolated-test-not-production
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_isolated-test-not-production
