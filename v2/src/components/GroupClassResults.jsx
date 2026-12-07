@@ -68,7 +68,7 @@ export default function GroupClassResults({onLaunchWod=()=>{}}){
  }
  if(loading)return <div className="training-state"><LoaderCircle className="spin"/> Hentar gruppetime-resultat …</div>
  return <section className="engine-section group-class-results">
-  <div className="engine-section-title"><h4><ClipboardList size={17}/> Resultat frå gruppetimar</h4><button className="secondary-button" type="button" onClick={load}><RefreshCw size={14}/> Oppdater</button></div>
+  <div className="engine-section-title"><h4><ClipboardList size={17}/> Resultat frå gruppetimar</h4><button className="secondary-button" type="button" onClick={()=>load(false)}><RefreshCw size={14}/> Oppdater</button></div>
   {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<div className="auth-message" role="status"><CheckCircle2 size={14}/>{notice}</div>}
   {!rows.length?<div className="empty-state">Ingen nye gruppetime-WOD-ar ventar på registrering.</div>:rows.map(session=><article className="history-card group-result-session" key={session.id}>
    <div className="history-card-top"><strong>{session.session_title}</strong><span>{session.ended_at?new Date(session.ended_at).toLocaleDateString('nn-NO'):''}</span></div>
