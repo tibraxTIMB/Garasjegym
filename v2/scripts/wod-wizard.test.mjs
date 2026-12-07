@@ -188,3 +188,9 @@ test('EMOM layout switches directly in a fresh draft but protects existing/manua
  assert.match(code,/requireConfirmation=\{!!editingWodId\|\|selected\.some\(x=>String\(x\.minuteSlot\|\|''\)\.trim\(\)\)\}/)
  assert.match(code,/requireConfirmation=\{!!editingWodId\|\|!!quickBlock\.session_preserve_items\|\|selected\.some\(x=>x\.blockId===quickBlock\.id&&String\(x\.minuteSlot\|\|''\)\.trim\(\)\)\}/)
 })
+
+test('interval round count is a direct integer field with the existing 1–30 range',()=>{
+ assert.match(code,/<label>Tal rundar<input type="number" inputMode="numeric" min="1" max="30" step="1" value=\{rounds\}/)
+ assert.doesNotMatch(code,/<label>Tal rundar<select value=\{rounds\}/)
+ assert.match(code,/!Number\.isInteger\(Number\(rounds\)\)\|\|Number\(rounds\)<1\|\|Number\(rounds\)>30/)
+})
