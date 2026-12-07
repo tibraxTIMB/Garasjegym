@@ -44,7 +44,7 @@ export function createPersonalReader({apiKey,fetcher=fetch,now=Date.now}={}){
   if(!r.ok)throw readFailure(path.startsWith('/download-service/')?'download':'activity','http-error',r.status)
   return r
  }
- async function get(path){const r=await response(path);return r.status===204?null:r.json()}
+ async function get(path){const r=await response(path,'application/json');return r.status===204?null:r.json()}
  async function downloadOriginal(id){
   if(!validId(id))throw Error('Invalid Garmin activity ID')
   const r=await response('/download-service/files/activity/'+id,'application/zip, application/x-zip-compressed, application/octet-stream')

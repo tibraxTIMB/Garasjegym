@@ -30,3 +30,6 @@ test('CLOUD candidate returns summary only, never FIT bytes',async()=>{
  const r=await (await f.send({action:'prepare',job:{owner}})).json()
  assert.equal(r.status,'cloud-candidate-verified');assert.equal(r.activeSets,3);assert.equal(r.fit,undefined);assert.equal(r.writes,0)
 })
+
+test('missing fixed pilot is not mistaken for an authentication failure or silently substituted',async()=>{let reads=0;const f=fixture({probe:async()=>{throw Object.assign(Error('private detail'),{garminStage:'activity',garminStatus:404})},reader:{list:async()=>{reads++;return [{activityId:'999',secret:'private'}]}}});const r=await f.send({action:'probe'});assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:'activity-list-verified-pilot-missing',mode:'read-only',writes:0,hasRecentActivities:true});assert.equal(reads,1)});
+test('Garmin upstream failure reports safe bounded stage without exposing token or body',async()=>{const f=fixture({probe:async()=>{throw Object.assign(Error('private credential'),{garminStage:'authentication',garminStatus:500})}});const r=await f.send({action:'probe'});assert.equal(r.status,503);assert.deepEqual(await r.json(),{status:'garmin-upstream-unavailable',stage:'authentication',upstreamStatus:500,mode:'read-only',writes:0})});

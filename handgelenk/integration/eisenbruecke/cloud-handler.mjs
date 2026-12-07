@@ -40,14 +40,27 @@ export function createCloudHandler({enabled=false,owner,origin,pilotId,authentic
   busy=true;lastStart=Date.now()
   try{
    if(body.action==='probe'){
-    const r=await probe({reader,activityId:pilotId})
+    let r
+    try{r=await probe({reader,activityId:pilotId})}
+    catch(e){
+     if(e?.garminStage!=='activity'||e?.garminStatus!==404)throw e
+     // Verify connectivity separately from the fixed pilot; never substitute a different workout.
+     const list=await reader.list({startedAtEpoch:Math.floor(Date.now()/1000)})
+     return send(200,{status:'activity-list-verified-pilot-missing',mode:'read-only',writes:0,hasRecentActivities:list.length>0})
+    }
     return send(200,{status:r.status,mode:'read-only',writes:0,activityId:r.activityId,sensorRecords:r.sensorRecords,nativeSets:r.nativeSets,originalSHA256:r.originalSHA256})
    }
    const r=await prepare({reader,job:body.job,downloadOriginal:id=>reader.downloadOriginal(id)})
    if(r.status!=='local-review-required')return send(200,{status:r.status,mode:'read-only',writes:0})
    // Deliberately do not return FIT bytes, raw samples or keys to the browser.
    return send(200,{status:'cloud-candidate-verified',mode:'read-only',writes:0,activityId:r.activityId,activeSets:r.report.activeSets,restSets:r.report.restSets,repetitions:r.report.repetitions,originalSHA256:r.report.originalSHA256,candidateSHA256:r.report.candidateSHA256})
-  }catch{return send(422,{status:'validation-or-upstream-error',mode:'read-only',writes:0})}
+  }catch(e){
+   const stage=['authentication','activity','download','archive'].includes(e?.garminStage)?e.garminStage:'validation'
+   const upstreamStatus=Number.isInteger(e?.garminStatus)&&e.garminStatus>=400&&e.garminStatus<=599?e.garminStatus:null
+   const status=upstreamStatus>=500?'garmin-upstream-unavailable':upstreamStatus===429?'garmin-rate-limited':stage==='authentication'&&[401,403].includes(upstreamStatus)?'garmin-key-rejected':'validation-or-upstream-error'
+   // Authenticated owner receives a bounded, non-secret diagnostic, not upstream text.
+   return send(upstreamStatus>=500?503:422,{status,stage,upstreamStatus,mode:'read-only',writes:0})
+  }
   finally{busy=false}
  }
 }
