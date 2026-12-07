@@ -1,6 +1,6 @@
+import {createNativeDownloadHandler} from '../nativwerk/native-download.mjs'
 import {createDualwerk} from './dualwerk.mjs';
 import {createDualwerkPgStore} from './dualwerk-pg-store.mjs';
-import {createNativeDownloadHandler} from '../nativwerk/native-download.mjs'
 // Production-shaped adapter; never instantiated with browser credentials.
 // Enabled only on a trusted server. Every RPC has a fixed operation and explicit scope.
 import {createBridge,createHttpHandler,createMemberHttpHandler} from './bruecke.mjs';
@@ -75,13 +75,14 @@ export function createSupabaseWatchAdapter({client,issuer,clock=Date.now}={}){
 /**
  * Configuration boundary. The server client is validated by createSupabaseWatchAdapter
  * when enabled. Disabled mode intentionally requires no client or credentials.
- * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], nativeEnabled?: boolean, clock?: () => number}} [options]
+ * @param {{client?: any, issuer?: string, enabled?: boolean, saveEnabled?: boolean, allowedOrigins?: string[], nativeEnabled?: boolean, nativeReceiptEnabled?: boolean, controlEnabled?: boolean, clock?: () => number}} [options]
  */
-export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,nativeReceiptEnabled=false,dualwerkEnabled=false,shortPairingEnabled=false,clock=Date.now}={}){
+export function createWatchCandidate({client,issuer,enabled=false,saveEnabled=false,allowedOrigins=[],nativeEnabled=false,nativeReceiptEnabled=false,controlEnabled=false,shortPairingEnabled=false,clock=Date.now}={}){
  if(enabled!==true)return async()=>new Response(JSON.stringify({error:'Watch bridge disabled'}),{status:503,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
- const dualwerk=dualwerkEnabled===true?createDualwerk({store:createDualwerkPgStore(client),clock,enabled:true}):null;
- const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled,nativeReceiptEnabled,dualwerk,shortPairingEnabled});
- const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge),native=createNativeDownloadHandler({bridge,enabled:nativeEnabled,clock});
+ const dualwerk=createDualwerk({store:createDualwerkPgStore(client),clock,enabled:true});
+ const bridge=createBridge({...createSupabaseWatchAdapter({client,issuer,clock}),clock,saveEnabled,dualwerk,nativeReceiptEnabled,controlEnabled,shortPairingEnabled});
+ const watch=createHttpHandler(bridge),member=createMemberHttpHandler(bridge);
+ const native=createNativeDownloadHandler({bridge,enabled:nativeEnabled,clock});
  return async req=>{
   const origin=req.headers.get('Origin'),url=new URL(req.url),isMember=url.pathname.endsWith('/member');
   if(url.pathname.endsWith('/native-fit'))return native(req);
