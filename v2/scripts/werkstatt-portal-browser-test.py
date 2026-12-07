@@ -1,5 +1,5 @@
 """Test the real built /admin/ entry with synthetic auth and REST responses only."""
-import base64,json,time
+import base64,json,time,zipfile
 from urllib.parse import urlparse,parse_qs
 from playwright.sync_api import sync_playwright,expect
 BASE="http://127.0.0.1:4184/Garasjegym/"
@@ -78,6 +78,11 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
                 elif p=="/rest/v1/pt_service_requests":rows=[{"id":"audit-request","member_id":member["id"],"service_title":"PT-prøve","status":"pending","created_at":"2026-11-29T10:00:00Z"}]
                 elif p=="/rest/v1/pt_programs" and query.get("client_id")==["eq."+ACTOR]:rows=[{"id":"audit-program","client_id":ACTOR,"title":"Samanlikningsprøve","status":"active","archived_at":None}]
                 elif p=="/rest/v1/pt_program_sessions" and "audit-program" in str(query.get("program_id",[])):rows=[{"id":"audit-session","program_id":"audit-program","title":"Samanlikningsøkt","scheduled_date":"2026-11-30","estimated_minutes":20,"status":"completed","session_kind":"training","workout_log_id":"audit-log","archived_at":None}]
+                elif p=="/rest/v1/workout_logs" and "score_rounds" in str(query.get("select",[])):
+                    assert query.get("member_id")==["eq."+ACTOR],query
+                    rows=[{"id":"export-log","member_id":ACTOR,"title":"Excel-prøve","workout_date":"2026-12-07","format":"Strength","result_data":{"completed":True}}]
+                elif p=="/rest/v1/workout_exercises":rows=[{"id":"export-ex","workout_log_id":"export-log","exercise_name":"Deadlift","sort_order":1}]
+                elif p=="/rest/v1/workout_sets":rows=[{"id":"export-set","workout_exercise_id":"export-ex","set_number":1,"reps":6,"load_kg":55}]
                 elif p=="/rest/v1/workout_logs" and "audit-log" in str(query.get("id",[])):rows=[{"id":"audit-log","member_id":ACTOR,"result_data":{"elapsed_seconds":900}}]
                 else:rows=[]
                 return reply(rows,extra={"content-range":"*/"+str(len(rows))})
@@ -109,6 +114,25 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(page.get_by_role("button",name="Detaljar",exact=True)).to_be_visible(timeout=15000)
             page.get_by_role("button",name="Detaljar",exact=True).click()
             expect(page.get_by_role("button",name="Administrer tilgang",exact=False)).to_be_visible()
+            page.get_by_role("button",name="Treningshistorikk og Excel",exact=False).click()
+            export=page.get_by_role("region",name="Excel-eksport av treningshistorikk",exact=True)
+            expect(export.get_by_role("combobox",name="Brukar for Excel-eksport")).to_have_value(ACTOR,timeout=15000)
+            export.get_by_role("button",name="Hent utval",exact=True).click()
+            expect(export.get_by_role("table").get_by_text("Excel-prøve",exact=True)).to_be_visible(timeout=15000)
+            export.get_by_role("button",name="Øvingar og belastning",exact=True).click()
+            expect(export.get_by_role("table").get_by_text("Deadlift",exact=True)).to_be_visible()
+            expect(export.get_by_role("table").get_by_text("330",exact=True)).to_be_visible()
+            download=export.get_by_role("button",name="Last ned Excel (.xlsx)",exact=True)
+            expect(download).to_be_disabled()
+            export.get_by_role("checkbox",name="Eg har kontrollert utvalet",exact=False).check()
+            with page.expect_download() as dl:
+                download.click()
+            with zipfile.ZipFile(dl.value.path()) as workbook:
+                assert workbook.testzip() is None
+                assert "Excel-prøve" in workbook.read("xl/worksheets/sheet1.xml").decode()
+                detail=workbook.read("xl/worksheets/sheet2.xml").decode()
+                assert "Deadlift" in detail and "55 kg" in detail and "<v>330</v>" in detail
+            nav.get_by_role("button",name="Medlemmer",exact=True).click()
             page.get_by_role("textbox",name="Søk i medlemsregister").fill("ikkje-eit-treff")
             expect(page.get_by_text("Ingen treff.",exact=True)).to_be_visible()
             nav.get_by_role("button",name="Kontrollrom",exact=True).click()
@@ -299,6 +323,14 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(desk.get_by_role("textbox",name="Air squat RX Reps",exact=True)).to_have_count(2)
             expect(page.locator(".gg-sixstep-mobile")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+3")
+            page.once("dialog",lambda d:d.dismiss())
+            nav.get_by_role("button",name="Kontrollrom",exact=True).click()
+            expect(desk.get_by_role("textbox",name="WOD-namn",exact=True)).to_have_value("PC tabellprøve")
+            page.once("dialog",lambda d:d.accept())
+            nav.get_by_role("button",name="Kontrollrom",exact=True).click()
+            expect(page.get_by_role("heading",name="Kontrollrom",exact=True)).to_be_visible()
+            nav.get_by_role("button",name="WOD Studio",exact=True).click()
+            expect(page.get_by_role("heading",name="Prosjektbasert WOD-produksjon",exact=True)).to_be_visible()
             page.once("dialog",lambda d:d.accept())
             page.get_by_role("button",name="Logg ut",exact=True).click()
             expect(page.get_by_role("button",name="Logg inn",exact=True)).to_be_visible(timeout=15000)
