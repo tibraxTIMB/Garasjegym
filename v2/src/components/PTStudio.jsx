@@ -653,7 +653,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   <button type="button" className="secondary-button" onClick={()=>setTab('kartlegging')}>Kartlegging og svar</button>
   <button type="button" className="secondary-button" onClick={()=>setTab('status')}>Statussjekkar</button>
   <button type="button" className="secondary-button" onClick={()=>setTab('notat')}>Trenarnotat</button>
-
+  <button type="button" className="secondary-button" onClick={()=>followupTab('pt-timar')}>PT-avtalar</button>
+  <button type="button" className="secondary-button" onClick={()=>followupTab('dialog')}>Meldingar</button>
  </div>
  <p className="ptfollow-footnote">Avanserte PT-verktøy er her når du treng dei, men tek ikkje plass på kundeoversikta.</p>
 </section>}
