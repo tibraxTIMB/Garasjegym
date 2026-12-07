@@ -422,3 +422,14 @@ html[data-gg-device="tablet"][data-gg-orientation="portrait"] .app-more-backdrop
 }
 .app-mobile-nav button.app-mobile-nav-item--start > svg {stroke:currentColor;fill:none;}
 .app-mobile-nav button.app-mobile-nav-item--start > span {font-size:11px;font-weight:800;line-height:1.2;}
+
+/* Keep keyboard focus and navigation legible without adding extra chrome. */
+@media(max-width:900px){
+ .app-shell>.main{scroll-padding-top:76px;scroll-padding-bottom:calc(var(--gg-shell-nav-height) + env(safe-area-inset-bottom,0px) + 20px)}
+ .app-shell>.main :is(input,select,textarea){scroll-margin-top:76px;scroll-margin-bottom:calc(var(--gg-shell-nav-height) + env(safe-area-inset-bottom,0px) + 20px)}
+ .app-mobile-nav-item.is-active{box-shadow:inset 0 -2px var(--gg-shell-accent)}
+ .app-mobile-nav-item:focus-visible{outline-offset:-3px}
+ .app-shell .topbar .icon-button:focus-visible{outline:2px solid var(--gg-shell-accent);outline-offset:-2px}
+ .app-more-sheet{scrollbar-gutter:stable}
+ .app-more-sheet :is(button,a):focus-visible{outline:2px solid var(--gg-shell-accent);outline-offset:-2px}
+}
