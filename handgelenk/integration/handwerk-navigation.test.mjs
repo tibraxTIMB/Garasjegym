@@ -203,3 +203,9 @@ test('bounded multi-row strength cannot log surplus sets and completes the part 
  for(let i=0;i<7;i++)confirm.call(v);
  assert.equal(laps,2);assert.equal(fitLaps,2);assert.equal(ended,1);assert.equal(checkpoints,1);
 });
+
+test('BEDIENWERK free training opens native Menu2 only while idle, retaining existing configuration',()=>{
+ assert.match(source,/function openFreeTraining\(\)\{[^]*?if\(!nativeCommandEligible\(\)\|\|!\(Ui has :Menu2\)\)\{return;\}[^]*?factory\.create\("FRI TRENING"\)[^]*?new HgFreeTrainingDelegate/)
+ assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
+ assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
+})
