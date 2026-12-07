@@ -1049,7 +1049,7 @@ class Zifferblatt {
             boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
             boundedText(dc,130,117,G.FONT_XTINY,reviewSummary(v,e),G.COLOR_WHITE,214,19);
             var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":hgSimpleProfile()?"Lagre utan sett?":"Registrer sett"):"Lagre økt";
-            var values=[saveLabel,v.canReviewSets()?"Sett og detaljar":"Detaljar","Forkast"];
+            var values=[saveLabel,"Detaljar","Forkast"];
             for(var k=0;k<3;k+=1){
                 var rr=hgReviewRect(k,hgSimpleProfile());var y=rr[1];var mid=y+idiv(rr[3],2);
                 var chosen=v.reviewChoice==k;
