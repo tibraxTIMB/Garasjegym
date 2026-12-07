@@ -1,7 +1,7 @@
 import {historyTables} from './memberWodHistory.js'
 // PC-only admin export. Existing authenticated RLS remains authoritative.
 import {exportAllowed,validateExportRange} from './exportwerk.js'
-import {isIndividualPerformance,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
+import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus,performanceSnapshot} from './performanceEvidence.js'
 export async function assertMemberExportAdmin(client,actor){
  const {data,error}=await client.auth.getUser()
  if(error||!actor?.id||data?.user?.id!==actor.id||!exportAllowed(actor))throw Error('Eksport krev aktiv administrator.')
@@ -61,11 +61,11 @@ export function makeMemberExport(members,logs,exercises,sets){
   const group=[...(es.get(l.id)||[])].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0))
   for(const [i,e] of group.entries()){
    const rows=recordedSetsWithStatus({...e,workout_sets:[...(ss.get(e.id)||[])].sort((a,b)=>(a.set_number??0)-(b.set_number??0))},performanceSnapshot(l,e,i))
-   const performed=rows.filter(s=>s.flow_status!=='skipped'&&!['failed','partial'].includes(s.complex_status))
+   const performed=rows.filter(isUsablePerformedSet)
    const volumes=individual?performed.filter(s=>n(s.reps)!==null&&n(s.load_kg)!==null).map(s=>n(s.reps)*n(s.load_kg)):[]
    const reps=individual?performed.map(s=>n(s.reps)).filter(v=>v!==null):[]
    sheets[2][1].push([...prefix,e.id,n(e.sort_order),e.exercise_name,rows.length,reps.length?reps.reduce((a,b)=>a+b,0):null,volumes.length?volumes.reduce((a,b)=>a+b,0):null,rows.length?'Registrerte sett':'Ingen registrerte sett'])
-   for(const s of rows){const ok=individual&&s.flow_status!=='skipped'&&!['failed','partial'].includes(s.complex_status);sheets[3][1].push([...prefix,e.id,e.exercise_name,s.id,n(s.set_number),n(s.reps),n(s.load_kg),n(s.height_cm),n(s.time_seconds),s.time_text,s.flow_status||s.complex_status||'Registrert',ok&&n(s.reps)!==null&&n(s.load_kg)!==null?n(s.reps)*n(s.load_kg):null])}
+   for(const s of rows){const ok=individual&&isUsablePerformedSet(s);sheets[3][1].push([...prefix,e.id,e.exercise_name,s.id,n(s.set_number),n(s.reps),n(s.load_kg),n(s.height_cm),n(s.time_seconds),s.time_text,s.flow_status||s.complex_status||'Registrert',ok&&n(s.reps)!==null&&n(s.load_kg)!==null?n(s.reps)*n(s.load_kg):null])}
   }
   for(const b of Array.isArray(d.block_summary)?d.block_summary:[]){const primary=(Array.isArray(d.block_primary_results)?d.block_primary_results:[]).find(p=>p.block_id===b.id);sheets[4][1].push([...prefix,b.id,b.title,b.format,b.completed===true?'Ja':b.completed===false?'Nei':null,n(b.elapsed),n(b.roundsCompleted),n(b.extra_reps),n(b.calories),n(b.distance),primary?.value??null,primary?.unit??null])}
  }
