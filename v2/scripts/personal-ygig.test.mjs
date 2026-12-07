@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed} from '../src/lib/personalYgig.js'
+import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed,personalPartnerLabel,withoutPersonalPartnerNote,renamePersonalPartner} from '../src/lib/personalYgig.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from '../src/lib/performanceEvidence.js'
 import {youGoIGoConfig,samspelRotation,appendSamspelSwap} from '../src/lib/samspel.js'
 const wod={id:'wod-1',format:'AMRAP',duration_minutes:4,timer_settings:{workout_schema:{duration_seconds:240,items:[{exercise_name:'Wall Ball',reps:6}],wod_engine:{participation:'individual',blocks:[{format:'AMRAP',participation:'individual'}]}}}}
@@ -109,4 +109,18 @@ test('restored mode cannot silently degrade to solo and early timed exit is inco
  assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:false}),true)
  assert.equal(personalPartnerIncomplete(chipper,{chipper_all_goals_confirmed:true}),false)
  assert.equal(personalPartnerOptions(withFormat('Chipper',[{exercise_name:'Wall Ball',reps:10},{exercise_name:'Wall Ball',reps:20}])).length,0)
+})
+
+test('partner annotation stays consistent after name correction without changing score provenance',()=>{
+ const data={...personalPartnerResult('YGIG','Brako'),completed:true,exercise_results:[{sets:[{reps:5,load_kg:40}]}]}
+ const note='Eige notat\n'+personalPartnerLabel(data)+'\nTimer: AMRAP'
+ assert.equal(withoutPersonalPartnerNote(note,data),'Eige notat\nTimer: AMRAP')
+ const changed=renamePersonalPartner(data,'Anna\nB')
+ assert.equal(personalPartnerLabel(changed),'Partnar: YGIG · Anna B')
+ assert.equal(changed.participation_verified,'partner')
+ assert.equal(changed.exercise_results,data.exercise_results)
+ assert.equal(changed.completed,true)
+ assert.equal(personalPartnerLabel(data),'Partnar: YGIG · Brako')
+ const solo={participation_verified:'individual'}
+ assert.equal(renamePersonalPartner(solo,'Anna'),solo)
 })
