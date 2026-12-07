@@ -658,14 +658,18 @@ function Timer({ personalRuntime=null,personalYgig=false, doseVariant='common', 
   // Keep the complete WOD visible, including repeated exercises and pauses.
   // The selected level also carries side instructions such as Høgre/Venstre.
   const stageRows = (isStationCircuit ? stationList : exerciseList).map(item => {
+    const prescribed=personalRuntime?schema?.items?.find(x=>(x.exercise_name||x.name)===(item.exercise_name||item.name)):null
     const savedLevel=item.prescription_levels?.[activePrescription] || item.levels?.[activePrescription]
     const missingLevel=!!(item.prescription_levels||item.levels)&&!savedLevel
     const setReps=(item.sets||[]).map(set=>String(set.reps??'').trim()).filter(Boolean)
     const uniqueReps=[...new Set(setReps)]
-    const rawReps=savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
+    const rawReps=savedLevel?.reps != null ? String(savedLevel.reps).trim() : (prescribed?String(prescribed.reps??(prescribed.sets||[]).map(s=>s.reps).filter(v=>v!=null).join(' / ')):uniqueReps.join(' / ') || String(item.reps??'').trim())
     const reps=guidedReps?String(guidedPlan.find(step=>step.index===exerciseList.indexOf(item)&&step.round===(guided.current?.round||plannedForTimeRounds))?.reps||''):isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : roundSequence.length?repsAtRound(rawReps,isEMOM?currentEmomRound-1:laps.length,{cycle:format==='AMRAP'||isEMOM}):rawReps
     const side=getWodSideLabel(item,activePrescription)
     const details=item.is_rest?[`${Number(item.rest_duration_seconds)||30} sek`]:[
+      prescribed&&!savedLevel&&prescribed.load_kg!=null&&Number(prescribed.load_kg)>0?`${prescribed.load_kg} kg`:'',
+      prescribed&&!savedLevel&&prescribed.height_cm!=null&&Number(prescribed.height_cm)>0?`${prescribed.height_cm} cm`:'',
+      prescribed&&!savedLevel&&prescribed.row_value!=null?`${prescribed.row_value} ${prescribed.row_unit||'m'}`:'',
       reps ? `${!isEMOM&&!isDeathBy&&!isLadder&&['Eigen økt','Stoppeklokke','Strength','Superset','Pyramid'].includes(format)&&Number(savedLevel?.sets)>1?savedLevel.sets+' × ':''}${reps} reps${side==='per side'?' per side':''}` : '',
       prescribedHeightLabel(savedLevel,pairedSlot?'common':doseVariant),
       savedLevel?.durationSeconds ? `${savedLevel.durationSeconds} sek` : '',
