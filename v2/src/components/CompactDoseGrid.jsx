@@ -65,7 +65,7 @@ export function DesktopDoseTable({rows,level,onLevel,onEdit,onItemEdit,onDetails
 function DesktopDoseCell({cell,label,onCommit,onCancel,invalid}){
  const [value,V]=useState(cell.value),skipBlur=useRef(false)
  useEffect(()=>V(cell.value),[cell.value])
- function blur(){if(skipBlur.current){skipBlur.current=false;return}if(value!==cell.value)onCommit(value)}
+ function blur(){if(skipBlur.current){skipBlur.current=false;return}if(value!==cell.value&&!onCommit(value))V(cell.value)}
  function keys(e){
   if(e.key==='Escape'){e.preventDefault();skipBlur.current=true;V(cell.value);onCancel();e.currentTarget.blur();return}
   if(e.key!=='Enter'||e.nativeEvent.isComposing)return
@@ -77,5 +77,5 @@ function DesktopDoseCell({cell,label,onCommit,onCancel,invalid}){
   skipBlur.current=true
   if(next){next.focus();next.select()}else el.blur()
  }
- return <div className="gg-pc-dose-field"><input type="text" data-dose-cell="true" aria-label={label} aria-invalid={!!invalid} title={invalid||label} value={value} onFocus={e=>e.currentTarget.select()} onChange={e=>{V(e.target.value);if(invalid)onCancel()}} onBlur={blur} onKeyDown={keys}/>{invalid&&<small className="gg-pc-dose-error" role="alert">Ugyldig verdi</small>}</div>
+ return <div className="gg-pc-dose-field"><input type="text" data-dose-cell="true" aria-label={label} aria-invalid={!!invalid} title={invalid||label} value={value} onFocus={e=>e.currentTarget.select()} onChange={e=>{V(e.target.value);if(invalid)onCancel()}} onBlur={blur} onKeyDown={keys}/>{invalid&&<small className="gg-pc-dose-error" role="alert">Ugyldig verdi · ikkje lagra</small>}</div>
 }
