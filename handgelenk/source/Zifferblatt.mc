@@ -836,9 +836,14 @@ class Zifferblatt {
                 heading(dc,35,"Kople til GG",G.COLOR_WHITE);
                 label(dc,58,"Mi side · Klokka mi",dim);
                 var code=v.bridge.pairDisplay;
+                if(code.length()==6){
+                    boundedText(dc,130,104,G.FONT_LARGE,code.substring(0,3)+" "+code.substring(3,6),G.COLOR_WHITE,205,38);
+                    label(dc,145,"Skriv koden i GG",dim);
+                }else{
                 boundedText(dc,130,84,G.FONT_LARGE,code.substring(0,4),G.COLOR_WHITE,168,38);
                 boundedText(dc,130,121,G.FONT_LARGE,code.substring(4,8),G.COLOR_WHITE,205,38);
                 boundedText(dc,130,158,G.FONT_LARGE,code.substring(8,12),G.COLOR_WHITE,168,38);
+                }
                 label(dc,181,v.bridge.status,dim);
                 button(dc,65,193,130,36,"Sjekk",true);
                 foot(dc,238,"BACK · Tilbake");return;
