@@ -14,3 +14,18 @@ export function appointmentEnd(start,minutes){
 export function shiftAppointmentStart(nextStart,previousStart,previousEnd){
  return appointmentEnd(nextStart,appointmentDuration(previousStart,previousEnd))
 }
+
+/** Only group a customer's own accessible, active assignments with an actual PT session.
+ * Missing, cancelled or foreign sessions are not treated as confirmed appointments.
+ */
+export function linkedAppointmentWods(appointments=[],assignments=[],memberId){
+ const sessions=new Map(appointments.filter(s=>s.client_id===memberId&&['planned','published'].includes(s.status)&&Number.isFinite(Date.parse(s.starts_at))).map(s=>[s.id,s]))
+ const grouped=new Map(),attached=new Set()
+ for(const a of assignments){
+  if(!a.id||a.member_id!==memberId||!sessions.has(a.linked_session_id)||!['assigned','in_progress'].includes(a.status)||!a.wods?.id||attached.has(a.id))continue
+  const rows=grouped.get(a.linked_session_id)||[]
+  rows.push({id:a.id,wodId:a.wods.id,title:a.wods.name||'Treningsøkt',coachNote:a.coach_note||''})
+  grouped.set(a.linked_session_id,rows);attached.add(a.id)
+ }
+ return {grouped,attached}
+}
