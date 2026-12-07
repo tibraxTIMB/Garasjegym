@@ -181,3 +181,10 @@ test('benchmark collection uses existing saved WOD ids in the folder and part pi
  assert.match(code,/const w=libraryWods\.find\(w=>w\.id===e\.target\.value\);if\(w\)addMainPart\(null,w\)/)
  assert.match(code,/prepareLibraryWodPart\(sourceWod,draft\)/)
 })
+
+test('EMOM layout switches directly in a fresh draft but protects existing/manual assignments',()=>{
+ assert.match(code,/requireConfirmation=true/)
+ assert.match(code,/if\(value===id\)return;if\(!requireConfirmation\|\|window\.confirm/)
+ assert.match(code,/requireConfirmation=\{!!editingWodId\|\|selected\.some\(x=>String\(x\.minuteSlot\|\|''\)\.trim\(\)\)\}/)
+ assert.match(code,/requireConfirmation=\{!!editingWodId\|\|!!quickBlock\.session_preserve_items\|\|selected\.some\(x=>x\.blockId===quickBlock\.id&&String\(x\.minuteSlot\|\|''\)\.trim\(\)\)\}/)
+})
