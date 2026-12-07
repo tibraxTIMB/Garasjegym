@@ -281,7 +281,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   useEffect(() => { try { localStorage.setItem('garasjegym.timer.appearance', JSON.stringify(appearance)) } catch { /* Optional local preference. */ } }, [appearance])
   const schema = timerSettings?.workout_schema
   const liveInstruction=partInstruction(schema?.part_instruction??schema?.custom_instructions)
-  const samspel=personalYgig&&format==='AMRAP'?youGoIGoConfig():samspelConfig(schema)
+  const samspel=useMemo(()=>personalYgig&&format==='AMRAP'?youGoIGoConfig():samspelConfig(schema),[personalYgig,format,schema])
   const sharedTargets=format==='Chipper'&&samspelChipper(samspel)&&samspel.team_totals_only===true?samspel.targets:[]
   const guidedChipper=sharedTargets.length>0
   const doneCount=confirmedChipperCount(sharedTargets,chipperCount)
