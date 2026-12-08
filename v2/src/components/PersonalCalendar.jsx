@@ -10,10 +10,12 @@ const eventTypes={daily:'Dagens WOD',class:'Gruppetime',pt:'PT-time',assigned:'T
 const dateFromKey=key=>new Date(key+'T12:00:00')
 const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):''
 
-export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily}) {
- const [cursor,setCursor]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1))
- const [selectedDay,setSelectedDay]=useState(()=>localCalendarDay(new Date()))
- const [view,setView]=useState('month')
+export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,contextRef}) {
+ const saved=useRef(contextRef?.current?.owner===profile.id?contextRef.current:null).current
+ const [cursor,setCursor]=useState(()=>saved?.cursor?new Date(saved.cursor):new Date(new Date().getFullYear(),new Date().getMonth(),1))
+ const [selectedDay,setSelectedDay]=useState(()=>saved?.selectedDay||localCalendarDay(new Date()))
+ const [view,setView]=useState(saved?.view||'month')
+ useEffect(()=>{if(contextRef)contextRef.current={owner:profile.id,cursor:cursor.getTime(),selectedDay,view}},[contextRef,profile.id,cursor,selectedDay,view])
  const [events,setEvents]=useState([])
  const [loading,setLoading]=useState(true),[error,setError]=useState('')
  const [reload,setReload]=useState(0)
