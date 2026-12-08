@@ -1,13 +1,14 @@
 import {useMemo,useState} from 'react'
 import {exerciseFrequency} from '../lib/exerciseFrequency.js'
 
-export default function ExerciseFrequency({plans=[],assignments=[],logs=[],coach=false,coachResultsReady=false,onOpenWorkout,partial=false}){
- const [period,setPeriod]=useState(0),[selected,setSelected]=useState('')
+export default function ExerciseFrequency({plans=[],assignments=[],logs=[],coach=false,coachResultsReady=false,onOpenWorkout,partial=false,periodOverride=null}){
+ const [localPeriod,setPeriod]=useState(0),[selected,setSelected]=useState('')
+ const period=periodOverride??localPeriod
  const range=useMemo(()=>{if(!period)return {};const end=new Date(),start=new Date();start.setDate(start.getDate()-period+1);const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return {from:day(start),to:day(end)}},[period])
  const {rows,unknown,undated}=useMemo(()=>exerciseFrequency({plans,assignments,logs,...range}),[plans,assignments,logs,range])
  return <section className="engine-section gg-exercise-frequency" aria-label="Øvingsfrekvens">
   <h4>Øvingsfrekvens</h4><small>Tal på ulike økter per øving, ikkje sett eller rundar.</small>
-  <div className="hub-tabs" role="group" aria-label="Periode">{[7,30,90,0].map(n=><button type="button" key={n} aria-pressed={period===n} className={period===n?'selected':''} onClick={()=>{setPeriod(n);setSelected('')}}>{n?n+' dagar':'Alle'}</button>)}</div>
+  {periodOverride===null&&<div className="hub-tabs" role="group" aria-label="Periode">{[7,30,90,0].map(n=><button type="button" key={n} aria-pressed={period===n} className={period===n?'selected':''} onClick={()=>{setPeriod(n);setSelected('')}}>{n?n+' dagar':'Alle'}</button>)}</div>}
   {coach&&<small>Lagra planversjonar og gjeldande aktive tildelingar. Berre individuelle, dokumenterte PT-resultat kan telja som utførte.</small>}
   {partial&&<small role="status">Oversikta er avgrensa til dei henta øktene.</small>}
   {unknown>0&&<small>{unknown} økter manglar lagra øvingsplan og er ikkje talde som programmerte.</small>}
