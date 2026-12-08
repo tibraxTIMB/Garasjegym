@@ -100,7 +100,14 @@ test('FREIWERK exposes separate coach/member skill panels and historical practic
  const pt=read('../src/components/PTStudio.jsx'),history=read('../src/components/WorkoutDetail.jsx')
  assert.match(pt,/<SkillProgress key=\{'skill-'\+clientId\}/)
  assert.match(pt,/<SkillProgress key=\{'my-skill-'\+profile.id\}/)
- assert.match(pt,/Økta blir logga på deg, ikkje kunden/)
+ const clientPanel=pt.split("<SkillProgress key={'skill-'+clientId}")[1].split('/>')[0]
+ assert.match(clientPanel,/memberId=\{clientId\}/)
+ assert.match(clientPanel,/actorId=\{profile.id\}/)
+ assert.doesNotMatch(clientPanel,/onPractice|onPracticeSkill/)
+ const panel=read('../src/components/SkillProgress.jsx')
+ assert.match(panel,/Start ny progresjon/)
+ assert.match(panel,/Aktiv progresjon · ingen steg godkjende/)
+ assert.match(panel,/insert\(\{\.\.\.patch,member_id:memberId,concept_id:selected,concept_version:1\}\)/)
  assert.match(history,/Øvingshistorikk, ikkje PT-godkjend meistring/)
 })
 
