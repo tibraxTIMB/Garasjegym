@@ -11,7 +11,7 @@ export function prepareNativeWatchPlan(plan,{createdFit,restSeconds}={}){
  if(!Array.isArray(part.items)||!part.items.length)return fallback('empty-plan')
  const steps=[]
  for(const item of part.items){
-  if(!Number.isInteger(item.sets)||item.sets<1||item.sets>40||!Number.isInteger(item.reps)||item.reps<1||item.reps>999||typeof item.kg!=='number'||!Number.isFinite(item.kg)||item.kg<0||item.durationSeconds!=null||item.distanceMeters!=null||item.calories!=null||item.roundReps?.length||item.slot)return fallback('explicit-repetition-and-load-required')
+  if(!Number.isInteger(item.sets)||item.sets<1||item.sets>40||!Number.isInteger(item.reps)||item.reps<1||item.reps>999||typeof item.kg!=='number'||!Number.isFinite(item.kg)||item.kg<0||item.kg>453.5||item.durationSeconds!=null||item.distanceMeters!=null||item.calories!=null||item.roundReps?.length||item.slot)return fallback('explicit-repetition-and-load-required')
   for(let i=0;i<item.sets;i++){
    if(steps.length&&restSeconds>0)steps.push({kind:'rest',seconds:restSeconds})
    steps.push({kind:'set',exerciseId:item.id,reps:item.reps,kg:item.kg})
