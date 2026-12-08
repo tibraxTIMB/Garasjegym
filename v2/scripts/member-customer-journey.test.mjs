@@ -218,3 +218,14 @@ test('LEAN member home avoids calendar-only reads and guards delayed refreshes',
 })
 
 test('KLEINWERK restores only a same-account customer and checks current roster',()=>{const app=src('../src/App.jsx'),studio=src('../src/components/PTStudio.jsx');assert.match(app,/tab==='oversikt'&&previous\?\.owner===profile.id/);assert.match(studio,/rememberedClient=useRef\(canManageClients&&initialTab==='oversikt'&&!initialClientId/);assert.match(studio,/setClientId\(id=>id&&results\[0\]\.data.some\(m=>m.id===id\)\?id:''\)/)})
+
+test('KLEINWERK final: customer requests wait for current roster and watch requests cancel on account change',()=>{
+ const studio=src('../src/components/PTStudio.jsx'),watch=src('../src/components/GarminWatchSettings.jsx')
+ assert.match(studio,/authorizedClient=canManageClients&&verifiedRosterScope===rosterScope&&members.some/)
+ assert.match(studio,/if\(!authorizedClient\)return\(\)=>\{live=false\};Promise.all/)
+ assert.match(studio,/if\(!authorizedClient\)\{setIntakeRequestState/)
+ assert.match(studio,/setVerifiedRosterScope\(null\);setMembers\(\[\]\);setClientId\(''\)/)
+ assert.match(watch,/activeRequest.current\?\.abort\(\)/)
+ assert.match(watch,/if\(seq!==generation.current\|\|controller.signal.aborted\)return/)
+ assert.match(watch,/if\(activeRequest.current===controller\)/)
+})
