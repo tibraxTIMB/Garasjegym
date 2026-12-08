@@ -817,8 +817,8 @@ class Zifferblatt {
             label(dc,122,v.program.active?v.program.results.size().toString()+" DELAR":e.lapCount().toString()+(e.mode==6?" SETT":" RUNDAR"),accent);
             label(dc,143,v.fit.status.equals("FIT LAGRA")?"Garmin-aktivitet lagra":v.fit.status,v.fit.status.equals("FIT LAGRA")?green:accent);
             label(dc,163,v.storageOk?"Lagra på klokka":"Lagringsfeil",v.storageOk?green:red);
-            if(v.program.active){label(dc,182,v.bridge.status,dim);}else if(v.recordNotice!=null){label(dc,182,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,182,v.fit.detailsStatus,dim);}
-            button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ny økt",true);
+            if(v.program.active){var gg=v.savedResultStatus();label(dc,182,gg,gg.equals("GG lagra")?green:G.COLOR_WHITE);}else if(v.recordNotice!=null){label(dc,182,"NY LOKAL BESTE",green);}else if(e.mode==6){label(dc,182,v.fit.detailsStatus,dim);}
+            button(dc,56,193,148,36,v.fit.needsSave()||!v.storageOk?"Prøv igjen":"Ferdig",true);
         } else if(screen==6) {
             heading(dc,33,"Innstillingar",G.COLOR_WHITE);
             var names=["Touch","Signal","Energi","Klokka mi","Førebuing","Vektsteg","Mobilvising"];
@@ -1056,7 +1056,7 @@ class Zifferblatt {
             boundedText(dc,130,79,G.FONT_XTINY,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE,210,19);
             boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
             boundedText(dc,130,117,G.FONT_XTINY,reviewSummary(v,e),G.COLOR_WHITE,214,19);
-            var saveLabel=v.needsZeroSetReview()?(v.zeroSetPrompted?"Lagre utan sett":hgSimpleProfile()?"Lagre utan sett?":"Registrer sett"):"Lagre økt";
+            var saveLabel=v.needsZeroSetReview()?"Lagre utan sett":"Lagre økt";
             var values=[saveLabel,"Detaljar","Forkast"];
             for(var k=0;k<3;k+=1){
                 var rr=hgReviewRect(k,hgSimpleProfile());var y=rr[1];var mid=y+idiv(rr[3],2);
@@ -1068,7 +1068,7 @@ class Zifferblatt {
                 boundedText(dc,130,mid,G.FONT_SMALL,values[k],chosen?G.COLOR_BLACK:G.COLOR_WHITE,rr[2]-16,25);
                 if(chosen){var ax=rr[0]+10;dc.setColor(G.COLOR_BLACK,G.COLOR_TRANSPARENT);dc.setPenWidth(2);dc.drawLine(ax,mid-4,ax+4,mid);dc.drawLine(ax+4,mid,ax,mid+4);dc.setPenWidth(1);}
             }
-            if(!hgSimpleProfile()){if(v.prefs.touchRequired){foot(dc,238,"START ×2 · Neste");}else{foot(dc,238,"START · Vel");}}
+            if(!hgSimpleProfile()){foot(dc,238,"START · Vel");}
         }else if(screen==29){
             var pw=v.pulswerk;
             heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);
