@@ -1,3 +1,4 @@
+# Night QA only; do not merge this workflow into a product branch.
 name: GESAMTWERK one-off candidate browser QA (no deploy)
 on:
   push:
