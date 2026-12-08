@@ -8,7 +8,7 @@ import './session-composer.css'
 
 // Independent coach assessment, not derived from sessions or workout completion.
 // Mount with a customer-specific key. RLS is authoritative; no local fake success.
-export default function SkillProgress({memberId,actorId,coach=false,onPractice,showEmpty=false}){
+export default function SkillProgress({memberId,actorId,coach=false,onPractice,showEmpty=false,focusConcept=null,focusStage=null}){
  const [rows,setRows]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [reload,setReload]=useState(0)
  const [open,setOpen]=useState(false),[selected,setSelected]=useState(null),[level,setLevel]=useState(0),[busy,setBusy]=useState(false)
@@ -27,6 +27,7 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice,s
   }).catch(()=>{if(ticket===generation.current)setError('Progresjonsstatus kunne ikkje hentast.')})
   return()=>{generation.current++}
  },[memberId,actorId,reload])
+ useEffect(()=>{if(!canAssess||!rows||!focusConcept)return;const c=skillConcept(focusConcept);if(!c||!Number.isInteger(focusStage)||focusStage<1||focusStage>c.steps.length)return;setOpen(true);setSelected(focusConcept);setLevel(focusStage)},[rows===null,focusConcept,focusStage,canAssess])
  const choose=id=>{if(busy||lock.current)return;const concept=skillConcept(id),row=rows?.find(x=>x.concept_id===id);if(!concept)return;setSelected(id);setLevel(row?Math.min(concept.steps.length,row.assessed_level+1):0);setNotice('')}
  async function save(){
   const concept=skillConcept(selected),prior=rows?.find(x=>x.concept_id===selected)
