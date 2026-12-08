@@ -661,7 +661,7 @@ with sync_playwright() as pw:
                     sheet.get_by_role("button",name="Lukk tildeling").tap()
                     assert sheet.count()==0
                 if screen=="pt-workbench":
-                    bench=page.get_by_role("region",name="Kva vil du gjera med kunden?")
+                    bench=page.get_by_role("region",name="Neste handling")
                     bench.wait_for(timeout=15000)
                     bench.get_by_role("button",name="Tildel WOD",exact=True).tap()
                     assign=page.get_by_role("dialog",name="Tildel WOD til",exact=False)
@@ -670,9 +670,9 @@ with sync_playwright() as pw:
                     check(page,"pt-workbench-assign",w,h)
                     assign.get_by_role("button",name="Lukk tildeling").tap()
                     assert assign.count()==0
-                    bench.get_by_role("button",name="Jobb med treningsplan",exact=True).tap()
+                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Treningsplan",exact=True).tap()
                     page.locator(".pt-compact-plan").wait_for()
-                    page.get_by_role("button",name="Arbeidsflate",exact=True).tap()
+                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Oversikt",exact=True).tap()
                     bench.wait_for()
                     assert assign.count()==0
                     check(page,"pt-workbench-return",w,h)
