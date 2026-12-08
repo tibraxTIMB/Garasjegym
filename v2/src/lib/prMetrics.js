@@ -1,3 +1,4 @@
+import {ergRecordCandidates} from './ergRecords.js'
 import {benchmarkVariant} from './benchmarkVariants.js'
 import {isQualityOnlyExercise,qualityName} from './exerciseQuality.js'
 import { isErgExercise } from './exerciseMeasurements.js'
@@ -93,7 +94,7 @@ export function deriveExerciseRecords(logs = []) {
       const calories = result.row_unit === 'cal' ? positive(result.row_value) : positive(result.calories)
       const seconds = result.row_unit === 'min' ? positive(result.row_value)*60 : result.row_unit === 's' ? positive(result.row_value) : positive(result.work_seconds)
       exercises.get(key).performances.push({
-        sets, distance, calories, seconds, individual:!log.result_data?.wod_engine?.participation||log.result_data.wod_engine.participation==='individual', date:log.workout_date || String(log.created_at || '').slice(0,10),
+        sets, distance, calories, seconds, ergAttempt:isIndividualPerformance(log)&&isErgExercise({name})&&String(result.exercise_name||'').trim().toLowerCase()===name.toLowerCase()?result.erg_attempt:null, individual:!log.result_data?.wod_engine?.participation||log.result_data.wod_engine.participation==='individual', date:log.workout_date || String(log.created_at || '').slice(0,10),
         title:log.title || 'Treningsøkt', logId:log.id,
       })
     }
@@ -149,10 +150,12 @@ export function deriveExerciseRecords(logs = []) {
       if(type==='endurance') {
         if(p.distance) candidates.push(record('distance','Lengste distanse','m',p.distance,date,title,logId))
         if(p.calories) candidates.push(record('calories','Flest kaloriar','cal',p.calories,date,title,logId))
+        for(const attempt of ergRecordCandidates(p.ergAttempt))candidates.push({...record(attempt.key,attempt.label,attempt.unit,attempt.value,date,title,logId,'Dokumentert samanhengande maskinbolk.'),direction:attempt.direction})
       }
     }
     const keys={load:['load','heavy_sets','volume','best_1rep','best_2rep','best_3rep','best_5rep'],height:['height','height_reps'],reps:['reps','total_reps'],hold:['hold'],endurance:['distance','calories']}[type] || []
-    return {...exercise,label:exercise.name+(SIDE_LABELS[exercise.side]?` · ${SIDE_LABELS[exercise.side]}`:''),records:keys.map(key=>bestBy(candidates,key)).filter(Boolean),sessions:performances.length}
+    if(type==='endurance')keys.push(...new Set(candidates.filter(c=>c.key.startsWith('erg_')).map(c=>c.key)))
+    return {...exercise,label:exercise.name+(SIDE_LABELS[exercise.side]?` · ${SIDE_LABELS[exercise.side]}`:''),records:keys.map(key=>bestBy(candidates,key,candidates.find(c=>c.key===key)?.direction||'max')).filter(Boolean),sessions:performances.length}
   }).sort((a,b)=>a.name.localeCompare(b.name,'nn'))
 }
 
