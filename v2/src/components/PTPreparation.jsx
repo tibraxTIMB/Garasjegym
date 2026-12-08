@@ -10,6 +10,8 @@ import React,{useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {priorPtSummary} from '../lib/ptPreparationHistory.js'
 import {ptPreparation} from '../lib/ptFlow.js'
+import {ptSkillParts} from '../lib/ptSkillPlan.js'
+import {makeSkillPart} from '../lib/skillProgressions.js'
 export default function PTPreparation({session,references=[],onReview,expanded=false}){
  const [opened,setOpened]=useState(expanded)
  const referenceKey=references.map(r=>r.kind+':'+r.id+':'+r.log).join('|')
@@ -29,12 +31,16 @@ function PreparationDetails({session,references,onReview,p,schema,samspel,samspe
  const referenceKey=references.map(r=>r.kind+':'+r.id+':'+r.log).join('|')
  useEffect(()=>{let live=true;setHistory({key:referenceKey,status:referenceKey?'loading':'idle',summary:null,ref:null});if(!referenceKey)return()=>{live=false};(async()=>{for(const ref of references){const {data,error}=await supabase.rpc('get_pt_wod_result',{p_assignment_id:ref.kind==='assignment'?ref.id:null,p_program_session_id:ref.kind==='program'?ref.id:null});if(!live)return;if(!error&&data?.id===ref.log){setHistory({key:referenceKey,status:'ready',summary:priorPtSummary(data),ref});return}}if(live)setHistory({key:referenceKey,status:'unavailable',summary:null,ref:null})})().catch(()=>{if(live)setHistory({key:referenceKey,status:'unavailable',summary:null,ref:null})});return()=>{live=false}},[referenceKey])
  const prior=history.key===referenceKey?history:null
+ let skills=[],skillError=false
+ try{skills=ptSkillParts(session?.workout_snapshot)}catch{skillError=true}
  const {status:inventoryStatus,values:capacityValues,rows:inventoryRows}=useInventoryCapacity(items,session?.workout_snapshot?.timer_settings?.workout_schema?.equipment_plan||{})
  return (
   <div style={{display:'grid',gap:4,padding:'8px 0'}}>
    {(p.format||p.minutes)&&<small>{[p.format,p.minutes?p.minutes+' min':null].filter(Boolean).join(' · ')}</small>}
    {samspel&&<section aria-label="Samspel-førebuing"><strong>Samspel · {samspel.participant_count||2} utøvarar</strong><div className="gg-samspel-roles">{samspelStationLabels(samspel,samspelRoles(samspel,0)).map((role,i)=><small key={i}>P{i+1} · {role}</small>)}</div><small>{samspelRoundInstruction(samspel)}</small></section>}
    {samspelParts.map(part=><section key={part.id} aria-label={'Samspel-førebuing · '+part.title}><strong>{part.title} · {part.config.participant_count} utøvarar</strong><div className="gg-samspel-roles">{samspelStationLabels(part.config,samspelRoles(part.config,0)).map((role,i)=><small key={i}>P{i+1} · {role}</small>)}</div><small>{samspelRoundInstruction(part.config)}</small></section>)}
+   {skillError&&<p role="alert">Progresjonsdelen kunne ikkje lesast. Oppdater planen.</p>}
+   {skills.map(part=>{const skill=makeSkillPart(part.conceptId,part.stage,part.minutes);return <section key={part.conceptId}><strong>{skill.name} · {skill.skill.title}</strong><small>{part.minutes} min · {part.placement==='finish'?'Til slutt':'Etter oppvarming / før hovuddel'}</small><p>{skill.skill.description}</p><ul>{skill.skill.drills.map((d,i)=><li key={i}>{d}</li>)}</ul><small>Godkjenn når: {skill.skill.criterion}</small></section>})}
    {p.focus&&<div><strong>Fokus:</strong> {p.focus}</div>}
    {p.preparation&&<div><strong>Førebuing:</strong> {p.preparation}</div>}
    {!p.preparation&&<WarmupGuide schema={schema} items={preparationItems(session?.workout_snapshot||{})}/>}
