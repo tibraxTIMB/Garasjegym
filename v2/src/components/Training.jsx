@@ -19,7 +19,7 @@ import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zue
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
 import {buildPtSkillSession,ptSkillSourceId} from '../lib/ptSkillPlan.js'
-import {fixedRoundDose,confirmFixedRounds} from '../lib/fixedRoundResults.js'
+import {fixedRoundDose,verifyFixedRoundDraft,staleFixedRoundDraft} from '../lib/fixedRoundResults.js'
 import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
 import './design-dna.css'
@@ -1297,7 +1297,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const plan=activeWodEngine.blocks.find(b=>b.id===block.id)
       if(!plan||plan.samspel||!isRoundForTime(plan)&&plan.format!=='AMRAP')throw Error('Denne delen krev individuell detaljregistrering.')
       if(isRoundForTime(plan)&&Number(plan.rounds)>0&&(Number(rounds)>Number(plan.rounds)||Number(rounds)===Number(plan.rounds)&&Number(extra)>0))throw Error('Resultatet er større enn den planlagde økta.')
-      const changed=confirmFixedRounds(group,wodLevel,Number(rounds),Number(extra))
+      const {confirmed:changed,receipt}=verifyFixedRoundDraft(group,wodLevel,Number(rounds),Number(extra),blockScores[block.id]?.fixedRoundDraft)
+      setBlockScores(old=>({...old,[block.id]:{...old[block.id],fixedRoundDraft:receipt}}))
       const byKey=new Map(changed.map(item=>[item.key,item]))
       setItems(old=>old.map(item=>byKey.get(item.key)||item))
       setReviewedResults(old=>({...old,...Object.fromEntries(changed.map(item=>[item.key,true]))}))
@@ -1941,6 +1942,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       }
       const explicitResults=explicitBlockResults(explicitScoreBlocks,blockScores,items)
       const scoredBlocks=mergeCompositeSamspelResults((manualLibraryEntry?retrospectiveBlockResults(manualBlocks,blockScores):compositeScoredBlocks((timerSnapshot.block_summary||[]).filter(b=>b.kind!=='skill'),blockScores)).map(block=>explicitScoreIds.has(block.id)?{...block,scoreMode:explicitScoreBlocks.find(part=>part.id===block.id)?.scoreMode||'auto'}:block),compositeTeamResult.rows)
+      const staleFixedRounds=staleFixedRoundDraft(scoredBlocks,blockScores)
+      if(staleFixedRounds)throw Error('Rundane er endra etter at reps vart stadfesta i '+staleFixedRounds.title+'. Gå tilbake til delen og stadfest dei nye rundane, eller set tilbake førre rundeskår.')
       for(const block of scoredBlocks){
        if(!block.samspel&&(block.format==='AMRAP'||(['Couplet','Triplet'].includes(block.format)&&block.combination_mode==='AMRAP')||isRoundForTime(block))&&(!Number.isInteger(block.roundsCompleted)||block.roundsCompleted<0||!Number.isInteger(block.extra_reps)||block.extra_reps<0))throw new Error('Registrer gyldige rundar og ekstra repetisjonar for '+block.title)
        if(!Number.isFinite(Number(block.elapsed))||Number(block.elapsed)<0)throw new Error('Ugyldig tid i '+block.title)

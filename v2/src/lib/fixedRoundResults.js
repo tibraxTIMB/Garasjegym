@@ -29,3 +29,46 @@ export function confirmFixedRounds(items,level,rounds,extra=0){
   return {...item,prescribed_sets_prefilled:false,sets:targets.map(r=>editPlannedSet({...first,planned_fields:[]},{reps:String(r),...fields}))}
  })
 }
+
+// Reconfirm generated reps explicitly, preserving actual edits in retained sets.
+// A manually edited set outside the new score must be resolved in Details.
+export function verifyFixedRoundDraft(items,level,rounds,extra,prior=null){
+ const originals=items.map(item=>{
+  const row=prior?.rows?.find(r=>r.key===item.key)
+  return row?{...item,sets:row.before,prescribed_sets_prefilled:row.prefilled}:item
+ })
+ const generated=confirmFixedRounds(originals,level,rounds,extra)
+ const confirmed=generated.map((item,i)=>{
+  const actual=items[i],row=prior?.rows?.find(r=>r.key===actual.key)
+  if(!row)return item
+  const previous=JSON.parse(row.generated)
+  const sets=[...(item.sets||[])]
+  for(const [index,set] of (actual.sets||[]).entries()){
+   const old=previous[index]
+   if(old&&JSON.stringify(set)===JSON.stringify(old))continue
+   const target=sets[index]
+   const noWork=!['reps','load_kg','height_cm','time_text','time_seconds','rir','complex_status'].some(k=>entered(set[k]))&&set.flow_status!=='done'
+   if(!target||!entered(target.reps)){
+    if(noWork)continue
+    throw Error('Kontroller '+(actual.exercise_name||'øvinga')+' · sett '+(index+1)+' i Detaljar: dette settet har eigne mål og er ikkje med i dei nye rundane.')
+   }
+   if(!old||set.reps!==old.reps&&(!entered(set.reps)||Number(set.reps)!==Number(target.reps))){
+    throw Error('Kontroller repetisjonane i Detaljar for '+(actual.exercise_name||'øvinga')+' · sett '+(index+1)+' før du stadfestar dei nye rundane.')
+   }
+   const edited=Object.fromEntries(Object.keys({...old,...set}).filter(k=>JSON.stringify(set[k])!==JSON.stringify(old[k])).map(k=>[k,set[k]]))
+   sets[index]={...target,...edited}
+  }
+  return {...item,sets}
+ })
+ return {confirmed,receipt:{rounds,extra,rows:generated.flatMap((item,i)=>item===originals[i]&&!prior?.rows?.some(r=>r.key===item.key)?[]:[{
+  key:item.key,before:originals[i].sets||[],prefilled:originals[i].prescribed_sets_prefilled,
+  generated:JSON.stringify(item.sets||[]),
+ }])}}
+}
+
+export function staleFixedRoundDraft(blocks,scores){
+ return blocks.find(b=>{
+  const draft=scores?.[b.id]?.fixedRoundDraft
+  return draft&&(b.roundsCompleted!==draft.rounds||b.extra_reps!==draft.extra)
+ })||null
+}
