@@ -34,16 +34,18 @@ export function trainingDistribution(logs=[],{days=30,now=new Date(),partial=fal
  const muscles=Object.fromEntries(MUSCLES.map(m=>[m,makeGroup()]))
  const patterns=Object.fromEntries(Object.keys(PATTERN_LABELS).map(p=>[p,makeGroup()]))
  const seen=new Set(),unknown=new Set(),unmapped=new Set(),sessions=[],dates=new Set()
- let unavailable=0,excluded=0
+ let unavailable=0,excluded=0,partialSessions=0
  for(const log of logs||[]){
   const date=String(log?.workout_date||'').slice(0,10)
   if(!range||!log?.id||seen.has(log.id)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<range.from||date>range.to)continue
   seen.add(log.id)
   if(!isIndividualPerformance(log)||coach&&log.result_data?.participation_verified!=='individual'){excluded++;continue}
   const exercises=workoutAnatomyExercises(log)
-  const rows=documentedExerciseRows(exercises)
+  const eligible=exercises.filter(ex=>{if(!ex||ex.is_rest)return false;const sets=ex.workout_sets??ex.sets??[];return !(sets.length>0&&sets.every(s=>s?.flow_status==='skipped'))})
+  const rows=documentedExerciseRows(eligible)
   if(!rows.length){unavailable++;continue}
   sessions.push(log);dates.add(date)
+  if(eligible.some(ex=>!documentedExerciseRows([ex]).length))partialSessions++
   const localMuscles=new Map(),localPatterns=new Map()
   for(const name of new Set(rows.map(r=>r.exerciseName))){
    const profile=anatomyForExercise(name),keys=movementPatterns(name)
@@ -57,7 +59,7 @@ export function trainingDistribution(logs=[],{days=30,now=new Date(),partial=fal
   for(const [key,names] of localMuscles)record(muscles[key],log,names)
   for(const [key,names] of localPatterns)record(patterns[key],log,names)
  }
- const incomplete=partial||unavailable>0||excluded>0||unknown.size>0||unmapped.size>0
+ const incomplete=partial||partialSessions>0||unavailable>0||excluded>0||unknown.size>0||unmapped.size>0
  let tip=null
  // One cautious, descriptive comparison. Only enough distinct training days,
  // no truncated or ambiguous source, no unmatched movement classification.
@@ -67,5 +69,5 @@ export function trainingDistribution(logs=[],{days=30,now=new Date(),partial=fal
   const pull=new Set([...patterns.horizontalPull.sessions,...patterns.verticalPull.sessions].map(l=>l.id))
   if(press.size>=6&&press.size-pull.size>=4&&press.size>=2*pull.size)tip={press:press.size,pull:pull.size,text:'Meir press enn trekk i registrert trening. Vurder ring rows eller Pendlay row dersom det passar planen.',sessions:sessions.filter(l=>press.has(l.id)||pull.has(l.id))}
  }
- return {muscles,patterns,sessions,unknown:[...unknown],unmapped:[...unmapped],unavailable,excluded,incomplete,tip}
+ return {muscles,patterns,sessions,unknown:[...unknown],unmapped:[...unmapped],unavailable,excluded,partialSessions,incomplete,tip}
 }
