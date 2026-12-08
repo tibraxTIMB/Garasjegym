@@ -1,3 +1,4 @@
+import {recordedSetsWithStatus,isUsablePerformedSet} from '../src/lib/performanceEvidence.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {makeWorkoutExport,validateExportRange,exportAllowed,ownWorkoutExport} from '../src/lib/exportwerk.js'
@@ -31,4 +32,14 @@ test('GESAMTWERK: completion-only rows and skipped work never inflate readable e
  assert.equal(readable[8],1);assert.equal(readable[9],5);assert.equal(readable[12],200);
  assert.equal(detail[9],5);assert.equal(detail[10],200);
  assert.match(readable[7],/done/);assert.match(readable[7],/skipped/);
+});
+
+test('GESAMTWERK: sparse or reordered historical set identities do not transfer status to another set',()=>{
+ const ex={exercise_name:'Squat',workout_sets:[{set_number:1,reps:5},{set_number:3,reps:6}]};
+ const snap={exercise_name:'Squat',sets:[{set_number:3,flow_status:'skipped'},{set_number:1}]};
+ const rows=recordedSetsWithStatus(ex,snap);
+ assert.equal(isUsablePerformedSet(rows[0]),true);assert.equal(isUsablePerformedSet(rows[1]),false);
+ assert.equal(rows[1].reps,6);
+ const ambiguous=recordedSetsWithStatus(ex,{...snap,sets:[{set_number:1},{set_number:1,flow_status:'skipped'}]});
+ assert.equal(isUsablePerformedSet(ambiguous[0]),false);
 });
