@@ -226,6 +226,8 @@ test('KLEINWERK final: customer requests wait for current roster and watch reque
  assert.match(studio,/if\(!authorizedClient\)\{setIntakeRequestState/)
  assert.match(studio,/setVerifiedRosterScope\(null\);setMembers\(\[\]\);setClientId\(''\)/)
  assert.match(watch,/activeRequest.current\?\.abort\(\)/)
- assert.match(watch,/if\(seq!==generation.current\|\|controller.signal.aborted\)return/)
+ assert.match(watch,/if\(seq!==generation.current\|\|controller.signal.aborted\)\{if\(seq===generation.current\)throw new DOMException/)
  assert.match(watch,/if\(activeRequest.current===controller\)/)
 })
+
+test('unverified PT results are excluded before exercise frequency aggregation',()=>{const frequency=src('../src/components/ExerciseFrequency.jsx');assert.match(frequency,/logs:canShowPerformed\?logs:\[\]/);assert.match(frequency,/activeKind=!canShowPerformed&&kind==='performed'\?'all':kind/)})
