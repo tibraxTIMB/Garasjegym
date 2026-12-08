@@ -17,7 +17,13 @@ export function recordedSetsWithStatus(exercise,snapshot){
  const matching=String(exercise?.exercise_name||'').trim().toLowerCase()===String(snapshot?.exercise_name||'').trim().toLowerCase()
  const old=matching&&Array.isArray(snapshot?.sets)?snapshot.sets:[]
  return rows.map((set,i)=>{
-  const prev=old[(Number(set.set_number)||i+1)-1]
+  const number=Number(set.set_number)||i+1
+  const numbered=old.some(s=>s?.set_number!=null)
+  const matches=numbered?old.filter(s=>s?.set_number!=null&&Number(s.set_number)===number):[]
+  // Historical arrays with explicit set identities may be sparse or reordered.
+  // Ambiguous duplicate identities cannot supply positive individual evidence.
+  if(matches.length>1)return {...set,flow_status:set.flow_status||'unverified'}
+  const prev=numbered?matches[0]:old[number-1]
   // A negative or unrecognized marker in either source cannot be erased by a conflicting positive marker.
   if(!prev)return set
   if(!isUsablePerformedSet(set))return set
