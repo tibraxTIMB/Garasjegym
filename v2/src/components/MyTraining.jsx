@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
-import {ptFlowRows,ptNextAction,FLOW_MODES} from '../lib/ptFlow.js'
+import {ptFlowRows,ptNextAction,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
 import PTPreparation from './PTPreparation.jsx'
 import {PTWeekCalendar} from './PTSchedule.jsx'
 import {planDate,planTime} from '../lib/ptSchedule.js'
+import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import './customer-journey.css'
 
 const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', recovery: 'Restitusjon', rest: 'Kviledag', information: 'Infotime', progression_step: 'Progresjonssteg' }
@@ -21,24 +22,28 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const launchLock=useRef(false)
+  const launchLock=useRef(false),loadSequence=useRef(0)
   const [launching,setLaunching]=useState(false)
 
   async function load(showLoader = false) {
+    const requestId=++loadSequence.current
     if (showLoader) setLoading(true)
     setError('')
+    try{
     const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if(requestId!==loadSequence.current)return
     if (authError || !user) { setError('Logg inn på nytt for å sjå treningsplanen.'); setLoading(false); return }
 
-    const now = new Date()
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const today = osloDate()
+    const empty=()=>Promise.resolve({data:[],error:null})
     const [a, p, b, d, plans] = await Promise.all([
       supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('member_id', user.id).in('status', ['assigned', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
-      supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,session_type,message').eq('client_id', user.id).in('status', ['published', 'planned', 'completed']).order('starts_at', { ascending: true }).limit(50),
-      supabase.from('class_bookings').select('id,status,classes(id,title,type,starts_at,duration_minutes,description)').eq('member_id', user.id).eq('status', 'confirmed').limit(50),
-      supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,target_class_id,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date', today).eq('is_published', true),
+      compactHome?empty():supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,session_type,message').eq('client_id', user.id).in('status', ['published', 'planned', 'completed']).order('starts_at', { ascending: true }).limit(50),
+      compactHome?empty():supabase.from('class_bookings').select('id,status,classes(id,title,type,starts_at,duration_minutes,description)').eq('member_id', user.id).eq('status', 'confirmed').limit(50),
+      compactHome?empty():supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,target_class_id,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date', today).eq('is_published', true),
       supabase.from('pt_programs').select('id,client_id,title,description,status,weeks,start_date,created_at,archived_at,flow_unlock_mode').eq('client_id', user.id).is('archived_at', null).order('created_at', { ascending: false }),
     ])
+    if(requestId!==loadSequence.current)return
     const issues = [a, p, b, d, plans].filter(result => result.error).map(result => result.error.message)
     if (!a.error) setAssignments(a.data || [])
     if (!p.error) setSessions(p.data || [])
@@ -49,15 +54,18 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       const ids = (plans.data || []).map(row => row.id)
       if (ids.length) {
         const result = await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,focus_area,coach_note,wod_id,workout_snapshot,archived_at,flow_requires_approval,flow_approved,flow_override').in('program_id', ids).is('archived_at', null)
+        if(requestId!==loadSequence.current)return
         if (result.error) issues.push(result.error.message)
         else setProgramSessions(result.data || [])
       } else setProgramSessions([])
     }
     if (issues.length) setError('Noko av PT-informasjonen kunne ikkje hentast: ' + issues.join(' · '))
-    setLoading(false)
+    }catch(e){if(requestId===loadSequence.current)setError(e?.message||'Kunne ikkje henta treningsplanen.')}
+    finally{if(requestId===loadSequence.current)setLoading(false)}
   }
 
-  useEffect(() => { load(true); const refresh = setInterval(() => load(), 60000); return () => clearInterval(refresh) }, [])
+  useEffect(()=>{load(true);return()=>{loadSequence.current++}},[compactHome])
+  useVisibleRefresh(()=>load(),!loading&&!launching,{interval:60000})
 
   const activeProgram = useMemo(() => programs.find(program => program.status === 'active'), [programs])
   const orderedSessions = ptFlowRows(activeProgram,programSessions)
@@ -68,7 +76,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
   const programWeeks = [...new Set(orderedSessions.map(session => Number(session.week_no) || 1))].sort((a, b) => a - b)
 
   async function launchSession(session) {
-    if(launchLock.current||session.flowState!=='ready'||!onLaunchProgramSession)return
+    if(launchDisabled||launchLock.current||session.flowState!=='ready'||!onLaunchProgramSession)return
     launchLock.current=true;setLaunching(true)
     try{
       const {data,error:launchError}=await supabase.rpc('pt_flow_can_start',{p_session_id:session.id})
