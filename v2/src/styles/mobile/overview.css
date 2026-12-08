@@ -190,3 +190,9 @@
 .gg-home-pr{border-color:#b48a42!important;background:#392f20!important;color:#ffdf9b!important}
 .gg-home-pr svg{color:#ffdf9b!important}
 @media(max-width:380px){.gg-daily-open{font-size:0;gap:0}}
+
+.gg-frequency-row{border-top:1px solid #425047;padding:6px 0}
+.gg-frequency-toggle{display:flex!important;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;min-height:48px;white-space:normal!important}
+.gg-frequency-toggle span{font-size:12px;text-align:right;flex-shrink:0}
+.gg-frequency-detail{display:grid;gap:8px;padding:8px 12px}
+.gg-frequency-detail button{white-space:normal;text-align:left;min-height:44px}
