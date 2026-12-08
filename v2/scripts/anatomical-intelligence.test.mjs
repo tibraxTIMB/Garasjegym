@@ -174,3 +174,13 @@ assert.equal(screenshotReport.patterns.unilateral.sessions.length,1)
 assert.equal(screenshotReport.patterns.verticalPush.sessions.length,1)
 assert.equal(screenshotReport.patterns.verticalPull.sessions.length,0)
 console.log('Five screenshot names and Olympic movement distribution regressions passed')
+
+import {strengthExpansion} from '../src/lib/strengthExpansion.js'
+import {exerciseMuscleProfile} from '../src/lib/exerciseMuscleProfiles.js'
+const classificationNames=[...new Set([...Object.keys(EXERCISE_MUSCLE_PROFILES),...strengthExpansion.map(e=>e.name)])]
+for(const name of classificationNames){
+ const p=exerciseMuscleProfile(name)
+ assert.ok(p,name+' missing muscle profile')
+ if(p.mode!=='mobility')assert.ok(movementPatterns(name).length,name+' missing movement classification')
+}
+console.log('Entire static muscle catalogue has movement classification or intentional mobility exemption')
