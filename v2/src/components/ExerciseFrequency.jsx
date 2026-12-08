@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {exerciseFrequency} from '../lib/exerciseFrequency.js'
+import {exerciseFrequency,frequencySessionRows} from '../lib/exerciseFrequency.js'
 
 export default function ExerciseFrequency({plans=[],assignments=[],logs=[],coach=false,coachResultsReady=false,onOpenWorkout,partial=false,periodOverride=null}){
  const [localPeriod,setPeriod]=useState(0),[selected,setSelected]=useState('')
@@ -7,7 +7,7 @@ export default function ExerciseFrequency({plans=[],assignments=[],logs=[],coach
  const range=useMemo(()=>{if(!period)return {};const end=new Date(),start=new Date();start.setDate(start.getDate()-period+1);const day=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return {from:day(start),to:day(end)}},[period])
  const {rows,unknown,undated}=useMemo(()=>exerciseFrequency({plans,assignments,logs,...range}),[plans,assignments,logs,range])
  return <section className="engine-section gg-exercise-frequency" aria-label="Øvingsfrekvens">
-  <h4>Øvingsfrekvens</h4><small>Tal på ulike økter per øving, ikkje sett eller rundar.</small>
+  <h4>Øvingsfrekvens</h4><small>Tal på økter med kvar øving. Planlagt og utført blir talde kvar for seg.</small>
   {periodOverride===null&&<div className="hub-tabs" role="group" aria-label="Periode">{[7,30,90,0].map(n=><button type="button" key={n} aria-pressed={period===n} className={period===n?'selected':''} onClick={()=>{setPeriod(n);setSelected('')}}>{n?n+' dagar':'Alle'}</button>)}</div>}
   {coach&&<small>Lagra planversjonar og gjeldande aktive tildelingar. Berre individuelle, dokumenterte PT-resultat kan telja som utførte.</small>}
   {partial&&<small role="status">Oversikta er avgrensa til dei henta øktene.</small>}
@@ -15,8 +15,8 @@ export default function ExerciseFrequency({plans=[],assignments=[],logs=[],coach
   {undated>0&&<small>{undated} økter utan dato er utelatne frå perioden.</small>}
   {!rows.length&&<p>Ingen dokumenterte øvingar i utvalet.</p>}
   {rows.map(row=><div key={row.key} className="gg-frequency-row">
-   <button type="button" className="secondary-button gg-frequency-toggle" aria-expanded={selected===row.key} onClick={()=>setSelected(old=>old===row.key?'':row.key)}><strong>{row.name}</strong><span>{row.planned.length} programmert{!coach||coachResultsReady?' · '+row.performed.length+' utført':''} {selected===row.key?'▴':'▾'}</span></button>
-   {selected===row.key&&<div className="gg-frequency-detail">{[...row.planned,...row.performed].map(ref=><div key={ref.kind+':'+ref.id}>{ref.log&&onOpenWorkout?<button type="button" className="text-button" onClick={()=>onOpenWorkout(ref.log)}>{ref.title} · {ref.date} · {ref.kind==='log'?'Utført':'Programmert'} →</button>:<small>{ref.title} · {ref.date||'Utan dato'} · {ref.current?'Gjeldande tildeling':'Programmert'}</small>}</div>)}</div>}
+   <button type="button" className="secondary-button gg-frequency-toggle" aria-expanded={selected===row.key} onClick={()=>setSelected(old=>old===row.key?'':row.key)}><strong>{row.name}</strong><span>{row.planned.length} planlagt{!coach||coachResultsReady?' · '+row.performed.length+' utført':''} {selected===row.key?'▴':'▾'}</span></button>
+   {selected===row.key&&<div className="gg-frequency-detail">{frequencySessionRows(row).map(ref=>{const status=ref.performed.length?(ref.planned.length?'Planlagt og utført':'Utført'):ref.current?'Gjeldande tildeling':'Planlagt';const info=<><strong>{ref.title}</strong><small>{ref.date?new Date(ref.date+'T12:00:00').toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}):'Utan dato'} · {status}</small></>;return ref.log&&onOpenWorkout?<button key={ref.key} type="button" className="secondary-button gg-frequency-session" onClick={()=>onOpenWorkout(ref.log)}>{info}</button>:<div className="gg-frequency-session" key={ref.key}>{info}</div>})}</div>}
   </div>)}
  </section>
 }

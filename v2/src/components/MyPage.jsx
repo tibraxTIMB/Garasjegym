@@ -4,7 +4,7 @@ import KommandoZentrale from './KommandoZentrale.jsx'
 import {saveDoseProfile} from '../lib/doseProfile.js'
 import {trainingActivity,validWeeklyGoal} from '../lib/trainingActivity.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {UserRound,Trophy,Activity,LoaderCircle,Mail,ShieldCheck,ArrowRight,TrendingUp,ToggleLeft,ToggleRight,ChevronLeft,ChevronRight,Trash2,List,Calendar,Music2,Pencil,BookOpen,HeartPulse,Star,CalendarCheck2,Users,Coffee} from 'lucide-react'
+import {UserRound,Trophy,Activity,LoaderCircle,Mail,ShieldCheck,ArrowRight,TrendingUp,ToggleLeft,ToggleRight,ChevronLeft,ChevronRight,Trash2,List,Calendar,Music2,Pencil,BookOpen,HeartPulse,Star,CalendarCheck2,Users,Coffee,Watch} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories,historicalPRVictories,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../lib/prVictory.js'
@@ -28,7 +28,7 @@ function ProgressChart({records}){
  return <div className="pr-progress"><label>Vel øving<select value={selected} onChange={e=>setSelected(e.target.value)}>{groups.map(([name])=><option key={name}>{name}</option>)}</select></label><svg viewBox="0 0 320 112" role="img" aria-label={'Progresjon for '+selected}><path d="M14 94 H306 M14 18 V94" stroke="currentColor" opacity=".28" fill="none"/><polyline points={points.map(p=>p.x+','+p.y).join(' ')} fill="none" stroke="#f0a33a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{points.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="#ffd15e"/>)}</svg><div className="pr-chart-foot"><span>{series[0]?.record_date}</span><strong>{series[series.length-1]?.value} {series[series.length-1]?.unit}</strong><span>{series[series.length-1]?.record_date}</span></div></div>
 }
 
-export default function MyPage({profile,email,watchAddon=false,onWatchAddonChange=()=>{},watchAddonError='',doseVariant='common',doseProfileDisabled=false,onDoseProfileUpdated=()=>{},onOpenWorkout,onLaunchWod=()=>{},onMusic=()=>{},onProfileUpdated=()=>{},onHelpNavigate=()=>{},initialHelpTopic=null,isPTCoach=false,initialTab='home',simpleMode=false,onSimpleModeChange=()=>{},simpleModeError='',simpleModeSaving=false,refreshToken=0}){
+export default function MyPage({profile,email,watchAddon=false,onWatchAddonChange=()=>{},watchAddonError='',doseVariant='common',doseProfileDisabled=false,onDoseProfileUpdated=()=>{},onOpenWorkout,onLaunchWod=()=>{},onMusic=()=>{},onProfileUpdated=()=>{},onHelpNavigate=()=>{},initialHelpTopic=null,isPTCoach=false,initialTab='home',simpleMode=false,onSimpleModeChange=()=>{},simpleModeError='',simpleModeSaving=false,refreshToken=0,onClose=()=>{}}){
  const [logs,setLogs]=useState([]),[prs,setPrs]=useState([]),[favoriteWods,setFavoriteWods]=useState([]),[bookings,setBookings]=useState([]),[assignments,setAssignments]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[tab,setRawTab]=useState(initialTab),[selectedPR,setSelectedPR]=useState(null),[historyView,setHistoryView]=useState('list'),[calendarMonth,setCalendarMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1)),[selectedDay,setSelectedDay]=useState(new Date().toLocaleDateString('en-CA')),[selectedEvent,setSelectedEvent]=useState(null),[deleting,setDeleting]=useState('')
  const [frequencyPlans,setFrequencyPlans]=useState([]),[frequencyError,setFrequencyError]=useState(''),[frequencyLoading,setFrequencyLoading]=useState(false)
  useEffect(()=>{if(!['anatomy','frequency'].includes(tab))return;let live=true;setFrequencyLoading(true);setFrequencyError('');setFrequencyPlans([]);async function loadPlans(){try{const p=await supabase.from('pt_programs').select('id').eq('client_id',profile.id).is('archived_at',null);if(p.error)throw p.error;const ids=(p.data||[]).map(x=>x.id);if(!ids.length)return;const r=await supabase.from('pt_program_sessions').select('id,title,status,session_kind,scheduled_date,completed_at,workout_log_id,workout_snapshot,archived_at').in('program_id',ids).is('archived_at',null).limit(500);if(r.error)throw r.error;if(live)setFrequencyPlans(r.data||[])}catch(e){if(live)setFrequencyError('Kunne ikkje henta programmerte økter.')}finally{if(live)setFrequencyLoading(false)}}loadPlans();return()=>{live=false}},[tab,profile.id,refreshToken])
@@ -59,6 +59,8 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
   else{onProfileUpdated(data.display_name);setNameEditing(false);setNameFeedback('Namnet er lagra.')}
   setNameSaving(false)
  }
+ const settingsRoute=initialTab==='settings'||initialTab==='profile'||initialTab==='watch'||initialTab==='pulse'||initialTab==='help'
+ const rootTab=settingsRoute?'settings':'home'
  const loadSequence=useRef(0)
  const tabHistory=useRef([])
  function setTab(next){if(next===tab)return;tabHistory.current.push(tab);setRawTab(next)}
@@ -66,6 +68,7 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
  useEffect(()=>{tabHistory.current=[];setRawTab(initialTab)},[initialTab])
  useEffect(()=>{const back=e=>{if(backTab())e.preventDefault()};window.addEventListener('gg:page-back',back);return()=>window.removeEventListener('gg:page-back',back)},[tab])
  useEffect(()=>{
+  if(settingsRoute)return
   let live=true
   const requestId=++loadSequence.current
   async function load(){
@@ -101,7 +104,7 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
   }
   load()
   return()=>{live=false;loadSequence.current++}
- },[refreshToken])
+ },[refreshToken,settingsRoute])
 
  const sourceLog=selectedPR?.workout_log_id?logs.find(x=>x.id===selectedPR.workout_log_id):null
  const deleteWorkout=async log=>{
@@ -130,19 +133,20 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
  const openLog=log=>onOpenWorkout?.({...log,historicalPRDisplay:historicalVictories.get(log.id)||[]})
  const openHistoryEvent=event=>{setSelectedEvent(event);if(event.log)openLog(event.log)}
 
- if(tab==='help')return <div className="my-page"><HelpCenter profile={profile} isCoach={isPTCoach} initialTopic={initialHelpTopic} onClose={()=>setTab('home')} onNavigate={target=>target==='profile'?setTab('profile'):onHelpNavigate(target)}/></div>
+ if(tab==='help')return <div className="my-page"><HelpCenter profile={profile} isCoach={isPTCoach} initialTopic={initialHelpTopic} onClose={()=>{if(!backTab())onClose()}} onNavigate={target=>target==='profile'?setTab('profile'):onHelpNavigate(target)}/></div>
 
- const pageTitles={home:'Resultat',skills:'Progresjonsstigar',frequency:'Treningsfordeling',watch:'Klokke og puls',profile:'Profil og konto',pulse:'Klokke og puls',records:'PR-senter',history:'Treningslogg',anatomy:'Treningsfordeling',favorites:'Favoritt-WOD-ar','class-results':'Resultat frå gruppetimar',help:'Hjelp og rettleiing'}
+ const pageTitles={settings:'Innstillingar',home:'Resultat',skills:'Progresjonsstigar',frequency:'Treningsfordeling',watch:'Klokke og puls',profile:'Profil og konto',pulse:'Klokke og puls',records:'PR-senter',history:'Treningslogg',anatomy:'Treningsfordeling',favorites:'Favoritt-WOD-ar','class-results':'Resultat frå gruppetimar',help:'Hjelp og rettleiing'}
 
  return <div className="my-page">
-  <div className="training-heading my-hub-heading"><div><span className="section-kicker">GARASJEGYM · PERSONLEG</span><h3>{pageTitles[tab]||'Resultat'}</h3>{tab==='home'&&<p>Treningslogg, rekordar og framgang.</p>}</div>{tab!=='home'&&<button type="button" className="my-hub-back" onClick={()=>{if(!backTab())setRawTab('home')}}><ChevronLeft size={16}/> Tilbake</button>}</div>
-  {tab==='home'&&<div className="my-hub-dashboard"><button type="button" className="my-hub-identity" onClick={()=>setTab('profile')}><span className="my-hub-avatar"><UserRound size={24}/></span><span><strong>{profile.display_name||'GarasjeGym-medlem'}</strong><small>{profile.role==='admin'?'Administrator':profile.role==='manager'?'Manager':'Medlem'} · {profile.active?'Aktiv':'Inaktiv'}</small></span><ChevronRight size={20}/></button>
-    <section className="my-hub-group"><h4>Trening og resultat</h4><div className="my-hub-main-grid"><button type="button" onClick={()=>setTab('history')}><Activity size={23}/><strong>Treningslogg</strong><small>{logs.length} lagra økter</small></button><button type="button" onClick={()=>setTab('records')}><Trophy size={23}/><strong>PR-senter</strong><small>Rekordar og utvikling</small></button><button type="button" onClick={()=>setTab('skills')}><TrendingUp size={23}/><strong>Progresjonsstigar</strong><small>Ferdigheiter og meistring</small></button><button type="button" onClick={()=>setTab('anatomy')}><Activity size={23}/><strong>Treningsfordeling</strong><small>Muskelkart, rørsler og øvingar</small></button><button type="button" onClick={()=>setTab('favorites')}><Star size={23}/><strong>Favoritt-WOD-ar</strong><small>{favoriteWods.length} favorittar</small></button><button type="button" onClick={()=>setTab('class-results')}><Users size={23}/><strong>Gruppetime-resultat</strong><small>Registrer resultat</small></button><button type="button" onClick={()=>onHelpNavigate('plan')}><CalendarCheck2 size={23}/><strong>Treningsplan</strong><small>Plan og tildelte økter</small></button></div></section>
-    <section className="my-hub-group"><h4>Profil og innstillingar</h4><div className="my-hub-menu"><button type="button" onClick={()=>setTab('watch')}><Activity size={19}/><span><strong>Klokke og puls</strong><small>{watchAddon?'Klokketillegg på':'Klokketillegg av'} · pulssensorar</small></span><ChevronRight size={17}/></button><button type="button" onClick={()=>setTab('profile')}><UserRound size={19}/><span><strong>Profil og konto</strong><small>Namn, visning og medlemsstatus</small></span><ChevronRight size={17}/></button><button type="button" onClick={onMusic}><Music2 size={19}/><span><strong>Musikk og Spotify</strong><small>Søk, spelelister og innstillingar</small></span><ChevronRight size={17}/></button><button type="button" className="my-hub-help-link" onClick={()=>setTab('help')}><BookOpen size={19}/><span><strong>Hjelp og rettleiing</strong><small>Søk, ordliste og brukarmanual</small></span><ChevronRight size={17}/></button></div></section>
-    <section className="my-hub-group"><h4>Fellesskap og tenester</h4><div className="my-hub-menu"><button type="button" onClick={()=>onHelpNavigate('coffee')}><Coffee size={19}/><span><strong>Kaffebar</strong><small>Meny, bestillingar og kaffiprat</small></span><ChevronRight size={17}/></button><button type="button" onClick={()=>onHelpNavigate('community')}><Users size={19}/><span><strong>Fellesskap</strong><small>Garasjeprat og aktivitet</small></span><ChevronRight size={17}/></button></div></section>
-   </div>}
-  {error&&<div className="auth-error">{error}</div>}
-  {loading?<div className="training-state"><LoaderCircle className="spin"/> Hentar treningsprofil …</div>:<>
+  <div className="training-heading my-hub-heading"><div><span className="section-kicker">GARASJEGYM · PERSONLEG</span><h3>{pageTitles[tab]||'Resultat'}</h3>{tab==='home'&&<p>Treningslogg, rekordar og framgang.</p>}</div>{(tab!==rootTab||settingsRoute)&&<button type="button" className="my-hub-back" onClick={()=>{if(!backTab()){if(tab===rootTab||tab===initialTab)onClose();else setRawTab(rootTab)}}}><ChevronLeft size={16}/> Tilbake</button>}</div>
+  {tab==='home'&&<div className="my-hub-dashboard">
+    <section className="my-hub-group"><h4>Trening og resultat</h4><div className="my-hub-main-grid"><button type="button" onClick={()=>setTab('history')}><Activity size={23}/><strong>Treningslogg</strong><small>{logs.length} lagra økter</small></button><button type="button" onClick={()=>setTab('records')}><Trophy size={23}/><strong>PR-senter</strong><small>Rekordar og utvikling</small></button><button type="button" onClick={()=>setTab('skills')}><TrendingUp size={23}/><strong>Progresjonsstigar</strong><small>Ferdigheiter og meistring</small></button><button type="button" onClick={()=>setTab('anatomy')}><Activity size={23}/><strong>Treningsfordeling</strong><small>Muskelkart, rørsler og øvingar</small></button><button type="button" onClick={()=>setTab('class-results')}><Users size={23}/><strong>Gruppetime-resultat</strong><small>Registrer resultat</small></button></div></section>
+  </div>}
+  {tab==='settings'&&<div className="my-hub-dashboard">
+    <section className="my-hub-group"><h4>Personlege innstillingar</h4><div className="my-hub-menu"><button type="button" onClick={()=>setTab('watch')}><Watch size={19}/><span><strong>Klokke og puls</strong><small>{watchAddon?'Klokketillegg på':'Klokketillegg av'} · pulssensorar</small></span><ChevronRight size={17}/></button><button type="button" onClick={()=>setTab('profile')}><UserRound size={19}/><span><strong>Profil og konto</strong><small>Namn, visning og medlemsstatus</small></span><ChevronRight size={17}/></button><button type="button" onClick={onMusic}><Music2 size={19}/><span><strong>Musikk og Spotify</strong><small>Søk, spelelister og innstillingar</small></span><ChevronRight size={17}/></button><button type="button" className="my-hub-help-link" onClick={()=>setTab('help')}><BookOpen size={19}/><span><strong>Hjelp og rettleiing</strong><small>Søk, ordliste og brukarmanual</small></span><ChevronRight size={17}/></button></div></section>
+  </div>}
+  {!settingsRoute&&error&&<div className="auth-error">{error}</div>}
+  {!settingsRoute&&loading?<div className="training-state"><LoaderCircle className="spin"/> Hentar treningsprofil …</div>:<>
 
    {tab==='skills'&&<SkillProgress memberId={profile.id} actorId={profile.id} showEmpty/>}
    {tab==='watch'&&<KommandoZentrale key={profile.id} memberId={profile.id} watchAddon={watchAddon} onWatchAddonChange={onWatchAddonChange} watchAddonError={watchAddonError}/>}

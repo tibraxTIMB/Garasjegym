@@ -156,3 +156,46 @@ assert.equal(partialReport.tip,null)
 assert.equal(partialReport.patterns.verticalPull.sessions.length,0)
 const skippedErg=distributionLog('skipped-erg','2026-12-08',[{exercise_name:'Row',meters:500,workout_sets:[{flow_status:'skipped'}]}])
 assert.equal(trainingDistribution([skippedErg],{now:distributionNow}).patterns.erg.sessions.length,0)
+
+ // Regression from 8 December member screenshots: every reported name must resolve.
+const reportedNames=['BR Reverse Lunge','Cluster','Snatch','Hang Squat Snatch','Power Clean']
+for(const name of reportedNames){assert.ok(anatomyForExercise(name)?.primary.length,name+' missing muscles');assert.ok(movementPatterns(name).length,name+' missing patterns')}
+assert.deepEqual(movementPatterns('BR Reverse Lunge'),['unilateral'])
+assert.deepEqual(movementPatterns('Cluster'),['squat','verticalPush','olympic'])
+assert.deepEqual(movementPatterns('Power Clean'),['olympic'])
+assert.deepEqual(movementPatterns('Hang Squat Snatch'),['squat','olympic'])
+assert.deepEqual(movementPatterns('Snatch'),['olympic'])
+assert.deepEqual(movementPatterns('Unknown snatch variant'),[])
+const screenshotReport=trainingDistribution([distributionLog('regression','2026-12-08',reportedNames.map(actual))],{now:distributionNow})
+assert.deepEqual(screenshotReport.unknown,[])
+assert.deepEqual(screenshotReport.unmapped,[])
+assert.equal(screenshotReport.patterns.olympic.sessions.length,1)
+assert.equal(screenshotReport.patterns.unilateral.sessions.length,1)
+assert.equal(screenshotReport.patterns.verticalPush.sessions.length,1)
+assert.equal(screenshotReport.patterns.verticalPull.sessions.length,0)
+console.log('Five screenshot names and Olympic movement distribution regressions passed')
+
+import {strengthExpansion} from '../src/lib/strengthExpansion.js'
+import {exerciseMuscleProfile} from '../src/lib/exerciseMuscleProfiles.js'
+const classificationNames=[...new Set([...Object.keys(EXERCISE_MUSCLE_PROFILES),...strengthExpansion.map(e=>e.name)])]
+for(const name of classificationNames){
+ const p=exerciseMuscleProfile(name)
+ assert.ok(p,name+' missing muscle profile')
+ if(p.mode!=='mobility')assert.ok(movementPatterns(name).length,name+' missing movement classification')
+}
+console.log('Entire static muscle catalogue has movement classification or intentional mobility exemption')
+
+import {frequencySessionRows} from '../src/lib/exerciseFrequency.js'
+const freqLog={id:'log-1',title:'Same title',workout_date:'2026-12-08'}
+const freqPlan={id:'plan-1',kind:'plan',logId:'log-1',date:'2026-12-08',title:'Same title'}
+const freqActual={id:'log-1',kind:'log',log:freqLog,date:'2026-12-08',title:'Same title'}
+const freqUnlinked={...freqPlan,id:'plan-2',logId:null}
+const freqRows=frequencySessionRows({planned:[freqPlan,freqUnlinked],performed:[freqActual]})
+assert.equal(freqRows.length,2)
+const linked=freqRows.find(r=>r.key==='log:log-1')
+assert.equal(linked.planned.length,1)
+assert.equal(linked.performed.length,1)
+assert.equal(linked.log,freqLog)
+assert.equal(freqRows.find(r=>r.key==='plan:plan-2').performed.length,0)
+assert.equal(frequencySessionRows({planned:[{...freqPlan,logId:null}],performed:[freqActual]}).length,2)
+console.log('Exercise frequency linked display rows retain independent evidence')

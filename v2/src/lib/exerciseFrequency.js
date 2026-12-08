@@ -35,7 +35,7 @@ export function exerciseFrequency({plans=[],assignments=[],logs=[],from='',to=''
   if(!names.length){unknown++;return}
   seenPlans.add(id)
   if(kind==='plan')seenPlans.add('session:'+row.id)
-  add(names,'planned',{id:row.id,kind,date,current,title:row.title||snapshot.name||snapshot.wod_title||'Planlagd økt'})
+  add(names,'planned',{id:row.id,kind,date,current,logId:row.workout_log_id||null,title:row.title||snapshot.name||snapshot.wod_title||'Planlagd økt'})
  }
  for(const row of plans)plan(row,'plan')
  for(const row of assignments)plan(row,'assignment')
@@ -50,4 +50,24 @@ export function exerciseFrequency({plans=[],assignments=[],logs=[],from='',to=''
   add(names,'performed',{id:log.id,kind:'log',date:day(log.workout_date),title:log.title||'Treningsøkt',log})
  }
  return {rows:[...map.values()].sort((a,b)=>b.planned.length+b.performed.length-a.planned.length-a.performed.length||a.name.localeCompare(b.name,'nn')),unknown,undated}
+}
+
+ // Merge display rows only when the plan and the result share a verified log ID.
+ // Counts and original records remain distinct; no matching by title or date.
+export function frequencySessionRows(row){
+ const grouped=new Map()
+ for(const [kind,refs] of [['planned',row?.planned||[]],['performed',row?.performed||[]]]){
+  for(const ref of refs){
+   const logId=ref.log?.id||ref.logId
+   const key=logId?'log:'+logId:ref.kind+':'+ref.id
+   if(!grouped.has(key))grouped.set(key,{key,planned:[],performed:[],log:null})
+   const item=grouped.get(key)
+   item[kind].push(ref)
+   if(ref.log)item.log=ref.log
+  }
+ }
+ return [...grouped.values()].map(item=>{
+  const first=item.performed[0]||item.planned[0]
+  return {...item,title:first.title,date:first.date,current:!item.performed.length&&item.planned.some(r=>r.current)}
+ }).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(a.title).localeCompare(String(b.title),'nn'))
 }

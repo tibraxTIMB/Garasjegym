@@ -31,3 +31,15 @@ export function isExpiredPtRequest(row,now=Date.now()){
  const dates=[row.preferred_at,row.alternative_at].filter(Boolean).map(Date.parse)
  return dates.length>0&&dates.every(d=>Number.isFinite(d)&&d<now)
 }
+
+/** Select the next relevant appointment without changing training eligibility. */
+export function nextCoachAppointment(rows=[],{now=Date.now(),hasTrainingAction=false}={}){
+ const day=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Oslo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value))
+ const today=day(now)
+ return rows.filter(s=>{
+  const start=Date.parse(s?.starts_at)
+  if(!Number.isFinite(start)||!(Number(s.duration_minutes)>0))return false
+  const state=ptAppointmentState(s,now)
+  return state==='ongoing'||state==='upcoming'&&(!hasTrainingAction||day(start)===today)
+ }).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]||null
+}

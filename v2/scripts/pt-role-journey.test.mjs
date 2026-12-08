@@ -233,3 +233,18 @@ test('FREIWERK admin keeps direct filters separate from protected membership cha
  assert.match(s,/gg-admin-exercise-name.*<ExerciseMark/)
  assert.match(s,/Number\.isFinite\(Number\(x\)\)/)
 })
+
+test('MEISTERWERK: one contextual action, explicit client switch and guarded mutations',()=>{
+ const studio=source('../src/components/PTStudio.jsx'),prep=source('../src/components/PTPreparation.jsx')
+ assert.match(studio,/aria-label="Neste handling"/)
+ assert.match(studio,/nextAppointment\?<><small>Neste PT-time<\/small><h3>/)
+ assert.match(studio,/nextAction.review\?<><h3>/)
+ assert.match(studio,/setLocalAppointmentId\(nextAppointment.id\)/)
+ assert.match(studio,/syncOpen&&typeof onPrepareSynchron==='function'&&<SynchronPreparation/)
+ assert.match(studio,/if\(mutationLock.current\)return false/)
+ assert.match(studio,/programTargetClientId!==clientId/)
+ assert.match(studio,/onClick=\{\(\)=>switchClient\(m.id\)\}/)
+ assert.match(studio,/await action\(\); await load\(true\)/)
+ assert.match(prep,/\(opened\|\|expanded\)&&<PreparationDetails/)
+ assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf('useInventoryCapacity(items'))
+})

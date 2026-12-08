@@ -107,3 +107,8 @@
 .gg-daily-strip.gg-daily-secondary .gg-daily-date{background:#35454d!important;color:#fff!important}
 .gg-daily-strip.gg-daily-secondary .gg-daily-kicker{color:#c2cdd2!important}
 .customer-home button:focus-visible,.gg-daily-strip:focus-visible,.ongoing-workout-return:focus-visible{outline:3px solid #ffcc81;outline-offset:3px}
+
+/* Compact everyday shortcuts, keeping comfortable touch targets. */
+.customer-home .gg-home-compact-actions .simple-home-action{min-height:56px!important;padding:8px 10px!important;align-items:center;gap:8px}
+.customer-home .gg-home-compact-actions .simple-home-action strong{font-size:14px;line-height:1.25;white-space:normal}
+.customer-home .gg-home-compact-actions .simple-home-action svg{width:22px;height:22px;flex:none}
