@@ -34,3 +34,6 @@ Operational distillation of the owner's 20-part directive, 6 December 2026. Appl
 - Private settings descriptor disabled; safe property fallback; physical reboot regression still outstanding.
 - Simplified home/connection actions; retain explicit pending-results retry.
 - Follow-up gates: actual device screen rendering and usability; stable private signer; physical Fenix/Venu reboot and upgrade; offline and end-to-end sync; ACTA measurement schema and native FIT accuracy.
+
+## Permanent Native Excellence gate (8 December 2026)
+The [Native Excellence directive](NATIVE-EXCELLENCE-DIRECTIVE.md) and its [feasibility ledger](../nativwerk/NATIVE-EXCELLENCE-FEASIBILITY.md) are required reading before further HANDGELENK changes. Maintain the evidence ledger, consult official Garmin SDK and UX documentation first, and distinguish source, compiler, simulator and physical acceptance. No release or architecture change from this research branch without owner approval.
