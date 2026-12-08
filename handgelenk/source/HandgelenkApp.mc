@@ -652,7 +652,7 @@ class HandgelenkView extends Ui.View {
         if(state.equals("review")||terminalState!=null){seconds=sessionWorkSeconds(now);phase="review";}
         var rounds=0;var part=program.part();
         if(!part["warm"]&&(engine.mode==0||engine.mode==4&&part["roundGoal"]!=null&&part["roundGoal"]>0)){
-            rounds=program.partRecorded?program.rounds:engine.lapCount();
+            rounds=program.partRecorded||screen==15?program.rounds:engine.lapCount();
         }
         var pulseAge=tickDelta(now,pulswerk.lastSample);
         var currentPulse=state.equals("running")&&pulseAge>=0&&pulseAge<=2500?pulse:null;
@@ -905,7 +905,23 @@ class HandgelenkView extends Ui.View {
         setStartEpoch=null;setStartTick=null;
         if(program.quickEligible()){confirmPlanSet();}else{openPlanSet();}
     }
+    // For an EMOM slot with one known movement, LAP confirms its prefilled dose.
+    // An unknown weight stays unknown; an ambiguous slot still opens the editor.
+    function scheduledEmomQuickIndex(now){
+        if(!program.active||program.part()["warm"]||engine.mode!=1||engine.state!=1||engine.prep||program.totalSets()>=60){return -1;}
+        var index=face.plannedIndex(program.part(),engine,now);
+        if(index<0){return -1;}
+        var item=program.part()["items"][index];
+        if(index==program.ex&&program.repsKnown){return index;}
+        if(item["reps"]!=null&&item["reps"]>=1&&item["reps"]<=2000){return index;}
+        return -1;
+    }
     function fastSet(){
+        var scheduled=scheduledEmomQuickIndex(Sys.getTimer());
+        if(scheduled>=0){
+            if(scheduled!=program.ex){program.ex=scheduled;program.prefill();}
+            if(program.repsKnown){confirmPlanSet();return;}
+        }
         if(engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         if(!program.quickEligible()||program.totalSets()>=60){openPlanSet();return;}
         confirmPlanSet();
