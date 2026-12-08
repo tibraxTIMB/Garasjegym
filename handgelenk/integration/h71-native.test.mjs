@@ -35,13 +35,14 @@ test('duration completed and For Time cap are different outcomes',()=>{
  assert.match(face,/Setta ikkje logga/);
 });
 
-test('zero-set review requires a deliberate second save and never invents sets',()=>{
- const action=method('reviewSaveAction');let saved=0,opened=0,sets=0;
- const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>sets===0,openReviewSets(){opened++},finishRecording(){saved++}};
- action.call(v);assert.equal(opened,1);assert.equal(saved,0);assert.equal(v.saveIntent,false);assert.equal(v.zeroSetPrompted,true);
- action.call(v);assert.equal(saved,1);assert.equal(v.reviewReady,false);
- action.call(v);assert.equal(saved,1);
- sets=3;Object.assign(v,{reviewReady:true,saveIntent:false,zeroSetPrompted:false});action.call(v);assert.equal(saved,2);assert.equal(opened,1);
+test('save is one explicit action, never a forced set editor, even without measured sets',()=>{
+ const action=method('reviewSaveAction');
+ for(const missing of [true,false]){
+  let saved=0;
+  const v={reviewReady:true,saveIntent:false,needsZeroSetReview:()=>missing,openReviewSets(){throw Error('unexpected editor')},finishRecording(){saved++}};
+  action.call(v);assert.equal(saved,1);assert.equal(v.saveIntent,true);assert.equal(v.reviewReady,false);
+  action.call(v);assert.equal(saved,1);
+ }
  assert.match(app,/if\(screen==20\).*reviewSaveAction\(\)/);
  assert.match(face,/Lagre utan sett/);
 });
@@ -52,9 +53,12 @@ test('Single GG start for every loaded format; optional mirror follows preferenc
  for(const format of ['Strength','AMRAP','EMOM','Composite']){v.program.plan={format};fn.call(v);assert.equal(v.dualChoice,false)}
  assert.equal(starts,4);mirror=true;fn.call(v);assert.equal(v.dualChoice,true);assert.equal(starts,5);v.bridge.busy=true;fn.call(v);assert.equal(starts,5);v.bridge.busy=false;v.program.active=true;fn.call(v);assert.equal(starts,5);v.program.active=false;v.program.plan=null;fn.call(v);assert.equal(starts,5);v.program.plan={format:'Strength'};v.bridge.token=null;fn.call(v);assert.equal(v.dualChoice,false);assert.equal(starts,6);v.bridge.token='t';v.bridge.authDenied=true;fn.call(v);assert.equal(v.dualChoice,false);assert.equal(starts,7);v.bridge.authDenied=false;v.journal.canStart=()=>false;fn.call(v);assert.equal(starts,7);
 });
-test('simple review still requires explicit second save when no performed sets exist',()=>{
- simple=true;try{const action=method('reviewSaveAction');let saved=0;const v={reviewReady:true,saveIntent:false,zeroSetPrompted:false,needsZeroSetReview:()=>true,openReviewSets(){throw Error('unexpected editor')},finishRecording(){saved++}};action.call(v);assert.equal(saved,0);assert.equal(v.zeroSetPrompted,true);action.call(v);assert.equal(saved,1);}finally{simple=false}
+test('AMRAP and other measured outcomes never require a set editor before saving',()=>{
+ const needs=method('needsZeroSetReview');
+ for(const measured of [true,false])assert.equal(needs.call({canReviewSets:()=>true,program:{hasMeasured:()=>measured}}),!measured);
+ assert.equal(needs.call({canReviewSets:()=>false}),false);
 });
+
 
 test('Fenix and Venu share one start action and the same small home menu',()=>{
  const start=method('choosePlanStart'),menu=method('commandOptions');
@@ -108,4 +112,14 @@ test('native handoff eligibility is conservative, shape matched to server; no ma
  assert.equal(check({...plan,engine:{participation:'partner'}}),false);
  assert.equal(check({...plan,format:'EMOM'}),false);
  assert.match(bridge,/if\(!nativeStrengthShape\(p\)\)\{return false;\}/);
+});
+
+test('final status refers only to the current durable activity acknowledgement',()=>{
+ const status=method('savedResultStatus');
+ const row=(id,s,ack)=>vm.runInContext('('+JSON.stringify({id,syncState:s,ggLogId:ack})+')',ctx);
+ const current=state=>({storageOk:true,sessionId:'current',journal:{count:()=>2,readAt:i=>i===0?row('older','synced','other'):state}});
+ assert.equal(status.call(current(row('current','pending',null))),'GG ventar på synk');
+ assert.equal(status.call(current(row('current','local',null))),'Berre lokal GG-logg');
+ assert.equal(status.call(current(row('current','synced','gg-id'))),'GG lagra');
+ assert.equal(status.call(current(row('different','synced','gg-id'))),'Ikkje ferdig lagra');
 });
