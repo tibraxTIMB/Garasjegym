@@ -215,6 +215,7 @@ class Uhrwerk {
 class HandgelenkView extends Ui.View {
     var engine;
     var refreshTimer;
+    var refreshPeriod=0;var refreshVisible=false;
     var screen=22; // 0 mode, 1 settings, 2 live, 3 laps, 4 finish-confirm, 5 result
     var field=0;
     var names=["AMRAP","EMOM","TABATA","INTERVALL","FOR TIME","STOPPEKLOKKE","STYRKE"];
@@ -304,7 +305,18 @@ class HandgelenkView extends Ui.View {
         touchTraining=prefs.touch;applyPrefs();
         refreshTimer=new T.Timer();
     }
-    function onShow() { refreshTimer.start(method(:refresh),200,true); }
+    function refreshCadence(){
+        // Fast only for actual workout timing, not idle menus or result review.
+        return engine.prep||engine.state==1&&!prefs.eco?200:1000;
+    }
+    function updateRefreshCadence(){
+        if(!refreshVisible){return;}
+        var period=refreshCadence();
+        if(period==refreshPeriod){return;}
+        refreshTimer.stop();refreshPeriod=period;
+        refreshTimer.start(method(:refresh),period,true);
+    }
+    function onShow() { refreshVisible=true;refreshPeriod=0;updateRefreshCadence(); }
     function applyPrefs(){engine.prepMillis=prefs.prepSeconds()*1000;strength.weightStep=prefs.weightStep();program.weightStep=prefs.weightStep();}
     function prefWindow(){return maxValue(0,minValue(prefRow-1,4));}
     function pageWindow(){return maxValue(0,minValue(pageChoice-1,2));}
@@ -487,7 +499,7 @@ class HandgelenkView extends Ui.View {
     }
     function activePart(){return program.part();}
     function displayTitle(){return program.active?program.part()["title"]:names[engine.mode];}
-    function onHide() { commandOpen=false;refreshTimer.stop();if(!fit.isActive()){pulswerk.preflightEnabled(false);} }
+    function onHide() { commandOpen=false;refreshVisible=false;refreshPeriod=0;refreshTimer.stop();if(!fit.isActive()){pulswerk.preflightEnabled(false);} }
     function vibrate(cue) {
         if (cue==0||prefs.signal==0||(prefs.signal==1&&(cue==2||cue==5))) { return; }
         try {
@@ -519,7 +531,8 @@ class HandgelenkView extends Ui.View {
         return program.totalSeconds()+(program.partRecorded?0:elapsed);
     }
     function refresh() {
-        if(discarding){return;}
+        if(discarding||!refreshVisible){return;}
+        updateRefreshCadence();
         var tickNow=Sys.getTimer();
         primaryTick(tickNow);
         var wantPreflight=engine.state==0&&!engine.prep&&(screen==11||!prefs.eco&&(screen==2||screen==16));
@@ -560,7 +573,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
         // Results and WOD refresh get first use of the single request channel.
-        if((screen==22||screen==24||screen==6||screen==12||screen==28)&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
+        if((screen==22||screen==24||screen==28)&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null){
@@ -751,6 +764,7 @@ class HandgelenkView extends Ui.View {
         }
     }
     function onExit() {
+        refreshVisible=false;refreshPeriod=0;refreshTimer.stop();
         clearSetTiming();
         if(discarding){return;}
         if(screen==5&&sessionId!=null&&saveIntent&&(!storageOk||fit.needsSave())){finishRecording();return;}
