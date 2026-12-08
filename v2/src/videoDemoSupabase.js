@@ -106,6 +106,20 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
+      const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const matches=row=>filters.every(fn=>fn(row))
+      if(operation==='select')return {data:rows.filter(matches),error:null}
+      if(operation==='insert'){
+        const row={...input,id:crypto.randomUUID()}
+        sessionStorage.setItem(key,JSON.stringify([...rows,row]));return {data:[row],error:null}
+      }
+      const found=rows.filter(matches)
+      if(found.length!==1)return {data:null,error:{message:'Isolert avtale ikkje funnen'}}
+      if(operation==='update'){const next=rows.map(row=>matches(row)?{...row,...input}:row);sessionStorage.setItem(key,JSON.stringify(next));return {data:next.filter(matches),error:null}}
+      if(operation==='delete'){sessionStorage.setItem(key,JSON.stringify(rows.filter(row=>!matches(row))));return {data:found,error:null}}
+    }
+
     if(scenario()==='audit-intake-matrix'&&table==='pt_intakes'){
       const key='gg.audit.intake.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select')return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
