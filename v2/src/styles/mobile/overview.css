@@ -196,3 +196,7 @@
 .gg-frequency-toggle span{font-size:12px;text-align:right;flex-shrink:0}
 .gg-frequency-detail{display:grid;gap:8px;padding:8px 12px}
 .gg-frequency-detail button{white-space:normal;text-align:left;min-height:44px}
+
+.gg-coach-prep{display:grid;gap:8px;border-color:#819fc7!important;background:#202e42!important;color:#f2f6fc!important;padding:14px!important}
+.gg-coach-prep .section-kicker{display:flex;align-items:center;gap:8px;color:#bdd8fa!important}
+.gg-coach-prep strong{font-size:18px}.gg-coach-prep p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.gg-coach-prep button{min-height:48px}
