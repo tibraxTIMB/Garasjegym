@@ -1,6 +1,5 @@
 using Toybox.Graphics as G;
 using Toybox.Math as M;
-using Toybox.System as Sys;
 // PIXELWERK: 260-unit logical geometry; HgCanvas scales native drawing and metrics to the actual round display.
 // All controls are visible, with corresponding physical-key alternatives.
 class Zifferblatt {
@@ -401,7 +400,7 @@ class Zifferblatt {
     }
     // Shared label for physical LAP and the equivalent touch action.
     // This describes the action; it does not register a set or alter the timer.
-    function liveLapAction(v,e){
+    function liveLapAction(v,e,now){
         if(v.program.active){
             var part=v.program.part();
             if(!part["warm"]){
@@ -414,7 +413,7 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
-                    return (e.mode==1?v.scheduledEmomQuickIndex(Sys.getTimer())>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
+                    return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
                 if(e.mode==0){return "Runde ferdig";}
                 if(e.mode==4&&part["roundGoal"]!=null){if(hgSequentialRound(part)&&v.roundMovement<part["items"].size()-1){return "Neste øving";}return "Runde ferdig";}
@@ -461,7 +460,7 @@ class Zifferblatt {
         boundedText(dc,130,hgSimpleProfile()?160:159,G.FONT_SMALL,row["name"],G.COLOR_WHITE,220,20);
         if(!v.storageOk){label(dc,178,"Lagringsfeil",red);}
         else if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
-        var action=liveLapAction(v,e);
+        var action=liveLapAction(v,e,now);
         if(v.touchTraining){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
         else{boundedText(dc,130,199,G.FONT_SMALL,"LAP · "+action,accent,208,24);label(dc,217,"START · Pause",dim);}
         livePager(dc,v);return true;
@@ -725,13 +724,13 @@ class Zifferblatt {
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
             else if(v.touchTraining) {
-                var action=liveLapAction(v,e);
+                var action=liveLapAction(v,e,now);
                 var complete=action.equals("Alle sett");
                 liveButton(dc,0,action,!complete);liveButton(dc,1,"Pause",complete);livePager(dc,v);
             }
             else {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
-                var action=liveLapAction(v,e);
+                var action=liveLapAction(v,e,now);
                 boundedText(dc,130,199,G.FONT_SMALL,action.equals("Alle sett")?"Alle sett logga":"LAP · "+action,action.equals("Alle sett")?green:accent,208,24);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
