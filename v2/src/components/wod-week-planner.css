@@ -26,3 +26,8 @@ body > .gg-calendar-portal > .calendar-modal{width:min(620px,100%)!important;max
 .gg-week-planner .gg-week-choice small{font-size:12px;color:inherit;opacity:.85}
 .gg-week-planner .gg-week-choice[aria-pressed=true]{border:2px solid #efa74f;background:#453323;color:#fff}
 .gg-week-planner form input[type=search],.gg-week-planner form select{background:#1d283c;color:#f2f4f8;border:1px solid #718096;border-radius:10px;min-height:46px;padding:8px 12px}
+
+.gg-calendar-custom-end{margin:4px 0 8px;min-width:0}
+.gg-calendar-custom-end summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px;overflow-wrap:anywhere;color:inherit}
+.gg-calendar-custom-end summary::before{content:'▸';flex:none}.gg-calendar-custom-end[open] summary::before{content:'▾'}
+.gg-calendar-form .gg-dna-choice button{min-height:44px}
