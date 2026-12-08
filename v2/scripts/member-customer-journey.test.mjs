@@ -207,3 +207,12 @@ test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass
  assert.match(page,/!settingsRoute&&loading/)
  assert.match(app,/simpleMode&&!\[[^\]]*'musikk'[^\]]*\]\.includes\(active\)/)
 })
+
+test('LEAN member home avoids calendar-only reads and guards delayed refreshes',()=>{
+ const plan=src('../src/components/MyTraining.jsx')
+ for(const table of ['pt_sessions','class_bookings','wod_daily_schedules'])assert.ok(plan.includes("compactHome?empty():supabase.from('"+table+"')"))
+ assert.match(plan,/useVisibleRefresh\(\(\)=>load\(\),!loading&&!launching/)
+ assert.match(plan,/if\(requestId!==loadSequence.current\)return/)
+ assert.match(plan,/if\(launchDisabled\|\|launchLock.current/)
+ assert.match(plan,/const today = osloDate\(\)/)
+})
