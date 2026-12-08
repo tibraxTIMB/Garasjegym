@@ -38,3 +38,19 @@ test('contact actions visible in calendar and PT workspace',()=>{
 
 import {isExpiredPtRequest} from '../src/lib/ptAppointmentFollowup.js'
 test('expired unanswered requests disappear from the working list without being archived or modified',()=>{const now=Date.parse('2026-12-05T12:00:00Z');const row={status:'pending',preferred_at:'2026-12-04T12:00:00Z'};assert.equal(isExpiredPtRequest(row,now),true);assert.equal(isExpiredPtRequest({...row,alternative_at:'2026-12-06T12:00:00Z'},now),false);assert.equal(isExpiredPtRequest({...row,pt_session_id:'x'},now),false);assert.equal(isExpiredPtRequest({status:'pending'},now),false);assert.equal(isExpiredPtRequest({...row,status:'approved'},now),false);assert.equal(row.status,'pending')})
+
+import {nextCoachAppointment} from '../src/lib/ptAppointmentFollowup.js'
+test('next PT action is deterministic, Oslo date-aware and excludes elapsed or invalid appointments',()=>{
+ const now=Date.parse('2026-12-08T15:00:00Z')
+ const today={...row,id:'today',starts_at:'2026-12-08T18:00:00Z'}
+ const tomorrow={...row,id:'tomorrow',starts_at:'2026-12-09T08:00:00Z'}
+ const ongoing={...row,id:'ongoing',starts_at:'2026-12-08T14:50:00Z'}
+ assert.equal(nextCoachAppointment([tomorrow,today,ongoing],{now,hasTrainingAction:true}).id,'ongoing')
+ assert.equal(nextCoachAppointment([tomorrow,today],{now,hasTrainingAction:true}).id,'today')
+ assert.equal(nextCoachAppointment([tomorrow],{now,hasTrainingAction:true}),null)
+ assert.equal(nextCoachAppointment([tomorrow],{now}).id,'tomorrow')
+ assert.equal(nextCoachAppointment([row,{...today,status:'cancelled'},{...today,duration_minutes:0},{...today,starts_at:'invalid'}],{now}),null)
+ const nearMidnight=Date.parse('2026-12-08T23:30:00Z')
+ assert.equal(nextCoachAppointment([tomorrow],{now:nearMidnight,hasTrainingAction:true}).id,'tomorrow')
+ assert.equal(nextCoachAppointment([],{now}),null)
+})
