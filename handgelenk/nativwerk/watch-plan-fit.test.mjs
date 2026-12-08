@@ -30,3 +30,9 @@ test('three individually loaded bench rows reach the native Garmin workout with 
  assert.deepEqual(native.plan.steps.filter(s=>s.kind==='set').map(s=>[s.exerciseId,s.reps,s.kg]),[40,45,50].map(kg=>[row.id,5,kg]));
  assert.equal(prepareNativeWatchPlan(compileWatchPlan(wod,{level:'rx',variant:'common'}),opts).reason,'explicit-repetition-and-load-required');
 });
+
+test('native strength keeps the documented Garmin weight limit',()=>{
+ const p=kg=>({...plan,parts:[{...plan.parts[0],items:[{...row,kg}]}]})
+ assert.equal(prepareNativeWatchPlan(p(453.5),opts).status,'native-preview-ready')
+ assert.equal(prepareNativeWatchPlan(p(454),opts).status,'use-handgelenk')
+})
