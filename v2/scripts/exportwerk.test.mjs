@@ -43,3 +43,19 @@ test('GESAMTWERK: sparse or reordered historical set identities do not transfer 
  const ambiguous=recordedSetsWithStatus(ex,{...snap,sets:[{set_number:1},{set_number:1,flow_status:'skipped'}]});
  assert.equal(isUsablePerformedSet(ambiguous[0]),false);
 });
+
+test('readable export retains skipped status in sparse exercise history',()=>{
+ const w={id:'w',member_id:'a',workout_date:'2026-12-08',result_data:{exercise_results:[{exercise_name:'Goblet squat',sets:[]},{exercise_name:'Deadlift',sets:[{set_number:1,flow_status:'skipped'}]}]}}
+ const e={id:'e',workout_log_id:'w',exercise_name:'Deadlift',sort_order:2}
+ const s={id:'s',workout_exercise_id:'e',set_number:1,reps:6,load_kg:55}
+ const m=[{id:'a',display_name:'Synthetic'}]
+ const d=makeMemberExport(m,[w],[e],[s]), r=d.readableSheets[1][1][1]
+ assert.equal(r[4],'Utan sikker delkopling')
+ assert.match(r[7],/skipped/)
+ assert.equal(r[9],null)
+ assert.equal(r[12],null)
+ assert.equal(d.sheets[2][1][1][10],null)
+ const other=makeMemberExport(m,[w],[{...e,exercise_name:'Row'}],[s]).readableSheets[1][1][1]
+ assert.equal(other[12],330)
+ assert.doesNotMatch(other[7],/skipped/)
+})

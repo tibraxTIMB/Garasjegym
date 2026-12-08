@@ -1,7 +1,7 @@
 // Readable member history: historical plan separately from measured results.
 import {historicalPlan} from './memberWodHistory.js'
 import {cardDose} from './wodCard.js'
-import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus} from './performanceEvidence.js'
+import {isIndividualPerformance,isUsablePerformedSet,performanceSnapshot,recordedSetsWithStatus} from './performanceEvidence.js'
 const arr=x=>Array.isArray(x)?x:[]
 const num=x=>x==null||String(x).trim()===''||!Number.isFinite(Number(x))?null:Number(x)
 const fmt=x=>String(x??'')
@@ -24,8 +24,8 @@ function result(log){
  if(lines.length)return lines.join('\n')
  return [line(log.score_rounds,'rundar'),line(log.score_reps,'ekstra reps'),seconds(log.score_time_seconds),line(log.score_load_kg,'kg'),line(log.score_calories,'cal'),line(log.score_distance,log.score_unit||'m')].filter(Boolean).join(' · ')||'Ikkje registrert'
 }
-function actualSummary(ex,snap,sets,individual){
- const rows=recordedSetsWithStatus({...ex,workout_sets:sets},snap),valid=rows.filter(s=>usable(s)&&measured(s)),weights=valid.map(s=>num(s.load_kg)).filter(x=>x!==null)
+function actualSummary(ex,snap,sets,individual,statusSnap=snap){
+ const rows=recordedSetsWithStatus({...ex,workout_sets:sets},statusSnap),valid=rows.filter(s=>usable(s)&&measured(s)),weights=valid.map(s=>num(s.load_kg)).filter(x=>x!==null)
  const unique=[...new Set(weights)],reps=individual?sum(valid.map(s=>s.reps)):null,volume=individual?sum(valid.filter(s=>num(s.reps)!=null&&num(s.load_kg)!=null).map(s=>num(s.reps)*num(s.load_kg))):null
  const text=rows.filter(s=>measured(s)||s.flow_status||s.complex_status).map((s,i)=>{const old=arr(snap?.sets),prior=old.some(x=>x?.set_number!=null)?old.find(x=>Number(x.set_number)===Number(s.set_number)):old[(Number(s.set_number)||i+1)-1];return ['Sett '+(s.set_number??i+1),line(s.reps,'reps'),line(s.load_kg,'kg'),line(s.height_cm,'cm'),s.time_text||line(s.time_seconds,'sek'),line(prior?.rir,'RIR'),!usable(s)?s.flow_status||s.complex_status:''].filter(Boolean).join(' · ')}).join('\n')
  const row=ex.row_value!=null&&ex.row_unit?ex:!ex.row_unit&&snap?.row_value!=null&&snap?.row_unit?snap:{}
@@ -52,7 +52,12 @@ export function readableMemberTables(members,logs,exercises,sets){
     else detail.push([...prefix,label,name(item),prescription,item.is_rest?'Planlagd pause':'Ingen eintydig registrert kopling',null,null,null,null,null,null,null,null,item.is_rest?'Planlagd':'Planlagt – ikkje stadfesta utført'])
    }
   }
-  for(const [i,e] of group.entries())if(!used.has(e.id)){const snap=aligned?snaps[i]:null,a=actualSummary(e,snap,ss.get(e.id)||[],individual),p=plan.parts.find(p=>p.id===snap?.block_id);detail.push([...prefix,p?.title||'Utan sikker delkopling',name(e),'–',a.text,a.count,a.reps,a.kg,a.weightText,a.volume,a.meters,a.cal,a.sec,a.status])}
+  for(const [i,e] of group.entries())if(!used.has(e.id)){
+   const snap=aligned?snaps[i]:null
+   const candidate=Number.isInteger(e.sort_order)&&e.sort_order>0?performanceSnapshot(l,e,i):null
+   // A matched status can rule out performed volume without implying plan alignment.
+   const statusSnap=snap||(candidate&&norm(name(candidate))===norm(name(e))&&snaps.filter(s=>norm(name(s))===norm(name(e))).length===1?candidate:null)
+   const a=actualSummary(e,snap,ss.get(e.id)||[],individual,statusSnap),p=plan.parts.find(p=>p.id===snap?.block_id);detail.push([...prefix,p?.title||'Utan sikker delkopling',name(e),'–',a.text,a.count,a.reps,a.kg,a.weightText,a.volume,a.meters,a.cal,a.sec,a.status])}
   if(!program.length)program.push('Historisk WOD-program manglar.',...group.map(e=>'Registrert øving: '+name(e)))
   if(!group.length&&!plan.parts.some(p=>p.items.length))detail.push([...prefix,'–','–','–','Ingen øvingar registrerte',null,null,null,null,null,null,null,null,'Sjå øktresultat'])
   overview.push([...prefix,l.format,plan.level?.toUpperCase()||'–',program.join('\n'),result(l),!d.manual_entry&&num(d.elapsed_seconds)!=null?Math.round(num(d.elapsed_seconds)/6)/10:null,[d.completed===true?'Fullført':d.completed===false?'Delvis':d.completion_status||'Status ikkje lagra',!individual?'Lag / ikkje stadfesta individuelt':'',!plan.parts.length?'Program manglar':''].filter(Boolean).join(' · ')])
