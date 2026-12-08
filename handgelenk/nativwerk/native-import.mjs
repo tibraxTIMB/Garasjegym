@@ -50,8 +50,14 @@ export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  if(Array.isArray(existing)&&existing.some(x=>x.ownerId===binding.ownerId&&(x.activityId===binding.activityId||x.attemptId===binding.attemptId)))return {status:'already-linked-or-conflict',writes:0}
  const detail=await reader.get(binding.activityId)
  if(String(detail?.activityId)!==binding.activityId)return stop('activity-identity-mismatch')
- const bytes=await reader.downloadOriginal(binding.activityId)
- const preview=previewNativeImport({binding,watchPlan,existing,rows:scanFit(bytes)})
+ let bytes,rows
+ try{
+  bytes=await reader.downloadOriginal(binding.activityId)
+  rows=scanFit(bytes)
+ }catch{return stop('original-fit-unavailable-or-unsupported')}
+ const ids=rows.filter(r=>!r.definition&&r.global===0)
+ if(ids.length!==1||read(ids[0],0,1)!==4)return stop('original-not-activity-fit')
+ const preview=previewNativeImport({binding,watchPlan,existing,rows})
  if(preview.status!=='native-import-preview')return preview
  return {...preview,originalSHA256:createHash('sha256').update(bytes).digest('hex')}
 }
