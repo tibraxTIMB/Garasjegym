@@ -13,6 +13,40 @@ class Bruecke {
     var nativePilot=null;
     // N09B: separate authenticated private workout from the public synthetic pilot.
     var nativeWorkout=null;var nativePlanId=null;var nativeRequestedId=null;var nativeRequestedDevice=null;var nativeRequestedDay=null;
+    // Fast conservative shape check; exact exercise mapping remains the server's job.
+    // Do not offer a native strength handoff for a composite or ambiguous dose.
+    function nativeStrengthShape(p){
+        if(!(p instanceof L.Dictionary)||p["version"]!=1||!(p["format"] instanceof L.String)||!p["format"].equals("Strength")){return false;}
+        var parts=p["parts"];
+        if(!(parts instanceof L.Array)||parts.size()!=1){return false;}
+        var part=parts[0];
+        if(!(part instanceof L.Dictionary)||!(part["format"] instanceof L.String)||!part["format"].equals("Strength")||part["mode"]!=6||part["warm"]!=false||part["transition"]!=0){return false;}
+        var engineSpec=p["engine"];
+        if(engineSpec!=null&&(!(engineSpec instanceof L.Dictionary)||(engineSpec["participation"]!=null&&!engineSpec["participation"].equals("individual")))){return false;}
+        var items=part["items"];
+        if(!(items instanceof L.Array)||items.size()==0){return false;}
+        var total=0;
+        for(var i=0;i<items.size();i+=1){
+            var it=items[i];
+            if(!(it instanceof L.Dictionary)||!(it["id"] instanceof L.String)||it["id"].length()==0){return false;}
+            var sets=it["sets"];var reps=it["reps"];var kg=it["kg"];
+            if(!(sets instanceof L.Number)||sets<1||sets>40||!(reps instanceof L.Number)||reps<1||reps>999){return false;}
+            if(!(kg instanceof L.Number)&&!(kg instanceof L.Float)&&!(kg instanceof L.Double)&&!(kg instanceof L.Long)){return false;}
+            if(!(kg>=0&&kg<=453.5)||it["durationSeconds"]!=null||it["distanceMeters"]!=null||it["calories"]!=null){return false;}
+            if(it["roundReps"]!=null&&(!(it["roundReps"] instanceof L.Array)||it["roundReps"].size()>0)){return false;}
+            if(it["slot"]!=null&&(!(it["slot"] instanceof L.String)||it["slot"].length()>0)){return false;}
+            total+=sets;
+            if(total*2-1>40){return false;}
+        }
+        return true;
+    }
+    function nativeWorkoutHint(p){
+        if(p==null||nativeRequestedId==null||p["planId"]==null||!nativeRequestedId.equals(p["planId"])||!nativeResponseCurrent()){return null;}
+        if(busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
+        if(nativeWorkoutReady(p)){return "Garmin klar · meny";}
+        if(status.find("Garmin:")==0){return "Bruk vanleg start";}
+        return null;
+    }
     function nativeWorkoutEligible(p){
         if(busy){return false;}
         if(token==null){return false;}
@@ -26,9 +60,7 @@ class Bruecke {
         if(!cachedLevel.equals(selectedLevel())){return false;}
         if(cachedVariant==null){return false;}
         if(!cachedVariant.equals(selectedVariant())){return false;}
-        if(p==null){return false;}
-        if(!(p["format"] instanceof L.String)){return false;}
-        if(!p["format"].equals("Strength")){return false;}
+        if(!nativeStrengthShape(p)){return false;}
         if(!(p["planId"] instanceof L.String)){return false;}
         return p["planId"].length()==32;
     }
@@ -65,7 +97,7 @@ class Bruecke {
                 var item=data.next();var expected="GG "+nativeRequestedId.substring(0,12);
                 if(item instanceof Pc.Workout&&item.getName().equals(expected)){nativeWorkout=item;nativePlanId=nativeRequestedId;status="Garmin: styrke klar";}
                 else{status="Garmin: feil innhald";}
-            }else{status="Garmin: feil "+code.toString();}
+            }else{status=code==422?"Garmin: økta passar ikkje":code==503?"Garmin: ikkje tilgjengeleg":"Garmin: kunne ikkje hente";}
         }catch(e){status="Garmin: importfeil";}
         Ui.requestUpdate();
     }
