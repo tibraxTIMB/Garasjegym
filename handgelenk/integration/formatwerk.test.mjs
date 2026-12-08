@@ -42,3 +42,19 @@ test('score corrections are reflected on mirror and save still requires explicit
  assert.match(face,/AMRAP-resultat/);
  assert.match(face,/if\(e.mode==0\)\{return "Runde ferdig";\}/);
 });
+
+test('native strength hint is discoverable, but does not promise Garmin readiness',()=>{
+ const hint=method(read('Bruecke'),'nativeWorkoutHint');
+ const p={planId:'p'};
+ let ready=false,eligible=true,current=true;
+ const v={nativeRequestedId:null,busy:false,status:'',nativeResponseCurrent:()=>current,nativeWorkoutReady:()=>ready,nativeWorkoutEligible:()=>eligible};
+ assert.equal(hint.call(v,p),'Garmin styrke · meny');
+ eligible=false;assert.equal(hint.call(v,p),null);
+ v.nativeRequestedId={equals:id=>id==='p'};v.status={equals:s=>s==='Garmin: hentar styrke',find:()=>0};v.busy=true;
+ assert.equal(hint.call(v,p),'Hentar Garmin-økt');
+ v.busy=false;ready=true;assert.equal(hint.call(v,p),'Garmin klar · meny');
+ ready=false;assert.equal(hint.call(v,p),'Bruk vanleg start');
+ current=false;assert.equal(hint.call(v,p),null);
+ assert.equal(hint.call(v,null),null);
+ assert.match(app,/if\(nativeCommandEligible\(\)&&bridge.nativeWorkoutEligible\(program.plan\)\)/);
+});
