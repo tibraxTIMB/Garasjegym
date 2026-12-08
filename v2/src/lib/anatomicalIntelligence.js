@@ -48,7 +48,7 @@ export function documentedExerciseRows(exercises){
   }
   const performed=sets.filter(set=>set&&set.flow_status!=='skipped'&&!['partial','failed'].includes(set.complex_status)&&[set.reps,set.time_seconds].some(positive))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
-  if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
+  if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
   // A named exercise-level confirmation is evidence of occurrence, not reps or load.
   return sets.filter(s=>s?.flow_status==='done'&&!['partial','failed'].includes(s.complex_status)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
  })
