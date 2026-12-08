@@ -1,3 +1,4 @@
+import {historicalPlan} from './memberWodHistory.js'
 import {cardParts} from './wodCard.js'
 import {documentedExerciseRows,workoutAnatomyExercises,plannedAnatomyRows} from './anatomicalIntelligence.js'
 import {isIndividualPerformance} from './performanceEvidence.js'
@@ -27,19 +28,24 @@ export function exerciseFrequency({plans=[],assignments=[],logs=[],from='',to=''
   const id=row.workout_log_id?'log:'+row.workout_log_id:kind==='assignment'&&row.linked_session_id?'session:'+row.linked_session_id:kind==='plan'?'session:'+row.id:'assignment:'+row.id
   if(seenPlans.has(id))return
   // Never substitute the current WOD for the original plan snapshot.
-  const snapshot=row.workout_snapshot
+  const current=kind==='assignment'&&!row.workout_snapshot&&['assigned','in_progress'].includes(row.status)
+  const snapshot=row.workout_snapshot||(current?row.wods:null)
   if(!snapshot?.timer_settings?.workout_schema){unknown++;return}
   const names=plannedAnatomyRows(cardParts(snapshot).flatMap(p=>p.items)).map(x=>x.exerciseName)
   if(!names.length){unknown++;return}
   seenPlans.add(id)
   if(kind==='plan')seenPlans.add('session:'+row.id)
-  add(names,'planned',{id:row.id,kind,date,title:row.title||snapshot.name||snapshot.wod_title||'Planlagd økt'})
+  add(names,'planned',{id:row.id,kind,date,current,title:row.title||snapshot.name||snapshot.wod_title||'Planlagd økt'})
  }
  for(const row of plans)plan(row,'plan')
  for(const row of assignments)plan(row,'assignment')
  for(const log of logs){
   if(!log?.id||seenLogs.has(log.id)||!isIndividualPerformance(log)||!inPeriod(day(log.workout_date)))continue
   seenLogs.add(log.id)
+  if(!seenPlans.has('log:'+log.id)){
+   const original=historicalPlan(log),planned=plannedAnatomyRows(original.parts.flatMap(p=>p.items||[])).map(x=>x.exerciseName)
+   if(planned.length){seenPlans.add('log:'+log.id);add(planned,'planned',{id:log.id,kind:'original-plan',date:day(log.workout_date),title:log.title||'Treningsøkt',log})}
+  }
   const names=documentedExerciseRows(workoutAnatomyExercises(log)).map(x=>x.exerciseName)
   add(names,'performed',{id:log.id,kind:'log',date:day(log.workout_date),title:log.title||'Treningsøkt',log})
  }
