@@ -156,3 +156,21 @@ assert.equal(partialReport.tip,null)
 assert.equal(partialReport.patterns.verticalPull.sessions.length,0)
 const skippedErg=distributionLog('skipped-erg','2026-12-08',[{exercise_name:'Row',meters:500,workout_sets:[{flow_status:'skipped'}]}])
 assert.equal(trainingDistribution([skippedErg],{now:distributionNow}).patterns.erg.sessions.length,0)
+
+ // Regression from 8 December member screenshots: every reported name must resolve.
+const reportedNames=['BR Reverse Lunge','Cluster','Snatch','Hang Squat Snatch','Power Clean']
+for(const name of reportedNames){assert.ok(anatomyForExercise(name)?.primary.length,name+' missing muscles');assert.ok(movementPatterns(name).length,name+' missing patterns')}
+assert.deepEqual(movementPatterns('BR Reverse Lunge'),['unilateral'])
+assert.deepEqual(movementPatterns('Cluster'),['squat','verticalPush','olympic'])
+assert.deepEqual(movementPatterns('Power Clean'),['olympic'])
+assert.deepEqual(movementPatterns('Hang Squat Snatch'),['squat','olympic'])
+assert.deepEqual(movementPatterns('Snatch'),['olympic'])
+assert.deepEqual(movementPatterns('Unknown snatch variant'),[])
+const screenshotReport=trainingDistribution([distributionLog('regression','2026-12-08',reportedNames.map(actual))],{now:distributionNow})
+assert.deepEqual(screenshotReport.unknown,[])
+assert.deepEqual(screenshotReport.unmapped,[])
+assert.equal(screenshotReport.patterns.olympic.sessions.length,1)
+assert.equal(screenshotReport.patterns.unilateral.sessions.length,1)
+assert.equal(screenshotReport.patterns.verticalPush.sessions.length,1)
+assert.equal(screenshotReport.patterns.verticalPull.sessions.length,0)
+console.log('Five screenshot names and Olympic movement distribution regressions passed')
