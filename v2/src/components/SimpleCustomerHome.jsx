@@ -1,10 +1,10 @@
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {rankForCount} from './Overview.jsx'
-import { Activity, BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Dumbbell, History, MessageSquareText, Users } from 'lucide-react'
+import { Activity, BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Dumbbell, History, MessageSquareText, Users, Trophy } from 'lucide-react'
 import './customer-journey.css'
 
-export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
+export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onPR, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false }) {
   const [rankData,setRankData]=useState(null)
   useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
   const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
@@ -20,7 +20,7 @@ export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTrain
       <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong><small>Start trening</small></span></button>
       <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel ein WOD</strong><small>Vel treningsøkt</small></span></button>
       <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong><small>Sjå timar og meld deg på</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong><small>Øktene du har gjort</small></span></button>
+      <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong><small>Øktene du har gjort</small></span></button><button type="button" className="simple-home-action gg-home-pr" onClick={onPR}><Trophy/><span><strong>PR-senter</strong><small>Rekordar og framgang</small></span></button>
     </div>
     {!coach&&<button type="button" className="customer-pt-invite" onClick={onContactPT}><MessageSquareText size={23}/><span><strong>Mi PT-oversikt</strong><small>Meldingar og oppfølging</small></span><ChevronRight size={20}/></button>}
     <div className="customer-home-quick-actions">

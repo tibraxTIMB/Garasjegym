@@ -224,7 +224,8 @@ test('landscape workout button remains large and training history is easy to fin
   assert.match(myPage, /onHelpNavigate\('plan'\)/)
   assert.match(myPage, /onHelpNavigate\('community'\)/)
   assert.match(myPage, /onHelpNavigate\('coffee'\)/)
-  assert.match(source('../src/components/Overview.jsx'), /Min treningsprofil/)
+  assert.match(source('../src/components/Overview.jsx'), /PR-senter/)
+  assert.match(nav, /return 'Resultat'/)
   assert.match(source('../src/components/PTStudio.jsx'), /MIN AKTIVE PLAN/)
 })
 

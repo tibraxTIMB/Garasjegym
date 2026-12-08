@@ -180,7 +180,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
     <div className="notification-meta-v2"><time>{new Date(item.created_at).toLocaleString('nn-NO',{dateStyle:'short',timeStyle:'short'})}</time>{item.requires_action&&pending&&<b className="notification-kind action">KREV HANDLING</b>}{item.requires_ack&&!item.acknowledged_at&&<b className="notification-kind ack">KVITTER LESING</b>}{item.status==='resolved'&&<b className="notification-kind done">LØYST</b>}</div>
     {!compact&&<div className="notification-actions-v2">
      {(item.href||item.requires_action)&&<button type="button" className="notification-open-action" disabled={busy===item.id} onClick={()=>openItem(item)}>{hrefLabel(item.href)} <ArrowUpRight size={13}/></button>}
-     {!item.virtualMaintenance&&item.requires_ack&&!item.acknowledged_at&&<button type="button" className="notification-ack-action" disabled={busy===item.id} onClick={()=>acknowledge(item)}><ClipboardCheck size={13}/> Stadfest lest</button>}
+     {!item.virtualMaintenance&&item.requires_ack&&!item.acknowledged_at&&<button type="button" className="notification-ack-action" disabled={busy===item.id} onClick={()=>acknowledge(item)}><ClipboardCheck size={13}/> Kvitter lest</button>}
      {!item.virtualMaintenance&&!item.virtualPTLead&&!item.href?.startsWith('synchron-session:')&&!item.href?.startsWith('pt-service-request:')&&item.href!=='pt-intake-start'&&item.requires_action&&pending&&<button type="button" className="notification-done-action" disabled={busy===item.id} onClick={()=>resolve(item)}><Check size={13}/> Marker løyst</button>}
      {!item.virtualMaintenance&&!item.requires_action&&!item.requires_ack&&pending&&<button type="button" className="notification-dismiss-action" disabled={busy===item.id} onClick={()=>archive(item)}><Archive size={13}/> Skjul</button>}
     </div>}
@@ -196,7 +196,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
  }
  return <div className="notification-wrap">
   <button type="button" className="icon-button notification-trigger" aria-label={urgent?urgent+' hastar-varsel':unread?unread+' uleste varsel':'Varslingssenter'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
-   <Bell size={17}/>{(unread+actionItems.length+ackItems.length)>0&&<span className={'notification-badge '+(urgent?'urgent':'')}>{Math.min(99,Math.max(unread,actionItems.length+ackItems.length))}</span>}
+   <Bell size={21}/>{(unread+actionItems.length+ackItems.length)>0&&<span className={'notification-badge '+(urgent?'urgent':'')}>{Math.min(99,Math.max(unread,actionItems.length+ackItems.length))}</span>}
   </button>
   {open&&createPortal(<><button type="button" className="notification-dismiss" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}/><section ref={panelRef} className="notification-panel notification-panel-v2" role="dialog" aria-modal="true" aria-labelledby="gg-notification-title">
    <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>

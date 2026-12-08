@@ -183,3 +183,6 @@
   .notification-tabs { padding-block: 3px; }
   .notification-panel-v2 > footer { padding-block: 4px; }
 }
+
+/* Keep the single inbox and distinguish urgent actions from read receipts. */
+.notification-trigger{min-width:44px!important;min-height:44px!important}.notification-item-v2 .notification-open-action,.notification-item-v2 .notification-ack-action,.notification-item-v2 .notification-done-action,.notification-item-v2 .notification-dismiss-action{min-height:44px;padding-inline:10px}.notification-tabs button{min-height:44px}.notification-item-v2 .notification-ack-action{font-weight:750}

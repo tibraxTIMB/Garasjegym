@@ -1,3 +1,5 @@
+import {ergAttemptError} from './ergRecords.js'
+import {isErgExercise} from './exerciseMeasurements.js'
 import {flowItemGroup,flowReporting} from './workoutFlow.js'
 import {parseCompositeScoreTime,explicitBlockResults} from './compositeWod.js'
 const entered=v=>v!=null&&String(v).trim()!==''
@@ -9,6 +11,7 @@ export function collectResultIssues({items=[],schema={},format='',blocks=[],bloc
  items.forEach((item,itemIndex)=>{
   const group=flowItemGroup(item,schema,format)
   const location={itemIndex,blockId:group.id,part:group.title,exercise:item.exercise_name||'Øving '+(itemIndex+1)}
+  if(isErgExercise(item)&&ergAttemptError(item))add(location,'rowValue',ergAttemptError(item))
   if(numberError(item.rowValue))add(location,'rowValue','Resultatet må vera eit tal på null eller meir.')
   ;(item.sets||[]).forEach((set,setIndex)=>{
    const loc={...location,setIndex}

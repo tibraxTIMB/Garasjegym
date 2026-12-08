@@ -1,6 +1,6 @@
 import {useEffect,useRef} from 'react'
 import {useUiEngine} from './UiEngineContext.js'
-import { Settings2, UsersRound } from 'lucide-react'
+import { Settings2, UsersRound, ChartNoAxesCombined } from 'lucide-react'
 
 // Seks faste, tydelege inngangar. Siste posisjon er rollebasert
 // og opnar ei faktisk arbeidsflate i staden for ei duplisert «Meir»-liste.
@@ -8,12 +8,12 @@ const PRIMARY_IDS = ['oversikt', 'wod', 'trening', 'timeplan', 'mi-side']
 
 function labelFor(id) {
   if (id === 'oversikt') return 'Heim'
-  if (id === 'trening') return 'Økt'
+  if (id === 'trening') return 'Tren'
   if (id === 'timeplan') return 'Kalender'
-  if (id === 'mi-side') return 'Mi side'
+  if (id === 'mi-side') return 'Resultat'
   if (id === 'pt-studio') return 'PT'
   if (id === 'admin') return 'Drift'
-  return 'WOD'
+  return 'Bibliotek'
 }
 
 export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu }) {
@@ -34,7 +34,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
   return (
     <nav className="app-mobile-nav" aria-label="Hovudnavigasjon">
       {destinations.map(item => {
-        const Icon = item.icon
+        const Icon = item.id==='mi-side'?ChartNoAxesCombined:item.icon
         const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
         // The central training action must stay a real button in every renderer.

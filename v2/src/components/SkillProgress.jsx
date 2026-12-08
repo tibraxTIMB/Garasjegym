@@ -8,7 +8,7 @@ import './session-composer.css'
 
 // Independent coach assessment, not derived from sessions or workout completion.
 // Mount with a customer-specific key. RLS is authoritative; no local fake success.
-export default function SkillProgress({memberId,actorId,coach=false,onPractice}){
+export default function SkillProgress({memberId,actorId,coach=false,onPractice,showEmpty=false}){
  const [rows,setRows]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [reload,setReload]=useState(0)
  const [open,setOpen]=useState(false),[selected,setSelected]=useState(null),[level,setLevel]=useState(0),[busy,setBusy]=useState(false)
@@ -50,10 +50,11 @@ export default function SkillProgress({memberId,actorId,coach=false,onPractice})
  }
  const concept=skillConcept(selected)
  const prior=rows?.find(x=>x.concept_id===selected)
- if(!canAssess&&!error&&(!rows||rows.length===0))return null
+ if(!showEmpty&&!canAssess&&!error&&(!rows||rows.length===0))return null
  return <section className="pt2-panel gg-skill-progress" aria-label="Ferdigheitsprogresjon">
   <div className="pt2-panel-head"><div><span className="section-kicker">PROGRESJON</span><h3>{canAssess?'Ferdigheiter':'Mi ferdigheitstrening'}</h3></div>{canAssess&&<button className="secondary-button" type="button" disabled={busy||!rows} aria-expanded={open} onClick={()=>{setOpen(v=>!v);setSelected(null)}}><Target size={17}/>{open?'Lukk':'Vurder'}</button>}</div>
   {error&&<div role="alert"><small className="auth-error">{error}</small><button type="button" className="text-button" disabled={busy} onClick={()=>setReload(v=>v+1)}>Prøv igjen</button></div>}{notice&&<small role="status">{notice}</small>}
+  {showEmpty&&!canAssess&&!error&&(!rows?<small>Hentar progresjon …</small>:rows.length===0?<small>Ingen aktive progresjonsstigar enno.</small>:null)}
   {rows&&rows.map(r=>{const c=skillConcept(r.concept_id);return <div key={r.concept_id} className="gg-skill-progress-row"><ExerciseMark exercise={{name:c.label}} size={32}/><div><strong>{c.label}</strong><small>{r.assessed_level===0?'Ikkje vurdert enno':'Stadfesta nivå '+r.assessed_level+'/'+c.steps.length}{r.assessed_level<c.steps.length?' · Neste: '+c.steps[r.assessed_level][0]:' · Siste nivå stadfesta'}</small></div>{canAssess&&<div className="gg-skill-row-actions">{typeof onPractice==='function'&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>{const next=suggestedSkillStage(c.id,rows,memberId);if(next&&next.assessed!==null)onPractice({conceptId:c.id,stage:next.stage,minutes:10})}} aria-label={'Legg '+c.label+' til i eiga økt'}>Øv</button>}<button type="button" className="secondary-button" disabled={busy} onClick={()=>{setOpen(true);choose(c.id)}} aria-label={'Vurder '+c.label}><ChevronRight size={18}/></button></div>}</div>})}
   {canAssess&&open&&rows&&(!concept?<div className="gg-session-wods">{SKILL_CONCEPTS.filter(c=>!rows.some(r=>r.concept_id===c.id)).map(c=><button type="button" key={c.id} className="gg-session-wod" onClick={()=>choose(c.id)}><ExerciseMark exercise={{name:c.label}} size={28}/><span><strong>{c.label}</strong><small>{c.steps.length} nivå</small></span><Plus size={18}/></button>)}</div>:<section className="gg-session-skill-choice"><div className="pt2-panel-head"><strong>{concept.label}</strong><button type="button" className="icon-button" aria-label="Lukk vurdering" disabled={busy} onClick={()=>setSelected(null)}><X size={18}/></button></div><small>Stadfest nivået kunden faktisk har vist. Ikkje automatisk frå økta.</small><div role="group" aria-label="Vurdert nivå">{[0,...concept.steps.map((_,i)=>i+1)].map(n=><button type="button" key={n} disabled={busy} aria-pressed={level===n} onClick={()=>setLevel(n)}>{n===0?'Start':n}</button>)}</div>{level>0&&<div className="gg-skill-criterion"><strong>{concept.steps[level-1][0]}</strong><small>{concept.steps[level-1][1]}</small><small><strong>Godkjenn når:</strong> {concept.steps[level-1][3]}</small></div>}<button type="button" className="primary-button" disabled={busy||prior?.assessed_level===level} onClick={save}><CheckCircle2 size={18}/>{busy?'Lagrar …':level===0?'Start progresjon':'Stadfest nivå '+level}</button></section>)}
   <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>

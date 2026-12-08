@@ -191,3 +191,17 @@ test('Fran benchmark separates load, actual movement, ring setup and prior work'
  assert.equal(records.length,5)
  assert.ok(records.some(r=>r.count===2&&r.variantLabel.includes('Ring row')))
 })
+
+test('REKORDWERK uses exact, individually measured erg segments, not aggregate WOD time',async()=>{
+ const {ergAttempt,ergRecordCandidates,ergAttemptError}=await import('../src/lib/ergRecords.js')
+ assert.deepEqual(ergAttempt(500,108),{meters:500,seconds:108})
+ assert.equal(ergAttempt(500,''),null)
+ assert.ok(ergAttemptError({ergMeters:'500'}))
+ assert.deepEqual(ergRecordCandidates({meters:2000,seconds:480}).map(x=>x.key),['erg_distance_2000'])
+ const {deriveExerciseRecords}=await import('../src/lib/prMetrics.js')
+ const row=(id,meters,seconds,team=false)=>({id,workout_date:'2026-12-08',format:'AMRAP',score_time_seconds:1200,workout_exercises:[{exercise_name:'Row',workout_sets:[]}],result_data:{participation_verified:team?'team':'individual',exercise_results:[{exercise_name:'Row',erg_attempt:{meters,seconds}}]}})
+ const records=deriveExerciseRecords([row('a',500,108),row('b',500,105),row('team',500,90,true),row('c',2100,600)])[0].records
+ assert.equal(records.find(x=>x.key==='erg_distance_500').value,105)
+ assert.equal(records.find(x=>x.key==='erg_time_600').value,2100)
+ assert.equal(records.find(x=>x.key==='erg_distance_2000'),undefined)
+})

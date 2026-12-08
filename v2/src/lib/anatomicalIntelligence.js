@@ -48,7 +48,7 @@ export function documentedExerciseRows(exercises){
   }
   const performed=sets.filter(set=>set&&set.flow_status!=='skipped'&&!['partial','failed'].includes(set.complex_status)&&[set.reps,set.time_seconds].some(positive))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
-  if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
+  if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
   // A named exercise-level confirmation is evidence of occurrence, not reps or load.
   return sets.filter(s=>s?.flow_status==='done'&&!['partial','failed'].includes(s.complex_status)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
  })
@@ -114,6 +114,6 @@ export function workoutAnatomyExercises(log={}){
    if(!prev||!same(set.reps,prev.reps)||!same(set.time_seconds,prev.time_seconds))return set
    return {...set,flow_status:prev.flow_status,complex_status:prev.complex_status}
   })
-  return {...ex,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds}
+  return {...ex,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
  })
 }

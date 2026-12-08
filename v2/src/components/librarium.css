@@ -91,3 +91,14 @@
 .wod-library-page .librarium-list .librarium-footer{display:none!important}
 .wod-library-page .librarium-list .librarium-more{top:50%;transform:translateY(-50%);width:44px!important;min-width:44px!important;min-height:44px!important}
 @media(max-width:360px){.wod-library-page .gg-lib-quickbar{grid-template-columns:44px 44px 44px minmax(60px,1fr) 44px;gap:3px}.wod-library-page .gg-lib-quickbar>select{font-size:11px!important}}
+
+/* Independent favorite and more controls; no overlapping nested buttons. */
+.wod-library-page .librarium-tile{display:grid;grid-template-rows:1fr auto}
+.wod-library-page .librarium-tile .librarium-open{padding-right:8px!important;height:auto!important}
+.wod-library-page .librarium-format{padding-right:0}
+.wod-library-page .gg-wod-tile-actions{display:flex;justify-content:flex-end;border-top:1px solid #394452;gap:4px;padding:0 4px}
+.wod-library-page .gg-wod-tile-actions button{position:static!important;transform:none!important;min-width:48px!important;min-height:48px!important;width:48px!important;display:grid;place-items:center;border:0;background:transparent;color:inherit;padding:0}
+.wod-library-page .gg-wod-tile-actions .gg-favorite-toggle[aria-pressed=true]{color:#f1c46d}
+.wod-library-page .librarium-list .librarium-tile{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center}
+.wod-library-page .librarium-list .gg-wod-tile-actions{border-top:0;border-left:1px solid #394452;gap:0;padding:0}
+.wod-library-page .librarium-list .librarium-tile .librarium-open{padding-right:8px!important}

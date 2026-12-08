@@ -181,3 +181,24 @@
 .simple-app-shell .simple-welcome { padding-block: 12px 6px; }
 .simple-app-shell .simple-welcome h1 { font-size: clamp(26px,5vw,36px); }
 
+
+/* Priority: today's training and direct result actions. */
+.gg-daily-strip{border:1px solid #63b98c!important;background:linear-gradient(115deg,#143b2c,#202f2d)!important;color:#f0fbf4!important;min-height:88px!important}
+.gg-daily-strip .gg-daily-kicker{color:#a6e7bc!important;font-weight:850;letter-spacing:.08em}
+.gg-daily-strip .gg-daily-copy>strong{font-size:clamp(18px,3.5vw,26px)!important;line-height:1.15}
+.gg-daily-open{display:flex;align-items:center;gap:4px;font-size:12px;color:#a6e7bc;white-space:nowrap}
+.gg-home-pr{border-color:#b48a42!important;background:#392f20!important;color:#ffdf9b!important}
+.gg-home-pr svg{color:#ffdf9b!important}
+@media(max-width:380px){.gg-daily-open{font-size:0;gap:0}}
+
+.gg-frequency-row{border-top:1px solid #425047;padding:6px 0}
+.gg-frequency-toggle{display:flex!important;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;min-height:48px;white-space:normal!important}
+.gg-frequency-toggle span{font-size:12px;text-align:right;flex-shrink:0}
+.gg-frequency-detail{display:grid;gap:8px;padding:8px 12px}
+.gg-frequency-detail button{white-space:normal;text-align:left;min-height:44px}
+
+.gg-coach-prep{display:grid;gap:8px;border-color:#819fc7!important;background:#202e42!important;color:#f2f6fc!important;padding:14px!important}
+.gg-coach-prep .section-kicker{display:flex;align-items:center;gap:8px;color:#bdd8fa!important}
+.gg-coach-prep strong{font-size:18px}.gg-coach-prep p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.gg-coach-prep button{min-height:48px}
+
+.gg-pr-test-setup .hub-tabs button{min-height:48px}.gg-pr-test-setup .gg-pr-start{min-height:56px;background:#eac175;color:#211b12;border-color:#eac175}.gg-erg-record-fields{grid-column:1/-1;min-width:0;padding:8px 0}.gg-erg-record-fields summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:#eac175}.gg-erg-record-fields .engine-fields{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.gg-erg-record-fields input{min-width:0;width:100%}
