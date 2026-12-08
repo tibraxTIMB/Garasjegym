@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install locked official Garmin FIT decoder dependency
+        run: npm ci --prefix v2 --ignore-scripts --no-audit --no-fund
       - name: Isolated native FIT and receipt host tests
         run: |
           node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/h71-native.test.mjs
