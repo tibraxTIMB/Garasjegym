@@ -208,3 +208,5 @@
 .gg-appointment-skill{grid-column:1/-1;display:grid;gap:8px;padding:10px;border:1px solid #6e608f;border-radius:12px}.gg-appointment-skill article,.gg-appointment-skill-form{display:grid;gap:6px}.gg-appointment-skill-form [role=group]{display:flex;gap:6px;flex-wrap:wrap}.gg-appointment-skill-form button{min-height:44px;min-width:44px}.gg-appointment-skill-form button[aria-pressed=true]{border:2px solid #b8a4e6;background:#493c65;color:#fff}.gg-appointment-skill summary{cursor:pointer;min-height:40px;display:flex;align-items:center}
 
 .gg-muscle-chip-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.gg-muscle-chip-list button{min-height:44px;white-space:normal}.gg-muscle-chip-list button[aria-pressed=true]{border:2px solid #35b787}.gg-fw-anatomy-map figure{border:1px solid #56606a;border-radius:14px;padding:8px 2px}.gg-fw-anatomy-map figcaption{font-size:12px;font-weight:700;letter-spacing:.05em}
+
+.gg-skill-ladder summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650}.gg-skill-ladder>div{display:grid;gap:4px;padding:8px 0;border-top:1px solid #536057}
