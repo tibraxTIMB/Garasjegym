@@ -432,10 +432,13 @@ test('G08 recognised exercise glyphs are bounded and unknown movement never gets
 });
 
 test('Native strength readiness is readable in the existing overview without replacing Start økt',()=>{
- for(const [device,metrics] of Object.entries(nativeProfiles)){
-  const v=fixture(13);v.program.plan.parts.splice(1);v.bridge.nativeWorkoutHint=()=> 'Garmin klar · meny';
-  const dc=makeDc(metrics,.40);painter.render(dc,v,1000);
-  assert.ok(dc.records.some(r=>r.t==='Garmin klar · meny'),device);
-  assert.ok(dc.records.some(r=>r.t==='Start økt'),device);
- }
+ try{
+  for(const [device,metrics] of Object.entries({...nativeProfiles,venu3s:fonts})){
+   fenixProfile=device==='fenix7pro';simpleProfile=device==='venu3s';
+   const v=fixture(13);v.program.plan.parts.splice(1);v.bridge.nativeWorkoutHint=()=> 'Garmin klar · meny';
+   const dc=makeDc(metrics,.40);painter.render(dc,v,1000);
+   assert.ok(dc.records.some(r=>r.t==='Garmin klar · meny'),device);
+   assert.ok(dc.records.some(r=>r.t==='Start økt'),device);
+  }
+ }finally{fenixProfile=false;simpleProfile=false;}
 });
