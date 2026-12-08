@@ -216,13 +216,13 @@ with sync_playwright() as pw:
             form.get_by_role("button",name="Opprett avtale",exact=True).tap()
             form.wait_for(state="hidden")
             assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==1
-            page.locator(".calendar-event").filter(has_text="KLEINWERK prøve").first.tap()
+            page.locator(".calendar-selected-day .calendar-agenda-event").filter(has_text="KLEINWERK prøve").first.tap()
             edit=page.get_by_role("dialog",name="Rediger avtale")
             edit.locator('input[type=datetime-local]').first.fill(value+"T13:00")
             edit.get_by_role("button",name="Lagre endring").tap()
             edit.wait_for(state="hidden")
             assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==1
-            page.locator(".calendar-event").filter(has_text="KLEINWERK prøve").first.tap()
+            page.locator(".calendar-selected-day .calendar-agenda-event").filter(has_text="KLEINWERK prøve").first.tap()
             assert edit.locator('input[type=datetime-local]').last.input_value()==value+"T13:45"
             edit.get_by_role("button",name="Slett",exact=True).tap()
             confirm=page.get_by_role("alertdialog")
