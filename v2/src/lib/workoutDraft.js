@@ -11,7 +11,12 @@ export function restoreWorkoutDraft(memberId, storage) {
 
 export function saveWorkoutDraft(memberId, draft, storage) {
   if (!memberId || !draft) return false
-  try { (storage??globalThis.localStorage).setItem(keyFor(memberId), JSON.stringify({ ...draft, version: 1, memberId, savedAt: Date.now() }));return true }
+  try {
+    const s=storage??globalThis.localStorage
+    const serialized=JSON.stringify({ ...draft, version: 1, memberId, savedAt: Date.now() })
+    s.setItem(keyFor(memberId),serialized)
+    return s.getItem(keyFor(memberId))===serialized
+  }
   catch { return false }
 }
 
@@ -52,12 +57,21 @@ export function releaseWorkoutAction(lock){
 
 // A request may have reached the server even if its response was lost. Persist the
 // submitted fingerprint separately so ordinary draft autosave cannot erase it.
-const receiptKey=memberId=>`garasjegym.workout-pending.v1.${memberId}`
+// A pending result belongs to an attempt, not just a member. A second tab
+// must not overwrite an ambiguous receipt for another workout.
+// Retain read/clear support for the single-slot receipt from older releases.
+const legacyReceiptKey=memberId=>`garasjegym.workout-pending.v1.${memberId}`
+const receiptKey=(memberId,saveToken)=>`garasjegym.workout-pending.v2.${encodeURIComponent(memberId)}.${encodeURIComponent(saveToken)}`
+const matchingReceipt=(raw,memberId,saveToken)=>{
+ const row=JSON.parse(raw||'null')
+ return row?.memberId===memberId&&row.saveToken===saveToken&&typeof row.fingerprint==='string'?row:null
+}
 export function readWorkoutSubmission(memberId,saveToken,storage){
  if(!memberId||!saveToken)return null
  try{
-  const row=JSON.parse((storage??globalThis.localStorage).getItem(receiptKey(memberId))||'null')
-  return row?.memberId===memberId&&row.saveToken===saveToken&&typeof row.fingerprint==='string'?row:null
+  const s=storage??globalThis.localStorage
+  return matchingReceipt(s.getItem(receiptKey(memberId,saveToken)),memberId,saveToken)||
+    matchingReceipt(s.getItem(legacyReceiptKey(memberId)),memberId,saveToken)
  }catch{return null}
 }
 export function rememberWorkoutSubmission(memberId,saveToken,fingerprint,storage){
@@ -66,13 +80,18 @@ export function rememberWorkoutSubmission(memberId,saveToken,fingerprint,storage
   const s=storage??globalThis.localStorage
   const existing=readWorkoutSubmission(memberId,saveToken,s)
   if(existing)return existing.fingerprint===fingerprint
-  s.setItem(receiptKey(memberId),JSON.stringify({memberId,saveToken,fingerprint}))
+  s.setItem(receiptKey(memberId,saveToken),JSON.stringify({memberId,saveToken,fingerprint}))
   return readWorkoutSubmission(memberId,saveToken,s)?.fingerprint===fingerprint
  }catch{return false}
 }
 export function clearWorkoutSubmission(memberId,saveToken,storage){
- if(!readWorkoutSubmission(memberId,saveToken,storage))return
- try{(storage??globalThis.localStorage).removeItem(receiptKey(memberId))}catch{}
+ if(!memberId||!saveToken)return
+ try{
+  const s=storage??globalThis.localStorage
+  for(const key of [receiptKey(memberId,saveToken),legacyReceiptKey(memberId)]){
+   if(matchingReceipt(s.getItem(key),memberId,saveToken))s.removeItem(key)
+  }
+ }catch{}
 }
 export function workoutSubmissionConflict(submission,saveToken,fingerprint){
  return !!submission&&submission.saveToken===saveToken&&submission.fingerprint!==fingerprint
