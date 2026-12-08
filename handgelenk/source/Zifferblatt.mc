@@ -382,8 +382,8 @@ class Zifferblatt {
         dc.drawLine(83,26,93,26);dc.fillCircle(88,53,2);
         if(!phone){dc.drawLine(72,59,104,21);}
         dc.setPenWidth(1);
-        boundedText(dc,148,35,G.FONT_XTINY,phone?"Mobil på":"Mobil av",col,94,19);
-        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"Tilkopla":"Sjekk kontakt",verified&&phone?green:dim,110,19);
+        boundedText(dc,148,35,G.FONT_SMALL,phone?"Mobil på":"Mobil av",G.COLOR_WHITE,94,21);
+        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"GG klar":"GG ukjend",verified&&phone?green:G.COLOR_WHITE,110,21);
     }
     function homeDashboard(dc,v){
         // Same information hierarchy on both devices, scaled by the actual canvas.
@@ -392,8 +392,8 @@ class Zifferblatt {
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
         dc.setColor(selected?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
         if(selected){dc.drawRoundedRectangle(r[0]+2,r[1]+2,r[2]-4,r[3]-4,12);}
-        boundedText(dc,130,116,G.FONT_SMALL,v.homeTitle(),G.COLOR_WHITE,166,31);
-        boundedText(dc,130,145,G.FONT_XTINY,"Opne økt",accent,144,19);
+        boundedText(dc,130,116,G.FONT_MEDIUM,v.homeTitle(),G.COLOR_WHITE,166,31);
+        boundedText(dc,130,145,G.FONT_TINY,"Opne økt",G.COLOR_WHITE,144,20);
         homeTile(dc,1,"Økter og logg",v.homeChoice==1);
         var waiting=v.journal.pendingCount();
         label(dc,226,waiting>0?"Til synk: "+waiting.toString():"",waiting>0?accent:dim);
@@ -565,7 +565,7 @@ class Zifferblatt {
             else if(glyph>0){exerciseGlyph(dc,glyph,130,171);}
         }
         fullTarget(dc,hgPreviewRect(),v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy,false);
-        label(dc,239,hgSimpleProfile()?"Sveip · Bla":"UP/DOWN · Bla",G.COLOR_WHITE);
+        label(dc,239,hgSimpleProfile()?"Sveip for å bla":"UP/DOWN · Bla",G.COLOR_WHITE);
     }
     function render(dc,v,now) {
         dc.setColor(G.COLOR_BLACK,G.COLOR_BLACK);dc.clear();
