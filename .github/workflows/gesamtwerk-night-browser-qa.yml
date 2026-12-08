@@ -1,0 +1,87 @@
+name: GESAMTWERK one-off candidate browser QA (no deploy)
+on:
+  push:
+    branches: ['qa/gesamtwerk-browser-20261209']
+    paths: ['.github/workflows/gesamtwerk-night-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pr: '111'
+            sha: 2c3116ae38d025b506fbd3cb5da8936b1991e140
+          - pr: '113'
+            sha: 18f24ceb153fc5f861d07d08bebff2b4808d18b6
+    name: Exact candidate #${{ matrix.pr }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tibraxTIMB/Garasjegym
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - name: Verify exact product candidate
+        env:
+          EXPECTED_SHA: ${{ matrix.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install pinned Chromium driver
+        run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
+      - name: Exact candidate regression
+        env:
+          CANDIDATE: ${{ matrix.pr }}
+        run: |
+          case "$CANDIDATE" in
+            111) node --test scripts/exportwerk.test.mjs ;;
+            113) node --test scripts/personal-ygig.test.mjs ;;
+            *) exit 1 ;;
+          esac
+      - name: Responsive browser against local isolated demo
+        env:
+          CANDIDATE: ${{ matrix.pr }}
+        run: |
+          npm run help:demo > /tmp/gg-night-demo.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          python scripts/responsive-audit.py
+          if [ "$CANDIDATE" = 113 ]; then
+            python scripts/paired-emom-browser-test.py
+          fi
+      - name: Mandatory Werkstatt PC role and XLSX browser audit
+        if: matrix.pr == '111'
+        env:
+          VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npm run install:renderer
+          npx --no-install vite build
+          npx --no-install vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+          serve_dir="$(mktemp -d)"
+          ln -s "$PWD/dist" "$serve_dir/Garasjegym"
+          python -m http.server 4184 --bind 127.0.0.1 --directory "$serve_dir" > /tmp/gg-night-werkstatt.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4184/Garasjegym/admin/ >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4184/Garasjegym/admin/ >/dev/null
+          python scripts/werkstatt-portal-browser-test.py
