@@ -29,3 +29,26 @@ export function confirmFixedRounds(items,level,rounds,extra=0){
   return {...item,prescribed_sets_prefilled:false,sets:targets.map(r=>editPlannedSet({...first,planned_fields:[]},{reps:String(r),...fields}))}
  })
 }
+
+// Only an explicit reconfirmation may replace the exact untouched rows that
+// this shortcut produced. Other rows go through the existing detail guard.
+export function verifyFixedRoundDraft(items,level,rounds,extra,prior=null){
+ const originals=items.map(item=>{
+  const row=prior?.rows?.find(r=>r.key===item.key)
+  return row&&JSON.stringify(item.sets||[])===row.generated
+   ? {...item,sets:row.before,prescribed_sets_prefilled:row.prefilled}
+   : item
+ })
+ const confirmed=confirmFixedRounds(originals,level,rounds,extra)
+ return {confirmed,receipt:{rounds,extra,rows:confirmed.flatMap((item,i)=>item===originals[i]?[]:[{
+  key:item.key,before:originals[i].sets||[],prefilled:originals[i].prescribed_sets_prefilled,
+  generated:JSON.stringify(item.sets||[]),
+ }])}}
+}
+
+export function staleFixedRoundDraft(blocks,scores){
+ return blocks.find(b=>{
+  const draft=scores?.[b.id]?.fixedRoundDraft
+  return draft&&(b.roundsCompleted!==draft.rounds||b.extra_reps!==draft.extra)
+ })||null
+}
