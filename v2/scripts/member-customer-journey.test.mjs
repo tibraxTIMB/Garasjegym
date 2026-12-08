@@ -177,7 +177,7 @@ test('FRONTWERK appointment preparation is coach scoped and links exact appointm
  assert.match(home,/eq\('coach_user_id',actorId\)/)
  assert.match(home,/in\('client_id',\[\.\.\.names.keys\(\)\]\)/)
  assert.match(app,/setFocusPTSessionId\(row.id\)/)
- assert.match(studio,/focusSessionId=\{focusSessionId\}/)
+ assert.match(studio,/focusSessionId=\{localAppointmentId\|\|focusSessionId\}/)
 })
 
 test('MEISTERKLASSE home has one local resume entry and keeps other actions accessible',()=>{
