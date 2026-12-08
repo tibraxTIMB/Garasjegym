@@ -81,7 +81,7 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
      supabase.from('personal_records').select('id,exercise_name,result,unit,record_date,note,workout_log_id').eq('member_id',user.id).order('record_date',{ascending:false}).limit(200),
      supabase.from('wod_favorites').select('wod_id,created_at,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('user_id',user.id).order('created_at',{ascending:false}),
      supabase.from('class_bookings').select('id,status,classes(id,title,starts_at,duration_minutes,cancelled_at,cancellation_note)').eq('member_id',user.id).in('status',['confirmed','waitlist','cancelled']).limit(200),
-     supabase.from('pt_wod_assignments').select('*,wods(name,format,duration_minutes)').eq('member_id',user.id).in('status',['assigned','in_progress','completed']).limit(200)
+     supabase.from('pt_wod_assignments').select('*,wods(name,format,duration_minutes,movements,timer_settings)').eq('member_id',user.id).in('status',['assigned','in_progress','completed']).limit(200)
     ])
     let p=initialPRs
     if(p.error&&/workout_log_id|schema cache/i.test(p.error.message||'')){
