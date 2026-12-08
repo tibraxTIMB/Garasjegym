@@ -203,7 +203,7 @@ test('an active workout stays mounted across navigation and offers a one-tap ret
   assert.match(app, /trainingVisited\|\|active==='trening'/)
   assert.match(app, /<Training key=\{labMode\?session\.user\.id\+':'\+labRevision:session\.user\.id\} memberId=\{session\.user\.id\} visible=\{active==='trening'\} onBackground=/)
   assert.match(app, /active === 'trening' \? null : active === 'timeplan'/)
-  assert.match(app, /timerSnapshot\.sessionOpen&&<button[^>]*className="ongoing-workout-return"/)
+  assert.match(app, /localSessionOpen&&<button[^>]*className="ongoing-workout-return"/)
   assert.match(timer, /sessionOpen:mode==='active'/)
   assert.match(timer, /const stageVisible = focused && !stop && visible/)
   assert.match(timer, /const nextElapsed = elapsedSecondsFromTimestamp\(timerRunStartedAt\.current, timerRunBaseElapsed\.current\)/)
