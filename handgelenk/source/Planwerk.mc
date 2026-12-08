@@ -95,7 +95,16 @@ class Planwerk {
     }
     // A round score is the primary AMRAP result. Never request a second set-by-set record for it.
     // Explicit strength/interval measurements remain editable, including unplanned doses.
-    function usesRoundScore(p){return !p["warm"]&&p["mode"]==0;}
+    function usesRoundScore(p){
+        if(p["warm"]||p["mode"]!=0||p["items"].size()==0){return false;}
+        // Mixed units or unspecified repetitions still need an optional manual detail path.
+        for(var i=0;i<p["items"].size();i+=1){
+            var item=p["items"][i];
+            if(item["reps"]==null||item["reps"]<1||item["durationSeconds"]!=null||item["distanceMeters"]!=null||item["calories"]!=null){return false;}
+            if(item["roundReps"]!=null&&item["roundReps"].size()>0){return false;}
+        }
+        return true;
+    }
     // Review mode adds only explicitly confirmed results; no new lap or elapsed time.
     function reviewPartIndices(){
         var out=[];
