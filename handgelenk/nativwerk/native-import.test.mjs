@@ -29,3 +29,10 @@ test('existing activity or attempt is blocked before another download',async()=>
  assert.equal(reads,0)
  const r=await prepareNativeImport({reader:{get:async()=>({activityId:124})},binding,watchPlan,existing:[]});assert.equal(r.reason,'activity-identity-mismatch')
 })
+
+test('missing or unsupported original FIT fails closed instead of crashing or importing prescribed sets',async()=>{
+ for(const downloadOriginal of [async()=>Buffer.from('not FIT'),async()=>{throw Error('unavailable')}]) {
+  const r=await prepareNativeImport({binding,watchPlan,existing:[],reader:{get:async()=>({activityId:123}),downloadOriginal}})
+  assert.deepEqual(r,{status:'review-required',reason:'original-fit-unavailable-or-unsupported',writes:0})
+ }
+})
