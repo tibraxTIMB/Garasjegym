@@ -2,7 +2,7 @@ import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
-import ExerciseFrequency from './ExerciseFrequency.jsx'
+import TrainingDistribution from './TrainingDistribution.jsx'
 import PTPreparation from './PTPreparation.jsx'
 import PTWodReview from './PTWodReview.jsx'
 import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
@@ -63,13 +63,13 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   setFrequencyBusy(true);setFrequencyResults(null);setFrequencyPartial(false)
   const refs=[...doneAssignments.filter(a=>a.workout_log_id).map(a=>({kind:'assignment',id:a.id,log:a.workout_log_id,date:a.completed_at||''})),...programWods.filter(p=>completedStatus(p.status)&&p.workout_log_id).map(p=>({kind:'program',id:p.id,log:p.workout_log_id,date:p.completed_at||''}))].sort((a,b)=>b.date.localeCompare(a.date))
   const distinct=[...new Map(refs.map(r=>[r.log,r])).values()]
-  const rows=[];let failed=distinct.length>30
+  const rows=[];let failed=distinct.length>30||doneAssignments.some(a=>!a.workout_log_id)||programWods.some(p=>completedStatus(p.status)&&!p.workout_log_id)
   try{
    for(let i=0;i<Math.min(30,distinct.length);i+=5){
     const batch=distinct.slice(i,Math.min(i+5,30))
     const results=await Promise.all(batch.map(async ref=>{try{const r=await supabase.rpc('get_pt_wod_result',{p_assignment_id:ref.kind==='assignment'?ref.id:null,p_program_session_id:ref.kind==='program'?ref.id:null});if(r.error||!r.data||r.data.id!==ref.log)return null;return {...r.data,_frequencyReference:ref.kind+':'+ref.id}}catch{return null}}))
     if(ticket!==frequencyGeneration.current)return
-    for(const row of results){if(!row){failed=true;continue}if(row.result_data?.participation_verified==='individual')rows.push(row)}
+    for(const row of results){if(!row){failed=true;continue}if(row.result_data?.participation_verified==='individual')rows.push(row);else failed=true}
    }
    if(ticket===frequencyGeneration.current){setFrequencyResults(rows);setFrequencyPartial(failed)}
   }finally{if(ticket===frequencyGeneration.current)setFrequencyBusy(false)}
@@ -145,7 +145,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}
    {!loading&&!error&&<>
-    {!preview&&<><button type="button" className="secondary-button" onClick={loadFrequencyResults} disabled={frequencyBusy}>{frequencyBusy?'Hentar PT-resultat …':frequencyResults?'Oppdater dokumenterte gjennomføringar':'Hent dokumenterte gjennomføringar'}</button><ExerciseFrequency plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach coachResultsReady={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial}/></>}
+    {!preview&&<details className="gg-pt-distribution" onToggle={e=>{if(e.currentTarget.open&&frequencyResults===null&&!frequencyBusy)loadFrequencyResults()}}><summary>Treningsfordeling</summary>{frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}<TrainingDistribution plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach ready={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial||frequencyResults===null}/><button type="button" className="text-button" disabled={frequencyBusy} onClick={loadFrequencyResults}>Oppdater dokumenterte resultat</button></details>
     <div className="ptfollow-counts" aria-label="WOD-status">
      <span><b>{activeAssignments.length}</b> tildelte / pågår</span>
      <span><b>{doneAssignments.length}</b> gjennomførte</span>
