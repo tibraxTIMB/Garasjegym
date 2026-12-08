@@ -210,7 +210,7 @@ class Bruecke {
             pendingDesign=null;pendingRevision=0;Ui.requestUpdate();
         }
         var now=Time.now().value();
-        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=(designFailures==0?15:minValue(300,30*(designFailures+1))))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
+        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=(designFailures==0?120:minValue(900,120*(designFailures+1))))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
     }
     function designDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
@@ -497,9 +497,9 @@ class Bruecke {
         var gap=5000;
         if(dualFailures==0&&body!=null){
             var snap=body["snapshot"];
-            gap=snap["state"].equals("running")||dualControl==true?2000:5000;
+            gap=dualControl==true?2000:snap["state"].equals("running")?5000:15000;
             if(dualPending==null&&(dualLastPhase==null||!snap["phaseKey"].equals(dualLastPhase)||snap["rounds"]!=dualLastRounds||snap["sets"]!=dualLastSets)){gap=0;}
-        }else if(dualFailures>0){gap=5000*(1+dualFailures);}
+        }else if(dualFailures>0){gap=minValue(120000,5000*(1+dualFailures)*(1+dualFailures));}
         if(tickDelta(Sys.getTimer(),dualLast)<gap){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
@@ -606,7 +606,7 @@ class Bruecke {
         catch(e){status="Nivå ikkje lagra";}
         Ui.requestUpdate();
     }
-    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=60;}
+    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300;}
     function refreshPlans(){loadPage(0);}
     function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){if(catalogueRevision==null||cachedDay==null||!cachedDay.equals(day())){loadPage(0);}else{loadPage(nextOffset);}}}
     function loadPage(offset){loadPageFiltered(offset,showingFavorites);}
