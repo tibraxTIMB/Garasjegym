@@ -1,7 +1,7 @@
 // Readable member history: historical plan separately from measured results.
 import {historicalPlan} from './memberWodHistory.js'
 import {cardDose} from './wodCard.js'
-import {isIndividualPerformance,recordedSetsWithStatus} from './performanceEvidence.js'
+import {isIndividualPerformance,isUsablePerformedSet,recordedSetsWithStatus} from './performanceEvidence.js'
 const arr=x=>Array.isArray(x)?x:[]
 const num=x=>x==null||String(x).trim()===''||!Number.isFinite(Number(x))?null:Number(x)
 const fmt=x=>String(x??'')
@@ -11,7 +11,7 @@ const by=(rows,key)=>{const m=new Map();for(const r of rows){const list=m.get(r[
 const sum=xs=>{const a=xs.map(num).filter(x=>x!==null);return a.length?a.reduce((s,v)=>s+v,0):null}
 const seconds=x=>num(x)==null?'':Math.floor(Number(x)/60)+':'+String(Math.floor(Number(x)%60)).padStart(2,'0')
 const measured=(s)=>['reps','load_kg','height_cm','time_seconds'].some(k=>num(s[k])!==null)||!!s.time_text
-const usable=s=>[null,undefined,'','done'].includes(s.flow_status)&&[null,undefined,'','complete'].includes(s.complex_status)
+const usable=isUsablePerformedSet
 const line=(v,unit)=>num(v)==null?'':v+' '+unit
 function dose(item,level,variant){
  if(!level&&item.levels)return 'Nivå ikkje lagra · '+Object.keys(item.levels).map(l=>l.toUpperCase()+': '+cardDose(item,l,true,'common')).join(' / ')
