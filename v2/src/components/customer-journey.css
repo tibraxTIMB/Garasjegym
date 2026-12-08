@@ -97,3 +97,13 @@
 .gg-pt-extra-actions{margin-top:8px;padding:8px 0;border-top:1px solid #46565b}
 .gg-pt-extra-actions>summary{cursor:pointer;min-height:38px;color:#ffc77d;font-weight:700}
 @media(max-width:400px){.gg-customer-feldmeister .customer-home-grid .simple-home-action{min-height:76px;flex-direction:row;align-items:center}.gg-customer-feldmeister .customer-home-grid .simple-home-action svg{flex:none;width:20px;height:20px}}
+
+/* MEISTERKLASSE HEIM: one visual lead, secondary destinations stay reachable. */
+.customer-home .customer-plan-hero.gg-home-plan-secondary{min-height:64px;padding:10px 12px;background:#202b32;border-color:#66747b;box-shadow:none}
+.customer-home .gg-home-plan-secondary .customer-plan-hero-icon{width:40px;height:40px;background:#35454d;color:#e6ecee}
+.customer-home .gg-home-plan-secondary .customer-plan-hero-copy strong{font-size:17px}
+.customer-home .gg-home-plan-secondary .customer-plan-hero-copy small{color:#c2cdd2}
+.gg-daily-strip.gg-daily-secondary{background:#202b32!important;border:1px solid #66747b!important;box-shadow:none}
+.gg-daily-strip.gg-daily-secondary .gg-daily-date{background:#35454d!important;color:#fff!important}
+.gg-daily-strip.gg-daily-secondary .gg-daily-kicker{color:#c2cdd2!important}
+.customer-home button:focus-visible,.gg-daily-strip:focus-visible,.ongoing-workout-return:focus-visible{outline:3px solid #ffcc81;outline-offset:3px}
