@@ -19,6 +19,7 @@ import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zue
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
 import {buildPtSkillSession,ptSkillSourceId} from '../lib/ptSkillPlan.js'
+import {loadAppointmentSkillWorkout,ptAppointmentSourceId} from '../lib/appointmentSkill.js'
 import {fixedRoundDose,confirmFixedRounds} from '../lib/fixedRoundResults.js'
 import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
@@ -1106,7 +1107,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -1496,13 +1497,16 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   useEffect(() => {
     if (!launchWodId || loading) return
     const wod = wods.find(item => item.id === launchWodId)
-    if(!wod)return
+    if(!wod){if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
     if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
     let live=true
     async function launch(){
       try{
         let planned=wod
-        if(launchProgramSessionId){
+        if(launchPTAppointmentId){
+          if(launchProgramSessionId||launchAssignmentId||launchClassSessionId||launchClassResult)throw Error('PT-timen kan ikkje startast med ein annan plan eller tildeling.')
+          planned=await loadAppointmentSkillWorkout(supabase,{appointmentId:launchPTAppointmentId,memberId,wod})
+        }else if(launchProgramSessionId){
           const {data,error}=await supabase.from('pt_program_sessions').select('id,wod_id,status,workout_snapshot,pt_programs!inner(client_id,status,archived_at)').eq('id',launchProgramSessionId).eq('wod_id',wod.id).eq('pt_programs.client_id',memberId).eq('pt_programs.status','active').is('pt_programs.archived_at',null).is('archived_at',null).in('status',['planned','in_progress']).maybeSingle()
           if(!live)return
           if(error||!data||data.pt_programs?.client_id!==memberId)throw Error('PT-øktplanen kunne ikkje stadfestast. Oppdater planen og prøv igjen.')
@@ -1514,7 +1518,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     }
     launch()
     return()=>{live=false}
-  }, [launchWodId, loading, wods, launchClassSessionId, launchAssignmentId, launchProgramSessionId, mode,memberId])
+  }, [launchWodId, launchPTAppointmentId, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
 
   useEffect(() => {
     if (!launchProgramSessionId || launchWodId || loading) return
@@ -1974,7 +1978,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         exercise_results:items.map(item=>({erg_attempt:isErgExercise(item)?ergAttempt(item.ergMeters,item.ergSeconds):null,block_id:item.block_id||null,exercise_name:item.exercise_name,side_mode:item.side_mode||null,is_complex:!!item.is_complex,complex_family:item.complex_family||null,complex_steps:Array.isArray(item.complex_steps)?item.complex_steps.map(step=>({exercise_id:step.exercise_id||null,name:step.name,reps:Number(step.reps)||1})):[],row_value:item.rowValue===''?null:Number(item.rowValue),row_unit:item.rowUnit||null,meters:item.rowUnit==='m'?Number(item.rowValue)||null:item.rowUnit==='km'?(Number(item.rowValue)||0)*1000||null:null,calories:item.rowUnit==='cal'?Number(item.rowValue)||null:null,work_seconds:item.rowUnit==='s'?Number(item.rowValue)||null:item.rowUnit==='min'?(Number(item.rowValue)||0)*60||null:null,sets:item.sets.map(s=>({flow_status:s.flow_status||null,complex_status:item.is_complex&&item.complex_family==='custom'?s.complex_status||null:null,reps:s.reps===''?null:Number(s.reps),load_kg:s.load_kg===''?null:Number(s.load_kg),time_seconds:s.time_seconds===''?null:Number(s.time_seconds),time_text:s.time_text||null,height_cm:s.height_cm===''?null:Number(s.height_cm),rir:s.rir===''||s.rir==null?null:Number(s.rir)}))}))
       }
       const payload = {
-        member_id:memberId,save_token:saveToken,title:title.trim(),source_wod_id:ptSkillSourceId(source,launchLinkContext.programSessionId)||(source?.session_wod_ids?null:source?.id||manualWodIds[0]||null),
+        member_id:memberId,save_token:saveToken,title:title.trim(),source_wod_id:ptSkillSourceId(source,launchLinkContext.programSessionId)||ptAppointmentSourceId(source)||(source?.session_wod_ids?null:source?.id||manualWodIds[0]||null),
         class_live_session_id:classSessionId||null,workout_date:workoutDate||localDateISO(),format,
         rounds:Math.max(1,(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?Number(timerSnapshot.roundsCompleted)||0:Number(effectiveScoreRounds)):Number(effectiveScoreRounds)||1),
         score_rounds:(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?(manualLibraryEntry?null:Number(timerSnapshot.roundsCompleted)||0):Number(effectiveScoreRounds)):effectiveScoreRounds===''?null:Number(effectiveScoreRounds),
