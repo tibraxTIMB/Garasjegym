@@ -70,6 +70,7 @@ jobs:
       - name: Test built Tablet Lab with isolated storage and backend
         if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'feat/freiwerk-totalreform-20261128' || env.AUDIT_BRANCH == 'werkstatt-pc-companion' || env.AUDIT_BRANCH == 'ops/werkstatt-fertigstellung-49' || env.AUDIT_BRANCH == 'exportwerk-fertigstellung' || env.AUDIT_BRANCH == 'gazelle-operational-anatomical' || env.AUDIT_BRANCH == 'fix/gesamtwerk-meisterklasse-20261208') }}
         run: |
+          npm run install:renderer
           npx vite build --config vite.tablet-lab.config.js
           mkdir -p /tmp/gg-tablet-lab-host ui-audit-results
           ln -s "$PWD/dist" /tmp/gg-tablet-lab-host/Garasjegym
