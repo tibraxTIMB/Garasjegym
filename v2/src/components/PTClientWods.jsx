@@ -2,6 +2,7 @@ import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
+import ExerciseFrequency from './ExerciseFrequency.jsx'
 import PTPreparation from './PTPreparation.jsx'
 import PTWodReview from './PTWodReview.jsx'
 import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
@@ -124,6 +125,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}
    {!loading&&!error&&<>
+    {!preview&&<ExerciseFrequency plans={planSessions} assignments={assignments} coach partial={assignments.length>=150}/>}
     <div className="ptfollow-counts" aria-label="WOD-status">
      <span><b>{activeAssignments.length}</b> tildelte / pågår</span>
      <span><b>{doneAssignments.length}</b> gjennomførte</span>
