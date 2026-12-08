@@ -20,6 +20,9 @@ const shortDate=value=>value?new Date(value).toLocaleDateString('nn-NO',{day:'nu
  */
 export default function PTClientWods({clientId,clientName='',clientRank=null,mode='full',planSessions=[],wods=[],initialReview=null,assignRequest=null,onAssignClosed=()=>{},onAssign=null,revisionToken=0,onOpenFull=()=>{},onOpenReview=()=>{},onReviewClosed=()=>{},onRecordCalibration=null,actorId=null,onPrepareSynchron=null,onReplaySaved,canCancelAssignment=false,onAssignmentsChanged}){
  const [assignments,setAssignments]=useState([])
+ const [frequencyResults,setFrequencyResults]=useState(null),[frequencyBusy,setFrequencyBusy]=useState(false),[frequencyPartial,setFrequencyPartial]=useState(false)
+ const frequencyGeneration=useRef(0)
+ useEffect(()=>{frequencyGeneration.current++;setFrequencyResults(null);setFrequencyBusy(false);setFrequencyPartial(false);return()=>{frequencyGeneration.current++}},[clientId,revisionToken])
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
  const [revision,setRevision]=useState(0)
@@ -54,6 +57,23 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    ...session,wodName:planWodDisplayName(session,wods.find(w=>w.id===session.wod_id))
  })),[planSessions,wods])
  const preview=mode==='overview'
+ async function loadFrequencyResults(){
+  if(frequencyBusy||loading||error)return
+  const ticket=++frequencyGeneration.current
+  setFrequencyBusy(true);setFrequencyResults(null);setFrequencyPartial(false)
+  const refs=[...doneAssignments.filter(a=>a.workout_log_id).map(a=>({kind:'assignment',id:a.id,log:a.workout_log_id,date:a.completed_at||''})),...programWods.filter(p=>completedStatus(p.status)&&p.workout_log_id).map(p=>({kind:'program',id:p.id,log:p.workout_log_id,date:p.completed_at||''}))].sort((a,b)=>b.date.localeCompare(a.date))
+  const distinct=[...new Map(refs.map(r=>[r.log,r])).values()]
+  const rows=[];let failed=distinct.length>30
+  try{
+   for(let i=0;i<Math.min(30,distinct.length);i+=5){
+    const batch=distinct.slice(i,Math.min(i+5,30))
+    const results=await Promise.all(batch.map(async ref=>{try{const r=await supabase.rpc('get_pt_wod_result',{p_assignment_id:ref.kind==='assignment'?ref.id:null,p_program_session_id:ref.kind==='program'?ref.id:null});if(r.error||!r.data||r.data.id!==ref.log)return null;return {...r.data,_frequencyReference:ref.kind+':'+ref.id}}catch{return null}}))
+    if(ticket!==frequencyGeneration.current)return
+    for(const row of results){if(!row){failed=true;continue}if(row.result_data?.participation_verified==='individual')rows.push(row)}
+   }
+   if(ticket===frequencyGeneration.current){setFrequencyResults(rows);setFrequencyPartial(failed)}
+  }finally{if(ticket===frequencyGeneration.current)setFrequencyBusy(false)}
+ }
  const shownActive=preview?activeAssignments.slice(0,3):activeAssignments
  const shownDone=preview?doneAssignments.slice(0,3):doneAssignments
  const shownProgram=preview?programWods.slice(0,2):programWods
@@ -125,7 +145,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}
    {!loading&&!error&&<>
-    {!preview&&<ExerciseFrequency plans={planSessions} assignments={assignments} coach partial={assignments.length>=150}/>}
+    {!preview&&<><button type="button" className="secondary-button" onClick={loadFrequencyResults} disabled={frequencyBusy}>{frequencyBusy?'Hentar PT-resultat …':frequencyResults?'Oppdater dokumenterte gjennomføringar':'Hent dokumenterte gjennomføringar'}</button><ExerciseFrequency plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach coachResultsReady={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial}/></>}
     <div className="ptfollow-counts" aria-label="WOD-status">
      <span><b>{activeAssignments.length}</b> tildelte / pågår</span>
      <span><b>{doneAssignments.length}</b> gjennomførte</span>
