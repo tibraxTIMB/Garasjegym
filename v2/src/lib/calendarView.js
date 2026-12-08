@@ -19,3 +19,16 @@ export function weekCalendarDays(value) {
  start.setDate(start.getDate()-(start.getDay()+6)%7)
  return Array.from({length:7},(_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i))
 }
+
+export function appointmentDuration(start,end){
+ if(!start||!end)return null
+ const minutes=(Date.parse(end)-Date.parse(start))/60000
+ return Number.isInteger(minutes)&&minutes>=5&&minutes<=1440?minutes:null
+}
+export function appointmentEnd(start,minutes){
+ if(!start||!Number.isInteger(minutes)||minutes<5||minutes>1440)return ''
+ const instant=new Date(start)
+ if(!Number.isFinite(instant.getTime()))return ''
+ const end=new Date(instant.getTime()+minutes*60000)
+ return new Date(end.getTime()-end.getTimezoneOffset()*60000).toISOString().slice(0,16)
+}
