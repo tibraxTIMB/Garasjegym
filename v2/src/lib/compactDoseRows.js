@@ -1,5 +1,6 @@
 // Compact editor for the existing prescription schema. Shared repetitions;
 // male and female weights only where the exercise has external loading.
+const enteredDose=v=>v!=null&&String(v).trim()!==''
 export function compactDoseRows(items,level){
  return items.map(({ex,dose:d={},metric,fields={},timed,strength})=>{
   const cells=[]
@@ -18,12 +19,20 @@ export function compactDoseRows(items,level){
    if(metric==='calories')add('cal','Kaloriar',d.calories,v=>({calories:v}))
    if(fields.height){if(Object.hasOwn(d,'heightCmMen')||Object.hasOwn(d,'heightCmWomen')){add('heightMen','M cm',d.heightCmMen,v=>({heightCmMen:v,heightCm:''}),{max:300});add('heightWomen','K cm',d.heightCmWomen,v=>({heightCmWomen:v,heightCm:''}),{max:300})}else add('height','Høgd (cm)',d.heightCm,v=>({heightCm:v}),{max:300})}
    if(fields.load&&!['percent','rir','bodyweight'].includes(d.loadMode)){
-    add('men','♂ kg',d.loadKgMen,v=>({loadMode:'kg',loadKgMen:v,loadKg:''}),{decimal:true,max:2000})
-    add('women','♀ kg',d.loadKgWomen,v=>({loadMode:'kg',loadKgWomen:v,loadKg:''}),{decimal:true,max:2000})
+    const paired=enteredDose(d.loadKgMen)||enteredDose(d.loadKgWomen)
+    const shared=d.loadMode==='kg'&&!paired&&enteredDose(d.loadKg)
+    const men=shared?d.loadKg:d.loadKgMen,women=shared?d.loadKg:d.loadKgWomen
+    add('men','♂ kg',men,v=>({loadMode:'kg',loadKgMen:v,loadKg:'',...(shared?{loadKgWomen:String(women)}:{})}),{decimal:true,max:2000})
+    add('women','♀ kg',women,v=>({loadMode:'kg',loadKgWomen:v,loadKg:'',...(shared?{loadKgMen:String(men)}:{})}),{decimal:true,max:2000})
    }
    if(fields.load&&d.loadMode==='percent')add('percent','% 1RM',d.percent1rm,v=>({percent1rm:v}),{decimal:true,max:150})
   }
   return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,amrap:timed&&ex.repsMode==='amrap',equipment:ex.equipment||'',special:d.loadMode==='rir'?'RIR '+(d.rirRange||d.rir||'–'):d.loadMode==='bodyweight'?'Kroppsvekt':''}
  })
 }
-export function doseKeyAllowed(value,field){return value===''||(value.length<=10&&Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=field.max)}
+export function doseKeyAllowed(value,field){
+ if(value==='')return true
+ if(typeof value!=='string'||value.length>10)return false
+ if(!(field.decimal?/^\d+(?:\.\d*)?$/:/^\d+$/).test(value))return false
+ return Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=field.max
+}
