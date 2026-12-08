@@ -109,7 +109,7 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
  assert.match(booking,/supabase\.from\('classes'\)\.insert/)
 })
 
-test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{ptNavigationContext.current=null;clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
+test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+lastClientId[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
  test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/\{nextTraining\}/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
 
@@ -216,3 +216,5 @@ test('LEAN member home avoids calendar-only reads and guards delayed refreshes',
  assert.match(plan,/if\(launchDisabled\|\|launchLock.current/)
  assert.match(plan,/const today = osloDate\(\)/)
 })
+
+test('KLEINWERK restores only a same-account customer and checks current roster',()=>{const app=src('../src/App.jsx'),studio=src('../src/components/PTStudio.jsx');assert.match(app,/tab==='oversikt'&&previous\?\.owner===profile.id/);assert.match(studio,/rememberedClient=useRef\(canManageClients&&initialTab==='oversikt'&&!initialClientId/);assert.match(studio,/setClientId\(id=>id&&results\[0\]\.data.some\(m=>m.id===id\)\?id:''\)/)})
