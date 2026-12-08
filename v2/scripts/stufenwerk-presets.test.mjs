@@ -213,7 +213,7 @@ test('PT planning checks active customer and current next step, and links traini
  assert.match(training,/source_wod_id:ptSkillSourceId\(source,launchLinkContext.programSessionId\)/)
 })
 
-import {loadAppointmentSkillWorkout,ptAppointmentSourceId} from '../src/lib/appointmentSkill.js'
+import {appointmentSkillRow,loadAppointmentSkillWorkout,ptAppointmentSourceId} from '../src/lib/appointmentSkill.js'
 const apptWodPart=(id,category='main')=>({id,name:id,category,format:'AMRAP',duration_minutes:5,timer_settings:{workout_schema:{format:'AMRAP',duration_seconds:300,items:[{exercise_name:'Air squat',reps:5,sort_order:1}]}}})
 const apptWod={...buildTrainingSession([apptWodPart('warm','warmup'),apptWodPart('main')]),id:'fixture-wod',name:'Synthetic PT'}
 const apptReceipt={id:'appointment-a',client_id:'client-a',status:'planned',wod_ids:[apptWod.id]}
