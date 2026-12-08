@@ -41,10 +41,13 @@ class Bruecke {
         return true;
     }
     function nativeWorkoutHint(p){
-        if(p==null||nativeRequestedId==null||p["planId"]==null||!nativeRequestedId.equals(p["planId"])||!nativeResponseCurrent()){return null;}
-        if(busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
+        if(p==null){return null;}
+        var same=nativeRequestedId!=null&&p["planId"]!=null&&nativeRequestedId.equals(p["planId"])&&nativeResponseCurrent();
+        if(same&&busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
         if(nativeWorkoutReady(p)){return "Garmin klar · meny";}
-        if(status.find("Garmin:")==0){return "Bruk vanleg start";}
+        if(same&&status.find("Garmin:")==0){return "Bruk vanleg start";}
+        // Make the supported native route discoverable before the first download.
+        if(nativeWorkoutEligible(p)){return "Garmin styrke · meny";}
         return null;
     }
     function nativeWorkoutEligible(p){
