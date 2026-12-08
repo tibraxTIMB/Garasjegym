@@ -96,3 +96,14 @@ test('Heim viser varslingar berre i toppbjella, men bevarer direkte PT-navigasjo
  assert.match(management,/document\.getElementById\('pt-service-request-'\+focusServiceRequest\.id\)/)
  assert.match(management,/id=\{"pt-service-request-"\+r\.id\}/)
 })
+
+test('read receipts never hide an unresolved action, and resolved actions stop counting',async()=>{
+ const {notificationPending,notificationAttention}=await import('../src/lib/notificationState.js')
+ const base={status:'open',is_read:true,requires_action:true,requires_ack:true,acknowledged_at:'2026-12-08T07:00:00Z'}
+ assert.equal(notificationPending(base),true)
+ assert.equal(notificationAttention(base),true)
+ assert.equal(notificationPending({...base,status:'resolved'}),false)
+ assert.equal(notificationAttention({...base,status:'resolved'}),false)
+ assert.equal(notificationPending({...base,requires_action:false}),false)
+ assert.equal(notificationAttention({...base,archived_at:'2026-12-08'}),false)
+})
