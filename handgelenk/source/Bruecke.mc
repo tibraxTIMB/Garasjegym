@@ -497,9 +497,9 @@ class Bruecke {
         var gap=5000;
         if(dualFailures==0&&body!=null){
             var snap=body["snapshot"];
-            gap=dualControl==true?2000:snap["state"].equals("running")?5000:15000;
+            gap=snap["state"].equals("running")||dualControl==true?2000:5000;
             if(dualPending==null&&(dualLastPhase==null||!snap["phaseKey"].equals(dualLastPhase)||snap["rounds"]!=dualLastRounds||snap["sets"]!=dualLastSets)){gap=0;}
-        }else if(dualFailures>0){gap=minValue(120000,5000*(1+dualFailures)*(1+dualFailures));}
+        }else if(dualFailures>0){gap=5000*(1+dualFailures);}
         if(tickDelta(Sys.getTimer(),dualLast)<gap){return;}
         if(dualPending==null){
             if(body==null||!dualAttempt.equals(body["attemptId"])){return;}
