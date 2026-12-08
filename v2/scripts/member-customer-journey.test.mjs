@@ -159,3 +159,23 @@ test('BEDIENWERK: Resultat and profile are independently reachable',()=>{
  assert.match(page,/tabHistory\.current\.pop\(\)/);
  assert.match(app,/gg:page-back/);
 });
+
+test('FREQUENZWERK counts distinct plan and logged exercise sessions, excludes unverified sources',async()=>{
+ const {exerciseFrequency}=await import('../src/lib/exerciseFrequency.js')
+ const snapshot={name:'A',timer_settings:{workout_schema:{items:[{exercise_name:'Row'},{exercise_name:'Row'},{exercise_name:'Deadlift'}]}}}
+ const plan={id:'s1',status:'planned',scheduled_date:'2026-12-07',workout_snapshot:snapshot}
+ const assignment={id:'a1',status:'assigned',linked_session_id:'s1',scheduled_date:'2026-12-07',workout_snapshot:snapshot}
+ const log={id:'l1',workout_date:'2026-12-07',workout_exercises:[{exercise_name:'Row',workout_sets:[{time_seconds:100},{time_seconds:99}]},{exercise_name:'Deadlift',workout_sets:[{reps:3,load_kg:60}]}]}
+ const result=exerciseFrequency({plans:[plan],assignments:[assignment,{id:'a2',status:'completed',scheduled_date:'2026-12-07',wods:snapshot}],logs:[log,log,{...log,id:'team',result_data:{participation_verified:'team'}}]})
+ assert.equal(result.rows.find(x=>x.name==='Row').planned.length,1)
+ assert.equal(result.rows.find(x=>x.name==='Row').performed.length,1)
+ assert.equal(result.unknown,1)
+ assert.equal(exerciseFrequency({plans:[plan],logs:[log],from:'2026-12-08'}).rows.length,0)
+})
+test('FRONTWERK appointment preparation is coach scoped and links exact appointment',()=>{
+ const home=src('../src/components/CoachHomePreparation.jsx'),app=src('../src/App.jsx'),studio=src('../src/components/PTStudio.jsx')
+ assert.match(home,/eq\('coach_user_id',actorId\)/)
+ assert.match(home,/in\('client_id',\[\.\.\.names.keys\(\)\]\)/)
+ assert.match(app,/setFocusPTSessionId\(row.id\)/)
+ assert.match(studio,/focusSessionId=\{focusSessionId\}/)
+})
