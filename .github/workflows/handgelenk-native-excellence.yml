@@ -1,0 +1,53 @@
+name: HANDGELENK Native Excellence isolated QA
+on:
+  push:
+    branches: [handgelenk/native-excellence-20261208]
+    paths: ['handgelenk/**', '.github/workflows/handgelenk-native-excellence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-excellence:
+    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      _JAVA_OPTIONS: '-Xmx4g'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Isolated native FIT and receipt host tests
+        run: |
+          node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/h71-native.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Compile all supported models and isolated native unit-test binaries
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d "$RUNNER_TEMP/hg-native.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$tmp/test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$tmp/test.pem" -out "$tmp/test.der" -nocrypt
+          cp -R handgelenk "$tmp/project"
+          cd "$tmp/project"
+          for device in fenix7pro venu3s vivoactive4; do
+            test -s "$HOME/.Garmin/ConnectIQ/Devices/$device/compiler.json"
+            monkeyc -f monkey.jungle -d "$device" -y "$tmp/test.der" -o "$tmp/$device.prg"
+            test -s "$tmp/$device.prg"
+          done
+          cp nativwerk/native-excellence/NativeCapabilityTests.mc source/
+          for device in fenix7pro venu3s vivoactive4; do
+            monkeyc --unit-test -f monkey.jungle -d "$device" -y "$tmp/test.der" -o "$tmp/$device-test.prg"
+            test -s "$tmp/$device-test.prg"
+          done
+          echo "Model compilation and Run No Evil test compilation only; execution requires a functioning simulator."
+          echo "No distribution, no production writes, no permanent signing."
