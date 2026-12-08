@@ -194,6 +194,64 @@ with sync_playwright() as pw:
         finally:
             if page:page.close()
             ctx.close()
+    # KLEINWERK practical CRUD and filtering with an isolated, stateful backend.
+    for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO",timezone_id="Europe/Oslo",color_scheme="dark")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-admin&screen=admin-calendar")
+            page.get_by_role("button",name="Legg til",exact=True).first.tap()
+            page.get_by_role("dialog",name="Legg til på vald dato").get_by_role("button",name="Anna avtale").tap()
+            form=page.get_by_role("dialog",name="Ny avtale")
+            form.get_by_label("Tittel").fill("KLEINWERK prøve")
+            start=form.locator('input[type=datetime-local]').first
+            value=start.input_value()[:10]
+            start.fill(value+"T10:00")
+            form.get_by_role("group",name="Varigheit i minutt").get_by_role("button",name="45",exact=True).tap()
+            assert form.locator('input[type=datetime-local]').last.input_value()==value+"T10:45"
+            start.fill(value+"T11:15")
+            assert form.locator('input[type=datetime-local]').last.input_value()==value+"T12:00"
+            check(page,"kleinwerk-calendar-duration",w,h)
+            form.get_by_role("button",name="Opprett avtale",exact=True).tap()
+            form.wait_for(state="hidden")
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==1
+            page.locator(".calendar-event").filter(has_text="KLEINWERK prøve").first.tap()
+            edit=page.get_by_role("dialog",name="Rediger avtale")
+            edit.locator('input[type=datetime-local]').first.fill(value+"T13:00")
+            edit.get_by_role("button",name="Lagre endring").tap()
+            edit.wait_for(state="hidden")
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==1
+            page.locator(".calendar-event").filter(has_text="KLEINWERK prøve").first.tap()
+            assert edit.locator('input[type=datetime-local]').last.input_value()==value+"T13:45"
+            edit.get_by_role("button",name="Slett",exact=True).tap()
+            confirm=page.get_by_role("alertdialog")
+            confirm.get_by_role("button",name="Avbryt").tap()
+            assert edit.is_visible()
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==1
+            edit.get_by_role("button",name="Slett",exact=True).tap()
+            confirm.get_by_role("button",name="Slett avtale").tap()
+            edit.wait_for(state="hidden")
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.rows')).length")==0
+            assert not errors,errors
+            page.close()
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-member&screen=frequency-journey")
+            freq=page.get_by_role("region",name="Øvingsfrekvens")
+            freq.get_by_role("button",name="Utført",exact=True).tap()
+            freq.get_by_label("Søk etter øving").fill("snatch")
+            assert freq.locator(".gg-frequency-toggle").count()==1
+            freq.locator(".gg-frequency-toggle").first.tap()
+            freq.get_by_role("button",name="Teknikkøkt",exact=False).tap()
+            assert page.get_by_label("Opna resultat").inner_text()=="audit-snatch"
+            check(page,"kleinwerk-frequency",w,h)
+            freq.get_by_role("button",name="Planlagt",exact=True).tap()
+            assert freq.locator(".gg-frequency-toggle").count()==0
+            assert not errors,errors
+        except Exception as exc:
+            failures.append(f"KLEINWERK {w}x{h}: {type(exc).__name__}: {exc}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            ctx.close()
     for w,h in sizes:
         context=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO",timezone_id="Europe/Oslo",color_scheme="dark",reduced_motion="reduce")
         context.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
