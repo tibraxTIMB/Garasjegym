@@ -14,3 +14,15 @@ body > .gg-week-backdrop > .gg-week-planner{display:flex!important;flex-directio
 .gg-week-planner form .inline-check{display:flex!important;align-items:flex-start;gap:10px}
 .gg-week-planner form .inline-check input{width:auto!important;flex:none;margin:3px 0 0}
 @media(max-width:600px){body > .gg-week-backdrop > .gg-week-planner{max-height:100%!important}.gg-week-planner > .gg-week-scroll{padding:10px 12px}.gg-week-planner > .gg-week-head,.gg-week-planner > .gg-week-footer{padding:9px 12px}.gg-week-planner .gg-week-days button{min-height:60px}.gg-week-planner .gg-week-modes button{min-height:44px}}
+
+/* Calendar appointments use a body portal, not the mobile app stacking context. */
+body > .gg-calendar-portal{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important;overflow:hidden!important}
+body:has(> .gg-calendar-portal) .app-mobile-nav{visibility:hidden!important;pointer-events:none!important}
+body:has(> .gg-calendar-portal){overflow:hidden}
+body > .gg-calendar-portal > .calendar-modal{width:min(620px,100%)!important;max-height:100%!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;box-sizing:border-box;margin:0!important;padding:16px!important}
+.gg-calendar-form .calendar-modal-actions{position:sticky;bottom:0;background:var(--panel,#192131);padding:10px 0;z-index:1}
+.gg-calendar-form .calendar-modal-actions button{min-height:48px}
+.gg-week-planner .gg-week-choice{min-height:48px;text-align:left;display:grid;gap:3px;padding:10px 12px;white-space:normal}
+.gg-week-planner .gg-week-choice small{font-size:12px;color:inherit;opacity:.85}
+.gg-week-planner .gg-week-choice[aria-pressed=true]{border:2px solid #efa74f;background:#453323;color:#fff}
+.gg-week-planner form input[type=search],.gg-week-planner form select{background:#1d283c;color:#f2f4f8;border:1px solid #718096;border-radius:10px;min-height:46px;padding:8px 12px}

@@ -40,7 +40,7 @@ test('customers have one canonical plan and both PT-program and WOD launch paths
   assert.match(plan, /pt_program_sessions/)
   assert.match(plan, /onLaunchProgramSession/)
   assert.match(nav, /const PRIMARY_IDS = \['oversikt', 'wod', 'trening', 'timeplan', 'mi-side'\]/)
-  assert.match(src('../src/components/MyPage.jsx'), /onHelpNavigate\('plan'\)/)
+  assert.match(app, /onPlan=\{openMyTraining\}/)
 })
 
 test('the home and group timetable lead to a genuine PT enquiry', () => {
@@ -192,4 +192,18 @@ test('MEISTERKLASSE home has one local resume entry and keeps other actions acce
  assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
  assert.match(home,/onClick=\{onPlan\}/)
  assert.match(home,/onClick=\{onHistory\}/)
+})
+
+test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass history loading',()=>{
+ const app=src('../src/App.jsx'),page=src('../src/components/MyPage.jsx')
+ const results=page.slice(page.indexOf("{tab==='home'&&<div className="),page.indexOf("{tab==='settings'&&<div className="))
+ const settings=page.slice(page.indexOf("{tab==='settings'&&<div className="),page.indexOf("{!settingsRoute&&error"))
+ assert.match(results,/Treningslogg/);assert.match(results,/PR-senter/);assert.match(results,/Progresjonsstigar/)
+ assert.doesNotMatch(results,/Klokke og puls|Profil og konto|Spotify|Kaffebar/)
+ assert.match(settings,/Klokke og puls/);assert.match(settings,/Profil og konto/);assert.match(settings,/Spotify/)
+ assert.match(app,/aria-label="Innstillingar" title="Innstillingar"><Settings/)
+ assert.match(app,/active==='profil'\?'settings':'home'/)
+ assert.match(page,/if\(settingsRoute\)return/)
+ assert.match(page,/!settingsRoute&&loading/)
+ assert.match(app,/simpleMode&&!\[[^\]]*'musikk'[^\]]*\]\.includes\(active\)/)
 })
