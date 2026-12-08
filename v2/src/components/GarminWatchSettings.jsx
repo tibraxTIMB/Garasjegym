@@ -15,10 +15,10 @@ export default function GarminWatchSettings({memberId,summaryOnly=false}){
  const [devices,setDevices]=useState([]),[code,setCode]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[remaining,setRemaining]=useState(0),[loaded,setLoaded]=useState(false),[pairOpen,setPairOpen]=useState(false),[refresh,setRefresh]=useState(0),[checkedAt,setCheckedAt]=useState(0)
  const generation=useRef(0),lock=useRef(false)
  const [failed,setFailed]=useState(false),[now,setNow]=useState(Date.now())
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[])
+ useEffect(()=>{if(!enabled)return;const tick=()=>{if(document.visibilityState==='visible')setNow(Date.now())};tick();const t=setInterval(tick,5000);document.addEventListener('visibilitychange',tick);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)}},[])
  useEffect(()=>{generation.current++;setDevices([]);setNameEdit(null);setNameDraft('');setReplaceDevice('');setClaimCode('');setCode(null);setNotice('');setConfirm(null);setLoaded(false);setPairOpen(false);setCheckedAt(0);setFailed(false);return()=>{generation.current++}},[memberId])
  useEffect(()=>{if(!code)return;const tick=()=>{const n=Math.max(0,Math.ceil((code.expires-Date.now())/1000));setRemaining(n);if(n===0)setCode(null)};tick();const t=setInterval(tick,1000);return()=>clearInterval(t)},[code])
- useEffect(()=>{if(!enabled)return;const poll=()=>{if(document.visibilityState!=='hidden')request('devices',{},true)};poll();const t=setInterval(poll,30000);document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)}},[memberId,refresh])
+ useEffect(()=>{if(!enabled)return;let last=0;const poll=()=>{const time=Date.now();if(document.visibilityState!=='visible'||lock.current||time-last<8000)return;last=time;request('devices',{},true)};poll();const t=setInterval(poll,30000);document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)}},[memberId,refresh])
  async function request(action,body={},silent=false){
   if(!enabled||!supabase||!publicKey||lock.current)return
   const seq=generation.current;lock.current=true;setBusy(true);if(!silent)setNotice('')
