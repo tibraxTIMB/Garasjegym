@@ -583,7 +583,15 @@ test('ACTA: changing a confirmed round score requires fresh explicit confirmatio
  assert.equal(staleFixedRoundDraft([corrected],{b:{...scores.b,fixedRoundDraft:next.receipt}}),null)
  const edited=structuredClone(first.confirmed)
  edited[1].sets[0].load_kg='27.5'
- assert.throws(()=>verifyFixedRoundDraft(edited,'rx',2,1,first.receipt),/detaljresultat/)
- assert.equal(edited[1].sets[0].load_kg,'27.5')
+ const kept=verifyFixedRoundDraft(edited,'rx',2,1,first.receipt)
+ assert.deepEqual(kept.confirmed[1].sets.map(s=>s.load_kg),['27.5','25'])
+ assert.equal(verifyFixedRoundDraft(kept.confirmed,'rx',1,1,kept.receipt).confirmed[1].sets[0].load_kg,'27.5')
+ edited[1].sets[2].load_kg='30'
+ assert.throws(()=>verifyFixedRoundDraft(edited,'rx',2,1,first.receipt),/sett 3/)
+ assert.equal(edited[1].sets[2].load_kg,'30')
+ edited[1].sets[2].load_kg=''
+ edited[1].sets[2].reps=''
+ const recovered=verifyFixedRoundDraft(edited,'rx',2,1,first.receipt)
+ assert.deepEqual(recovered.confirmed[1].sets.map(s=>s.load_kg),['27.5','25'])
  assert.deepEqual(initial.map(i=>i.sets[0].reps),['',''])
 })
