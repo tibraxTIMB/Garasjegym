@@ -76,8 +76,8 @@ test('single working START button navigates pause and review without touch or au
  for(const name of ['primaryChoiceNow','cancelPrimary','primaryEligible','primaryPress','primaryTick'])v[name]=readMethod(name);
  v.primaryPress(1000);v.primaryPress(1200);v.primaryTick(1800);assert.equal(v.pauseChoice,1);assert.deepEqual(selected,[]);
  v.primaryPress(2000);v.primaryPress(2200);assert.equal(v.pauseChoice,2);v.primaryPress(3000);v.primaryTick(3450);assert.deepEqual(selected,[]);v.primaryTick(3500);assert.deepEqual(selected,[[19,2]]);
- v.screen=20;v.primaryPress(4000);v.primaryTick(4500);assert.deepEqual(selected,[[19,2],[20,0]]);
- v.primaryPress(5000);v.screen=2;v.primaryTick(5600);assert.equal(selected.length,2);
+ v.screen=20;v.primaryPress(4000);assert.deepEqual(selected,[[19,2],[20,0]]);v.primaryTick(4500);assert.equal(selected.length,2);
+ v.reviewChoice=1;v.primaryPress(5000);v.screen=2;v.primaryTick(5600);assert.equal(selected.length,2);
  v.prefs.touchRequired=false;v.screen=19;v.primaryPress(6000);assert.equal(selected.length,3);
  // Venu: one press selects immediately; no delayed or double-press navigation.
  simple=true;v.prefs.touchRequired=true;v.pauseChoice=0;v.primaryPress(7000);assert.equal(v.primaryAt,null);assert.deepEqual(selected.at(-1),[19,0]);assert.equal(selected.length,4);
