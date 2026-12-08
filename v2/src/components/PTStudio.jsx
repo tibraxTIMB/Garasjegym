@@ -69,7 +69,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [members,setMembers] = useState([])
  const contextKey=JSON.stringify([initialClientId,initialTab,initialWorkspace,focusSessionId,focusRequestId,focusServiceRequest,focusGroupClassId])
  const restoredContext=useRef(contextRef?.current?.owner===profile.id&&contextRef.current.contextKey===contextKey?contextRef.current:null).current
- const [clientId,setClientId] = useState(restoredContext?.clientId||initialClientId||'')
+ const rememberedClient=useRef(canManageClients&&initialTab==='oversikt'&&!initialClientId&&!focusSessionId&&!focusRequestId&&!focusServiceRequest&&!initialProgressionDraft&&contextRef?.current?.owner===profile.id?contextRef.current.lastClientId||'':'').current
+ const [clientId,setClientId] = useState(restoredContext?.clientId||initialClientId||rememberedClient||'')
  const [programTargetClientId,setProgramTargetClientId] = useState('')
  useEffect(()=>{if(!initialWorkspaceMounted.current){initialWorkspaceMounted.current=true;if(restoredContext)return}if(initialWorkspace)setWorkspace(initialWorkspace)},[initialWorkspace])
  useEffect(()=>{if(!initialTabMounted.current){initialTabMounted.current=true;if(restoredContext)return}if(initialTab){setTab(initialTab==='ny-kartlegging'?'tenester':initialTab);if(initialTab==='ny-kartlegging'&&!canManageClients)setShowIntake(true)}},[initialTab,canManageClients])
@@ -146,7 +147,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   if(id&&!members.some(m=>m.id===id))return
   setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({})
  }
- useEffect(()=>{if(canManageClients&&!clientId&&members.length>0&&!initialClientId&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,clientId,members.length,initialClientId,tab])
+ useEffect(()=>{if(canManageClients&&!loading&&!clientId&&members.length>0&&!initialClientId&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,loading,clientId,members.length,initialClientId,tab])
  const visibleTemplates = useMemo(()=>templates.filter(template=>{
   const matchesType=templateTypeFilter==='all'||template.template_type===templateTypeFilter
   const query=templateSearch.trim().toLowerCase()
@@ -226,7 +227,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    if(loadErrors.length){setError(loadErrors.join(' · '));if(preserveOnError)return}
    if(results[0].data){
     setMembers(results[0].data)
-    // GG-013: Vel kunde eksplisitt når PT Studio ikkje har fått ein kunde frå før.
+    if(canManageClients&&!results[0].error)setClientId(id=>id&&results[0].data.some(m=>m.id===id)?id:'')
+    // A remembered customer is usable only after the current authorized roster is confirmed.
    }
    setIntakes(results[1].data||[]);setGoals(results[2].data||[]);setTemplates(results[3].data||[])
    setPrograms(results[4].data||[]);setSessions(results[5].data||[]);setCheckins(results[6].data||[]);setWods(results[7].data||[])
