@@ -179,3 +179,17 @@ test('FRONTWERK appointment preparation is coach scoped and links exact appointm
  assert.match(app,/setFocusPTSessionId\(row.id\)/)
  assert.match(studio,/focusSessionId=\{focusSessionId\}/)
 })
+
+test('MEISTERKLASSE home has one local resume entry and keeps other actions accessible',()=>{
+ const app=src('../src/App.jsx'),home=src('../src/components/SimpleCustomerHome.jsx'),plan=src('../src/components/MyTraining.jsx'),daily=src('../src/components/DailyWodStrip.jsx')
+ assert.match(app,/active!=='trening'&&localSessionOpen&&<button[^>]*className="ongoing-workout-return"/)
+ assert.match(app,/nextTraining=\{localSessionOpen\?null:<MyTraining/)
+ assert.ok(app.indexOf("active!=='trening'&&localSessionOpen")<app.indexOf('<CoachHomePreparation actorId'))
+ assert.match(app,/secondary=\{localSessionOpen\|\|!!ownedSynchron\}/)
+ assert.match(daily,/secondary\?" gg-daily-secondary":""/)
+ assert.ok(home.indexOf('onClick={onFree}')<home.indexOf('{rank&&'))
+ assert.match(home,/dailyAvailable\|\|sessionOpen/)
+ assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
+ assert.match(home,/onClick=\{onPlan\}/)
+ assert.match(home,/onClick=\{onHistory\}/)
+})
