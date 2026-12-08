@@ -200,3 +200,5 @@
 .gg-coach-prep{display:grid;gap:8px;border-color:#819fc7!important;background:#202e42!important;color:#f2f6fc!important;padding:14px!important}
 .gg-coach-prep .section-kicker{display:flex;align-items:center;gap:8px;color:#bdd8fa!important}
 .gg-coach-prep strong{font-size:18px}.gg-coach-prep p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.gg-coach-prep button{min-height:48px}
+
+.gg-pr-test-setup .hub-tabs button{min-height:48px}.gg-pr-test-setup .gg-pr-start{min-height:56px;background:#eac175;color:#211b12;border-color:#eac175}.gg-erg-record-fields{grid-column:1/-1;min-width:0;padding:8px 0}.gg-erg-record-fields summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;color:#eac175}.gg-erg-record-fields .engine-fields{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.gg-erg-record-fields input{min-width:0;width:100%}
