@@ -1,0 +1,38 @@
+import {useMemo,useState} from 'react'
+import {BODY_OUTLINE,BODY_REGIONS} from '../lib/anatomyMap.js'
+import {MUSCLE_LABELS} from '../lib/anatomicalIntelligence.js'
+import {trainingDistribution,PATTERN_LABELS} from '../lib/trainingDistribution.js'
+import ExerciseFrequency from './ExerciseFrequency.jsx'
+
+const shade=n=>n===0?'#626e72':n===1?'#386f59':n<=3?'#559f7d':'#92d9ac'
+const count=g=>g?.sessions.length||0
+const sortLogs=rows=>[...rows].sort((a,b)=>String(b.workout_date).localeCompare(String(a.workout_date)))
+function GroupDetail({group,label,onOpenWorkout}){
+ return <section className="gg-distribution-detail" aria-live="polite"><strong>{label} · {count(group)} økter</strong>
+ {group?.names.length>0&&<small>{group.names.join(' · ')}</small>}
+ {count(group)?sortLogs(group.sessions).map(log=>onOpenWorkout?<button type="button" key={log.id} className="secondary-button" onClick={()=>onOpenWorkout(log)}>{log.title||'Treningsøkt'} · {log.workout_date} →</button>:<small key={log.id}>{log.title||'Treningsøkt'} · {log.workout_date}</small>):<small>Ingen dokumenterte økter i dette utvalet.</small>}
+ </section>
+}
+export default function TrainingDistribution({logs=[],plans=[],assignments=[],coach=false,ready=true,partial=false,planPartial=false,onOpenWorkout,initialTab='muscles'}){
+ const [days,setDays]=useState(30),[tab,setTab]=useState(initialTab),[selected,setSelected]=useState('')
+ const data=useMemo(()=>trainingDistribution(logs,{days,partial,coach}),[logs,days,partial,coach])
+ const choose=key=>setSelected(old=>old===key?'':key)
+ const group=tab==='muscles'?data.muscles:selected?data.patterns:null
+ return <section className="gg-training-distribution" aria-label="Treningsfordeling">
+ <h4>Treningsfordeling</h4><small>{coach?'Berre dokumentert PT-tilknytt trening, ikkje privat treningshistorikk.':'Basert på registrert gjennomføring, ikkje planlagd WOD.'}</small>
+ <div className="hub-tabs" role="group" aria-label="Periode">{[7,30,90].map(d=><button key={d} type="button" aria-pressed={days===d} className={days===d?'selected':''} onClick={()=>{setDays(d);setSelected('')}}>{d} dagar</button>)}</div>
+ <div className="hub-tabs" role="group" aria-label="Treningsfordeling">{[['muscles','Muskelkart'],['patterns','Rørsler'],['exercises','Øvingar']].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} className={tab===id?'selected':''} onClick={()=>{setTab(id);setSelected('')}}>{label}</button>)}</div>
+ {tab==='exercises'?<ExerciseFrequency plans={plans} assignments={assignments} logs={logs} coach={coach} coachResultsReady={ready} onOpenWorkout={onOpenWorkout} partial={partial||planPartial} periodOverride={days}/>:!ready?<p>Gjennomføringar er ikkje henta enno.</p>:<>
+ <small>{data.sessions.length} økter med dokumenterte øvingar i utvalet.{partial?' Utvalet kan vera ufullstendig.':''}</small>
+ {tab==='muscles'?<>
+ <div className="gg-distribution-body">{['front','back'].map(side=><figure key={side}><figcaption>{side==='front'?'Framside':'Bakside'}</figcaption><svg viewBox="0 0 120 240" role="group" aria-label={side==='front'?'Framside':'Bakside'}><path d={BODY_OUTLINE} fill="#303d3b" stroke="#8b9a95" strokeWidth=".8"/>{BODY_REGIONS[side].map(([key,d])=><path key={key} d={d} fill={shade(count(data.muscles[key]))} stroke={selected===key?'#ffffff':'#202b28'} strokeWidth={selected===key?2.5:.7} role="button" tabIndex={0} aria-pressed={selected===key} aria-label={MUSCLE_LABELS[key]+' · '+count(data.muscles[key])+' økter'} onClick={()=>choose(key)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(key)}}}><title>{MUSCLE_LABELS[key]} · {count(data.muscles[key])} økter</title></path>)}</svg></figure>)}</div>
+ <div className="gg-distribution-legend">{[[0,'0'],[1,'1'],[3,'2–3'],[4,'4+']].map(([n,label])=><span key={n}><i style={{background:shade(n)}}/>{label}</span>)}</div>
+ <small>Farge viser tal på ulike økter med primær eller sekundær anatomisk rolle, ikkje målt muskelbelastning.</small>
+ <label>Vel muskelgruppe<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Alle</option>{Object.entries(MUSCLE_LABELS).map(([key,label])=><option key={key} value={key}>{label} · {count(data.muscles[key])}</option>)}</select></label>
+ </>:<div className="gg-distribution-patterns">{Object.entries(PATTERN_LABELS).map(([key,label])=><button key={key} type="button" className="secondary-button" aria-pressed={selected===key} onClick={()=>choose(key)}><strong>{label}</strong><span>{count(data.patterns[key])} økter →</span><i aria-hidden="true" style={{width:Math.min(100,100*count(data.patterns[key])/Math.max(1,data.sessions.length))+'%'}}/></button>)}</div>}
+ {selected&&group&&<GroupDetail group={group[selected]} label={(tab==='muscles'?MUSCLE_LABELS:PATTERN_LABELS)[selected]} onOpenWorkout={onOpenWorkout}/>}
+ {data.tip&&<details className="gg-distribution-tip"><summary>Mogleg fokusområde · {data.tip.press} pressøkter / {data.tip.pull} trekkøkter</summary><p>{data.tip.text}</p><small>Tal på ulike økter, ikkje sett, vekt eller intensitet. Ei økt kan telja i begge grupper. Berre registrert trening.</small><GroupDetail group={{sessions:data.tip.sessions,names:[]}} label="Datagrunnlag" onOpenWorkout={onOpenWorkout}/></details>}
+ {(data.unavailable>0||data.excluded>0||data.unknown.length>0||data.unmapped.length>0)&&<details><summary>Avgrensingar i datagrunnlaget</summary><small>{data.unavailable} økter utan dokumentert øvingsresultat · {data.excluded} økter utan sikker individuell dokumentasjon.</small>{data.unknown.length>0&&<p>Uklassifiserte musklar: {data.unknown.join(', ')}</p>}{data.unmapped.length>0&&<p>Uklassifiserte rørsler: {data.unmapped.join(', ')}</p>}<small>Ingen automatiske fokustips ved usikkert datagrunnlag.</small></details>}
+ </>}
+ </section>
+}
