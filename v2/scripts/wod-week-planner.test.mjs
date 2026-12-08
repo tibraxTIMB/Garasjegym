@@ -11,7 +11,7 @@ test('appointment dialogs are body portals above mobile navigation with reachabl
  const css=readFileSync(new URL('../src/components/wod-week-planner.css',import.meta.url),'utf8')
  assert.match(app,/showForm&&createPortal\(<div className="calendar-modal-backdrop gg-calendar-portal"/)
  assert.match(app,/detail&&createPortal\(<div className="calendar-modal-backdrop gg-calendar-portal"/)
- assert.match(app,/<\/form><\/div>,document.body\)/)
+ assert.match(app,/<\/form><FlowConfirmDialog dialog=\{confirmation.dialog\} onClose=\{confirmation.finish\}\/><\/div>,document.body\)/)
  assert.match(css,/body:has\(> \.gg-calendar-portal\) \.app-mobile-nav\{visibility:hidden!important/)
  assert.match(css,/\.gg-calendar-form \.calendar-modal-actions\{position:sticky;bottom:0/)
 })
@@ -23,4 +23,14 @@ test('daily search shows unpublished matches, blocks shared publication, disting
  assert.match(app,/mode==='daily'&&\(!selected.is_published/)
  assert.match(app,/published\?\(classId\?'Publiser gruppe-WOD'/)
  assert.match(app,/'Lagre utkast'/)
+})
+
+import {appointmentDuration,appointmentEnd} from '../src/lib/calendarView.js'
+test('KLEINWERK preserves duration and handles midnight without a second date entry',()=>{
+ assert.equal(appointmentDuration('2026-12-09T17:00','2026-12-09T17:45'),45)
+ assert.equal(appointmentEnd('2026-12-09T17:00',45),'2026-12-09T17:45')
+ assert.equal(appointmentEnd('2026-12-09T23:45',30),'2026-12-10T00:15')
+ for(const invalid of ['',null,undefined])assert.equal(appointmentEnd(invalid,45),'')
+ assert.equal(appointmentEnd('2026-12-09T17:00',0),'')
+ assert.equal(appointmentDuration('2026-12-09T18:00','2026-12-09T17:00'),null)
 })

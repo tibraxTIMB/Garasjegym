@@ -213,7 +213,7 @@ test('PT plan default is follow-up; equivalent evidence preserves original resul
 test('ordinary PT entries discard stale notification context and restore the studio workspace',()=>{
  const app=source('../src/App.jsx');
  assert.match(app,/function clearPTDeepLink\(\)\{setFocusPTSessionId\(null\);setFocusPTRequestId\(null\);setFocusPTServiceRequest\(null\);setFocusPTClientId\(null\);setFocusPTPanel\(null\);setFocusGroupClassId\(null\)\}/);
- assert.match(app,/function preparePTEntry\(tab\)\{ptNavigationContext.current=null;clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);
+ assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);
  assert.match(app,/function openPTClientWorkspace\(\)\{preparePTEntry\('oversikt'\)/);
  assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/);
 });

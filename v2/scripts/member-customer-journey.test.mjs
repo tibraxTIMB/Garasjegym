@@ -109,7 +109,7 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
  assert.match(booking,/supabase\.from\('classes'\)\.insert/)
 })
 
-test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{ptNavigationContext.current=null;clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
+test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+lastClientId[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
  test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/\{nextTraining\}/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
 
@@ -216,3 +216,18 @@ test('LEAN member home avoids calendar-only reads and guards delayed refreshes',
  assert.match(plan,/if\(launchDisabled\|\|launchLock.current/)
  assert.match(plan,/const today = osloDate\(\)/)
 })
+
+test('KLEINWERK restores only a same-account customer and checks current roster',()=>{const app=src('../src/App.jsx'),studio=src('../src/components/PTStudio.jsx');assert.match(app,/tab==='oversikt'&&previous\?\.owner===profile.id/);assert.match(studio,/rememberedClient=useRef\(canManageClients&&initialTab==='oversikt'&&!initialClientId/);assert.match(studio,/setClientId\(id=>id&&results\[0\]\.data.some\(m=>m.id===id\)\?id:''\)/)})
+
+test('KLEINWERK final: customer requests wait for current roster and watch requests cancel on account change',()=>{
+ const studio=src('../src/components/PTStudio.jsx'),watch=src('../src/components/GarminWatchSettings.jsx')
+ assert.match(studio,/authorizedClient=canManageClients&&verifiedRosterScope===rosterScope&&members.some/)
+ assert.match(studio,/if\(!authorizedClient\)return\(\)=>\{live=false\};Promise.all/)
+ assert.match(studio,/if\(!authorizedClient\)\{setIntakeRequestState/)
+ assert.match(studio,/setVerifiedRosterScope\(null\);setMembers\(\[\]\);setClientId\(''\)/)
+ assert.match(watch,/activeRequest.current\?\.abort\(\)/)
+ assert.match(watch,/if\(seq!==generation.current\|\|controller.signal.aborted\)\{if\(seq===generation.current\)throw new DOMException/)
+ assert.match(watch,/if\(activeRequest.current===controller\)/)
+})
+
+test('unverified PT results are excluded before exercise frequency aggregation',()=>{const frequency=src('../src/components/ExerciseFrequency.jsx');assert.match(frequency,/logs:canShowPerformed\?logs:\[\]/);assert.match(frequency,/activeKind=!canShowPerformed&&kind==='performed'\?'all':kind/)})

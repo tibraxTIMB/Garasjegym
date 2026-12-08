@@ -13,28 +13,29 @@ export default function GarminWatchSettings({memberId,summaryOnly=false}){
  const [claimCode,setClaimCode]=useState('');
  const [nameEdit,setNameEdit]=useState(null),[nameDraft,setNameDraft]=useState(''),[replaceDevice,setReplaceDevice]=useState('');
  const [devices,setDevices]=useState([]),[code,setCode]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[confirm,setConfirm]=useState(null),[remaining,setRemaining]=useState(0),[loaded,setLoaded]=useState(false),[pairOpen,setPairOpen]=useState(false),[refresh,setRefresh]=useState(0),[checkedAt,setCheckedAt]=useState(0)
- const generation=useRef(0),lock=useRef(false)
+ const generation=useRef(0),lock=useRef(false),activeRequest=useRef(null)
  const [failed,setFailed]=useState(false),[now,setNow]=useState(Date.now())
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[])
- useEffect(()=>{generation.current++;setDevices([]);setNameEdit(null);setNameDraft('');setReplaceDevice('');setClaimCode('');setCode(null);setNotice('');setConfirm(null);setLoaded(false);setPairOpen(false);setCheckedAt(0);setFailed(false);return()=>{generation.current++}},[memberId])
+ useEffect(()=>{if(!enabled)return;const tick=()=>{if(document.visibilityState==='visible')setNow(Date.now())};tick();const t=setInterval(tick,5000);document.addEventListener('visibilitychange',tick);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',tick)}},[])
+ useEffect(()=>{generation.current++;activeRequest.current?.abort();activeRequest.current=null;lock.current=false;setBusy(false);setDevices([]);setNameEdit(null);setNameDraft('');setReplaceDevice('');setClaimCode('');setCode(null);setNotice('');setConfirm(null);setLoaded(false);setPairOpen(false);setCheckedAt(0);setFailed(false);return()=>{generation.current++;activeRequest.current?.abort();activeRequest.current=null;lock.current=false}},[memberId])
  useEffect(()=>{if(!code)return;const tick=()=>{const n=Math.max(0,Math.ceil((code.expires-Date.now())/1000));setRemaining(n);if(n===0)setCode(null)};tick();const t=setInterval(tick,1000);return()=>clearInterval(t)},[code])
- useEffect(()=>{if(!enabled)return;const poll=()=>{if(document.visibilityState!=='hidden')request('devices',{},true)};poll();const t=setInterval(poll,30000);document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)}},[memberId,refresh])
+ useEffect(()=>{if(!enabled)return;let last=0;const poll=()=>{const time=Date.now();if(document.visibilityState!=='visible'||lock.current||time-last<8000)return;last=time;request('devices',{},true)};poll();const t=setInterval(poll,30000);document.addEventListener('visibilitychange',poll);window.addEventListener('online',poll);return()=>{clearInterval(t);document.removeEventListener('visibilitychange',poll);window.removeEventListener('online',poll)}},[memberId,refresh])
  async function request(action,body={},silent=false){
   if(!enabled||!supabase||!publicKey||lock.current)return
   const seq=generation.current;lock.current=true;setBusy(true);if(!silent)setNotice('')
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000)
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);activeRequest.current=controller
   try{
    const {data,error}=await supabase.auth.getSession()
+   if(seq!==generation.current||controller.signal.aborted){if(seq===generation.current)throw new DOMException('Ingen svar','AbortError');return}
    if(error||data?.session?.user?.id!==memberId)throw Error('Logg inn på nytt.')
    const r=await fetch(endpoint+'/member',{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,body}),cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal})
    if(!r.ok)throw Error(r.status===503?'Klokketenesta er ikkje aktivert.':'Tilkoplinga kunne ikkje stadfestast.')
-   const value=await r.json();if(seq!==generation.current)return
+   const value=await r.json();if(seq!==generation.current)return;if(controller.signal.aborted)throw new DOMException('Ingen svar','AbortError')
    if(action==='claimCode'){if(value.claimed!==true)throw Error('Paring ikkje stadfesta.');setClaimCode('');setReplaceDevice('');setPairOpen(false);setNotice('Paring stadfesta. Opne GarasjeGym på klokka og vent på kontakt.');setRefresh(n=>n+1);}
    else if(action==='enroll'){if(typeof value.code!=='string'||value.code.length!==43||value.expiresInSeconds!==600)throw Error('Ugyldig kode.');setCode({value:value.code,expires:Date.now()+600000});setRemaining(600);setNotice('Eingongskode klar.')}
    else if(action==='devices'){if(!Array.isArray(value.devices))throw Error('Ugyldig svar.');setDevices(value.devices);setLoaded(true);setCheckedAt(Date.now());setNow(Date.now());setFailed(false)}
    else if(action==='renameDevice'||action==='primaryDevice'){if(value.updated!==true)throw Error('Endringa er ikkje stadfesta.');setDevices(old=>old.map(d=>action==='renameDevice'?(d.deviceId===body.deviceId?{...d,name:body.name}:d):({...d,primary:d.deviceId===body.deviceId})));setNameEdit(null);setNotice(action==='renameDevice'?'Klokkenamnet er lagra.':'Hovudklokka er vald.');setRefresh(n=>n+1)}
    else if(action==='revokeDevice'){if(value.revoked!==true)throw Error('Sperringa er ikkje stadfesta.');setDevices(old=>old.map(d=>d.deviceId===body.deviceId?{...d,revoked:true}:d));setConfirm(null);setNotice('Klokka er sperra.');setRefresh(n=>n+1)}
-  }catch(e){if(seq===generation.current){if(action==='devices')setFailed(true);if(!silent)setNotice(e.name==='AbortError'?'Ingen svar. Prøv igjen.':e.message||'Tilkopling feila.')}}finally{clearTimeout(timeout);lock.current=false;if(seq===generation.current)setBusy(false)}
+  }catch(e){if(seq===generation.current){if(action==='devices')setFailed(true);if(!silent)setNotice(e.name==='AbortError'?'Ingen svar. Prøv igjen.':e.message||'Tilkopling feila.')}}finally{clearTimeout(timeout);if(activeRequest.current===controller){activeRequest.current=null;lock.current=false;if(seq===generation.current)setBusy(false)}}
  }
  if(!enabled)return null
  const contact=watchContact(devices,{now,checkedAt,failed})

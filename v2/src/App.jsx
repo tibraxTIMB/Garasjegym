@@ -387,7 +387,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   }
   function navigateRoot(next){setNavigationStack([]);setActive(synchronNavigation(next,synchronContext.current?.presence))}
   function clearPTDeepLink(){setFocusPTSessionId(null);setFocusPTRequestId(null);setFocusPTServiceRequest(null);setFocusPTClientId(null);setFocusPTPanel(null);setFocusGroupClassId(null)}
-  function preparePTEntry(tab){ptNavigationContext.current=null;clearPTDeepLink();setPTStudioWorkspace('studio');setPTStudioInitialTab(tab)}
+  function preparePTEntry(tab){const previous=ptNavigationContext.current;ptNavigationContext.current=tab==='oversikt'&&previous?.owner===profile.id?{owner:profile.id,lastClientId:previous.clientId||previous.lastClientId||''}:null;clearPTDeepLink();setPTStudioWorkspace('studio');setPTStudioInitialTab(tab)}
   function handleSectionNavigate(id){setHelpTopic(null);if(id===active){if(id==='admin'&&profile.role==='admin'){setAdminInitialTab('drift');setAdminFocusToken(value=>value+1)}return}if(id==='pt-studio'){preparePTEntry(isStaff(profile)||isPTCoach?'oversikt':'tenester')}if(id==='timeplan')setScheduleTab('mine');if(id==='admin'){setAdminInitialTab(profile.role==='admin'?'drift':'oversikt');setAdminFocusToken(value=>value+1)}navigateRoot(id)}
   function openPTClientWorkspace(){preparePTEntry('oversikt');navigateTo('pt-studio')}
   function navigateBack(fallback='oversikt'){const previous=navigationStack[navigationStack.length-1]||fallback;setNavigationStack(stack=>stack.slice(0,-1));setActive(synchronNavigation(previous,synchronContext.current?.presence))}

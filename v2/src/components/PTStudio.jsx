@@ -67,9 +67,13 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [error,setError] = useState('')
  const [notice,setNotice] = useState('')
  const [members,setMembers] = useState([])
+ const rosterScope=JSON.stringify([profile.id,profile.role,staff,coachMode])
+ const [verifiedRosterScope,setVerifiedRosterScope]=useState(null)
  const contextKey=JSON.stringify([initialClientId,initialTab,initialWorkspace,focusSessionId,focusRequestId,focusServiceRequest,focusGroupClassId])
  const restoredContext=useRef(contextRef?.current?.owner===profile.id&&contextRef.current.contextKey===contextKey?contextRef.current:null).current
- const [clientId,setClientId] = useState(restoredContext?.clientId||initialClientId||'')
+ const rememberedClient=useRef(canManageClients&&initialTab==='oversikt'&&!initialClientId&&!focusSessionId&&!focusRequestId&&!focusServiceRequest&&!initialProgressionDraft&&contextRef?.current?.owner===profile.id?contextRef.current.lastClientId||'':'').current
+ const [clientId,setClientId] = useState(restoredContext?.clientId||initialClientId||rememberedClient||'')
+ const authorizedClient=canManageClients&&verifiedRosterScope===rosterScope&&members.some(m=>m.id===clientId)
  const [programTargetClientId,setProgramTargetClientId] = useState('')
  useEffect(()=>{if(!initialWorkspaceMounted.current){initialWorkspaceMounted.current=true;if(restoredContext)return}if(initialWorkspace)setWorkspace(initialWorkspace)},[initialWorkspace])
  useEffect(()=>{if(!initialTabMounted.current){initialTabMounted.current=true;if(restoredContext)return}if(initialTab){setTab(initialTab==='ny-kartlegging'?'tenester':initialTab);if(initialTab==='ny-kartlegging'&&!canManageClients)setShowIntake(true)}},[initialTab,canManageClients])
@@ -85,8 +89,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [directMoveTarget,setDirectMoveTarget]=useState(null)
  const [calendarData,setCalendarData]=useState({clientId:'',assignments:[],appointments:[],error:''})
  const [calendarRevision,setCalendarRevision]=useState(0)
- useEffect(()=>{let live=true;setCalendarData({clientId:'',assignments:[],appointments:[],error:''});setMoveTarget(null);setDirectMoveTarget(null);if(!canManageClients||!clientId)return()=>{live=false};Promise.all([supabase.from('pt_wod_assignments').select('*,wods(id,name,duration_minutes)').eq('member_id',clientId).neq('status','cancelled').limit(200),supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,attendance_status,completed_at,workout_log_id,updated_at').eq('client_id',clientId).in('status',['planned','published','completed','cancelled']).order('starts_at').limit(100)]).then(([a,p])=>{if(live)setCalendarData({clientId,assignments:(a.data||[]).filter(x=>x.member_id===clientId),appointments:(p.data||[]).filter(x=>x.client_id===clientId),error:[a.error,p.error].filter(Boolean).map(e=>e.message).join(' · ')})}).catch(e=>{if(live)setCalendarData({clientId,assignments:[],appointments:[],error:e.message})});return()=>{live=false}},[clientId,canManageClients,calendarRevision])
- const calendar=calendarData.clientId===clientId?calendarData:{assignments:[],appointments:[],error:''}
+ useEffect(()=>{let live=true;setCalendarData({clientId:'',assignments:[],appointments:[],error:''});setMoveTarget(null);setDirectMoveTarget(null);if(!authorizedClient)return()=>{live=false};Promise.all([supabase.from('pt_wod_assignments').select('*,wods(id,name,duration_minutes)').eq('member_id',clientId).neq('status','cancelled').limit(200),supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,attendance_status,completed_at,workout_log_id,updated_at').eq('client_id',clientId).in('status',['planned','published','completed','cancelled']).order('starts_at').limit(100)]).then(([a,p])=>{if(live)setCalendarData({clientId,assignments:(a.data||[]).filter(x=>x.member_id===clientId),appointments:(p.data||[]).filter(x=>x.client_id===clientId),error:[a.error,p.error].filter(Boolean).map(e=>e.message).join(' · ')})}).catch(e=>{if(live)setCalendarData({clientId,assignments:[],appointments:[],error:e.message})});return()=>{live=false}},[clientId,authorizedClient,rosterScope,calendarRevision])
+ const calendar=authorizedClient&&calendarData.clientId===clientId?calendarData:{assignments:[],appointments:[],error:''}
  useEffect(()=>{setAssignRequest(null);setFocusedPtReview(null);setShowSession(false);setSessionDraft({title:'',wod_id:'',scheduled_date:'',schedule_time:'',week_no:'1',day_no:'1',session_kind:'training',focus_area:'',estimated_minutes:'45',notes:'',agenda:'',materials:'',preparation:''})},[clientId])
  const openClientAssignment=(date='',mode,wodId)=>{if(clientId&&selectedMember){setFocusedPtReview(null);setAssignRequest({clientId,id:crypto.randomUUID(),date:typeof date==='string'?date:'',mode,wodId})}}
  const refreshCalendar=()=>setCalendarRevision(n=>n+1)
@@ -140,13 +144,13 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  useEffect(()=>{if(!officeMode||!staff||!initialProgressionDraft?.steps?.length)return;const d=initialProgressionDraft;setTemplateDraft({title:d.title,description:d.description,template_type:'progression',weeks:String(d.steps.length),sessions_per_week:'1',focus_areas:['Teknikk','Styrke'],session_titles:''});setProgressionSteps(d.steps.map(s=>({...s})));setShowCustomerPicker(false);setShowTemplate(true)},[officeMode,staff,initialProgressionDraft])
  const loadSequence = useRef(0)
 
- const selectedMember = members.find(m=>m.id===clientId)
+ const selectedMember = authorizedClient?members.find(m=>m.id===clientId):null
  function switchClient(id,section='oversikt'){
   if(mutationLock.current||planSaveLock.current)return
-  if(id&&!members.some(m=>m.id===id))return
+  if(id&&(verifiedRosterScope!==rosterScope||!members.some(m=>m.id===id)))return
   setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({})
  }
- useEffect(()=>{if(canManageClients&&!clientId&&members.length>0&&!initialClientId&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,clientId,members.length,initialClientId,tab])
+ useEffect(()=>{if(canManageClients&&!loading&&verifiedRosterScope===rosterScope&&!clientId&&members.length>0&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,loading,verifiedRosterScope,rosterScope,clientId,members.length,initialProgressionDraft,tab])
  const visibleTemplates = useMemo(()=>templates.filter(template=>{
   const matchesType=templateTypeFilter==='all'||template.template_type===templateTypeFilter
   const query=templateSearch.trim().toLowerCase()
@@ -156,16 +160,16 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  useEffect(()=>{setIntakePreview(null);setFocusedPtReview(null)},[clientId])
  const selectedRank=rankCounts!==null&&selectedMember?rankForCount(rankCounts[selectedMember.id]||0):null
  const currentIntake = intakes.filter(x=>x.member_id===clientId).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
-  useEffect(()=>{let cancelled=false;if(!canManageClients||!clientId){setIntakeRequestState('not_requested');return}
+  useEffect(()=>{let cancelled=false;if(!authorizedClient){setIntakeRequestState('not_requested');return}
     setIntakeRequestState('loading')
     supabase.rpc('get_pt_intake_request_state',{p_member_id:clientId}).then(({data,error})=>{
       if(!cancelled)setIntakeRequestState(error?'unknown':data||'not_requested')
     })
     return()=>{cancelled=true}
-  },[canManageClients,clientId,intakes])
+  },[authorizedClient,rosterScope,clientId,intakes])
  const activeProgram = programs.filter(p=>p.client_id===clientId&&p.status==='active'&&!p.archived_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
  const templateHandoffRef=useRef(null)
- useEffect(()=>{if(!officeMode||!staff||!initialTemplateId||loading||!clientId||!members.some(m=>m.id===clientId))return;const key=initialTemplateId+':'+clientId;if(templateHandoffRef.current===key)return;templateHandoffRef.current=key;const template=templates.find(t=>t.id===initialTemplateId);if(!template){setError('Planmalen er ikkje tilgjengeleg. Oppdater biblioteket.');return}setTab('plan');if(activeProgram){setNotice('Kunden har ein aktiv plan. Set han på pause eller arkiver via den vanlege kontrollen før ny tildeling.');return}setProgramTargetClientId(clientId);setProgramDraft({template_id:template.id,title:'',start_date:osloDate(),notes:'',flow_unlock_mode:template.template_type==='progression'?'sequence':'open',flow_require_all:template.template_type==='progression'});setProgramStep(1);setShowCustomerPicker(false);setShowProgram(true)},[officeMode,staff,initialTemplateId,loading,clientId,members,templates,activeProgram])
+ useEffect(()=>{if(!officeMode||!staff||!initialTemplateId||loading||!authorizedClient)return;const key=initialTemplateId+':'+clientId;if(templateHandoffRef.current===key)return;templateHandoffRef.current=key;const template=templates.find(t=>t.id===initialTemplateId);if(!template){setError('Planmalen er ikkje tilgjengeleg. Oppdater biblioteket.');return}setTab('plan');if(activeProgram){setNotice('Kunden har ein aktiv plan. Set han på pause eller arkiver via den vanlege kontrollen før ny tildeling.');return}setProgramTargetClientId(clientId);setProgramDraft({template_id:template.id,title:'',start_date:osloDate(),notes:'',flow_unlock_mode:template.template_type==='progression'?'sequence':'open',flow_require_all:template.template_type==='progression'});setProgramStep(1);setShowCustomerPicker(false);setShowProgram(true)},[officeMode,staff,initialTemplateId,loading,authorizedClient,clientId,members,templates,activeProgram])
  const archivedPrograms = programs.filter(p=>p.client_id===clientId&&p.archived_at)
  const archivedClientSessions = sessions.filter(s=>s.program_id===activeProgram?.id&&s.archived_at)
  const clientGoals = goals.filter(g=>g.member_id===clientId)
@@ -223,22 +227,21 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    if(requestId!==loadSequence.current)return
    const labels=['medlemslista','innmeldingar','mål','programmalbibliotek','kundeprogram','programøkter','statussjekkar','WOD-bibliotek','treningsrang']
    const loadErrors=results.flatMap((result,index)=>result.error&&!(index===0&&!canManageClients)?[labels[index]+': '+result.error.message]:[])
+   // Fail closed on roster errors, including refreshes. Account/role identity is part of the verification.
+   if(canManageClients&&(!Array.isArray(results[0].data)||results[0].error)){setVerifiedRosterScope(null);setMembers([]);setClientId('')}
+   else if(canManageClients){setMembers(results[0].data);setVerifiedRosterScope(rosterScope);setClientId(id=>id&&results[0].data.some(m=>m.id===id)?id:'')}
    if(loadErrors.length){setError(loadErrors.join(' · '));if(preserveOnError)return}
-   if(results[0].data){
-    setMembers(results[0].data)
-    // GG-013: Vel kunde eksplisitt når PT Studio ikkje har fått ein kunde frå før.
-   }
    setIntakes(results[1].data||[]);setGoals(results[2].data||[]);setTemplates(results[3].data||[])
    setPrograms(results[4].data||[]);setSessions(results[5].data||[]);setCheckins(results[6].data||[]);setWods(results[7].data||[])
     setRankCounts(results[8].error?null:Object.fromEntries((results[8].data||[]).map(row=>[row.member_id,Number(row.workout_count)||0])))
   } catch(loadError) {
-   if(requestId===loadSequence.current)setError(loadError?.message||'PT-studioet kunne ikkje hentast.')
+   if(requestId===loadSequence.current){setError(loadError?.message||'PT-studioet kunne ikkje hentast.');if(canManageClients){setVerifiedRosterScope(null);setMembers([]);setClientId('')}}
   } finally {
    if(requestId===loadSequence.current)setLoading(false)
   }
  }
  useVisibleRefresh(()=>load(true),!canManageClients&&!officeMode&&!loading&&!busy&&!showIntake&&!showCheckin&&!showGoal,{client:supabase,scope:!canManageClients&&!officeMode?'member-pt':null,interval:30000})
- useEffect(()=>{load();return()=>{loadSequence.current+=1}},[canManageClients,profile.id])
+ useEffect(()=>{load();return()=>{loadSequence.current+=1}},[canManageClients,rosterScope])
  useEffect(()=>{if(!canManageClients)setClientId(profile.id)},[canManageClients,profile.id])
 
  async function run(action) {
