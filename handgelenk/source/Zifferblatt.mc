@@ -413,6 +413,7 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
+                    if(e.mode==1){var state=v.emomQuickState(now);if(state==1){return "Kvile";}if(state==2){return "Registrert";}}
                     return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
                 if(e.mode==0){return "Runde ferdig";}
@@ -725,7 +726,7 @@ class Zifferblatt {
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
             else if(v.touchTraining) {
                 var action=liveLapAction(v,e,now);
-                var complete=action.equals("Alle sett");
+                var complete=action.equals("Alle sett")||action.equals("Kvile")||action.equals("Registrert");
                 liveButton(dc,0,action,!complete);liveButton(dc,1,"Pause",complete);livePager(dc,v);
             }
             else {
