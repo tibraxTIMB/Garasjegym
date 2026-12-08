@@ -1335,6 +1335,11 @@ class HandgelenkView extends Ui.View {
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
+            // The native Garmin route is an explicit option, not a hidden alternate start.
+            if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
+                if(bridge.nativeWorkoutReady(program.plan)){opts.add("Garmin: start styrke");}
+                else{opts.add("Garmin: hent (60s kvile)");}
+            }
             opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");
         }
         else if(screen==6){opts.add("Klokka mi");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
@@ -1344,8 +1349,8 @@ class HandgelenkView extends Ui.View {
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         // Native Garmin is opt-in, visible only for an eligible idle strength plan.
         // Keep the ordinary GG start and every live-training menu unchanged.
-        if((screen==12||screen==13)&&nativeCommandEligible()){
-            var nativePlan=screen==13?program.plan:bridge.planAt(programIndex);
+        if(screen==12&&nativeCommandEligible()){
+            var nativePlan=bridge.planAt(programIndex);
             if(bridge.nativeWorkoutEligible(nativePlan)){
                 if(bridge.nativeWorkoutReady(nativePlan)){opts.add("Garmin: start styrke");}
                 else{opts.add("Garmin: hent (60s kvile)");}
