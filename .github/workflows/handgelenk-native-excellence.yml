@@ -60,4 +60,52 @@ jobs:
             test -s "$tmp/$device-test.prg"
           done
           echo "Model compilation and Run No Evil test compilation only; execution requires a functioning simulator."
-          echo "No distribution, no production writes, no permanent signing."
+          if [[ "$GITHUB_REF" == "refs/heads/fix/handgelenk-format-first-20261208" ]]; then
+            out="$GITHUB_WORKSPACE/formatwerk-usb-test"
+            mkdir -p "$out/Fenix-7-Pro" "$out/Venu-3S" "$out/Vivoactive-4"
+            cp "$tmp/fenix7pro.prg" "$out/Fenix-7-Pro/Handgelenk.prg"
+            cp "$tmp/venu3s.prg" "$out/Venu-3S/Handgelenk.prg"
+            cp "$tmp/vivoactive4.prg" "$out/Vivoactive-4/Handgelenk.prg"
+            cp "$GITHUB_WORKSPACE/handgelenk/PRIVATE_INSTALL.md" "$out/LES-MEG.md"
+            printf '%s\n' 'FORMATWERK / MUSKELWERK – USB-testkandidat' 'Mellombels signatur; ikkje overskriv app med ulagrat resultat.' "Kjelde: $GITHUB_SHA" > "$out/SOURCE-SHA.txt"
+            (cd "$out" && sha256sum */Handgelenk.prg SOURCE-SHA.txt LES-MEG.md > SHA256SUMS.txt && sha256sum -c SHA256SUMS.txt)
+          fi
+          echo "No production writes or permanent signing in the test compilation."
+      - name: Publish private USB test candidate
+        if: github.ref == 'refs/heads/fix/handgelenk-format-first-20261208'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-FORMATWERK-MUSKELWERK-USB-TEST
+          path: formatwerk-usb-test/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build stable private candidate only with existing verified signer
+        id: stable
+        if: github.ref == 'refs/heads/fix/handgelenk-format-first-20261208'
+        env:
+          HG_KEY: ${{ secrets.HANDGELENK_DEVELOPER_KEY_B64 }}
+          HG_EXPECTED_SIGNER_SHA256: ${{ vars.HANDGELENK_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$HG_KEY" || -z "$HG_EXPECTED_SIGNER_SHA256" ]]; then
+            echo "Existing pinned signing identity not configured; USB test candidate only."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          umask 077
+          tmp="$(mktemp -d "$RUNNER_TEMP/hg-stable.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$HG_KEY" | base64 -d > "$tmp/key.der"
+          unset HG_KEY
+          export HG_DEVELOPER_KEY="$tmp/key.der"
+          export HG_OUTPUT_DIR="$GITHUB_WORKSPACE/formatwerk-usb-stable"
+          bash handgelenk/scripts/build-signed-release.sh
+          echo "available=true" >> "$GITHUB_OUTPUT"
+      - name: Publish stable signed private candidate
+        if: steps.stable.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HANDGELENK-FORMATWERK-MUSKELWERK-USB-SIGNED
+          path: formatwerk-usb-stable/
+          if-no-files-found: error
+          retention-days: 14
