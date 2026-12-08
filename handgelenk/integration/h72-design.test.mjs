@@ -51,13 +51,13 @@ test('native numeric picker exposes exact timer ranges and updates only the sele
 
 test('design updates run automatically while idle, with validation and bounded backoff',()=>{
  const bridge=read('Bruecke')
- assert.match(app,/\(screen==22\|\|screen==24\|\|screen==6\|\|screen==12\|\|screen==28\)&&engine.state==0/)
+ assert.match(app,/\(screen==22\|\|screen==24\|\|screen==28\)&&engine.state==0/)
  const menu=app.slice(app.indexOf('    function commandOptions(){'),app.indexOf('    function closeCommand(){'))
  assert.doesNotMatch(menu,/opts.add\("Oppdater design"\)/)
  assert.match(app,/journal.pendingCount\(\)==0\)\{bridge.designTick\(\);\}/)
  assert.match(app,/choice.equals\("Oppdater design"\)&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave\(\)&&journal.pendingCount\(\)==0\)\{bridge.refreshDesign\(\)/)
  assert.match(bridge,/function refreshDesign\(\)\{if\(busy\|\|token==null\|\|deviceId==null\)\{return;\}designAt=0;designTick\(\)/)
- assert.match(bridge,/designFailures==0\?15:minValue\(300,30\*\(designFailures\+1\)\)/)
+ assert.match(bridge,/designFailures==0\?120:minValue\(900,120\*\(designFailures\+1\)\)/)
  assert.match(bridge,/d\["pageProfile"\].equals\("complete"\)/)
  assert.match(bridge,/App.Storage.setValue\("hgRemoteDesign1"[^;]+;remoteDesign=pendingDesign;remoteRevision=pendingRevision;designAt=0;/)
  assert.match(bridge,/data\["revision"\]>=remoteRevision/)
@@ -82,3 +82,12 @@ test('native settings and history use idle-only guards and preserve pagination',
    if(subtitle){assert.equal(rows[1].t,subtitle);assert.equal(rows[1].f,3);assert.ok(rows[1].y-rows[0].y>=(fonts[rows[0].f]+fonts[rows[1].f])/2);}
   }
  });
+
+test('SPARWERK limits idle wakes, plan polling and stops timer when hidden',()=>{
+ const bridge=read('Bruecke')
+ assert.match(app,/return engine.prep\|\|engine.state==1&&!prefs.eco\?200:1000/)
+ assert.match(app,/if\(!refreshVisible\)\{return;\}/)
+ assert.match(app,/function onHide\(\).*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
+ assert.match(app,/function onExit\(\)\s*\{\s*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
+ assert.match(bridge,/Time.now\(\).value\(\)-lastRefresh>=300/)
+})
