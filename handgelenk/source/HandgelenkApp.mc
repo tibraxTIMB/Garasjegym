@@ -922,6 +922,8 @@ class HandgelenkView extends Ui.View {
             if(scheduled!=program.ex){program.ex=scheduled;program.prefill();}
             if(program.repsKnown){confirmPlanSet();return;}
         }
+        // Do not use a stale previous exercise when the current EMOM slot is ambiguous.
+        if(engine.mode==1){openPlanSet();return;}
         if(engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         if(!program.quickEligible()||program.totalSets()>=60){openPlanSet();return;}
         confirmPlanSet();
