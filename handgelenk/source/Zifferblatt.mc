@@ -973,7 +973,8 @@ class Zifferblatt {
             }
             var b=v.program.part();var items=b["items"];var item=items[v.itemIndex];
             label(dc,30,(b["warm"]?"Oppvarming":"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString())+" · "+b["format"],accent);
-            meta(dc,49,v.bridge.levelLabel(v.program.plan["level"]),dim);
+            var nativeNotice=screen==13?v.bridge.nativeWorkoutHint(v.program.plan):null;
+            meta(dc,49,nativeNotice!=null?nativeNotice:v.bridge.levelLabel(v.program.plan["level"]),nativeNotice!=null?G.COLOR_WHITE:dim);
             arrow(dc,130,66,true,dim);
             label(dc,88,"Øving "+(v.itemIndex+1).toString()+"/"+items.size().toString(),dim);
             var activeItem=false;
