@@ -37,3 +37,6 @@ Operational distillation of the owner's 20-part directive, 6 December 2026. Appl
 
 ## Permanent Native Excellence gate (8 December 2026)
 The [Native Excellence directive](NATIVE-EXCELLENCE-DIRECTIVE.md) and its [feasibility ledger](../nativwerk/NATIVE-EXCELLENCE-FEASIBILITY.md) are required reading before further HANDGELENK changes. Maintain the evidence ledger, consult official Garmin SDK and UX documentation first, and distinguish source, compiler, simulator and physical acceptance. No release or architecture change from this research branch without owner approval.
+
+## PRÜFWERK quality laboratory
+The [PRÜFWERK master concept and acceptance gates](PRUEFWERK-MASTER.md) govern all further HANDGELENK QA. Separate each evidence level; no release if a critical gate is blocked. This is an internal quality regime, not customer functionality.
