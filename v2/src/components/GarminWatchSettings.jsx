@@ -25,11 +25,11 @@ export default function GarminWatchSettings({memberId,summaryOnly=false}){
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);activeRequest.current=controller
   try{
    const {data,error}=await supabase.auth.getSession()
-   if(seq!==generation.current||controller.signal.aborted)return
+   if(seq!==generation.current||controller.signal.aborted){if(seq===generation.current)throw new DOMException('Ingen svar','AbortError');return}
    if(error||data?.session?.user?.id!==memberId)throw Error('Logg inn på nytt.')
    const r=await fetch(endpoint+'/member',{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action,body}),cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal})
    if(!r.ok)throw Error(r.status===503?'Klokketenesta er ikkje aktivert.':'Tilkoplinga kunne ikkje stadfestast.')
-   const value=await r.json();if(seq!==generation.current)return
+   const value=await r.json();if(seq!==generation.current)return;if(controller.signal.aborted)throw new DOMException('Ingen svar','AbortError')
    if(action==='claimCode'){if(value.claimed!==true)throw Error('Paring ikkje stadfesta.');setClaimCode('');setReplaceDevice('');setPairOpen(false);setNotice('Paring stadfesta. Opne GarasjeGym på klokka og vent på kontakt.');setRefresh(n=>n+1);}
    else if(action==='enroll'){if(typeof value.code!=='string'||value.code.length!==43||value.expiresInSeconds!==600)throw Error('Ugyldig kode.');setCode({value:value.code,expires:Date.now()+600000});setRemaining(600);setNotice('Eingongskode klar.')}
    else if(action==='devices'){if(!Array.isArray(value.devices))throw Error('Ugyldig svar.');setDevices(value.devices);setLoaded(true);setCheckedAt(Date.now());setNow(Date.now());setFailed(false)}
