@@ -1,0 +1,54 @@
+name: HANDGELENK PRÜFWERK P01-P02 native laboratory
+on:
+  push:
+    branches: [handgelenk/native-excellence-20261208]
+    paths:
+      - '.github/workflows/handgelenk-pruefwerk-native.yml'
+      - 'handgelenk/nativwerk/native-excellence/**'
+      - 'handgelenk/source/**'
+      - 'handgelenk/source-*/**'
+      - 'handgelenk/manifest.xml'
+      - 'handgelenk/monkey.jungle'
+      - 'handgelenk/resources/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pruefwerk-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  model-lab:
+    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [fenix7pro, venu3s, vivoactive4]
+    env:
+      _JAVA_OPTIONS: '-Xmx4g'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Install simulator runtime (no Garmin account or secrets)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth dbus-x11 libwebkit2gtk-4.0-37 libgtk-3-0 libusb-1.0-0 libsecret-1-0 libsm6 imagemagick xdotool
+      - name: Compile and execute positive suite and intentional failure canary
+        run: xvfb-run -a -s "-screen 0 1280x1024x24" dbus-run-session -- bash handgelenk/nativwerk/native-excellence/run-native-lab.sh "${{ matrix.device }}"
+      - name: Retain evidence only, never keys, PRGs or Garmin fonts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PRUEFWERK-${{ matrix.device }}-evidence
+          path: pruefwerk-evidence/
+          if-no-files-found: warn
+          retention-days: 7
