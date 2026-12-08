@@ -18,6 +18,7 @@ import {doseProfile,prescribedKgLabel,prescribedHeight,prescribedHeightLabel} fr
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
+import {buildPtSkillSession,ptSkillSourceId} from '../lib/ptSkillPlan.js'
 import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
 import './design-dna.css'
@@ -1474,11 +1475,25 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   useEffect(() => {
     if (!launchWodId || loading) return
     const wod = wods.find(item => item.id === launchWodId)
-    if (wod) {
-      if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
-      startWorkout(wod,{autoStart:!launchClassResult,forResult:launchClassResult&&wod.category!=='warmup'}); setClassSessionId(launchClassSessionId || null); setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId})); onLaunchConsumed?.()
+    if(!wod)return
+    if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
+    let live=true
+    async function launch(){
+      try{
+        let planned=wod
+        if(launchProgramSessionId){
+          const {data,error}=await supabase.from('pt_program_sessions').select('id,wod_id,status,workout_snapshot,pt_programs!inner(client_id,status,archived_at)').eq('id',launchProgramSessionId).eq('wod_id',wod.id).eq('pt_programs.client_id',memberId).eq('pt_programs.status','active').is('pt_programs.archived_at',null).is('archived_at',null).in('status',['planned','in_progress']).maybeSingle()
+          if(!live)return
+          if(error||!data||data.pt_programs?.client_id!==memberId)throw Error('PT-øktplanen kunne ikkje stadfestast. Oppdater planen og prøv igjen.')
+          planned=buildPtSkillSession(wod,data.workout_snapshot)
+        }
+        if(!live)return
+        startWorkout(planned,{autoStart:!launchClassResult,forResult:launchClassResult&&wod.category!=='warmup'});setClassSessionId(launchClassSessionId||null);setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId}));onLaunchConsumed?.()
+      }catch(e){if(live){setNotice(e.message||'PT-økta kunne ikkje klargjerast.');onLaunchConsumed?.()}}
     }
-  }, [launchWodId, loading, wods, launchClassSessionId, launchAssignmentId, launchProgramSessionId, mode])
+    launch()
+    return()=>{live=false}
+  }, [launchWodId, loading, wods, launchClassSessionId, launchAssignmentId, launchProgramSessionId, mode,memberId])
 
   useEffect(() => {
     if (!launchProgramSessionId || launchWodId || loading) return
@@ -1920,7 +1935,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const resultData = {
         ...personalYgigResult(personalYgig),...personalPartnerResult(personalPartnerMode,partnerLog.name),
         ...(compositeTeam?{samspel_blocks:compositeTeamResult.rows,participation_verified:'team'}:{}),
-        version:3,guided_rep_count:timerSnapshot.guided_rep_count??null,guided_rep_total:timerSnapshot.guided_rep_total??null,guided_confirmed_reps:timerSnapshot.guided_confirmed_reps??null,session_adapted:!!personalPartnerMode||timerSnapshot.shortened===true||scoredBlocks.some(block=>block.shortened===true),...(flowSchema.wod_engine?.blocks?.some(isSkillPart)?{skill_practice:skillPracticeRows(flowSchema.wod_engine.blocks,timerSnapshot.block_results||{})}:{}),chipper_confirmed_count:timerSnapshot.chipper_confirmed_count??null,ghost_signature:!manualEntry&&!personalPartnerMode?ghostSignature({wodId:source?.id,format,level:wodLevel,seconds:Number(timerSnapshot.ghost_target),parts:source?.id?cardParts(source):null,schema:source?.timer_settings?.workout_schema}):null,report_parts:source?cardParts(source).filter(p=>p.format!=='Progresjon'):null,flow_completion:flowRecorded.filter(part=>!compositeTeamBlocks.some(b=>b.id===part.id)),flow_completion_only:flowCompletionOnly,flow_session_status:flowSessionStatus||null,format,combination_mode:combinationMode||null,manual_entry:manualEntry,training_location:manualEntry?manualLocation.trim()||null:null,prescription_level:wodLevel,prescription_variant:doseVariant,wod_program_snapshot:captureWodPlan(source),block_results:timerSnapshot.block_results||null,block_summary:scoredBlocks.length?scoredBlocks:null,composite_breaks:timerSnapshot.composite_breaks||[],wod_engine:source?.timer_settings?.workout_schema?.wod_engine||null,wod_ids:source?.id?[source.id]:manualWodIds,wod_names:source?.session_wod_names||(source?.id?[source.id]:manualWodIds).map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean),elapsed_seconds:elapsedSeconds,timer_phase:timerSnapshot.phase,...workoutCompletionFields(timerSnapshot,{incomplete:incompleteGuided||incompleteSamspel||retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false,manualEntry}),time_cap_reached:timerSnapshot.phase==='TIDSGRENSE',time_cap_seconds:timerSnapshot.phase==='TIDSGRENSE'?elapsedSeconds:null,
+        version:3,guided_rep_count:timerSnapshot.guided_rep_count??null,guided_rep_total:timerSnapshot.guided_rep_total??null,guided_confirmed_reps:timerSnapshot.guided_confirmed_reps??null,session_adapted:!!personalPartnerMode||timerSnapshot.shortened===true||scoredBlocks.some(block=>block.shortened===true),...(flowSchema.wod_engine?.blocks?.some(isSkillPart)?{skill_practice:skillPracticeRows(flowSchema.wod_engine.blocks,timerSnapshot.block_results||{})}:{}),chipper_confirmed_count:timerSnapshot.chipper_confirmed_count??null,ghost_signature:!manualEntry&&!personalPartnerMode?ghostSignature({wodId:source?.id,format,level:wodLevel,seconds:Number(timerSnapshot.ghost_target),parts:source?.id?cardParts(source):null,schema:source?.timer_settings?.workout_schema}):null,report_parts:source?cardParts(source).filter(p=>p.format!=='Progresjon'):null,flow_completion:flowRecorded.filter(part=>!compositeTeamBlocks.some(b=>b.id===part.id)),flow_completion_only:flowCompletionOnly,flow_session_status:flowSessionStatus||null,format,combination_mode:combinationMode||null,manual_entry:manualEntry,training_location:manualEntry?manualLocation.trim()||null:null,prescription_level:wodLevel,prescription_variant:doseVariant,wod_program_snapshot:captureWodPlan(source),block_results:timerSnapshot.block_results||null,block_summary:scoredBlocks.length?scoredBlocks:null,composite_breaks:timerSnapshot.composite_breaks||[],wod_engine:source?.timer_settings?.workout_schema?.wod_engine||null,wod_ids:source?.session_wod_ids||(source?.id?[source.id]:manualWodIds),wod_names:source?.session_wod_names||(source?.id?[source.id]:manualWodIds).map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean),elapsed_seconds:elapsedSeconds,timer_phase:timerSnapshot.phase,...workoutCompletionFields(timerSnapshot,{incomplete:incompleteGuided||incompleteSamspel||retrospectiveTimed&&!manualCompleted||isLadderScore&&!ladderWasCompleted||normalizedFormat==='chipper'&&!manualEntry&&!sessionSamspel&&timerSnapshot.chipper_all_goals_confirmed===false,manualEntry}),time_cap_reached:timerSnapshot.phase==='TIDSGRENSE',time_cap_seconds:timerSnapshot.phase==='TIDSGRENSE'?elapsedSeconds:null,
         completed_rounds:(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?(manualLibraryEntry?null:Number(timerSnapshot.roundsCompleted)||0):Number(effectiveScoreRounds)):null,
         death_by:isDeathByScore?{completed_rounds:Number(effectiveScoreRounds)||0,failed_round:timerSnapshot.death_by_failed_round??null,interval_seconds:timerSnapshot.death_by_interval_seconds??source?.timer_settings?.workout_schema?.ladder?.interval_seconds??60}:null,
         ladder:isLadderScore?{completed_rounds:Number(effectiveScoreRounds)||0,planned_rounds:Number(source?.timer_settings?.workout_schema?.rounds)||5,finished:ladderWasCompleted}:null,
@@ -1935,7 +1950,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         exercise_results:items.map(item=>({erg_attempt:isErgExercise(item)?ergAttempt(item.ergMeters,item.ergSeconds):null,block_id:item.block_id||null,exercise_name:item.exercise_name,side_mode:item.side_mode||null,is_complex:!!item.is_complex,complex_family:item.complex_family||null,complex_steps:Array.isArray(item.complex_steps)?item.complex_steps.map(step=>({exercise_id:step.exercise_id||null,name:step.name,reps:Number(step.reps)||1})):[],row_value:item.rowValue===''?null:Number(item.rowValue),row_unit:item.rowUnit||null,meters:item.rowUnit==='m'?Number(item.rowValue)||null:item.rowUnit==='km'?(Number(item.rowValue)||0)*1000||null:null,calories:item.rowUnit==='cal'?Number(item.rowValue)||null:null,work_seconds:item.rowUnit==='s'?Number(item.rowValue)||null:item.rowUnit==='min'?(Number(item.rowValue)||0)*60||null:null,sets:item.sets.map(s=>({flow_status:s.flow_status||null,complex_status:item.is_complex&&item.complex_family==='custom'?s.complex_status||null:null,reps:s.reps===''?null:Number(s.reps),load_kg:s.load_kg===''?null:Number(s.load_kg),time_seconds:s.time_seconds===''?null:Number(s.time_seconds),time_text:s.time_text||null,height_cm:s.height_cm===''?null:Number(s.height_cm),rir:s.rir===''||s.rir==null?null:Number(s.rir)}))}))
       }
       const payload = {
-        member_id:memberId,save_token:saveToken,title:title.trim(),source_wod_id:source?.session_wod_ids?null:source?.id||manualWodIds[0]||null,
+        member_id:memberId,save_token:saveToken,title:title.trim(),source_wod_id:ptSkillSourceId(source,launchLinkContext.programSessionId)||(source?.session_wod_ids?null:source?.id||manualWodIds[0]||null),
         class_live_session_id:classSessionId||null,workout_date:workoutDate||localDateISO(),format,
         rounds:Math.max(1,(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?Number(timerSnapshot.roundsCompleted)||0:Number(effectiveScoreRounds)):Number(effectiveScoreRounds)||1),
         score_rounds:(isAmrapScore||isDeathByScore||isLadderScore)?(effectiveScoreRounds===''?(manualLibraryEntry?null:Number(timerSnapshot.roundsCompleted)||0):Number(effectiveScoreRounds)):effectiveScoreRounds===''?null:Number(effectiveScoreRounds),
