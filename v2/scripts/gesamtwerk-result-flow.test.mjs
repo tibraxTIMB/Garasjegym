@@ -1,0 +1,32 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {missingResultWeight,canCopyFirstResultWeight,copyFirstResultWeight} from '../src/lib/workoutFlow.js'
+test('copy weight only into editable empty rows and preserve explicit weight, skipped and done rows',()=>{
+ const sets=[{reps:5,load_kg:'40'},{reps:5,load_kg:''},{reps:5,load_kg:0},{reps:5,flow_status:'skipped'},{flow_status:'done'},{reps:0,complex_status:'failed'},{reps:1,complex_status:'partial'},{reps:1,complex_status:'complete'}]
+ assert.equal(canCopyFirstResultWeight(sets),true)
+ const result=copyFirstResultWeight(sets)
+ assert.equal(result[1].load_kg,'40');assert.equal(result[2].load_kg,0)
+ for(const i of [0,2,3,4,5,6])assert.equal(result[i],sets[i])
+ assert.equal(result[7].load_kg,'40');assert.equal(sets[1].load_kg,'')
+})
+test('source weight must be a valid entered dose on an editable set',()=>{
+ for(const first of [{load_kg:''},{load_kg:' '},{load_kg:-1},{load_kg:'NaN'},{load_kg:40,flow_status:'done'},{load_kg:40,flow_status:'skipped'},{load_kg:40,complex_status:'failed'}]){
+  const sets=[first,{reps:5}]
+  assert.equal(canCopyFirstResultWeight(sets),false)
+  assert.equal(copyFirstResultWeight(sets),sets)
+ }
+ assert.equal(canCopyFirstResultWeight([{load_kg:0},{reps:5}]),true)
+ assert.equal(canCopyFirstResultWeight([{load_kg:40},{flow_status:'skipped'}]),false)
+})
+test('missing-weight prompts ignore completion-only, skipped and invalid repetitions',()=>{
+ assert.equal(missingResultWeight({reps:'5',load_kg:''}),true)
+ for(const s of [{reps:0},{reps:'NaN'},{reps:5,load_kg:0},{reps:5,flow_status:'done'},{reps:5,flow_status:'skipped'},{reps:5,complex_status:'partial'}])assert.equal(missingResultWeight(s),false)
+})
+test('result flow uses shared weight predicates and cancels stale gestures',()=>{
+ const source=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
+ assert.match(source,/filter\(missingResultWeight\)/)
+ assert.match(source,/findIndex\(missingResultWeight\)/)
+ assert.match(source,/sets:copyFirstResultWeight\(row.sets\)/)
+ assert.match(source,/onTouchCancel=\{\(\)=>\{resultTouch.current=null\}\}/)
+})
