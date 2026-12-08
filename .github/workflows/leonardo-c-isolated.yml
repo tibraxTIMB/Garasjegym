@@ -1,7 +1,7 @@
 name: Leonardo C isolated build
 on:
   push:
-    branches: [feat/leonardo-c-volt-integration, fix/leonardo-c-visual-coherence]
+    branches: [feat/leonardo-c-volt-integration, fix/leonardo-c-visual-coherence, feat/sturmkopf-leo]
     paths: ['v2/leonardo/**', '.github/workflows/leonardo-c-isolated.yml']
   pull_request:
     types: [opened, synchronize, reopened]
@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   candidate:
-    if: github.event_name == 'push' || ((github.head_ref == 'feat/leonardo-c-volt-integration' || github.head_ref == 'fix/leonardo-c-visual-coherence') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name == 'push' || ((github.head_ref == 'feat/leonardo-c-volt-integration' || github.head_ref == 'fix/leonardo-c-visual-coherence' || github.head_ref == 'feat/sturmkopf-leo') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

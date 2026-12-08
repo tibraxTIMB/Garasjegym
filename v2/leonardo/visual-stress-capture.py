@@ -16,7 +16,7 @@ def capture(page,journey,action):
       const visible=e=>{const s=getComputedStyle(e);return s.display!=='none'&&s.visibility!=='hidden'&&!!e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true]')};
       const norm=s=>(s||'').replace(/\\b\\d{1,2}:\\d{2}:\\d{2}\\b/g,'<clock>').replace(/\\s+/g,' ').trim();
       const root=document.querySelector('#root');
-      const text=norm(root?.innerText||'');
+      const text=norm(root?.innerText)||norm(document.body?.innerText);
       const controls=[...document.querySelectorAll('input:not([type=hidden]),textarea,select,button[aria-pressed],ion-button[aria-pressed],[aria-selected],details')].filter(visible).map(e=>[e.tagName,e.getAttribute('aria-label')||e.name||norm(e.innerText),e.value??null,e.checked??null,e.getAttribute('aria-pressed'),e.getAttribute('aria-selected'),e.open??null]);
       return {text,controls};
     }""")

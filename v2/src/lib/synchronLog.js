@@ -1,6 +1,7 @@
 import {validSynchronRelativeLoad} from './synchronStrength.js'
 import {synchronReviewProjection} from './synchronReview.js'
 import {synchronClock} from './synchron.js'
+import {synchronChipperSplits} from './synchronChipperSplits.js'
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const units=new Set(['reps','seconds','meters','calories'])
 const qualities=new Set(['confirmed','estimated','unknown'])
@@ -22,7 +23,7 @@ export function prepareSynchronLog(state,memberId,{expectedRevision,saveToken,wo
  const elapsed=synchronClock(state,state.lastAt)
  const rows=review.rows.map(r=>({movement_id:r.movementId,exercise_name:r.name,unit:r.unit,amount:r.value,quality:r.quality,basis:r.basis,estimate_model:r.model??null,assigned_seconds:r.assignedSeconds,segments:r.segments,team_actual:r.teamActual,reconciled:r.reconciled,pr_eligible:false}))
  const completed=state.capped!==true&&state.plan.movements.every(m=>state.totals[m.id]?.actual>=m.target)&&state.events.at(-1)?.type!=='abort'&&!state.events.some(e=>e.type==='finish'&&e.abort===true)
- const result_data={version:3,format:'Chipper',participation_verified:'team',completed,completion_status:completed?'completed':'incomplete',elapsed_seconds:elapsed,...(state.plan.timeCapSeconds?{time_cap_seconds:state.plan.timeCapSeconds,time_cap_reached:state.capped===true}:{}),synchron_result:{version:1,session_id:state.plan.id,review_revision:state.revision,approved:true,pr_eligible:false,rows,observed_exposure:{version:1,rows:review.observedExposure},work_timeline:{version:1,rows:review.workTimeline}}}
+ const result_data={version:3,format:'Chipper',participation_verified:'team',completed,completion_status:completed?'completed':'incomplete',elapsed_seconds:elapsed,...(state.plan.timeCapSeconds?{time_cap_seconds:state.plan.timeCapSeconds,time_cap_reached:state.capped===true}:{}),synchron_result:{version:1,session_id:state.plan.id,review_revision:state.revision,approved:true,pr_eligible:false,rows,chipper_splits:synchronChipperSplits(state),observed_exposure:{version:1,rows:review.observedExposure},work_timeline:{version:1,rows:review.workTimeline}}}
  // Do not write estimated reps, holds, loads or machine quantities into the
  // ordinary measured-set or root score columns. Existing analytics must opt in.
  const payload={member_id:memberId,save_token:saveToken,title:String(state.plan.title||'Samspel').slice(0,120),source_wod_id:null,class_live_session_id:null,workout_date:workoutDate,format:'Chipper',rounds:1,score_rounds:null,score_reps:null,score_time_seconds:null,score_load_kg:null,score_calories:null,score_distance:null,score_unit:null,note:'Samspel · individuelt kontrollert resultat',result_data,exercises:[]}
