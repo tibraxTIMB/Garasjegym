@@ -4,3 +4,23 @@ test('week date boundaries and DST',()=>{assert.deepEqual(weekDates('2026-12-31'
 test('future scheduling, time and deadline validation, privacy',()=>{const x={wod,date:'2026-12-09',today:'2026-12-02'};assert.doesNotThrow(()=>validatePlan(x));assert.throws(()=>validatePlan({...x,date:'2026-12-01'}));assert.throws(()=>validatePlan({...x,time:'25:00'}));assert.throws(()=>validatePlan({...x,deadline:'2026-12-08'}));assert.throws(()=>validatePlan({...x,wod:{...wod,is_published:false}}));assert.doesNotThrow(()=>validatePlan({...x,mode:'assign',wod:{...wod,is_published:false}}));});
 test('never silently replace occupied dates',()=>{const old={wod_id:'a',is_published:true};assert.equal(dailyChange(null,old),'insert');assert.equal(dailyChange(old,old),'unchanged');assert.throws(()=>dailyChange(old,{...old,wod_id:'b'}));assert.equal(dailyChange(old,{...old,wod_id:'b'},true),'update');});
 test('planned assignments only, not cancelled',()=>{const days=weekDates('2026-12-02');assert.equal(visibleWeekAssignments([{scheduled_date:'2026-12-02',status:'assigned'},{scheduled_date:'2026-12-02',status:'cancelled'},{scheduled_date:'2026-12-09',status:'assigned'}],days).length,1)});
+
+import {readFileSync} from 'node:fs';
+test('appointment dialogs are body portals above mobile navigation with reachable actions',()=>{
+ const app=readFileSync(new URL('../src/components/CalendarAdmin.jsx',import.meta.url),'utf8')
+ const css=readFileSync(new URL('../src/components/wod-week-planner.css',import.meta.url),'utf8')
+ assert.match(app,/showForm&&createPortal\(<div className="calendar-modal-backdrop gg-calendar-portal"/)
+ assert.match(app,/detail&&createPortal\(<div className="calendar-modal-backdrop gg-calendar-portal"/)
+ assert.match(app,/<\/form><\/div>,document.body\)/)
+ assert.match(css,/body:has\(> \.gg-calendar-portal\) \.app-mobile-nav\{visibility:hidden!important/)
+ assert.match(css,/\.gg-calendar-form \.calendar-modal-actions\{position:sticky;bottom:0/)
+})
+test('daily search shows unpublished matches, blocks shared publication, distinguishes draft action',()=>{
+ const app=readFileSync(new URL('../src/components/WodWeekPlanner.jsx',import.meta.url),'utf8')
+ assert.match(app,/const filtered=wods.filter\(w=>!search.trim\(\)/)
+ assert.match(app,/Utkast i biblioteket/)
+ assert.match(app,/selected&&!selected.is_published/)
+ assert.match(app,/mode==='daily'&&\(!selected.is_published/)
+ assert.match(app,/published\?\(classId\?'Publiser gruppe-WOD'/)
+ assert.match(app,/'Lagre utkast'/)
+})
