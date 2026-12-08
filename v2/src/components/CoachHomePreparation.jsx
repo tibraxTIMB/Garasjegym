@@ -9,11 +9,11 @@ export default function CoachHomePreparation({actorId,staff,onOpen}){
  async function load(){
   try{
    let clients=supabase.from('profiles').select('id,display_name').eq('role','member').neq('id',actorId).eq('active',true).eq('membership_status','approved')
-   if(!staff){const r=await supabase.from('pt_client_assignments').select('member_id').eq('coach_user_id',actorId).eq('status','active');if(r.error)throw r.error;const ids=(r.data||[]).map(x=>x.member_id);if(!ids.length)return;clients=clients.in('id',ids)}
-   const c=await clients;if(c.error)throw c.error;const names=new Map((c.data||[]).map(x=>[x.id,x.display_name]));if(!names.size)return
+   if(!staff){const r=await supabase.from('pt_client_assignments').select('member_id').eq('coach_user_id',actorId).eq('status','active');if(r.error)throw r.error;const ids=(r.data||[]).map(x=>x.member_id);if(!ids.length){if(live)setState(null);return;}clients=clients.in('id',ids)}
+   const c=await clients;if(c.error)throw c.error;const names=new Map((c.data||[]).map(x=>[x.id,x.display_name]));if(!names.size){if(live)setState(null);return}
    const r=await supabase.from('pt_sessions').select('id,client_id,title,starts_at,status,prep,coach_notes').in('client_id',[...names.keys()]).in('status',['planned','published']).gte('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).limit(1)
    if(r.error)throw r.error
-   const next=r.data?.[0];if(live&&next&&names.has(next.client_id))setState({actorId,next,name:names.get(next.client_id)})
+   const next=r.data?.[0];if(live)setState(next&&names.has(next.client_id)?{actorId,next,name:names.get(next.client_id)}:null)
   }catch{if(live)setState({actorId,error:true})}
  }
  load();const timer=setInterval(load,60000);return()=>{live=false;clearInterval(timer)}
