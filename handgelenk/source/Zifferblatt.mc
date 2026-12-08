@@ -1,5 +1,6 @@
 using Toybox.Graphics as G;
 using Toybox.Math as M;
+using Toybox.System as Sys;
 // PIXELWERK: 260-unit logical geometry; HgCanvas scales native drawing and metrics to the actual round display.
 // All controls are visible, with corresponding physical-key alternatives.
 class Zifferblatt {
@@ -413,8 +414,9 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
-                    return v.program.quickEligible()?"Sett ferdig":"Sett";
+                    return (e.mode==1?v.scheduledEmomQuickIndex(Sys.getTimer())>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
+                if(e.mode==0){return "Runde ferdig";}
                 if(e.mode==4&&part["roundGoal"]!=null){if(hgSequentialRound(part)&&v.roundMovement<part["items"].size()-1){return "Neste øving";}return "Runde ferdig";}
             }
         }else if(e.mode==6){
@@ -486,11 +488,12 @@ class Zifferblatt {
         }
         var sets=v.program.totalSets();
         var results=v.program.results;var parts=v.program.plan["parts"];
-        var work=0;var onlyMode=-1;var onlyResult=null;
+        var work=0;var onlyMode=-1;var onlyResult=null;var amrapCount=0;var amrapResult=null;
         for(var i=0;i<results.size()&&i<parts.size();i+=1){
             var p=parts[i];var r=results[i];
             if(!p["warm"]&&r["id"]!=null&&r["id"].equals(p["id"])){
                 work+=1;onlyMode=p["mode"];onlyResult=r;
+                if(p["mode"]==0){amrapCount+=1;amrapResult=r;}
             }
         }
         if(work==1&&onlyMode==0&&onlyResult["rounds"]!=null){
@@ -501,6 +504,10 @@ class Zifferblatt {
             return onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap")?"Tidsgrense nådd":"For Time · resultat";
         }
         if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
+        if(work>1&&amrapCount==1&&amrapResult["rounds"]!=null){
+            var extra=amrapResult["extra"];
+            return "AMRAP "+amrapResult["rounds"].toString()+(extra!=null&&extra>0?" + "+extra.toString():"")+" · "+work.toString()+" delar";
+        }
         if(work>0){return work.toString()+(work==1?" del":" delar")+" logga"+(sets>0?" · "+sets.toString()+" sett":"");}
         return sets>0?sets.toString()+" logga sett":"Resultat";
     }
@@ -609,7 +616,7 @@ class Zifferblatt {
             label(dc,25,title,accent);
             button(dc,70,36,120,29,"Tilbake",false);
             var value=e.minutes;var unit="MINUTT";var count=1;
-            if(e.mode==1) {count=2;if(v.field==0){value=e.emomSets;unit="TAL SETT";}else{value=e.every;unit="SEK / SETT";}}
+            if(e.mode==1) {count=2;if(v.field==0){value=e.emomSets;unit="INTERVALL";}else{value=e.every;unit="SEK / INTERVALL";}}
             if(e.mode==2||e.mode==3) {count=3;if(v.field==0){value=e.work;unit="ARBEID · SEK";}else if(v.field==1){value=e.rest;unit="KVILE · SEK";}else{value=e.slots;unit="TAL INTERVALL";}}
             label(dc,84,unit,dim);
             button(dc,20,102,56,56,"-",false);
@@ -1006,7 +1013,7 @@ class Zifferblatt {
             else{label(dc,211,"Startar etter kvila",dim);}
             foot(dc,238,"BACK · Avslutt");
         } else if(screen==15){
-            heading(dc,31,"Stadfest AMRAP",accent);
+            heading(dc,31,"AMRAP-resultat",accent);
             var values=[v.program.rounds.toString(),v.program.extra.toString()];
             var fields=v.program.maxExtra()>0?2:1;
             for(var k=0;k<fields;k+=1){
@@ -1079,8 +1086,8 @@ class Zifferblatt {
                 meta(dc,65,"Garmin-tid "+(pw.recordedMillis==null?"--":v.mmss(idiv(pw.recordedMillis,1000))),G.COLOR_WHITE);
                 meta(dc,88,pw.trainingEffect==null?"Training Effect · --":"Training Effect "+pw.trainingEffect.format("%.1f"),dim);
                 rule(dc,103);
-                meta(dc,120,sets.toString()+" sett · "+reps.toString()+" logga reps",G.COLOR_WHITE);
-                meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":"Ingen registrerte sett",accent);
+                meta(dc,120,sets>0?sets.toString()+" sett · "+reps.toString()+" logga reps":reviewSummary(v,e),G.COLOR_WHITE);
+                meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":v.program.active?"Resultat per treningsdel":"Ingen registrerte sett",accent);
                 label(dc,169,pw.validSamples.toString()+" pulsmålingar",dim);
             }else{
                 var total=pw.zoneTotal();
