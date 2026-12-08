@@ -34,14 +34,21 @@ class HgMenuLabel extends Ui.Drawable {
             dc.setColor(ink,G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle((w-cap)/2,h-5,cap,2,1);
         }
-        var fenix=hgMeasuredStrengthProfile()&&!hgSimpleProfile();
-        var font=fenix&&subtitle==null&&dc.getFontHeight(G.FONT_MEDIUM)<=h-12?G.FONT_MEDIUM:G.FONT_SMALL;
-        if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_SMALL;}
-        if(dc.getTextWidthInPixels(title,font)>cap){font=G.FONT_TINY;}
-        var center=subtitle==null?h/2:h*0.32;
-        hgMenuText(dc,title,center,font,focused?ink:G.COLOR_WHITE,cap);
+        // Prefer full readable labels on every profile, using measured native metrics.
+        // The native menu still owns focus, scrolling and selection.
+        var font=G.FONT_MEDIUM;
+        var titleHeight=subtitle==null?h-12:(h*0.48).toNumber();
+        if(dc.getTextWidthInPixels(title,font)>cap||dc.getFontHeight(font)>titleHeight){font=G.FONT_SMALL;}
+        if(dc.getTextWidthInPixels(title,font)>cap||dc.getFontHeight(font)>titleHeight){font=G.FONT_TINY;}
+        if(dc.getTextWidthInPixels(title,font)>cap||dc.getFontHeight(font)>titleHeight){font=G.FONT_XTINY;}
+        var center=subtitle==null?h/2:h*0.29;
+        if(dc.getFontHeight(font)<=titleHeight){hgMenuText(dc,title,center,font,G.COLOR_WHITE,cap);}
         if(subtitle!=null){
-            hgMenuText(dc,subtitle,h*0.73,G.FONT_XTINY,focused?G.COLOR_WHITE:fenix?0xDDDDDD:0xAAAAAA,cap);
+            var subFont=G.FONT_SMALL;
+            var subHeight=(h*0.32).toNumber();
+            if(dc.getTextWidthInPixels(subtitle,subFont)>cap||dc.getFontHeight(subFont)>subHeight){subFont=G.FONT_TINY;}
+            if(dc.getTextWidthInPixels(subtitle,subFont)>cap||dc.getFontHeight(subFont)>subHeight){subFont=G.FONT_XTINY;}
+            if(dc.getFontHeight(subFont)<=subHeight){hgMenuText(dc,subtitle,h*0.73,subFont,G.COLOR_WHITE,cap);}
         }
     }
 }
