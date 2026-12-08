@@ -172,3 +172,43 @@ test('optional appointment skill persists a real plan row, not a WOD or approval
  assert.equal(readAppointmentSkill({...row,reps:'20 min'}),null)
  assert.throws(()=>appointmentSkillRow('appointment-a','pullup',2,5,'main',0))
 })
+
+import {ptSkillParts,updatePtSkillParts,removePtSkillPart,buildPtSkillSession,ptSkillSourceId} from '../src/lib/ptSkillPlan.js'
+test('customer PT skill parts are validated, reorderable, non-WOD and preserve plan linkage',()=>{
+ const fixture=(id,category='main')=>({id,name:id,category,format:'AMRAP',duration_minutes:5,timer_settings:{workout_schema:{format:'AMRAP',duration_seconds:300,items:[{exercise_name:'Air squat',reps:5,sort_order:1}]}}})
+ const original={...buildTrainingSession([fixture('warm','warmup'),fixture('main')]),id:'planned-wod',name:'PT session'}
+ const frozen=JSON.stringify(original)
+ const first={conceptId:'wall-handstand',stage:1,minutes:5,placement:'after-warmup'}
+ const second={conceptId:'pullup',stage:2,minutes:10,placement:'finish'}
+ const parts=updatePtSkillParts({pt_skill_parts:[first]},second)
+ assert.equal(parts.length,2)
+ const session=buildPtSkillSession(original,{pt_skill_parts:parts}),blocks=session.timer_settings.workout_schema.wod_engine.blocks
+ assert.equal(blocks.length,4)
+ assert.ok(blocks[0].warmup_group)
+ assert.equal(blocks[1].skill.concept_id,'wall-handstand')
+ assert.equal(blocks[2].format,'AMRAP')
+ assert.equal(blocks[3].skill.concept_id,'pullup')
+ assert.equal(session.timer_settings.workout_schema.items.length,2)
+ assert.deepEqual(session.session_wod_ids,['planned-wod'])
+ assert.equal(ptSkillSourceId(session,'program-session'),'planned-wod')
+ assert.equal(ptSkillSourceId(session,null),null)
+ assert.equal(JSON.stringify(original),frozen)
+ assert.equal(buildPtSkillSession(original,{}),original)
+ assert.equal(updatePtSkillParts({pt_skill_parts:parts},{...first,minutes:10}).length,2)
+ assert.deepEqual(removePtSkillPart({pt_skill_parts:parts},'pullup'),[first])
+ assert.throws(()=>ptSkillParts({pt_skill_parts:[first,first]}))
+ assert.throws(()=>ptSkillParts({pt_skill_parts:[{...first,stage:0}]}))
+ assert.throws(()=>ptSkillParts({pt_skill_parts:[{...first,placement:'unknown'}]}))
+ assert.equal(skillPracticeRows(blocks,{1:skillPracticeResult(blocks[1],'practiced')})[0].stage,1)
+})
+test('PT planning checks active customer and current next step, and links training save to source',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ const studio=read('../src/components/PTStudio.jsx'),training=read('../src/components/Training.jsx')
+ assert.match(studio,/onPlanPractice=\{activeProgram\?openSkillPlan:undefined\}/)
+ assert.match(studio,/draft\.clientId!==clientId/)
+ assert.match(studio,/next\.stage!==draft\.stage/)
+ assert.match(studio,/\.eq\('updated_at',row.updated_at\)/)
+ assert.match(training,/\.eq\('pt_programs.client_id',memberId\)/)
+ assert.match(training,/buildPtSkillSession\(wod,data.workout_snapshot\)/)
+ assert.match(training,/source_wod_id:ptSkillSourceId\(source,launchLinkContext.programSessionId\)/)
+})
