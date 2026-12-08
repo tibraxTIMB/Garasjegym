@@ -17,7 +17,7 @@ export function keepTrainingScreenAwake({nav,doc,win,onStatus=()=>{},retryMs=150
    if(next.released){report('unavailable');schedule();return}
    lock=next;report('active')
    next.addEventListener('release',()=>{if(lock!==next)return;lock=null;report('unavailable');schedule()},{once:true})
-  }catch{report('unavailable');schedule()}finally{pending=false}
+  }catch{report('unavailable');schedule()}finally{pending=false;if(!lock)schedule()}
  }
  function visibility(){
   if(doc.visibilityState==='visible'){void acquire()}

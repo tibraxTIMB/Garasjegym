@@ -48,3 +48,17 @@ export function workoutCompletionFields(snapshot={}, {incomplete=false,manualEnt
  const endedEarly=!manualEntry&&snapshot.session_ended_early===true
  return {completion_status:endedEarly?'incomplete':snapshot.phase==='TIDSGRENSE'?'time_cap':incomplete?'incomplete':'completed',completed:!endedEarly&&!incomplete}
 }
+
+// Only copy an explicitly entered, valid weight from a measured or editable
+// set. Never write values into skipped, completion-only or failed rows.
+const enteredWeight=v=>v!=null&&String(v).trim()!==''
+const editableWeightSet=s=>!!s&&[null,undefined,''].includes(s.flow_status)&&[null,undefined,'','complete'].includes(s.complex_status)
+export function missingResultWeight(set){return editableWeightSet(set)&&enteredWeight(set.reps)&&Number.isFinite(Number(set.reps))&&Number(set.reps)>0&&!enteredWeight(set.load_kg)}
+export function canCopyFirstResultWeight(sets=[]){
+ const first=sets[0],value=first?.load_kg
+ return editableWeightSet(first)&&enteredWeight(value)&&Number.isFinite(Number(value))&&Number(value)>=0&&sets.slice(1).some(s=>editableWeightSet(s)&&!enteredWeight(s.load_kg))
+}
+export function copyFirstResultWeight(sets=[]){
+ if(!canCopyFirstResultWeight(sets))return sets
+ return sets.map((s,i)=>i>0&&editableWeightSet(s)&&!enteredWeight(s.load_kg)?{...s,load_kg:sets[0].load_kg}:s)
+}

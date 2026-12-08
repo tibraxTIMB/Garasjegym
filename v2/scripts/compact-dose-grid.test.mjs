@@ -42,3 +42,20 @@ test('KLARWERK warmup cardio alternative changes identity but not schedule or so
  assert.throws(()=>choosePrepAlternative(wod,'one','missing'))
  assert.throws(()=>choosePrepAlternative({...wod,timer_settings:{workout_schema:{...schema,samspel:{enabled:true}}}},'one','j'))
 })
+
+test('DOSIERWERK: old shared weight stays visible and editing one profile preserves the other',()=>{
+ const dose={reps:'8',loadMode:'kg',loadKg:'40',loadKgMen:'',loadKgWomen:''}
+ const cells=compactDoseRows([row({},dose,null,{load:true})],'rx')[0].cells
+ assert.deepEqual(cells.map(c=>c.value),['8','40','40'])
+ assert.deepEqual(cells[1].patch('45'),{loadMode:'kg',loadKgMen:'45',loadKg:'',loadKgWomen:'40'})
+ assert.deepEqual(cells[2].patch(''),{loadMode:'kg',loadKgWomen:'',loadKg:'',loadKgMen:'40'})
+ const partial=compactDoseRows([row({},{...dose,loadKgMen:'0'},null,{load:true})],'rx')[0].cells
+ assert.equal(partial[1].value,'0');assert.equal(partial[2].value,'')
+})
+test('DOSIERWERK: compact numeric cells reject fractions in integer fields, exponential and whitespace input',()=>{
+ const integer={decimal:false,max:30},decimal={decimal:true,max:2000}
+ for(const v of ['1.5','1e1',' ','+5','0x10','-1','31'])assert.equal(doseKeyAllowed(v,integer),false)
+ for(const v of ['1e1',' ','+5','0x10','-1','2001'])assert.equal(doseKeyAllowed(v,decimal),false)
+ for(const v of ['','0','30'])assert.equal(doseKeyAllowed(v,integer),true)
+ for(const v of ['','0','22.','22.5'])assert.equal(doseKeyAllowed(v,decimal),true)
+})

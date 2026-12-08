@@ -82,3 +82,22 @@ assert.match(trainingSource,/\[submissionRef.current,readWorkoutSubmission\(memb
 assert.match(trainingSource,/if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}\s+const receiptProtected=rememberWorkoutSubmission/)
 assert.match(trainingSource,/if\(!receiptProtected\)\{\s+setDraftProtected\(false\)\s+if\(conflictingSubmission\(\)\)\{stopConflictingSubmission\(\);return\}/)
 console.log('Separate member receipts and late conflict guards passed')
+
+// GESAMTWERK: different attempts from one member must not destroy pending evidence.
+assert.equal(rememberWorkoutSubmission('same-member','first','first-result',storage),true)
+assert.equal(rememberWorkoutSubmission('same-member','second','second-result',storage),true)
+assert.equal(readWorkoutSubmission('same-member','first',storage).fingerprint,'first-result')
+assert.equal(rememberWorkoutSubmission('same-member','first','edited-result',storage),false)
+clearWorkoutSubmission('same-member','second',storage)
+assert.equal(readWorkoutSubmission('same-member','first',storage).fingerprint,'first-result')
+const legacy='garasjegym.workout-pending.v1.legacy-member'
+storage.setItem(legacy,JSON.stringify({memberId:'legacy-member',saveToken:'old',fingerprint:'original'}))
+assert.equal(readWorkoutSubmission('legacy-member','old',storage).fingerprint,'original')
+assert.equal(rememberWorkoutSubmission('legacy-member','new','new-result',storage),true)
+assert.equal(rememberWorkoutSubmission('legacy-member','old','changed',storage),false)
+clearWorkoutSubmission('legacy-member','new',storage)
+assert.equal(readWorkoutSubmission('legacy-member','old',storage).fingerprint,'original')
+clearWorkoutSubmission('legacy-member','old',storage)
+assert.equal(storage.getItem(legacy),null)
+assert.equal(saveWorkoutDraft('silent-failure',draft,{setItem(){},getItem(){return null}}),false)
+console.log('GESAMTWERK per-attempt receipt, legacy compatibility and storage verification passed')
