@@ -552,7 +552,9 @@ class Zifferblatt {
                 var part=parts[i];var partLabel=(i+1).toString()+" · "+(part["warm"]?"Oppvarming":part["format"]);
                 boundedText(dc,130,113+(i-first)*28,G.FONT_SMALL,partLabel,G.COLOR_WHITE,210,28);
             }
-            if(last<parts.size()){label(dc,183,"Fleire delar · bla ned",dim);}
+            var nativeHint=v.bridge.nativeWorkoutHint(p);
+            if(nativeHint!=null){boundedText(dc,130,179,G.FONT_SMALL,nativeHint,G.COLOR_WHITE,180,22);}
+            else if(last<parts.size()){label(dc,183,"Fleire delar · bla ned",dim);}
         }else{
             var b=v.program.part();var items=b["items"];var it=items[v.itemIndex];
             heading(dc,29,(v.program.partIndex+1).toString()+"/"+parts.size().toString()+" · "+(b["warm"]?"Oppvarming":b["format"]),accent);
