@@ -916,8 +916,21 @@ class HandgelenkView extends Ui.View {
         if(item["reps"]!=null&&item["reps"]>=1&&item["reps"]<=2000){return index;}
         return -1;
     }
+    // A scheduled empty slot is rest, not a request to log the previous movement.
+    // A single-movement slot needs at most one quick confirmation; explicit edits remain separate.
+    function emomQuickState(now){
+        if(!program.active||engine.mode!=1||engine.state!=1||engine.prep||program.part()["warm"]||engine.every<=0){return 0;}
+        var planned=face.plannedRows(program.part(),engine,now);
+        if(planned.size()==0){return 1;}
+        if(planned.size()!=1||engine.lapCount()==0){return 0;}
+        var slot=idiv(engine.elapsed(now),engine.every*1000);
+        var last=engine.laps[engine.lapCount()-1];
+        return idiv(last,engine.every)==slot?2:0;
+    }
     function fastSet(){
-        var scheduled=scheduledEmomQuickIndex(Sys.getTimer());
+        var now=Sys.getTimer();
+        if(emomQuickState(now)!=0){vibrate(2);return;}
+        var scheduled=scheduledEmomQuickIndex(now);
         if(scheduled>=0){
             if(scheduled!=program.ex){program.ex=scheduled;program.prefill();}
             if(program.repsKnown){confirmPlanSet();return;}
