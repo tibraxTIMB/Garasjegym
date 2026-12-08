@@ -25,6 +25,9 @@ export const DETAILED_MUSCLE_LABELS={
   "rotatorCuff": "Rotatormansjett"
 }
 export const EXERCISE_MUSCLE_PROFILES={
+ // Exact functional-fitness movements, including names present in historical logs.
+ "barbell reverse lunge": {"mode":"strength","primary":["quads","glutes"],"secondary":["adductors","hamstrings"],"stabilizers":["abductors","abs","obliques","lowerBack","upperBack"]},
+ "cluster": {"mode":"mixed","primary":["quads","glutes","frontDelts","triceps"],"secondary":["hamstrings","calves","upperBack","adductors"],"stabilizers":["abs","obliques","lowerBack","forearms","rotatorCuff"]},
  "banded snatch deadlift": {"mode":"strength","primary":["glutes","quads","hamstrings"],"secondary":["upperBack","lowerBack"],"stabilizers":["abs","forearms","lats"]},
  "beinhev på benk bench leg raise": {"mode":"strength","primary":["hipFlexors","abs"],"secondary":[],"stabilizers":["obliques"]},
  "burpees over bar dbl hop": {"mode":"mixed","primary":["chest","triceps","quads","glutes"],"secondary":["calves","frontDelts"],"stabilizers":["abs","obliques"]},
@@ -3766,5 +3769,5 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row'})
+const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name);return expansionExercise(name)?.profile||EXERCISE_MUSCLE_PROFILES[key]||EXERCISE_MUSCLE_PROFILES[PROFILE_ALIASES[key]]||null}
