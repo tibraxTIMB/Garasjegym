@@ -215,6 +215,7 @@ class Uhrwerk {
 class HandgelenkView extends Ui.View {
     var engine;
     var refreshTimer;
+    var refreshPeriod=0;var refreshVisible=false;
     var screen=22; // 0 mode, 1 settings, 2 live, 3 laps, 4 finish-confirm, 5 result
     var field=0;
     var names=["AMRAP","EMOM","TABATA","INTERVALL","FOR TIME","STOPPEKLOKKE","STYRKE"];
@@ -304,7 +305,18 @@ class HandgelenkView extends Ui.View {
         touchTraining=prefs.touch;applyPrefs();
         refreshTimer=new T.Timer();
     }
-    function onShow() { refreshTimer.start(method(:refresh),200,true); }
+    function refreshCadence(){
+        // Fast only for actual workout timing, not idle menus or result review.
+        return engine.prep||engine.state==1&&!prefs.eco?200:1000;
+    }
+    function updateRefreshCadence(){
+        if(!refreshVisible){return;}
+        var period=refreshCadence();
+        if(period==refreshPeriod){return;}
+        refreshTimer.stop();refreshPeriod=period;
+        refreshTimer.start(method(:refresh),period,true);
+    }
+    function onShow() { refreshVisible=true;refreshPeriod=0;updateRefreshCadence(); }
     function applyPrefs(){engine.prepMillis=prefs.prepSeconds()*1000;strength.weightStep=prefs.weightStep();program.weightStep=prefs.weightStep();}
     function prefWindow(){return maxValue(0,minValue(prefRow-1,4));}
     function pageWindow(){return maxValue(0,minValue(pageChoice-1,2));}
@@ -487,7 +499,7 @@ class HandgelenkView extends Ui.View {
     }
     function activePart(){return program.part();}
     function displayTitle(){return program.active?program.part()["title"]:names[engine.mode];}
-    function onHide() { commandOpen=false;refreshTimer.stop();if(!fit.isActive()){pulswerk.preflightEnabled(false);} }
+    function onHide() { commandOpen=false;refreshVisible=false;refreshPeriod=0;refreshTimer.stop();if(!fit.isActive()){pulswerk.preflightEnabled(false);} }
     function vibrate(cue) {
         if (cue==0||prefs.signal==0||(prefs.signal==1&&(cue==2||cue==5))) { return; }
         try {
@@ -519,7 +531,8 @@ class HandgelenkView extends Ui.View {
         return program.totalSeconds()+(program.partRecorded?0:elapsed);
     }
     function refresh() {
-        if(discarding){return;}
+        if(discarding||!refreshVisible){return;}
+        updateRefreshCadence();
         var tickNow=Sys.getTimer();
         primaryTick(tickNow);
         var wantPreflight=engine.state==0&&!engine.prep&&(screen==11||!prefs.eco&&(screen==2||screen==16));
@@ -560,7 +573,7 @@ class HandgelenkView extends Ui.View {
         }
         else if(engine.state==1 && Sys.getTimer()-lastCheckpoint>=30000) {checkpoint();}
         // Results and WOD refresh get first use of the single request channel.
-        if((screen==22||screen==24||screen==6||screen==12||screen==28)&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
+        if((screen==22||screen==24||screen==28)&&engine.state==0&&!engine.prep&&!fit.needsSave()&&sessionId==null&&storageOk&&!bridge.busy&&journal.pendingCount()==0){bridge.designTick();}
         if(screen==12&&!bridge.busy){programIndex=maxValue(0,minValue(libraryMax(),programIndex));}
         if(commandOpen&&!commandValid()){closeCommand();}
         if(bridge.dualAttempt!=null){
@@ -652,7 +665,7 @@ class HandgelenkView extends Ui.View {
         if(state.equals("review")||terminalState!=null){seconds=sessionWorkSeconds(now);phase="review";}
         var rounds=0;var part=program.part();
         if(!part["warm"]&&(engine.mode==0||engine.mode==4&&part["roundGoal"]!=null&&part["roundGoal"]>0)){
-            rounds=program.partRecorded?program.rounds:engine.lapCount();
+            rounds=program.partRecorded||screen==15?program.rounds:engine.lapCount();
         }
         var pulseAge=tickDelta(now,pulswerk.lastSample);
         var currentPulse=state.equals("running")&&pulseAge>=0&&pulseAge<=2500?pulse:null;
@@ -751,6 +764,7 @@ class HandgelenkView extends Ui.View {
         }
     }
     function onExit() {
+        refreshVisible=false;refreshPeriod=0;refreshTimer.stop();
         clearSetTiming();
         if(discarding){return;}
         if(screen==5&&sessionId!=null&&saveIntent&&(!storageOk||fit.needsSave())){finishRecording();return;}
@@ -905,7 +919,38 @@ class HandgelenkView extends Ui.View {
         setStartEpoch=null;setStartTick=null;
         if(program.quickEligible()){confirmPlanSet();}else{openPlanSet();}
     }
+    // For an EMOM slot with one known movement, LAP confirms its prefilled dose.
+    // An unknown weight stays unknown; an ambiguous slot still opens the editor.
+    function scheduledEmomQuickIndex(now){
+        if(!program.active||program.part()["warm"]||engine.mode!=1||engine.state!=1||engine.prep||program.totalSets()>=60){return -1;}
+        var index=face.plannedIndex(program.part(),engine,now);
+        if(index<0){return -1;}
+        var item=program.part()["items"][index];
+        if(index==program.ex&&program.repsKnown){return index;}
+        if(item["reps"]!=null&&item["reps"]>=1&&item["reps"]<=2000){return index;}
+        return -1;
+    }
+    // A scheduled empty slot is rest, not a request to log the previous movement.
+    // A single-movement slot needs at most one quick confirmation; explicit edits remain separate.
+    function emomQuickState(now){
+        if(!program.active||engine.mode!=1||engine.state!=1||engine.prep||program.part()["warm"]||engine.every<=0){return 0;}
+        var planned=face.plannedRows(program.part(),engine,now);
+        if(planned.size()==0){return 1;}
+        if(planned.size()!=1||engine.lapCount()==0){return 0;}
+        var slot=idiv(engine.elapsed(now),engine.every*1000);
+        var last=engine.laps[engine.lapCount()-1];
+        return idiv(last,engine.every)==slot?2:0;
+    }
     function fastSet(){
+        var now=Sys.getTimer();
+        if(emomQuickState(now)!=0){vibrate(2);return;}
+        var scheduled=scheduledEmomQuickIndex(now);
+        if(scheduled>=0){
+            if(scheduled!=program.ex){program.ex=scheduled;program.prefill();}
+            if(program.repsKnown){confirmPlanSet();return;}
+        }
+        // Do not use a stale previous exercise when the current EMOM slot is ambiguous.
+        if(engine.mode==1){openPlanSet();return;}
         if(engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         if(!program.quickEligible()||program.totalSets()>=60){openPlanSet();return;}
         confirmPlanSet();
@@ -1317,6 +1362,11 @@ class HandgelenkView extends Ui.View {
         }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
+            // The native Garmin route is an explicit option, not a hidden alternate start.
+            if(nativeCommandEligible()&&bridge.nativeWorkoutEligible(program.plan)){
+                if(bridge.nativeWorkoutReady(program.plan)){opts.add("Garmin: start styrke");}
+                else{opts.add("Garmin: hent (60s kvile)");}
+            }
             opts.add("Neste øving / dose");opts.add("Førre øving / dose");opts.add("WOD-bibliotek");
         }
         else if(screen==6){opts.add("Klokka mi");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
@@ -1326,8 +1376,8 @@ class HandgelenkView extends Ui.View {
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         // Native Garmin is opt-in, visible only for an eligible idle strength plan.
         // Keep the ordinary GG start and every live-training menu unchanged.
-        if((screen==12||screen==13)&&nativeCommandEligible()){
-            var nativePlan=screen==13?program.plan:bridge.planAt(programIndex);
+        if(screen==12&&nativeCommandEligible()){
+            var nativePlan=bridge.planAt(programIndex);
             if(bridge.nativeWorkoutEligible(nativePlan)){
                 if(bridge.nativeWorkoutReady(nativePlan)){opts.add("Garmin: start styrke");}
                 else{opts.add("Garmin: hent (60s kvile)");}

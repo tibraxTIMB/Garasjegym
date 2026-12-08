@@ -41,10 +41,13 @@ class Bruecke {
         return true;
     }
     function nativeWorkoutHint(p){
-        if(p==null||nativeRequestedId==null||p["planId"]==null||!nativeRequestedId.equals(p["planId"])||!nativeResponseCurrent()){return null;}
-        if(busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
+        if(p==null){return null;}
+        var same=nativeRequestedId!=null&&p["planId"]!=null&&nativeRequestedId.equals(p["planId"])&&nativeResponseCurrent();
+        if(same&&busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
         if(nativeWorkoutReady(p)){return "Garmin klar · meny";}
-        if(status.find("Garmin:")==0){return "Bruk vanleg start";}
+        if(same&&status.find("Garmin:")==0){return "Bruk vanleg start";}
+        // Make the supported native route discoverable before the first download.
+        if(nativeWorkoutEligible(p)){return "Garmin styrke · meny";}
         return null;
     }
     function nativeWorkoutEligible(p){
@@ -207,7 +210,7 @@ class Bruecke {
             pendingDesign=null;pendingRevision=0;Ui.requestUpdate();
         }
         var now=Time.now().value();
-        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=(designFailures==0?15:minValue(300,30*(designFailures+1))))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
+        if(!busy&&(designAt==0||now-designAt<0||now-designAt>=(designFailures==0?120:minValue(900,120*(designFailures+1))))){designAt=now;designRequestDevice=deviceId;if(!request("design",{"appliedRevision"=>remoteRevision},method(:designDone))){designFailures=minValue(4,designFailures+1);}}
     }
     function designDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
         busy=false;
@@ -603,7 +606,7 @@ class Bruecke {
         catch(e){status="Nivå ikkje lagra";}
         Ui.requestUpdate();
     }
-    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=60;}
+    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300;}
     function refreshPlans(){loadPage(0);}
     function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){if(catalogueRevision==null||cachedDay==null||!cachedDay.equals(day())){loadPage(0);}else{loadPage(nextOffset);}}}
     function loadPage(offset){loadPageFiltered(offset,showingFavorites);}

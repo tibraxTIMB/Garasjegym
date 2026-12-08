@@ -46,7 +46,7 @@ function fixture(screen){
  pulseZones:false,sessionWorkSeconds:()=>42,partStatusLabel:()=> 'Del avslutta',homeChoice:0,homeTitle:()=>p.title,homeSubtitle:()=> 'Dagens WOD',libraryLabel:i=>i===0?p.title:i===1?'Oppdater frå GG':i===2?'Neste side':'',libraryMax:()=>2,programIndex:0,
  mmss:()=> '00:42',historyDate:()=> '02.12.2026',selectedHistory:()=>row,ghostDelta:()=>null,storageOk:true,savedResultStatus:()=> 'GG ventar på synk',pulse:142,touchTraining:false,finishReason:'stopped',discardChoice:0,discardError:false,discarding:false,deleteChoice:0,prefRow:0,prefWindow:()=>0,correctionCount:0,connectionChoice:0,editField:0,detailPos:0,itemIndex:0,dosePage:0,transitionUntil:0,resultField:0,reviewChoice:0,reviewPage:0,zeroSetPrompted:false,needsZeroSetReview:()=>false,canReviewSets:()=>true,reviewPart:()=>part,reviewMovement:()=>item,reviewPartNo:()=>0,reviewItem:0,reviewField:0,reviewReps:6,reviewRepsKnown:true,reviewKg:240,reviewCount:3,reviewNotice:null,lapScroll:0,field:0,archiveFault:false,recordNotice:null,setStartEpoch:null,roundMovement:0,previewGroup:0,
  dataPages(){return this.program.active?[2,16,11,3,26,27]:[2,11,3,26]},dataPageIndex(){return this.dataPages().indexOf(this.screen)},dataPageName(id){return ({16:"Øvingar",11:"Puls",3:"Rundar / sett",26:"Framdrift",27:"Øktplan"})[Math.abs(id)]},pageChoice:0,pageWindow:()=>0,pauseOptions:()=>['FORTSET','AVSLUTT DEL','AVSLUTT OKT'],pauseChoice:0,pauseWindow:()=>0,
- commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
+ emomQuickState:()=>0,scheduledEmomQuickIndex:()=>-1,commandValid:()=>true,commandOptions:()=>['Tilbake','Timer','Puls','Rundar / sett'],commandWindow:()=>0,commandChoice:0};
  })()`,context);
 }
 test('all 32 actual rendering branches execute with bounded synthetic text and shapes',()=>{
@@ -442,3 +442,13 @@ test('Native strength readiness is readable in the existing overview without rep
   }
  }finally{fenixProfile=false;simpleProfile=false;}
 });
+
+ test('native Garmin strength offer is visible before download on eligible overview',()=>{
+ try{for(const device of ['fenix7pro','venu3s']){
+ fenixProfile=device==='fenix7pro';simpleProfile=device==='venu3s';
+ const v=fixture(13);v.program.plan.parts.splice(1);v.bridge.nativeWorkoutHint=()=> 'Garmin styrke · meny';
+ const dc=makeDc(device==='fenix7pro'?nativeProfiles.fenix7pro:fonts,.40);painter.render(dc,v,1000);
+ assert.ok(dc.records.some(r=>r.t==='Garmin styrke · meny'),device);
+ assert.ok(dc.records.some(r=>r.t==='Start økt'),device);
+ }}finally{fenixProfile=false;simpleProfile=false;}
+ });

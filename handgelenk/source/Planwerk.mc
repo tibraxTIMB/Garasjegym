@@ -93,13 +93,25 @@ class Planwerk {
         var all=[];for(var i=0;i<results.size();i+=1){for(var j=0;j<results[i]["sets"].size();j+=1){all.add(results[i]["sets"][j]);}}
         if(!partRecorded){for(var k=0;k<rows.size();k+=1){all.add(rows[k]);}}return all;
     }
+    // A round score is the primary AMRAP result. Never request a second set-by-set record for it.
+    // Explicit strength/interval measurements remain editable, including unplanned doses.
+    function usesRoundScore(p){
+        if(p["warm"]||p["mode"]!=0||p["items"].size()==0){return false;}
+        // Mixed units or unspecified repetitions still need an optional manual detail path.
+        for(var i=0;i<p["items"].size();i+=1){
+            var item=p["items"][i];
+            if(item["reps"]==null||item["reps"]<1||item["durationSeconds"]!=null||item["distanceMeters"]!=null||item["calories"]!=null){return false;}
+            if(item["roundReps"]!=null&&item["roundReps"].size()>0){return false;}
+        }
+        return true;
+    }
     // Review mode adds only explicitly confirmed results; no new lap or elapsed time.
     function reviewPartIndices(){
         var out=[];
         if(!active||!finished||plan==null){return out;}
         for(var i=0;i<results.size()&&i<plan["parts"].size();i+=1){
             var p=plan["parts"][i];var r=results[i];
-            if(!p["warm"]&&p["id"].equals(r["id"])&&p["items"].size()>0){out.add(i);}
+            if(!p["warm"]&&!usesRoundScore(p)&&p["id"].equals(r["id"])&&p["items"].size()>0){out.add(i);}
         }
         return out;
     }
@@ -111,7 +123,7 @@ class Planwerk {
     function addReviewSets(partNo,itemNo,repsValue,quarter,count){
         if(!active||!finished||partNo<0||partNo>=results.size()||partNo>=plan["parts"].size()){return false;}
         var p=plan["parts"][partNo];var r=results[partNo];
-        if(p["warm"]||!p["id"].equals(r["id"])||itemNo<0||itemNo>=p["items"].size()||repsValue<1||repsValue>2000||quarter< -1||quarter>4000||count<1||totalSets()+count>60){return false;}
+        if(p["warm"]||usesRoundScore(p)||!p["id"].equals(r["id"])||itemNo<0||itemNo>=p["items"].size()||repsValue<1||repsValue>2000||quarter< -1||quarter>4000||count<1||totalSets()+count>60){return false;}
         var key=p["items"][itemNo]["key"];
         var next=[];var a=r["sets"];for(var i=0;i<a.size();i+=1){next.add(a[i]);}
         for(var j=0;j<count;j+=1){next.add({"key"=>key,"reps"=>repsValue,"kg"=>quarter<0?null:quarter/4.0,"confirmed"=>true});}

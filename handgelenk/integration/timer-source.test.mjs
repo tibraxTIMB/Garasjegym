@@ -39,3 +39,25 @@ test('explicit interval final rest, exact EMOM and preparation cancel',()=>{
  const t=new U();t.mode=2;t.work=20;t.rest=10;t.slots=8;t.finalRest=false;assert.equal(t.limit(),230000);t.finalRest=true;assert.equal(t.limit(),240000);
  t.mode=1;t.every=75;t.emomSets=3;assert.equal(t.limit(),225000);t.start(10000);t.toggle(11000);assert.equal(t.tick(15000),0);
 });
+
+test('SPARWERK actual view cadence is idle 1 Hz, fast only during preparation or non-Eco workout',()=>{
+ const at=source.indexOf('function refreshCadence(){'),end=source.indexOf('function updateRefreshCadence()',at)
+ const method=source.slice(at,end).replace('function refreshCadence(){','function cadence(engine,prefs){')
+ const cadence=vm.runInContext('('+method.trim()+')',context)
+ for(const state of [0,2,3])for(const eco of [true,false])assert.equal(cadence({state,prep:false},{eco}),1000)
+ for(const eco of [true,false])assert.equal(cadence({state:0,prep:true},{eco}),200)
+ assert.equal(cadence({state:1,prep:false},{eco:false}),200)
+ assert.equal(cadence({state:1,prep:false},{eco:true}),1000)
+ assert.match(source,/onHide\(\).*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
+ assert.match(source,/if\(discarding\|\|!refreshVisible\)\{return;\}/)
+ assert.match(source,/onExit\(\)\s*\{\s*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
+})
+test('SPARWERK ordinary idle polling slows; active pairing and durable result sync stay available',()=>{
+ const bridge=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
+ assert.match(bridge,/designFailures==0\?120:minValue\(900,120\*\(designFailures\+1\)\)/)
+ assert.match(bridge,/shouldRefresh\(\)\{return token!=null&&Time.now\(\).value\(\)-lastRefresh>=300;/)
+ assert.match(bridge,/Time.now\(\).value\(\)-lastPairPoll>=5/)
+ assert.match(bridge,/gap=snap\["state"\].equals\("running"\)\|\|dualControl==true\?2000:5000/)
+ assert.match(source,/screen==22\|\|screen==24\|\|screen==28\)&&engine.state==0/)
+ assert.match(source,/bridge.sendPending\(journal\)/)
+})

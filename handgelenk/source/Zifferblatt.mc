@@ -400,7 +400,7 @@ class Zifferblatt {
     }
     // Shared label for physical LAP and the equivalent touch action.
     // This describes the action; it does not register a set or alter the timer.
-    function liveLapAction(v,e){
+    function liveLapAction(v,e,now){
         if(v.program.active){
             var part=v.program.part();
             if(!part["warm"]){
@@ -413,8 +413,10 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
-                    return v.program.quickEligible()?"Sett ferdig":"Sett";
+                    if(e.mode==1){var state=v.emomQuickState(now);if(state==1){return "Kvile";}if(state==2){return "Registrert";}}
+                    return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
+                if(e.mode==0){return "Runde ferdig";}
                 if(e.mode==4&&part["roundGoal"]!=null){if(hgSequentialRound(part)&&v.roundMovement<part["items"].size()-1){return "Neste øving";}return "Runde ferdig";}
             }
         }else if(e.mode==6){
@@ -459,7 +461,7 @@ class Zifferblatt {
         boundedText(dc,130,hgSimpleProfile()?160:159,G.FONT_SMALL,row["name"],G.COLOR_WHITE,220,20);
         if(!v.storageOk){label(dc,178,"Lagringsfeil",red);}
         else if(next!=null){boundedText(dc,130,178,G.FONT_XTINY,next,G.COLOR_WHITE,214,15);}
-        var action=liveLapAction(v,e);
+        var action=liveLapAction(v,e,now);
         if(v.touchTraining){liveButton(dc,0,action,true);liveButton(dc,1,"Pause",false);}
         else{boundedText(dc,130,199,G.FONT_SMALL,"LAP · "+action,accent,208,24);label(dc,217,"START · Pause",dim);}
         livePager(dc,v);return true;
@@ -486,11 +488,12 @@ class Zifferblatt {
         }
         var sets=v.program.totalSets();
         var results=v.program.results;var parts=v.program.plan["parts"];
-        var work=0;var onlyMode=-1;var onlyResult=null;
+        var work=0;var onlyMode=-1;var onlyResult=null;var amrapCount=0;var amrapResult=null;
         for(var i=0;i<results.size()&&i<parts.size();i+=1){
             var p=parts[i];var r=results[i];
             if(!p["warm"]&&r["id"]!=null&&r["id"].equals(p["id"])){
                 work+=1;onlyMode=p["mode"];onlyResult=r;
+                if(p["mode"]==0){amrapCount+=1;amrapResult=r;}
             }
         }
         if(work==1&&onlyMode==0&&onlyResult["rounds"]!=null){
@@ -501,6 +504,10 @@ class Zifferblatt {
             return onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap")?"Tidsgrense nådd":"For Time · resultat";
         }
         if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
+        if(work>1&&amrapCount==1&&amrapResult["rounds"]!=null){
+            var extra=amrapResult["extra"];
+            return "AMRAP "+amrapResult["rounds"].toString()+(extra!=null&&extra>0?" + "+extra.toString():"")+" · "+work.toString()+" delar";
+        }
         if(work>0){return work.toString()+(work==1?" del":" delar")+" logga"+(sets>0?" · "+sets.toString()+" sett":"");}
         return sets>0?sets.toString()+" logga sett":"Resultat";
     }
@@ -609,7 +616,7 @@ class Zifferblatt {
             label(dc,25,title,accent);
             button(dc,70,36,120,29,"Tilbake",false);
             var value=e.minutes;var unit="MINUTT";var count=1;
-            if(e.mode==1) {count=2;if(v.field==0){value=e.emomSets;unit="TAL SETT";}else{value=e.every;unit="SEK / SETT";}}
+            if(e.mode==1) {count=2;if(v.field==0){value=e.emomSets;unit="INTERVALL";}else{value=e.every;unit="SEK / INTERVALL";}}
             if(e.mode==2||e.mode==3) {count=3;if(v.field==0){value=e.work;unit="ARBEID · SEK";}else if(v.field==1){value=e.rest;unit="KVILE · SEK";}else{value=e.slots;unit="TAL INTERVALL";}}
             label(dc,84,unit,dim);
             button(dc,20,102,56,56,"-",false);
@@ -718,13 +725,13 @@ class Zifferblatt {
             else if(e.state==0) {liveButton(dc,2,"Start",true);liveButton(dc,3,"Tilbake",false);}
             else if(e.state==2) {liveButton(dc,2,"Fortset",true);liveButton(dc,3,"Val",false);}
             else if(v.touchTraining) {
-                var action=liveLapAction(v,e);
-                var complete=action.equals("Alle sett");
+                var action=liveLapAction(v,e,now);
+                var complete=action.equals("Alle sett")||action.equals("Kvile")||action.equals("Registrert");
                 liveButton(dc,0,action,!complete);liveButton(dc,1,"Pause",complete);livePager(dc,v);
             }
             else {
                 var repeat=e.mode==6&&!v.program.active&&v.strength.repeatEligible();
-                var action=liveLapAction(v,e);
+                var action=liveLapAction(v,e,now);
                 boundedText(dc,130,199,G.FONT_SMALL,action.equals("Alle sett")?"Alle sett logga":"LAP · "+action,action.equals("Alle sett")?green:accent,208,24);
                 label(dc,217,repeat?"MENU · Endre":"START · Pause",dim);livePager(dc,v);
             }
@@ -1006,7 +1013,7 @@ class Zifferblatt {
             else{label(dc,211,"Startar etter kvila",dim);}
             foot(dc,238,"BACK · Avslutt");
         } else if(screen==15){
-            heading(dc,31,"Stadfest AMRAP",accent);
+            heading(dc,31,"AMRAP-resultat",accent);
             var values=[v.program.rounds.toString(),v.program.extra.toString()];
             var fields=v.program.maxExtra()>0?2:1;
             for(var k=0;k<fields;k+=1){
@@ -1079,8 +1086,8 @@ class Zifferblatt {
                 meta(dc,65,"Garmin-tid "+(pw.recordedMillis==null?"--":v.mmss(idiv(pw.recordedMillis,1000))),G.COLOR_WHITE);
                 meta(dc,88,pw.trainingEffect==null?"Training Effect · --":"Training Effect "+pw.trainingEffect.format("%.1f"),dim);
                 rule(dc,103);
-                meta(dc,120,sets.toString()+" sett · "+reps.toString()+" logga reps",G.COLOR_WHITE);
-                meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":"Ingen registrerte sett",accent);
+                meta(dc,120,sets>0?sets.toString()+" sett · "+reps.toString()+" logga reps":reviewSummary(v,e),G.COLOR_WHITE);
+                meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":v.program.active?"Resultat per treningsdel":"Ingen registrerte sett",accent);
                 label(dc,169,pw.validSamples.toString()+" pulsmålingar",dim);
             }else{
                 var total=pw.zoneTotal();
