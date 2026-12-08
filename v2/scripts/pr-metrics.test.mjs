@@ -205,3 +205,13 @@ test('REKORDWERK uses exact, individually measured erg segments, not aggregate W
  assert.equal(records.find(x=>x.key==='erg_time_600').value,2100)
  assert.equal(records.find(x=>x.key==='erg_distance_2000'),undefined)
 })
+
+test('PR warmup suggests only below-target loads and rest follows elapsed monotonic time',async()=>{
+ const {prWarmup,restRemaining}=await import('../src/lib/prWarmup.js')
+ assert.deepEqual(prWarmup(100),[{kg:40,reps:5},{kg:60,reps:3},{kg:75,reps:2},{kg:85,reps:1}])
+ assert.deepEqual(prWarmup(''),[])
+ assert.deepEqual(prWarmup(Infinity),[])
+ assert.ok(prWarmup(17.5).every(s=>s.kg<17.5&&s.kg%2.5===0))
+ assert.equal(restRemaining(180000,125001),55)
+ assert.equal(restRemaining(180000,181000),0)
+})
