@@ -12,14 +12,14 @@ export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTrain
     {nextTraining}
     <button type="button" className={"customer-plan-hero"+(dailyAvailable||sessionOpen?" gg-home-plan-secondary":"")} onClick={onPlan}>
       <span className="customer-plan-hero-icon"><CalendarCheck2 size={29} /></span>
-      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Heile planen og avtalar</small></span>
+      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Plan og avtalar</small></span>
       {newPtWodCount > 0 ? <span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount === 1 ? '' : 'e'}</span> : <ChevronRight size={22} />}
     </button>
-    <div className="simple-home-grid customer-home-grid" aria-label="Trening og resultat">
-      <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong><small>Start trening</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel ein WOD</strong><small>Vel treningsøkt</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong><small>Sjå timar og meld deg på</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong><small>Øktene du har gjort</small></span></button><button type="button" className="simple-home-action gg-home-pr" onClick={onPR}><Trophy/><span><strong>PR-senter</strong><small>Rekordar og framgang</small></span></button>
+    <div className="simple-home-grid customer-home-grid gg-home-compact-actions" aria-label="Trening og resultat">
+      <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong></span></button>
+      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel WOD</strong></span></button>
+      <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong></span></button>
+      <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong></span></button><button type="button" className="simple-home-action gg-home-pr" onClick={onPR}><Trophy/><span><strong>PR-senter</strong></span></button>
     </div>
     {rank&&<div className="gg-simple-rank" aria-label={'Din rang: '+rank.title}><div><strong>{rank.title}</strong><small>Rang {rank.level} · {rankData.count} økter</small></div><span role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
     {!coach&&<button type="button" className="customer-pt-invite" onClick={onContactPT}><MessageSquareText size={23}/><span><strong>Mi PT-oversikt</strong><small>Meldingar og oppfølging</small></span><ChevronRight size={20}/></button>}
