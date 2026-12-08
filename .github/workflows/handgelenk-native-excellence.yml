@@ -24,7 +24,7 @@ jobs:
         run: npm ci --prefix v2 --ignore-scripts --no-audit --no-fund
       - name: Isolated native FIT and receipt host tests
         run: |
-          node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/h71-native.test.mjs
+          node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
