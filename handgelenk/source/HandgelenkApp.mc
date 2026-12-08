@@ -722,6 +722,18 @@ class HandgelenkView extends Ui.View {
         storageOk=journal.writeDraft(resultSnapshot("in_progress"));
         return storageOk;
     }
+    function savedResultStatus(){
+        if(!storageOk||sessionId==null){return "Ikkje ferdig lagra";}
+        // Read this activity's durable acknowledgement, never a previous request's status.
+        for(var i=0;i<journal.count();i+=1){
+            var r=journal.readAt(i);
+            if(r==null||r["id"]==null||!r["id"].equals(sessionId)){continue;}
+            if(r["syncState"]!=null&&r["syncState"].equals("synced")&&r["ggLogId"]!=null){return "GG lagra";}
+            if(r["syncState"]!=null&&r["syncState"].equals("pending")){return "GG ventar på synk";}
+            return "Berre lokal GG-logg";
+        }
+        return "Ikkje ferdig lagra";
+    }
     function saveResult() {
         if(sessionId==null) {storageOk=false;return;}
         storageOk=journal.finalize(resultSnapshot(finishReason),!fit.needsSave());
@@ -921,14 +933,14 @@ class HandgelenkView extends Ui.View {
     function openReview(){
         captureActivityTotals();fit.pause();reviewReady=true;saveIntent=false;zeroSetPrompted=false;reviewChoice=0;reviewPage=0;screen=20;checkpoint();Ui.requestUpdate();
     }
-    function needsZeroSetReview(){return canReviewSets()&&program.totalSets()==0;}
+    function needsZeroSetReview(){return canReviewSets()&&!program.hasMeasured();}
     function reviewSaveAction(){
         if(!reviewReady||saveIntent){return;}
-        if(needsZeroSetReview()&&!zeroSetPrompted){zeroSetPrompted=true;if(hgSimpleProfile()){Ui.requestUpdate();}else{openReviewSets();}return;}
+        // The labelled save action is explicit consent. Never force an editor or a second save.
         saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();
     }
     function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
-    function closeReviewDetails(){screen=20;reviewChoice=1;Ui.requestUpdate();}
+    function closeReviewDetails(){screen=20;reviewChoice=0;Ui.requestUpdate();}
     function canReviewSets(){return reviewReady&&!saveIntent&&program.active&&program.finished&&program.reviewPartIndices().size()>0&&program.totalSets()<60;}
     function reviewPartNo(){return reviewParts[reviewPartPos];}
     function reviewPart(){return program.plan["parts"][reviewPartNo()];}
@@ -1474,7 +1486,7 @@ class HandgelenkView extends Ui.View {
     // Single press confirms after the double-click window; double press only moves focus.
     function primaryChoiceNow(){return screen==19?pauseChoice:reviewChoice;}
     function cancelPrimary(){primaryAt=null;primaryScreen=-1;primaryChoice=-1;}
-    function primaryEligible(){return prefs.touchRequired&&!hgSimpleProfile()&&!commandOpen&&!discarding&&(screen==19||screen==20);}
+    function primaryEligible(){return prefs.touchRequired&&!hgSimpleProfile()&&!commandOpen&&!discarding&&(screen==19||(screen==20&&reviewChoice!=0));}
     function primaryPress(now){
         if(!primaryEligible()){cancelPrimary();select();return;}
         if(primaryAt!=null&&primaryScreen==screen&&primaryChoice==primaryChoiceNow()){
