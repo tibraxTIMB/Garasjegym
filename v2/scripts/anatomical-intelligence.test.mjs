@@ -184,3 +184,18 @@ for(const name of classificationNames){
  if(p.mode!=='mobility')assert.ok(movementPatterns(name).length,name+' missing movement classification')
 }
 console.log('Entire static muscle catalogue has movement classification or intentional mobility exemption')
+
+import {frequencySessionRows} from '../src/lib/exerciseFrequency.js'
+const freqLog={id:'log-1',title:'Same title',workout_date:'2026-12-08'}
+const freqPlan={id:'plan-1',kind:'plan',logId:'log-1',date:'2026-12-08',title:'Same title'}
+const freqActual={id:'log-1',kind:'log',log:freqLog,date:'2026-12-08',title:'Same title'}
+const freqUnlinked={...freqPlan,id:'plan-2',logId:null}
+const freqRows=frequencySessionRows({planned:[freqPlan,freqUnlinked],performed:[freqActual]})
+assert.equal(freqRows.length,2)
+const linked=freqRows.find(r=>r.key==='log:log-1')
+assert.equal(linked.planned.length,1)
+assert.equal(linked.performed.length,1)
+assert.equal(linked.log,freqLog)
+assert.equal(freqRows.find(r=>r.key==='plan:plan-2').performed.length,0)
+assert.equal(frequencySessionRows({planned:[{...freqPlan,logId:null}],performed:[freqActual]}).length,2)
+console.log('Exercise frequency linked display rows retain independent evidence')
