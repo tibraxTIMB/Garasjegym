@@ -89,3 +89,23 @@ test('idle strength preview exposes existing Garmin download and launch actions,
  eligible=true;v.program.active=true;assert.ok(!Array.from(menu.call(v)).some(s=>s.startsWith('Garmin:')));
  v.program.active=false;v.sessionId='pending';assert.ok(!Array.from(menu.call(v)).some(s=>s.startsWith('Garmin:')));
 });
+
+test('native handoff eligibility is conservative, shape matched to server; no mapping guesses',()=>{
+ const bridge=read('Bruecke'),from=bridge.indexOf('    function nativeStrengthShape('),end=bridge.indexOf('    function nativeWorkoutHint(',from);
+ assert.ok(from>=0&&end>from);
+ const source=bridge.slice(from,end);
+ const context=vm.createContext({L:{Dictionary:Object,Array:Array,String:String,Number:Number,Float:Number,Double:Number,Long:Number}});
+ // Match Monkey C primitive type checks, rather than JS boxed-primitive semantics.
+ const code=source.replace(/([\w]+(?:\["[^"]+"\])?) instanceof L\.Number/g,'Number.isInteger($1)').replace(/([\w]+(?:\["[^"]+"\])?) instanceof L\.(?:Float|Double|Long)/g,'(typeof $1==="number")').replace(/([\w]+(?:\["[^"]+"\])?) instanceof L\.String/g,'(typeof $1==="string")').replace(/([\w]+(?:\["[^"]+"\])?) instanceof L\.Dictionary/g,'($1!==null&&typeof $1==="object"&&!Array.isArray($1))').replace(/([\w]+(?:\["[^"]+"\])?) instanceof L\.Array/g,'Array.isArray($1)').replaceAll('.length()','.length').replaceAll('.size()','.length');
+ vm.runInContext('String.prototype.equals=function(x){return this==x};'+code,context);
+ const plan={version:1,format:'Strength',parts:[{format:'Strength',mode:6,warm:false,transition:0,items:[{id:'fixture',sets:3,reps:5,kg:22.5,slot:''}]}]};
+ const check=x=>vm.runInContext('nativeStrengthShape('+JSON.stringify(x)+')',context);
+ assert.equal(check(plan),true);
+ for(const patch of [{kg:null},{kg:454},{sets:21},{reps:0},{slot:'1'},{roundReps:[5,4]},{durationSeconds:30},{distanceMeters:500},{calories:10}]){
+  const p=structuredClone(plan);Object.assign(p.parts[0].items[0],patch);assert.equal(check(p),false,JSON.stringify(patch));
+ }
+ assert.equal(check({...plan,parts:[...plan.parts,...plan.parts]}),false);
+ assert.equal(check({...plan,engine:{participation:'partner'}}),false);
+ assert.equal(check({...plan,format:'EMOM'}),false);
+ assert.match(bridge,/if\(!nativeStrengthShape\(p\)\)\{return false;\}/);
+});
