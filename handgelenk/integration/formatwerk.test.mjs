@@ -58,3 +58,15 @@ test('native strength hint is discoverable, but does not promise Garmin readines
  assert.equal(hint.call(v,null),null);
  assert.match(app,/if\(nativeCommandEligible\(\)&&bridge.nativeWorkoutEligible\(program.plan\)\)/);
 });
+
+test('EMOM quick confirmation cannot double-log a single-movement slot or log a rest slot',()=>{
+ const state=method(app,'emomQuickState',{idiv:(a,b)=>Math.trunc(a/b)});
+ const part={warm:false};
+ const engine={mode:1,state:1,prep:false,every:60,elapsed:()=>65000,laps:[20,63],lapCount(){return this.laps.length}};
+ const v={engine,program:{active:true,part:()=>part},face:{plannedRows:()=>[0]}};
+ assert.equal(state.call(v,65000),2);
+ engine.elapsed=()=>120000;assert.equal(state.call(v,120000),0);
+ v.face.plannedRows=()=>[];assert.equal(state.call(v,120000),1);
+ v.face.plannedRows=()=>[0,1];assert.equal(state.call(v,120000),0);
+ engine.state=2;assert.equal(state.call(v,120000),0);
+});
