@@ -195,12 +195,15 @@ export function parseCompositeScoreTime(value) {
  return match?Number(match[1])*60+Number(match[2]):NaN
 }
 
+export function isRoundForTime(block={}){
+ return block.format==='For Time'||['Couplet','Triplet'].includes(block.format)&&(block.combination_mode||block.combinationMode)==='For Time'
+}
 export function compositeScoredBlocks(blockSummary=[],overrides={}) {
  return (Array.isArray(blockSummary)?blockSummary:[]).map(block=>{
   const changed=overrides?.[block.id]||{}
   const format=String(block.format||'')
   const next={...block}
-  if(format==='AMRAP'||(['Couplet','Triplet'].includes(format)&&block.combination_mode==='AMRAP')){
+  if(format==='AMRAP'||(['Couplet','Triplet'].includes(format)&&block.combination_mode==='AMRAP')||isRoundForTime(block)){
    next.roundsCompleted=changed.rounds===''||changed.rounds==null ? Number(block.roundsCompleted)||0 : Number(changed.rounds)
    next.extra_reps=changed.extraReps===''||changed.extraReps==null ? Number(block.extra_reps)||0 : Number(changed.extraReps)
   }
