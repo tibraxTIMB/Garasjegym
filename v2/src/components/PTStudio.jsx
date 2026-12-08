@@ -55,7 +55,7 @@ function Pill({children,tone=''}) { return <span className={'pt2-pill gg-info-st
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function dateLabel(value) { return value ? new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}) : 'Ikkje sett' }
 
-export default function PTStudio({ profile, dailyWod=null, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusSessionId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null, initialTemplateId=null }) {
+export default function PTStudio({ profile, dailyWod=null, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusSessionId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null, initialTemplateId=null, contextRef }) {
  const staff = isStaff(profile)
  const canManageClients = staff || coachMode
  const [loading,setLoading] = useState(true)
@@ -66,11 +66,13 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [error,setError] = useState('')
  const [notice,setNotice] = useState('')
  const [members,setMembers] = useState([])
- const [clientId,setClientId] = useState(initialClientId||'')
+ const contextKey=JSON.stringify([initialClientId,initialTab,initialWorkspace,focusSessionId,focusRequestId,focusServiceRequest,focusGroupClassId])
+ const restoredContext=useRef(contextRef?.current?.owner===profile.id&&contextRef.current.contextKey===contextKey?contextRef.current:null).current
+ const [clientId,setClientId] = useState(restoredContext?.clientId||initialClientId||'')
  const [programTargetClientId,setProgramTargetClientId] = useState('')
- useEffect(()=>{if(initialWorkspace)setWorkspace(initialWorkspace)},[initialWorkspace])
- useEffect(()=>{if(initialTab){setTab(initialTab==='ny-kartlegging'?'tenester':initialTab);if(initialTab==='ny-kartlegging'&&!canManageClients)setShowIntake(true)}},[initialTab,canManageClients])
- const [workspace,setWorkspace] = useState('studio')
+ useEffect(()=>{if(!initialWorkspaceMounted.current){initialWorkspaceMounted.current=true;if(restoredContext)return}if(initialWorkspace)setWorkspace(initialWorkspace)},[initialWorkspace])
+ useEffect(()=>{if(!initialTabMounted.current){initialTabMounted.current=true;if(restoredContext)return}if(initialTab){setTab(initialTab==='ny-kartlegging'?'tenester':initialTab);if(initialTab==='ny-kartlegging'&&!canManageClients)setShowIntake(true)}},[initialTab,canManageClients])
+ const [workspace,setWorkspace] = useState(restoredContext?.workspace||'studio')
  const [showCustomerPicker,setShowCustomerPicker] = useState(false)
  const followupTab=id=>{setAssignRequest(null);setFocusedPtReview(null);setTab(id);setShowCustomerPicker(false)}
  const [customerSearch,setCustomerSearch] = useState('')
@@ -87,7 +89,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const refreshCalendar=()=>setCalendarRevision(n=>n+1)
  const [intakePreview,setIntakePreview] = useState(null)
  const [rankCounts,setRankCounts] = useState(null)
- useEffect(()=>{if(initialClientId)setClientId(initialClientId)},[initialClientId])
+ useEffect(()=>{if(!initialClientMounted.current){initialClientMounted.current=true;if(restoredContext)return}if(initialClientId)setClientId(initialClientId)},[initialClientId])
  useEffect(()=>{if(focusRequestId)setTab('pt-timar')},[focusRequestId])
  const [intakes,setIntakes] = useState([])
  const [goals,setGoals] = useState([])
@@ -98,7 +100,9 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [sessions,setSessions] = useState([])
  const [checkins,setCheckins] = useState([])
  const [wods,setWods] = useState([])
- const [tab,setTab] = useState('oversikt')
+ const [tab,setTab] = useState(restoredContext?.tab||'oversikt')
+ const initialTabMounted=useRef(false),initialClientMounted=useRef(false),initialWorkspaceMounted=useRef(false)
+ useEffect(()=>{if(contextRef)contextRef.current={owner:profile.id,contextKey,clientId,workspace,tab}},[contextRef,profile.id,contextKey,clientId,workspace,tab])
  const [showIntake,setShowIntake] = useState(false)
   const [intakeRequestState,setIntakeRequestState] = useState('not_requested')
  const [showGoal,setShowGoal] = useState(false)

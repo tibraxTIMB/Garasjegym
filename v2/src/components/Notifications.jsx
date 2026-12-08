@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom'
 import {Bell,CheckCheck,Coffee,CalendarDays,MessageCircle,UserRound,Info,Check,AlertTriangle,Archive,ArrowUpRight,ClipboardCheck,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {maintenanceOverview,maintenanceReminders} from '../lib/maintenancePlan.js'
+import {notificationPending,notificationAttention} from '../lib/notificationState.js'
 import {missingPtLeadAlerts} from '../lib/ptNotificationSafety.js'
 
 const icons={coffee:Coffee,booking:CalendarDays,pt:UserRound,community:MessageCircle,system:Info,general:Bell,group:CalendarDays}
@@ -35,13 +36,14 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
  const urgent=allItems.filter(x=>x.priority==='urgent'&&x.status==='open'&&!x.archived_at&&!isExpired(x)).length
  const actionItems=allItems.filter(x=>x.requires_action&&x.status==='open'&&!x.archived_at&&!isExpired(x))
  const ackItems=allItems.filter(x=>x.requires_ack&&!x.acknowledged_at&&x.status==='open'&&!x.archived_at&&!isExpired(x))
- const unread=allItems.filter(x=>!x.is_read&&!x.archived_at&&!isExpired(x)).length
+ const unread=allItems.filter(x=>!x.is_read&&!x.archived_at&&!isExpired(x)&&x.status==='open').length
+ const attention=allItems.filter(x=>notificationAttention(x)).length
  const visible=useMemo(()=>allItems.filter(x=>!x.archived_at&&!isExpired(x)).filter(x=>{
   if(tab==='action')return x.requires_action&&x.status==='open'
   if(tab==='ack')return x.requires_ack&&!x.acknowledged_at&&x.status==='open'
   if(tab==='info')return !x.requires_action&&!x.requires_ack&&x.status==='open'
-  if(tab==='history')return x.status!=='open'||x.acknowledged_at
-  return x.status==='open'&&(!x.requires_ack||!x.acknowledged_at)
+  if(tab==='history')return x.status!=='open'||x.acknowledged_at&&!x.requires_action
+  return notificationPending(x)
  }).slice(0,showAll?allItems.length:30),[allItems,tab,showAll])
  async function load(append=false){
   if(append&&loadingMoreRef.current)return
@@ -189,14 +191,14 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
   </Root>
  }
  if(compact){
-  const rows=allItems.filter(x=>!x.archived_at&&!isExpired(x)&&x.status==='open'&&(!x.requires_ack||!x.acknowledged_at)).filter(x=>context==='pt-studio'?x.category==='pt'||x.href?.startsWith('pt-'):context==='group'?x.category==='booking'||x.category==='group'||x.href?.startsWith('group-class:'):true).slice(0,4)
+  const rows=allItems.filter(x=>notificationPending(x)).filter(x=>context==='pt-studio'?x.category==='pt'||x.href?.startsWith('pt-'):context==='group'?x.category==='booking'||x.category==='group'||x.href?.startsWith('group-class:'):true).slice(0,4)
   if(!rows.length&&hideWhenEmpty&&!loading&&!error)return null
   if(!rows.length)return <section className="notification-context"><div className="notification-context-head"><Bell size={16}/><strong>{context==='pt-studio'?'PT-varslingar':context==='group'?'Gruppetime-varslingar':'Varslingar'}</strong><span>0</span></div><p>{loading?'Hentar varsel …':error?'Varslingane er ikkje tilgjengelege akkurat no.':'Ingen oppfølging ventar her.'}</p></section>
   return <section className="notification-context"><div className="notification-context-head"><Bell size={16}/><strong>{context==='pt-studio'?'PT-varslingar':context==='group'?'Gruppetime-varslingar':'Varslingar'}</strong><span>{rows.length}</span></div>{rows.map(renderItem)}</section>
  }
  return <div className="notification-wrap">
-  <button type="button" className="icon-button notification-trigger" aria-label={urgent?urgent+' hastar-varsel':unread?unread+' uleste varsel':'Varslingssenter'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
-   <Bell size={21}/>{(unread+actionItems.length+ackItems.length)>0&&<span className={'notification-badge '+(urgent?'urgent':'')}>{Math.min(99,Math.max(unread,actionItems.length+ackItems.length))}</span>}
+  <button type="button" className="icon-button notification-trigger" aria-label={urgent?urgent+' hastar-varsel':attention?attention+' varsel ventar':'Varslingssenter'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+   <Bell size={21}/>{attention>0&&<span className={'notification-badge '+(urgent?'urgent':'')}>{Math.min(99,attention)}</span>}
   </button>
   {open&&createPortal(<><button type="button" className="notification-dismiss" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}/><section ref={panelRef} className="notification-panel notification-panel-v2" role="dialog" aria-modal="true" aria-labelledby="gg-notification-title">
    <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>

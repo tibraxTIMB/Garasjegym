@@ -12,11 +12,12 @@ import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 const toLocalInput=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
 const types=[['pt','PT-time'],['class','Gruppetime'],['meeting','Møte'],['maintenance','Drift'],['other','Anna'],['daily','Dagens WOD'],['assigned','Tildelt WOD']]
 const tone={pt:'pt',class:'class',meeting:'meeting',maintenance:'maintenance',other:'other',daily:'class',assigned:'pt'}
-export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onInitialActionConsumed}){
- const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1)),[focusDay,setFocusDay]=useState(()=>new Date())
+export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onInitialActionConsumed,contextRef}){
+ const saved=useRef(contextRef?.current||null).current
+ const [month,setMonth]=useState(()=>saved?.month?new Date(saved.month):new Date(new Date().getFullYear(),new Date().getMonth(),1)),[focusDay,setFocusDay]=useState(()=>saved?.focusDay?new Date(saved.focusDay):new Date())
  const [events,setEvents]=useState([]),[sessions,setSessions]=useState([]),[classes,setClasses]=useState([])
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[saving,setSaving]=useState(false),[removing,setRemoving]=useState(false)
- const [mode,setMode]=useState('month'),[showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
+ const [mode,setMode]=useState(saved?.mode||'month'),[showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
  const [title,setTitle]=useState(''),[kind,setKind]=useState('meeting'),[start,setStart]=useState(()=>toLocalInput(new Date())),[end,setEnd]=useState(()=>toLocalInput(new Date(Date.now()+3600000))),[description,setDescription]=useState(''),[client,setClient]=useState('')
  const [clients,setClients]=useState([]),[detail,setDetail]=useState(null)
  const [weekPlanner,setWeekPlanner]=useState(null),[plannedWods,setPlannedWods]=useState([]),[plannedAssignments,setPlannedAssignments]=useState([])
@@ -26,7 +27,8 @@ export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onIn
  const loadSequence=useRef(0),mutationLock=useRef(false)
  const confirmation=useFlowConfirm()
  const press=useRef(null)
- const [showElapsed,setShowElapsed]=useState(false)
+ const [showElapsed,setShowElapsed]=useState(saved?.showElapsed||false)
+ useEffect(()=>{if(contextRef)contextRef.current={month:month.getTime(),focusDay:focusDay.getTime(),mode,showElapsed}},[contextRef,month,focusDay,mode,showElapsed])
  function cancelPress(){if(press.current)clearTimeout(press.current.timer);press.current=null}
  useEffect(()=>()=>cancelPress(),[])
  function beginPress(e,d){if(e.button!==0||e.target.closest('button:not(.calendar-day-number)'))return;cancelPress();const x=e.clientX,y=e.clientY;press.current={x,y,timer:setTimeout(()=>{press.current=null;setFocusDay(d);setQuickDay(d)},550)}}

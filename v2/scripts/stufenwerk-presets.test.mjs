@@ -149,3 +149,19 @@ test('session launch freezes queue and rejects an invalid assessment set',()=>{
  }
  }
 })
+
+test('optional appointment skill persists a real plan row, not a WOD or approval',async()=>{
+ const {appointmentSkillRow,readAppointmentSkill}=await import('../src/lib/appointmentSkill.js')
+ const row=appointmentSkillRow('appointment-a','pullup',2,5,'technique',0)
+ const part=readAppointmentSkill(row)
+ assert.equal(row.session_id,'appointment-a')
+ assert.equal(row.phase,'technique')
+ assert.equal(row.sets,null)
+ assert.equal(part.skill.stage,2)
+ assert.equal(part.skill.minutes,5)
+ assert.equal('assessed_level' in row,false)
+ assert.equal('wod_id' in row,false)
+ assert.equal(readAppointmentSkill({...row,notes:'Normal trainer note'}),null)
+ assert.equal(readAppointmentSkill({...row,reps:'20 min'}),null)
+ assert.throws(()=>appointmentSkillRow('appointment-a','pullup',2,5,'main',0))
+})
