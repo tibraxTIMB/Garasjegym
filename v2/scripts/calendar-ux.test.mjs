@@ -27,11 +27,11 @@ test('database date-only values retain their local day',()=>{
  assert.equal(localCalendarDay('broken'), '')
 })
 
-test('mobile navigation centres a distinct Økt action and exposes timeplan for staff',()=>{
+test('mobile navigation centres a distinct Tren action and exposes timeplan for staff',()=>{
  const nav=read('../src/components/AppMobileNavigation.jsx')
  const app=read('../src/App.jsx')
  assert.match(nav,/\['oversikt', 'wod', 'trening', 'timeplan', 'mi-side'\]/)
- assert.match(nav,/id === 'trening'\) return 'Økt'/)
+ assert.match(nav,/id === 'trening'\) return 'Tren'/)
  assert.match(nav,/id === 'timeplan'\) return 'Kalender'/)
  assert.match(nav,/app-mobile-nav-item--start/)
  assert.match(app,/const staffNavigation=sections\.filter\(item=>item\.id!=='pt-info'\)/)
