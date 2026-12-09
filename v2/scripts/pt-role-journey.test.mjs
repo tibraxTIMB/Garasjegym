@@ -248,3 +248,20 @@ test('MEISTERWERK: one contextual action, explicit client switch and guarded mut
  assert.match(prep,/\(opened\|\|expanded\)&&<PreparationDetails/)
  assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf('useInventoryCapacity(items'))
 })
+
+test('member plan list uses only their active unarchived plan and keeps skill progress separate', () => {
+ const start=studio.indexOf(' const myPrograms = ')
+ const last=studio.indexOf(' const myActivePrograms = ',start)
+ assert.ok(start>=0&&last>start)
+ const select=new Function('programs','profile',studio.slice(start,studio.indexOf('\n',last))+'\nreturn myActivePrograms;')
+ const intro={id:'intro',client_id:'fixture-member',status:'active'}
+ const paused={id:'paused',client_id:'fixture-member',status:'paused'}
+ const archived={id:'archived',client_id:'fixture-member',status:'active',archived_at:'2026-12-01'}
+ const foreign={id:'foreign',client_id:'different-member',status:'active'}
+ assert.deepEqual(select([intro,paused,archived,foreign],{id:'fixture-member'}),[intro])
+ assert.deepEqual(select([paused,archived,foreign],{id:'fixture-member'}),[])
+ assert.match(studio,/myActivePrograms\.map\(p=>/)
+ assert.match(studio,/!myActivePrograms\.length&&<Empty>/)
+ assert.ok(studio.includes('Øvingsprogresjon kan følgjast under Oversikt utan å byta plan.'))
+ assert.match(studio,/<SkillProgress key=\{'my-skill-'\+profile\.id\} memberId=\{profile\.id\}/)
+})
