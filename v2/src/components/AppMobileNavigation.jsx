@@ -30,7 +30,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
   const destinations = last ? [...primary, last] : primary
 
   return (
-    <nav className="app-mobile-nav" data-gg-kachel-nav aria-label="Hovudnavigasjon">
+    <nav className="app-mobile-nav" data-gg-kachel-nav style={{"--gg-nav-count":Math.max(1,destinations.length)}} aria-label="Hovudnavigasjon">
       {destinations.map(item => {
         const Icon = item.id==='mi-side'?ChartNoAxesCombined:item.icon
         const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter'].includes(active))
@@ -51,8 +51,8 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
             onContextMenu={item.id==='oversikt'&&onQuickMenu?e=>e.preventDefault():undefined}
             onClick={() => {if(item.id==='oversikt'&&long.current){long.current=false;return}onNavigate?.(item.id)}}
           >
-            <Icon size={item.id==='trening'?26:20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
-            <span>{title}</span>
+            <Icon size={item.id==='trening'?22:19} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
+            <span>{title==='WOD-bibliotek'?<>WOD-<wbr/>bibliotek</>:title}</span>
           </button>
         )
       })}

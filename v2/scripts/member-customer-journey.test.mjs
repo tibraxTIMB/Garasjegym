@@ -43,13 +43,15 @@ test('customers have one canonical plan and both PT-program and WOD launch paths
   assert.match(app, /onPlan=\{openMyTraining\}/)
 })
 
-test('the home and group timetable lead to a genuine PT enquiry', () => {
+test('the Trenaren tab and group timetable lead to a genuine PT enquiry without duplicate home routes', () => {
   const home = src('../src/components/SimpleCustomerHome.jsx')
   const schedule = src('../src/components/ScheduleHub.jsx')
   const studio = src('../src/components/PTStudio.jsx')
   const app = src('../src/App.jsx')
-  assert.match(home, /Mi PT-oversikt/)
-  assert.match(home, /<strong>Gruppetimar<\/strong>/)
+  const nav=src('../src/components/AppMobileNavigation.jsx')
+  assert.match(nav,/Trenaren/)
+  assert.match(nav,/pt-studio/)
+  assert.doesNotMatch(home,/onContactPT|onSchedule/)
   assert.match(schedule, /Spør om PT/)
   assert.match(studio, /<PTInquiry profile=\{profile\}/)
   assert.match(app, /preparePTEntry\(isPTCoach\?'oversikt':'tenester'\)/)
@@ -187,11 +189,13 @@ test('MEISTERKLASSE home has one local resume entry and keeps other actions acce
  assert.ok(app.indexOf("active!=='trening'&&localSessionOpen")<app.indexOf('<CoachHomePreparation actorId'))
  assert.match(app,/secondary=\{localSessionOpen\|\|!!ownedSynchron\}/)
  assert.match(daily,/secondary\?" gg-daily-secondary":""/)
- assert.ok(home.indexOf('onClick={onFree}')<home.indexOf('{rank&&'))
+ assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
  assert.match(home,/dailyAvailable\|\|sessionOpen/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
  assert.match(home,/onClick=\{onPlan\}/)
- assert.match(home,/onClick=\{onHistory\}/)
+ assert.match(home,/onClick=\{onPR\}/)
+ assert.match(home,/onClick=\{onManual\}/)
+ assert.doesNotMatch(home,/onClick=\{on(?:Free|Wod|History|Schedule|ContactPT)\}/)
 })
 
 test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass history loading',()=>{
@@ -258,7 +262,7 @@ test('BEDIENWERK: the Settings gear always opens Settings after Help',()=>{
 test('KACHELWERK: home and navigation use identified responsive targets and native active buttons',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'), daily=src('../src/components/DailyWodStrip.jsx'),nav=src('../src/components/AppMobileNavigation.jsx')
  const styles=src('../src/styles/mobile/overview.css'),shell=src('../src/styles/mobile/app-shell.css')
- assert.match(home,/gg-kachel-actions/)
+ assert.match(home,/gg-formwerk-actions/)
  assert.match(daily,/data-gg-kachel-daily/)
  assert.match(daily,/onOpen\(wod.id\)/)
  assert.match(nav,/data-gg-kachel-nav/)
@@ -267,4 +271,17 @@ test('KACHELWERK: home and navigation use identified responsive targets and nati
  assert.match(nav,/Trenaren/)
  assert.match(styles,/\.gg-daily-strip\[data-gg-kachel-daily\] \.gg-daily-open\{grid-column:2/)
  assert.match(shell,/white-space:normal;overflow-wrap:normal;overflow:visible;text-overflow:clip/)
+})
+
+
+test('FORMWERK daily presentation uses only real scheduled workout fields',async()=>{
+ const {dailyWodPresentation}=await import('../src/lib/formwerkDailyPresentation.js')
+ const single=dailyWodPresentation({id:'test',name:'AMRAP prøve',format:'AMRAP',duration_minutes:12},'2026-12-09')
+ assert.match(single.stamp,/9/)
+ assert.equal(single.details,'AMRAP · 12 min')
+ assert.equal(dailyWodPresentation({id:'test',name:'Prøve',format:'Samansett',timer_settings:{workout_schema:{duration_seconds:930,wod_engine:{blocks:[{},{},{}]}}}},'2026-12-09').details,'Samansett · 15 min 30 sek · 3 delar')
+ assert.equal(dailyWodPresentation({id:'test',name:'Prøve',format:'Samansett',timer_settings:{workout_schema:{composite_blocks:[{},{}]}}},'2026-12-09').details,'Samansett · 2 delar')
+ assert.equal(dailyWodPresentation({id:'test',name:'Prøve'},'2026-12-09').details,'')
+ assert.equal(dailyWodPresentation({id:'test',name:'Prøve'},'2026-02-30'),null)
+ assert.equal(dailyWodPresentation({id:'test',name:''},'2026-12-09'),null)
 })

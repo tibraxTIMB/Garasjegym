@@ -737,7 +737,10 @@ with sync_playwright() as pw:
                 if screen=="member-calendar":
                     calendar=page.get_by_role("region",name="Min timeplan")
                     calendar.wait_for()
-                    agenda=calendar.locator(".gg-cal-agenda")
+                    if w<700:
+                        expect(calendar.get_by_role("button",name="Timeplan",exact=True)).to_have_attribute("aria-pressed","true")
+                    agenda=calendar.locator(".gg-cal-agenda, .gg-timeview")
+                    expect(agenda).to_have_count(1)
                     # Match the exact event heading, not explanatory text in other cards.
                     ready=agenda.locator("article").filter(has=page.locator("strong").and_(page.get_by_text("Klar programøkt",exact=True)))
                     locked=agenda.locator("article").filter(has=page.locator("strong").and_(page.get_by_text("Låst programøkt",exact=True)))
@@ -749,6 +752,8 @@ with sync_playwright() as pw:
                     assert "17:15" in ready.inner_text()
                     assert "18:30" in locked.inner_text()
                     assert "16:30" in direct.inner_text()
+                    names=["Tildelt kalender-WOD","Klar programøkt","Låst programøkt"]
+                    assert [s for s in agenda.locator("article strong").all_text_contents() if s in names]==names
                     assert locked.get_by_role("button").count()==0
                     assert ready.get_by_role("button",name="Start økt").is_visible()
                     check(page,"member-calendar-ready-locked",w,h)

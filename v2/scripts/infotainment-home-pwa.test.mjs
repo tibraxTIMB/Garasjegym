@@ -19,7 +19,10 @@ test('Infotainment Timer view remains reachable and no private PT sessions appea
 test('Homepage shows daily WOD once and provides immediately accessible main tasks',()=>{
  const app=file('../src/App.jsx')
  const overview=file('../src/components/Overview.jsx')
- assert.match(app,/simpleMode&&active==='oversikt'&&dailyWod/)
+ const daily=app.match(/active==='oversikt'&&dailyWod&&<DailyWodStrip\b/g)
+ assert.equal(daily?.length,1,'one daily card in the shared Home shell')
+ assert.doesNotMatch(app,/<Overview[^>]*dailyWod=/)
+ assert.ok(app.indexOf(daily[0])<app.indexOf('<CoachHomePreparation'),'daily workout precedes staff preparation')
  assert.match(overview,/overview-primary-actions/)
  assert.match(overview,/onNavigate\('trening'\)/)
  assert.match(overview,/onNavigate\('pr-senter'\)/)

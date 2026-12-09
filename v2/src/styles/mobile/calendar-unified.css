@@ -145,3 +145,22 @@
 .gg-cal-agenda-item.daily { border-left-color:#56d4d9; }
 .gg-cal-date { touch-action:pan-y; }
 .calendar-admin .calendar-day { touch-action:pan-y; }
+
+/* The phone Timeplan reads as a schedule, not a stack of cards. */
+.gg-calendar--timeview .gg-cal-legend { display:none; }
+.gg-timeview { display:grid; gap:12px; min-width:0; }
+.gg-timeview-day { min-width:0; }
+.gg-timeview-day>header { display:flex; gap:8px; align-items:center; justify-content:space-between; border-bottom:1px solid #53665a; }
+.gg-timeview-day>header h4 { margin:5px 0; font-size:13px; text-transform:capitalize; }
+.gg-timeview-day>header button { min-height:44px; padding:3px 8px; font-size:11px; }
+.gg-timeview-day>ol { padding:0; margin:0; list-style:none; }
+.gg-timeview-day .gg-cal-agenda-item { grid-template-columns:45px minmax(0,1fr) auto; gap:7px; min-height:46px; border:0; border-bottom:1px solid #38483f; border-left:2px solid #82958a; border-radius:0; padding:2px 0 2px 6px; background:none; }
+.gg-timeview-day .gg-cal-agenda-item>div { gap:1px; }
+.gg-timeview-day .gg-cal-agenda-time { font-size:11px; justify-content:start; }
+.gg-timeview-day .gg-cal-agenda-item>button { grid-column:3; justify-self:end; min-width:44px; min-height:44px; padding:3px 6px; }
+.gg-timeview-empty { margin:7px 0 0; color:#abb9b1; font-size:12px; }
+@media(max-width:700px) {
+ .gg-calendar--timeview { gap:8px; }
+ .gg-calendar--timeview .gg-cal-intro p,.gg-calendar--timeview .gg-cal-intro .section-kicker,.gg-calendar--timeview .gg-cal-intro svg { display:none; }
+ .gg-calendar--timeview .gg-cal-controls { gap:4px; }
+}

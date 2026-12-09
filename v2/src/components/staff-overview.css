@@ -1,0 +1,30 @@
+/* Desktop and mobile share the staff hierarchy; no changes to the app shell or members. */
+.gg-staff-overview{display:grid;gap:12px;min-width:0;color:inherit}
+.gg-staff-overview__heading{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:8px 16px}
+.gg-staff-overview__heading h2{margin:0 0 3px;font-size:clamp(1.28rem,4vw,1.72rem);line-height:1.18}
+.gg-staff-overview__heading p{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;margin:0;font-size:.88rem}
+.gg-staff-overview__owner{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;color:var(--accent,#ffad57)}
+.gg-staff-overview__rank{display:grid;min-width:0;gap:2px;font-size:.84rem;text-align:end}
+.gg-staff-overview__rank small,.gg-staff-overview__tile small,.gg-staff-overview__history small{font-size:.78rem;color:inherit;opacity:.78}
+.gg-staff-overview__grid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.gg-staff-overview__tile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px;min-width:0;padding:8px 10px;text-align:start;color:inherit;background:transparent;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 25%,transparent);border-radius:10px;font:inherit;cursor:pointer}
+.gg-staff-overview__tile:only-child{grid-column:1 / -1}
+.gg-staff-overview__tile--plan{border-color:var(--accent,#ffad57)}
+.gg-staff-overview__tile > span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.gg-staff-overview__tile strong{font-size:.9rem;line-height:1.2}
+.gg-staff-overview__history{min-width:0;border-block-start:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.gg-staff-overview__history summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between;min-height:44px;padding:4px 3px;cursor:pointer;font-weight:650;list-style:none}
+.gg-staff-overview__history summary::-webkit-details-marker{display:none}
+.gg-staff-overview__history summary > span::before{content:'›';display:inline-block;margin-inline-end:7px;transition:transform .12s ease}
+.gg-staff-overview__history[open] > summary > span::before,.gg-staff-overview__ranking[open] > summary > span::before{transform:rotate(90deg)}
+.gg-staff-overview__history ul,.gg-staff-overview__history ol{list-style:none;padding:0;margin:0}
+.gg-staff-overview__history p{font-size:.88rem;margin:0 0 6px}
+.gg-staff-overview__history li button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 3px;color:inherit;background:transparent;border:0;border-block-end:1px solid color-mix(in srgb,currentColor 16%,transparent);text-align:start;font:inherit;cursor:pointer}
+.gg-staff-overview__history li span{min-width:0;overflow-wrap:anywhere}
+.gg-staff-overview__history time{font-size:.76rem;white-space:nowrap}
+.gg-staff-overview__history-links{display:flex;flex-wrap:wrap;gap:0 12px}
+.gg-staff-overview__history-links button{min-height:44px;padding:5px 3px;text-decoration:underline;text-underline-offset:3px;color:inherit;background:none;border:0;font:inherit;font-size:.82rem;cursor:pointer}
+.gg-staff-overview__ranking li{display:flex;justify-content:space-between;gap:8px;padding:5px 3px;font-size:.82rem}
+.gg-staff-overview button:focus-visible,.gg-staff-overview summary:focus-visible{outline:2px solid var(--accent,#ffad57);outline-offset:2px}
+@media (max-width:360px){.gg-staff-overview__grid{grid-template-columns:minmax(0,1fr)}.gg-staff-overview__rank{text-align:start}}
+@media (prefers-reduced-motion:reduce){.gg-staff-overview__history summary > span::before{transition:none}}

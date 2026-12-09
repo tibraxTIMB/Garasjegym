@@ -1,0 +1,9 @@
+/* One actionable preview; detailed instructions and notes stay in PT Studio. */
+.gg-coach-home-prep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-width:0;min-height:56px;padding:8px 10px;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 27%,transparent);border-radius:10px;font:inherit;text-align:start;cursor:pointer}
+.gg-coach-home-prep > svg,.gg-coach-home-prep__action{color:var(--accent,#ffad57)}
+.gg-coach-home-prep__info{display:grid;min-width:0;gap:2px}
+.gg-coach-home-prep__info strong{font-size:.9rem;line-height:1.25;overflow-wrap:anywhere}
+.gg-coach-home-prep__info small,.gg-coach-home-prep__info time{font-size:.78rem;color:inherit;opacity:.82}
+.gg-coach-home-prep__action{display:inline-flex;align-items:center;white-space:nowrap;gap:3px;font-size:.82rem;font-weight:650}
+.gg-coach-home-prep__status{font-size:.82rem}
+.gg-coach-home-prep:focus-visible{outline:2px solid var(--accent,#ffad57);outline-offset:2px}

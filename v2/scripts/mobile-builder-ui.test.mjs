@@ -170,7 +170,7 @@ test('member dashboard shows rank progress compactly and promotes the assigned P
   assert.match(app, /<SimpleCustomerHome/)
   assert.match(app, /onPlan={openMyTraining}/)
   assert.match(home, /Min treningsplan/)
-  assert.match(home, /Plan og avtalar/)
+  assert.match(home, /Planar og tildelingar/)
   assert.match(home, /rankForCount\(rankData.count\)/)
   assert.match(app, /<MyTraining key=.*compactHome/)
   assert.match(overview, /overview-rank-progressbar/)
