@@ -113,3 +113,13 @@ test('new customer PT appointment hands off its saved identity to a locked assig
  assert.ok(dialog.includes('disabled={!!initialAppointmentId||busy}'))
  assert.ok(dialog.includes(".eq('id',appointmentId).eq('client_id',clientId)"))
 })
+
+test('simple calendar omits the PT open button when its destination is unavailable',()=>{
+ const schedule=readFileSync(new URL('../src/components/ScheduleHub.jsx',import.meta.url),'utf8')
+ const calendar=readFileSync(new URL('../src/components/PersonalCalendar.jsx',import.meta.url),'utf8')
+ assert.match(schedule,/simpleMode&&value==='pt'/)
+ assert.match(schedule,/onOpenPT=\{allowedTab\('pt'\)==='pt'\?[^\n]+:undefined\}/)
+ assert.match(calendar,/event\.type==='pt'&&typeof onOpenPT==='function'/)
+ assert.match(calendar,/onOpenPT\?\.\(event\.clientId,event\.sessionId\)/)
+ assert.match(calendar,/type:'pt',title:session\.title/)
+})
