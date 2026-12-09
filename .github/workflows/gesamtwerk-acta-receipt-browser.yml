@@ -1,0 +1,38 @@
+name: ACTA-only synthetic Intro4 browser (no deploy)
+on:
+  push:
+    branches: [qa/gesamtwerk-acta-only-browser-20261209]
+    paths: [.github/workflows/gesamtwerk-acta-receipt-browser.yml, v2/scripts/acta-receipt-browser.py]
+permissions:
+  contents: read
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD^)" = "69bd75b47878e5c72ec1ee5b616e0e367fd699a1"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:composite-wod
+      - run: pip install playwright==1.56.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Exercise actual Training via the isolated audit route
+        run: |
+          npm run help:demo > /tmp/gg-acta-vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python scripts/acta-receipt-browser.py
+      - name: Vite diagnostic
+        if: failure()
+        run: tail -n 100 /tmp/gg-acta-vite.log
