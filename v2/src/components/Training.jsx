@@ -79,6 +79,7 @@ import PRVictoryOverlay from './PRVictoryOverlay.jsx'
 
 const FORMATS = [COMPOSITE_FORMAT,'Fri trening', 'EMOM', 'AMRAP', 'For Time', 'Chipper', 'Couplet', 'Triplet', 'Ladder', 'Death By', 'Tabata', 'Intervall', 'Row Intervals', 'Strength', 'Pyramid', 'Superset', 'Complex', 'Eigen økt', 'Stoppeklokke', 'Nedteljing', 'Tilpassa']
 const RESULT_UNITS = [{value:'m',label:'Meter (m)'},{value:'km',label:'Kilometer (km)'},{value:'cal',label:'Kaloriar (cal)'},{value:'s',label:'Sekund (s)'},{value:'min',label:'Minutt (min)'}]
+const timedAmrapFormat=(format,schema)=>format==='AMRAP'||(['Couplet','Triplet'].includes(format)&&schema?.combination_mode==='AMRAP')
 const canClearResultSet=set=>Boolean(set&&(set.flow_status||hasMeasuredFlowSet(set)))
 const emptyExercise = () => ({ key: crypto.randomUUID(), exercise_id: '', exercise_name: '', uses_height: false, uses_load: true, equipment:'', rowValue:'', rowUnit:'m', workSeconds:'', sets: [{ reps: '', load_kg: '', time_text: '', time_seconds: '', height_cm: '' }] })
 const pad = (n) => String(n).padStart(2, '0')
@@ -320,6 +321,8 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   const stationList = Array.isArray(stationPlan.stations) && stationPlan.stations.length ? stationPlan.stations : (schema?.items || []).map((item,index)=>({...item,station_number:index+1}))
   const stationCount = Math.max(1, Number(stationPlan.station_count) || stationList.length || 1)
   const prepCountdown = schema?.prep_countdown===true
+  const isAmrap=timedAmrapFormat(format,schema)
+  const standaloneIndividualAmrap=!timerWindow&&isAmrap&&!samspel&&!personalYgig
   const isCountdown = prepCountdown||samspelNoncompetitive(samspel)||['AMRAP', 'Nedteljing'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isForTime = ['For Time', 'Chipper'].includes(format) || (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'For Time')
   const roundSequence=!samspel&&['For Time','AMRAP','EMOM'].includes(format)?sharedRoundReps(schema?.items?.length?schema.items:exerciseList):[]
@@ -542,7 +545,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   const samspelIndex=samspelContext?samspelSwapIndex(samspel,samspelContext):null
   const samspelLive=samspelContext?samspelRotation(samspel,samspelContext):null
   useEffect(()=>{const cue=samspelCueStep(lastSamspelCueRef.current,samspelIndex,{running,finished:timerLimitReached});lastSamspelCueRef.current=cue.next;if(cue.signal)playSignal(cue.signal)},[samspelIndex,running,timerLimitReached])
-  useEffect(() => { onSnapshot({ elapsed, laps,standalone_for_time_partial:standaloneRoundForTime&&phase==='AVBROTEN',guided_rep_count:guidedReps?guided.count:null,guided_rep_total:guidedReps?guided.total:null,guided_confirmed_reps:guidedReps?guided.reps:null,shortened:confirmedEmomFinish.current?.shortened===true, chipper_confirmed_count:guidedChipper?doneCount:null,chipper_all_goals_confirmed:format==='Chipper'&&chipperDone, samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:samspelLive?.nextSwitchSeconds??null,samspel_rotation:samspelIndex,ghost_target:target, samspel_swaps:samspelIsManual(samspel)?samspelSwaps:[], roundsCompleted: isDeathBy ? deathByCompletedRounds : isLadder ? ladderCompletedRounds : (isStationCircuit||isTimedInterval) ? fixedSlotState.roundsCompleted : isEMOM ? (confirmedEmomFinish.current?.rounds??Math.min(Math.floor(target/emomCycle),Math.floor(elapsed/emomCycle))) : guidedReps?guided.rounds:(isAmrap||plannedForTimeRounds) ? laps.length : round, death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null, death_by_failed_round:isDeathBy?deathByStatus.failedRound:null, death_by_interval_seconds:isDeathBy?deathByStatus.intervalSeconds:null, ladder_completed_rounds:isLadder?ladderCompletedRounds:null, ladder_finished:isLadder?ladderProgress.finished:null, phase, running, remaining:remainingTotal, displayTime:primaryTime, countdown:isCountdown||isEMOM||isDeathBy||isTimedInterval||isStationCircuit||hasTimeCap, currentRound, hasStarted, countdownDeadline, savedAt:Date.now() }) }, [elapsed, laps, standaloneRoundForTime, repStep, guidedReps, chipperDone, doneCount, guidedChipper, target, samspelIndex, samspelSwaps, samspel, round, deathByCompletedRounds, ladderCompletedRounds, phase, running, isCountdown, isDeathBy, onSnapshot, isStationCircuit, cycle, stationCount, stationPlan.rounds, schema?.rounds, rounds, remainingTotal, primaryTime, currentRound, hasStarted, countdownDeadline])
+  useEffect(() => { onSnapshot({ elapsed, laps,...(standaloneIndividualAmrap?{session_ended_early:phase==='AVBROTEN'}:{}),standalone_for_time_partial:standaloneRoundForTime&&phase==='AVBROTEN',guided_rep_count:guidedReps?guided.count:null,guided_rep_total:guidedReps?guided.total:null,guided_confirmed_reps:guidedReps?guided.reps:null,shortened:confirmedEmomFinish.current?.shortened===true, chipper_confirmed_count:guidedChipper?doneCount:null,chipper_all_goals_confirmed:format==='Chipper'&&chipperDone, samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:samspelLive?.nextSwitchSeconds??null,samspel_rotation:samspelIndex,ghost_target:target, samspel_swaps:samspelIsManual(samspel)?samspelSwaps:[], roundsCompleted: isDeathBy ? deathByCompletedRounds : isLadder ? ladderCompletedRounds : (isStationCircuit||isTimedInterval) ? fixedSlotState.roundsCompleted : isEMOM ? (confirmedEmomFinish.current?.rounds??Math.min(Math.floor(target/emomCycle),Math.floor(elapsed/emomCycle))) : guidedReps?guided.rounds:(isAmrap||plannedForTimeRounds) ? laps.length : round, death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null, death_by_failed_round:isDeathBy?deathByStatus.failedRound:null, death_by_interval_seconds:isDeathBy?deathByStatus.intervalSeconds:null, ladder_completed_rounds:isLadder?ladderCompletedRounds:null, ladder_finished:isLadder?ladderProgress.finished:null, phase, running, remaining:remainingTotal, displayTime:primaryTime, countdown:isCountdown||isEMOM||isDeathBy||isTimedInterval||isStationCircuit||hasTimeCap, currentRound, hasStarted, countdownDeadline, savedAt:Date.now() }) }, [elapsed, laps, standaloneIndividualAmrap, standaloneRoundForTime, repStep, guidedReps, chipperDone, doneCount, guidedChipper, target, samspelIndex, samspelSwaps, samspel, round, deathByCompletedRounds, ladderCompletedRounds, phase, running, isCountdown, isDeathBy, onSnapshot, isStationCircuit, cycle, stationCount, stationPlan.rounds, schema?.rounds, rounds, remainingTotal, primaryTime, currentRound, hasStarted, countdownDeadline])
 
   useEffect(() => {
     if (!running) return
@@ -593,7 +596,6 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
     onBackground()
   }
 
-  const isAmrap = format === 'AMRAP' || (['Couplet','Triplet'].includes(format) && schema?.combination_mode === 'AMRAP')
   const isStopwatch = ['Stoppeklokke', 'Fri trening', 'Strength', 'Pyramid', 'Superset', 'Complex', 'Eigen økt'].includes(format) ||
     (['Couplet', 'Triplet'].includes(format) && schema?.combination_mode === 'Open')
   const showTimeCap = hasTimeCap
@@ -635,7 +637,8 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   }
   const autoLaunchRef = useRef(false)
   useEffect(()=>{if(autoStartOnMount&&!autoLaunchRef.current){autoLaunchRef.current=true;beginWorkout(false)}},[autoStartOnMount])
-  const finishCurrent=(allGoalsConfirmed=false,confirmedCount=doneCount,endSession=false,includeCurrentEmom=false,confirmedRepSteps=repStep)=>{const confirmed=guidedRepProgress(guidedPlan,confirmedRepSteps);const finalElapsed=timerRunStartedAt.current===null?elapsed:Math.max(elapsed,elapsedSecondsFromTimestamp(timerRunStartedAt.current,timerRunBaseElapsed.current));const finalPhase=phase==='TIDSGRENSE'||hasTimeCap&&finalElapsed>=capDuration?'TIDSGRENSE':guidedReps&&!confirmed.complete||endSession&&!stageIsComplete||standaloneRoundForTime&&laps.length<plannedForTimeRounds?'AVBROTEN':isDeathBy&&deathByStatus.failed?'FERDIG':'FULLFØRT';const frozenElapsed=isCountdown?Math.min(target,finalElapsed):hasTimeCap?Math.min(capDuration,finalElapsed):finalElapsed;setChipperDone(format==='Chipper'&&allGoalsConfirmed===true&&finalPhase!=='TIDSGRENSE');timerRunStartedAt.current=null;scheduledStartedAt.current=null;setCountdownDeadline(null);setCountdownRemaining(0);setElapsed(frozenElapsed);setRunning(false);setPhase(finalPhase);stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();const shortened=!endSession&&isEMOM&&!samspel&&frozenElapsed<target;if(shortened)confirmedEmomFinish.current={rounds:completedEmomSlots(frozenElapsed,emomCycle,target,includeCurrentEmom),shortened:true};const finalSnapshot={elapsed:frozenElapsed,standalone_for_time_partial:standaloneRoundForTime&&finalPhase==='AVBROTEN',guided_rep_count:guidedReps?confirmed.count:null,guided_rep_total:guidedReps?confirmed.total:null,guided_confirmed_reps:guidedReps?confirmed.reps:null,shortened,chipper_confirmed_count:guidedChipper?(allGoalsConfirmed&&finalPhase!=='TIDSGRENSE'?sharedTargets.length:confirmedCount):null,chipper_all_goals_confirmed:format==='Chipper'&&allGoalsConfirmed===true&&finalPhase!=='TIDSGRENSE',laps:[...laps],ghost_target:target,samspel_swaps:samspelIsManual(samspel)?[...samspelSwaps]:[],samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:null,samspel_rotation:samspelIndex,roundsCompleted:guidedReps?confirmed.rounds:isDeathBy?deathByCompletedRounds:isLadder?ladderCompletedRounds:(isAmrap||plannedForTimeRounds)?laps.length:(isStationCircuit||isTimedInterval)?fixedSlotState.roundsCompleted:isEMOM?completedEmomSlots(frozenElapsed,emomCycle,target,includeCurrentEmom):round,death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null,death_by_failed_round:isDeathBy?deathByStatus.failedRound:null,ladder_completed_rounds:isLadder?ladderCompletedRounds:null,ladder_finished:isLadder?ladderProgress.finished:null,phase:finalPhase,hasStarted,running:false,savedAt:Date.now()};if(endSession&&onEndSession)onEndSession(finalSnapshot);else onFinish(finalSnapshot)}
+  // A clocked standalone AMRAP has a fixed work time, even when rounds were logged.
+  const finishCurrent=(allGoalsConfirmed=false,confirmedCount=doneCount,endSession=false,includeCurrentEmom=false,confirmedRepSteps=repStep)=>{const confirmed=guidedRepProgress(guidedPlan,confirmedRepSteps);const finalElapsed=timerRunStartedAt.current===null?elapsed:Math.max(elapsed,elapsedSecondsFromTimestamp(timerRunStartedAt.current,timerRunBaseElapsed.current));const earlyAmrap=standaloneIndividualAmrap&&finalElapsed<target;const finalPhase=phase==='TIDSGRENSE'||hasTimeCap&&finalElapsed>=capDuration?'TIDSGRENSE':earlyAmrap||guidedReps&&!confirmed.complete||endSession&&!stageIsComplete||standaloneRoundForTime&&laps.length<plannedForTimeRounds?'AVBROTEN':isDeathBy&&deathByStatus.failed?'FERDIG':'FULLFØRT';const frozenElapsed=isCountdown?Math.min(target,finalElapsed):hasTimeCap?Math.min(capDuration,finalElapsed):finalElapsed;setChipperDone(format==='Chipper'&&allGoalsConfirmed===true&&finalPhase!=='TIDSGRENSE');timerRunStartedAt.current=null;scheduledStartedAt.current=null;setCountdownDeadline(null);setCountdownRemaining(0);setElapsed(frozenElapsed);setRunning(false);setPhase(finalPhase);stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();const shortened=!endSession&&isEMOM&&!samspel&&frozenElapsed<target;if(shortened)confirmedEmomFinish.current={rounds:completedEmomSlots(frozenElapsed,emomCycle,target,includeCurrentEmom),shortened:true};const finalSnapshot={elapsed:frozenElapsed,...(earlyAmrap?{session_ended_early:true}:{}),standalone_for_time_partial:standaloneRoundForTime&&finalPhase==='AVBROTEN',guided_rep_count:guidedReps?confirmed.count:null,guided_rep_total:guidedReps?confirmed.total:null,guided_confirmed_reps:guidedReps?confirmed.reps:null,shortened,chipper_confirmed_count:guidedChipper?(allGoalsConfirmed&&finalPhase!=='TIDSGRENSE'?sharedTargets.length:confirmedCount):null,chipper_all_goals_confirmed:format==='Chipper'&&allGoalsConfirmed===true&&finalPhase!=='TIDSGRENSE',laps:[...laps],ghost_target:target,samspel_swaps:samspelIsManual(samspel)?[...samspelSwaps]:[],samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:null,samspel_rotation:samspelIndex,roundsCompleted:guidedReps?confirmed.rounds:isDeathBy?deathByCompletedRounds:isLadder?ladderCompletedRounds:(isAmrap||plannedForTimeRounds)?laps.length:(isStationCircuit||isTimedInterval)?fixedSlotState.roundsCompleted:isEMOM?completedEmomSlots(frozenElapsed,emomCycle,target,includeCurrentEmom):round,death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null,death_by_failed_round:isDeathBy?deathByStatus.failedRound:null,ladder_completed_rounds:isLadder?ladderCompletedRounds:null,ladder_finished:isLadder?ladderProgress.finished:null,phase:finalPhase,hasStarted,running:false,savedAt:Date.now()};if(endSession&&onEndSession)onEndSession(finalSnapshot);else onFinish(finalSnapshot)}
   const confirmRepStep=()=>{
     if(!guidedReps||!guided.current||!running||timerLimitReached||!claimManualAction('guided-rep'))return
     const next=guided.count+1;setRepStep(next)
@@ -671,7 +674,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
     const missingLevel=!!(item.prescription_levels||item.levels)&&!savedLevel
     const setReps=(item.sets||[]).map(set=>String(set.reps??'').trim()).filter(Boolean)
     const uniqueReps=[...new Set(setReps)]
-    const rawReps=savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.reps??'').trim()
+    const rawReps=savedLevel?.reps != null ? String(savedLevel.reps).trim() : uniqueReps.join(' / ') || String(item.amrap_target_reps??item.reps??'').trim()
     const reps=guidedReps?String(guidedPlan.find(step=>step.index===exerciseList.indexOf(item)&&step.round===(guided.current?.round||plannedForTimeRounds))?.reps||''):isDeathBy ? String(deathByStatus.targetReps) : isLadder ? String(ladderProgress.targetReps||'') : roundSequence.length?repsAtRound(rawReps,isEMOM?currentEmomRound-1:laps.length,{cycle:format==='AMRAP'||isEMOM}):rawReps
     const side=getWodSideLabel(item,activePrescription)
     const details=item.is_rest?[`${Number(item.rest_duration_seconds)||30} sek`]:[
@@ -1327,6 +1330,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   useEffect(()=>{if(finishOpen&&error)resultAlertRef.current?.focus()},[finishOpen,error])
   useEffect(()=>{const correction=resultCorrectionRef.current;if(!finishOpen||!correction)return;const field=typeof correction==='string'?correction:correction.field;const scoped=typeof correction==='object'&&correction.itemIndex!=null?resultBodyRef.current?.querySelector('[data-flow-item="'+correction.itemIndex+'"]'):null;const row=scoped&&correction.setIndex!=null&&scoped.dataset.flowSet!==String(correction.setIndex)?scoped.querySelector('[data-flow-set="'+correction.setIndex+'"]'):scoped;const target=(row||resultBodyRef.current)?.querySelector('[data-result-field="'+field+'"]')||resultBodyRef.current?.querySelector('[data-result-field="'+field+'"]');if(target){const details=target.closest('details');if(details)details.open=true;target.focus();target.scrollIntoView({block:'nearest'})}resultCorrectionRef.current=null},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary,flowDetailed,error])
   const resultItem=items[activeExerciseIndex]
+  const plannedResultReps=Number(resultItem?.prescription_levels?.[wodLevel]?.reps??resultItem?.amrap_target_reps)
   const showClearedSet=clearedResultSet?.token===saveToken&&clearedResultSet.key===resultItem?.key&&clearedResultSet.index===resultSetIndex&&!canClearResultSet(resultItem?.sets?.[resultSetIndex])
   useEffect(()=>{if(showClearedSet)clearedSetNoticeRef.current?.focus({preventScroll:true})},[showClearedSet])
   const flowSchema=source?.timer_settings?.workout_schema||{}
@@ -1790,6 +1794,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const orderedSchemaItems = sortWodItems(getWodSchemaItems(schema))
     const clearPlannedResults=forResult||wod?.format===COMPOSITE_FORMAT||samspelPairedEmom(samspelConfig(schema))||samspelChipper(samspelConfig(schema))||samspelRelay(samspelConfig(schema))||samspelNoncompetitive(samspelConfig(schema))||samspelClockedEmom(samspelConfig(schema))||samspelStrength(samspelConfig(schema))
     const selectedLevel=schema?.prescription||'rx'
+    const amrapActualOnly=!forResult&&timedAmrapFormat(wod?.format,schema)&&!samspelConfig(schema)
     if(schema?.library_category==='warmup')orderedSchemaItems.sort((a,b)=>({specific_prep:0,movement_rehearsal:1}[a.warmup_phase||'specific_prep']??0)-({specific_prep:0,movement_rehearsal:1}[b.warmup_phase||'specific_prep']??0))
     if (orderedSchemaItems.length) {
       setItems(orderedSchemaItems.map((item,itemIndex) => {
@@ -1800,6 +1805,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         const fillStandaloneEmom=standaloneSlots>0&&Number.isInteger(standaloneReps)&&standaloneReps>0&&!item.is_rest&&item.reps_mode!=='amrap'
         const setsForResult=fillStandaloneEmom?Array.from({length:standaloneSlots},(_,i)=>preparedSets[i]||preparedSets[0]||{}):preparedSets
         const plannedReps=fillStandaloneEmom?standaloneReps:prescribedReps
+        // The legacy prescription stays available to the timer, not as an entered set.
+        const legacyAmrapReps=amrapActualOnly?([...new Set(preparedSets.map(set=>String(set.reps??'').trim()).filter(Boolean))].join(' / ')||item.reps):undefined
         return ({
         ...emptyExercise(),
         exercise_id: item.exercise_id || '',
@@ -1816,6 +1823,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         rest_duration_seconds: item.rest_duration_seconds == null ? null : Number(item.rest_duration_seconds),
         reps_mode: item.reps_mode || 'fixed',
         prescription_levels: item.levels || null,
+        ...(amrapActualOnly?{amrap_target_reps:legacyAmrapReps}:{}),
         side_mode: item.side_mode || null,
         prescription_label: doseLabel(item,selectedLevel,doseVariant),
         prescribed_sets_prefilled:!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom),
@@ -1837,7 +1845,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           sets: item.sets || [],
         }).usesLoad,
         sets: setsForResult.length ? setsForResult.map(set => ({
-          reps: customComplex||retrospective?'':(fillFixedEmom||fillStandaloneEmom) ? String(plannedReps) : clearPlannedResults ? '' : set.reps == null ? '' : String(set.reps),
+          reps: customComplex||retrospective||amrapActualOnly?'':(fillFixedEmom||fillStandaloneEmom) ? String(plannedReps) : clearPlannedResults ? '' : set.reps == null ? '' : String(set.reps),
           planned_fields:!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom)?['reps']:[],
           load_kg: clearPlannedResults ? '' : customComplex ? '' : set.load_kg == null ? '' : String(set.load_kg),
           time_text: clearPlannedResults ? '' : set.tempo || '',
@@ -1845,7 +1853,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           rir:'',
           height_cm: '',
         })) : [{
-          reps: clearPlannedResults ? '' : customComplex ? '' : item.reps == null ? '' : String(item.reps),
+          reps: clearPlannedResults ? '' : (customComplex||amrapActualOnly||item.reps==null) ? '' : String(item.reps),
           load_kg: clearPlannedResults ? '' : customComplex ? '' : item.load_kg == null ? '' : String(item.load_kg),
           time_text: '',
           time_seconds: '',
@@ -2286,7 +2294,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
                     {resultItem.uses_height&&<label>Høgd (cm)<FlowNumberInput aria-label={'Sett '+(setIndex+1)+' høgd i centimeter'} type="number" inputMode="numeric" min="1" step="1" data-result-field="height_cm" value={set.height_cm} onChange={e=>updateSet(resultItem.key,setIndex,{height_cm:e.target.value})} placeholder="Tast cm"/></label>}
                     {exerciseRecordType(resultItem.exercise_name,resultItem.sets)==='hold'&&<label>Tid (sek)<FlowNumberInput aria-label={'Sett '+(setIndex+1)+' haldetid i sekund'} type="number" inputMode="numeric" min="0" step="1" data-result-field="time_seconds" value={set.time_seconds} onChange={e=>updateSet(resultItem.key,setIndex,{time_seconds:e.target.value})} placeholder="Tast sek"/></label>}
                   </div>
-                  {!customComplexResult&&!entered(set.reps)&&Number(resultItem.prescription_levels?.[wodLevel]?.reps)>0&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{reps:String(resultItem.prescription_levels[wodLevel].reps)})}>Utførte {resultItem.prescription_levels[wodLevel].reps} planlagde reps</button>}
+                  {!customComplexResult&&!entered(set.reps)&&Number.isInteger(plannedResultReps)&&plannedResultReps>0&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{reps:String(plannedResultReps)})}>Utførte {plannedResultReps} planlagde reps</button>}
                   {setIndex>0&&entered(resultItem.sets[setIndex-1]?.load_kg)&&resultItem.uses_load&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{load_kg:resultItem.sets[setIndex-1].load_kg})}>Same vekt som førre · {resultItem.sets[setIndex-1].load_kg} kg</button>}
                   <div className="gg-acta-set-actions">
                     <button type="button" className="text-button" onClick={markFlowSet}>{set.flow_status==='done'?'Utført · gå vidare':'Berre utført · neste'}</button>

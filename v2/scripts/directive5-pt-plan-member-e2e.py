@@ -1,0 +1,244 @@
+"""Synthetic two-context PT plan acceptance against a built local app, never live data.
+
+Serve a build using VITE_SUPABASE_URL=https://formwerk-audit.supabase.test under
+/Garasjegym/ on local DIRECTIVE5_PORT (default 4229), then run this with Playwright.
+Set DIRECTIVE5_REQUIRE_EARLY_TRUTH=1 to require corrected AMRAP completion/reps.
+"""
+import base64
+import datetime as dt
+import json
+import os
+import time
+from urllib.parse import parse_qs, urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+ORIGIN = "http://127.0.0.1:" + os.getenv("DIRECTIVE5_PORT", "4229")
+SYNTH = "formwerk-audit.supabase.test"
+PT, MEMBER, PLAN, SLOT, WOD, LOG, OTHER, EXERCISE = [
+    f"00000000-0000-4000-8000-{n:012}" for n in range(201, 209)
+]
+NOW = dt.datetime(2026, 12, 9, 13, 0, tzinfo=dt.timezone.utc)
+ROW_NAME, WOD_NAME = "Syntetisk flyttbar planøkt", "Syntetisk styrke-AMRAP"
+version = "2026-12-09T11:30:00+00:00"
+
+
+def b64(value):
+    return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
+
+
+def run(browser):
+    row = dict(id=SLOT, program_id=PLAN, title=ROW_NAME, status="planned", sequence_no=1,
+               week_no=1, day_no=3, scheduled_date="2026-12-09", session_kind="training",
+               estimated_minutes=8, archived_at=None, workout_log_id=None, updated_at=version,
+               wod_id=WOD, workout_snapshot={"schedule_time": "17:20", "format": "AMRAP"})
+    foreign = {**row, "id": OTHER, "title": "FRAMAND TESTØKT", "program_id": OTHER}
+    plan = dict(id=PLAN, client_id=MEMBER, title="Syntetisk introkurs", status="active", program_type="intro",
+                start_date="2026-12-07", weeks=2, flow_unlock_mode="open", archived_at=None)
+    wod = dict(id=WOD, name=WOD_NAME, format="AMRAP", category="standard", duration_minutes=8,
+               is_published=True, is_archived=False, audience="all",
+               timer_settings={"workout_schema": {"format": "AMRAP", "items": [
+                   {"exercise_id": EXERCISE, "exercise_name": "Kettlebell Swing", "equipment": "Kettlebell", "reps": 8}
+               ]}})
+    moves, saves, flow_reads, link_reads, result_reads, rejected, page_errors = [], [], [], [], [], [], []
+    saved = None
+
+    def open_context(actor):
+        profile = dict(id=actor, display_name="Syntetisk PT" if actor == PT else "Syntetisk medlem",
+                       role="admin" if actor == PT else "member", active=True, membership_status="approved")
+        customer = {**profile, "id": MEMBER, "display_name": "Syntetisk medlem", "role": "member"}
+        user = dict(id=actor, aud="authenticated", role="authenticated", email="fixture@example.test",
+                    created_at="2026-01-01T00:00:00Z", app_metadata={"provider":"email"},user_metadata={},identities=[])
+        expiry = int(max(time.time(), NOW.timestamp())) + 3600
+        token = b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":actor,"aud":"authenticated","role":"authenticated","exp":expiry})+".fixture"
+        auth = dict(access_token=token, refresh_token="fixture", token_type="bearer", expires_at=expiry, expires_in=3600, user=user)
+        context = browser.new_context(viewport={"width":390,"height":844}, has_touch=True,
+                                      locale="nn-NO", timezone_id="Europe/Oslo", service_workers="block")
+        context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(auth))+")")
+
+        def route(r):
+            nonlocal saved
+            request=r.request
+            url=urlparse(request.url)
+            if request.url.startswith(ORIGIN+"/"): return r.continue_()
+            if url.hostname!=SYNTH:
+                rejected.append((actor,"external",url.hostname))
+                return r.abort()
+            name=url.path.rsplit("/",1)[-1]
+            q=parse_qs(url.query)
+            scalar="object" in request.headers.get("accept","")
+
+            def reply(data,status=200,count=None):
+                headers={"access-control-allow-origin":"*","access-control-allow-headers":"*",
+                         "access-control-allow-methods":"GET,HEAD,PATCH,OPTIONS,POST","access-control-expose-headers":"content-range"}
+                if count is not None:
+                    headers["content-range"]=f"0-{count-1}/{count}" if count else "*/0"
+                return r.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers=headers)
+
+            def rows(data):
+                if scalar:
+                    return reply(data[0]) if len(data)==1 else reply({"code":"PGRST116","message":"No singleton","details":f"The result contains {len(data)} rows"},406)
+                return reply(data,count=len(data))
+
+            if request.method=="OPTIONS": return reply({})
+            if request.method=="HEAD": return reply([],count=1 if saved and name=="workout_logs" else 0)
+            if request.method=="POST" and name=="get_member_workout_leaderboard": return reply([])
+            if request.method=="POST" and name=="get_pt_intake_request_state": return reply("not_requested")
+            if request.method=="POST" and name=="pt_flow_can_start":
+                payload=request.post_data_json
+                flow_reads.append((actor,payload))
+                return reply(actor==MEMBER and payload=={"p_session_id":SLOT})
+            if request.method=="PATCH" and name=="member_preferences" and actor==MEMBER:
+                payload=request.post_data_json
+                if q.get("user_id")==["eq."+MEMBER] and set(payload)=={"last_seen_pt_wod_at"}:
+                    return rows([{"user_id":MEMBER}])
+            if request.method=="PATCH" and name=="pt_program_sessions":
+                payload=request.post_data_json
+                guards={"id":"eq."+SLOT,"program_id":"eq."+PLAN,"status":"eq.planned","updated_at":"eq."+row["updated_at"],
+                       "workout_log_id":"is.null","archived_at":"is.null","week_no":"eq."+str(row["week_no"]),
+                       "day_no":"eq."+str(row["day_no"]),"scheduled_date":"eq."+row["scheduled_date"],
+                       "workout_snapshot->>schedule_time":"eq."+row["workout_snapshot"]["schedule_time"]}
+                if actor!=PT or not all(q.get(k)==[v] for k,v in guards.items()):
+                    rejected.append((actor,"move guard",q))
+                    return reply({"message":"Wrong synthetic move scope"},409)
+                moves.append(payload)
+                row.update(payload)
+                return rows([{"id":SLOT}])
+            if request.method=="POST" and name=="save_workout_with_pt_links":
+                body=request.post_data_json
+                payload=body.get("p_workout",{})
+                if actor!=MEMBER or body.get("p_program_session_id")!=SLOT or body.get("p_assignment_id") is not None or payload.get("member_id")!=MEMBER or payload.get("source_wod_id")!=WOD or saved:
+                    rejected.append((actor,"save scope or duplicate",body))
+                    return reply({"message":"Wrong synthetic result scope"},409)
+                saved={**payload,"id":LOG,
+                       "workout_exercises":[{**x,"id":"fixture-exercise-result","workout_sets":[{**s,"id":"fixture-set","set_number":i+1} for i,s in enumerate(x["sets"])]} for x in payload["exercises"]]}
+                saves.append(body)
+                row.update(status="completed",workout_log_id=LOG,completed_at=NOW.isoformat())
+                return reply(LOG)
+            if request.method!="GET":
+                rejected.append((actor,"unexpected mutation",request.method,name))
+                return reply({"message":"Not part of synthetic flow"},403)
+            if name=="user": return reply(user)
+            if name=="profiles": return rows([customer if q.get("role")==["eq.member"] else profile])
+            if name=="member_preferences": return rows([{"preferred_display_mode":"advanced" if actor==PT else "simple"}])
+            if name=="pt_programs": return rows([plan] if q.get("client_id",[f"eq.{MEMBER}"])==[f"eq.{MEMBER}"] else [])
+            if name=="pt_program_sessions":
+                if "pt_programs!inner" in q.get("select",[""])[0]:
+                    link_reads.append((actor,q))
+                    allowed=(actor==MEMBER and q.get("id")==["eq."+SLOT] and q.get("wod_id")==["eq."+WOD] and q.get("pt_programs.client_id")==["eq."+MEMBER])
+                    return rows([{**row,"pt_programs":plan}] if allowed else [])
+                if q.get("id")==["eq."+SLOT] or q.get("program_id") or q.get("select")==["*"]: return rows([row])
+                return rows([row] if actor==MEMBER else [row,foreign])
+            if name=="wods": return rows([wod])
+            if name=="exercises": return rows([{"id":EXERCISE,"name":"Kettlebell Swing","equipment":"Kettlebell","category":"Styrke","is_active":True}])
+            if name=="workout_logs" and saved and actor==MEMBER:
+                if "id" in q:
+                    if q.get("id")!=["eq."+LOG] or q.get("member_id")!=["eq."+MEMBER]:
+                        rejected.append((actor,"log read scope",q))
+                        return rows([])
+                    result_reads.append("log")
+                return rows([saved])
+            if name=="workout_exercises" and saved and actor==MEMBER:
+                if q.get("workout_log_id")!=["eq."+LOG]:
+                    rejected.append((actor,"set read scope",q))
+                    return rows([])
+                result_reads.append("exercises")
+                return rows(saved["workout_exercises"])
+            return rows([])
+
+        context.route("**/*",route)
+        page=context.new_page()
+        page.on("pageerror",lambda e:page_errors.append(str(e)))
+        page.clock.install(time=NOW)
+        page.goto(ORIGIN+"/Garasjegym/",wait_until="domcontentloaded")
+        return context,page
+
+    ctx,coach=open_context(PT)
+    try:
+        coach.locator(".gg-pt-home-shortcut").tap()
+        coach.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk medlem",exact=False).tap()
+        coach.get_by_role("navigation",name="Oppfølging for Syntetisk medlem").get_by_role("button",name="Treningsplan").tap()
+        coach.get_by_role("button",name="Handlingar for "+ROW_NAME).tap()
+        coach.get_by_role("dialog",name="Øktmeny: "+ROW_NAME).get_by_role("button",name="Flytt økt").tap()
+        editor=coach.get_by_role("dialog",name="Flytt planøkt")
+        editor.get_by_label("Ny dato").fill("2026-12-17")
+        editor.get_by_label("Klokkeslett (valfritt)").fill("20:05")
+        editor.get_by_role("button",name="Lagre tidspunkt").tap()
+        expect(editor).to_have_count(0)
+        assert len(moves)==1 and row["scheduled_date"]=="2026-12-17" and row["week_no"]==2 and row["day_no"]==4
+        assert row["wod_id"]==WOD and row["workout_snapshot"]["schedule_time"]=="20:05" and foreign["scheduled_date"]=="2026-12-09"
+        print("PT moved one exact plan/WOD row to week 2, 20:05",flush=True)
+    finally:
+        ctx.close()
+
+    ctx,page=open_context(MEMBER)
+    try:
+        page.get_by_role("button",name="Opna hurtigmeny",exact=True).tap()
+        page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
+        plan_panel=page.get_by_role("region",name="Aktiv treningsplan frå PT")
+        expect(plan_panel.get_by_role("heading",name=ROW_NAME)).to_be_visible()
+        expect(plan_panel).to_contain_text("20:05")
+        expect(plan_panel.get_by_text("FRAMAND TESTØKT")).to_have_count(0)
+        plan_panel.get_by_role("button",name="Gjennomfør økta",exact=True).tap()
+        expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_be_visible()
+        assert flow_reads==[(MEMBER,{"p_session_id":SLOT})] and len(link_reads)==1
+        page.get_by_role("button",name="Opne treningstimer",exact=True).tap()
+        stage=page.locator(".gg-live-timer")
+        if not stage.is_visible(): page.get_by_role("button",name="Stor klokke",exact=True).tap()
+        expect(stage).to_be_visible()
+        expect(stage.locator(".gg-live-timer__origin")).to_have_text("FRÅ TRENINGSPLANEN")
+        stage.get_by_role("button",name="Start no",exact=True).tap()
+        page.clock.fast_forward(16000)
+        stage.locator(".gg-live-timer__finish").tap()
+        dialog=page.get_by_role("dialog",name="Stadfest avslutning")
+        if dialog.is_visible(): dialog.get_by_role("button",name="Avslutt · resultat",exact=True).tap()
+        result=page.locator(".gg-acta-result")
+        expect(result).to_be_visible()
+        result.locator('[data-result-field="scoreRounds"]').fill("1")
+        kg=result.get_by_label("Kettlebell Swing arbeidsvekt kg",exact=True)
+        kg.fill("17")
+        keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+        if keypad.is_visible(): keypad.get_by_role("button",name="Lukk taltastatur").tap()
+        draft=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k)||'null')","garasjegym.workout-draft.v1."+MEMBER)
+        assert draft and draft["launchLinkContext"]["programSessionId"]==SLOT
+        result.get_by_role("button",name="Lagre økt",exact=True).tap()
+        expect(page.get_by_text("Økta er lagra",exact=True)).to_be_visible()
+        assert len(saves)==1 and row["workout_log_id"]==LOG and row["scheduled_date"]=="2026-12-17"
+        payload=saves[0]["p_workout"]
+        seen_set=payload["exercises"][0]["sets"][0]
+        assert payload["score_rounds"]==1 and seen_set["load_kg"]==17, payload
+        timer=draft["timerSnapshot"]
+        print("Result evidence (synthetic):",{"draft_phase":timer["phase"],"draft_elapsed":timer["elapsed"],"draft_set":draft["items"][0]["sets"][0],"saved_status":payload["result_data"]["completion_status"],"saved_reps":seen_set["reps"]},flush=True)
+        page.get_by_role("button",name="Treningslogg",exact=True).tap()
+        page.get_by_text(WOD_NAME,exact=True).first.tap()
+        details=page.get_by_role("dialog",name="Detaljar om treningsøkt")
+        expect(details).to_contain_text("17 kg")
+        details.get_by_role("button",name="Tilbake",exact=True).tap()
+        expect(details).to_have_count(0)
+        page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True).tap()
+        page.get_by_role("button",name="Opna hurtigmeny",exact=True).tap()
+        page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
+        expect(plan_panel).to_contain_text("1 av 1 økter gjennomførte")
+        plan_panel.get_by_text("Andre økter og heile planen",exact=False).tap()
+        exact_week=plan_panel.locator("section").filter(has=page.get_by_role("heading",name="Veke 2",exact=True))
+        exact_row=exact_week.locator("article").filter(has_text=ROW_NAME)
+        expect(exact_row).to_contain_text("20:05")
+        expect(exact_row).to_contain_text("Ferdig")
+        assert len(saves)==1 and sorted(result_reads)==["exercises","log"] and not rejected and not page_errors,(len(saves),result_reads,rejected,page_errors)
+        if os.environ.get("DIRECTIVE5_REQUIRE_EARLY_TRUTH")=="1":
+            received=(payload["result_data"]["completed"],payload["result_data"]["completion_status"],seen_set["reps"])
+            assert received==(False,"incomplete",None),received
+        print("Member followed exact plan to timer, one linked save, result readback, and exact moved week/state",flush=True)
+    except Exception:
+        print(page.locator("body").inner_text()[-6000:],flush=True)
+        print("Synthetic diagnostics",moves,flow_reads,link_reads,rejected,page_errors,flush=True)
+        raise
+    finally:
+        ctx.close()
+
+
+if __name__=="__main__":
+    with sync_playwright() as pw:
+        b=pw.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
+        run(b)
+        b.close()

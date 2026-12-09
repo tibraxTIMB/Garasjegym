@@ -22,6 +22,9 @@ into production without the normal release gate.
   the engine or the difference between rotation and a same-interval complex.
 - ACTA can clear one erroneous result set, keeping the prescription, other
   sets and clock data. The timer retains the actual workout origin on reload.
+  Ending an individual AMRAP before its target records a partial attempt.
+  Proposed repetitions stay separate from measured inputs and may be explicitly
+  confirmed where there is one unambiguous target.
 - Week history can step backward and forward without leaving the list. An
   earlier result opens its own workout detail and returns to the selected week.
 
@@ -44,11 +47,30 @@ Use synthetic backends only. Never point a browser fixture at production.
   `FORM_OSLO_WOD=1`. Run `scripts/pt-unified-move-browser-test.py` and
   `scripts/member-appointment-browser-test.py` against the same isolated host.
 - Synthetic `npm run help:demo`: run `scripts/acta-clear-set-browser-test.py`,
-  `scripts/acta-timer-origin-browser-test.py` and
+  `scripts/acta-timer-origin-browser-test.py`, the two `scripts/acta-amrap-*.py`
+  tests, and
   `scripts/emom-timing-browser-test.py`, using the respective local port
   variables. The responsive matrix is `scripts/responsive-audit.py`.
 
+The built-app cross-role fixture `scripts/directive5-pt-plan-member-e2e.py`
+runs the same coaching-to-history chain in two isolated signed-in contexts.
+`DIRECTIVE5_REQUIRE_EARLY_TRUTH=1` also requires the 16/480 second attempt
+to have partial status and measured load without copied planned reps.
 Desktop Chromium with mobile viewports is not a physical phone or Garmin
-test and does not validate live permissions or data. Still check the exact
-coach → member → timer → result chain, partial vs completed classification,
-device wake behavior and physical training use before considering a release.
+test and does not validate live permissions, device wake behavior, or data.
+
+## Separate PT-plan progression behavior
+
+A saved workout's `result_data.completion_status` and its linked PT plan
+row's status are separate. In a disposable in-memory PostgreSQL/WASM probe,
+the checked-in `pt_flow_fixture.sql` and `pt_flow_unlock_candidate.sql`
+allowed saving an `incomplete` attempt and nevertheless set the linked
+plan row to `completed`. In a sequence plan without an approval requirement,
+the next row became startable. The lower-level workout writer in that fixture
+is a stub; no live hosted behavior, data or permissions were tested.
+
+Do not "fix" that discrepancy by dropping the PT link in the browser.
+A future database change must keep each attempt linked to the correct member
+and plan row, avoid advancing progression until its explicit criterion is met,
+and preserve existing records, idempotent retries and PT/role boundaries.
+Rehearse the current and proposed behavior on a fresh isolated database.
