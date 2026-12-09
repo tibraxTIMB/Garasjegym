@@ -27,7 +27,7 @@ def same_native_shell(page,timer):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('GG_WARMUP_CHROME'))
-    for w,h in [(390,844),(844,390)]:
+    for w,h in [(320,568),(390,844),(844,390)]:
         ctx,page,timer,errors=setup(browser,w,h,untimed=True)
         timer.get_by_role('button',name='Start no',exact=True).click()
         expect(timer.get_by_role('button',name='Pause',exact=True)).to_be_visible()
@@ -35,7 +35,23 @@ with sync_playwright() as pw:
         expect(page.get_by_role('dialog',name='Stadfest avslutning')).to_have_count(0)
         expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible()
         expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
-        expect(timer.get_by_role('button',name='Start del A',exact=True)).to_be_visible()
+        primary=timer.get_by_role('button',name='Start del A',exact=True)
+        countdown=timer.get_by_role('button',name='Start del A med 10 sekund nedteljing',exact=True)
+        expect(primary).to_be_visible()
+        expect(countdown).to_be_visible()
+        assert primary.evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(240, 163, 58)"
+        assert countdown.evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(38, 55, 64)"
+        for control in (primary,countdown):
+            assert control.evaluate("el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&r.height>=42&&el.scrollWidth<=el.clientWidth}")
+        if w==390:
+            countdown.click()
+            cancel_countdown=timer.get_by_role('button',name='Avbryt',exact=True)
+            expect(cancel_countdown).to_be_visible()
+            same_native_shell(page,timer)
+            cancel_countdown.click()
+            expect(primary).to_be_visible()
+            expect(countdown).to_be_visible()
+            same_native_shell(page,timer)
         expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
         same_native_shell(page,timer)
         expect(page.locator('.gg-acta-result')).to_have_count(0)

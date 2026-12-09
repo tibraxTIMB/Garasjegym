@@ -23,8 +23,9 @@ into production without the normal release gate.
   personal assignment while online, the app confirms the exact active link
   before opening; existing offline cached training is unchanged.
 - After performed warmup, the existing fullscreen timer opens the first
-  part ready to start. Its primary button says “Start del A”; no intermediate
-  dialog, auto-start or new screen. Skipped prep still leaves the timer idle.
+  part ready to start. The accent goes on “Start del A”; “Om 10 sek”
+  is a secondary choice with a full accessible label. No intermediate dialog,
+  auto-start or new screen. Skipped prep still leaves the timer idle.
 - EMOM review states total time, interval count and cadence, without changing
   the engine or the difference between rotation and a same-interval complex.
 - ACTA can clear one erroneous result set, keeping the prescription, other
