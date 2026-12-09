@@ -1,0 +1,8 @@
+.gg-member-appointment{box-sizing:border-box;width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px;border:1px solid #a1784d;border-radius:14px;background:#172331;color:#f5f7fa;color-scheme:dark}
+.gg-member-appointment::backdrop{background:#080d17b5}
+.gg-member-appointment h2{margin:.25rem 0 .75rem;font-size:1.24rem;overflow-wrap:anywhere}
+.gg-member-appointment dl{display:grid;gap:0;margin:0 0 14px}
+.gg-member-appointment dl>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px;padding:8px 0;border-bottom:1px solid #415164}
+.gg-member-appointment dt{color:#c8d5e1}
+.gg-member-appointment dd{margin:0;max-width:100%;overflow-wrap:anywhere}
+.gg-member-appointment .primary-button{width:100%;min-height:48px;justify-content:center}

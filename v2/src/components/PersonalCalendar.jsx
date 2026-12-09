@@ -10,7 +10,7 @@ const eventTypes={daily:'Dagens WOD',class:'Gruppetime',pt:'PT-time',assigned:'T
 const dateFromKey=key=>new Date(key+'T12:00:00')
 const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):''
 
-export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,contextRef}) {
+export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},canOpenPT=()=>true,onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,contextRef}) {
  const saved=useRef(contextRef?.current?.owner===profile.id?contextRef.current:null).current
  const [cursor,setCursor]=useState(()=>saved?.cursor?new Date(saved.cursor):new Date(new Date().getFullYear(),new Date().getMonth(),1))
  const [selectedDay,setSelectedDay]=useState(()=>saved?.selectedDay||localCalendarDay(new Date()))
@@ -79,7 +79,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
     const ptStatus=new Map((ptBookings.data||[]).map(booking=>[booking.session_id,booking.status]))
     const uniquePT=new Map([...(ownPT.data||[]),...(bookedPT.data||[])].map(row=>[row.id,row]))
     for(const session of uniquePT.values()) {
-     if(!session.starts_at)continue
+     if(!session.starts_at||(!staff&&session.client_id!==userId&&(session.client_id||!ptStatus.has(session.id))))continue
      items.push({id:'pt-'+session.id,type:'pt',title:session.title||'PT-time',date:localCalendarDay(session.starts_at),time:timeOf(session.starts_at),detail:session.status==='cancelled'?'Avlyst':ptStatus.get(session.id)==='waitlist'?'Venteliste':`${session.duration_minutes||60} min`,clientId:session.client_id,sessionId:session.id})
     }
     for(const entry of calendarEntries({assignments:assignments.data||[],appointments:[...uniquePT.values()]}).filter(e=>e.kind==='assignment'&&e.date)) {
@@ -150,7 +150,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
   if(event.type==='class')onOpenClass(event.classId);else if(event.type==='pt')onOpenPT(event.clientId,event.sessionId);else if(event.type==='assigned'&&event.wodId)onOpenAssignment(event.wodId,event.assignmentId)
  }
 
- const agendaRow=event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||(inTimeview?'Heile dagen':<CalendarDays size={16} aria-hidden="true"/>)}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{((event.type==='daily'&&onOpenDaily)||['class','pt'].includes(event.type)||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':['assigned','daily'].includes(event.type)?'Opne WOD':'Opne'}</button>}</article>
+ const agendaRow=event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||(inTimeview?'Heile dagen':<CalendarDays size={16} aria-hidden="true"/>)}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{((event.type==='daily'&&onOpenDaily)||event.type==='class'||(event.type==='pt'&&canOpenPT(event))||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':['assigned','daily'].includes(event.type)?'Opne WOD':'Opne'}</button>}</article>
 
  return <section className={'gg-personal-calendar'+(inTimeview?' gg-calendar--timeview':'')} aria-label="Min timeplan">
   <header className="gg-cal-intro"><div><span className="section-kicker">MI TIMEPLAN</span><h3>Kalender</h3><p>PT-timar, påmeldingar og trening samla på éin stad.</p></div><div><CalendarDays size={25} aria-hidden="true"/><button type="button" className="secondary-button" onClick={onOpenClasses}>Sjå og meld deg på gruppetimar</button></div></header>
