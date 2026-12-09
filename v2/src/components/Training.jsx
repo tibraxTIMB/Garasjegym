@@ -134,7 +134,7 @@ function TimerPanel({id,title,layout,onMove,onResize,onLock,locked,children,devi
 }
 // Keep the unlocked audio context through automatic composite WOD transitions.
 let sharedTrainingAudioContext=null
-function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, onEndPreparedSession = null, finishLabel = 'Avslutt', completeStatusLabel = '', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true, timerWindow=null }) {
+function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, onEndPreparedSession = null, finishLabel = 'Avslutt', completeStatusLabel = '', readyStartLabel = '', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true, timerWindow=null }) {
   const timerConfigKey = JSON.stringify({format,minutes,seconds,timerSettings})
   const lastTimerConfigKey = useRef(timerConfigKey)
   const [elapsed, setElapsed] = useState(() => resumedElapsedSeconds(resumeState))
@@ -796,7 +796,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
         {chipperProgressPanel}
         {manualButtonVisible&&<div className={'gg-timer-work-actions'+(samspelManual?' gg-timer-work-actions--swap':'')}>{manualButton}{samspelSwapButton}</div>}
         <div className="gg-timer-secondary-actions">
-        <button type="button" className="gg-live-timer__pause" onClick={toggleRunning} disabled={stageIsComplete}>{countdownDeadline!==null?<><X size={21}/> Avbryt</>:running?<><Pause size={21}/> Pause</>:phase==='PAUSE'?<><Play size={21}/> Hald fram</>:<><Play size={21}/> Start no</>}</button>
+        <button type="button" className="gg-live-timer__pause" onClick={toggleRunning} disabled={stageIsComplete}>{countdownDeadline!==null?<><X size={21}/> Avbryt</>:running?<><Pause size={21}/> Pause</>:phase==='PAUSE'?<><Play size={21}/> Hald fram</>:<><Play size={21}/> {readyStartLabel||'Start no'}</>}</button>
         {!hasStarted&&countdownDeadline===null&&<button type="button" className="gg-live-timer__round-button" disabled={!!partnerSetupIssue} onClick={()=>beginWorkout(true)}><Play size={21}/> Start · 10 sek</button>}
         {hasStarted&&(format==='Chipper'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {phase==='TIDSGRENSE'?'Før resultat':'Fullfør Chipper'}</button>:finishLabel==='Avslutt'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> Avslutt</button>:<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {isEMOM&&!samspel&&!stageIsComplete?'Forkorta · neste del':finishLabel}</button>)}
         {!hasStarted&&countdownDeadline===null&&onEndPreparedSession&&<button type="button" className="gg-live-timer__finish gg-leonardo-stop" onClick={onEndPreparedSession}><X size={18}/> Avslutt heile økta</button>}
@@ -902,7 +902,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
         {!pairedEmom&&!isStationCircuit && !isAmrap && (isTimedInterval ? (exerciseList[intervalExerciseIndex + 1]?.exercise_name || exerciseList[0]?.exercise_name) : nextExercise) && <div className="timer-next-exercise"><span>NESTE ØVING</span><b>{isTimedInterval ? (exerciseList[intervalExerciseIndex + 1]?.exercise_name || exerciseList[0]?.exercise_name) : nextExercise}</b></div>}
         {manualButtonVisible&&<div className="gg-manual-desktop"><div className={'gg-timer-work-actions'+(samspelManual?' gg-timer-work-actions--swap':'')}>{manualButton}{samspelSwapButton}</div>{undoButton}</div>}
         <div className="timer-actions">
-          <button type="button" className="secondary-button" onClick={toggleRunning} disabled={!!partnerSetupIssue||phase === 'FERDIG' || phase === 'TIDSGRENSE'}>{running ? <><Pause size={14}/> Pause</> : phase==='PAUSE' ? <><Play size={14}/> Gjenoppta</> : <><Play size={14}/> Start</>}</button>
+          <button type="button" className="secondary-button" onClick={toggleRunning} disabled={!!partnerSetupIssue||phase === 'FERDIG' || phase === 'TIDSGRENSE'}>{running ? <><Pause size={14}/> Pause</> : phase==='PAUSE' ? <><Play size={14}/> Gjenoppta</> : <><Play size={14}/> {readyStartLabel||'Start'}</>}</button>
           <button type="button" className="secondary-button" onClick={()=>{if(window.confirm('Nullstille tid og rundar?'))resetTimer()}}><RotateCcw size={14}/> Nullstill</button>
           <button type="button" className="secondary-button" onClick={() => setSoundOn(value => !value)}>{soundOn ? 'Lyd på' : 'Lyd av'}</button>
           <button type="button" className="secondary-button" onClick={toggleFocus}>{focused ? 'Avslutt stor klokke' : 'Stor klokke'}</button>
@@ -1189,6 +1189,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     exerciseList={current.items||[]} previousLogs={previousLogs} prescriptionLevel={prescriptionLevel} doseVariant={doseVariant}
     timerSettings={timerConfig.timerSettings}
     onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null} onEndPreparedSession={endPreparedInTimer?endWhole:null}
+    readyStartLabel={endPreparedInTimer?'Start del '+compositePartLabel(blocks,active):''}
     completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
     finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
     wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}

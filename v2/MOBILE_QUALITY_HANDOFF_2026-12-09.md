@@ -22,6 +22,9 @@ into production without the normal release gate.
   is unavailable or the user leaves, no unintended workout starts. For a
   personal assignment while online, the app confirms the exact active link
   before opening; existing offline cached training is unchanged.
+- After performed warmup, the existing fullscreen timer opens the first
+  part ready to start. Its primary button says “Start del A”; no intermediate
+  dialog, auto-start or new screen. Skipped prep still leaves the timer idle.
 - EMOM review states total time, interval count and cadence, without changing
   the engine or the difference between rotation and a same-interval complex.
 - ACTA can clear one erroneous result set, keeping the prescription, other
@@ -97,6 +100,12 @@ runs the same coaching-to-history chain in two isolated signed-in contexts.
 to have partial status and measured load without copied planned reps.
 Use `DIRECTIVE5_COLD_WOD=fresh`, `missing`, or `leave` to cover stale
 library, missing workout and navigation before a delayed response.
+The measured-only journey uses two mobile widths and two synthetic sessions:
+Box Jump manual 60 cm and RowErg 360 seconds/1234 m. Each saves one exact
+assignment-linked result, validates its history readback and does not invent
+reps or a six-minute RowErg PR. This does not alter any existing workout.
+The fullscreen audit checks timed and untimed preparation in both
+orientations, deliberate early finish, skip and paused/running restoration.
 Desktop Chromium with mobile viewports is not a physical phone or Garmin
 test and does not validate live permissions, device wake behavior, or data.
 

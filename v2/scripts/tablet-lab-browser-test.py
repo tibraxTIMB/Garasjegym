@@ -1,10 +1,11 @@
 """Runs the built, actual App in a separate synthetic backend. No remote requests."""
 import json
+import os
 from playwright.sync_api import sync_playwright
-BASE='http://127.0.0.1:4182'
+BASE='http://127.0.0.1:'+os.getenv('GG_TABLET_LAB_PORT','4182')
 WOD={'name':'Ingeniørprøve AMRAP','format':'AMRAP','duration_minutes':4,'movements':'10 Air squat','timer_settings':{'workout_schema':{'version':6,'format':'AMRAP','duration_seconds':240,'items':[{'exercise_id':'lab-ex','exercise_name':'Air squat','category':'Styrke','equipment':'Kroppsvekt','sort_order':1,'reps':10}]}}}
 with sync_playwright() as pw:
- browser=pw.chromium.launch(headless=True)
+ browser=pw.chromium.launch(headless=True,executable_path=os.getenv('CHROMIUM_PATH'))
  context=browser.new_context(viewport={'width':1440,'height':900},color_scheme='dark')
  external=[]
  def route_request(route):
@@ -148,7 +149,7 @@ with sync_playwright() as pw:
   assert frame.get_by_role('button',name='Lagre økt',exact=True).count()==0
   assert frame.get_by_role('region',name='Oppvarming ferdig',exact=True).count()==0
   assert timer.get_by_role('button',name='Pause',exact=True).count()==0
-  start_next=timer.get_by_role('button',name='Start no',exact=True)
+  start_next=timer.get_by_role('button',name='Start del A',exact=True)
   assert start_next.evaluate('button=>button.getBoundingClientRect().height')>=42
   page.screenshot(path='ui-audit-results/tablet-lab-warmup-handoff.png')
   start_next.click(timeout=15000)

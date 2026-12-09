@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         expect(page.get_by_role('dialog',name='Stadfest avslutning')).to_have_count(0)
         expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible()
         expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
-        expect(timer.get_by_role('button',name='Start no',exact=True)).to_be_visible()
+        expect(timer.get_by_role('button',name='Start del A',exact=True)).to_be_visible()
         expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
         same_native_shell(page,timer)
         expect(page.locator('.gg-acta-result')).to_have_count(0)
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
                 page.wait_for_function('([key,n])=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===n',arg=[DRAFT,index+1],timeout=12000)
             else:
                 page.evaluate('()=>{window.warmupTestClockOffset=310000}')
-        start=timer.get_by_role('button',name='Start no',exact=True)
+        start=timer.get_by_role('button',name='Start del A',exact=True)
         expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible(timeout=12000)
         expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
         expect(timer.get_by_text('Air Squat',exact=False)).to_be_visible()
@@ -105,7 +105,7 @@ with sync_playwright() as pw:
         assert resumed['timerSnapshot']['composite_transition'] is None
         assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
         assert not errors,errors
-        print(f'{w}×{h}: same fullscreen root into actual idle Del A; after reload Start no fits and starts once; no writes.',flush=True)
+        print(f'{w}×{h}: same fullscreen root into actual idle Del A; after reload Start del A fits and starts once; no writes.',flush=True)
         ctx.close()
     ctx,page,timer,errors=setup(browser,390,844)
     skip=timer.get_by_role('button',name='Hopp over Del 0',exact=True)
