@@ -19,7 +19,7 @@ import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories} from '../lib/prVictory.js'
 import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,reportUsesRoundScore} from '../lib/workoutDetail.js'
-import {suggestedEmomSets,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
+import {suggestedEmomSets,savedCorrectionSnapshotIndex,mergeSavedExerciseCorrections,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
 import {cardParts,cardDose,cardTone,formatCardTime} from '../lib/wodCard.js'
 import './workout-detail.css'
 import './wod-card.css'
@@ -104,8 +104,9 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const exercises=workout.exercises||[]
  const canAfterEntry=!isSamspel&&!workout.detailLoading&&!workout.detailError&&!data.complex_results?.length&&!data.block_primary_results?.length&&data.source==='handgelenk'&&exercises.length>0
  const recordedParts=Array.isArray(data.block_summary)?data.block_summary:[]
- const originalFor=(ex,i)=>data.exercise_results?.[i]?.substitution?.original?.exercise_name||ex.exercise_name
- const variantsFor=(ex,i)=>substitutionOptions(originalFor(ex,i),variantCatalogue)
+ const snapshotFor=ex=>{const snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[];return snapshots[savedCorrectionSnapshotIndex(snapshots,exercises,ex)]}
+ const originalFor=ex=>snapshotFor(ex)?.substitution?.original?.exercise_name||ex.exercise_name
+ const variantsFor=ex=>substitutionOptions(originalFor(ex),variantCatalogue)
  const resultStats=[
   workout.score_rounds!=null&&{label:'Rundar',value:workout.score_rounds},
   workout.score_reps!=null&&{label:'Ekstra reps',value:workout.score_reps},
@@ -216,14 +217,12 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    if(editMode==='correction'&&patch.score_rounds!=null&&!Number.isInteger(patch.score_rounds))throw new Error('Rundar må vera eit heilt tal.')
    if(editMode==='correction'&&patch.score_reps!=null&&!Number.isInteger(patch.score_reps))throw new Error('Reps må vera eit heilt tal.')
    // Validate all set values before writing anything.
-   const changedSets=editMode==='note'?[]:exercises.flatMap(ex=>(ex.workout_sets||[]).flatMap(set=>{
+   const changedSets=editMode==='note'?[]:exercises.flatMap(ex=>(ex.workout_sets||[]).flatMap((set,index)=>{
     const draft=setDrafts[set.id]||initialSetValues(set)
-    if(Object.keys(draft).every(key=>String(draft[key]??'')===String(set[key]??'')))return []
-    return [{id:set.id,values:{
-     reps:optionalNumber(draft.reps),load_kg:optionalNumber(draft.load_kg),
-     height_cm:optionalNumber(draft.height_cm),time_seconds:optionalNumber(draft.time_seconds),
-     time_text:String(draft.time_text??'').trim()||null
-    }}]
+    const changes=Object.entries(draft).filter(([key,value])=>String(value??'')!==String(set[key]??''))
+    if(!changes.length)return []
+    const number=set.set_number??((ex.workout_sets||[]).every(row=>row.set_number==null)?index+1:null)
+    return [{id:set.id,exerciseId:ex.id,number,values:Object.fromEntries(changes.map(([key,value])=>[key,key==='time_text'?String(value??'').trim()||null:optionalNumber(value)]))}]
    }))
    const newValues=editMode==='note'?[]:exercises.flatMap(ex=>(addedSets[ex.id]||[]).filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({
      workout_exercise_id:ex.id,set_number:row.set_number,reps:optionalNumber(row.reps),
@@ -234,26 +233,17 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      if(row.reps!=null&&!Number.isInteger(row.reps))throw new Error('Repetisjonar må vera heile tal.')
      if(row.height_cm!=null&&row.height_cm<=0)throw new Error('Bokshøgd må vera større enn null.')
    }
-   const substitutions=editMode==='correction'?exercises.flatMap((ex,index)=>{
+   const substitutions=editMode==='correction'?exercises.flatMap(ex=>{
     const draft=variantDraft[ex.id];if(!draft?.id)return []
-    const choice=variantsFor(ex,index).find(x=>x.id===draft.id)
+    const choice=variantsFor(ex).find(x=>x.id===draft.id)
     if(!choice)throw Error('Øvingsvarianten er ikkje tilgjengeleg.')
-    const snapshot=data.exercise_results?.[index]
+    const snapshot=snapshotFor(ex)
     if(!snapshot||snapshot.exercise_name!==ex.exercise_name)throw Error('Kan ikkje identifisera øvinga sikkert i den lagra økta.')
-    return [{ex,index,choice,snapshot:actualExerciseSnapshot(ex,snapshot,choice,draft.standard||'')}]
+    return [{ex,choice,snapshot:actualExerciseSnapshot(ex,snapshot,choice,draft.standard||'')}]
    }):[]
    if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
-     const snapshots=workout.result_data.exercise_results||[]
-     patch.result_data={...workout.result_data,exercise_results:exercises.map((ex,index)=>{
-       const sets=[...(ex.workout_sets||[]).map(set=>{
-         const row=setDrafts[set.id]||initialSetValues(set)
-         return {reps:optionalNumber(row.reps),load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),time_seconds:optionalNumber(row.time_seconds),time_text:String(row.time_text||'').trim()||null}
-       }),...(addedSets[ex.id]||[]).filter(row=>['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>String(row[key]??'').trim()!=='')).map(row=>({
-         reps:optionalNumber(row.reps),load_kg:optionalNumber(row.load_kg),height_cm:optionalNumber(row.height_cm),time_seconds:optionalNumber(row.time_seconds),time_text:String(row.time_text||'').trim()||null
-       }))]
-       const substitute=substitutions.find(s=>s.index===index)
-       return {...(substitute?.snapshot||snapshots[index]||{}),exercise_name:substitute?.choice.name||ex.exercise_name,sets}
-     })}
+     const snapshots=mergeSavedExerciseCorrections(data.exercise_results,exercises,changedSets,newValues,substitutions)
+     patch.result_data={...workout.result_data,...(snapshots!==undefined?{exercise_results:snapshots}:{})}
      const changedBlocks=new Set(substitutions.map(s=>s.snapshot.block_id))
      if(substitutions.length)patch.result_data.prescription_level='scaled'
      if(Array.isArray(data.block_summary)){
@@ -263,7 +253,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      }
    }
    for(const set of changedSets){
-    const {data,error:saveError}=await supabase.from('workout_sets').update(set.values).eq('id',set.id).select('id').maybeSingle()
+    const {data,error:saveError}=await supabase.from('workout_sets').update(set.values).eq('id',set.id).eq('workout_exercise_id',set.exerciseId).select('id').maybeSingle()
     if(saveError||!data)throw saveError||new Error('Eitt sett kunne ikkje lagrast.')
     updatedCount++
    }
@@ -315,9 +305,9 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      <div className="workout-detail-exercise-list">
       {exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
        <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
-       {variantsFor(exercise,index).length>0&&<div className="workout-detail-edit-card"><label>Faktisk utført øving<select value={variantDraft[exercise.id]?.id||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{id:e.target.value,standard:''}}))}><option value="">{exercise.exercise_name} · uendra</option>{variantsFor(exercise,index).filter(x=>x.id!==exercise.exercise_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{variantDraft[exercise.id]?.id&&<label>Standard / oppsett (t.d. ringhøgd, fotplassering, strikk)<input maxLength={120} value={variantDraft[exercise.id]?.standard||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{...v[exercise.id],standard:e.target.value}}))}/></label>}</div>}
+       {variantsFor(exercise).length>0&&<div className="workout-detail-edit-card"><label>Faktisk utført øving<select value={variantDraft[exercise.id]?.id||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{id:e.target.value,standard:''}}))}><option value="">{exercise.exercise_name} · uendra</option>{variantsFor(exercise).filter(x=>x.id!==exercise.exercise_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{variantDraft[exercise.id]?.id&&<label>Standard / oppsett (t.d. ringhøgd, fotplassering, strikk)<input maxLength={120} value={variantDraft[exercise.id]?.standard||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{...v[exercise.id],standard:e.target.value}}))}/></label>}</div>}
        {afterEntry&&!exercise.workout_sets?.length&&<div className="workout-detail-edit-grid">{[['count','Sett'],['reps','Reps / mønster'],['load','Kg per sett']].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={exercise.exercise_name+' · '+label} pattern={field==='reps'} decimal={field==='load'} field={'batch-'+field} placeholder={field==='reps'?'6 eller 21-15-9':''} value={batchDraft[exercise.id]?.[field]||''} onValueChange={value=>setBatchDraft(v=>({...v,[exercise.id]:{...v[exercise.id],[field]:value}}))}/></label>)}<button type="button" className="secondary-button" onClick={()=>batchSets(exercise)}>Fyll inn sett</button></div>}
-       {(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
+       {[...(exercise.workout_sets||[])].sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
         <span>Sett {set.set_number}</span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={label+' · sett '+set.set_number+' · '+exercise.exercise_name} decimal={field!=='reps'} field={field} value={setDrafts[set.id]?.[field]??''} onValueChange={value=>setField(set.id,field,value)}/></label>)}
         <label className="workout-detail-edit-time">Tidsnotat<input aria-label={'Tidsnotat for sett '+set.set_number} value={setDrafts[set.id]?.time_text??''} onChange={e=>setField(set.id,'time_text',e.target.value)}/></label>
@@ -349,7 +339,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {!isSamspel&&!report&&<div className="workout-detail-exercise-list">{exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
       <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
       {exercise.source_text&&<p>{exercise.source_text}</p>}
-      <div className="workout-detail-set-list">{(exercise.workout_sets||[]).sort((a,b)=>a.set_number-b.set_number).map(set=><div key={set.id}><span>Sett {set.set_number}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>
+      <div className="workout-detail-set-list">{[...(exercise.workout_sets||[])].sort((a,b)=>a.set_number-b.set_number).map(set=><div key={set.id}><span>Sett {set.set_number}</span><strong>{formatWorkoutSet(set)}</strong></div>)}</div>
      </article>)}</div>}
      {!isSamspel&&!report&&!workout.detailLoading&&!exercises.length&&<div className="empty-state">Ingen øvingsdetaljar er lagra på denne økta.</div>}
     </>}
