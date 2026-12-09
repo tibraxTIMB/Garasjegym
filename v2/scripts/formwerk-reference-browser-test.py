@@ -19,22 +19,22 @@ WODTITLE="Stålsnakke · 12 min roing og kontrollert styrke"
 LONG="Testmedlem med eit uvanleg langt visningsnamn"
 def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
 def test(browser, role, w, h, scenario="standard"):
-    context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block",reduced_motion="reduce")
+    context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="America/Los_Angeles" if scenario in ("daily-oslo-midnight","daily-oslo-rollover") else "Europe/Oslo",service_workers="block",reduced_motion="reduce")
     complete=scenario!="standard"
     assigned=scenario in ("standard","new-assignment")
     staff=role in ("admin","manager")
     coach=role=="coach"
     profile={"id":ACTOR,"display_name":LONG,"role":"member" if role in ("coach","advanced") else role,"active":True,"membership_status":"approved"}
     user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"fixture@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
-    token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
-    session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
+    token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+86400,"iat":int(time.time())})+".fixture"
+    session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+86400,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
     result_key="garasjegym.workout-draft.v1."+ACTOR
     result_token="10000000-0000-4000-8000-000000000002"
     if scenario in ("result-draft","result-draft-save","result-draft-retry"):
         draft={"version":1,"memberId":ACTOR,"mode":"active","saveToken":result_token,"title":"Dømeøkt med resultatkladd","format":"AMRAP","sessionPrepared":True,"finishOpen":True,"resultSummary":True,"timerSnapshot":{"phase":"FERDIG","running":False,"hasStarted":True,"elapsed":119,"roundsCompleted":3,"laps":[39,40,40]},"items":[{"key":"exercise","exercise_name":"Air Squat","sets":[{"reps":"8","load_kg":"","height_cm":"","time_seconds":"","time_text":""}]}]}
         context.add_init_script("if(!sessionStorage.getItem('gg.syntheticResultSeeded')){sessionStorage.setItem('gg.syntheticResultSeeded','1');localStorage.setItem("+json.dumps(result_key)+","+json.dumps(json.dumps(draft))+");}")
-    off=[]; writes=[]; opens=[]; saved_fixture=[]; server_receipts={}
+    off=[]; writes=[]; opens=[]; saved_fixture=[]; server_receipts={}; daily_requests=[]
     progress_timeline={"state":0}
     def handler(route):
         req=route.request; u=urlparse(req.url)
@@ -144,17 +144,35 @@ def test(browser, role, w, h, scenario="standard"):
             return reply(vals if wants_one else [vals])
         if path=="wod_daily_schedules":
             date=q.get("scheduled_date",["eq."+datetime.date.today().isoformat()])[0].removeprefix("eq.")
+            daily_requests.append(date)
+            if scenario in ("daily-oslo-midnight","daily-oslo-rollover") and date=="2026-12-10":
+                wod={**wod,"name":"Ny økt etter midnatt"}
             return reply({"wod_id":WODID,"scheduled_date":date,"wods":wod})
         if path=="wods": return reply((assigned_wod if q.get("id")==["eq."+ASSIGNED_WOD_ID] else wod) if wants_one else [wod,assigned_wod])
         if wants_one:return reply({"code":"PGRST116","message":"JSON object requested, multiple (or no) rows returned","details":"The result contains 0 rows"},406)
         return reply([])
     context.route("**/*",handler)
     page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    if scenario in ("daily-oslo-midnight","daily-oslo-rollover"):
+        freeze=datetime.datetime(2026,12,9,22,59,tzinfo=datetime.timezone.utc) if scenario=="daily-oslo-rollover" else datetime.datetime(2026,12,9,23,30,tzinfo=datetime.timezone.utc)
+        page.clock.set_fixed_time(freeze)
     if scenario=="course-reappears":
         page.add_init_script("const realDateNow=Date.now.bind(Date);Date.now=()=>realDateNow()+(window.ggCourseClockOffset||0);")
     page.goto(BASE,wait_until="domcontentloaded")
     hero=page.locator("[data-gg-kachel-daily]").first
     try:
+        if scenario in ("daily-oslo-midnight","daily-oslo-rollover"):
+            if scenario=="daily-oslo-rollover":
+                expect(hero).to_contain_text(WODTITLE,timeout=9000)
+                expect(hero.locator("time")).to_have_attribute("datetime","2026-12-09")
+                page.clock.set_fixed_time(freeze+datetime.timedelta(minutes=3))
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(hero).to_contain_text("Ny økt etter midnatt",timeout=9000)
+            assert daily_requests==(["2026-12-09","2026-12-10"] if scenario=="daily-oslo-rollover" else ["2026-12-10"]),daily_requests
+            expect(hero.locator("time")).to_have_attribute("datetime","2026-12-10")
+            assert not writes and not off and not errors
+            print(json.dumps({"case":scenario,"calls":daily_requests,"writes":writes}),flush=True)
+            return
         if scenario in ("result-draft","result-draft-save","result-draft-retry"):
             shortcut=page.get_by_role("button",name="Fullfør resultatregistrering",exact=True)
             expect(shortcut).to_contain_text("Dømeøkt med resultatkladd",timeout=12000)
@@ -405,7 +423,7 @@ def test(browser, role, w, h, scenario="standard"):
         assert not errors,errors
         print(json.dumps(result,ensure_ascii=False),flush=True)
     except Exception:
-        print(role,w,h,scenario,hero.evaluate("(e)=>getComputedStyle(e).backgroundImage"),page.locator("body").inner_text()[:3000],errors,writes,off[:6],flush=True)
+        print(role,w,h,scenario,hero.evaluate("(e)=>getComputedStyle(e).backgroundImage") if hero.count() else None,page.locator("body").inner_text()[:3000],errors,writes,off[:6],flush=True)
         raise
     finally:
         context.close()
@@ -415,7 +433,7 @@ with sync_playwright() as pw:
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)
     if os.getenv("FORM_WIDTH") in (None,"390"):
-        for scenario in ("finished-intro","all-finished","new-assignment","result-draft","result-draft-save","result-draft-retry","course-reappears","foreign-personal","history-routes"):
+        for scenario in ("finished-intro","all-finished","new-assignment","result-draft","result-draft-save","result-draft-retry","course-reappears","foreign-personal","history-routes","daily-oslo-midnight","daily-oslo-rollover"):
             if os.getenv("FORM_SCENARIO") not in (None,scenario): continue
             test(browser,"member",390,844,scenario)
             if scenario=="all-finished":

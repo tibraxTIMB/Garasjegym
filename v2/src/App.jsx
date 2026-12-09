@@ -30,6 +30,7 @@ import {startupDeadline} from './lib/startupDeadline.js'
 import { getAppBaseUrl } from './lib/appBaseUrl.js'
 import { getMembershipGate } from './lib/membershipAccess.js'
 import { restoreWorkoutDraft } from './lib/workoutDraft.js'
+import { osloDate } from './lib/ptFlow.js'
 import { resultReviewEntry } from './lib/workoutResumeEntry.js'
 import {synchronRouteIssue} from './lib/synchronRuntime.js'
 import {createConfiguredSynchronRuntime} from './lib/synchronConfiguredRuntime.js'
@@ -482,7 +483,27 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
     })
     return()=>{live=false}
   },[session?.user?.id,profile?.id,profile?.active,profile?.membership_status,profile?.role])
-  useEffect(()=>{let live=true;async function loadDaily(){const now=new Date(),today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;const {data,error}=await supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date',today).is('target_class_id',null).eq('is_published',true).maybeSingle();if(live&&!error)setDailyWod(data?.wods?{...data.wods,scheduled_date:data.scheduled_date}:null);else if(live&&error)setDailyWod(null)}if(session?.user?.id){loadDaily();const timer=setInterval(loadDaily,60000);return()=>{live=false;clearInterval(timer)}}return()=>{live=false}},[session?.user?.id])
+  useEffect(()=>{
+    if(!session?.user?.id)return
+    let live=true,request=0,requestedDay=''
+    async function loadDaily(){
+      const today=osloDate(),seq=++request
+      requestedDay=today
+      setDailyWod(old=>old?.scheduled_date===today?old:null)
+      try{
+        const {data,error}=await supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date',today).is('target_class_id',null).eq('is_published',true).maybeSingle()
+        if(!live||seq!==request||today!==osloDate())return
+        setDailyWod(!error&&data?.scheduled_date===today&&data?.wods?{...data.wods,scheduled_date:today}:null)
+      }catch{
+        if(live&&seq===request&&today===osloDate())setDailyWod(null)
+      }
+    }
+    const onVisible=()=>{if(document.visibilityState==='visible'&&requestedDay!==osloDate())loadDaily()}
+    loadDaily()
+    const timer=setInterval(loadDaily,60000)
+    document.addEventListener('visibilitychange',onVisible)
+    return()=>{live=false;clearInterval(timer);document.removeEventListener('visibilitychange',onVisible)}
+  },[session?.user?.id])
   useEffect(()=>{
     const memberId=session?.user?.id
     if(!memberId)return
