@@ -8,10 +8,14 @@ with sync_playwright() as p:
   context=browser.new_context(viewport={'width':390,'height':844},timezone_id='Europe/Oslo',has_touch=True)
   context.route('**/*',lambda r:r.continue_() if r.request.url.startswith(base+'/') else r.abort())
   page=context.new_page()
-  errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+  errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('response',lambda r:errors.append(str(r.status)+':'+r.url) if r.status>=400 else None);page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
   page.clock.install(time=datetime(2026,12,9,11,tzinfo=timezone.utc))
   page.goto(path+role)
-  expect(page.get_by_role('button',name='Timeplan',exact=True)).to_have_attribute('aria-pressed','true')
+  try:
+   expect(page.get_by_role('button',name='Timeplan',exact=True)).to_have_attribute('aria-pressed','true')
+  except Exception:
+   print('TIMEVIEW STARTUP',page.locator('body').inner_text()[:4000],errors,flush=True)
+   raise
   items=page.locator('.gg-timeview .gg-cal-agenda-item')
   expect(items).to_have_count(4)
   assert [x.locator('strong').inner_text() for x in items.all()]==['Gruppetime tysdag','Dagens test-WOD','PT tidleg','PT sein']

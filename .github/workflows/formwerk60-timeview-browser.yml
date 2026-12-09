@@ -29,4 +29,4 @@ jobs:
             curl -fs http://127.0.0.1:4173/scripts/formwerk60-timeview/index.html >/dev/null && break
             sleep 1
           done
-          python3 scripts/formwerk60-timeview/browser-test.py
+          python3 scripts/formwerk60-timeview/browser-test.py || { cat /tmp/formwerk60-timeview.log; exit 1; }
