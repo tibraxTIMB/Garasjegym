@@ -21,6 +21,7 @@ PT, MEMBER, PLAN, SLOT, WOD, LOG, OTHER, EXERCISE = [
 NOW = dt.datetime(2026, 12, 9, 13, 0, tzinfo=dt.timezone.utc)
 ROW_NAME, WOD_NAME = "Syntetisk flyttbar planøkt", "Syntetisk styrke-AMRAP"
 version = "2026-12-09T11:30:00+00:00"
+COLD_WOD = os.getenv("DIRECTIVE5_COLD_WOD", "")
 
 
 def b64(value):
@@ -41,6 +42,7 @@ def run(browser):
                    {"exercise_id": EXERCISE, "exercise_name": "Kettlebell Swing", "equipment": "Kettlebell", "reps": 8}
                ]}})
     moves, saves, flow_reads, link_reads, result_reads, rejected, page_errors = [], [], [], [], [], [], []
+    exact_wod_reads, deferred_wod = [], []
     saved = None
 
     def open_context(actor):
@@ -129,7 +131,19 @@ def run(browser):
                     return rows([{**row,"pt_programs":plan}] if allowed else [])
                 if q.get("id")==["eq."+SLOT] or q.get("program_id") or q.get("select")==["*"]: return rows([row])
                 return rows([row] if actor==MEMBER else [row,foreign])
-            if name=="wods": return rows([wod])
+            if name=="wods":
+                if actor==MEMBER and COLD_WOD:
+                    if "id" not in q:
+                        return rows([])
+                    exact_wod_reads.append(q)
+                    if q.get("id")!=["eq."+WOD] or q.get("is_archived")!=["eq.false"]:
+                        rejected.append((actor,"wrong exact WOD",q))
+                        return rows([])
+                    if COLD_WOD=="leave":
+                        deferred_wod.append(lambda: rows([wod]))
+                        return
+                    return rows([] if COLD_WOD=="missing" else [wod])
+                return rows([wod])
             if name=="exercises": return rows([{"id":EXERCISE,"name":"Kettlebell Swing","equipment":"Kettlebell","category":"Styrke","is_active":True}])
             if name=="workout_logs" and saved and actor==MEMBER:
                 if "id" in q:
@@ -180,8 +194,32 @@ def run(browser):
         expect(plan_panel).to_contain_text("20:05")
         expect(plan_panel.get_by_text("FRAMAND TESTØKT")).to_have_count(0)
         plan_panel.get_by_role("button",name="Gjennomfør økta",exact=True).tap()
+        if COLD_WOD=="leave":
+            expect(page.get_by_text("Hentar økta …",exact=True)).to_be_visible()
+            nav=page.get_by_role("navigation",name="Hovudnavigasjon")
+            nav.get_by_role("button",name="Heim",exact=True).tap()
+            expect(page.get_by_role("region",name="Heim")).to_be_visible()
+            assert len(deferred_wod)==1
+            # Even if the earlier HTTP response arrives after leaving, it may not start the timer.
+            deferred_wod[0]()
+            nav.get_by_role("button",name="Tren",exact=True).tap()
+            expect(page.get_by_role("heading",name="Kva vil du trena?")).to_be_visible()
+            expect(page.get_by_text("Hentar økta …",exact=True)).to_have_count(0)
+            expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_have_count(0)
+            assert len(exact_wod_reads)==1 and not link_reads and not saves and not rejected and not page_errors
+            print("Left while fetching WOD: late response did not start a workout",flush=True)
+            return
+        if COLD_WOD=="missing":
+            expect(page.get_by_text("Økta er ikkje tilgjengeleg no. Oppdater planen eller WOD-biblioteket og prøv igjen.",exact=True)).to_be_visible()
+            expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_have_count(0)
+            assert len(exact_wod_reads)==1 and not link_reads and not saves and not rejected and not page_errors
+            print("Unavailable exact WOD: one scoped read and a clear recovery message; no timer or save",flush=True)
+            return
         expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_be_visible()
         assert flow_reads==[(MEMBER,{"p_session_id":SLOT})] and len(link_reads)==1
+        if COLD_WOD:
+            assert len(exact_wod_reads)==1,exact_wod_reads
+            print("Cold library: one exact read recovered the intended WOD",flush=True)
         page.get_by_role("button",name="Opne treningstimer",exact=True).tap()
         stage=page.locator(".gg-live-timer")
         if not stage.is_visible(): page.get_by_role("button",name="Stor klokke",exact=True).tap()

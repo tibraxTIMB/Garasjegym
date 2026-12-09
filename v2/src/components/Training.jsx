@@ -1615,13 +1615,23 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   }, [timerSnapshot.roundsCompleted, format, source, manualEntry,personalYgig])
 
   useEffect(() => {
-    if (!launchWodId || loading) return
-    const wod = wods.find(item => item.id === launchWodId)
-    if(!wod){if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
+    if(!launchWodId)return
+    if(!visible){setNotice(note=>note==='Hentar økta …'?'':note);onLaunchConsumed?.();return}
+    if(loading)return
     if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
     let live=true
+    const controller=new AbortController()
     async function launch(){
       try{
+        let wod=wods.find(item=>item.id===launchWodId)
+        if(!wod){
+          if(isOffline())throw Error('Økta er ikkje lagra på denne eininga. Kople til nett og opna henne på nytt.')
+          setNotice('Hentar økta …')
+          const {data,error}=await supabase.from('wods').select('id,name,format,duration_minutes,movements,notes,audience,is_published,is_archived,created_at,timer_settings,category').eq('id',launchWodId).eq('is_archived',false).abortSignal(controller.signal).maybeSingle()
+          if(!live)return
+          if(error||data?.id!==launchWodId||data.is_archived)throw Error(launchPTAppointmentId?'WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.':'Økta er ikkje tilgjengeleg no. Oppdater planen eller WOD-biblioteket og prøv igjen.')
+          wod=data
+        }
         let planned=wod
         if(launchPTAppointmentId){
           if(launchProgramSessionId||launchAssignmentId||launchClassSessionId||launchClassResult)throw Error('PT-timen kan ikkje startast med ein annan plan eller tildeling.')
@@ -1637,8 +1647,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       }catch(e){if(live){setNotice(e.message||'PT-økta kunne ikkje klargjerast.');onLaunchConsumed?.()}}
     }
     launch()
-    return()=>{live=false}
-  }, [launchWodId, launchPTAppointmentId, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
+    return()=>{live=false;controller.abort()}
+  }, [launchWodId, launchPTAppointmentId, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId,visible])
 
   useEffect(() => {
     if (!launchProgramSessionId || launchWodId || loading) return

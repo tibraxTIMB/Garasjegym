@@ -18,6 +18,8 @@ into production without the normal release gate.
   previous date, time, plan ID and version are checked before an update.
 - Home, library and Train all decide the shared Daily WOD in Europe/Oslo.
   This does not change the local date in a manually entered training result.
+- Launching a WOD not yet in the cached library fetches that one item. If it
+  is unavailable or the user leaves, no unintended workout starts.
 - EMOM review states total time, interval count and cadence, without changing
   the engine or the difference between rotation and a same-interval complex.
 - ACTA can clear one erroneous result set, keeping the prescription, other
@@ -31,6 +33,9 @@ into production without the normal release gate.
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.
   An unconfirmed action refreshes the booking state without claiming success.
+  A class card has a native details button with separate booking actions.
+  Focus moves inside its details dialog and returns on Escape. Staff edit
+  opens above (not behind) details and retains its draft until save verification.
 
 ## Reference translated into product
 
@@ -42,6 +47,11 @@ time directly, distinct from any deadline, on a shared mobile design.
 ## Reproduce scoped verification
 
 Use synthetic backends only. Never point a browser fixture at production.
+Run the integrated suite with `bash v2/scripts/run-mobile-acceptance.sh`
+from a committed development checkout with app and Playwright dependencies.
+`GG_CHROMIUM` is optional when Playwright has its own Chromium installed.
+The [W3C button and dialog patterns](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+guided the group modal focus tests; they are not a claim of full screen-reader testing.
 
 - `npm test` and `npm run build` in `v2/`; also
   `node scripts/check-tablet-lab-artifact.mjs`.
@@ -57,12 +67,16 @@ Use synthetic backends only. Never point a browser fixture at production.
   variables. The responsive matrix is `scripts/responsive-audit.py`.
 - `python v2/scripts/group-booking-trust-browser.py` builds a separate
   Tablet Lab test copy to verify confirmed bookings, waitlist, cancellation
-  and missing/stale receipts with only synthetic rows.
+  and missing/stale receipts with only synthetic rows. The companion
+  `v2/scripts/staff-class-edit-browser.py` checks the editor and exact save
+  confirmation under an isolated staff account.
 
 The built-app cross-role fixture `scripts/directive5-pt-plan-member-e2e.py`
 runs the same coaching-to-history chain in two isolated signed-in contexts.
 `DIRECTIVE5_REQUIRE_EARLY_TRUTH=1` also requires the 16/480 second attempt
 to have partial status and measured load without copied planned reps.
+Use `DIRECTIVE5_COLD_WOD=fresh`, `missing`, or `leave` to cover stale
+library, missing workout and navigation before a delayed response.
 Desktop Chromium with mobile viewports is not a physical phone or Garmin
 test and does not validate live permissions, device wake behavior, or data.
 

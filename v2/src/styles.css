@@ -1785,10 +1785,12 @@ button.history-card:hover,button.history-card:focus-visible{background:#293236;b
 .timer-focused .timer-side-stat b{font-size:clamp(22px,3vw,32px)}
 @media(max-width:600px){.timer-station-grid{grid-template-columns:1fr}.timer-station-card{padding:14px}.timer-station-card>strong{font-size:20px}.timer-focused .timer-station-grid{grid-template-columns:1fr}}
 
-/* Whole group-class card opens the details panel. */
-.class-card-clickable{cursor:pointer;transition:border-color .16s ease,background .16s ease}
-.class-card-clickable:hover,.class-card-clickable:focus-visible{border-color:var(--orange);background:#1b1e20;outline:none}
-.class-card-clickable:focus-visible{box-shadow:0 0 0 2px rgba(226,145,48,.28)}
+/* Stretch the native details button without nesting or covering other controls. */
+.booking-module .class-card-clickable{position:relative;isolation:isolate;transition:border-color .16s ease,background .16s ease}
+.booking-module .class-card-clickable:hover,.booking-module .class-card-clickable:has(.class-card-details:focus-visible){border-color:var(--orange);background:#1b1e20}
+.booking-module .class-card-details{position:static;border:0;padding:0;color:inherit;background:none;font:inherit;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.booking-module .class-card-details::after{content:'';position:absolute;inset:0;z-index:1;border-radius:inherit}
+.booking-module .class-card-clickable :is(.class-action,.live-session-banner) :is(button,select){position:relative;z-index:2}
 
 /* Superenkel modus: færre val, tydelegare startpunkt. */
 .simple-welcome{padding:34px 0 24px}
