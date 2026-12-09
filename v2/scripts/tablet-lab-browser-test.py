@@ -16,7 +16,7 @@ with sync_playwright() as pw:
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:errors.append(m.type+': '+m.text) if m.type=='error' else None)
  page.goto(BASE+'/host.html')
- page.evaluate("""() => {localStorage.setItem('production-sentinel','unchanged');window.labReady=false;window.addEventListener('message',e=>{if(e.data?.channel==='gg-werkstatt-tablet-v1'&&e.data.type==='ready')window.labReady=true});const wrapper=document.createElement('div');wrapper.style.cssText='position:relative;width:440px;height:704px;overflow:hidden';const f=document.createElement('iframe');f.id='lab';f.width=800;f.height=1280;f.style.cssText='display:block;border:0;transform:scale(.55);transform-origin:top left';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.src='/Garasjegym/tablet-lab.html';wrapper.append(f);document.body.append(wrapper)}""")
+ page.evaluate("""() => {localStorage.setItem('production-sentinel','unchanged');window.labReady=false;window.addEventListener('message',e=>{if(e.data?.channel==='gg-werkstatt-tablet-v1'&&e.data.type==='ready')window.labReady=true});const wrapper=document.createElement('div');wrapper.style.cssText='position:relative;width:440px;height:704px;overflow:hidden';const f=document.createElement('iframe');f.id='lab';f.allowFullscreen=true;f.width=800;f.height=1280;f.style.cssText='display:block;border:0;transform:scale(.55);transform-origin:top left';f.setAttribute('sandbox','allow-scripts allow-same-origin');f.src='/Garasjegym/tablet-lab.html';wrapper.append(f);document.body.append(wrapper)}""")
  page.wait_for_function('window.labReady===true',timeout=30000)
  frame=page.frame_locator('#lab')
  frame.get_by_text('TESTLAB · ingen resultat blir lagra i produksjon',exact=True).wait_for()
@@ -116,7 +116,7 @@ with sync_playwright() as pw:
   return row
  blocks=[
   {'id':'prep','title':'Oppvarming','format':'Eigen økt','duration_seconds':60,'flowPurpose':'prep','flowReporting':'done','transitionMode':'manual','items':[movement('prep','lab-row','Row',seconds=3),movement('prep','lab-bird','Bird dog',reps=8)]},
-  {'id':'emom','title':'Press EMOM','format':'EMOM','duration_seconds':540,'emomIntervalSeconds':180,'emomLayout':'all','transitionMode':'manual','items':[movement('emom','lab-push','Push-up',reps=5)]},
+  {'id':'emom','title':'Press EMOM','format':'EMOM','duration_seconds':540,'emomIntervalSeconds':180,'emomLayout':'all','transitionMode':'timed','transitionSeconds':4,'items':[movement('emom','lab-push','Push-up',reps=5)]},
   {'id':'fran','title':'Fran','format':'For Time','duration_seconds':600,'transitionMode':'manual','items':[movement('fran','lab-thruster','Thruster',reps='21-15-9'),movement('fran','lab-pull','Pull-up',reps='21-15-9')]}
  ]
  all_items=[item for block in blocks for item in block['items']]
@@ -129,13 +129,22 @@ with sync_playwright() as pw:
   review.get_by_role('button',name='Scaled',exact=True).click(timeout=10000)
   review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=10000)
   timer=frame.locator('.gg-live-timer')
+  timer.get_by_role('button',name='Skjul nettlesarfelt – ekte fullskjerm',exact=True).click(timeout=15000)
+  child.wait_for_function("Boolean(document.fullscreenElement?.classList.contains('gg-composite-training'))",timeout=10000)
+  child.evaluate("window.ggTestTimerRoot=document.fullscreenElement")
+  def assert_same_timer_shell():
+   assert child.evaluate("Boolean(window.ggTestTimerRoot && document.fullscreenElement===window.ggTestTimerRoot)")
+   timer.get_by_role('button',name='Vis nettlesarfelt',exact=True).wait_for(timeout=10000)
+  assert_same_timer_shell()
   timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
-  activation=frame.get_by_role('region',name='Aktivering og teknikk')
+  activation=timer.get_by_role('region',name='Aktivering og teknikk')
   activation.get_by_text('Bird dog',exact=True).wait_for(timeout=15000)
+  assert_same_timer_shell()
   activation.get_by_role('button',name='Ferdig med oppvarming',exact=True).click(timeout=10000)
-  handoff=frame.get_by_role('region',name='Oppvarming ferdig',exact=True)
+  handoff=timer.get_by_role('region',name='Oppvarming ferdig',exact=True)
   handoff.get_by_text('Neste: Press EMOM · EMOM',exact=True).wait_for(timeout=10000)
   handoff.get_by_text('Push-up',exact=False).wait_for(timeout=10000)
+  assert_same_timer_shell()
   assert frame.get_by_role('button',name='Lagre økt',exact=True).count()==0
   assert frame.get_by_role('button',name='Start no',exact=True).count()==0
   assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
@@ -144,12 +153,16 @@ with sync_playwright() as pw:
   page.screenshot(path='ui-audit-results/tablet-lab-warmup-handoff.png')
   start_next.click(timeout=15000)
   timer.get_by_text('AUTO · intervallskifte',exact=True).wait_for(timeout=10000)
+  assert_same_timer_shell()
   timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
   assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
   timer.get_by_role('button',name='Forkorta · neste del',exact=True).click(timeout=10000)
   frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Ja · ta med pågåande sett',exact=True).click(timeout=10000)
-  timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
+  timer.get_by_role('timer',name='Pause mellom øktdelar').wait_for(timeout=10000)
+  assert_same_timer_shell()
   timer.get_by_text('0/6 øvingstrinn · 0 reps stadfesta',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
+  assert_same_timer_shell()
   total=0
   for i,reps in enumerate((21,21,15,15,9)):
    timer.get_by_role('button',name='FERDIG · NESTE ØVING',exact=True).click(timeout=15000)
@@ -158,6 +171,7 @@ with sync_playwright() as pw:
   page.screenshot(path='ui-audit-results/tablet-lab-fran-five.png')
   timer.get_by_role('button',name='FERDIG · RESULTAT',exact=True).click(timeout=15000)
   frame.get_by_role('button',name='Lagre økt',exact=True).or_(frame.get_by_role('button',name='Samla oversikt',exact=True)).wait_for(timeout=15000)
+  child.wait_for_function('document.fullscreenElement===null',timeout=10000)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-result.png')
   # Explicitly discard this synthetic composite so the following plan test
   # cannot accidentally inherit its unfinished draft.
@@ -168,7 +182,7 @@ with sync_playwright() as pw:
   print('COMPOSITE DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:8000],'errors':errors[-12:]},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-failure.png')
   raise
- print('H08 actual composite prep, shortened EMOM, six guided Fran steps reached result review')
+ print('H08 same native fullscreen through row, activation, warmup handoff, EMOM, timed pause and Fran; exits at result review')
  # A fresh document tests plan preview without overwriting an active test session.
  page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=1'")
  page.wait_for_function('window.labReady===true',timeout=30000)
