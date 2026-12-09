@@ -6,6 +6,8 @@ import PTPreparation from './PTPreparation.jsx'
 import {PTWeekCalendar} from './PTSchedule.jsx'
 import {planDate,planTime} from '../lib/ptSchedule.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
+import {deriveMemberDashboard} from '../lib/memberDashboard.js'
+import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
 import './customer-journey.css'
 
 const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', recovery: 'Restitusjon', rest: 'Kviledag', information: 'Infotime', progression_step: 'Progresjonssteg' }
@@ -13,7 +15,7 @@ const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', reco
 const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('nn-NO', { day: 'numeric', month: 'short' }) : ''
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
-export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false }) {
+export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, onOpenAppointments }) {
   const [assignments, setAssignments] = useState([])
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
@@ -22,33 +24,40 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [dashboard, setDashboard] = useState(null)
+  const dashboardEnabled=compactHome&&typeof renderDashboard==='function'
   const launchLock=useRef(false),loadSequence=useRef(0)
   const [launching,setLaunching]=useState(false)
 
   async function load(showLoader = false) {
     const requestId=++loadSequence.current
-    if (showLoader) setLoading(true)
+    if (showLoader) {setLoading(true);setDashboard(null)}
     setError('')
     try{
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if(requestId!==loadSequence.current)return
-    if (authError || !user) { setError('Logg inn på nytt for å sjå treningsplanen.'); setLoading(false); return }
+    if (authError || !user) { setDashboard(null);setError('Logg inn på nytt for å sjå treningsplanen.'); setLoading(false); return }
 
     const today = osloDate()
     const empty=()=>Promise.resolve({data:[],error:null})
-    const [a, p, b, d, plans] = await Promise.all([
-      supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('member_id', user.id).in('status', ['assigned', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
-      compactHome?empty():supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,session_type,message').eq('client_id', user.id).in('status', ['published', 'planned', 'completed']).order('starts_at', { ascending: true }).limit(50),
+    const [a, p, b, d, plans, skills, history, records] = await Promise.all([
+      supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes,movements,notes,timer_settings)',dashboardEnabled?{count:'exact'}:undefined).eq('member_id', user.id).in('status', ['assigned', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
+      compactHome?(onOpenAppointments?supabase.from('pt_sessions').select('id,client_id,title,starts_at,status').eq('client_id',user.id).in('status',['published','planned']).gte('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).limit(1):empty()):supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,session_type,message').eq('client_id', user.id).in('status', ['published', 'planned', 'completed']).order('starts_at', { ascending: true }).limit(50),
       compactHome?empty():supabase.from('class_bookings').select('id,status,classes(id,title,type,starts_at,duration_minutes,description)').eq('member_id', user.id).eq('status', 'confirmed').limit(50),
       compactHome?empty():supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,target_class_id,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date', today).eq('is_published', true),
-      supabase.from('pt_programs').select('id,client_id,title,description,status,weeks,start_date,created_at,archived_at,flow_unlock_mode').eq('client_id', user.id).is('archived_at', null).order('created_at', { ascending: false }),
+      supabase.from('pt_programs').select('id,client_id,title,description,status,weeks,start_date,created_at,archived_at,flow_unlock_mode'+(dashboardEnabled?',program_type':'')).eq('client_id', user.id).is('archived_at', null).order('created_at', { ascending: false }),
+      dashboardEnabled?supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level,assessed_at').eq('member_id',user.id).eq('concept_version',1):empty(),
+      dashboardEnabled?loadMemberDashboardHistory({client:supabase,memberId:user.id,isCurrent:()=>requestId===loadSequence.current}):null,
+      dashboardEnabled?supabase.from('personal_records').select('id,member_id,exercise_name,result,unit,record_date').eq('member_id',user.id).lte('record_date',today).order('record_date',{ascending:false}).order('id',{ascending:false}).limit(1):empty(),
     ])
     if(requestId!==loadSequence.current)return
-    const issues = [a, p, b, d, plans].filter(result => result.error).map(result => result.error.message)
+    const issues = [a, ...(compactHome?[]:[p]), b, d, plans].filter(result => result.error).map(result => result.error.message)
     if (!a.error) setAssignments(a.data || [])
-    if (!p.error) setSessions(p.data || [])
+    if (compactHome) setSessions(p.error?[]:(p.data||[]).filter(row=>row.client_id===user.id))
+    else if (!p.error) setSessions(p.data || [])
     if (!b.error) setClasses((b.data || []).filter(row => row.classes).map(row => ({ ...row.classes, booking_id: row.id })))
     if (!d.error) setDailyWods((d.data || []).filter(row => row.wods))
+    let dashboardSessions
     if (!plans.error) {
       setPrograms(plans.data || [])
       const ids = (plans.data || []).map(row => row.id)
@@ -56,15 +65,16 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
         const result = await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,focus_area,coach_note,wod_id,workout_snapshot,archived_at,flow_requires_approval,flow_approved,flow_override').in('program_id', ids).is('archived_at', null)
         if(requestId!==loadSequence.current)return
         if (result.error) issues.push(result.error.message)
-        else setProgramSessions(result.data || [])
-      } else setProgramSessions([])
+        else {dashboardSessions=result.data||[];setProgramSessions(dashboardSessions)}
+      } else {dashboardSessions=[];setProgramSessions(dashboardSessions)}
     }
+    if(dashboardEnabled)setDashboard({...deriveMemberDashboard({memberId:user.id,now:history?new Date(history.historyAsOf):undefined,snapshot:{...history,memberId:user.id,programs:plans.error?null:plans.data||[],sessions:dashboardSessions,assignments:a.error?null:a.data||[],activeAssignmentCount:a.error?null:a.count,skills:skills.error?null:skills.data||[],records:records.error?null:records.data||[]}}),skillsAvailable:!skills.error&&Array.isArray(skills.data)})
     if (issues.length) setError('Noko av PT-informasjonen kunne ikkje hentast: ' + issues.join(' · '))
     }catch(e){if(requestId===loadSequence.current)setError(e?.message||'Kunne ikkje henta treningsplanen.')}
     finally{if(requestId===loadSequence.current)setLoading(false)}
   }
 
-  useEffect(()=>{load(true);return()=>{loadSequence.current++}},[compactHome])
+  useEffect(()=>{load(true);return()=>{loadSequence.current++}},[compactHome,dashboardEnabled])
   useVisibleRefresh(()=>load(),!loading&&!launching,{interval:60000})
 
   const activeProgram = useMemo(() => programs.find(program => program.status === 'active'), [programs])
@@ -86,12 +96,25 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     finally{launchLock.current=false;setLaunching(false)}
   }
 
-  if (loading) return <div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div>
+  if (loading) return <>{renderDailyWorkout?.(false)}<div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div></>
 
-  if(compactHome){
+  function compactNextSession(){
     if(error)return <section className="customer-plan-program"><p role="alert">Kunne ikkje henta neste økt.</p><button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></section>
-    if(!nextSession){const assignment=remainingAssignments.find(a=>a.status==='in_progress')||remainingAssignments.find(a=>a.status==='assigned'&&a.wod_id);if(!assignment)return null;return <article className="customer-next-session" aria-label="Neste tildelte WOD"><span className="section-kicker">{assignment.status==='in_progress'?'HALD FRAM':'TILDELT AV PT'}</span><h4>{assignment.wods?.name||'Treningsoppgåve'}</h4><p>{assignment.scheduled_date?formatDate(assignment.scheduled_date):'Valfri dag'}{assignment.wods?.duration_minutes?' · '+assignment.wods.duration_minutes+' min':''}</p><button type="button" className="primary-button" disabled={launchDisabled||!assignment.wod_id} onClick={()=>onOpenWod?.(assignment.wod_id,assignment.id)}><Play size={17}/> Opne økta</button>{assignment.wods&&<PTPreparation session={{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}}/>}</article>}
-    return <article className="customer-next-session" aria-label="Neste PT-økt"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{planDate(activeProgram,nextSession)?' · '+formatDate(planDate(activeProgram,nextSession)):''}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p><button type="button" className="primary-button" disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17}/>{launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'}</button><PTPreparation session={nextSession}/>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
+    if(!nextSession){const assignment=remainingAssignments.find(a=>a.status==='in_progress')||remainingAssignments.find(a=>a.status==='assigned'&&a.wod_id);if(!assignment)return null;return <article className="customer-next-session gg-compact-open-card" aria-label="Neste tildelte WOD"><div className="gg-compact-open-copy"><span className="section-kicker">{assignment.status==='in_progress'?'HALD FRAM':'TILDELT AV PT'}</span><h4>{assignment.wods?.name||'Treningsoppgåve'}</h4><p>{(assignment.due_date||assignment.scheduled_date)?formatDate(assignment.due_date||assignment.scheduled_date):'Valfri dag'}{assignment.wods?.duration_minutes?' · '+assignment.wods.duration_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label="Opne økta" disabled={launchDisabled||!assignment.wod_id} onClick={()=>onOpenWod?.(assignment.wod_id,assignment.id)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">Opne økta</span></button>{assignment.wods&&<PTPreparation session={{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}}/>}</article>}
+    return <article className="customer-next-session gg-compact-open-card" aria-label="Neste PT-økt"><div className="gg-compact-open-copy"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{planDate(activeProgram,nextSession)?' · '+formatDate(planDate(activeProgram,nextSession)):''}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label={launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'} aria-busy={launching||undefined} disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">{launching?'Vent':nextSession.status==='in_progress'?'Hald fram':'Opne økta'}</span></button><PTPreparation session={nextSession}/>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
+  }
+  if(compactHome) {
+    const personal=compactNextSession()
+    const hasWorkout=!!personal&&!error
+    const workoutGroup=hasWorkout&&renderDailyWorkout
+      ?<section className="gg-adaptive-workouts" aria-label="Økter">{personal}{renderDailyWorkout(true)}</section>
+      :<>{renderDailyWorkout?.(false)}{personal}</>
+    const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
+    return <>{workoutGroup}
+      {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={onOpenAppointments}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
+      {dashboardEnabled&&renderDashboard(dashboard)}
+      {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
+    </>
   }
   return <div className={simpleMode ? 'my-training simple-assigned customer-training-plan' : 'my-training customer-training-plan'}>
     <header className="training-heading customer-plan-heading">

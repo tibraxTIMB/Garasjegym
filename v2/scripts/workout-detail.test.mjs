@@ -74,7 +74,7 @@ test('Android Back stays within the app; quick menu has a visible and long-press
  assert.match(detail,/gg:workout-back/)
 })
 
-import {suggestedEmomSets} from '../src/lib/workoutCorrections.js'
+import {suggestedEmomSets,mergeSavedExerciseCorrections} from '../src/lib/workoutCorrections.js'
 test('Samspel never receives inferred individual EMOM correction sets',()=>{
  const schema={duration_seconds:600,interval:{work_every_seconds:60},items:[{exercise_name:'Squat',reps:5}]}
  const log={format:'EMOM',result_data:{completed:true,samspel:{main_track:'double_emom'}}}
@@ -314,12 +314,12 @@ test('Ubøyelege Sturm history renders saved calories, AMRAP and max reps, never
 // Exercise the actual submit handler, not a duplicate of its logic. Fake the DB at the boundary.
 test('individual composite correction saves historical block summary and set edits without lexical shadowing',async()=>{
  const component=read('../src/components/WorkoutDetail.jsx');const start=component.indexOf(' async function save(event){'),end=component.indexOf('  }finally{setSaving(false)}',start);assert.ok(start>=0&&end>start);const handler=component.slice(start,end+'  }finally{setSaving(false)}'.length)+'\n }';
- const writes=[],errors=[],saved=[];const data={completed:false,completion_status:'partial',block_summary:[{id:'a',completed:true,elapsed:100},{id:'b',completed:false,elapsed:80}],exercise_results:[{exercise_name:'Cluster',block_id:'b',sets:[{reps:3,load_kg:20}]}]};const workout={id:'log',result_data:data};
- const ex={id:'ex',exercise_name:'Cluster',workout_sets:[{id:'set',reps:3,load_kg:20,height_cm:null,time_seconds:null,time_text:null}]};
- const supabase={from(table){return {update(patch){writes.push({table,patch});const q={eq(){return q},select(){return q},async maybeSingle(){return {data:{id:'set'}}},async single(){return {data:{id:'log',...patch}}}};return q}}}};
- const ctx={saving:false,setError:x=>{if(x)errors.push(x)},setNotice:()=>{},setSaving:()=>{},isSynchron:false,isSamspel:false,editMode:'correction',afterEntry:false,form:{title:'Destructio Gradualis',workout_date:'2026-12-07',note:'',system:[],score_unit:''},optionalNumber:x=>x==null||x===''?null:Number(x),exercises:[ex],setDrafts:{set:{reps:'4',load_kg:'20',height_cm:'',time_seconds:'',time_text:''}},initialSetValues:x=>x,addedSets:{},variantDraft:{},confirmedParts:{},workout,data,memberId:'member',supabase,setEditing:()=>{},setEditMode:()=>{},onSaved:x=>saved.push(x)};
+ const writes=[],errors=[],saved=[];const data={completed:false,completion_status:'partial',block_summary:[{id:'a',completed:true,elapsed:100},{id:'b',completed:false,elapsed:80}],exercise_results:[{exercise_name:'Cluster',block_id:'b',sets:[{reps:3,load_kg:20,flow_status:'skipped',rir:1}]}]};const workout={id:'log',result_data:data};
+ const ex={id:'ex',sort_order:1,exercise_name:'Cluster',workout_sets:[{id:'set',set_number:1,reps:3,load_kg:20,height_cm:null,time_seconds:null,time_text:null}]};
+ const supabase={from(table){return {update(patch){const filters=[];writes.push({table,patch,filters});const q={eq(...pair){filters.push(pair);return q},select(){return q},async maybeSingle(){return {data:{id:'set'}}},async single(){return {data:{id:'log',...patch}}}};return q}}}};
+ const ctx={saving:false,setError:x=>{if(x)errors.push(x)},setNotice:()=>{},setSaving:()=>{},isSynchron:false,isSamspel:false,editMode:'correction',afterEntry:false,form:{title:'Destructio Gradualis',workout_date:'2026-12-07',note:'',system:[],score_unit:''},optionalNumber:x=>x==null||x===''?null:Number(x),exercises:[ex],setDrafts:{set:{reps:'4',load_kg:'20',height_cm:'',time_seconds:'',time_text:''}},initialSetValues:x=>x,mergeSavedExerciseCorrections,addedSets:{},variantDraft:{},confirmedParts:{},workout,data,memberId:'member',supabase,setEditing:()=>{},setEditMode:()=>{},onSaved:x=>saved.push(x)};
  const save=Function(...Object.keys(ctx),handler+'\nreturn save')(...Object.values(ctx));await save({preventDefault(){}});
- assert.deepEqual(errors,[]);assert.equal(writes.length,2);assert.equal(writes[0].table,'workout_sets');assert.equal(writes[0].patch.reps,4);assert.equal(writes[1].table,'workout_logs');assert.deepEqual(writes[1].patch.result_data.block_summary,data.block_summary);assert.equal(writes[1].patch.result_data.exercise_results[0].sets[0].reps,4);assert.equal(writes[1].patch.result_data.completed,false);assert.equal(saved.length,1);assert.equal(data.exercise_results[0].sets[0].reps,3);
+ assert.deepEqual(errors,[]);assert.equal(writes.length,2);assert.equal(writes[0].table,'workout_sets');assert.deepEqual(writes[0].patch,{reps:4});assert.deepEqual(writes[0].filters,[['id','set'],['workout_exercise_id','ex']]);assert.equal(writes[1].table,'workout_logs');assert.deepEqual(writes[1].patch.result_data.block_summary,data.block_summary);assert.deepEqual(writes[1].patch.result_data.exercise_results[0].sets[0],{reps:4,load_kg:20,flow_status:'skipped',rir:1});assert.equal(writes[1].patch.result_data.completed,false);assert.equal(saved.length,1);assert.equal(data.exercise_results[0].sets[0].reps,3);
 });
 
 test('result corrections route all numeric set, score and team fields through the shared GG keypad',()=>{const ui=read('../src/components/WorkoutDetail.jsx'),pad=read('../src/components/ResultInputPad.jsx');assert.doesNotMatch(ui,/type="number"/);assert.match(ui,/ResultInputContext.Provider/);assert.match(ui,/inputPad.active&&<ResultInputPad/);assert.match(ui,/onValueChange=\{value=>setField\(set.id,field,value\)\}/);assert.match(pad,/type="text" inputMode="none"/);assert.match(pad,/DnaKeyMatrix/);assert.match(pad,/flowNavigationIndex\(list,element,delta,same\)/);assert.match(pad,/flowAcceptValue\(e.target.value/);assert.match(pad,/getClientRects\(\).length>0/);assert.match(pad,/onValueChange\(value\)/)});
@@ -346,7 +346,7 @@ test('watch after-entry preserves the same row and never completes an absent pla
   const supabase={from(table){return {update(patch){const filters=[];writes.push({table,patch,filters});const q={eq(...args){filters.push(args);return q},select(){return q},async single(){return {data:{id:logId,...patch}}}};return q}}}}
   const ctx={watchAfterEntryComplete,saving:false,setError:x=>{if(x)errors.push(x)},setNotice:()=>{},setSaving:()=>{},isSynchron:false,isSamspel:false,
    editMode:'correction',afterEntry:true,form:{title:'Testøkt',workout_date:'2026-12-08',note:'',system:[],score_unit:'m'},
-   optionalNumber,exercises:[ex],setDrafts:{},initialSetValues:x=>x,addedSets:{},variantDraft:{},confirmedParts:{a:true},
+   optionalNumber,exercises:[ex],setDrafts:{},initialSetValues:x=>x,mergeSavedExerciseCorrections,addedSets:{},variantDraft:{},confirmedParts:{a:true},
    workout,data,memberId,supabase,setEditing:()=>{},setEditMode:()=>{},onSaved:x=>saved.push(x)}
   await Function(...Object.keys(ctx),handler+'\nreturn save')(...Object.values(ctx))({preventDefault(){}})
   assert.deepEqual(errors,[])
@@ -392,4 +392,48 @@ test('watch completion requires exact unique result IDs; explicit prep is option
  assert.equal(watchAfterEntryComplete(single,[{id:'main',completed:true}],single.format),true)
  assert.equal(watchAfterEntryComplete(single,[{id:'main',completed:true},a],single.format),false)
  assert.equal(watchAfterEntryComplete(single,[{id:'legacy-unknown',completed:true}],single.format),false)
+})
+
+test('saved ACTA corrections update the exact sparse exercise slot and retain timer, skipped evidence and RIR',()=>{
+ const data={block_summary:[{id:'a',elapsed:240},{id:'c',elapsed:141}],exercise_results:[
+  {exercise_name:'Air squat',block_id:'a',sets:[{reps:5,flow_status:'skipped'}]},
+  {exercise_name:'Step-up',block_id:'b',sets:[{reps:4}]},
+  {exercise_name:'Box jump',block_id:'c',sets:[{set_number:3,reps:4,rir:2,flow_status:'skipped',height_cm:50},{set_number:1,reps:2,rir:0,height_cm:50}]},
+ ]}
+ const before=structuredClone(data)
+ const exercises=[{id:'box',sort_order:3,exercise_name:'Box jump'},{id:'air',sort_order:1,exercise_name:'Air squat'}]
+ const after=mergeSavedExerciseCorrections(data.exercise_results,exercises,[{exerciseId:'box',number:3,values:{height_cm:75}}],[],[])
+ assert.deepEqual(after[0],data.exercise_results[0])
+ assert.deepEqual(after[1],data.exercise_results[1])
+ assert.equal(after[2].block_id,'c')
+ assert.deepEqual(after[2].sets,[{set_number:1,reps:2,rir:0,height_cm:50},{set_number:3,reps:4,rir:2,flow_status:'skipped',height_cm:75}])
+ assert.deepEqual(data,before)
+})
+
+test('first explicitly measured box height adds no invented repetitions to an empty saved exercise',()=>{
+ const snapshot=[{exercise_name:'Box jump',block_id:'c',sets:[]}]
+ const result=mergeSavedExerciseCorrections(snapshot,[{id:'box',sort_order:1,exercise_name:'Box jump'}],[],[
+  {workout_exercise_id:'box',set_number:1,height_cm:60,reps:null,load_kg:null}
+ ],[])
+ assert.deepEqual(result,[{exercise_name:'Box jump',block_id:'c',sets:[{height_cm:60,reps:null,load_kg:null}]}])
+ assert.deepEqual(snapshot[0].sets,[])
+ // Save RPC omits all-null relational rows, but the historical snapshot keeps their ordinal and status.
+ const emptyHistorical=[{...snapshot[0],sets:[{reps:null,height_cm:null,flow_status:'skipped'}]}]
+ const corrected=mergeSavedExerciseCorrections(emptyHistorical,[{id:'box',sort_order:1,exercise_name:'Box jump'}],[],[
+  {workout_exercise_id:'box',set_number:1,height_cm:60,reps:null}
+ ],[])
+ assert.deepEqual(corrected[0].sets,[{reps:null,height_cm:60,flow_status:'skipped'}])
+ assert.throws(()=>mergeSavedExerciseCorrections([{...snapshot[0],sets:[{height_cm:75}]}],[{id:'box',sort_order:1,exercise_name:'Box jump'}],[],[
+  {workout_exercise_id:'box',set_number:1,height_cm:60,reps:null}
+ ],[]),/Ingen endringar vart sende/)
+})
+
+test('saved ACTA corrections refuse ambiguous exercise identity or mixed/duplicate set identities',()=>{
+ const known={id:'x',sort_order:2,exercise_name:'Box jump'},edit=[{exerciseId:'x',number:1,values:{height_cm:60}}]
+ const snapshots=sets=>[{exercise_name:'Box jump',block_id:'a',sets:[]},{exercise_name:'Box jump',block_id:'c',sets}]
+ assert.throws(()=>mergeSavedExerciseCorrections(snapshots([]),[{...known,sort_order:null}],edit,[],[]),/Ingen endringar vart sende/)
+ assert.throws(()=>mergeSavedExerciseCorrections(snapshots([{set_number:1},{set_number:1}]),[known],edit,[],[]),/Ingen endringar vart sende/)
+ assert.throws(()=>mergeSavedExerciseCorrections(snapshots([{set_number:1},{reps:4}]),[known],edit,[],[]),/Ingen endringar vart sende/)
+ assert.throws(()=>mergeSavedExerciseCorrections(snapshots([]),[{...known,exercise_name:'Burpee'}],edit,[],[]),/Ingen endringar vart sende/)
+ assert.equal(mergeSavedExerciseCorrections(undefined,[known],edit,[],[]),undefined)
 })

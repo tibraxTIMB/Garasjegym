@@ -33,7 +33,7 @@ test('customers have one canonical plan and both PT-program and WOD launch paths
   const app = src('../src/App.jsx')
   const plan = src('../src/components/MyTraining.jsx')
   const nav = src('../src/components/AppMobileNavigation.jsx')
-  assert.match(src('../src/components/SimpleCustomerHome.jsx'), /Min treningsplan/)
+  assert.match(src('../src/components/SimpleCustomerHome.jsx'), /courses.map[\s\S]+onClick=\{onPlan\}/)
   assert.match(app, /onPlan=\{openMyTraining\}/)
   assert.match(app, /onLaunchProgramSession=/)
   assert.match(plan, /pt_programs/)
@@ -113,7 +113,7 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
 
 test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+lastClientId[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
- test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/\{nextTraining\}/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
+ test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/cloneElement\(nextTraining,\{renderDashboard:deck,renderDailyWorkout:dailyCard\}\)/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
 
 test('Feldmeister keeps Garasjeprat available in simple mode',()=>{
  const app=src('../src/App.jsx')
@@ -187,15 +187,15 @@ test('MEISTERKLASSE home has one local resume entry and keeps other actions acce
  assert.match(app,/active!=='trening'&&localSessionOpen&&<button[^>]*className="ongoing-workout-return"/)
  assert.match(app,/nextTraining=\{localSessionOpen\?null:<MyTraining/)
  assert.ok(app.indexOf("active!=='trening'&&localSessionOpen")<app.indexOf('<CoachHomePreparation actorId'))
- assert.match(app,/secondary=\{localSessionOpen\|\|!!ownedSynchron\}/)
+ assert.match(app,/secondary=\{!compact&&\(localSessionOpen\|\|!!ownedSynchron\)\}/)
  assert.match(daily,/secondary\?" gg-daily-secondary":""/)
  assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
- assert.match(home,/dailyAvailable\|\|sessionOpen/)
+ assert.match(home,/compact\?cloneElement/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
  assert.match(home,/onClick=\{onPlan\}/)
  assert.match(home,/onClick=\{onPR\}/)
  assert.match(home,/onClick=\{onManual\}/)
- assert.doesNotMatch(home,/onClick=\{on(?:Free|Wod|History|Schedule|ContactPT)\}/)
+ assert.doesNotMatch(home,/onClick=\{on(?:Free|Wod|Schedule|ContactPT)\}/)
 })
 
 test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass history loading',()=>{
@@ -284,4 +284,13 @@ test('FORMWERK daily presentation uses only real scheduled workout fields',async
  assert.equal(dailyWodPresentation({id:'test',name:'Prøve'},'2026-12-09').details,'')
  assert.equal(dailyWodPresentation({id:'test',name:'Prøve'},'2026-02-30'),null)
  assert.equal(dailyWodPresentation({id:'test',name:''},'2026-12-09'),null)
+})
+
+test('reference deck uses the App lazy compact element and verified history without inventing a target',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx'), training=src('../src/components/MyTraining.jsx')
+ assert.match(home,/isValidElement\(nextTraining\)&&nextTraining\.props\.compactHome===true/)
+ assert.match(training,/loadMemberDashboardHistory\(\{client:supabase,memberId:user\.id,isCurrent:\(\)=>requestId===loadSequence\.current\}\)/)
+ assert.match(training,/history\?new Date\(history\.historyAsOf\)/)
+ assert.match(home,/Stadfesta fullførte/)
+ assert.doesNotMatch(home,/688 kcal|6 veker|2 \/ 4/)
 })
