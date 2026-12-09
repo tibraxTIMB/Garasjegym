@@ -1,0 +1,98 @@
+"""Native timer continuity, deliberate reload, and skipped prep. Isolated Vite UI audit only."""
+import os
+from playwright.sync_api import sync_playwright, expect
+
+BASE=os.environ.get('GG_WARMUP_AUDIT_BASE','http://127.0.0.1:4173')
+URL=BASE+'/ui-audit.html?scenario=audit-frontdienst&screen=training'
+DRAFT='garasjegym.workout-draft.v1.demo-member'
+
+def setup(browser,w,h):
+    ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=True)
+    ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(BASE+'/') else route.abort())
+    page=ctx.new_page()
+    errors=[]
+    page.on('pageerror',lambda error:errors.append(str(error)))
+    page.add_init_script('const realNow=Date.now.bind(Date);Date.now=()=>realNow()+(window.warmupTestClockOffset||0)')
+    page.goto(URL+'&launch=zuendung',wait_until='domcontentloaded')
+    page.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=20000)
+    timer=page.locator('.gg-live-timer')
+    timer.get_by_role('button',name='Skjul nettlesarfelt – ekte fullskjerm',exact=True).click(timeout=15000)
+    page.wait_for_function("Boolean(document.fullscreenElement?.classList.contains('gg-composite-training'))")
+    page.evaluate('window.testTimerRoot=document.fullscreenElement')
+    return ctx,page,timer,errors
+
+def same_native_shell(page,timer):
+    assert page.evaluate('Boolean(window.testTimerRoot && window.testTimerRoot===document.fullscreenElement)')
+    expect(timer.get_by_role('button',name='Vis nettlesarfelt',exact=True)).to_be_visible()
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('GG_WARMUP_CHROME'))
+    for w,h in [(390,844),(844,390)]:
+        ctx,page,timer,errors=setup(browser,w,h)
+        for index in (0,1,2):
+            same_native_shell(page,timer)
+            timer.get_by_role('button',name='Start no',exact=True).click(timeout=10000)
+            pause=timer.get_by_role('button',name='Pause',exact=True)
+            expect(pause).to_be_visible(timeout=10000)
+            if index<2:
+                pause.click()
+                timer.get_by_role('button',name='Neste del',exact=True).click()
+                page.wait_for_function('([key,n])=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===n',arg=[DRAFT,index+1],timeout=12000)
+            else:
+                page.evaluate('()=>{window.warmupTestClockOffset=310000}')
+        start=timer.get_by_role('button',name='Start no',exact=True)
+        expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible(timeout=12000)
+        expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
+        expect(timer.get_by_text('Air Squat',exact=False)).to_be_visible()
+        same_native_shell(page,timer)
+        expect(page.locator('.gg-acta-result')).to_have_count(0)
+        expect(page.get_by_role('region',name='Oppvarming ferdig',exact=True)).to_have_count(0)
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
+        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===3',arg=DRAFT)
+        draft=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
+        assert draft['timerSnapshot']['block_summary'][2]['completed']
+        assert not draft['timerSnapshot']['running'] and draft['timerSnapshot']['composite_transition'] is None
+        # The landscape replay also exercises compatibility with a draft stranded on the old ready screen.
+        if w==844:
+            page.evaluate("([k,d])=>{const s=d.timerSnapshot;s.active_block_index=2;s.phase='NESTE DEL';s.composite_transition={from:2,mode:'warmup-ready'};delete s.block_results[3];localStorage.setItem(k,JSON.stringify(d))}", [DRAFT,draft])
+        page.goto(URL,wait_until='domcontentloaded')
+        expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible(timeout=15000)
+        expect(start).to_be_visible(timeout=15000)
+        assert start.evaluate("el=>{const r=el.getBoundingClientRect();return r.width<=innerWidth&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&r.height>=42}")
+        assert page.evaluate('document.fullscreenElement===null')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
+        start.click()
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_be_visible(timeout=10000)
+        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===3',arg=DRAFT)
+        resumed=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
+        assert resumed['saveToken']==draft['saveToken'] and resumed['timerSnapshot']['block_summary'][2]['completed']
+        assert resumed['timerSnapshot']['composite_transition'] is None
+        assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
+        assert not errors,errors
+        print(f'{w}×{h}: same fullscreen root into actual idle Del A; after reload Start no fits and starts once; no writes.',flush=True)
+        ctx.close()
+    ctx,page,timer,errors=setup(browser,390,844)
+    skip=timer.get_by_role('button',name='Hopp over Del 0',exact=True)
+    skip.click(timeout=10000)
+    confirm=page.get_by_role('alertdialog',name='Hoppa over oppvarminga?',exact=True)
+    expect(confirm).to_be_visible()
+    same_native_shell(page,timer)
+    confirm.get_by_role('button',name='Hald fram med oppvarming',exact=True).click()
+    expect(skip).to_be_visible()
+    same_native_shell(page,timer)
+    skip.click()
+    confirm.get_by_role('button',name='Hopp over oppvarminga',exact=True).click()
+    expect(timer.get_by_role('button',name='Start no',exact=True)).to_be_visible(timeout=10000)
+    same_native_shell(page,timer)
+    page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===3',arg=DRAFT)
+    draft=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
+    assert all(draft['timerSnapshot']['block_results'][str(i)]['prep_skipped'] for i in range(3))
+    assert not draft['timerSnapshot']['running']
+    timer.get_by_role('button',name='Vis nettlesarfelt',exact=True).click()
+    page.wait_for_function('document.fullscreenElement===null')
+    expect(timer.get_by_role('button',name='Start no',exact=True)).to_be_visible()
+    assert not errors,errors
+    print('Explicit skip: same fullscreen root; three prep parts skipped, next part not started.',flush=True)
+    ctx.close()
+    browser.close()

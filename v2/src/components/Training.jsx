@@ -131,7 +131,7 @@ function TimerPanel({id,title,layout,onMove,onResize,onLock,locked,children,devi
 }
 // Keep the unlocked audio context through automatic composite WOD transitions.
 let sharedTrainingAudioContext=null
-function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, finishLabel = 'Avslutt', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true }) {
+function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, finishLabel = 'Avslutt', completeStatusLabel = '', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true, timerWindow=null }) {
   const timerConfigKey = JSON.stringify({format,minutes,seconds,timerSettings})
   const lastTimerConfigKey = useRef(timerConfigKey)
   const [elapsed, setElapsed] = useState(() => resumedElapsedSeconds(resumeState))
@@ -147,7 +147,9 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   const [emomEveryOverride, setEmomEveryOverride] = useState(null)
   // Phone and tablet sessions open with the clock using the whole viewport.
   // Desktop keeps the wider training workspace until the user expands it.
-  const [focused, setFocused] = useState(() => readDeviceProfile().device !== 'desktop')
+  const [localFocused,setLocalFocused]=useState(()=>readDeviceProfile().device!=='desktop')
+  const focused=timerWindow?.focused??localFocused
+  const setFocused=timerWindow?.setFocused??setLocalFocused
   const timerContainerRef = useRef(null)
   const [hasStarted, setHasStarted] = useState(() => Boolean(resumeState?.hasStarted))
   const [countdownDeadline, setCountdownDeadline] = useState(() => resumeState?.countdownDeadline || null)
@@ -221,6 +223,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   const [stagePanel, setStagePanel] = useState(null)
   const [confirmReset, setConfirmReset] = useState(false)
   const [browserFullscreen, setBrowserFullscreen] = useState(false)
+  const fullscreenTarget=()=>timerWindow?.root.current||timerContainerRef.current
   const deviceProfile = useDeviceProfile()
   const [designMode, setDesignMode] = useState(false)
   const defaultPanelLayout={clock:{span:6,height:520},info:{span:3,height:360},laps:{span:3,height:360},music:{span:12,height:90}}
@@ -486,12 +489,13 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
     if (!stop) return
     setCountdownDeadline(null);setCountdownRemaining(0);scheduledStartedAt.current=null
     setRunning(false)
-    if (document.fullscreenElement === timerContainerRef.current) {
+    if (!timerWindow&&document.fullscreenElement&&document.fullscreenElement === fullscreenTarget()) {
       document.exitFullscreen?.().catch(() => {})
     }
   }, [stop])
   useEffect(() => {
-    const sync = () => setBrowserFullscreen(document.fullscreenElement === timerContainerRef.current)
+    const sync = () => setBrowserFullscreen(Boolean(document.fullscreenElement&&document.fullscreenElement===fullscreenTarget()))
+    sync()
     document.addEventListener('fullscreenchange', sync)
     return () => document.removeEventListener('fullscreenchange', sync)
   }, [])
@@ -568,7 +572,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
     if (!focused) {
       setFocused(true)
     } else {
-      try { if (document.fullscreenElement === timerContainerRef.current) await document.exitFullscreen?.() } catch { /* Ignorer. */ }
+      try { if (document.fullscreenElement&&document.fullscreenElement===fullscreenTarget()) await document.exitFullscreen?.() } catch { /* Ignorer. */ }
       setStagePanel(null)
       setFocused(false)
     }
@@ -576,13 +580,13 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
 
   async function toggleBrowserFullscreen() {
     try {
-      if (document.fullscreenElement === timerContainerRef.current) await document.exitFullscreen?.()
-      else await timerContainerRef.current?.requestFullscreen?.()
+      if (document.fullscreenElement&&document.fullscreenElement===fullscreenTarget()) await document.exitFullscreen?.()
+      else await fullscreenTarget()?.requestFullscreen?.()
     } catch { /* CSS-flata fungerer òg når nettlesaren nektar ekte fullskjerm. */ }
   }
 
   async function returnToApp() {
-    try { if (document.fullscreenElement === timerContainerRef.current) await document.exitFullscreen?.() } catch { /* CSS-biletet kan lukkast utan Fullscreen API. */ }
+    try { if (document.fullscreenElement&&document.fullscreenElement===fullscreenTarget()) await document.exitFullscreen?.() } catch { /* CSS-biletet kan lukkast utan Fullscreen API. */ }
     setStagePanel(null)
     onBackground()
   }
@@ -754,7 +758,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
       </header>
       <div className={laps.length?'gg-live-timer__body gg-live-timer__body--with-laps':'gg-live-timer__body'}>
         <div className="gg-live-timer__clock-area">
-          <div className="gg-live-timer__status">{wodName&&<span className="gg-live-timer__wod-name" title={wodName}>{wodName}</span>}<div className="gg-live-timer__phase"><span className={running?'gg-live-timer__dot is-running':'gg-live-timer__dot'}/>{countdownDeadline!==null?'GJER DEG KLAR':stageIsComplete?(isDeathBy&&deathByStatus.failed?'STOPPA':'FERDIG'):!hasStarted?'KLAR':!running?'PAUSE':(isEMOM||isDeathBy||isTimedInterval||isStationCircuit)?currentPhase:'PÅGÅR'}{(offline||!draftProtected)&&<span className="gg-live-timer__network" role="status" title={!draftProtected?'Lokal sikring feila. Hald appen open.':'Nettet er borte. Timeren held fram.'}>{!draftProtected?'LAGRINGSFEIL':'UTAN NETT'}</span>}</div></div>
+          <div className="gg-live-timer__status">{wodName&&<span className="gg-live-timer__wod-name" title={wodName}>{wodName}</span>}<div className="gg-live-timer__phase"><span className={running?'gg-live-timer__dot is-running':'gg-live-timer__dot'}/>{countdownDeadline!==null?'GJER DEG KLAR':stageIsComplete?(phase==='AVBROTEN'||isDeathBy&&deathByStatus.failed?'STOPPA':completeStatusLabel||'FERDIG'):!hasStarted?'KLAR':!running?'PAUSE':(isEMOM||isDeathBy||isTimedInterval||isStationCircuit)?currentPhase:'PÅGÅR'}{(offline||!draftProtected)&&<span className="gg-live-timer__network" role="status" title={!draftProtected?'Lokal sikring feila. Hald appen open.':'Nettet er borte. Timeren held fram.'}>{!draftProtected?'LAGRINGSFEIL':'UTAN NETT'}</span>}</div></div>
           <div className="gg-clock-digit-slot"><div className="gg-live-timer__time" style={{'--gg-time-scale': Math.max(.78,Math.min(1.16,appearance.clockSize/112))}} role="timer" aria-label={countdownDeadline!==null?`Startar om ${countdownRemaining} sekund`:`${stageTimeLabel}: ${clock(primaryTime)}`}>{countdownDeadline!==null?countdownRemaining:clock(primaryTime)}</div></div>
           <div className="gg-live-timer__time-label">{countdownDeadline!==null?'STARTAR OM':stageTimeLabel}</div>{(guidedReps||isEMOM||isTimedInterval||isStationCircuit)&&<small className="gg-guided-progress">{guidedReps?'MANUELL · stadfest kvar øving':isEMOM?'AUTO · intervallskifte':'AUTO · arbeid og kvile'}</small>}
           {(isCountdown||isEMOM||isTimedInterval||isStationCircuit||hasTimeCap)&&!isDeathBy&&<div className="gg-live-timer__time-secondary"><span>{isCountdown?'Medgått':isEMOM?'Økta att':isTimedInterval||isStationCircuit?'Økta att':'Tid att'}</span><b>{clock(isCountdown?elapsed:remainingTotal)}</b></div>}
@@ -787,7 +791,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
         <div className="gg-timer-secondary-actions">
         <button type="button" className="gg-live-timer__pause" onClick={toggleRunning} disabled={stageIsComplete}>{countdownDeadline!==null?<><X size={21}/> Avbryt</>:running?<><Pause size={21}/> Pause</>:phase==='PAUSE'?<><Play size={21}/> Hald fram</>:<><Play size={21}/> Start no</>}</button>
         {!hasStarted&&countdownDeadline===null&&<button type="button" className="gg-live-timer__round-button" disabled={!!partnerSetupIssue} onClick={()=>beginWorkout(true)}><Play size={21}/> Start · 10 sek</button>}
-        {hasStarted&&(format==='Chipper'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {phase==='TIDSGRENSE'?'Før resultat':'Fullfør Chipper'}</button>:finishLabel==='Avslutt'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> Avslutt</button>:<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {isEMOM&&!samspel&&!stageIsComplete?'Forkorta · neste del':'Neste del'}</button>)}
+        {hasStarted&&(format==='Chipper'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {phase==='TIDSGRENSE'?'Før resultat':'Fullfør Chipper'}</button>:finishLabel==='Avslutt'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> Avslutt</button>:<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {isEMOM&&!samspel&&!stageIsComplete?'Forkorta · neste del':finishLabel}</button>)}
         {hasStarted&&onEndSession&&<button type="button" className="gg-live-timer__finish gg-leonardo-stop" onClick={()=>setStagePanel('end-session')}><X size={18}/> Avslutt heile økta</button>}
         {canSkipWarmup&&<button type="button" className="gg-live-timer__finish" onClick={onSkipWarmup}>Hopp over Del 0</button>}
         {canExitBeforeStart&&<button type="button" className="gg-live-timer__finish" onClick={cancelBeforeStart} aria-label="Tilbake utan å starta WOD"><X size={18}/> Tilbake</button>}
@@ -928,12 +932,51 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
 
 
 
+// Non-clock stages are part of the live timer, not another page in the app.
+function TimerInterlude({timerWindow,wodName,stage,originLabel,onBackground,visible=true,stop=false,children}){
+ const focused=timerWindow?.focused&&visible&&!stop
+ const [native,setNative]=useState(false)
+ const root=timerWindow?.root
+ useEffect(()=>{
+  if(!focused)return
+  const sync=()=>setNative(Boolean(document.fullscreenElement&&document.fullscreenElement===root?.current))
+  const oldOverflow=document.body.style.overflow
+  document.body.style.overflow='hidden'
+  sync()
+  document.addEventListener('fullscreenchange',sync)
+  return ()=>{document.body.style.overflow=oldOverflow;document.removeEventListener('fullscreenchange',sync)}
+ },[focused,root])
+ async function toggleFullscreen(){
+  try{if(document.fullscreenElement===root?.current)await document.exitFullscreen?.()
+   else await root?.current?.requestFullscreen?.()
+  }catch{/* CSS timer mode remains available. */}
+ }
+ async function returnToApp(){
+  try{if(document.fullscreenElement===root?.current)await document.exitFullscreen?.()}catch{/* Same as the clock. */}
+  onBackground?.()
+ }
+ if(!focused)return children
+ return <div className="engine-timer timer-focused timer-customized gg-timer-interlude">
+  <section className="gg-live-timer gg-live-timer--interlude" aria-label="Fullskjermsklokke for treningsøkt">
+   <header className="gg-live-timer__header">
+    <div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{stage}</strong><span className="gg-live-timer__origin">{originLabel}</span></div>
+    <div className="gg-live-timer__tools">
+     <button type="button" onClick={toggleFullscreen} aria-label={native?'Vis nettlesarfelt':'Skjul nettlesarfelt – ekte fullskjerm'} title="Fullskjerm">{native?<Minimize2 size={21}/>:<Maximize2 size={21}/>}</button>
+     <button type="button" onClick={returnToApp} aria-label="Til oversikt – økta held fram" title="Til oversikt – økta held fram"><House size={20}/></button>
+    </div>
+   </header>
+   <div className="gg-timer-interlude-content">{wodName&&<span className="gg-live-timer__wod-name">{wodName}</span>}{children}</div>
+  </section>
+ </div>
+}
+
 /** Keep both stages inside the original Del 0, so plan/result identities do not change. */
 function WarmupAwareTimer({warmupBlock,warmupSchema,...props}){
  const plan=warmupBlock?warmupRuntimePlan(warmupBlock,warmupSchema||{},props.prescriptionLevel):null
  return plan?<MixedWarmupTimer {...props} plan={plan}/>:<Timer {...props}/>
 }
 function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession, stop=false, ...props}){
+ const finishConfirm=useFlowConfirm()
  const restoredManual=resumeState?.warmup_stage==='manual'
  const [manual,setManual]=useState(restoredManual)
  const inManual=useRef(restoredManual),done=useRef(false)
@@ -946,10 +989,10 @@ function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession
    inManual.current=true
    rowElapsed.current=Math.min(plan.seconds,Math.max(0,Number(snapshot.elapsed)||0))
    manualStarted.current=Date.now()
-   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})
+   if(!props.timerWindow&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})
    snapshotRef.current?.(warmupManualSnapshot(rowElapsed.current,manualStarted.current))
    setManual(true)
- },[plan.seconds])
+ },[plan.seconds,props.timerWindow?.root])
  const reportRow=useCallback(snapshot=>{
    if(inManual.current||done.current)return
    if(snapshot.hasStarted&&!snapshot.running&&snapshot.phase==='FERDIG'&&Number(snapshot.elapsed)>=plan.seconds){enterManual(snapshot);return}
@@ -967,9 +1010,10 @@ function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession
    const id=window.setInterval(report,1000)
    return ()=>window.clearInterval(id)
  },[manual,stop])
- function completeManual(abort=false){
+ async function completeManual(abort=false){
    if(stop||done.current)return
-   if(abort&&!window.confirm('Avslutta heile økta og føra utført arbeid?'))return
+   if(abort&&!await finishConfirm.ask({title:'Avslutta heile økta?',message:'Gå til resultat og før berre utført arbeid.',confirmLabel:'Avslutt · før resultat',cancelLabel:'Hald fram'}))return
+   if(done.current)return
    done.current=true
    const snapshot=warmupManualSnapshot(rowElapsed.current,manualStarted.current,Date.now(),abort?'AVBROTEN':'FULLFØRT')
    snapshotRef.current?.(snapshot)
@@ -977,45 +1021,59 @@ function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession
  }
  if(!manual){
    const rowSchema={format:'Nedteljing',prep_countdown:true,prep_only:true,duration_seconds:plan.seconds,items:[plan.row]}
-   return <Timer {...props} format="Nedteljing" minutes={String(Math.floor(plan.seconds/60))} seconds={String(plan.seconds%60)} timerSettings={{duration_seconds:plan.seconds,workout_schema:rowSchema}} exerciseList={[plan.row]} activeExercise={plan.row.exercise_name||plan.row.name} nextExercise="" ghostWod={null} resumeState={resumeState} onSnapshot={reportRow} onFinish={enterManual} onEndSession={onEndSession?endRow:null} finishLabel="Vidare til aktivering" wodName={props.wodName+' · 1/2 · roing'} stop={stop}/>
+   return <Timer {...props} format="Nedteljing" minutes={String(Math.floor(plan.seconds/60))} seconds={String(plan.seconds%60)} timerSettings={{duration_seconds:plan.seconds,workout_schema:rowSchema}} exerciseList={[plan.row]} activeExercise={plan.row.exercise_name||plan.row.name} nextExercise="" ghostWod={null} resumeState={resumeState} onSnapshot={reportRow} onFinish={enterManual} onEndSession={onEndSession?endRow:null} finishLabel="Vidare til aktivering" completeStatusLabel="ROING FERDIG" wodName={props.wodName+' · 1/2 · roing'} stop={stop}/>
  }
- return <section className="engine-section gg-warmup-manual" aria-label="Aktivering og teknikk" style={{display:'grid',gap:12}}>
+ return <TimerInterlude {...props} stop={stop} stage="Oppvarming"><section className="engine-section gg-warmup-manual" aria-label="Aktivering og teknikk" style={{display:'grid',gap:12}}>
    <div><span className="section-kicker">DEL 0 · 2/2</span><h3>Aktivering og teknikk</h3><small>Gjer heile bolken i eige tempo. Ingen registrering per øving.</small></div>
    <div>{plan.manualItems.map((item,i)=><div key={i} style={{display:'grid',gridTemplateColumns:'36px 1fr',gap:10,alignItems:'center',padding:'8px 0',borderBottom:'1px solid var(--line, #354150)'}}><ExerciseMark exercise={item} size={32}/><div><strong>{item.exercise_name||item.name||'Pause'}</strong><div><small>{cardDose(item,props.prescriptionLevel,false,props.doseVariant)}</small></div></div></div>)}</div>
    <button type="button" className="primary-button" disabled={stop} onClick={()=>completeManual(false)}><CheckCircle2 size={19}/> Ferdig med oppvarming</button>
    {onEndSession&&<button type="button" className="text-button" disabled={stop} onClick={()=>completeManual(true)}>Avslutt heile økta</button>}
- </section>
+ </section><FlowConfirmDialog dialog={finishConfirm.dialog} onClose={finishConfirm.finish}/></TimerInterlude>
 }
 
 /**
  * Composite WOD uses the same timer for every block, remounted with a
- * block-scoped format, time cap and exercise list. Nothing runs unattended
- * between blocks: the athlete explicitly starts the next timer.
+ * block-scoped format, time cap and exercise list. Explicit handoffs preserve
+ * progress; only programmed pauses can start the next timer automatically.
  */
 function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLogs=[],prescriptionLevel='rx',wodName='',originLabel='',onSnapshot,onFinish,onBackground,onSkipWarmup,onCancelBeforeStart=null,visible=true,stop=false,resumeState=null,offline=false,draftProtected=true}) {
  const blocks=Array.isArray(schema?.wod_engine?.blocks)?schema.wod_engine.blocks:[]
- const [active,setActive]=useState(()=>Math.min(Math.max(0,Number(resumeState?.active_block_index)||0),Math.max(0,blocks.length-1)))
+ const [active,setActive]=useState(()=>{
+  const index=Math.min(Math.max(0,Number(resumeState?.active_block_index)||0),Math.max(0,blocks.length-1))
+  const transition=resumeState?.composite_transition
+  // Recover old warmup confirmation drafts at the actual next timer, still stopped.
+  if(transition?.mode==='warmup-ready'&&transition.from===index&&!resumeState?.session_ended_early
+    &&blocks[index+1]&&isWarmupResultBlock(blocks[index],schema)&&!isWarmupResultBlock(blocks[index+1],schema))return index+1
+  return index
+ })
  const [results,setResults]=useState(()=>resumeState?.block_results||{})
- const [interlude,setInterlude]=useState(()=>resumeState?.composite_transition||null)
+ const [interlude,setInterlude]=useState(()=>resumeState?.composite_transition?.mode==='timed'?resumeState.composite_transition:null)
  const [remaining,setRemaining]=useState(()=>Math.max(0,Math.ceil(((Number(resumeState?.composite_transition?.deadline)||0)-Date.now())/1000)))
  const [autoStartIndex,setAutoStartIndex]=useState(null)
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
  const [ended,setEnded]=useState(Boolean(resumeState?.session_ended_early))
  const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early))
- const block=blocks[active]
+ const fullscreenRoot=useRef(null)
+ const compositeConfirm=useFlowConfirm()
+ const [focused,setFocused]=useState(()=>readDeviceProfile().device!=='desktop')
+ const timerWindow={root:fullscreenRoot,focused,setFocused}
+ useEffect(()=>{if(stop&&document.fullscreenElement&&document.fullscreenElement===fullscreenRoot.current)document.exitFullscreen?.().catch(()=>{})},[stop])
+ const block=blocks[active],nextBlock=blocks[active+1]
+ const warmupHandoff=Boolean(block&&nextBlock&&isWarmupResultBlock(block,schema)&&!isWarmupResultBlock(nextBlock,schema))
  const reportBlock=useCallback(snapshot=>{if(!endedEarly.current)setResults(old=>mergeCompositeSnapshot(old,active,snapshot))},[active])
  const endSession=useCallback(snapshot=>{if(endedEarly.current)return;endedEarly.current=true;setEnded(true);setInterlude(null);if(snapshot)setResults(old=>({...old,[active]:{...old[active],...snapshot}}));setFinishPending(true)},[active])
  const advance=useCallback((autostart=false)=>{
   setInterlude(null)
   setAutoStartIndex(autostart?active+1:null)
-  setActive(index=>Math.min(index+1,blocks.length-1))
+  setActive(Math.min(active+1,blocks.length-1))
  },[active,blocks.length])
  const beginTransition=useCallback(()=>{
   const mode=block?.transitionMode==='timed'?'timed':'manual'
   const seconds=compositeTransitionSeconds(block)
   if(mode==='timed'&&seconds>0){
-   setInterlude({from:active,mode:'timed',startedAt:Date.now(),deadline:Date.now()+seconds*1000,seconds})
+   const startedAt=Date.now()
+   setInterlude({from:active,mode:'timed',startedAt,deadline:startedAt+seconds*1000,seconds})
   } else advance(false)
  },[active,advance,block])
  const finishPart=useCallback(snapshot=>{
@@ -1026,14 +1084,14 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  },[active,blocks.length,beginTransition,onFinish])
  // When a countdown finishes naturally, a preset pause begins without another click.
  useEffect(()=>{
-  if(endedEarly.current||!block||active===blocks.length-1||interlude||block.transitionMode!=='timed')return
+  if(endedEarly.current||!block||active===blocks.length-1||interlude||block.transitionMode!=='timed'&&!warmupHandoff)return
   const snapshot=results[active]
   if(snapshot?.hasStarted&&['FERDIG','TIDSGRENSE'].includes(snapshot.phase))beginTransition()
- },[active,block,interlude,results,beginTransition,blocks.length])
+ },[active,block,interlude,results,beginTransition,blocks.length,warmupHandoff])
  useEffect(()=>{
-  if(!interlude)return
+  if(interlude?.mode!=='timed')return
   const refresh=()=>{
-   if(endedEarly.current)return
+   if(endedEarly.current||compositeConfirm.dialog)return
    const seconds=Math.max(0,Math.ceil((interlude.deadline-Date.now())/1000))
    setRemaining(seconds)
    if(seconds===0){
@@ -1045,7 +1103,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   const id=window.setInterval(refresh,250)
   document.addEventListener('visibilitychange',refresh)
   return ()=>{window.clearInterval(id);document.removeEventListener('visibilitychange',refresh)}
- },[interlude,advance])
+ },[interlude,advance,compositeConfirm.dialog])
  useEffect(()=>{
   const details=blocks.map((part,index)=>({
    index,id:part.id,title:part.title,format:part.format,scoreMode:part.scoreMode||'auto',combination_mode:part.combinationMode||null,
@@ -1074,8 +1132,8 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   }))
   const current=results[active]||{}
   const amrap=details.filter(part=>!part.warmup_group&&!part.samspel).filter(part=>part.format==='AMRAP'||(['Couplet','Triplet'].includes(part.format)&&part.combination_mode==='AMRAP')).slice(-1)[0]
-  onSnapshot({...current,elapsed:details.reduce((a,b)=>a+b.elapsed,0),roundsCompleted:amrap?.roundsCompleted||0,laps:amrap?.laps||[],active_block_index:active,block_results:results,block_summary:details,composite_transition:interlude,composite_breaks:breakHistory,session_ended_early:ended,format:COMPOSITE_FORMAT})
- },[results,active,blocks,onSnapshot,interlude,breakHistory,ended])
+  onSnapshot({...current,...(interlude&&warmupHandoff?{phase:'NESTE DEL',running:false}:{}),elapsed:details.reduce((a,b)=>a+b.elapsed,0),roundsCompleted:amrap?.roundsCompleted||0,laps:amrap?.laps||[],active_block_index:active,block_results:results,block_summary:details,composite_transition:interlude,composite_breaks:breakHistory,session_ended_early:ended,format:COMPOSITE_FORMAT})
+ },[results,active,blocks,onSnapshot,interlude,breakHistory,ended,warmupHandoff])
  // Make sure the last block result reaches the parent before opening result review.
  useEffect(()=>{if(!finishPending)return;onFinish();setFinishPending(false)},[finishPending,onFinish])
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
@@ -1083,18 +1141,30 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const skip=!interlude&&skipZuendung(blocks,active,results)
  function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
- const nextTitle=blocks[active+1]?.title||'Neste del'
- return <section className="gg-composite-training" aria-label="Samansett WOD">
+ const nextTitle=nextBlock?.title||'Neste del'
+ const endOutsideTimer=Boolean(interlude||active>0&&(!nextBlock||isSkillPart(current)||!results[active]?.hasStarted))
+ async function endWhole(){
+  if(await compositeConfirm.ask({title:'Avslutta heile økta?',message:'Gå til resultat og før berre utført arbeid.',confirmLabel:'Avslutt · før resultat',cancelLabel:'Hald fram'}))endSession(!interlude&&results[active]?.hasStarted?{...results[active],phase:'AVBROTEN',running:false}:null)
+ }
+ async function skipWarmup(){
+  if(!skip||!await compositeConfirm.ask({title:'Hoppa over oppvarminga?',message:'Heile Del 0 blir markert som hoppa over. Hovudøkta startar ikkje før du er klar.',confirmLabel:'Hopp over oppvarminga',cancelLabel:'Hald fram med oppvarming'}))return
+  stopPackAudio(sharedTrainingAudioContext);stopDirectAudio()
+  onSkipWarmup?.(blocks.slice(0,skip.next))
+  setResults(skip.results);setAutoStartIndex(null);setActive(skip.next)
+ }
+ const transitionProps={timerWindow,visible,stop,wodName,originLabel,onBackground}
+ const endControl=<button type="button" className="secondary-button gg-leonardo-stop" onClick={endWhole}>Avslutt heile økta</button>
+ return <section ref={fullscreenRoot} className="gg-composite-training" aria-label="Samansett WOD">
   <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span><small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
 
-  {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Før resultat</button></section>:interlude?<section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
+  {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Før resultat</button></section>:interlude?<TimerInterlude {...transitionProps} stage="Pause mellom delane"><section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
     <span className="wod-classic-kicker">PAUSE MELLOM DELANE</span>
     <strong>{String(Math.floor(remaining/60)).padStart(2,'0')}:{String(remaining%60).padStart(2,'0')}</strong>
-    <p>Del {active+1} er ferdig. Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
+    <p>{warmupHandoff?'Oppvarming ferdig.':'Del '+compositePartLabel(blocks,active)+' er ferdig.'} Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
     <button type="button" className="primary-button" onClick={()=>{setBreakHistory(old=>[...old,{from:active,planned_seconds:interlude.seconds,elapsed_seconds:Math.round((Date.now()-interlude.startedAt)/1000),skipped:true}]);advance(false)}}>Hopp over pausa · klargjer neste del</button>
-   </section>
-   :isSkillPart(current)?<section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>:<WarmupAwareTimer warmupBlock={current} warmupSchema={schema} key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
-    onSkipWarmup={skip?()=>{if(!window.confirm('Hoppa over heile Del 0 og gå til hovudøkta?'))return;stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});onSkipWarmup?.(blocks.slice(0,skip.next));setResults(skip.results);setAutoStartIndex(null);setActive(skip.next)}:null}
+   </section>{endControl}</TimerInterlude>
+   :isSkillPart(current)?<TimerInterlude {...transitionProps} stage="Progresjonstrening"><section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>{endOutsideTimer&&endControl}</TimerInterlude>:<WarmupAwareTimer timerWindow={timerWindow} warmupBlock={current} warmupSchema={schema} key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
+    onSkipWarmup={skip?skipWarmup:null}
     onCancelBeforeStart={active===0&&canLeavePreparedWod({block_results:results,composite_transition:interlude})?onCancelBeforeStart:null}
     resumeState={resumeState?.block_results?.[active]||null}
     autoStartOnMount={autoStartIndex===active}
@@ -1102,9 +1172,11 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     exerciseList={current.items||[]} previousLogs={previousLogs} prescriptionLevel={prescriptionLevel} doseVariant={doseVariant}
     timerSettings={timerConfig.timerSettings}
     onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null}
-    finishLabel={active<blocks.length-1?'Fullfør del · vidare':'Avslutt'}
-    wodName={wodName+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
-  {!ended&&active>0&&<button type="button" className="secondary-button gg-leonardo-stop" onClick={()=>{if(window.confirm('Avslutta økta og føra utført arbeid?'))endSession(results[active]?.hasStarted?{...results[active],phase:'AVBROTEN',running:false}:null)}}>Avslutt heile økta</button>}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+    completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
+    finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
+    wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
+  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+  <FlowConfirmDialog dialog={compositeConfirm.dialog} onClose={compositeConfirm.finish}/>
  </section>
 }
 
@@ -2097,7 +2169,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       </div>
       {source?.timer_settings?.workout_schema?.library_category==='warmup'&&<section className="warmup-execution-guide" aria-label="Oppvarming i to delar"><header><span className="section-kicker">OPPVARMING · TO DELAR</span><strong>Førebu kroppen og finn arbeidsnivået</strong></header><div className="warmup-execution-columns"><article><span>1</span><div><strong>Felles oppvarming</strong><p>Gradvis spissing mot hovud-WOD sin stimulus og rørsleform.</p><ul>{items.filter(item=>item.warmup_phase!=='movement_rehearsal'&&!item.is_rest).map(item=><li key={item.key}>{item.exercise_name}</li>)}</ul></div></article><article><span>2</span><div><strong>Fri teknisk innøving</strong><p>Prøv hovudrørsla med lette vekter. Auk gradvis og finn ditt eige arbeidsnivå for WOD-en.</p><ul>{items.filter(item=>item.warmup_phase==='movement_rehearsal'&&!item.is_rest).map(item=><li key={item.key}>{item.exercise_name}</li>)}</ul></div></article></div></section>}
       </>}
-       {warmupChoice&&!finishOpen&&<section className="gg-leonardo-prep" aria-label="Førebu hovudøkta"><WarmupGuide schema={flowSchema} items={items}/></section>}{manualEntry ? <section className="manual-entry-intro" aria-label="Manuell treningsregistrering"><div><span className="section-kicker">ETTERREGISTRERING</span><strong>Registrer ei økt du allereie har gjennomført</strong><p>Legg inn faktisk resultat frå økta. Kontroller eventuelle planlagde WOD-verdiar før du lagrar. Ingen timer blir starta.</p></div><button type="button" className="primary-button" onClick={()=>setFinishOpen(true)}>Kontroller og lagre</button></section> : sessionPrepared ? <><div style={{display:!source&&freeEditorOpen?'none':undefined}}>{format===COMPOSITE_FORMAT&&source?.timer_settings?.workout_schema?.wod_engine?.blocks?.length>1?<CompositeTimer onSkipWarmup={blocks=>setBlockScores(old=>({...old,...Object.fromEntries(blocks.map(b=>['flow:'+b.id,{title:b.title,status:'skipped'}]))}))} offline={offline} draftProtected={draftProtected} schema={source.timer_settings.workout_schema} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} wodName={source?.name||''} originLabel={classSessionId?'GRUPPETIME':launchAssignmentId?'TILDELT FRÅ PT':'EIGEN WOD'} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} resumeState={restoredTimerSnapshot} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={()=>setFinishOpen(true)}/>:<WarmupAwareTimer warmupBlock={source?{format,title:source.name,flowPurpose:flowSchema.flowPurpose,items:getWodSchemaItems(flowSchema)}:null} warmupSchema={flowSchema} personalYgig={personalYgig} ghostWod={personalYgig?null:source} offline={offline} draftProtected={draftProtected} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} onEditWorkout={!source?()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setFreeEditorOpen(true)}:null} autoStartToken={timerLaunchId} resumeState={restoredTimerSnapshot} format={format} minutes={duration} seconds={durationSeconds} activeExercise={items[activeExerciseIndex]?.exercise_name || ''} nextExercise={items[activeExerciseIndex + 1]?.exercise_name || ''} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} pairedLevels={participantScores} onPairedLevelChange={(slot,level)=>updateParticipantScore(slot,'level',level)} timerSettings={source?.timer_settings || null} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={snapshot=>{setTimerSnapshot(old=>({...old,...snapshot}));setFinishOpen(true)}} wodName={source?.name||''} originLabel={classSessionId ? 'GRUPPETIME' : launchAssignmentId ? 'TILDELT FRÅ PT' : source ? 'EIGEN WOD' : 'EIGA ØKT'}/>}</div>{!freeEditorOpen&&<HeartRateTrainingPanel />}{!freeEditorOpen&&!finishOpen&&items.length===1&&['1RM','3RM','5RM'].includes(items[0].prProtocol)&&<PRRestPanel key={items[0].key} item={items[0]}/>}{!freeEditorOpen&&<div className="workout-finish-actions"><button type="button" className="primary-button" onClick={source&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:()=>setFinishOpen(true)}>{source&&canLeavePreparedWod(timerSnapshot)?'Tilbake utan å starta':'Avslutt økta · gå til resultat'}</button></div>}</> : <section className="free-session-setup" aria-label="Førebu fri økt"><div><span className="section-kicker">STEG 1 AV 2 · FRI ØKT</span><strong>Vel øvingar før du startar klokka</strong><p>Søk i øvingsbiblioteket nedanfor, legg til øvingane du vil trene, og juster sett eller belastning. Timeren opnar først når du vel «Start økta».</p></div><button type="button" className="primary-button" onClick={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}}><Play size={18}/> Start økta{items.filter(item=>item.exercise_name.trim()).length ? ` · ${items.filter(item=>item.exercise_name.trim()).length} øvingar` : ' utan øvingar'}</button></section>}
+       {warmupChoice&&!finishOpen&&<section className="gg-leonardo-prep" aria-label="Førebu hovudøkta"><WarmupGuide schema={flowSchema} items={items}/></section>}{manualEntry ? <section className="manual-entry-intro" aria-label="Manuell treningsregistrering"><div><span className="section-kicker">ETTERREGISTRERING</span><strong>Registrer ei økt du allereie har gjennomført</strong><p>Legg inn faktisk resultat frå økta. Kontroller eventuelle planlagde WOD-verdiar før du lagrar. Ingen timer blir starta.</p></div><button type="button" className="primary-button" onClick={()=>setFinishOpen(true)}>Kontroller og lagre</button></section> : sessionPrepared ? <><div style={{display:!source&&freeEditorOpen?'none':undefined}}>{format===COMPOSITE_FORMAT&&source?.timer_settings?.workout_schema?.wod_engine?.blocks?.length>1?<CompositeTimer onSkipWarmup={blocks=>setBlockScores(old=>({...old,...Object.fromEntries(blocks.map(b=>['flow:'+b.id,{title:b.title,status:'skipped'}]))}))} offline={offline} draftProtected={draftProtected} schema={source.timer_settings.workout_schema} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} wodName={source?.name||''} originLabel={classSessionId?'GRUPPETIME':launchAssignmentId?'TILDELT FRÅ PT':'EIGEN WOD'} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} resumeState={restoredTimerSnapshot} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={()=>setFinishOpen(true)}/>:<WarmupAwareTimer warmupBlock={source?{format,title:source.name,flowPurpose:flowSchema.flowPurpose,items:getWodSchemaItems(flowSchema)}:null} warmupSchema={flowSchema} personalYgig={personalYgig} ghostWod={personalYgig?null:source} offline={offline} draftProtected={draftProtected} visible={visible&&!freeEditorOpen} onBackground={onBackground} onCancelBeforeStart={source&&!manualEntry&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:null} onEditWorkout={!source?()=>{if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});setFreeEditorOpen(true)}:null} autoStartToken={timerLaunchId} resumeState={restoredTimerSnapshot} format={format} minutes={duration} seconds={durationSeconds} activeExercise={items[activeExerciseIndex]?.exercise_name || ''} nextExercise={items[activeExerciseIndex + 1]?.exercise_name || ''} exerciseList={items} previousLogs={previousLogs} prescriptionLevel={wodLevel} doseVariant={doseVariant} pairedLevels={participantScores} onPairedLevelChange={(slot,level)=>updateParticipantScore(slot,'level',level)} timerSettings={source?.timer_settings || null} onSnapshot={setTimerSnapshot} stop={finishOpen} onFinish={snapshot=>{setTimerSnapshot(old=>({...old,...snapshot}));setFinishOpen(true)}} wodName={source?.name||''} originLabel={classSessionId ? 'GRUPPETIME' : launchAssignmentId ? 'TILDELT FRÅ PT' : source ? 'EIGEN WOD' : 'EIGA ØKT'}/>}</div>{!freeEditorOpen&&<HeartRateTrainingPanel />}{!freeEditorOpen&&!finishOpen&&items.length===1&&['1RM','3RM','5RM'].includes(items[0].prProtocol)&&<PRRestPanel key={items[0].key} item={items[0]}/>}{!freeEditorOpen&&!(format===COMPOSITE_FORMAT&&source?.timer_settings?.workout_schema?.wod_engine?.blocks?.length>1)&&<div className="workout-finish-actions"><button type="button" className="primary-button" onClick={source&&canLeavePreparedWod(timerSnapshot)?returnToWorkoutTypes:()=>setFinishOpen(true)}>{source&&canLeavePreparedWod(timerSnapshot)?'Tilbake utan å starta':'Avslutt økta · gå til resultat'}</button></div>}</> : <section className="free-session-setup" aria-label="Førebu fri økt"><div><span className="section-kicker">STEG 1 AV 2 · FRI ØKT</span><strong>Vel øvingar før du startar klokka</strong><p>Søk i øvingsbiblioteket nedanfor, legg til øvingane du vil trene, og juster sett eller belastning. Timeren opnar først når du vel «Start økta».</p></div><button type="button" className="primary-button" onClick={()=>{setSessionPrepared(true);setTimerLaunchId(value=>value+1)}}><Play size={18}/> Start økta{items.filter(item=>item.exercise_name.trim()).length ? ` · ${items.filter(item=>item.exercise_name.trim()).length} øvingar` : ' utan øvingar'}</button></section>}
       {(!sessionPrepared||source||manualEntry||freeEditorOpen)&&<>
       {!source&&!manualEntry&&!timerSnapshot.hasStarted&&<WarmupGuide items={items}/>}
       {!manualEntry&&!timerSnapshot.hasStarted&&previousExerciseReferences(previousLogs,items).length>0&&<details className="engine-section"><summary>Tidlegare resultat · førebu belastning</summary><small>Sist lagra resultat er referanse, ikkje dagens dosering.</small>{previousExerciseReferences(previousLogs,items).map(ref=><div key={ref.key} style={{padding:'4px 0'}}><strong>{ref.name}</strong><div><small>{ref.date} · {ref.summary}</small></div></div>)}</details>}

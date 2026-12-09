@@ -12,9 +12,12 @@ test('fullscreen WOD exercise picker exposes a visible step-three action and a w
   assert.match(libraryHead, /aria-label="Tilbake til WOD-byggjaren"/)
 })
 
-test('fullscreen timer targets its own DOM node and restores scrolling on exit', () => {
+test('fullscreen uses a stable root for a composite, the timer node otherwise, and restores scrolling', () => {
   const timer = source('../src/components/Training.jsx')
-  assert.match(timer, /timerContainerRef\.current\?\.requestFullscreen\?\.\(\)/)
+  assert.match(timer, /const fullscreenTarget=\(\)=>timerWindow\?\.root\.current\|\|timerContainerRef\.current/)
+  assert.match(timer, /fullscreenTarget\(\)\?\.requestFullscreen\?\.\(\)/)
+  assert.match(timer, /ref=\{fullscreenRoot\} className="gg-composite-training"/)
+  assert.match(timer, /root\?\.current\?\.requestFullscreen\?\.\(\)/)
   assert.match(timer, /ref=\{timerContainerRef\}/)
   assert.doesNotMatch(timer, /document\.documentElement\.requestFullscreen/)
   assert.match(timer, /document\.body\.style\.overflow = previousOverflow/)
@@ -169,8 +172,10 @@ test('member dashboard shows rank progress compactly and promotes the assigned P
   const overview = source('../src/components/Overview.jsx')
   assert.match(app, /<SimpleCustomerHome/)
   assert.match(app, /onPlan={openMyTraining}/)
-  assert.match(home, /Min treningsplan/)
-  assert.match(home, /Planar og tildelingar/)
+  assert.match(home, /Di treningsoversikt/)
+  assert.doesNotMatch(home, /label="Aktive planar"/)
+  assert.doesNotMatch(home, /label="Tildelingar"/)
+  assert.match(home, /isValidElement\(nextTraining\)&&nextTraining\.props\.compactHome===true/)
   assert.match(home, /rankForCount\(rankData.count\)/)
   assert.match(app, /<MyTraining key=.*compactHome/)
   assert.match(overview, /overview-rank-progressbar/)
