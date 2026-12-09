@@ -1,0 +1,193 @@
+"""Read-only Playwright matrix against built, synthetic GarasjeGym; deny all external IO."""
+import base64, datetime, json, os, re, time
+from zoneinfo import ZoneInfo
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright, expect
+PORT=int(os.getenv("FORM_PORT","4186"))
+ORIGIN=f"http://127.0.0.1:{PORT}"
+BASE=ORIGIN+"/Garasjegym/"
+PROJECT="formwerk-audit.supabase.test"
+OUT=Path(os.getenv("FORM_OUT","ui-audit-results/formwerk-reference")); OUT.mkdir(parents=True,exist_ok=True)
+TARGET=os.getenv("FORM_TARGET","1")=="1"
+ACTOR="00000000-0000-4000-8000-000000000001"
+WODID="00000000-0000-4000-8000-000000000021"
+CLIENT="00000000-0000-4000-8000-000000000088"
+APPOINTMENT="00000000-0000-4000-8000-000000000089"
+WODTITLE="Stålsnakke · 12 min roing og kontrollert styrke"
+LONG="Testmedlem med eit uvanleg langt visningsnamn"
+def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
+def test(browser, role, w, h):
+    context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block",reduced_motion="reduce")
+    staff=role in ("admin","manager")
+    coach=role=="coach"
+    profile={"id":ACTOR,"display_name":LONG,"role":"member" if coach else role,"active":True,"membership_status":"approved"}
+    user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"fixture@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
+    token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
+    session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
+    context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
+    off=[]; writes=[]
+    def handler(route):
+        req=route.request; u=urlparse(req.url)
+        if req.url.startswith(ORIGIN+"/"): return route.continue_()
+        if u.hostname!=PROJECT:
+            off.append(req.url.split("?")[0]);return route.abort()
+        def reply(data,status=200,extra=None):
+            return route.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-expose-headers":"content-range","access-control-allow-methods":"GET,HEAD,POST,OPTIONS",**(extra or {})})
+        if req.method=="OPTIONS": return reply({})
+        if req.method=="HEAD":return route.fulfill(status=200,headers={"access-control-allow-origin":"*","access-control-expose-headers":"content-range","content-range":"*/7"},body="")
+        if req.method=="POST" and u.path=="/rest/v1/rpc/get_member_workout_leaderboard":return reply([])
+        if req.method!="GET":
+            writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
+        q=parse_qs(u.query)
+        wants_one="object" in req.headers.get("accept","")
+        path=u.path.split("/")[-1]
+        if path=="user":return reply(user)
+        wod={"id":WODID,"name":WODTITLE,"format":"AMRAP","category":"main","duration_minutes":12,"movements":"Roing · Air squat","notes":"Berre testdata, ingen ekte kundar","is_archived":False,"is_published":True,"timer_settings":{"workout_schema":{"format":"AMRAP","items":[{"exercise_name":"Air squat","reps":8}]}}}
+        if path=="profiles":
+            return reply(profile if wants_one else [{"id":CLIENT,"display_name":"Syntetisk øvingskunde","role":"member","active":True,"membership_status":"approved"}] if q.get("role")==["eq.member"] else [profile])
+        if path=="pt_wod_assignments" and q.get("member_id")==["eq."+ACTOR]:
+            return reply([{"id":"synthetic-assigned","member_id":ACTOR,"wod_id":WODID,"status":"assigned","due_date":"2026-12-11","wods":wod}],extra={"content-range":"0-0/1"})
+        if path=="pt_programs" and q.get("client_id")==["eq."+ACTOR]:
+            return reply([{"id":"synthetic-intro","client_id":ACTOR,"title":"Introkurs – styrke og teknikk","status":"active","program_type":"intro","weeks":6,"start_date":"2026-11-08","created_at":"2026-11-08T12:00:00Z","flow_unlock_mode":"open"}])
+        if path=="pt_program_sessions" and "synthetic-intro" in str(q.get("program_id",[])):
+            return reply([{"id":"synthetic-session-"+str(n),"program_id":"synthetic-intro","title":"Introkurs "+str(n),"sequence_no":n,"week_no":n,"day_no":1,"session_kind":"training","wod_id":WODID,"estimated_minutes":30,
+                           "status":"completed" if n<=3 else "planned"} for n in range(1,7)])
+        if path=="pt_skill_progress":
+            roleScoped=q.get("member_id")==["eq."+ACTOR]
+            if roleScoped:return reply([
+              {"member_id":ACTOR,"concept_id":"wall-handstand","concept_version":1,"assessed_level":2,"assessed_at":"2026-12-08T14:22:00Z"},
+              {"member_id":CLIENT,"concept_id":"wall-handstand","concept_version":1,"assessed_level":5,"assessed_at":"2026-12-09T14:22:00Z"},
+            ])
+        if path=="workout_logs" and "completion_status:result_data" in "".join(q.get("select",[])):
+            d=datetime.datetime.now(ZoneInfo("Europe/Oslo")).date()
+            dates=[(d-datetime.timedelta(days=d.weekday())).isoformat(),d.isoformat()]
+            return reply([{"id":"week-"+str(i),"member_id":ACTOR,"workout_date":day,"completed":True,"completion_status":"completed"} for i,day in enumerate(dates)],extra={"content-range":"0-1/2"})
+        if path=="pt_coaches" and coach:return reply({"id":"coach-fixture"} if wants_one else [{"id":"coach-fixture"}])
+        if path=="pt_client_assignments" and coach:return reply([{"member_id":CLIENT,"status":"active"}])
+        if path=="pt_sessions" and (staff or coach):
+            row={"id":APPOINTMENT,"client_id":CLIENT,"title":"Teknikk på romaskin","starts_at":(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(hours=2)).isoformat(),"status":"planned"}
+            if TARGET and "client_id" in q and q.get("order")==["starts_at.asc"]:
+                assert "coach_note" not in "".join(q.get("select",[])) and "prep_notes" not in "".join(q.get("select",[])),q
+            return reply(row if wants_one else [row])
+        if path=="member_preferences":
+            vals={"super_simple_mode":role=="member","preferred_display_mode":"simple" if role=="member" else "standard"}
+            return reply(vals if wants_one else [vals])
+        if path=="wod_daily_schedules":
+            date=q.get("scheduled_date",["eq."+datetime.date.today().isoformat()])[0].removeprefix("eq.")
+            return reply({"wod_id":WODID,"scheduled_date":date,"wods":wod})
+        if path=="wods": return reply(wod if wants_one else [wod])
+        if wants_one:return reply({"code":"PGRST116","message":"JSON object requested, multiple (or no) rows returned","details":"The result contains 0 rows"},406)
+        return reply([])
+    context.route("**/*",handler)
+    page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    page.goto(BASE,wait_until="domcontentloaded")
+    hero=page.locator("[data-gg-kachel-daily]").first
+    try:
+        expect(hero).to_be_visible(timeout=12000)
+        expect(hero).to_contain_text(WODTITLE)
+        if TARGET:
+            expect(page.locator("[data-gg-kachel-daily]")).to_have_count(1)
+            # The decorative offline-capable source is served by this build, not a remote CDN.
+            background=hero.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            found=re.search(r'url\(["\']?([^"\')]+\.webp)',background)
+            assert found and found.group(1).startswith(ORIGIN+"/"),background
+            size=page.evaluate("""async(url)=>{const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]}""",found.group(1))
+            assert size==[960,320],size
+            if (staff or coach):
+                prep=page.locator(".gg-coach-home-prep")
+                expect(prep).to_contain_text("Teknikk på romaskin")
+                assert hero.bounding_box()["y"]<prep.bounding_box()["y"]
+                expect(prep).to_contain_text("Planlagd")
+            if os.getenv("FORM_CHECK_DATE","1")=="1":
+                date=hero.locator("time")
+                if "gg-reference-daily" in (hero.get_attribute("class") or ""):
+                    expected=date.evaluate("""e=>{const d=new Date(e.dateTime+'T12:00:00Z');return [['sundag','måndag','tysdag','onsdag','torsdag','fredag','laurdag'][d.getUTCDay()],String(d.getUTCDate()),['jan','feb','mars','apr','mai','juni','juli','aug','sep','okt','nov','des'][d.getUTCMonth()]]}""")
+                    assert date.locator("span,b").all_text_contents()==expected
+                    expect(page.locator(".gg-reference-greeting h1")).to_contain_text("Hei,")
+                else:
+                    expected=date.evaluate("(e)=>new Intl.DateTimeFormat('nn-NO',{weekday:'short',day:'numeric',month:'short'}).format(new Date(e.dateTime+'T12:00:00'))")
+                    expect(date).to_have_text(expected)
+        expect(hero).to_contain_text("AMRAP")
+        expect(hero).to_contain_text(re.compile("12\\s+min"))
+        dashboard=page.locator(".gg-reference-dashboard")
+        expect(dashboard).to_be_visible(timeout=12000)
+        expect(dashboard.locator("[data-photo=rings]")).to_contain_text("Neste: steg 4")
+        expect(dashboard.locator("[data-photo=handstand]")).to_contain_text("2 av")
+        expect(dashboard.locator("[data-photo=handstand]")).not_to_contain_text("5 av")
+        expect(dashboard.get_by_text("1 plan i gang",exact=True)).to_be_visible()
+        expect(dashboard.get_by_text("1 økt att",exact=True)).to_be_visible()
+        expect(dashboard.get_by_text("2 økter",exact=True)).to_be_visible()
+        expect(dashboard.get_by_text("+2 økter",exact=True)).to_be_visible()
+        expect(dashboard.locator(".gg-dash-bars")).to_be_visible()
+        page.wait_for_timeout(220)
+        sizes=page.evaluate("""() => {
+          const box=s=>{const e=document.querySelector(s); if(!e)return null; const r=e.getBoundingClientRect();return [Math.round(r.y),Math.round(r.height),Math.round(r.bottom)]};
+          return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,
+            over:[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+2).slice(0,16).map(e=>[e.tagName,typeof e.className==="string"?e.className:"",Math.round(e.getBoundingClientRect().right)]),
+            top:box('.topbar'), hero:box('[data-gg-kachel-daily]'), customer:box('.simple-home'), nav:box('.app-mobile-nav')};
+        }""")
+        if TARGET: assert sizes["documentWidth"]<=w+1,sizes
+        tag=f"{role}-{w}x{h}"
+        page.screenshot(path=str(OUT/(tag+".png")))
+        result={"case":tag,**sizes,"writes":writes}
+        if w<700:
+            nav=page.get_by_role("navigation",name="Hovudnavigasjon")
+            expect(nav).to_be_visible()
+            all_buttons=nav.get_by_role("button").all()
+            assert len(all_buttons)>=5
+            assert all(b.evaluate("(e)=>e.tagName==='BUTTON'&&e.getBoundingClientRect().height>=44&&e.getBoundingClientRect().width>=40") for b in all_buttons)
+            active=nav.locator("[aria-current=page]")
+            expect(active).to_have_count(1)
+            expect(active).to_have_accessible_name("Heim")
+            if TARGET:
+                utility=page.get_by_role("button",name="Visingsval og konto",exact=True)
+                expect(utility).to_be_visible(); utility.click()
+                fullscreen=page.get_by_role("button",name="Fullskjerm",exact=True)
+                expect(fullscreen).to_be_visible()
+                expect(page.get_by_role("button",name="Logg ut",exact=True)).to_be_visible()
+                fullscreen.focus(); fullscreen.press("Escape")
+                expect(utility).to_be_focused()
+                expect(fullscreen).not_to_be_visible()
+            # Open the actual preferences and then return through the real nav.
+            gear=page.get_by_role("button",name="Innstillingar",exact=True).first
+            expect(gear).to_be_visible();gear.click()
+            expect(page.get_by_role("heading",name=re.compile("Innstillingar")).first).to_be_visible(timeout=10000)
+            nav.get_by_role("button",name="Heim",exact=True).click()
+            expect(hero).to_be_visible()
+        if w in (320,390):
+            deck=page.locator(".gg-reference-dashboard")
+            action=deck.get_by_role("button",name=re.compile("Progresjon"))
+            expect(action).to_be_visible()
+            action.click()
+            expect(page.get_by_role("heading",name="Progresjonsstigar",exact=True)).to_be_visible()
+            page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True).click()
+            expect(hero).to_be_visible()
+        hero.click()
+        detail=page.get_by_role("dialog",name=f"WOD-kort: {WODTITLE}")
+        expect(detail.get_by_role("button",name="Tren no",exact=False).first).to_be_visible(timeout=12000)
+        if TARGET and role=="member" and w==390:
+            dialog=page.get_by_role("dialog",name=re.compile("WOD-kort")).first
+            dialog.get_by_role("button",name="Tilbake",exact=True).click()
+            search=page.get_by_role("textbox",name="Søk WOD",exact=True)
+            expect(search).to_be_visible()
+            search.fill("søk utan treff xyz")
+            expect(page.get_by_text("Ingen WOD-ar samsvarar med søket.")).to_be_visible()
+            expect(page.locator("[data-gg-kachel-daily]")).to_have_count(0)
+            page.get_by_role("button",name="Tøm søket",exact=True).click()
+            expect(page.locator("[data-gg-kachel-daily]")).to_be_visible()
+            expect(page.get_by_text("Ingen WOD-ar i dette utvalet.")).to_have_count(0)
+        assert not off,off
+        assert not writes,writes
+        assert not errors,errors
+        print(json.dumps(result,ensure_ascii=False),flush=True)
+    except Exception:
+        print(role,w,h,page.locator("body").inner_text()[:3000],errors,writes,off[:6],flush=True)
+        raise
+    finally:
+        context.close()
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True,executable_path=os.environ.get("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
+    for role,w,h in [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]:
+        if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
+        test(browser,role,w,h)

@@ -1,0 +1,63 @@
+/* Reference deck only: workout hero and app chrome are separate components. */
+.gg-reference-dashboard{display:grid;gap:8px;min-width:0}
+.gg-reference-dashboard :is(.gg-dash-focus,.gg-dash-links,.gg-dash-metrics){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.gg-reference-dashboard .gg-dash-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gg-reference-dashboard .gg-dash-card{
+ --gg-dash-accent:#bdcbd7;--gg-dash-border:#416075;--gg-dash-tint:#192732;--gg-dash-photo:none;
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;
+ min-width:0;min-height:48px;padding:9px 18px 9px 9px;border:1px solid var(--gg-dash-border);border-radius:12px;
+ background:var(--gg-dash-tint);color:#f8fafc;text-align:left;font:inherit;box-sizing:border-box;
+}
+.gg-reference-dashboard button.gg-dash-card{cursor:pointer}
+.gg-reference-dashboard button.gg-dash-card:focus-visible,.gg-dash-shortcuts summary:focus-visible{outline:2px solid #ffad54;outline-offset:2px}
+.gg-reference-dashboard .gg-dash-card[data-tone="amber"]{--gg-dash-accent:#ffc079;--gg-dash-border:#9a7c58;--gg-dash-tint:#282725}
+.gg-reference-dashboard .gg-dash-card[data-tone="green"]{--gg-dash-accent:#78e1a7;--gg-dash-border:#4b947a;--gg-dash-tint:#172d29}
+.gg-reference-dashboard .gg-dash-card[data-tone="gold"]{--gg-dash-accent:#ffc16c}
+.gg-reference-dashboard .gg-dash-focus .gg-dash-card{min-height:104px}
+.gg-reference-dashboard .gg-dash-card[data-photo="rings"]{--gg-dash-photo:var(--gg-dashboard-rings,none)}
+.gg-reference-dashboard .gg-dash-card[data-photo="handstand"]{--gg-dash-photo:var(--gg-dashboard-handstand,none)}
+.gg-reference-dashboard .gg-dash-card[data-photo]{
+ background:linear-gradient(90deg,var(--gg-dash-tint) 0%,var(--gg-dash-tint) 31%,#101820ac 73%,#10182078 100%),var(--gg-dash-photo) right center / cover no-repeat,var(--gg-dash-tint);
+}
+.gg-reference-dashboard .gg-dash-label{display:flex;align-items:center;gap:4px;font-size:clamp(11px,3.15vw,16px);font-weight:780;line-height:1.18;white-space:normal;overflow-wrap:normal}
+.gg-reference-dashboard .gg-dash-label svg{width:16px;height:16px;flex:none;color:var(--gg-dash-accent)}
+.gg-reference-dashboard .gg-dash-focus .gg-dash-label{display:grid;gap:5px}
+.gg-reference-dashboard .gg-dash-focus .gg-dash-label svg{width:21px;height:21px}
+.gg-reference-dashboard .gg-dash-value,.gg-reference-dashboard .gg-dash-detail{display:block;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.gg-reference-dashboard .gg-dash-value{font-size:clamp(13px,3.8vw,19px)}
+.gg-reference-dashboard .gg-dash-detail{font-size:clamp(10px,3vw,14px);color:#cdd9df}
+.gg-reference-dashboard .gg-dash-chevron{width:14px;height:14px;position:absolute;bottom:8px;right:5px;color:var(--gg-dash-accent)}
+.gg-reference-dashboard .gg-dash-progress{width:100%;max-width:180px;height:7px;border:0;border-radius:7px;overflow:hidden;margin-top:auto;appearance:none;background:#50606c;color:var(--gg-dash-accent);accent-color:var(--gg-dash-accent)}
+.gg-reference-dashboard .gg-dash-progress::-webkit-progress-bar{background:#50606c}
+.gg-reference-dashboard .gg-dash-progress::-webkit-progress-value{background:var(--gg-dash-accent)}
+.gg-reference-dashboard .gg-dash-progress::-moz-progress-bar{background:var(--gg-dash-accent)}
+.gg-reference-dashboard .gg-dash-metrics .gg-dash-card{min-height:78px}
+.gg-reference-dashboard .gg-dash-metrics .gg-dash-label{gap:3px}
+.gg-reference-dashboard .gg-dash-metrics .gg-dash-label svg{width:13px;height:13px}
+.gg-reference-dashboard .gg-dash-bars{display:flex;align-items:flex-end;gap:3px;height:17px;padding:2px 0;margin-top:auto}
+.gg-reference-dashboard .gg-dash-bars>span{width:5px;border-radius:2px;background:#516272}
+.gg-reference-dashboard .gg-dash-bars>span[data-activity]{background:#57d98f}
+.gg-dash-shortcuts{border:1px solid #475a67;border-radius:9px;padding:0 8px}
+.gg-dash-shortcuts summary{min-height:44px;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;font-weight:750;color:#e0e8ef;list-style:none}
+.gg-dash-shortcuts summary::-webkit-details-marker{display:none}
+.gg-dash-shortcuts summary svg:first-child{color:#ffbd78}
+.gg-dash-shortcuts summary svg:last-child{margin-left:auto}
+.gg-dash-shortcuts[open] summary svg:last-child{transform:rotate(90deg)}
+.gg-dash-shortcuts .gg-formwerk-actions{padding-bottom:8px}
+@media(max-width:370px){
+ .gg-reference-dashboard .gg-dash-metrics .gg-dash-card{padding-right:10px}
+ .gg-reference-dashboard .gg-dash-metrics .gg-dash-chevron{display:none}
+ .gg-reference-dashboard .gg-dash-metrics .gg-dash-label{display:grid}
+}
+@media(min-width:650px){
+ .gg-reference-dashboard,.gg-reference-dashboard :is(.gg-dash-focus,.gg-dash-links,.gg-dash-metrics){gap:10px}
+ .gg-reference-dashboard .gg-dash-card{padding:12px 23px 12px 12px}
+ .gg-reference-dashboard .gg-dash-focus .gg-dash-card{min-height:112px}
+ .gg-reference-dashboard .gg-dash-chevron{width:17px;height:17px;bottom:9px;right:8px}
+}
+
+/* No second frame behind the individual Home deck cards. */
+.content-card.training-content:has(> .gg-formwerk-home > :is(.gg-reference-dashboard,.training-state)){
+ padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+}
+.gg-dash-metrics[data-has-trend="no"]{grid-template-columns:repeat(2,minmax(0,1fr))}
