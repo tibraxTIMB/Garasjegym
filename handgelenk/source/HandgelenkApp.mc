@@ -1012,6 +1012,7 @@ class HandgelenkView extends Ui.View {
         saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();
     }
     function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
+    function reviewPageCount(){return hgActaReviewPageCount(program.active,program.plan);}
     function closeReviewDetails(){screen=20;reviewChoice=0;Ui.requestUpdate();}
     function canReviewSets(){return reviewReady&&!saveIntent&&program.active&&program.finished&&program.reviewPartIndices().size()>0&&program.totalSets()<60;}
     function reviewPartNo(){return reviewParts[reviewPartPos];}
@@ -1199,7 +1200,7 @@ class HandgelenkView extends Ui.View {
         else if(screen==22){homeChoice=(homeChoice+delta+hgHomeChoices())%hgHomeChoices();}
         else if(screen==23){discardChoice=discarding?1:(discardChoice+delta+2)%2;}
         else if(screen==20){reviewChoice=(reviewChoice+delta+3)%3;}
-        else if(screen==29){reviewPage=(reviewPage+delta+2)%2;}
+        else if(screen==29){var pages=reviewPageCount();reviewPage=(reviewPage+delta+pages)%pages;}
         else if(screen==30||screen==31){reviewAdjust(delta);}
         else if(screen==10){deleteChoice=(deleteChoice+delta+2)%2;}
         else if(screen==19){var n=pauseOptions().size();pauseChoice=(pauseChoice+delta+n)%n;}

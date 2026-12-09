@@ -1035,7 +1035,7 @@ class Zifferblatt {
             else{foot(dc,218,"START · Vel");}}
         }else if(screen==20){
             var pw=v.pulswerk;
-            heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført økt":"Økt ferdig",accent);
+            heading(dc,25,v.finishReason.equals("incomplete")?"Ufullført kladd":"Resultatkladd",accent);
             fittedClock(dc,53,v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE,32);
             boundedText(dc,130,79,G.FONT_XTINY,"Snitt "+pw.bpm(pw.average)+" · Maks "+pw.bpm(pw.maximum),G.COLOR_WHITE,210,19);
             boundedText(dc,130,98,G.FONT_XTINY,pw.calories==null?"Kcal · ikkje tilgjengeleg":pw.calories.toString()+" kcal",dim,210,19);
@@ -1055,7 +1055,7 @@ class Zifferblatt {
             if(!hgSimpleProfile()){foot(dc,238,"START · Vel");}
         }else if(screen==29){
             var pw=v.pulswerk;
-            heading(dc,32,v.reviewPage==0?"Treningsdata":"Pulssoner",accent);
+            heading(dc,32,v.reviewPage==0?"Treningsdata":v.reviewPage==1?"Pulssoner":"Øktdel",accent);
             if(v.reviewPage==0){
                 var sets=v.program.active?v.program.totalSets():v.strength.rows.size();
                 var reps=v.program.active?v.program.totalReps():v.strength.totalReps();
@@ -1066,7 +1066,7 @@ class Zifferblatt {
                 meta(dc,120,sets>0?sets.toString()+" sett · "+reps.toString()+" logga reps":reviewSummary(v,e),G.COLOR_WHITE);
                 meta(dc,144,sets>0?"Kjent volum "+volume.format("%.1f")+" kg":v.program.active?"Resultat per treningsdel":"Ingen registrerte sett",accent);
                 label(dc,169,pw.validSamples.toString()+" pulsmålingar",dim);
-            }else{
+            }else if(v.reviewPage==1){
                 var total=pw.zoneTotal();
                 var colors=[dim,blue,0x00AA55,green,accent,red,red];
                 for(var i=1;i<=5;i+=1){
@@ -1077,9 +1077,22 @@ class Zifferblatt {
                     dc.setPenWidth(1);text(dc,188,y,G.FONT_XTINY,total>0?(share*100).toNumber().toString()+"%":"--",G.COLOR_WHITE);
                 }
                 label(dc,181,total>0?"Av målingar med kjend sone":"Ingen sonedata",dim);
+            }else{
+                var partNo=v.reviewPage-2;
+                var part=v.program.plan["parts"][partNo];
+                var data=hgActaReviewPartData(part,v.program.results,partNo);
+                boundedText(dc,130,65,G.FONT_SMALL,part["title"],G.COLOR_WHITE,204,26);
+                meta(dc,92,data["status"],accent);
+                rule(dc,108);
+                if(data["elapsed"]!=null){meta(dc,126,v.mmss(data["elapsed"]),G.COLOR_WHITE);}
+                if(data["rounds"]!=null){
+                    var extra=data["extra"];
+                    meta(dc,148,data["rounds"].toString()+" rundar"+(extra!=null&&extra>0?" + "+extra.toString()+" reps":""),G.COLOR_WHITE);
+                }
+                if(data["sets"]>0){label(dc,169,data["sets"].toString()+" logga sett",G.COLOR_WHITE);}
             }
             button(dc,65,193,130,36,v.reviewPage==0&&v.canReviewSets()?"Registrer sett":"Tilbake",true);
-            pager(dc,237,v.reviewPage,2);
+            label(dc,237,(v.reviewPage+1).toString()+"/"+v.reviewPageCount().toString()+" · Bla",dim);
         }else if(screen==30){
             heading(dc,31,"Etterregistrering",accent);
             label(dc,51,"Vel del og øving",dim);

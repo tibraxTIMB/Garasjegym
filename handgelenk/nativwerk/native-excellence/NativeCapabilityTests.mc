@@ -105,3 +105,17 @@ function pruefwerkHomeTransportStatus(logger as Test.Logger) as Lang.Boolean {
     Test.assert(hgHomeTransportStatus(true,true).equals("GG verifisert"));
     return true;
 }
+
+(:test)
+function pruefwerkActaPartialAndMissing(logger as Test.Logger) as Lang.Boolean {
+    var part={"id"=>"part-a","mode"=>0};
+    var plan={"parts"=>[part,{"id"=>"part-b","mode"=>6}]};
+    var results=[{"id"=>"part-a","status"=>"incomplete","elapsed"=>42,"sets"=>[],"rounds"=>1,"extra"=>2}];
+    Test.assert(hgActaReviewPageCount(true,plan)==4);
+    Test.assert(hgActaReviewPageCount(false,plan)==2);
+    var review=hgActaReviewPartData(part,results,0);
+    Test.assert(review["status"].equals("Ufullført")&&review["rounds"]==1&&review["extra"]==2);
+    var missing=hgActaReviewPartData(plan["parts"][1],results,1);
+    Test.assert(missing["status"].equals("Ikkje registrert")&&missing["elapsed"]==null&&missing["sets"]==0);
+    return true;
+}
