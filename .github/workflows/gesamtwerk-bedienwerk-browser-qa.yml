@@ -16,9 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
-      - run: test "$(git rev-parse HEAD^)" = "6e0ec7efe5ed4f6fc4f70457b3438995421856eb"
+      - run: test "$(git rev-parse HEAD~2)" = "6e0ec7efe5ed4f6fc4f70457b3438995421856eb"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -38,6 +38,7 @@ jobs:
           VITE_GG_SYNCHRON_ENABLED: 'false'
         run: |
           npm run install:renderer
+          npx --no-install vite build
           npx --no-install vite build --config vite.tablet-lab.config.js
           mkdir -p ui-audit-results
           serve_dir="$(mktemp -d)"

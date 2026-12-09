@@ -1,6 +1,6 @@
 """Runs the built, actual App in a separate synthetic backend. No remote requests."""
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 BASE='http://127.0.0.1:4182'
 WOD={'name':'Ingeniørprøve AMRAP','format':'AMRAP','duration_minutes':4,'movements':'10 Air squat','timer_settings':{'workout_schema':{'version':6,'format':'AMRAP','duration_seconds':240,'items':[{'exercise_id':'lab-ex','exercise_name':'Air squat','category':'Styrke','equipment':'Kroppsvekt','sort_order':1,'reps':10}]}}}
 with sync_playwright() as pw:
@@ -36,9 +36,10 @@ with sync_playwright() as pw:
  help_button.wait_for()
  gear.click();settings_heading.wait_for()
  frame.locator('.my-hub-back').click();help_button.wait_for()
+ print('BEDIENWERK: Settings opens after both active and recently closed Help.')
  page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
  try:
-  child.wait_for_function("document.documentElement.dataset.ggLabContent==='wod'",timeout=10000)
+  expect(frame.locator('html')).to_have_attribute('data-gg-lab-content','wod',timeout=10000)
   frame.get_by_role('button',name='Tren no',exact=True).wait_for(timeout=30000)
  except Exception:
   print('LAB DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
@@ -95,7 +96,7 @@ with sync_playwright() as pw:
   page.screenshot(path='ui-audit-results/tablet-lab-result.png')
   # H09: real offline state, not a mocked application event. No RPC until online.
   context.set_offline(True)
-  child.wait_for_function('navigator.onLine===false',timeout=10000)
+  child.wait_for_function('() => navigator.onLine === false',timeout=10000)
   try:
    frame.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
    frame.get_by_text('Resultatet er sikra på eininga. Ventar på nett for automatisk lagring.',exact=True).wait_for(timeout=10000)
