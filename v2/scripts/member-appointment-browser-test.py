@@ -46,7 +46,13 @@ with sync_playwright() as pw:
             skill.get_by_role("button",name="Øvd ferdig",exact=True).click()
             expect(phase).to_contain_text("Audit hovuddel")
             expect(skill).to_have_count(0)
-            expect(page.get_by_role("button",name="Start no",exact=True).filter(visible=True).first).to_be_visible()
+            live=page.locator(".gg-live-timer")
+            if not live.is_visible():
+                page.get_by_role("button",name="Stor klokke",exact=True).click()
+            begin=live.get_by_role("button",name="Start no",exact=True).first
+            expect(begin).to_be_visible()
+            begin.click()
+            expect(live.get_by_role("button",name="Pause",exact=True)).to_be_visible()
             assert not errors,errors
             print("Member appointment",size,"owned single-WOD: warmup view, practice, same WOD timer",flush=True)
         finally:
