@@ -8,7 +8,7 @@ import {calendarEntries,memberPlanCalendarEntries} from '../lib/ptSchedule.js'
 
 const eventTypes={daily:'Dagens WOD',class:'Gruppetime',pt:'PT-time',assigned:'Tildelt WOD',completed:'Utført økt',meeting:'Avtale'}
 const dateFromKey=key=>new Date(key+'T12:00:00')
-const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):''
+const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):''
 
 export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,contextRef}) {
  const saved=useRef(contextRef?.current?.owner===profile.id?contextRef.current:null).current
