@@ -45,7 +45,10 @@ function auditWarmupWod(){
  const draft=buildZuendung('eisenkette','partner',auditCatalogue,()=> 'audit-prep')
  const main={id:'audit-main',title:'Hovudøkt',format:'AMRAP',minutes:2,flowPurpose:'perform',transitionMode:'manual'}
  const items=[...draft.items.map(({exercise,blockId,phase,move})=>({exercise_id:exercise.id,exercise_name:exercise.name,equipment:exercise.equipment,block_id:blockId,warmup_phase:phase,reps:Number(move.reps)||null,side_mode:move.side,minute_slot:move.minuteSlot||null,coach_note:move.note,levels:{rx:{reps:move.reps,durationSeconds:move.seconds||'',loadMode:'none'}}})),{exercise_name:'Air Squat',block_id:main.id,reps:5,levels:{rx:{reps:5,loadMode:'none'}}}]
- const blocks=[...draft.blocks,main].map((b,i)=>compositeBlockForTimer({...b,items:items.filter(x=>x.block_id===b.id)},i))
+ const untimed=new URLSearchParams(location.search).get('untimedPrep')==='1'
+ const manual={id:'audit-manual',title:'Oppvarming i eige tempo',format:'Eigen økt',flowPurpose:'prep',flowReporting:'done',transitionMode:'manual'}
+ if(untimed)items.splice(0,items.length-1,{exercise_name:'Bird dog',block_id:manual.id,reps:5,levels:{rx:{reps:5,loadMode:'none'}}})
+ const blocks=[...(untimed?[manual]:draft.blocks),main].map((b,i)=>compositeBlockForTimer({...b,items:items.filter(x=>x.block_id===b.id)},i))
  const duration=compositeTotalSeconds(blocks)
  return {id:'audit-zuendung',name:'Audit ZÜNDUNG',format:'Samansett økt',category:'main',duration_minutes:Math.ceil(duration/60),movements:'Oppvarming og hovudøkt',is_published:true,is_archived:false,created_by:'demo-admin',timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:duration,library_category:'standard',items,composite_blocks:blocks,wod_engine:{version:2,participation:'individual',participant_count:1,collaboration:'solo',blocks}}}}
 }

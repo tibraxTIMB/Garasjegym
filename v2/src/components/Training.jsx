@@ -707,7 +707,9 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
     onCancelBeforeStart()
   }
   const requestEndSession=()=>{if(onEndSession&&window.confirm('Avslutta heile økta og føra utført arbeid?'))finishCurrent(false,doneCount,true)}
-  const requestFinish=()=>{if(!hasStarted)return;if((running||guidedReps&&!guided.complete&&!timerLimitReached||format==='Chipper'||isEMOM&&!samspel)&&!stageIsComplete){setFinishConfirm(true);setStagePanel('finish')}else finishCurrent()}
+  // A deliberate finish of untimed, unscored prep is not an early end of the workout.
+  const manualWarmupFinish=finishLabel==='Fullfør oppvarming'&&schema?.prep_only===true&&isStopwatch&&!isCountdown&&!guidedReps&&!samspel
+  const requestFinish=()=>{if(!hasStarted)return;if(!manualWarmupFinish&&(running||guidedReps&&!guided.complete&&!timerLimitReached||format==='Chipper'||isEMOM&&!samspel)&&!stageIsComplete){setFinishConfirm(true);setStagePanel('finish')}else finishCurrent()}
   const manualButtonVisible=hasStarted&&!guidedChipper&&(isAmrap||isLadder||isDeathBy||isStopwatch||isForTime)
   const manualButtonDisabled=!running||guidedReps&&guided.complete||timerLimitReached||manualLockSeconds>0||(isLadder&&ladderProgress.finished)||(isDeathBy&&!deathByStatus.canConfirm)
   const manualButtonText=guidedReps?(guided.current?guided.count===guided.total-1?'FERDIG · RESULTAT':'FERDIG · NESTE ØVING':'ALLE ØVINGAR FERDIGE'):(isAmrap||plannedForTimeRounds)?(samspel&&!samspelIsTimed(samspel)&&!samspelIsManual(samspel)?'RUNDE FULLFØRT · BYT':'RUNDE FULLFØRT'):isLadder?`TRINN FULLFØRT · ${ladderProgress.targetReps} REPS`:isDeathBy?`FULLFØRT ${deathByStatus.targetReps} REPS`:'MELLOMTID'
@@ -901,7 +903,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
         </div>
         <div className="timer-finish-row">
           {canSkipWarmup&&<button type="button" className="secondary-button" onClick={onSkipWarmup}>Hopp over Del 0</button>}
-          {canExitBeforeStart?<button type="button" className="timer-finish-button" onClick={cancelBeforeStart}><X size={18}/><span>Tilbake utan å starta</span></button>:<button type="button" className="timer-finish-button" onClick={()=>{if(format==='Chipper'){if(stageIsComplete)finishCurrent(false);else if(window.confirm('Er alle øvingsmåla ferdige?'))finishCurrent(true);else if(window.confirm('Avslutta delvis?'))finishCurrent(false)}else if(!running||stageIsComplete||window.confirm(finishLabel==='Avslutt'?'Avslutta økta og gå til resultat?':'Fullføra denne delen og gå vidare?'))finishCurrent()}} disabled={!hasStarted}>
+          {canExitBeforeStart?<button type="button" className="timer-finish-button" onClick={cancelBeforeStart}><X size={18}/><span>Tilbake utan å starta</span></button>:<button type="button" className="timer-finish-button" onClick={()=>{if(format==='Chipper'){if(stageIsComplete)finishCurrent(false);else if(window.confirm('Er alle øvingsmåla ferdige?'))finishCurrent(true);else if(window.confirm('Avslutta delvis?'))finishCurrent(false)}else if(manualWarmupFinish||!running||stageIsComplete||window.confirm(finishLabel==='Avslutt'?'Avslutta økta og gå til resultat?':'Fullføra denne delen og gå vidare?'))finishCurrent()}} disabled={!hasStarted}>
             <CheckCircle2 size={18}/><span>{format==='Chipper'?'Fullfør Chipper':finishLabel==='Avslutt'?'Avslutt økta':finishLabel}</span>
           </button>}
           {hasStarted&&onEndSession&&<button type="button" className="secondary-button gg-leonardo-stop" onClick={requestEndSession}>Avslutt heile økta</button>}

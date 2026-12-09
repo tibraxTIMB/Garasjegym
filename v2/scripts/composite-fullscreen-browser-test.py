@@ -6,14 +6,14 @@ BASE=os.environ.get('GG_WARMUP_AUDIT_BASE','http://127.0.0.1:4173')
 URL=BASE+'/ui-audit.html?scenario=audit-frontdienst&screen=training'
 DRAFT='garasjegym.workout-draft.v1.demo-member'
 
-def setup(browser,w,h):
+def setup(browser,w,h,untimed=False):
     ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=True)
     ctx.route('**/*',lambda route:route.continue_() if route.request.url.startswith(BASE+'/') else route.abort())
     page=ctx.new_page()
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.add_init_script('const realNow=Date.now.bind(Date);Date.now=()=>realNow()+(window.warmupTestClockOffset||0)')
-    page.goto(URL+'&launch=zuendung',wait_until='domcontentloaded')
+    page.goto(URL+'&launch=zuendung'+('&untimedPrep=1' if untimed else ''),wait_until='domcontentloaded')
     page.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=20000)
     timer=page.locator('.gg-live-timer')
     timer.get_by_role('button',name='Skjul nettlesarfelt – ekte fullskjerm',exact=True).click(timeout=15000)
@@ -27,6 +27,24 @@ def same_native_shell(page,timer):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('GG_WARMUP_CHROME'))
+    for w,h in [(390,844),(844,390)]:
+        ctx,page,timer,errors=setup(browser,w,h,untimed=True)
+        timer.get_by_role('button',name='Start no',exact=True).click()
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_be_visible()
+        timer.get_by_role('button',name='Fullfør oppvarming',exact=True).click()
+        expect(page.get_by_role('dialog',name='Stadfest avslutning')).to_have_count(0)
+        expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible()
+        expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
+        expect(timer.get_by_role('button',name='Start no',exact=True)).to_be_visible()
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
+        same_native_shell(page,timer)
+        expect(page.locator('.gg-acta-result')).to_have_count(0)
+        expect(page.get_by_role('region',name='Oppvarming ferdig',exact=True)).to_have_count(0)
+        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.block_summary?.[0]?.completed',arg=DRAFT)
+        assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
+        assert not errors,errors
+        print(f'{w}×{h}: one-tap untimed prep to actual idle Del A in same native fullscreen, performed prep retained, no writes.',flush=True)
+        ctx.close()
     for w,h in [(390,844),(844,390)]:
         ctx,page,timer,errors=setup(browser,w,h)
         for index in (0,1,2):
