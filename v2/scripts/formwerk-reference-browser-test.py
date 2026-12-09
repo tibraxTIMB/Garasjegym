@@ -128,10 +128,13 @@ def test(browser, role, w, h):
         upcoming=page.get_by_role("article",name="Neste PT-økt")
         expect(upcoming.get_by_role("heading",name="Introkurs 4")).to_be_visible()
         launch=upcoming.get_by_role("button",name="Opne økta",exact=True)
-        hero_box,deck_box,card_box,square=[part.bounding_box() for part in (hero,dashboard,upcoming,launch)]
+        hero_box,deck_box,card_box,button,title=[part.bounding_box() for part in (hero,dashboard,upcoming,launch,upcoming.get_by_role("heading",name="Introkurs 4"))]
         assert hero_box["y"]<deck_box["y"]<card_box["y"]
-        assert square["width"]==square["height"]==48
-        assert 0<=square["x"]-card_box["x"]<=12 and 0<=square["y"]-card_box["y"]<=12
+        assert button["height"]>=48 and 100<=button["width"]<=156
+        assert 0<=card_box["x"]+card_box["width"]-button["x"]-button["width"]<=12
+        assert 0<=button["y"]-card_box["y"]<=12
+        assert title["x"]+title["width"]<=button["x"]
+        expect(launch).to_have_text("Opne økta")
         if role=="member" and w==390:
             prep=upcoming.locator(".gg-preparation-action")
             prep.locator("summary").click()

@@ -64,13 +64,13 @@
 
 /* Keep the existing card and dashboard order; only tuck the launch into the card header. */
 .gg-formwerk-home .gg-compact-open-card{
- display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;column-gap:9px;
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(104px,40%,156px);align-items:start;column-gap:9px;
 }
 .gg-compact-open-card>.gg-compact-open-copy{
- grid-area:1/2;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;
+ grid-area:1/1;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;
 }
 .gg-formwerk-home .gg-compact-open-card>.gg-compact-open{
- grid-area:1/1;display:grid;place-content:center;justify-items:center;gap:3px;box-sizing:border-box;
- width:48px;height:48px;min-height:48px;margin:0;padding:0;font-size:10px;line-height:1;
+ grid-area:1/2;display:flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;
+ width:100%;min-height:48px;margin:0;padding:0 5px;font-size:13px;line-height:1.15;text-align:center;
 }
 .gg-compact-open-card>:not(.gg-compact-open):not(.gg-compact-open-copy){grid-column:1/-1}
