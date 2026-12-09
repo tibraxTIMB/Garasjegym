@@ -18,7 +18,7 @@ with sync_playwright() as pw:
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(url('coach'))
   page.get_by_role('button',name=re.compile(r'Planlegg .* i PT-økt')).click(timeout=15000)
-  form=page.get_by_role('form',name='Planlegg progresjonsarbeid')
+  form=page.get_by_role('dialog',name='Planlegg progresjonsarbeid')
   expect(form).to_be_visible()
   expect(form.get_by_label('Vel planlagd økt')).to_have_value('skill-session')
   form.get_by_role('button',name='5 min',exact=True).click()
