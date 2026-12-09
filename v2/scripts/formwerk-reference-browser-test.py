@@ -29,7 +29,12 @@ def test(browser, role, w, h, scenario="standard"):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]; opens=[]
+    result_key="garasjegym.workout-draft.v1."+ACTOR
+    result_token="10000000-0000-4000-8000-000000000002"
+    if scenario in ("result-draft","result-draft-save"):
+        draft={"version":1,"memberId":ACTOR,"mode":"active","saveToken":result_token,"title":"Dømeøkt med resultatkladd","format":"AMRAP","sessionPrepared":True,"finishOpen":True,"resultSummary":True,"timerSnapshot":{"phase":"FERDIG","running":False,"hasStarted":True,"elapsed":119,"roundsCompleted":3,"laps":[39,40,40]},"items":[{"key":"exercise","exercise_name":"Air Squat","sets":[{"reps":"8","load_kg":"","height_cm":"","time_seconds":"","time_text":""}]}]}
+        context.add_init_script("if(!sessionStorage.getItem('gg.syntheticResultSeeded')){sessionStorage.setItem('gg.syntheticResultSeeded','1');localStorage.setItem("+json.dumps(result_key)+","+json.dumps(json.dumps(draft))+");}")
+    off=[]; writes=[]; opens=[]; saved_fixture=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"): return route.continue_()
@@ -43,6 +48,9 @@ def test(browser, role, w, h, scenario="standard"):
         if req.method=="POST" and u.path=="/rest/v1/rpc/pt_flow_can_start":
             opens.append(req.post_data_json.get("p_session_id"))
             return reply(True)
+        if req.method=="POST" and u.path=="/rest/v1/rpc/save_workout_with_pt_links" and scenario=="result-draft-save":
+            saved_fixture.append(req.post_data_json)
+            return reply("10000000-0000-4000-8000-000000000003")
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -107,6 +115,36 @@ def test(browser, role, w, h, scenario="standard"):
     page.goto(BASE,wait_until="domcontentloaded")
     hero=page.locator("[data-gg-kachel-daily]").first
     try:
+        if scenario in ("result-draft","result-draft-save"):
+            shortcut=page.get_by_role("button",name="Fullfør resultatregistrering",exact=True)
+            expect(shortcut).to_contain_text("Dømeøkt med resultatkladd",timeout=12000)
+            expect(shortcut).to_contain_text("RESULTATKLADD")
+            expect(page.get_by_role("button",name="Tilbake til den pågåande økta",exact=True)).to_have_count(0)
+            page.reload(wait_until="domcontentloaded")
+            expect(shortcut).to_be_visible()
+            shortcut.click()
+            results=page.locator(".gg-acta-result")
+            expect(results).to_be_visible()
+            kept=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",result_key)
+            assert kept["saveToken"]==result_token and kept["timerSnapshot"]["laps"]==[39,40,40] and kept["items"][0]["sets"][0]["reps"]=="8",kept
+            if scenario=="result-draft-save":
+                results.get_by_role("button",name="Lagre økt",exact=True).click()
+                expect(results).to_have_count(0,timeout=12000)
+                assert len(saved_fixture)==1,saved_fixture
+                result=saved_fixture[0]["p_workout"]["result_data"]
+                assert result["elapsed_seconds"]==119 and result["split_seconds"]==[39,40,40],result
+                assert result["exercise_results"][0]["sets"][0]["reps"]==8,result
+            else:
+                results.get_by_role("button",name="Forkast økta · ikkje lagre",exact=True).click()
+                confirm=page.get_by_role("alertdialog",name="Forkasta økta?",exact=True)
+                expect(confirm).to_be_visible()
+                confirm.get_by_role("button",name="Forkast økt",exact=True).click()
+            page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True).click()
+            expect(shortcut).to_have_count(0)
+            assert page.evaluate("(k)=>localStorage.getItem(k)",result_key) is None
+            assert not writes and not off and not errors
+            print(json.dumps({"case":scenario,"writes":writes}),flush=True)
+            return
         expect(hero).to_be_visible(timeout=12000)
         expect(hero).to_contain_text(WODTITLE)
         if TARGET:
@@ -261,9 +299,10 @@ def test(browser, role, w, h, scenario="standard"):
         context.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,executable_path=os.environ.get("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-    for role,w,h in [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]:
+    for role,w,h in ([] if os.getenv("FORM_SCENARIO") else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)
     if os.getenv("FORM_WIDTH") in (None,"390"):
-        for scenario in ("finished-intro","all-finished","new-assignment"):
+        for scenario in ("finished-intro","all-finished","new-assignment","result-draft","result-draft-save"):
+            if os.getenv("FORM_SCENARIO") not in (None,scenario): continue
             test(browser,"member",390,844,scenario)

@@ -30,6 +30,7 @@ import {startupDeadline} from './lib/startupDeadline.js'
 import { getAppBaseUrl } from './lib/appBaseUrl.js'
 import { getMembershipGate } from './lib/membershipAccess.js'
 import { restoreWorkoutDraft } from './lib/workoutDraft.js'
+import { resultReviewEntry } from './lib/workoutResumeEntry.js'
 import {synchronRouteIssue} from './lib/synchronRuntime.js'
 import {createConfiguredSynchronRuntime} from './lib/synchronConfiguredRuntime.js'
 import {synchronPresence,synchronNavigation,synchronEntryConflict,synchronOwnedEntry,canCancelSynchronOpening,acceptSynchronSnapshot,synchronDiscoveryStatus,synchronRecoveryDecision,synchronLocalFallback} from './lib/synchronPresence.js'
@@ -294,7 +295,9 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const localOnly=synchronLocalFallback(localFallback,synchronActor,synchronRuntime,discoveryStatus,remotePresence)
   const localDiscoveryBlocked=discoveryBlocked&&!localOnly
   const trainingLaunchLocked=remoteLocked||localDiscoveryBlocked
-  const localSessionOpen=!!timerSnapshot.sessionOpen||!!(synchronActor&&restoreWorkoutDraft(synchronActor))
+  const localWorkoutDraft=synchronActor?restoreWorkoutDraft(synchronActor):null
+  const localSessionOpen=!!timerSnapshot.sessionOpen||!!localWorkoutDraft
+  const localResultResume=resultReviewEntry(synchronActor,timerSnapshot,localWorkoutDraft)
   const officeAllowed=profileReady&&!discoveryBlocked&&werkstattEntryAllowed(profile,synchronActor,{labMode,localSessionOpen,remoteLocked})
   const officeMode=officeAllowed&&officeRequested&&!labMode
   const dualEligible=watchAddonEligible({enabled:watchAddon,manual:quickManualEntry||launchClassResult||timerSnapshot.manualEntryOpen})&&!!synchronActor&&import.meta.env.VITE_GG_WATCH_ENABLED==='true'&&import.meta.env.VITE_GG_DUALWERK_ENABLED==='true'&&active==='trening'&&!localSessionOpen&&!trainingLaunchLocked&&!ownedSynchron&&!officeMode&&!labMode&&dualLocalOnly!==synchronActor
@@ -676,10 +679,10 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
         {fullscreenNotice&&<section className="content-card" role="status">{fullscreenNotice} <button type="button" className="text-button" onClick={()=>setFullscreenNotice('')}>Lukk</button></section>}
         {synchronNotice&&<section className="content-card" role="status">{synchronNotice} <button type="button" className="text-button" onClick={()=>setSynchronNotice('')}>Lukk</button></section>}
         {active!=='synchron-session'&&ownedSynchron&&!localSessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateTo('synchron-session')}><span className="ongoing-workout-status">{remotePresence?.phase==='finished'?'ETTERØKTA':remoteLocked?'FELLESØKT':'INVITASJON'}</span><strong>{synchronSnapshot?.title||'Samspel Live'}</strong><span className="ongoing-workout-action">Tilbake til fellesøkta →</span></button>}
-        {active!=='trening'&&localSessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateRoot('trening')} aria-label="Tilbake til den pågåande økta">
-          <span className="ongoing-workout-status"><span aria-hidden="true" className={timerSnapshot.running?'ongoing-live-dot is-running':'ongoing-live-dot'}/>{timerSnapshot.running?'ØKT PÅGÅR':timerSnapshot.sessionPrepared?'ØKT PAUSA':'ØKT KLAR'}</span>
-          <strong>{timerSnapshot.title||'Økta di'}</strong>
-          <span className="ongoing-workout-action">{timerSnapshot.sessionOpen?String(Math.floor((timerSnapshot.elapsed||0)/60)).padStart(2,'0')+':'+String((timerSnapshot.elapsed||0)%60).padStart(2,'0')+' · ':''}Tilbake til økta →</span>
+        {active!=='trening'&&localSessionOpen&&<button type="button" className="ongoing-workout-return" onClick={()=>navigateRoot('trening')} aria-label={localResultResume?'Fullfør resultatregistrering':'Tilbake til den pågåande økta'}>
+          <span className="ongoing-workout-status"><span aria-hidden="true" className={timerSnapshot.running&&!localResultResume?'ongoing-live-dot is-running':'ongoing-live-dot'}/>{localResultResume?'RESULTATKLADD':timerSnapshot.running?'ØKT PÅGÅR':timerSnapshot.sessionPrepared?'ØKT PAUSA':'ØKT KLAR'}</span>
+          <strong>{localResultResume?.title||timerSnapshot.title||'Økta di'}</strong>
+          <span className="ongoing-workout-action">{!localResultResume&&timerSnapshot.sessionOpen?String(Math.floor((timerSnapshot.elapsed||0)/60)).padStart(2,'0')+':'+String((timerSnapshot.elapsed||0)%60).padStart(2,'0')+' · ':''}{localResultResume?'Fullfør resultat →':'Tilbake til økta →'}</span>
         </button>}
         {active==='oversikt'&&!localSessionOpen&&!ownedSynchron&&<section className="gg-reference-greeting" aria-label="Heim">
           <span aria-hidden="true" className="gg-reference-avatar">{(profile.display_name?.trim().match(/\S+/g)||['G','G']).slice(0,2).map(word=>word[0]).join('')}</span>

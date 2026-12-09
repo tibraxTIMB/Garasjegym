@@ -1476,7 +1476,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const interval=setInterval(retry,15000)
     return()=>{window.removeEventListener('online',retry);clearInterval(interval)}
   },[])
-  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose'})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,onTimerSnapshot])
+  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose',resultReviewOpen:finishOpen,resultReviewMemberId:memberId})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,finishOpen,memberId,onTimerSnapshot])
   useEffect(()=>()=>onTimerSnapshot?.({
     elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false,
     remaining:0,displayTime:0,countdown:false,currentRound:1,title:'',format:''
