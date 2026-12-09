@@ -1,4 +1,5 @@
 import {parseRoundReps} from '../lib/roundReps.js'
+import {watchAfterEntryComplete} from '../lib/watchAfterEntry.js'
 import {substitutionOptions,actualExerciseSnapshot} from '../lib/benchmarkVariants.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import {ptSessionMuscleItems} from '../lib/ptWodReview.js'
@@ -257,7 +258,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      if(substitutions.length)patch.result_data.prescription_level='scaled'
      if(Array.isArray(data.block_summary)){
       patch.result_data.block_summary=data.block_summary.map(b=>({...b,...(changedBlocks.has(b.id)?{prescription_level:'scaled'}:{}),...(confirmedParts[b.id]?{completed:true,completion_confirmed_by_athlete:true}:{})}))
-      if(Object.values(confirmedParts).some(Boolean)&&patch.result_data.block_summary.every(b=>b.completed===true)){patch.result_data.completed=true;patch.result_data.completion_status='completed'}
+      const complete=data.source==='handgelenk'?watchAfterEntryComplete(data,patch.result_data.block_summary,workout.format):patch.result_data.block_summary.every(b=>b.completed===true)
+      if(Object.values(confirmedParts).some(Boolean)&&complete){patch.result_data.completed=true;patch.result_data.completion_status='completed'}
      }
    }
    for(const set of changedSets){

@@ -323,3 +323,73 @@ test('individual composite correction saves historical block summary and set edi
 });
 
 test('result corrections route all numeric set, score and team fields through the shared GG keypad',()=>{const ui=read('../src/components/WorkoutDetail.jsx'),pad=read('../src/components/ResultInputPad.jsx');assert.doesNotMatch(ui,/type="number"/);assert.match(ui,/ResultInputContext.Provider/);assert.match(ui,/inputPad.active&&<ResultInputPad/);assert.match(ui,/onValueChange=\{value=>setField\(set.id,field,value\)\}/);assert.match(pad,/type="text" inputMode="none"/);assert.match(pad,/DnaKeyMatrix/);assert.match(pad,/flowNavigationIndex\(list,element,delta,same\)/);assert.match(pad,/flowAcceptValue\(e.target.value/);assert.match(pad,/getClientRects\(\).length>0/);assert.match(pad,/onValueChange\(value\)/)});
+
+import {watchAfterEntryComplete} from '../src/lib/watchAfterEntry.js'
+test('watch after-entry preserves the same row and never completes an absent planned result',async()=>{
+ const component=read('../src/components/WorkoutDetail.jsx')
+ const start=component.indexOf(' async function save(event){')
+ const ending='  }finally{setSaving(false)}'
+ const end=component.indexOf(ending,start)
+ assert.ok(start>=0&&end>start)
+ const handler=component.slice(start,end+ending.length)+'\n }'
+ const memberId='member-fixture',logId='watch-log-fixture',sourceWodId='original-wod-fixture'
+ const first={id:'a',completed:false,elapsed:100,roundsCompleted:1}
+ const second={id:'b',completed:true,elapsed:80,roundsCompleted:2}
+ const engine={blocks:[{id:'w',warmup_group:'warm',format:'For Time'},{id:'a',format:'AMRAP',transitionMode:'timed',transitionSeconds:25},{id:'b',format:'AMRAP'}]}
+ const ex={id:'ex-a',exercise_name:'Air squat',workout_sets:[{id:'set',reps:5,load_kg:null,height_cm:null,time_seconds:null,time_text:null}]}
+ async function saveFixture(rows){
+  const data={source:'handgelenk',version:3,format:'Samansett økt',completed:false,completion_status:'incomplete',wod_engine:engine,block_summary:rows,
+   exercise_results:[{block_id:'a',exercise_name:'Air squat',sets:[{reps:5,load_kg:null}]}]}
+  const original=JSON.stringify(data)
+  const workout={id:logId,source_wod_id:sourceWodId,format:data.format,result_data:data}
+  const writes=[],errors=[],saved=[]
+  const supabase={from(table){return {update(patch){const filters=[];writes.push({table,patch,filters});const q={eq(...args){filters.push(args);return q},select(){return q},async single(){return {data:{id:logId,...patch}}}};return q}}}}
+  const ctx={watchAfterEntryComplete,saving:false,setError:x=>{if(x)errors.push(x)},setNotice:()=>{},setSaving:()=>{},isSynchron:false,isSamspel:false,
+   editMode:'correction',afterEntry:true,form:{title:'Testøkt',workout_date:'2026-12-08',note:'',system:[],score_unit:'m'},
+   optionalNumber,exercises:[ex],setDrafts:{},initialSetValues:x=>x,addedSets:{},variantDraft:{},confirmedParts:{a:true},
+   workout,data,memberId,supabase,setEditing:()=>{},setEditMode:()=>{},onSaved:x=>saved.push(x)}
+  await Function(...Object.keys(ctx),handler+'\nreturn save')(...Object.values(ctx))({preventDefault(){}})
+  assert.deepEqual(errors,[])
+  assert.equal(writes.length,1)
+  assert.equal(writes[0].table,'workout_logs')
+  assert.deepEqual(writes[0].filters,[['id',logId],['member_id',memberId]])
+  assert.equal(saved[0].id,logId)
+  assert.equal(workout.source_wod_id,sourceWodId)
+  assert.equal('source_wod_id' in writes[0].patch,false)
+  assert.equal(JSON.stringify(data),original)
+  assert.equal(writes[0].patch.result_data.wod_engine,engine)
+  return writes[0].patch.result_data
+ }
+ const missing=await saveFixture([first])
+ assert.equal(missing.completed,false)
+ assert.equal(missing.completion_status,'incomplete')
+ assert.deepEqual(missing.block_summary.map(b=>b.id),['a'])
+ assert.equal(missing.block_summary[0].completion_confirmed_by_athlete,true)
+ const full=await saveFixture([first,second])
+ assert.equal(full.completed,true)
+ assert.equal(full.completion_status,'completed')
+ assert.deepEqual(full.block_summary.map(b=>b.id),['a','b'])
+})
+
+test('watch completion requires exact unique result IDs; explicit prep is optional',()=>{
+ const a={id:'a',completed:true},b={id:'b',completed:true}
+ const format='Samansett økt'
+ const receipt={source:'handgelenk',version:3,format,wod_engine:{blocks:[
+  {id:'warm',flowPurpose:'prep'},{id:'a',transitionMode:'timed'},{id:'b'}
+ ]}}
+ const can=(rows,source=receipt)=>watchAfterEntryComplete(source,rows,format)
+ assert.equal(can([a,b]),true)
+ assert.equal(can([{id:'warm',completed:false},a,b]),true)
+ assert.equal(can([a]),false)
+ assert.equal(can([a,{...b,completed:false}]),false)
+ assert.equal(can([a,a,b]),false)
+ assert.equal(can([a,b,{id:'unplanned',completed:true}]),false)
+ assert.equal(can([a,b],{...receipt,wod_engine:{blocks:[{id:'a'},{id:'a'},{id:'b'}]}}),false)
+ assert.equal(can([a,b],{...receipt,wod_engine:null}),false)
+ assert.equal(can([a,b],{...receipt,version:2}),false)
+ assert.equal(can([{id:'warm',completed:true}],{...receipt,wod_engine:{blocks:[{id:'warm',warmup_group:'yes'}]}}),false)
+ const single={source:'handgelenk',version:3,format:'For Time',wod_engine:null}
+ assert.equal(watchAfterEntryComplete(single,[{id:'main',completed:true}],single.format),true)
+ assert.equal(watchAfterEntryComplete(single,[{id:'main',completed:true},a],single.format),false)
+ assert.equal(watchAfterEntryComplete(single,[{id:'legacy-unknown',completed:true}],single.format),false)
+})
