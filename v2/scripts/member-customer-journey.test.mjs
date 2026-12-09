@@ -285,3 +285,12 @@ test('FORMWERK daily presentation uses only real scheduled workout fields',async
  assert.equal(dailyWodPresentation({id:'test',name:'Prøve'},'2026-02-30'),null)
  assert.equal(dailyWodPresentation({id:'test',name:''},'2026-12-09'),null)
 })
+
+test('reference deck uses the App lazy compact element and verified history without inventing a target',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx'), training=src('../src/components/MyTraining.jsx')
+ assert.match(home,/isValidElement\(nextTraining\)&&nextTraining\.props\.compactHome===true/)
+ assert.match(training,/loadMemberDashboardHistory\(\{client:supabase,memberId:user\.id,isCurrent:\(\)=>requestId===loadSequence\.current\}\)/)
+ assert.match(training,/history\?new Date\(history\.historyAsOf\)/)
+ assert.match(home,/Stadfesta fullførte/)
+ assert.doesNotMatch(home,/688 kcal|6 veker|2 \/ 4/)
+})

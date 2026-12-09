@@ -1,7 +1,6 @@
 import {cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {rankForCount} from './Overview.jsx'
-import MyTraining from './MyTraining.jsx'
 import {Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,Heart,Trophy,UserCheck,Users} from 'lucide-react'
 import './customer-journey.css'
 import './formwerk-home.css'
@@ -24,7 +23,7 @@ function DeckCard({tone='slate',photo,icon:Icon,label,headline,detail,onClick,ch
 function WeekBars({days}){
  if(!days?.some(count=>count>0))return null
  const peak=Math.max(1,...days.map(count=>count||0))
- return <span className="gg-dash-bars" role="img" aria-label={'Måndag til søndag: '+days.map(count=>count==null?'ikkje registrert enno':sessionCount(count)).join(', ')}>
+ return <span className="gg-dash-bars" role="img" aria-label={'Stadfesta fullførte økter, måndag til søndag: '+days.map(count=>count==null?'framtidig dag':sessionCount(count)).join(', ')}>
   {days.map((count,index)=><span key={index} data-activity={count>0?'yes':undefined} style={{height:(4+count/peak*13)+'px'}} />)}
  </span>
 }
@@ -47,7 +46,7 @@ export function ReferenceDashboard({dashboard,onPlan,onAssignments=onPlan,onProg
    <DeckCard tone="green" icon={UserCheck} label="Tildelingar" detail={Number.isInteger(assignmentCount)?assignmentCount?sessionCount(assignmentCount)+' att':'Ingen opne tildelingar':'Sjå tildelte økter'} onClick={onAssignments}/>
   </div>
   <div className="gg-dash-metrics">
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?undefined:'Ingen sikre veketal'} onClick={onHistory}>
+   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?'Stadfesta fullførte':'Ingen sikre veketal'} onClick={onHistory}>
     <WeekBars days={week?.days}/>
    </DeckCard>
    <DeckCard icon={Trophy} tone="gold" label="PR-senter" detail="Sjå rekordar" onClick={onPR}/>
@@ -61,7 +60,7 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
  const deck=(dashboard,actions={})=><ReferenceDashboard dashboard={dashboard} onPlan={onPlan} onAssignments={actions.onAssignments} onProgress={onProgress} onPR={onPR} onHistory={onHistory}/>
- const compact=isValidElement(nextTraining)&&nextTraining.type===MyTraining
+ const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  return <div className="simple-home customer-home gg-formwerk-home">
   {compact?cloneElement(nextTraining,{renderDashboard:deck}):<>{deck(null)}{nextTraining}</>}
   <details className="gg-dash-shortcuts">

@@ -7,6 +7,7 @@ import {PTWeekCalendar} from './PTSchedule.jsx'
 import {planDate,planTime} from '../lib/ptSchedule.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import {deriveMemberDashboard} from '../lib/memberDashboard.js'
+import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
 import './customer-journey.css'
 
 const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', recovery: 'Restitusjon', rest: 'Kviledag', information: 'Infotime', progression_step: 'Progresjonssteg' }
@@ -39,13 +40,14 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
     const today = osloDate()
     const empty=()=>Promise.resolve({data:[],error:null})
-    const [a, p, b, d, plans, skills] = await Promise.all([
+    const [a, p, b, d, plans, skills, history] = await Promise.all([
       supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes,movements,notes,timer_settings)',dashboardEnabled?{count:'exact'}:undefined).eq('member_id', user.id).in('status', ['assigned', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
       compactHome?empty():supabase.from('pt_sessions').select('id,client_id,title,starts_at,duration_minutes,status,session_type,message').eq('client_id', user.id).in('status', ['published', 'planned', 'completed']).order('starts_at', { ascending: true }).limit(50),
       compactHome?empty():supabase.from('class_bookings').select('id,status,classes(id,title,type,starts_at,duration_minutes,description)').eq('member_id', user.id).eq('status', 'confirmed').limit(50),
       compactHome?empty():supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,target_class_id,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date', today).eq('is_published', true),
       supabase.from('pt_programs').select('id,client_id,title,description,status,weeks,start_date,created_at,archived_at,flow_unlock_mode'+(dashboardEnabled?',program_type':'')).eq('client_id', user.id).is('archived_at', null).order('created_at', { ascending: false }),
       dashboardEnabled?supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level,assessed_at').eq('member_id',user.id).eq('concept_version',1):empty(),
+      dashboardEnabled?loadMemberDashboardHistory({client:supabase,memberId:user.id,isCurrent:()=>requestId===loadSequence.current}):null,
     ])
     if(requestId!==loadSequence.current)return
     const issues = [a, p, b, d, plans].filter(result => result.error).map(result => result.error.message)
@@ -64,7 +66,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
         else {dashboardSessions=result.data||[];setProgramSessions(dashboardSessions)}
       } else {dashboardSessions=[];setProgramSessions(dashboardSessions)}
     }
-    if(dashboardEnabled)setDashboard({...deriveMemberDashboard({memberId:user.id,snapshot:{memberId:user.id,programs:plans.error?null:plans.data||[],sessions:dashboardSessions,assignments:a.error?null:a.data||[],activeAssignmentCount:a.error?null:a.count,skills:skills.error?null:skills.data||[]}}),skillsAvailable:!skills.error&&Array.isArray(skills.data)})
+    if(dashboardEnabled)setDashboard({...deriveMemberDashboard({memberId:user.id,now:history?new Date(history.historyAsOf):undefined,snapshot:{...history,memberId:user.id,programs:plans.error?null:plans.data||[],sessions:dashboardSessions,assignments:a.error?null:a.data||[],activeAssignmentCount:a.error?null:a.count,skills:skills.error?null:skills.data||[]}}),skillsAvailable:!skills.error&&Array.isArray(skills.data)})
     if (issues.length) setError('Noko av PT-informasjonen kunne ikkje hentast: ' + issues.join(' · '))
     }catch(e){if(requestId===loadSequence.current)setError(e?.message||'Kunne ikkje henta treningsplanen.')}
     finally{if(requestId===loadSequence.current)setLoading(false)}
