@@ -351,6 +351,10 @@
 .pt2 .gg-pt-intent h3{margin:0;line-height:1.2;overflow-wrap:anywhere}
 .pt2 .gg-pt-intent>small{color:#c4cdd4}
 .pt2 .gg-pt-intent>.primary-button{min-height:48px;width:100%;justify-content:center;white-space:normal}
+.pt2 .gg-pt-intent>.gg-pt-later-appointment{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;white-space:normal;min-height:44px;width:100%;padding:6px 9px}
+.pt2 .gg-pt-later-appointment span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.pt2 .gg-pt-later-appointment small{color:#d8e2ea;font-size:.76rem}
+.pt2 .gg-pt-later-appointment strong{font-size:.89rem}
 .pt2 .gg-pt-intent-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;min-width:0}
 .pt2 .gg-pt-intent-actions button{min-height:44px;font-size:13px;white-space:normal;padding:7px}
 .pt2 .gg-pt-plan-summary{gap:8px}
