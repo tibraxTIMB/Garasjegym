@@ -15,6 +15,7 @@ CLIENT="00000000-0000-4000-8000-000000000002"
 OTHER="00000000-0000-4000-8000-000000000003"
 SLOT="00000000-0000-4000-8000-000000000004"
 PLAN="00000000-0000-4000-8000-000000000005"
+WOD='00000000-0000-4000-8000-000000000006'
 NOW=dt.datetime(2026,12,9,13,0,tzinfo=dt.timezone.utc)
 def stamp(n): return n.isoformat().replace("+00:00","Z")
 def encode(x): return base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip("=")
@@ -34,17 +35,29 @@ def test(browser,role,width,mode):
     fixture=[*history,appointment,{**appointment,"id":"cancelled","title":"Avlyst snarveg","status":"cancelled","starts_at":stamp(NOW+dt.timedelta(hours=1))},
              {**appointment,"id":"foreign","title":"Framand snarveg","client_id":OTHER,"starts_at":stamp(NOW+dt.timedelta(hours=1))}]
     errors,off,writes,own_reads,coach_rosters=[],[],[],[],[]
+    progression=mode in ("progression","wrong-progression")
+    saved_progress=[]
+    wod={"id":WOD,"name":"Kraft og kontroll","format":"AMRAP","is_published":True,"is_archived":False,"duration_minutes":8,"timer_settings":{"workout_schema":{"format":"AMRAP","duration_seconds":480,"items":[{"exercise_name":"Air squat","reps":5,"sort_order":1}]}}}
+    slot={"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None,"workout_log_id":None,"wod_id":WOD,"estimated_minutes":20,"updated_at":stamp(NOW),"workout_snapshot":{"note":"Behald PT-kontekst"}}
     def route(r):
         req=r.request;u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"):return r.continue_()
         if u.hostname!=SYNTH:off.append(req.url);return r.abort()
         def reply(data,status=200):
             return r.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers={
-              "access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,HEAD,POST,OPTIONS","content-range":"*/0"})
+              "access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,HEAD,POST,PATCH,OPTIONS","content-range":"*/0"})
         if req.method=="OPTIONS":return reply({})
         if req.method=="HEAD":return reply([])
         if req.method=="POST" and u.path.endswith("/rpc/get_member_workout_leaderboard"):return reply([])
         if req.method=="POST" and u.path.endswith("/rpc/get_pt_intake_request_state"):return reply("not_requested")
+        if progression and req.method=="PATCH" and u.path.endswith("/pt_program_sessions"):
+            q=parse_qs(u.query); body=req.post_data_json
+            assert q.get("id")==["eq.s1"] and q.get("program_id")==["eq."+PLAN] and q.get("updated_at")==["eq."+stamp(NOW)],q
+            assert body["workout_snapshot"]["note"]=="Behald PT-kontekst" and body["estimated_minutes"]==25,body
+            assert body["workout_snapshot"]["pt_skill_parts"]==[{"conceptId":"pullup","stage":1,"minutes":5,"placement":"finish"}],body
+            saved_progress.append(body)
+            slot.update(body)
+            return reply([{"id":"s1"}])
         if req.method!="GET":writes.append((req.method,u.path));return reply({},403)
         q=parse_qs(u.query);single="object" in req.headers.get("accept","")
         n=u.path.rsplit("/",1)[-1]
@@ -63,6 +76,15 @@ def test(browser,role,width,mode):
             return reply([{"member_id":CLIENT,"status":"active"}])
         if n=="pt_programs" and mode!="empty":
             return reply([{"id":PLAN,"client_id":CLIENT,"title":"Syntetisk styrkeplan","status":"active","start_date":"2026-12-07","weeks":4,"flow_unlock_mode":"open","archived_at":None}])
+        if progression and n=="wods": return reply([wod])
+        if progression and n=="pt_skill_progress":
+            if q.get("member_id")==["eq."+ACTOR]: return reply([])
+            assert q.get("member_id")==["eq."+CLIENT],q
+            return reply([{"member_id":CLIENT,"concept_id":"pullup","concept_version":1,"assessed_level":0,"assessed_at":stamp(NOW)}])
+        if progression and n=="pt_program_sessions":
+            if q.get("id")==["eq.s1"]:
+                return reply({**slot,"id":"wrong-row"} if mode=="wrong-progression" else slot)
+            return reply([slot])
         if n=="pt_program_sessions" and mode!="empty":
             return reply([{"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}])
         if n=="pt_sessions":
@@ -93,6 +115,36 @@ def test(browser,role,width,mode):
     owner_nav=page.get_by_role("navigation",name="Oppfølging for Syntetisk kunde")
     expect(owner_nav).to_be_visible()
     if role=="coach":assert coach_rosters and any("in.("+CLIENT+")" in (request or []) for request in coach_rosters),coach_rosters
+    if progression:
+        owner_nav.get_by_role("button",name="Treningsplan",exact=True).click()
+        calendar=page.get_by_role("region",name="Treningskalender")
+        expect(calendar).to_be_visible()
+        assert calendar.bounding_box()["y"]<page.locator(".pt2-plan-template-details").bounding_box()["y"]
+        owner_nav.get_by_role("button",name="Progresjon",exact=True).click()
+        region=page.get_by_role("region",name="Ferdigheitsprogresjon")
+        expect(region).to_contain_text("Heng og skulderkontroll")
+        expect(region).to_contain_text("20 sekund kontrollert heng")
+        expect(region.get_by_role("progressbar")).to_have_attribute("value","0")
+        region.get_by_role("button",name="Vurder Strict pull-up",exact=True).click()
+        expect(region.get_by_role("button",name="Stadfest nivå 1")).to_be_visible()
+        region.get_by_role("button",name="Lukk vurdering").click()
+        region.get_by_role("button",name="Planlegg Strict pull-up i PT-økt").click()
+        planner=page.get_by_role("dialog",name="Planlegg progresjonsarbeid")
+        expect(planner.get_by_role("combobox",name="Vel planlagd økt")).to_have_value("s1")
+        planner.get_by_role("button",name="5 min",exact=True).click()
+        planner.get_by_role("button",name="Til slutt").click()
+        planner.get_by_role("button",name="Legg til i kunden si økt").click()
+        if mode=="wrong-progression":
+            expect(planner.get_by_role("alert")).to_contain_text("Vel ei planlagd økt")
+            assert not saved_progress
+        else:
+            expect(planner).to_have_count(0)
+            expect(page.get_by_text("Progresjonsarbeidet er planlagt i kunden si økt.")).to_be_visible()
+            assert len(saved_progress)==1
+        assert not off and not writes and not errors,(off,writes,errors)
+        print(f"{mode} {width}px: next skill and criteria, separate approval, exact plan write or no write",flush=True)
+        context.close()
+        return
     if mode=="baseline":
         expect(primary).to_contain_text("Første programøkt")
         expect(primary).not_to_contain_text("Dagens nøyaktige PT-time")
@@ -132,3 +184,5 @@ if __name__=="__main__":
             test(b,"coach",320,"fixed")
             test(b,"admin",390,"fixed")
             test(b,"coach",768,"empty")
+            test(b,"coach",320,"progression")
+            test(b,"admin",390,"wrong-progression")

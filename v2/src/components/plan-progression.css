@@ -1,0 +1,25 @@
+/* Plan and skill cards use the same typography and warm/green hierarchy as Home. */
+.gg-plan-workspace,.gg-ladder-workspace{display:grid;gap:12px;min-width:0}
+.gg-plan-hero,.gg-ladder-card{border:1px solid var(--fw-line,#465c5a);border-radius:16px;background:var(--fw-panel,#1c292b);padding:12px;min-width:0}
+.gg-plan-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 14px;border-color:#846640;background:linear-gradient(115deg,#3e301f,#272825)}
+.gg-plan-hero>div,.gg-plan-skill-link>span{display:grid;gap:3px;min-width:0}
+.gg-plan-hero strong{font-size:1.08rem}
+.gg-plan-hero small,.gg-ladder-card small,.gg-plan-skill-link small{color:var(--fw-muted,#b9c7c4)}
+.gg-ladder-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+.gg-ladder-workspace .gg-ladder-card{display:grid;align-content:start;gap:9px;border-bottom:1px solid var(--fw-line,#465c5a);padding:12px}
+.gg-ladder-card>header{display:flex;align-items:center;gap:9px;min-width:0}
+.gg-ladder-card>header>div{flex:1;min-width:0}
+.gg-ladder-card progress{width:100%;height:8px;accent-color:#82be9e}
+.gg-ladder-card .gg-ladder-next{border-left:2px solid #cca66b;padding:2px 0 2px 9px}
+.gg-ladder-next p{margin:3px 0;font-size:.86rem;line-height:1.4}
+.gg-ladder-card>.gg-skill-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.gg-ladder-card>.gg-skill-row-actions button,.gg-plan-skill-link,.gg-ladder-archive>summary,.gg-ladder-card summary{min-height:44px}
+.gg-ladder-card summary,.gg-ladder-archive>summary{padding:10px 0;cursor:pointer}
+.gg-ladder-archive[open]>summary{margin-bottom:6px}
+.gg-plan-skill-link{text-align:left;align-items:center;gap:9px}
+.gg-plan-skill-link>span{flex:1}
+.gg-ladder-editing{margin:0}
+@media(max-width:570px){
+ .pt2-client-active:not(.wk-pt-office) .pt2-coach-primary-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:visible!important;gap:4px!important}
+ .pt2-client-active:not(.wk-pt-office) .pt2-coach-primary-tabs button{justify-content:center;min-width:0!important;min-height:44px!important;white-space:normal!important;padding:5px 4px!important;line-height:1.2}
+}

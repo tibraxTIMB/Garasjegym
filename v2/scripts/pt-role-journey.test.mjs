@@ -262,7 +262,7 @@ test('member plan list uses only their active unarchived plan and keeps skill pr
  assert.deepEqual(select([paused,archived,foreign],{id:'fixture-member'}),[])
  assert.match(studio,/myActivePrograms\.map\(p=>/)
  assert.match(studio,/!myActivePrograms\.length&&<Empty>/)
- assert.ok(studio.includes('Øvingsprogresjon kan følgjast under Oversikt utan å byta plan.'))
+ assert.match(studio,/tab==='progresjon'&&<div className="gg-plan-workspace"/)
  assert.match(studio,/<SkillProgress key=\{'my-skill-'\+profile\.id\} memberId=\{profile\.id\}/)
 })
 

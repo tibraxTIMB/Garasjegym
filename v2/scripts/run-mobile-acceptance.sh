@@ -71,6 +71,7 @@ for note in stale saved; do
   FORM_WEEK_NAVIGATION=1 FORM_DETAIL_NOTE="$note" FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py
 done | tee "$logs/detail-note.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
+python3 scripts/pt-studio-calendar-window-browser-test.py | tee "$logs/pt-plan-progression.log"
 python3 scripts/pt-staff-completion-browser-test.py | tee "$logs/pt-staff-completion.log"
 python3 scripts/pt-week-copy-browser-test.py | tee "$logs/pt-week-copy.log"
 python3 scripts/pt-wod-replacement-browser-test.py | tee "$logs/pt-wod-replacement.log"
