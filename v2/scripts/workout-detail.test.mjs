@@ -437,3 +437,102 @@ test('saved ACTA corrections refuse ambiguous exercise identity or mixed/duplica
  assert.throws(()=>mergeSavedExerciseCorrections(snapshots([]),[{...known,exercise_name:'Burpee'}],edit,[],[]),/Ingen endringar vart sende/)
  assert.equal(mergeSavedExerciseCorrections(undefined,[known],edit,[],[]),undefined)
 })
+
+import {performedCorrectionRevision,isLaterCorrectionRevision,performedEmomCorrectionParts,performedEmomCorrectionPatch,performedEmomCorrectionReadback} from '../src/lib/workoutCorrections.js'
+function savedEmomCorrectionFixture(custom=false){
+ const emomSteps=[{name:'Power Clean',reps:1},{name:'Hang Clean',reps:1},{name:'Jerk',reps:1}]
+ const recorded=number=>({id:'set-'+number,set_number:number,reps:1,load_kg:25})
+ const exerciseRows=custom?[
+  {id:'complex',sort_order:1,exercise_name:'Registrert trestegskompleks',workout_sets:[recorded(1),recorded(2),recorded(3)]}
+ ]:[
+  {id:'power',sort_order:1,exercise_name:'Power Clean',workout_sets:[recorded(1),recorded(2)]},
+  {id:'hang',sort_order:2,exercise_name:'Hang Clean',workout_sets:[]},
+  {id:'jerk',sort_order:3,exercise_name:'Jerk',workout_sets:[recorded(1)]}
+ ]
+ const box={id:'box',sort_order:exerciseRows.length+1,exercise_name:'Box jump',workout_sets:[{id:'box-set',set_number:1,reps:2,height_cm:60}]}
+ const snapshotRows=exerciseRows.map(e=>({block_id:'a',exercise_name:e.exercise_name,sets:structuredClone(e.workout_sets),
+  ...(custom?{is_complex:true,complex_family:'custom',complex_steps:emomSteps}:{}),
+ }))
+ return {id:'saved-composite',format:'Samansett økt',source_wod_id:'original',exercises:[...exerciseRows,box],result_data:{
+  elapsed_seconds:341,split_seconds:[240],completed:false,completion_status:'incomplete',
+  block_primary_results:[{block_id:'c',type:'time',value:101}],
+  block_summary:[{id:'a',format:'EMOM',elapsed:240,roundsCompleted:2,completed:false},{id:'c',format:'For Time',elapsed:101,completed:false}],
+  report_parts:[{id:'a',format:'EMOM',formatLabel:'E2MOM',title:'Testdel A',intervalSeconds:120,seconds:240,rounds:5,items:emomSteps},{id:'c',title:'Del C',format:'For Time'}],
+  wod_program_snapshot:{format:'Samansett økt',source_wod_id:'original'},
+  pr_victories:[{name:'Markløft',load_kg:50}],
+  complex_results:custom?[{block_id:'a',name:exerciseRows[0].exercise_name,steps:emomSteps,attempts:3,completed:3,best_load_kg:25}]:[],
+  exercise_results:[...snapshotRows,{block_id:'c',exercise_name:'Box jump',sets:[{reps:2,height_cm:60}]}],
+ }}
+}
+test('ACTA records an explicit performed E2MOM complex without changing three sets, 240s or the original WOD',()=>{
+ for(const custom of [false,true]){
+  const log=savedEmomCorrectionFixture(custom),before=structuredClone(log)
+  const [part]=performedEmomCorrectionParts(log)
+  assert.deepEqual([part.id,part.intervalSeconds,part.elapsed,part.measuredSets],['a',120,240,3])
+  const steps=part.choices.map(option=>({choice:option.id,reps:'1'}))
+  assert.ok(performedEmomCorrectionPatch(log,{blockId:'a',steps}).issue)
+  const correction=performedEmomCorrectionPatch(log,{blockId:'a',steps,confirmed:true})
+  assert.deepEqual(Object.keys(correction.patch),['result_data'])
+  const {performed_emom_corrections,...unchanged}=correction.patch.result_data
+  assert.deepEqual(unchanged,before.result_data);assert.deepEqual(log,before)
+  const reread={...log,result_data:correction.patch.result_data}
+  assert.deepEqual(performedEmomCorrectionReadback(reread)[0].steps.map(s=>[s.exercise_name,s.reps]),[
+   ['Power Clean',1],['Hang Clean',1],['Jerk',1]])
+  // PostgreSQL JSONB may return keys in a different order.
+  const old=reread.result_data.performed_emom_corrections.parts[0]
+  old.steps=old.steps.map(step=>Object.fromEntries(Object.entries(step).reverse()))
+  assert.deepEqual(performedEmomCorrectionPatch(reread,{blockId:'a',steps,confirmed:true}),{unchanged:true})
+  const reordered=performedEmomCorrectionPatch(reread,{blockId:'a',steps:[steps[1],steps[0],steps[2]],confirmed:true})
+  assert.equal(reordered.patch.result_data.performed_emom_corrections.parts.length,1)
+  assert.equal(reordered.patch.result_data.performed_emom_corrections.parts[0].steps[0].exercise_name,'Hang Clean')
+ }
+})
+test('ACTA refuses ambiguous historical identity, impossible doses, missing actual evidence or team data',()=>{
+ const log=savedEmomCorrectionFixture(),[p]=performedEmomCorrectionParts(log)
+ const steps=p.choices.map(c=>({choice:c.id,reps:1}))
+ const draft={blockId:'a',steps,confirmed:true}
+ for(const change of [
+  x=>x.exercises[0].sort_order=2,
+  x=>x.exercises[0].exercise_name='A different movement',
+  x=>x.exercises[0].id=x.exercises[1].id,
+  x=>x.result_data.report_parts.push({...x.result_data.report_parts[0]}),
+  x=>x.result_data.block_summary.push({...x.result_data.block_summary[0]}),
+  x=>x.result_data.block_summary[0].elapsed=0,
+  x=>x.result_data.block_summary[0].format='E3MOM',
+  x=>x.result_data.participation_verified='team',
+  x=>x.exercises.slice(0,3).forEach(e=>e.workout_sets=[]),
+  x=>x.result_data.performed_emom_corrections={version:99,parts:[]},
+ ]){
+  const candidate=structuredClone(log);change(candidate)
+  assert.ok(performedEmomCorrectionPatch(candidate,draft).issue)
+ }
+ for(const reps of ['',-1,'1.5',0,10000]){
+  assert.ok(performedEmomCorrectionPatch(log,{...draft,steps:[{...steps[0],reps},steps[1]]}).issue)
+ }
+ assert.ok(performedEmomCorrectionPatch(log,{...draft,steps:[steps[0],steps[0]]}).issue)
+ assert.ok(performedEmomCorrectionPatch(log,{...draft,steps:[steps[0],{choice:'unknown exercise',reps:1}]}).issue)
+ const corrected=performedEmomCorrectionPatch(log,draft)
+ const withCorrection={...log,result_data:corrected.patch.result_data}
+ withCorrection.exercises[0].exercise_name='Unmatched movement'
+ assert.deepEqual(performedEmomCorrectionReadback(withCorrection),[])
+})
+
+test('performed ACTA correction requires a valid owner and preserves exact server stamp microseconds',()=>{
+ const token='2026-12-09T12:00:00.123456+00:00'
+ assert.equal(performedCorrectionRevision({member_id:'member',updated_at:token},'member'),token)
+ assert.equal(performedCorrectionRevision({member_id:'other',updated_at:token},'member'),null)
+ assert.equal(performedCorrectionRevision({updated_at:token},null),null)
+ for(const updated_at of [null,'',0,'infinity','2026-12-09','2026-12-09T12:00:00.123456','2026-13-09T12:00:00.123456+00:00','2026-12-09T12:00:00.1234568+00:00']){
+  assert.equal(performedCorrectionRevision({member_id:'member',updated_at},'member'),null)
+ }
+ assert.equal(isLaterCorrectionRevision('2026-12-09T12:00:00.123457+00:00',token),true)
+ assert.equal(isLaterCorrectionRevision('2026-12-09T14:00:00.123457+02:00',token),true)
+ assert.equal(isLaterCorrectionRevision('2026-12-09T12:00:00.123455+00:00',token),false)
+ assert.equal(isLaterCorrectionRevision('2026-12-09T14:00:00.123456+02:00',token),false)
+ assert.equal(isLaterCorrectionRevision(null,token),false)
+ const ui=read('../src/components/WorkoutDetail.jsx'),app=read('../src/App.jsx')
+ const save=ui.slice(ui.indexOf("if(editMode==='performed'){"),ui.indexOf("if(editMode==='team'){",ui.indexOf("if(editMode==='performed'){")))
+ assert.match(save,/\.eq\('id',workout\.id\)\.eq\('member_id',memberId\)\.eq\('updated_at',performedBasis\.updatedAt\)/)
+ assert.doesNotMatch(save,/\.eq\('result_data'/)
+ assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',session\.user\.id\)/)
+})

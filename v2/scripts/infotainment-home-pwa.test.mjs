@@ -20,12 +20,14 @@ test('Homepage shows daily WOD once and provides immediately accessible main tas
  const app=file('../src/App.jsx')
  const overview=file('../src/components/Overview.jsx')
  const daily=app.match(/<DailyWodStrip\b/g)
- const staffPlacement="active==='oversikt'&&!adaptiveCustomerHome&&renderHomeDaily(false)"
- assert.ok(app.includes(staffPlacement))
- assert.match(app,/dailyCard=\{adaptiveCustomerHome&&dailyWod\?renderHomeDaily:null\}/)
+ const legacyPlacement="active==='oversikt'&&!referenceHome&&renderHomeDaily(false)"
+ assert.ok(app.includes(legacyPlacement))
+ assert.match(app,/dailyCard=\{dailyWod\?renderHomeDaily:null\}/)
  assert.equal(daily?.length,1,'one daily card in the shared Home shell')
  assert.doesNotMatch(app,/<Overview[^>]*dailyWod=/)
- assert.ok(app.indexOf(staffPlacement)<app.indexOf('<CoachHomePreparation'),'daily workout precedes staff preparation')
+ assert.match(app,/staffSection=\{showCoachHome\?<section className="gg-home-pt-work"[^>]*><CoachHomePreparation/)
+ const home=file('../src/components/SimpleCustomerHome.jsx')
+ assert.ok(home.indexOf('renderDailyWorkout:dailyCard')<home.indexOf('{staffSection}'),'shared personal workouts and deck come before PT tools')
  assert.match(overview,/overview-primary-actions/)
  assert.match(overview,/onNavigate\('trening'\)/)
  assert.match(overview,/onNavigate\('pr-senter'\)/)

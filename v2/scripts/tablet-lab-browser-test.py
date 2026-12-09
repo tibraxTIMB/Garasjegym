@@ -116,7 +116,7 @@ with sync_playwright() as pw:
   return row
  blocks=[
   {'id':'prep','title':'Oppvarming','format':'Eigen økt','duration_seconds':60,'flowPurpose':'prep','flowReporting':'done','transitionMode':'manual','items':[movement('prep','lab-row','Row',seconds=3),movement('prep','lab-bird','Bird dog',reps=8)]},
-  {'id':'emom','title':'Press EMOM','format':'EMOM','duration_seconds':540,'emomIntervalSeconds':180,'emomLayout':'all','transitionMode':'timed','transitionSeconds':4,'items':[movement('emom','lab-push','Push-up',reps=5)]},
+  {'id':'emom','title':'Press EMOM','format':'EMOM','duration_seconds':540,'emomIntervalSeconds':180,'emomLayout':'all','transitionMode':'timed','transitionSeconds':30,'items':[movement('emom','lab-push','Push-up',reps=5)]},
   {'id':'fran','title':'Fran','format':'For Time','duration_seconds':600,'transitionMode':'manual','items':[movement('fran','lab-thruster','Thruster',reps='21-15-9'),movement('fran','lab-pull','Pull-up',reps='21-15-9')]}
  ]
  all_items=[item for block in blocks for item in block['items']]
@@ -156,13 +156,28 @@ with sync_playwright() as pw:
   assert_same_timer_shell()
   timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
   assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
+  draft_key='garasjegym.workout-draft.v1.werkstatt-isolated-tablet-member-v1'
+  child.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.block_results?.[1]?.elapsed>=1",arg=draft_key,timeout=10000)
   timer.get_by_role('button',name='Forkorta · neste del',exact=True).click(timeout=10000)
   frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Ja · ta med pågåande sett',exact=True).click(timeout=10000)
   timer.get_by_role('timer',name='Pause mellom øktdelar').wait_for(timeout=10000)
   assert_same_timer_shell()
+  child.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.composite_transition?.mode==='timed'",arg=draft_key)
+  # Visibility and interval expiry may wake together when returning to the app.
+  # Dispatch multiple observers in one task against the actual stored deadline.
+  child.evaluate("""key=>{
+   const pause=JSON.parse(localStorage.getItem(key)).timerSnapshot.composite_transition;
+   const original=Date.now;Date.now=()=>pause.deadline+2000;
+   try{for(let i=0;i<3;i++)document.dispatchEvent(new Event('visibilitychange'))}finally{Date.now=original}
+  }""",draft_key)
   timer.get_by_text('0/6 øvingstrinn · 0 reps stadfesta',exact=True).wait_for(timeout=10000)
   timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
   assert_same_timer_shell()
+  child.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.active_block_index===2",arg=draft_key)
+  after_pause=child.evaluate("key=>JSON.parse(localStorage.getItem(key)).timerSnapshot",draft_key)
+  assert after_pause['composite_breaks']==[{'from':1,'planned_seconds':30,'elapsed_seconds':32}],after_pause['composite_breaks']
+  assert after_pause['block_summary'][0]['completed']
+  assert after_pause['block_results']['1']['roundsCompleted']==1
   total=0
   for i,reps in enumerate((21,21,15,15,9)):
    timer.get_by_role('button',name='FERDIG · NESTE ØVING',exact=True).click(timeout=15000)

@@ -98,3 +98,5 @@
 .gg-adaptive-appointment>span{display:grid;min-width:0;overflow-wrap:anywhere}
 .gg-adaptive-appointment small{color:#d4dfe8}
 .gg-adaptive-appointment>svg:last-child{margin-left:auto;flex:none}
+.gg-home-pt-work{display:grid;gap:7px;min-width:0}
+.gg-home-pt-work :is(.gg-coach-home-prep,.gg-pt-home-shortcut){width:100%;margin:0}

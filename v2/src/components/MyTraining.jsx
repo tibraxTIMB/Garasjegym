@@ -52,15 +52,16 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     ])
     if(requestId!==loadSequence.current)return
     const issues = [a, ...(compactHome?[]:[p]), b, d, plans].filter(result => result.error).map(result => result.error.message)
-    if (!a.error) setAssignments(a.data || [])
+    if (!a.error) setAssignments((a.data||[]).filter(row=>row.member_id===user.id))
     if (compactHome) setSessions(p.error?[]:(p.data||[]).filter(row=>row.client_id===user.id))
     else if (!p.error) setSessions(p.data || [])
     if (!b.error) setClasses((b.data || []).filter(row => row.classes).map(row => ({ ...row.classes, booking_id: row.id })))
     if (!d.error) setDailyWods((d.data || []).filter(row => row.wods))
     let dashboardSessions
     if (!plans.error) {
-      setPrograms(plans.data || [])
-      const ids = (plans.data || []).map(row => row.id)
+      const ownPrograms=(plans.data||[]).filter(row=>row.client_id===user.id)
+      setPrograms(ownPrograms)
+      const ids = ownPrograms.map(row => row.id)
       if (ids.length) {
         const result = await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,focus_area,coach_note,wod_id,workout_snapshot,archived_at,flow_requires_approval,flow_approved,flow_override').in('program_id', ids).is('archived_at', null)
         if(requestId!==loadSequence.current)return
@@ -111,7 +112,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       :<>{renderDailyWorkout?.(false)}{personal}</>
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
     return <>{workoutGroup}
-      {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={onOpenAppointments}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
+      {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
       {dashboardEnabled&&renderDashboard(dashboard)}
       {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
     </>

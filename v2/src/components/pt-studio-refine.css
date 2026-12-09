@@ -360,3 +360,5 @@
 .pt2 .gg-pt-plan-summary{gap:8px}
 .pt2 .gg-pt-intent button:focus-visible{outline:3px solid #ffd099;outline-offset:2px}
 @media(max-width:480px){.pt2 .gg-pt-intent{padding:10px}.pt2 .gg-pt-intent-actions{grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}}
+.pt2 .gg-pt-plan-summary .pt2-panel-head{align-items:center;flex-wrap:wrap}
+.pt2 .gg-pt-plan-summary .gg-pt-plan-shortcut{min-height:44px;white-space:normal}

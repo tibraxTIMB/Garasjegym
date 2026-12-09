@@ -55,3 +55,39 @@ const osloAppointmentTime=new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo
 export function coachAppointmentLabel(s){
  return osloAppointmentTime.format(new Date(s.starts_at))+' · '+s.duration_minutes+' min'
 }
+
+const coachAppointmentFields='id,client_id,title,starts_at,duration_minutes,status,attendance_status,completed_at,workout_log_id,updated_at'
+const openAppointmentStatuses=['planned','published']
+const allAppointmentStatuses=[...openAppointmentStatuses,'completed','cancelled']
+const windowLimit=100
+// PT creation and rescheduling cap duration at 600 minutes.
+const maxOngoingMinutes=600
+const revision=row=>Date.parse(row.updated_at)||0
+const terminal=row=>row.status==='cancelled'||row.status==='completed'
+
+/** Keep the existing calendar history while independently discovering upcoming actions. */
+export async function readCoachAppointmentWindows(db,clientId,now=Date.now()){
+ if(!clientId||!Number.isFinite(now))return {data:[],error:null}
+ const pivot=new Date(now).toISOString()
+ const oldestOngoing=new Date(now-maxOngoingMinutes*60000).toISOString()
+ const own=()=>db.from('pt_sessions').select(coachAppointmentFields).eq('client_id',clientId)
+ const queries=[
+  own().in('status',allAppointmentStatuses).order('starts_at').limit(windowLimit),
+  own().in('status',openAppointmentStatuses).gte('starts_at',pivot).order('starts_at').limit(windowLimit),
+  own().in('status',openAppointmentStatuses).gte('starts_at',oldestOngoing).lt('starts_at',pivot).order('starts_at',{ascending:false}).limit(windowLimit),
+ ]
+ const settled=await Promise.allSettled(queries)
+ const merged=new Map(),issues=new Set()
+ for(const result of settled){
+  if(result.status==='rejected'){issues.add(result.reason?.message||'Kunne ikkje henta PT-timar.');continue}
+  const {data,error}=result.value
+  if(error){issues.add(error.message||'Kunne ikkje henta PT-timar.');continue}
+  for(const row of data||[]){
+   if(!row?.id||row.client_id!==clientId||!allAppointmentStatuses.includes(row.status))continue
+   const old=merged.get(row.id)
+   if(!old||revision(row)>revision(old)||revision(row)===revision(old)&&terminal(row)&&!terminal(old))merged.set(row.id,row)
+  }
+ }
+ return {data:[...merged.values()].sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||a.id.localeCompare(b.id)),
+  error:issues.size?{message:[...issues].join(' · ')}:null}
+}

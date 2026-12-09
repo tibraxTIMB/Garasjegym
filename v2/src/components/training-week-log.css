@@ -1,0 +1,12 @@
+.gg-week-log{display:grid;gap:9px;min-width:0}
+.gg-week-log>header{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:center;color:#d9e3ef}
+.gg-week-log>header small{font-weight:750;color:#ffca87}
+.gg-week-log>p{margin:0;color:#d6e0ea}
+.gg-week-log section{display:grid;gap:5px}
+.gg-week-log h4{margin:3px 0 0;font-size:13px;text-transform:capitalize;color:#c7d5e1}
+.gg-week-log-row{width:100%;min-height:48px;padding:6px 9px;border:1px solid #425973;border-radius:9px;background:#1a2834;color:#f6f7fb;font:inherit;text-align:left;display:grid;grid-template-columns:18px minmax(0,1fr) 19px;align-items:center;gap:8px;cursor:pointer}
+.gg-week-log-row>svg{color:#ffbc79}
+.gg-week-log-row strong,.gg-week-log-row small{display:block;overflow-wrap:anywhere}
+.gg-week-log-row small{color:#c0cfde;font-size:11px}
+.gg-week-log-row:focus-visible{outline:2px solid #ffc582;outline-offset:2px}
+.gg-week-log>.secondary-button{justify-self:start;min-height:44px}

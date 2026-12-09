@@ -32,7 +32,7 @@ export default function CoachHomePreparation({actorId,staff,onOpen}){
  const status=next.status==='published'?'Avtalt':'Planlagd'
  return <button type="button" className="gg-coach-home-prep" onClick={()=>{if(starts<=new Date()){setState(null);return}onOpen(next)}}>
   <CalendarDays size={20} aria-hidden="true"/>
-  <span className="gg-coach-home-prep__info"><small>Neste PT-time · {status}</small><strong>{name||'Kunde'} · {next.title||'PT-time'}</strong><time dateTime={next.starts_at}>{dateFormat.format(starts)}</time></span>
+  <span className="gg-coach-home-prep__info"><small>PT-arbeid · Neste time · {status}</small><strong>{name||'Kunde'} · {next.title||'PT-time'}</strong><time dateTime={next.starts_at}>{dateFormat.format(starts)}</time></span>
   <span className="gg-coach-home-prep__action">Førebu <ChevronRight size={16} aria-hidden="true"/></span>
  </button>
 }
