@@ -24,6 +24,18 @@ with sync_playwright() as pw:
  assert child.evaluate("localStorage.getItem('production-sentinel')") is None
  child.evaluate("localStorage.setItem('production-sentinel','test-only')")
  assert page.evaluate("localStorage.getItem('production-sentinel')")=='unchanged'
+ gear=frame.get_by_role('button',name='Innstillingar',exact=True)
+ help_button=frame.get_by_role('button',name='Hjelp',exact=True)
+ help_heading=frame.get_by_role('heading',name='Hjelp og rettleiing',exact=True)
+ settings_heading=frame.get_by_role('heading',name='Innstillingar',exact=True)
+ help_button.click();help_heading.wait_for()
+ gear.click();settings_heading.wait_for()
+ frame.locator('.my-hub-back').click();help_button.wait_for()
+ help_button.click();help_heading.wait_for()
+ frame.get_by_role('button',name='Lukk hjelpa · Mi side',exact=True).click()
+ help_button.wait_for()
+ gear.click();settings_heading.wait_for()
+ frame.locator('.my-hub-back').click();help_button.wait_for()
  page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
  try:
   child.wait_for_function("document.documentElement.dataset.ggLabContent==='wod'",timeout=10000)

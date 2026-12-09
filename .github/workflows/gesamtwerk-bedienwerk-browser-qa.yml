@@ -1,0 +1,50 @@
+# Local synthetic browser fixture only. Never merge.
+name: BEDIENWERK real Tablet Lab gear journey (no deploy)
+on:
+  push:
+    branches: ['qa/gesamtwerk-bedienwerk-browser-20261209']
+    paths: ['.github/workflows/gesamtwerk-bedienwerk-browser-qa.yml']
+permissions:
+  contents: read
+jobs:
+  gear:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD^)" = "6e0ec7efe5ed4f6fc4f70457b3438995421856eb"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run test:member-customer-journey
+      - run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
+      - name: Run existing Tablet Lab browser audit and added gear journey
+        env:
+          VITE_SUPABASE_URL: https://night-synthetic.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npm run install:renderer
+          npx --no-install vite build --config vite.tablet-lab.config.js
+          mkdir -p ui-audit-results
+          serve_dir="$(mktemp -d)"
+          ln -s "$PWD/dist" "$serve_dir/Garasjegym"
+          printf '<!doctype html><html><body>Lab test host</body></html>' > "$serve_dir/host.html"
+          python -m http.server 4182 --bind 127.0.0.1 --directory "$serve_dir" >/tmp/gg-tablet-bedien.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 45); do curl -fs http://127.0.0.1:4182/host.html >/dev/null && break; sleep 1; done
+          python scripts/tablet-lab-browser-test.py
