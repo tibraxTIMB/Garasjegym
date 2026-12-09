@@ -1,8 +1,9 @@
 import { osloDate } from './ptFlow.js'
+import {workoutCompletionEvidence} from './workoutCompletionEvidence.js'
 
 const LIMIT=128
-const fields='id,member_id,workout_date,completed:result_data->completed,completion_status:result_data->>completion_status'
-const statuses=new Set(['completed','incomplete','time_cap','aborted'])
+const fields='id,member_id,workout_date,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached'
+const statuses=new Set(['completed','incomplete','time_cap','aborted','partial'])
 const toDay=value=>new Date(value+'T00:00:00Z')
 const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(+toDay(value))&&toDay(value).toISOString().slice(0,10)===value
 
@@ -36,7 +37,8 @@ export async function loadMemberDashboardHistory({client,memberId,now=new Date()
    const result_data={}
    if(typeof row.completed==='boolean')result_data.completed=row.completed
    if(statuses.has(row.completion_status))result_data.completion_status=row.completion_status
-   if(Object.keys(result_data).length===0)unclassifiedWorkoutCount++
+   if(row.time_cap_reached===true)result_data.time_cap_reached=true
+   if(workoutCompletionEvidence(result_data)==='unknown')unclassifiedWorkoutCount++
    workouts.push({id:row.id,member_id:memberId,workout_date:row.workout_date,result_data})
   }
   // On a legacy-only history, don't represent unclassified rows as zero finishes.

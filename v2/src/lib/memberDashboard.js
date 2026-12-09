@@ -1,5 +1,6 @@
 import { osloDate, isFlowTraining, ptFlowRows, ptNextAction } from './ptFlow.js'
 import { skillAssessmentRows, skillConcept } from './skillProgressions.js'
+import { workoutCompletionEvidence } from './workoutCompletionEvidence.js'
 
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/
 const calendarDay=value=>{
@@ -30,8 +31,8 @@ function weekOf(workouts,coverage,today){
  const counts=new Map()
  for(const row of workouts){
   const d=calendarDay(row.workout_date), result=row.result_data
-  if(!d||d<trendStart||d>today||result?.completed===false||['incomplete','time_cap','aborted'].includes(result?.completion_status))continue
-  if(result?.completed===true||result?.completion_status==='completed')counts.set(d,(counts.get(d)||0)+1)
+  if(!d||d<trendStart||d>today||workoutCompletionEvidence(result)!=='complete')continue
+  counts.set(d,(counts.get(d)||0)+1)
  }
  const days=Array.from({length:7},(_,i)=>i>weekday?null:counts.get(addDays(start,i))||0)
  const completed=days.reduce((total,v)=>total+(v??0),0)

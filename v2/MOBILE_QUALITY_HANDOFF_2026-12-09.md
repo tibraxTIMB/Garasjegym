@@ -42,7 +42,9 @@ into production without the normal release gate.
   supports it. Legacy rows without outcome evidence, partial results, and time
   caps keep honest, visibly distinct badges. Personal note edits check the exact
   opened revision; a conflicting save keeps the draft in place instead of
-  replacing a newer note. Timer/system text is preserved.
+  replacing a newer note. Timer/system text is preserved. The week list and
+  both charts now use the same evidence: a legacy explicit time cap or
+  partial status cannot become a green completion or inflate a weekly count.
 - Coach history also distinguishes closed plan slots from measured workout
   outcomes. Opening an already-linked result checks that exact returned ID;
   the list does not request each result eagerly.

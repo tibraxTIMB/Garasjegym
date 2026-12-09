@@ -37,3 +37,11 @@ test('adjacent week navigation follows Oslo across New Year and cannot open the 
  assert.equal(adjacentMemberWeek({start:'2027-01-04',offset:1,now}),null)
  assert.equal(adjacentMemberWeek({start:'2026-12-28',offset:2,now}),null)
 })
+
+test('positive legacy completion never hides an explicit time cap',async()=>{
+ const row={id:'l1',member_id:'A',workout_date:'2026-12-07',completed:true,time_cap_reached:true}
+ const {client,operations}=fixture({data:[row],count:1})
+ const {logs}=await loadMemberWeekHistory({client,memberId:'A',week})
+ assert.equal(logs[0].status,'Tidsgrense')
+ assert.match(operations[1][1],/time_cap_reached:result_data->time_cap_reached/)
+})

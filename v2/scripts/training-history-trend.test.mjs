@@ -55,3 +55,21 @@ test('chart consumes verified owner-scoped read, refuses truncated history, and 
  const truncated={from(){const chain={select(){return chain},eq(){return chain},gte(){return chain},lte(){return chain},order(){return chain},limit(){return chain},then(resolve){resolve({data:[row],count:2,error:null})}};return chain}}
  assert.equal(trainingHistoryTrend(member,await loadMemberDashboardHistory({client:truncated,memberId:member,now})),null)
 })
+
+test('scoped chart reads preserve old time-cap and partial markers without counting either as finishes',async()=>{
+ const base={member_id:member,workout_date:'2026-11-10'}
+ const data=[
+  {...base,id:'finish',completed:true},
+  {...base,id:'cap',completed:true,time_cap_reached:true},
+  {...base,id:'partial',completed:true,completion_status:'partial'},
+  {...base,id:'cap-only',time_cap_reached:true},
+ ]
+ let projection
+ const client={from(){const chain={select(fields){projection=fields;return chain},eq(){return chain},gte(){return chain},lte(){return chain},order(){return chain},limit(){return chain},then(resolve){resolve({data,count:data.length,error:null})}};return chain}}
+ const snapshot=await loadMemberDashboardHistory({client,memberId:member,now:new Date(at)})
+ const trend=trainingHistoryTrend(member,snapshot)
+ assert.equal(trend.total,1)
+ assert.equal(trend.hasUnclassified,false)
+ assert.match(projection,/time_cap_reached:result_data->time_cap_reached/)
+ assert.doesNotMatch(projection,/note|workout_sets/)
+})

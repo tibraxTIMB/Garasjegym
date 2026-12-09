@@ -43,7 +43,7 @@ test('latest skill uses the actual versioned member assessment, including real l
 })
 test('covered Oslo week counts only confirmed finishes and compares equal elapsed weekdays',()=>{
  const workouts=[workout('a','2026-12-07'),workout('b','2026-12-08',{completion_status:'completed'}),workout('a','2026-12-07'),
- workout('c','2026-12-09',{completed:false}),workout('d','2026-12-09',{completed:true,completion_status:'time_cap'}),workout('e','2026-12-09',{}),workout('future','2026-12-10'),
+ workout('c','2026-12-09',{completed:false}),workout('d','2026-12-09',{completed:true,completion_status:'time_cap'}),workout('e','2026-12-09',{}),workout('explicit-cap','2026-12-09',{completed:true,time_cap_reached:true}),workout('explicit-partial','2026-12-09',{completed:true,completion_status:'partial'}),workout('future','2026-12-10'),
  workout('past1','2026-12-02'),workout('past2','2026-12-05'),workout('foreign','2026-12-09',undefined,{member_id:other}),workout('invalid','2026-11-31')]
  const week=derive({workouts,historyCompleteSince:'2026-11-30'}).week
  assert.deepEqual(week,{start:'2026-12-07',today:'2026-12-09',completed:2,previousComparableCount:1,delta:1,days:[1,1,0,null,null,null,null],previousWeeks:null})

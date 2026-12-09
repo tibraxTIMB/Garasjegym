@@ -18,6 +18,7 @@ DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
 DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
 DETAIL_STATUS=os.getenv("FORM_DETAIL_STATUS","")
 DETAIL_NOTE=os.getenv("FORM_DETAIL_NOTE","")
+LEGACY_CAP=os.getenv("FORM_WEEK_LEGACY_CAP","0")=="1"
 DETAIL_LOG="00000000-0000-4000-8000-000000000099"
 ORIGINAL_STAMP="2026-12-09T13:00:00.123456+00:00"
 NEXT_STAMP="2026-12-09T13:00:00.123457+00:00"
@@ -125,6 +126,7 @@ def test(browser, role, w, h):
         if WEEKS and path=="workout_logs":
             old={"id":DETAIL_LOG,"member_id":ACTOR,"title":"Eldre roøkt","workout_date":"2026-12-03","format":"AMRAP","completed":False,"completion_status":"incomplete"}
             recent={**old,"id":"00000000-0000-4000-8000-000000000098","title":"Dagens resultat","workout_date":ACTIVE_DAY,"completed":True,"completion_status":"completed"}
+            if LEGACY_CAP: old.update({"completed":True,"completion_status":None,"time_cap_reached":True})
             fields="".join(q.get("select",[]))
             if "completion_status:result_data" in fields and q.get("order")==["workout_date.desc,id.desc"]:
                 assert q.get("member_id")==["eq."+ACTOR],q
@@ -142,7 +144,7 @@ def test(browser, role, w, h):
                     "limit":{"completion_status":"time_cap"},
                     "complete":{"completion_status":"completed"},
                 }
-                detail={**old,"result_data":status_fixture.get(DETAIL_STATUS,{"completed":False,"completion_status":"incomplete"})}
+                detail={**old,"result_data":status_fixture.get(DETAIL_STATUS,{"completed":True,"time_cap_reached":True} if LEGACY_CAP else {"completed":False,"completion_status":"incomplete"})}
                 if DETAIL_NOTE: detail.update(note_fixture)
                 if DETAIL_RACE:
                     detail_reads.append(q)
@@ -214,7 +216,8 @@ def test(browser, role, w, h):
             assert past.bounding_box()["width"]>=44 and past.bounding_box()["height"]>=44
             past.click()
             expect(picker).to_contain_text("30.11.–6.12.")
-            old=page.get_by_role("button",name=re.compile("Eldre roøkt.*Delvis gjennomført"))
+            status="Tidsgrense" if LEGACY_CAP else "Delvis gjennomført"
+            old=page.get_by_role("button",name=re.compile("Eldre roøkt.*"+status))
             expect(old).to_be_visible()
             expect(page.get_by_text("Dagens resultat")).to_have_count(0)
             page.screenshot(path=str(OUT/(f"week-{w}x{h}.png")))
@@ -267,6 +270,9 @@ def test(browser, role, w, h):
                     expect(badge).to_have_text(expected[DETAIL_STATUS])
                     expect(badge).to_have_attribute("data-status",{"unknown":"unknown","partial":"partial","limit":"time_cap","complete":"complete"}[DETAIL_STATUS])
                     print(f"Verified exact saved workout detail status: {DETAIL_STATUS}",flush=True)
+                if LEGACY_CAP:
+                    expect(page.locator(".workout-detail-header-tag")).to_have_text("Tidsgrense")
+                    expect(page.locator(".workout-detail-header-tag")).to_have_attribute("data-status","time_cap")
                 page.get_by_role("button",name="Tilbake",exact=True).last.click()
             expect(old).to_be_visible()
             forward.click()
