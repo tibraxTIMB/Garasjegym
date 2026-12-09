@@ -16,6 +16,7 @@ OSLO_WOD=os.getenv("FORM_OSLO_WOD","0")=="1"
 SKILL_FOCUS=os.getenv("FORM_SKILL_FOCUS","0")=="1"
 DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
 DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
+DETAIL_STATUS=os.getenv("FORM_DETAIL_STATUS","")
 DETAIL_JS=re.compile(r"/assets/WorkoutDetail-[^/]+[.]js$")
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
@@ -116,7 +117,13 @@ def test(browser, role, w, h):
                 raise AssertionError(q)
             if q.get("id")==["eq."+old["id"]]:
                 assert q.get("member_id")==["eq."+ACTOR],q
-                detail={**old,"result_data":{"completed":False,"completion_status":"incomplete"}}
+                status_fixture={
+                    "unknown":None,
+                    "partial":{"completion_status":"aborted"},
+                    "limit":{"completion_status":"time_cap"},
+                    "complete":{"completion_status":"completed"},
+                }
+                detail={**old,"result_data":status_fixture.get(DETAIL_STATUS,{"completed":False,"completion_status":"incomplete"})}
                 if DETAIL_RACE:
                     detail_reads.append(q)
                     if len(detail_reads)==1:
@@ -212,6 +219,12 @@ def test(browser, role, w, h):
             else:
                 expect(page.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
                 if DETAIL_LAZY=="1": assert len(detail_assets)==1,detail_assets
+                if DETAIL_STATUS:
+                    expected={"unknown":"Ikkje stadfesta fullført","partial":"Delvis fullført","limit":"Tidsgrense","complete":"Fullført"}
+                    badge=page.locator(".workout-detail-header-tag")
+                    expect(badge).to_have_text(expected[DETAIL_STATUS])
+                    expect(badge).to_have_attribute("data-status",{"unknown":"unknown","partial":"partial","limit":"time_cap","complete":"complete"}[DETAIL_STATUS])
+                    print(f"Verified exact saved workout detail status: {DETAIL_STATUS}",flush=True)
                 page.get_by_role("button",name="Tilbake",exact=True).last.click()
             expect(old).to_be_visible()
             forward.click()

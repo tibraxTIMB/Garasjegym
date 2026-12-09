@@ -35,6 +35,9 @@ into production without the normal release gate.
   ordinary home startup. If it is unavailable, the log stays usable.
   Closing and reopening an entry cancels the old requests, including when
   the old response refers to the same log ID.
+- Saved workout detail shows a completion check only when the stored outcome
+  supports it. Legacy rows without outcome evidence, partial results, and time
+  caps keep honest, visibly distinct badges.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

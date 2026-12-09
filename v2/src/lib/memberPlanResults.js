@@ -1,16 +1,10 @@
 import {flowOrder,isFlowTraining} from './ptFlow.js'
+import {workoutCompletionEvidence} from './workoutCompletionEvidence.js'
 
 const RESULT_ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const BATCH_SIZE=40
 export const MEMBER_PLAN_RESULT_LIMIT=120
 const FIELDS='id,member_id,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached'
-
-function measuredStatus(row){
- if(row.time_cap_reached===true||row.completion_status==='time_cap')return 'time_cap'
- if(row.completed===false||['aborted','incomplete','partial'].includes(row.completion_status))return 'partial'
- if(row.completed===true||row.completion_status==='completed')return 'complete'
- return 'unknown'
-}
 
 // A plan status records progression; only an owned workout log proves a measured outcome.
 export async function loadMemberPlanResults({client,memberId,programId,sessions=[],isCurrent=()=>true}={}){
@@ -28,7 +22,7 @@ export async function loadMemberPlanResults({client,memberId,programId,sessions=
     if(!row||row.member_id!==memberId||!allowed.has(row.id))continue
     if(seen.has(row.id)){outcomes.delete(row.id);continue}
     seen.add(row.id)
-    outcomes.set(row.id,measuredStatus(row))
+    outcomes.set(row.id,workoutCompletionEvidence(row))
    }
   }catch{if(!isCurrent())return new Map()}
  }

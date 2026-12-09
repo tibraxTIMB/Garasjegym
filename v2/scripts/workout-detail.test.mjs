@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {workoutCompletionEvidence} from '../src/lib/workoutCompletionEvidence.js'
 import {normalizeWorkoutNote,splitWorkoutNote,formatWorkoutSeconds,formatWorkoutSet,optionalNumber,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult} from '../src/lib/workoutDetail.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
@@ -535,4 +536,18 @@ test('performed ACTA correction requires a valid owner and preserves exact serve
  assert.match(save,/\.eq\('id',workout\.id\)\.eq\('member_id',memberId\)\.eq\('updated_at',performedBasis\.updatedAt\)/)
  assert.doesNotMatch(save,/\.eq\('result_data'/)
  assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',session\.user\.id\)/)
+})
+
+test('saved result status requires measured evidence and keeps limits ahead of contradictory complete flags',()=>{
+ const cases=[
+  [null,'unknown'], [{},'unknown'], [{score_rounds:8},'unknown'], [{completed:'true'},'unknown'],
+  [{completed:false},'partial'], [{completion_status:'aborted'},'partial'],
+  [{completed:true,completion_status:'partial'},'partial'], [{completed:false,completion_status:'completed'},'partial'],
+  [{time_cap_reached:true,completed:true},'time_cap'], [{completion_status:'time_cap'},'time_cap'],
+  [{completed:true},'complete'], [{completion_status:'completed'},'complete']
+ ]
+ for(const [result,expected] of cases)assert.equal(workoutCompletionEvidence(result),expected)
+ const ui=read('../src/components/WorkoutDetail.jsx')
+ assert.match(ui,/const completion=workoutCompletionEvidence\(data\)/)
+ assert.match(ui,/completion==='complete'\?<Check/)
 })

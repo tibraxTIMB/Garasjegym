@@ -57,6 +57,9 @@ FORM_WEEK_NAVIGATION=1 FORM_DETAIL_RACE=1 python3 scripts/formwerk-home-browser-
 for status in active missing; do
   FORM_ASSIGNMENT_LAUNCH="$status" python3 scripts/formwerk-home-browser-test.py
 done | tee "$logs/assignment-launch.log"
+for status in unknown partial limit complete; do
+  FORM_WEEK_NAVIGATION=1 FORM_DETAIL_STATUS="$status" FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py
+done | tee "$logs/detail-status.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
 python3 scripts/member-appointment-browser-test.py | tee "$logs/member-appointment.log"
 for scenario in '' fresh missing leave; do

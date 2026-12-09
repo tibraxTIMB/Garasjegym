@@ -5,6 +5,9 @@
 .workout-detail-back{border:1px solid #687b82;background:#24343b;color:#f1f5f6}
 .workout-detail-edit{margin-left:auto;border:1px solid #edb45f;background:linear-gradient(140deg,#eaa64b,#ce7d30);color:#211607}
 .workout-detail-header-tag{display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:#75dbab;font-size:11px;font-weight:900;letter-spacing:.04em}
+.workout-detail-header-tag[data-status="unknown"]{color:#d4dee1}
+.workout-detail-header-tag[data-status="partial"],.workout-detail-header-tag[data-status="time_cap"]{color:#f5cca0}
+.workout-detail-header-tag svg{flex-shrink:0}
 .workout-detail-options{position:relative;margin-left:0}
 .workout-detail-header .workout-detail-more{min-width:43px;padding:8px;border:1px solid #5e7077;background:#26373f;color:#e9f0f0}
 .workout-detail-menu{position:absolute;z-index:25;top:calc(100% + 8px);right:0;display:grid;min-width:210px;padding:6px;border:1px solid #6b7c7f;border-radius:12px;background:#25343b;box-shadow:0 12px 30px #0009}
