@@ -1,0 +1,11 @@
+@media(max-width:900px){
+ .gg-formwerk-results .my-hub-main-grid{gap:6px}
+ .gg-formwerk-results .my-hub-main-grid button{min-height:72px;padding:8px;gap:4px;grid-template-columns:20px minmax(0,1fr);align-items:center}
+ .gg-formwerk-results .my-hub-main-grid button svg{width:18px;height:18px}
+ .gg-formwerk-results .my-hub-main-grid button strong{overflow-wrap:anywhere}
+ .gg-formwerk-results .my-hub-main-grid button small{grid-column:2;overflow-wrap:anywhere}
+ .gg-formwerk-results .history-month .history-card{padding:4px 6px;gap:5px}
+ .gg-formwerk-results .history-log-main{min-height:44px;padding-block:3px;gap:3px}
+ .gg-formwerk-results .history-view-toggle button,
+ .gg-formwerk-results .history-delete{min-height:44px}
+}
