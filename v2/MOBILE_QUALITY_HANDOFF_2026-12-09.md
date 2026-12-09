@@ -29,6 +29,8 @@ into production without the normal release gate.
   confirmed where there is one unambiguous target.
 - Week history can step backward and forward without leaving the list. An
   earlier result opens its own workout detail and returns to the selected week.
+  The detailed report's code is loaded in history-related views, not on
+  ordinary home startup. If it is unavailable, the log stays usable.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.
@@ -83,7 +85,10 @@ test and does not validate live permissions, device wake behavior, or data.
 ## Separate PT-plan progression behavior
 
 A saved workout's `result_data.completion_status` and its linked PT plan
-row's status are separate. In a disposable in-memory PostgreSQL/WASM probe,
+row's status are separate. The app now labels owned
+linked results honestly in the plan and calendar, including “Delvis
+gjennomført”, “Tidsgrense nådd” and unknown outcomes; it leaves progression
+rules unchanged. In a disposable in-memory PostgreSQL/WASM probe,
 the checked-in `pt_flow_fixture.sql` and `pt_flow_unlock_candidate.sql`
 allowed saving an `incomplete` attempt and nevertheless set the linked
 plan row to `completed`. In a sequence plan without an approval requirement,

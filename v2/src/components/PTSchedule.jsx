@@ -12,7 +12,7 @@ import './pt-schedule.css'
 const STATUS={planned:'Planlagd',assigned:'Tildelt',in_progress:'Påbegynt',completed:'Utført',done:'Utført',ready:'Klar',review:'Til vurdering',locked:'Låst',published:'Avtalt',booked:'Påmeld'}
 const KIND={plan:'Programøkt',assignment:'Tildelt WOD',appointment:'PT-avtale',class:'Gruppetime'}
 const fmt=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('nn-NO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}):''
-export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate,jumpTo}){
+export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,planStatusLabel,canOpen=()=>true,initialDate,jumpTo}){
  const [start,setStart]=useState(()=>weekStart(initialDate||osloDay()))
  useEffect(()=>{if(validDate(jumpTo?.date))setStart(weekStart(jumpTo.date))},[jumpTo])
  const entries=useMemo(()=>calendarEntries({program,plan,assignments,appointments,classes}),[program,plan,assignments,appointments,classes])
@@ -20,7 +20,7 @@ export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],c
  const undated=entries.filter(e=>!e.date)
  const overdue=entries.filter(e=>e.dueDate&&e.dueDate<osloDay()&&['assigned','in_progress'].includes(e.status))
  function card(e){return <article className={'gg-schedule-entry gg-schedule-'+e.kind} key={e.key}>
-  <div className="gg-schedule-copy"><small>{e.time&&e.time+' · '}{e.deadline?'Frist':KIND[e.kind]}{e.minutes?' · '+e.minutes+' min':''}</small><strong>{e.title}</strong><small>{STATUS[e.status]||e.status}{!e.deadline&&e.dueDate?' · Frist '+fmt(e.dueDate):''}</small></div>
+  <div className="gg-schedule-copy"><small>{e.time&&e.time+' · '}{e.deadline?'Frist':KIND[e.kind]}{e.minutes?' · '+e.minutes+' min':''}</small><strong>{e.title}</strong><small>{(e.kind==='plan'&&planStatusLabel?.(e.row))||STATUS[e.status]||e.status}{!e.deadline&&e.dueDate?' · Frist '+fmt(e.dueDate):''}</small></div>
   <div className="gg-schedule-actions">{onOpen&&canOpen(e)&&<button type="button" className="secondary-button" onClick={()=>onOpen(e)} aria-label={'Opna '+e.title}>Opna</button>}{onMoveAssignment&&e.kind==='assignment'&&canMoveDirect(e.row)&&<button type="button" className="text-button" onClick={()=>onMoveAssignment(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}{onMove&&e.kind==='plan'&&canMovePlan(e.row)&&<button type="button" className="text-button" onClick={()=>onMove(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}</div>
  </article>}
  return <section className="gg-schedule" aria-label="Treningskalender">

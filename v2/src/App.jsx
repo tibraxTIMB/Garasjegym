@@ -1,6 +1,6 @@
 import {userDoseProfile} from './lib/doseProfile.js'
 import DailyWodStrip from './components/DailyWodStrip.jsx'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CalendarDays,
   Activity,
@@ -60,7 +60,8 @@ const TrainingHistoryTrend=lazy(()=>import('./components/TrainingHistoryTrend.js
 const Infotainment = lazy(() => import('./components/Infotainment.jsx'))
 import CoachHomePreparation from './components/CoachHomePreparation.jsx'
 import AppMobileNavigation from './components/AppMobileNavigation.jsx'
-import WorkoutDetail from './components/WorkoutDetail.jsx'
+const loadWorkoutDetail = () => import('./components/WorkoutDetail.jsx')
+const WorkoutDetail = lazy(loadWorkoutDetail)
 import { Music, MusicProvider } from './components/Music.jsx'
 import { useDeviceProfile } from './lib/deviceLayout.js'
 import { RELEASE_NAME, RELEASE_SHORT } from './lib/release.js'
@@ -71,6 +72,19 @@ import {werkstattEntryAllowed} from './lib/werkstattExchange.js'
 import {LAB_CHANNEL,LAB_WOD_ID} from './lib/tabletLabProtocol.js'
 const Werkstatt=lazy(()=>import('./components/Werkstatt.jsx'))
 const TabletLabDock=lazy(()=>import('./components/TabletLabDock.jsx'))
+
+function WorkoutDetailMessage({message,waiting=false,onClose}){
+ return <div className="modal-backdrop"><div className="content-card"><p role={waiting?'status':'alert'}>{message}</p><button type="button" className="secondary-button" onClick={onClose}>{waiting?'Avbryt':'Lukk'}</button></div></div>
+}
+
+class WorkoutDetailBoundary extends Component {
+ state={unavailable:false}
+ static getDerivedStateFromError(){return {unavailable:true}}
+ render(){
+  if(this.state.unavailable)return <WorkoutDetailMessage message="Kunne ikkje opna treningsresultatet. Oppdater appen når du er på nett." onClose={this.props.onClose}/>
+  return this.props.children
+ }
+}
 
 const sections = [
   { id: 'oversikt', label: 'Oversikt', icon: LayoutDashboard, note: 'Dashboard og treningsstatus' },
@@ -205,6 +219,9 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const [profileError, setProfileError] = useState('')
   const [active, setActive] = useState('oversikt')
   const [extraOwnTraining,setExtraOwnTraining]=useState(false)
+  useEffect(()=>{
+    if(navigator.onLine&&(extraOwnTraining||tabletLab||['mi-side','mi-historikk','mi-veka','mi-utvikling','pr-senter','wod'].includes(active)))loadWorkoutDetail().catch(()=>{})
+  },[active,extraOwnTraining,tabletLab])
   const [officeRequested,setOfficeRequested]=useState(()=>new URLSearchParams(window.location.search).get('office')==='1')
   const [officeOpened,setOfficeOpened]=useState(false)
   const [officeBuilder,setOfficeBuilder]=useState(false)
@@ -716,7 +733,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           </div>
         </section>}
         </Suspense>
-        {selectedWorkout&&<WorkoutDetail workout={selectedWorkout} memberId={session.user.id} onBack={closeWorkout} onSaved={handleWorkoutSaved} onDeleted={()=>{closeWorkout();setWorkoutRevision(value=>value+1)}}/>}
+        {selectedWorkout&&<WorkoutDetailBoundary key={selectedWorkout.id} onClose={closeWorkout}><Suspense fallback={<WorkoutDetailMessage waiting message="Opnar treningsresultatet …" onClose={closeWorkout}/>}><WorkoutDetail workout={selectedWorkout} memberId={session.user.id} onBack={closeWorkout} onSaved={handleWorkoutSaved} onDeleted={()=>{closeWorkout();setWorkoutRevision(value=>value+1)}}/></Suspense></WorkoutDetailBoundary>}
         <footer>GARASJEGYM · {RELEASE_NAME}</footer>
       </main>
     {officeDesktop&&tabletOpen&&<Suspense fallback={null}><TabletLabDock wod={tabletWod} onClose={()=>setTabletOpen(false)}/></Suspense>}

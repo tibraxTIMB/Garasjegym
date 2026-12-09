@@ -22,6 +22,7 @@ NOW = dt.datetime(2026, 12, 9, 13, 0, tzinfo=dt.timezone.utc)
 ROW_NAME, WOD_NAME = "Syntetisk flyttbar planøkt", "Syntetisk styrke-AMRAP"
 version = "2026-12-09T11:30:00+00:00"
 COLD_WOD = os.getenv("DIRECTIVE5_COLD_WOD", "")
+PLAN_READBACK = os.getenv("DIRECTIVE5_PLAN_READBACK", "partial")
 
 
 def b64(value):
@@ -42,7 +43,7 @@ def run(browser):
                    {"exercise_id": EXERCISE, "exercise_name": "Kettlebell Swing", "equipment": "Kettlebell", "reps": 8}
                ]}})
     moves, saves, flow_reads, link_reads, result_reads, rejected, page_errors = [], [], [], [], [], [], []
-    exact_wod_reads, deferred_wod = [], []
+    exact_wod_reads, deferred_wod, plan_result_reads = [], [], []
     saved = None
 
     def open_context(actor):
@@ -146,6 +147,15 @@ def run(browser):
                 return rows([wod])
             if name=="exercises": return rows([{"id":EXERCISE,"name":"Kettlebell Swing","equipment":"Kettlebell","category":"Styrke","is_active":True}])
             if name=="workout_logs" and saved and actor==MEMBER:
+                if q.get("id")==["in.("+LOG+")"]:
+                    fields="id,member_id,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached"
+                    if q.get("member_id")!=["eq."+MEMBER] or q.get("select")!=[fields] or q.get("limit")!=["1"]:
+                        rejected.append((actor,"plan result read scope",q))
+                        return rows([])
+                    plan_result_reads.append(q)
+                    if PLAN_READBACK=="missing": return rows([])
+                    outcome=saved["result_data"]
+                    return rows([{"id":LOG,"member_id":MEMBER,"completed":outcome["completed"],"completion_status":outcome["completion_status"],"time_cap_reached":PLAN_READBACK=="time_cap"}])
                 if "id" in q:
                     if q.get("id")!=["eq."+LOG] or q.get("member_id")!=["eq."+MEMBER]:
                         rejected.append((actor,"log read scope",q))
@@ -210,7 +220,7 @@ def run(browser):
             print("Left while fetching WOD: late response did not start a workout",flush=True)
             return
         if COLD_WOD=="missing":
-            expect(page.get_by_text("Økta er ikkje tilgjengeleg no. Oppdater planen eller WOD-biblioteket og prøv igjen.",exact=True)).to_be_visible()
+            expect(page.get_by_role("alert").filter(has_text="Økta er ikkje tilgjengeleg no. Oppdater planen eller WOD-biblioteket og prøv igjen.")).to_be_visible()
             expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_have_count(0)
             assert len(exact_wod_reads)==1 and not link_reads and not saves and not rejected and not page_errors
             print("Unavailable exact WOD: one scoped read and a clear recovery message; no timer or save",flush=True)
@@ -254,14 +264,24 @@ def run(browser):
         details.get_by_role("button",name="Tilbake",exact=True).tap()
         expect(details).to_have_count(0)
         page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True).tap()
+        expect(page.get_by_role("region",name="Heim")).to_be_visible()
+        assert not plan_result_reads,"Compact Home must not load plan result projections"
         page.get_by_role("button",name="Opna hurtigmeny",exact=True).tap()
         page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
-        expect(plan_panel).to_contain_text("1 av 1 økter gjennomførte")
+        expect(plan_panel).to_contain_text("1 av 1 øktpunkt registrerte")
+        expect(plan_panel.get_by_text("Alle øktene i denne planen er gjennomførte!",exact=True)).to_have_count(0)
         plan_panel.get_by_text("Andre økter og heile planen",exact=False).tap()
         exact_week=plan_panel.locator("section").filter(has=page.get_by_role("heading",name="Veke 2",exact=True))
         exact_row=exact_week.locator("article").filter(has_text=ROW_NAME)
         expect(exact_row).to_contain_text("20:05")
-        expect(exact_row).to_contain_text("Ferdig")
+        readback_label={"partial":"Delvis gjennomført","time_cap":"Tidsgrense nådd","missing":"Resultatstatus ukjend"}[PLAN_READBACK]
+        expect(exact_row).to_contain_text(readback_label)
+        expect(exact_row.get_by_text("Ferdig",exact=True)).to_have_count(0)
+        page.get_by_text("Kalender og avtalar",exact=True).tap()
+        calendar=page.get_by_role("region",name="Treningskalender")
+        calendar.get_by_role("button",name="Neste veke",exact=True).tap()
+        expect(calendar.get_by_role("article").filter(has_text=ROW_NAME)).to_contain_text(readback_label)
+        assert len(plan_result_reads)==1,plan_result_reads
         assert len(saves)==1 and sorted(result_reads)==["exercises","log"] and not rejected and not page_errors,(len(saves),result_reads,rejected,page_errors)
         if os.environ.get("DIRECTIVE5_REQUIRE_EARLY_TRUTH")=="1":
             received=(payload["result_data"]["completed"],payload["result_data"]["completion_status"],seen_set["reps"])

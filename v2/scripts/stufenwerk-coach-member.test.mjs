@@ -73,7 +73,7 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
      supabase:newBackend(actor),wods:[wod],launchWodId:wod.id,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
      launchPTAppointmentId:null,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
      startWorkout:(w,options)=>launched.push({w,options}),setClassSessionId:()=>{},
-     setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
+     setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s),setError:s=>notices.push(s)
    })()
  }
  await newMemberLaunch(member)

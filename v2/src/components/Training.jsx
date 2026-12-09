@@ -1644,7 +1644,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         }
         if(!live)return
         startWorkout(planned,{autoStart:!launchClassResult,forResult:launchClassResult&&wod.category!=='warmup'});setClassSessionId(launchClassSessionId||null);setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId,launchPTAppointmentId}));onLaunchConsumed?.()
-      }catch(e){if(live){setNotice(e.message||'PT-økta kunne ikkje klargjerast.');onLaunchConsumed?.()}}
+      }catch(e){if(live){setNotice('');setError(e.message||'Økta kunne ikkje klargjerast.');onLaunchConsumed?.()}}
     }
     launch()
     return()=>{live=false;controller.abort()}
@@ -2202,7 +2202,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     {mode==='active'&&!draftProtected&&<div className="auth-error" role="alert">Lokal sikring feila. Hald appen open til økta er lagra på nett.</div>}
     {syncNotice&&!finishOpen&&<div className="auth-message" role="status">{syncNotice}</div>}
     {error && !finishOpen && <div className="auth-error" role="alert">{error}</div>}
-    {notice && <div className="auth-message" role="status"><CheckCircle2 size={16}/> {notice}</div>}
+    {notice && <div className={notice==='Hentar økta …'?'training-state':'auth-message'} role="status">{notice==='Hentar økta …'?<LoaderCircle className="spin" size={16} aria-hidden="true"/>:<CheckCircle2 size={16} aria-hidden="true"/>} {notice}</div>}
     <FlowConfirmDialog dialog={flowConfirm.dialog} onClose={flowConfirm.finish}/>
     {victoryOverlay.length>0&&<PRVictoryOverlay victories={victoryOverlay} onClose={()=>setVictoryOverlay([])}/>}
     {victoryNotice.length>0&&<div className="gg-pr-victory-notice" role="status"><Trophy size={22}/><div><strong>Ny personleg rekord · The Big Seven</strong>{victoryNotice.map(p=><small key={p.name}>{p.label}: {p.previous_kg} → {p.load_kg} kg</small>)}</div><button type="button" aria-label="Lukk rekordmelding" onClick={()=>setVictoryNotice([])}><X size={18}/></button></div>}

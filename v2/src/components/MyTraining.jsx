@@ -9,6 +9,7 @@ import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import {deriveMemberDashboard} from '../lib/memberDashboard.js'
 import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
 import {memberNextTraining} from '../lib/memberNextTraining.js'
+import {loadMemberPlanResults,memberPlanResultPresentation} from '../lib/memberPlanResults.js'
 import './customer-journey.css'
 
 const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', recovery: 'Restitusjon', rest: 'Kviledag', information: 'Infotime', progression_step: 'Progresjonssteg' }
@@ -21,6 +22,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
   const [programSessions, setProgramSessions] = useState([])
+  const [planOutcomes, setPlanOutcomes] = useState(()=>new Map())
   const [sessions, setSessions] = useState([])
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
@@ -32,7 +34,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
   async function load(showLoader = false) {
     const requestId=++loadSequence.current
-    if (showLoader) {setLoading(true);setDashboard(null)}
+    if (showLoader) {setLoading(true);setDashboard(null);setPlanOutcomes(new Map())}
     setError('')
     try{
     const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -63,11 +65,21 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       const ownPrograms=(plans.data||[]).filter(row=>row.client_id===user.id)
       setPrograms(ownPrograms)
       const ids = ownPrograms.map(row => row.id)
+      const allowedPrograms=new Set(ids)
       if (ids.length) {
-        const result = await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,focus_area,coach_note,wod_id,workout_snapshot,archived_at,flow_requires_approval,flow_approved,flow_override').in('program_id', ids).is('archived_at', null)
+        const result = await supabase.from('pt_program_sessions').select('id,program_id,sequence_no,week_no,day_no,title,status,session_kind,estimated_minutes,scheduled_date,focus_area,coach_note,wod_id,workout_snapshot,archived_at,flow_requires_approval,flow_approved,flow_override'+(compactHome?'':',workout_log_id')).in('program_id', ids).is('archived_at', null)
         if(requestId!==loadSequence.current)return
         if (result.error) issues.push(result.error.message)
-        else {dashboardSessions=result.data||[];setProgramSessions(dashboardSessions)}
+        else {
+          dashboardSessions=(result.data||[]).filter(row=>allowedPrograms.has(row.program_id))
+          if(!compactHome){
+            const programId=ownPrograms.find(row=>row.status==='active')?.id
+            const outcomes=await loadMemberPlanResults({client:supabase,memberId:user.id,programId,sessions:dashboardSessions,isCurrent:()=>requestId===loadSequence.current})
+            if(requestId!==loadSequence.current)return
+            setPlanOutcomes(outcomes)
+          }
+          setProgramSessions(dashboardSessions)
+        }
       } else {dashboardSessions=[];setProgramSessions(dashboardSessions)}
     }
     if(dashboardEnabled)setDashboard({...deriveMemberDashboard({memberId:user.id,now:history?new Date(history.historyAsOf):undefined,snapshot:{...history,memberId:user.id,programs:plans.error?null:plans.data||[],sessions:dashboardSessions,assignments:a.error?null:a.data||[],activeAssignmentCount:a.error?null:a.count,skills:skills.error?null:skills.data||[],records:records.error?null:records.data||[]}}),skillsAvailable:!skills.error&&Array.isArray(skills.data)})
@@ -81,7 +93,8 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
   const activeProgram = useMemo(() => programs.find(program => program.status === 'active'), [programs])
   const orderedSessions = ptFlowRows(activeProgram,programSessions)
-  const {next:nextSession,review:waitingSession,blocked:blockedSession,completed:completedCount,total:totalSessions,percent:progress}=ptNextAction(orderedSessions)
+  const resultOf=session=>memberPlanResultPresentation(session,planOutcomes)
+  const {next:nextSession,review:waitingSession,blocked:blockedSession,completed:registeredCount,total:totalSessions,percent:progress}=ptNextAction(orderedSessions)
   // A reusable WOD id is not the identity of a plan session.
   const uniqueDailyWods = [...new Map(dailyWods.map(row => [row.wod_id, row])).values()]
   const remainingAssignments = assignments // Assignment identity is distinct from a public daily WOD.
@@ -151,16 +164,16 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       <div className="customer-plan-program-head"><div><span className="section-kicker">AKTIV TRENINGSPLAN</span><h4>{activeProgram?.title || 'Ingen plan tildelt enno'}</h4></div>{activeProgram && <span className="customer-plan-state"><CheckCircle2 size={15} /> Aktiv</span>}</div>
       {activeProgram ? <>
         {activeProgram.description && <details className="customer-plan-details"><summary>Om planen</summary><p className="customer-plan-description">{activeProgram.description}</p></details>}
-        <div className="customer-plan-progress-label"><span>{completedCount} av {totalSessions} økter gjennomførte</span><strong>{progress} %</strong></div>
-        <div className="customer-plan-progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Framdrift i treningsplan"><span style={{ width: `${progress}%` }} /></div>
-        {nextSession ? <article className="customer-next-session"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM MED ØKTA DI':'DI NESTE ØKT'} · VEKE {nextSession.week_no || 1}</span><h4>{nextSession.title}</h4><p>{SESSION_KIND_LABELS[nextSession.session_kind] || 'Treningsøkt'}{nextSession.estimated_minutes ? ` · ${nextSession.estimated_minutes} min` : ''}{planDate(activeProgram,nextSession) ? ` · ${formatDate(planDate(activeProgram,nextSession))}${planTime(nextSession)?' kl. '+planTime(nextSession):''}` : ''}</p><button type="button" className="primary-button" disabled={launching} onClick={() => launchSession(nextSession)}><Play size={17} /> {launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Gjennomfør økta'}</button><PTPreparation session={nextSession}/></article> : <div className="customer-plan-complete"><CheckCircle2 size={18} /> {waitingSession ? 'Resultat lagra. Ventar på PT-godkjenning.' : blockedSession ? blockedSession.flowReason : totalSessions ? 'Alle øktene i denne planen er gjennomførte!' : 'PT-en har ikkje lagt inn økter i planen enno.'}</div>}
+        <div className="customer-plan-progress-label"><span>{registeredCount} av {totalSessions} øktpunkt registrerte</span><strong>{progress} %</strong></div>
+        <div className="customer-plan-progress-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Registrerte øktpunkt i treningsplanen"><span style={{ width: `${progress}%` }} /></div>
+        {nextSession ? <article className="customer-next-session"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM MED ØKTA DI':'DI NESTE ØKT'} · VEKE {nextSession.week_no || 1}</span><h4>{nextSession.title}</h4><p>{SESSION_KIND_LABELS[nextSession.session_kind] || 'Treningsøkt'}{nextSession.estimated_minutes ? ` · ${nextSession.estimated_minutes} min` : ''}{planDate(activeProgram,nextSession) ? ` · ${formatDate(planDate(activeProgram,nextSession))}${planTime(nextSession)?' kl. '+planTime(nextSession):''}` : ''}</p><button type="button" className="primary-button" disabled={launching} onClick={() => launchSession(nextSession)}><Play size={17} /> {launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Gjennomfør økta'}</button><PTPreparation session={nextSession}/></article> : <div className="customer-plan-complete"><CheckCircle2 size={18} /> {waitingSession ? 'Ventar på PT-godkjenning.' : blockedSession ? blockedSession.flowReason : totalSessions ? 'Alle øktpunkta er førte i planen. Sjå status nedanfor.' : 'PT-en har ikkje lagt inn økter i planen enno.'}</div>}
         <details className="customer-plan-details" ><summary>Andre økter og heile planen <span>{orderedSessions.length} punkt</span></summary><div className="customer-plan-weeks">
-          {programWeeks.map(week => <section key={week}><h5>Veke {week}</h5>{orderedSessions.filter(session => (Number(session.week_no) || 1) === week).map(session => <article key={session.id} className="customer-plan-session"><div className="customer-plan-session-copy"><strong>{session.sequence_no}. {session.title}</strong><small>{SESSION_KIND_LABELS[session.session_kind] || 'Trening'}{planDate(activeProgram,session) ? ` · ${formatDate(planDate(activeProgram,session))}${planTime(session)?' kl. '+planTime(session):''}` : ''}{session.estimated_minutes ? ` · ${session.estimated_minutes} min` : ''}</small>{session.coach_note && <p>{session.coach_note}</p>}{session.session_kind === 'progression_step' && session.workout_snapshot?.description && <p>{session.workout_snapshot.description}</p>}{session.session_kind === 'information' && session.workout_snapshot?.preparation && <p>Førebuing: {session.workout_snapshot.preparation}</p>}</div>{session.flowState==='review'?<span className="customer-session-note">Til PT-vurdering</span>:session.flowState==='done'?<span className="customer-session-done"><CheckCircle2 size={16}/> Ferdig</span>:session.flowState==='ready'&&session.id!==nextSession?.id?<button type="button" className="secondary-button" disabled={launching} onClick={()=>launchSession(session)}><Play size={14}/> Start</button>:<span className="customer-session-note">{session.id===nextSession?.id?'Neste økt':session.flowReason}</span>}</article>)}</section>)}
+          {programWeeks.map(week => <section key={week}><h5>Veke {week}</h5>{orderedSessions.filter(session => (Number(session.week_no) || 1) === week).map(session => {const result=resultOf(session);return <article key={session.id} className="customer-plan-session"><div className="customer-plan-session-copy"><strong>{session.sequence_no}. {session.title}</strong><small>{SESSION_KIND_LABELS[session.session_kind] || 'Trening'}{planDate(activeProgram,session) ? ` · ${formatDate(planDate(activeProgram,session))}${planTime(session)?' kl. '+planTime(session):''}` : ''}{session.estimated_minutes ? ` · ${session.estimated_minutes} min` : ''}</small>{session.coach_note && <p>{session.coach_note}</p>}{session.session_kind === 'progression_step' && session.workout_snapshot?.description && <p>{session.workout_snapshot.description}</p>}{session.session_kind === 'information' && session.workout_snapshot?.preparation && <p>Førebuing: {session.workout_snapshot.preparation}</p>}</div>{result?<span className={result.status==='complete'?'customer-session-done':'customer-session-note'}>{result.status==='complete'&&<CheckCircle2 size={16} aria-hidden="true"/>}{result.label}</span>:session.flowState==='ready'&&session.id!==nextSession?.id?<button type="button" className="secondary-button" disabled={launching} onClick={()=>launchSession(session)}><Play size={14}/> Start</button>:<span className="customer-session-note">{session.id===nextSession?.id?'Neste økt':session.flowReason}</span>}</article>})}</section>)}
         </div></details>
       </> : <p className="customer-plan-description">Når PT-en lagar eit program til deg, kjem det automatisk opp her. Tildelte enkeltøkter finn du nedanfor.</p>}
     </section>
 
-    <details className="customer-plan-details"><summary>Kalender og avtalar</summary>    <PTWeekCalendar program={activeProgram} plan={orderedSessions} assignments={assignments} appointments={sessions} classes={classes} canOpen={entry=>entry.kind==='plan'?entry.row.flowState==='ready':entry.kind==='assignment'&&['assigned','in_progress'].includes(entry.row.status)} onOpen={entry=>{if(entry.kind==='plan'&&entry.row.flowState==='ready')launchSession(entry.row);else if(entry.kind==='assignment'&&['assigned','in_progress'].includes(entry.row.status))onOpenWod?.(entry.row.wod_id,entry.row.id);else setError(entry.kind==='plan'?(entry.row.flowReason||'Denne økta er ikkje klar til start.'):'Sjå avtaledetaljane nedanfor.')}}/></details>
+    <details className="customer-plan-details"><summary>Kalender og avtalar</summary>    <PTWeekCalendar program={activeProgram} plan={orderedSessions} assignments={assignments} appointments={sessions} classes={classes} planStatusLabel={session=>resultOf(session)?.label} canOpen={entry=>entry.kind==='plan'?entry.row.flowState==='ready':entry.kind==='assignment'&&['assigned','in_progress'].includes(entry.row.status)} onOpen={entry=>{if(entry.kind==='plan'&&entry.row.flowState==='ready')launchSession(entry.row);else if(entry.kind==='assignment'&&['assigned','in_progress'].includes(entry.row.status))onOpenWod?.(entry.row.wod_id,entry.row.id);else setError(entry.kind==='plan'?(entry.row.flowReason||'Denne økta er ikkje klar til start.'):'Sjå avtaledetaljane nedanfor.')}}/></details>
     {uniqueDailyWods.length > 0 && <section className="engine-section"><div className="engine-section-title"><h4><CalendarDays size={17} /> Valfri felles WOD · utanfor PT-planen</h4></div>{uniqueDailyWods.map(day => { return <article className="history-card my-training-card" key={day.wod_id}><strong>{day.wods.name}</strong><p>{day.wods.format} · {day.wods.duration_minutes || '–'} min</p><button type="button" className="primary-button" onClick={() => onOpenWod?.(day.wod_id, null)}><Play size={15} /> Gjennomfør WOD</button></article> })}</section>}
 
     {remainingAssignments.length > 0 && <section className="engine-section"><div className="engine-section-title"><h4><ClipboardList size={17} /> Personleg tildelte økter frå PT</h4><span>{remainingAssignments.length}</span></div>{remainingAssignments.map(assignment => <article className="history-card my-training-card" key={assignment.id}><div className="history-card-top"><strong>{assignment.wods?.name || 'Treningsoppgåve'}</strong><span>{assignment.status === 'in_progress' ? 'Påbegynt' : 'Tildelt'}</span></div>{assignment.scheduled_date&&<small>Planlagt: {formatDate(assignment.scheduled_date)}{assignment.scheduled_time?' kl. '+String(assignment.scheduled_time).slice(0,5):''}</small>}{assignment.due_date && <small>Frist: {formatDate(assignment.due_date)}</small>}{assignment.coach_note && <p>{assignment.coach_note}</p>}<div className="my-training-actions"><button type="button" className="primary-button" onClick={() => onOpenWod?.(assignment.wod_id, assignment.id)}><Play size={15} /> Gjennomfør økta</button></div>{assignment.wods&&<PTPreparation session={{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}}/>}</article>)}</section>}

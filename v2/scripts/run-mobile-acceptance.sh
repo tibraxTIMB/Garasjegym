@@ -36,7 +36,7 @@ if [[ -n "${GG_CHROMIUM:-}" ]]; then
 fi
 export FORM_PORT=${GG_BUILT_TEST_PORT:-4240} ACTA_PORT=${GG_SYNTHETIC_TEST_PORT:-4241}
 export DIRECTIVE5_PORT="$FORM_PORT" EMOM_AUDIT_PORT="$ACTA_PORT" FORM_OUT="$logs/screens"
-export DIRECTIVE5_REQUIRE_EARLY_TRUTH=1
+export DIRECTIVE5_REQUIRE_EARLY_TRUTH=1 DIRECTIVE5_PLAN_READBACK=partial
 
 npm test >"$logs/host.log" 2>&1
 npm run build >"$logs/build.log" 2>&1
@@ -48,14 +48,19 @@ wait_local "http://127.0.0.1:$FORM_PORT/Garasjegym/"
 players+=("$!")
 wait_local "http://127.0.0.1:$ACTA_PORT/ui-audit.html"
 
-for scenario in FORM_PERSONAL_TRAINING FORM_WEEK_NAVIGATION FORM_OSLO_WOD FORM_SKILL_FOCUS; do
+for scenario in FORM_PERSONAL_TRAINING FORM_OSLO_WOD FORM_SKILL_FOCUS; do
   env "$scenario=1" python3 scripts/formwerk-home-browser-test.py
 done | tee "$logs/member-home.log"
+FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/weekly-detail.log"
+FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=blocked FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-fallback.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
 python3 scripts/member-appointment-browser-test.py | tee "$logs/member-appointment.log"
 for scenario in '' fresh missing leave; do
   DIRECTIVE5_COLD_WOD="$scenario" python3 scripts/directive5-pt-plan-member-e2e.py
 done | tee "$logs/pt-to-result.log"
+for outcome in time_cap missing; do
+  DIRECTIVE5_PLAN_READBACK="$outcome" DIRECTIVE5_COLD_WOD='' python3 scripts/directive5-pt-plan-member-e2e.py
+done | tee "$logs/pt-result-status.log"
 for test in acta-clear-set acta-timer-origin acta-amrap-completion acta-amrap-actual-reps emom-timing; do
   python3 "scripts/$test-browser-test.py"
 done | tee "$logs/timer-builder.log"

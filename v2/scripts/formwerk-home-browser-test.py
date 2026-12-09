@@ -13,6 +13,8 @@ PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1"
 WEEKS=os.getenv("FORM_WEEK_NAVIGATION","0")=="1"
 OSLO_WOD=os.getenv("FORM_OSLO_WOD","0")=="1"
 SKILL_FOCUS=os.getenv("FORM_SKILL_FOCUS","0")=="1"
+DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
+DETAIL_JS=re.compile(r"/assets/WorkoutDetail-[^/]+[.]js$")
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
 CLIENT="00000000-0000-4000-8000-000000000088"
@@ -36,7 +38,9 @@ def test(browser, role, w, h):
     off=[]; writes=[]; assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
-        if req.url.startswith(ORIGIN+"/"): return route.continue_()
+        if req.url.startswith(ORIGIN+"/"):
+            if DETAIL_LAZY=="blocked" and DETAIL_JS.search(u.path): return route.abort("failed")
+            return route.continue_()
         if u.hostname!=PROJECT:
             off.append(req.url.split("?")[0]);return route.abort()
         def reply(data,status=200,extra=None):
@@ -111,6 +115,9 @@ def test(browser, role, w, h):
         return reply([])
     context.route("**/*",handler)
     page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    detail_assets=[]
+    if DETAIL_LAZY!="0":
+        page.on("request",lambda req:detail_assets.append(urlparse(req.url).path) if DETAIL_JS.search(urlparse(req.url).path) else None)
     if OSLO_WOD: page.clock.set_fixed_time(datetime.datetime(2026,12,8,23,30,tzinfo=datetime.timezone.utc))
     if PERSONAL or WEEKS: page.clock.set_fixed_time(datetime.datetime(2026,12,9,14,tzinfo=datetime.timezone.utc))
     page.goto(BASE,wait_until="domcontentloaded")
@@ -153,6 +160,9 @@ def test(browser, role, w, h):
             print(json.dumps({"case":f"skills-{w}x{h}","opened":[handstand,pullup],"own_reads":len(skill_reads)},ensure_ascii=False),flush=True)
             return
         if WEEKS:
+            if DETAIL_LAZY!="0":
+                assert not detail_assets,detail_assets
+                print("Home reached without requesting the separate result-detail code",flush=True)
             page.get_by_role("button",name=re.compile("Denne veka")).click()
             picker=page.get_by_role("navigation",name="Vel treningsveke")
             past=picker.get_by_role("button",name="Førre veke")
@@ -167,8 +177,14 @@ def test(browser, role, w, h):
             expect(page.get_by_text("Dagens resultat")).to_have_count(0)
             page.screenshot(path=str(OUT/(f"week-{w}x{h}.png")))
             old.click()
-            expect(page.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
-            page.get_by_role("button",name="Tilbake",exact=True).last.click()
+            if DETAIL_LAZY=="blocked":
+                expect(page.get_by_role("alert").filter(has_text="Kunne ikkje opna treningsresultatet")).to_be_visible()
+                assert detail_assets,detail_assets
+                page.get_by_role("button",name="Lukk",exact=True).click()
+            else:
+                expect(page.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
+                if DETAIL_LAZY=="1": assert len(detail_assets)==1,detail_assets
+                page.get_by_role("button",name="Tilbake",exact=True).last.click()
             expect(old).to_be_visible()
             forward.click()
             expect(forward).to_be_disabled()
