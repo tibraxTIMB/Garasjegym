@@ -34,6 +34,7 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Plus,Search,Trash2,ArrowUp,ArrowDown,Save,LoaderCircle,WandSparkles,Dices,Info,Copy,Dumbbell,X,Timer,Layers,Flag,ListChecks,Repeat,Activity,Clock,Users,User,ArrowLeft,ArrowRight,Settings2,RefreshCw,Pause,CheckCircle2,ChevronRight,SlidersHorizontal} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
+import {openWodSessionDraft,wodSessionDraftKey} from '../lib/wodSessionDraft.js'
 import {addWodSortOrder,getWodSchemaItems,moveWodItemByKey,sortWodItems} from '../lib/wodOrdering.js'
 import {COMPLEX_EXERCISES,formatComplexSequence} from '../lib/wodComplexes.js'
 import {fixedIntervalSummary,fixedIntervalLabel,intervalAdvice,clockLabel,isFixedInterval} from '../lib/wodFormatAdvisor.js'
@@ -325,6 +326,95 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const [replaceKey,setReplaceKey]=useState(null),[structuralUndo,setStructuralUndo]=useState(null)
  const [editingSelectedKey,setEditingSelectedKey]=useState(null),[doseLevelByKey,setDoseLevelByKey]=useState({})
  const [participation,setParticipation]=useState('individual'),[collaboration,setCollaboration]=useState('solo'),[partnerCount,setPartnerCount]=useState('3')
+ // Capture unfinished fields as authored, not as the final (and lossy for
+ // incomplete doses) database payload. Publishing choice is never restored.
+ const draftOrigin=useRef(!initialImport)
+ const draftKey=draftOrigin.current&&!initialImport&&!officeMode&&!assignedClientId&&!planContext&&!editWodId&&!editingWodId&&!copyMode&&!projectDraft&&catalogueReady&&!loading?wodSessionDraftKey(inventoryOwner,'fresh-wod'):null
+ const draftState=useMemo(()=>({
+  name,format,equipmentPlan,samspel,selected,libraryCategory,customLibraryCategory,compositeBlocks,activeBlockId,
+  minutes,durationSeconds,notes,stimulus,rounds,intervalExerciseCount,workSeconds,restSeconds,timeCap,
+  timeCapSeconds,stationCount,stationWork,stationTransition,stationRounds,ladderStart,ladderStep,ladderDirection,emomIntervalMin,
+  emomIntervalSec,emomLayout,deathByIntervalMin,deathByIntervalSec,prescription,customInstructions,customUseSets,combinationMode,wizardStep,
+  rxNotes,scaledNotes,intensity,participation,collaboration,partnerCount,
+  }),[
+  name,format,equipmentPlan,samspel,selected,libraryCategory,customLibraryCategory,compositeBlocks,activeBlockId,
+  minutes,durationSeconds,notes,stimulus,rounds,intervalExerciseCount,workSeconds,restSeconds,timeCap,
+  timeCapSeconds,stationCount,stationWork,stationTransition,stationRounds,ladderStart,ladderStep,ladderDirection,emomIntervalMin,
+  emomIntervalSec,emomLayout,deathByIntervalMin,deathByIntervalSec,prescription,customInstructions,customUseSets,combinationMode,wizardStep,
+  rxNotes,scaledNotes,intensity,participation,collaboration,partnerCount,
+  ])
+ const draftBaseline=useRef(draftState)
+ const draftHandle=useRef(null)
+ const [draftStatus,setDraftStatus]=useState('')
+ function restoreDraft(fields){
+  const setters={
+   name:setName,format:setFormat,equipmentPlan:setEquipmentPlan,samspel:setSamspel,selected:setSelected,
+   libraryCategory:setLibraryCategory,customLibraryCategory:setCustomLibraryCategory,compositeBlocks:setCompositeBlocks,activeBlockId:setActiveBlockId,minutes:setMinutes,
+   durationSeconds:setDurationSeconds,notes:setNotes,stimulus:setStimulus,rounds:setRounds,intervalExerciseCount:setIntervalExerciseCount,
+   workSeconds:setWorkSeconds,restSeconds:setRestSeconds,timeCap:setTimeCap,timeCapSeconds:setTimeCapSeconds,stationCount:setStationCount,
+   stationWork:setStationWork,stationTransition:setStationTransition,stationRounds:setStationRounds,ladderStart:setLadderStart,ladderStep:setLadderStep,
+   ladderDirection:setLadderDirection,emomIntervalMin:setEmomIntervalMin,emomIntervalSec:setEmomIntervalSec,emomLayout:setEmomLayout,deathByIntervalMin:setDeathByIntervalMin,
+   deathByIntervalSec:setDeathByIntervalSec,prescription:setPrescription,customInstructions:setCustomInstructions,customUseSets:setCustomUseSets,combinationMode:setCombinationMode,
+   wizardStep:setWizardStep,rxNotes:setRxNotes,scaledNotes:setScaledNotes,intensity:setIntensity,participation:setParticipation,
+   collaboration:setCollaboration,partnerCount:setPartnerCount,
+  }
+  for(const [field,apply] of Object.entries(setters))apply(fields[field])
+  setPublishToMembers(false)
+  setLibraryOpen(false);setEditingSelectedKey(null);setDoseLevelByKey({});setPartSettings(null);setReplaceKey(null);setStructuralUndo(null)
+ }
+ useEffect(()=>{
+  if(!draftKey)return
+  const baseline=draftBaseline.current
+  let handle
+  try{handle=openWodSessionDraft(window.sessionStorage,draftKey,baseline)}catch{/* storage can be denied */}
+  if(!handle){setDraftStatus('unavailable');return}
+  // On first load, never replace user input already entered during catalog load.
+  const restored=handle.restored
+  const initial=JSON.stringify(baseline)
+  if(restored&&JSON.stringify(draftState)!==initial){setDraftStatus('unavailable');return}
+  draftHandle.current={handle,key:draftKey,last:JSON.stringify(restored??baseline),closed:false}
+  if(restored){restoreDraft(restored);setDraftStatus('restored')}else setDraftStatus('')
+  return ()=>{draftHandle.current=null}
+ },[draftKey])
+ useEffect(()=>{
+  const active=draftHandle.current
+  if(!active||draftKey!==active.key)return
+  const next=JSON.stringify(draftState)
+  if(active.rearm){active.last=next;active.rearm=false;active.closed=false;return}
+  if(active.closed)return
+  if(active.last===next)return
+  // The restore effect's updates become visible only on the next render.
+  if(active.handle.restored&&next===JSON.stringify(draftBaseline.current))return
+  try{
+   if(active.handle.write(draftState)){active.last=next;setDraftStatus('saved');return}
+  }catch{/* keep the in-memory editor and normal save usable */}
+  setDraftStatus('unavailable')
+ },[draftKey,draftState])
+ function clearDraft(){
+  const active=draftHandle.current
+  if(!active||active.key!==draftKey)return true
+  try{
+   if(!active.handle.clear())throw Error('draft changed')
+   active.closed=true;setDraftStatus('')
+   return true
+  }catch{setDraftStatus('unavailable');return false}
+ }
+ function discardDraft(){
+  if(!window.confirm('Forkasta kladden i denne fana?'))return
+  if(!clearDraft())return
+  if(onCancel){onCancel();return}
+  restoreDraft(draftBaseline.current)
+  const active=draftHandle.current
+  if(active){active.last=JSON.stringify(draftBaseline.current);active.closed=false}
+ }
+ function exitBuilder(){
+  if(draftStatus==='saved'||draftStatus==='restored'){
+   // Back leaves the draft intact. Only the dedicated discard action removes it.
+   onCancel?.();return
+  }
+  if((editingWodId||selected.length>0)&&!window.confirm('Avbryta? Ulagra endringar blir forkasta.'))return
+  onCancel?.()
+ }
  useEffect(()=>{
   if(previousWizardStep.current===wizardStep)return
   previousWizardStep.current=wizardStep
@@ -543,7 +633,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   setCompositeBlocks(Array.isArray(parsed.blocks)&&parsed.blocks.length?parsed.blocks.map(block=>({...block,flowPurpose:flowPurpose(block)})):defaultCompositeBlocks());setActiveBlockId(parsed.blocks?.[0]?.id||'a');setName(parsed.name||'Importert WOD');setFormat(parsed.format||'Eigen økt');setMinutes(String(importedSeconds?Math.floor(importedSeconds/60):20));setTimeCap(importedSeconds?String(Math.floor(importedSeconds/60)):'');setRounds(String(parsed.rounds||1));setSelected(imported);setNotes(parsed.notes||'');setStimulus(parsed.warmupPreset?parsed.stimulus:'Importert WOD – kontroller format, øvingar og dosering før lagring.');setLibraryCategory(parsed.warmupPreset?'warmup':'standard');if(parsed.warmupPreset){setIntensity('1');setParticipation('individual');setCollaboration('solo')}setPublishToMembers(false);setWizardStep(2);setError('');setNotice('WOD-teksten er tolka og lagd inn i byggjaren. Kontroller alle øvingar, belastningar og doseringsnivå før lagring.')
  }
  useEffect(()=>{
-  if(!loading&&initialImport&&!editWodId){applyImportedWod(initialImport);onImportConsumed?.()}
+  if(!loading&&initialImport&&!editWodId){draftOrigin.current=false;applyImportedWod(initialImport);onImportConsumed?.()}
  },[loading,initialImport,editWodId])
  function add(ex,explicitBlock=targetBlockId,explicitReplacement=replaceKey){if(explicitReplacement){
    const original=selected.find(x=>x.key===explicitReplacement)
@@ -802,6 +892,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   try{
    const {data:{user}}=await supabase.auth.getUser()
    if(!user)throw new Error('Du må vera innlogga for å publisera WOD.')
+   if(draftKey&&wodSessionDraftKey(user.id,'fresh-wod')!==draftKey)throw new Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
     const savedFormat=isTimed?'EMOM':format
    const schema={
     version:6,format:savedFormat,...(isTimed&&!samspel&&['all','rotate'].includes(emomLayout)?{emom_layout:emomLayout}:{}),composite_blocks:isComposite?compositeBlocksWithItems.map(block=>({...block,duration_seconds:compositeBlockDuration(block,block.itemsCount)})):null,library_category:libraryCategory==='custom'?(customLibraryCategory.trim()||'other'):libraryCategory,intensity:Number(intensity),warmup_plan:libraryCategory==='warmup'?{version:1,sections:[{id:'specific_prep',title:'Felles oppvarming',purpose:'Gradvis førebuing mot hovud-WOD sin stimulus og rørsleform',items:selected.filter(x=>!x.is_rest&&x.warmup_phase!=='movement_rehearsal').map(x=>x.name)},{id:'movement_rehearsal',title:'Fri teknisk innøving',purpose:'Individuell øving på hovudrørsla med lette vekter for å finne rett arbeidsnivå',items:selected.filter(x=>!x.is_rest&&x.warmup_phase==='movement_rehearsal').map(x=>x.name)}],main_stimulus:stimulus,coach_guidance:'Start lett. Auk gradvis belastninga individuelt til planlagt arbeidsvekt for hovud-WOD.'}:null,analysis:analyseWorkout(selected,Number(isAmrap?timeCap:minutes)||0),structure:isStationCircuit?'station_circuit':(showSets||format==='Complex')?'strength':isTimed?'interval_clock':isInterval?'interval':isAmrap||isForTime||isLadder?'metcon':'custom',
@@ -881,6 +972,8 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     const {data:savedWod,error:e}=await wodRequest
     if(e)throw e
     savedWodId=savedWod?.id||savedWodId
+    if(draftKey&&!savedWodId)throw Error('Lagringa vart ikkje stadfesta. Kladden er framleis i fana. Sjekk biblioteket før du prøver igjen.')
+    if(draftKey&&clearDraft()&&draftHandle.current&&!onSaved&&!launchAfterSave)draftHandle.current.rearm=true
     if(officeMode&&(!savedWodId||!Object.entries(wodPayload).filter(([k])=>k!=='created_by').every(([k,v])=>same(savedWod[k],v))))throw Error('Etterkontrollen av WOD avvik. Opna biblioteket før nytt forsøk.')
    }
    setNotice(assignedClientId?(canPublishWod&&shouldPublish?'WOD er publisert og tildelt kunden.':'Privat WOD er lagra og tildelt kunden.'):editingWodId?'WOD-en er oppdatert.':canPublishWod&&shouldPublish?'WOD lagra i biblioteket og publisert for medlemmene.':'WOD lagra i det interne biblioteket som utkast.')
@@ -1020,14 +1113,18 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const complexSheet=complexDraftBlock&&<ComplexComposer key={complexDraftBlock} exercises={exercises} onAdd={addComposedComplex} onClose={()=>setComplexDraftBlock(null)}/>
  const openOfficeDetails=(step,blockId,key=null)=>{setOfficeWorkbench(false);setLibraryOpen(false);setActiveBlockId(blockId||'a');setEditingSelectedKey(key);if(key)setDoseLevelByKey(v=>({...v,[key]:overviewLevel}));setWizardStep(step)}
  const officeRows=(items,level)=>compactDoseRows(items.map(ex=>({ex,dose:doseForItem(ex,level),metric:quickDoseMetricFor(ex),fields:doseFieldsFor(ex),timed:isStationItem(ex)||isOptionalTimedReps(ex)||isInterval,strength:usesSetsForItem(ex)||canUsePrepSets(ex)})),level).map(row=>{const ex=items.find(x=>x.key===row.key),dose=doseForItem(ex,level);return {...row,hasLoad:doseFieldsFor(ex).load,loadMode:dose.loadMode,rirValue:dose.rirRange||String(dose.rir??'')}})
- if(officeMode&&officeWorkbench&&!assignedClientId&&!planContext)return <DesktopWodWorkbench name={name} setName={setName} format={format} formats={allFormats} onFormat={f=>{if(samspel&&f!==format){setError('Fjern aktivt Samspel i oppsettet før formatbyte.');return}chooseFormat(f,false)}} isComposite={isComposite} parts={architectParts} activeId={activeArchitectPart?.id} onPart={setActiveBlockId} level={overviewLevel} onLevel={setOverviewLevel} doseRows={officeRows} onLevelEdit={updateLevel} onItemEdit={updateItem} onDetails={(id,key)=>openOfficeDetails(3,id,key)} onRowAction={(key,action)=>{const ex=selected.find(x=>x.key===key);if(!ex)return;if(action==='remove')removeItem(ex);else moveByKey(key,action==='up'?-1:1)}} catalogue={[...exercises,...GOLF_EXERCISES,...REHAB_EXERCISES,...COMPLEX_EXERCISES]} onAdd={(ex,id)=>add(ex,isComposite?id:'a',null)} onAddPart={f=>{addMainPart(f,null);setPartSettings(null)}} partFormats={COMPOSITE_BLOCK_FORMATS.filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f))} onPartFormat={changePartFormat} onPartPatch={(id,patch)=>setCompositeBlocks(rows=>rows.map(b=>b.id===id?updateBuilderCompositeEmom(b,patch):b))} onPartMove={moveMainPart} onPartRemove={removeMainPart} onPartCopy={duplicatePart} onWarmup={()=>{openOfficeDetails(2,activeArchitectPart?.id);setWarmupPicker(true)}} onAdvanced={openOfficeDetails} onPreview={onPreview?()=>save({preventDefault(){}},{previewOnly:true}):null} onStage={onStage?()=>save({preventDefault(){}},{stageOnly:true}):null} onReview={()=>openOfficeDetails(4,activeArchitectPart?.id)} onCancel={onCancel?()=>{if(!selected.length||window.confirm('Avbryta? Ulagra endringar blir forkasta.'))onCancel()}:null} canRoundPattern={canRoundPattern} onRoundPattern={applyPartRoundPattern} issueFor={issueFor} notes={notes} setNotes={setNotes} stimulus={stimulus} setStimulus={setStimulus} error={error} notice={notice} busy={busy} loading={loading} undo={structuralUndo?.after===selected?structuralUndo.label:null} onUndo={undoStructuralEdit} mainTiming={isAmrap||isForTime?<label>{isAmrap?'AMRAP-tid (min)':'Tidsgrense (min)'}<input type="number" min="0" max="600" value={timeCap} onChange={e=>setTimeCap(e.target.value)}/></label>:isTimed?<><strong>Nytt intervall kvart</strong><div className="gg-emom-presets" role="group" aria-label="EMOM · hurtigval på PC">{[60,90,120,180,240,300,360,420].map(sec=><button type="button" key={sec} aria-pressed={emomEverySeconds===sec} onClick={()=>{setEmomIntervalMin(String(Math.floor(sec/60)));setEmomIntervalSec(String(sec%60))}}>{sec%60?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):sec/60+' min'}</button>)}</div><div className="gg-emom-clock-pair"><label>Intervall (min)<input type="number" min="0" max="60" step="1" value={emomIntervalMin} onChange={e=>setEmomIntervalMin(e.target.value)}/></label><label>Ekstra sekund<input type="number" min="0" max="59" step="1" value={emomIntervalSec} onChange={e=>setEmomIntervalSec(e.target.value)}/></label></div><strong>Tal intervall</strong><div className="gg-emom-presets" role="group" aria-label="Tal intervall · hurtigval på PC">{[3,4,5,6,8,10].map(n=>{const total=n*emomEverySeconds,valid=Number.isInteger(emomEverySeconds)&&emomEverySeconds>=5&&emomEverySeconds<=3600&&total<=36000;return <button type="button" key={n} disabled={!valid} aria-pressed={valid&&emomTotalSeconds===total} onClick={()=>{setMinutes(String(Math.floor(total/60)));setDurationSeconds(String(total%60))}}>{n}</button>})}</div><div className="gg-emom-clock-pair"><label>Total tid (min)<input type="number" min="0" max="600" step="1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label><label>Total tid (ekstra sekund)<input type="number" min="0" max="59" step="1" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value)}/></label></div><small role="status">{standaloneEmomIssue||emomTotalSeconds/emomEverySeconds+' intervall'}</small></>:null}/>
+ if(officeMode&&officeWorkbench&&!assignedClientId&&!planContext)return <DesktopWodWorkbench name={name} setName={setName} format={format} formats={allFormats} onFormat={f=>{if(samspel&&f!==format){setError('Fjern aktivt Samspel i oppsettet før formatbyte.');return}chooseFormat(f,false)}} isComposite={isComposite} parts={architectParts} activeId={activeArchitectPart?.id} onPart={setActiveBlockId} level={overviewLevel} onLevel={setOverviewLevel} doseRows={officeRows} onLevelEdit={updateLevel} onItemEdit={updateItem} onDetails={(id,key)=>openOfficeDetails(3,id,key)} onRowAction={(key,action)=>{const ex=selected.find(x=>x.key===key);if(!ex)return;if(action==='remove')removeItem(ex);else moveByKey(key,action==='up'?-1:1)}} catalogue={[...exercises,...GOLF_EXERCISES,...REHAB_EXERCISES,...COMPLEX_EXERCISES]} onAdd={(ex,id)=>add(ex,isComposite?id:'a',null)} onAddPart={f=>{addMainPart(f,null);setPartSettings(null)}} partFormats={COMPOSITE_BLOCK_FORMATS.filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f))} onPartFormat={changePartFormat} onPartPatch={(id,patch)=>setCompositeBlocks(rows=>rows.map(b=>b.id===id?updateBuilderCompositeEmom(b,patch):b))} onPartMove={moveMainPart} onPartRemove={removeMainPart} onPartCopy={duplicatePart} onWarmup={()=>{openOfficeDetails(2,activeArchitectPart?.id);setWarmupPicker(true)}} onAdvanced={openOfficeDetails} onPreview={onPreview?()=>save({preventDefault(){}},{previewOnly:true}):null} onStage={onStage?()=>save({preventDefault(){}},{stageOnly:true}):null} onReview={()=>openOfficeDetails(4,activeArchitectPart?.id)} onCancel={onCancel?()=>{exitBuilder()}:null} canRoundPattern={canRoundPattern} onRoundPattern={applyPartRoundPattern} issueFor={issueFor} notes={notes} setNotes={setNotes} stimulus={stimulus} setStimulus={setStimulus} error={error} notice={notice} busy={busy} loading={loading} undo={structuralUndo?.after===selected?structuralUndo.label:null} onUndo={undoStructuralEdit} mainTiming={isAmrap||isForTime?<label>{isAmrap?'AMRAP-tid (min)':'Tidsgrense (min)'}<input type="number" min="0" max="600" value={timeCap} onChange={e=>setTimeCap(e.target.value)}/></label>:isTimed?<><strong>Nytt intervall kvart</strong><div className="gg-emom-presets" role="group" aria-label="EMOM · hurtigval på PC">{[60,90,120,180,240,300,360,420].map(sec=><button type="button" key={sec} aria-pressed={emomEverySeconds===sec} onClick={()=>{setEmomIntervalMin(String(Math.floor(sec/60)));setEmomIntervalSec(String(sec%60))}}>{sec%60?Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):sec/60+' min'}</button>)}</div><div className="gg-emom-clock-pair"><label>Intervall (min)<input type="number" min="0" max="60" step="1" value={emomIntervalMin} onChange={e=>setEmomIntervalMin(e.target.value)}/></label><label>Ekstra sekund<input type="number" min="0" max="59" step="1" value={emomIntervalSec} onChange={e=>setEmomIntervalSec(e.target.value)}/></label></div><strong>Tal intervall</strong><div className="gg-emom-presets" role="group" aria-label="Tal intervall · hurtigval på PC">{[3,4,5,6,8,10].map(n=>{const total=n*emomEverySeconds,valid=Number.isInteger(emomEverySeconds)&&emomEverySeconds>=5&&emomEverySeconds<=3600&&total<=36000;return <button type="button" key={n} disabled={!valid} aria-pressed={valid&&emomTotalSeconds===total} onClick={()=>{setMinutes(String(Math.floor(total/60)));setDurationSeconds(String(total%60))}}>{n}</button>})}</div><div className="gg-emom-clock-pair"><label>Total tid (min)<input type="number" min="0" max="600" step="1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></label><label>Total tid (ekstra sekund)<input type="number" min="0" max="59" step="1" value={durationSeconds} onChange={e=>setDurationSeconds(e.target.value)}/></label></div><small role="status">{standaloneEmomIssue||emomTotalSeconds/emomEverySeconds+' intervall'}</small></>:null}/>
  if(directEdit)return <><KlarwerkEditSurface planScope={planContext?{clientName:planContext.clientName,sessionTitle:planContext.sessionTitle}:null} onAddComplex={id=>setComplexDraftBlock(id)} name={name} parts={logicalParts} canRoundPattern={canRoundPattern} onRoundPattern={applyPartRoundPattern} blocks={isComposite?compositeBlocks:[]} selected={selected} format={format} level={overviewLevel} initialKey={editingSelectedKey} initialPart={partSettings||(editTarget?.kind==='part'&&!fullEditor?editTarget.partId:null)} exercises={exercises} summary={x=>isRow(x)?(x.rowValue?x.rowUnit==='min'||x.rowUnit==='s'?formatCardTime(Number(x.rowValue)*(x.rowUnit==='min'?60:1)):x.rowValue+' '+x.rowUnit:'Vel mengd'):architectDose(x,'rx')} metricFor={quickDoseMetricFor} fieldsFor={doseFieldsFor} isRow={isRow} allowSets={x=>usesSetsForItem(x)||canUsePrepSets(x)} isPrep={isPrepItem} canAlternative={canUsePrepAlternative} alternativeIdentity={prepAlternativeIdentity} cardio={prepCardioExercise} updateLevel={updateDirectLevel} sideOptions={WOD_SIDE_OPTIONS} canSelectSide={isSideSelectableExercise} updateItem={updateItem} updateRow={updateDirectRow} updatePart={(id,patch)=>setCompositeBlocks(rows=>rows.map(b=>b.id===id?updateBuilderCompositeEmom(b,patch):b))} changePartFormat={changePartFormat} EmomLayoutChoice={EmomLayoutChoice} formats={COMPOSITE_BLOCK_FORMATS.filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f))} onAdd={(id,x)=>add(x,id,null)} onReplace={(old,x)=>add(x,old.blockId,old.key)} onDuplicate={duplicateItem} onRemove={removeItem} onMove={moveByKey} canReplace={canReplaceItem} canDuplicate={canDuplicateItem} onAdvanced={openFullEditor} onSave={e=>save(e,{publishOverride:planContext?false:!!officeSource.current?.is_published})} onCancel={()=>{if(!selected.length||window.confirm('Forkasta ulagret endring?'))onCancel?.()}} onAddPart={()=>{openFullEditor();setPartAddPicker(true)}} onWarmup={!logicalParts.some(p=>p.warmup_group||p.purpose==='prep')?()=>{openFullEditor();setWarmupInfo(null);setWarmupPicker(true)}:null} error={error} busy={busy} undo={structuralUndo?.after===selected?structuralUndo.label:null} onUndo={undoStructuralEdit} issues={issueFor} notes={notes} stimulus={stimulus} intensity={intensity} setNotes={setNotes} setStimulus={setStimulus} setIntensity={setIntensity} setName={setName}/>{complexSheet}</>
  return <div ref={wizardTopRef} className={'wod-builder gg-architect wod-builder-step-'+wizardStep+(libraryOpen?' wod-library-open':'')+(officeMode?' gg-desktop-wod-production':' gg-sixstep-mobile')+(editingWodId||editWodId||planContext?' gg-sixstep-edit':'')+(isComposite?' gg-logical-composite':'')+(mobileFlow?' gg-three-stage gg-three-stage-'+mobileStage+(!assignedClientId||builderMode==='build'?' gg-studio-v2':''):'')}>
   {complexSheet}
-  {fullEditor&&mobileFlow&&((editingWodId&&canPublishWod&&!assignedClientId&&!planContext)||(planContext&&onSavePlanWod&&selected.length>0))&&<button className="secondary-button gg-klar-back-direct" type="button" onClick={()=>{setLibraryOpen(false);setPartSettings(null);setPartAddPicker(false);setWarmupPicker(false);setEditingSelectedKey(null);setFullEditor(false)}}>← Tilbake til enkel redigering</button>}{mobileFlow&&(!assignedClientId||builderMode==='build')&&<header className="gg-sixstep-header" {...swipeSteps}><div><button type="button" aria-label="Tilbake" disabled={busy||mobileStageIndex===0&&!onCancel&&!assignedClientId} onClick={()=>{const idx=mobileStageIndex;if(idx>0){navigateMobileStage(MOBILE_WOD_STEPS[idx-1])}else if(onCancel){if(!selected.length||window.confirm('Avbryta? Ulagra endringar blir forkasta.'))onCancel()}else if(assignedClientId)setBuilderMode('library')}}><ArrowLeft size={19} aria-hidden="true"/></button><strong>{mobileStage===0?"Ny WOD":name||"Ny WOD"}</strong><small>Steg {mobileStageIndex+1}/3</small></div>{!libraryOpen&&mobileStepNav}</header>}
+  {fullEditor&&mobileFlow&&((editingWodId&&canPublishWod&&!assignedClientId&&!planContext)||(planContext&&onSavePlanWod&&selected.length>0))&&<button className="secondary-button gg-klar-back-direct" type="button" onClick={()=>{setLibraryOpen(false);setPartSettings(null);setPartAddPicker(false);setWarmupPicker(false);setEditingSelectedKey(null);setFullEditor(false)}}>← Tilbake til enkel redigering</button>}{mobileFlow&&(!assignedClientId||builderMode==='build')&&<header className="gg-sixstep-header" {...swipeSteps}><div><button type="button" aria-label="Tilbake" disabled={busy||mobileStageIndex===0&&!onCancel&&!assignedClientId} onClick={()=>{const idx=mobileStageIndex;if(idx>0){navigateMobileStage(MOBILE_WOD_STEPS[idx-1])}else if(onCancel){exitBuilder()}else if(assignedClientId)setBuilderMode('library')}}><ArrowLeft size={19} aria-hidden="true"/></button><strong>{mobileStage===0?"Ny WOD":name||"Ny WOD"}</strong><small>Steg {mobileStageIndex+1}/3</small></div>{!libraryOpen&&mobileStepNav}</header>}
   {officeMode&&<nav className="gg-production-ribbon" aria-label="WOD prosjektsteg">{!assignedClientId&&!planContext&&<button type="button" onClick={()=>{setLibraryOpen(false);setPartSettings(null);setWarmupPicker(false);setSamspelHelp(false);setShowArchitectIssues(false);setOfficeWorkbench(true)}}>← Programmeringsbord</button>}<div><strong>WOD PRODUKSJON</strong><small>{editingWodId?'Eksisterande prosjekt':'Ny kladd'} · {selected.length} øvingar</small></div>{['Format','Rammer','Øvingsstruktur','Dosering','Godkjenning'].map((label,i)=><button type="button" key={label} aria-current={wizardStep===i?'step':undefined} onClick={()=>{setLibraryOpen(false);setWizardStep(i)}}>{i+1}. {label}</button>)}{onPreview&&<button type="button" className="primary-button" disabled={busy||loading||!selected.length} onClick={()=>save({preventDefault(){}},{previewOnly:true})}>Test kladd på nettbrett</button>}{onStage&&<button type="button" className="secondary-button" disabled={busy||loading||!selected.length} onClick={()=>save({preventDefault(){}},{stageOnly:true})}>Lagre arbeidskopi i prosjekt</button>}</nav>}
   {officeMode&&<div className="gg-wod-project-inspector" aria-label="WOD prosjektoversikt"><header><strong>{name||'Ny WOD'}</strong><span>{format} · {automaticScoreLabel}</span><small>{architectIssues.length+(samspelProblem?1:0)?'Kontrollpunkt: '+(architectIssues.length+(samspelProblem?1:0)):'Ingen kjende doseringsavvik · full validering ved test/lagring'}</small></header><div className="gg-wod-project-parts">{architectParts.map(part=><section key={part.id}><button type="button" className="gg-wod-project-part-title" onClick={()=>{setActiveBlockId(part.id);setLibraryOpen(false);setWizardStep(2)}}><strong>{part.title||format}</strong><span>{part.group.length} øvingar</span></button>{part.group.map(item=><button type="button" key={item.key} className="gg-wod-project-item" onClick={()=>{setActiveBlockId(part.id);setEditingSelectedKey(item.key);setLibraryOpen(false);setWizardStep(3)}}><span>{item.name}</span><small>{issueFor(item)?'! '+issueFor(item):item.is_rest?'Pause':doseForItem(item).reps?doseForItem(item).reps+' reps':'Dosering'}</small></button>)}</section>)}</div></div>}
-  {(!assignedClientId||builderMode==='build')&&<div className="training-heading wod-builder-heading"><div><div className="section-kicker">GARASJEGYM · PROGRAMMERINGSVERKSTAD</div><h3>{editingWodId?'Rediger WOD':'WOD Studio'}</h3><p>Bygg, tilpass og publiser treningsøkter i GarasjeGym.</p></div><div className="wod-builder-heading-actions"><span className="count-pill"><WandSparkles size={14}/> PRO</span>{onCancel&&<button type="button" className="secondary-button" onClick={()=>{if((editingWodId||selected.length>0)&&!window.confirm('Avbryta? Ulagra endringar i WOD-byggaren blir forkasta.'))return;onCancel()}}>{projectDraft?'Avbryt · prosjektbord':'Avbryt · WOD-bibliotek'}</button>}</div></div>}
+  {draftKey&&draftStatus&&<div className="wod-help">
+   <span role="status">{draftStatus==='unavailable'?'Kan ikkje lagra kladd i denne fana. Lagra WOD-en før du går vidare.':draftStatus==='restored'?'Kladd henta frå denne fana.':'Kladd lagra i denne fana.'}</span>
+   {draftStatus!=='unavailable'&&<button type="button" className="text-button" disabled={busy} onClick={discardDraft}>Forkast kladd</button>}
+  </div>}
+  {(!assignedClientId||builderMode==='build')&&<div className="training-heading wod-builder-heading"><div><div className="section-kicker">GARASJEGYM · PROGRAMMERINGSVERKSTAD</div><h3>{editingWodId?'Rediger WOD':'WOD Studio'}</h3><p>Bygg, tilpass og publiser treningsøkter i GarasjeGym.</p></div><div className="wod-builder-heading-actions"><span className="count-pill"><WandSparkles size={14}/> PRO</span>{onCancel&&<button type="button" className="secondary-button" onClick={()=>{exitBuilder()}}>{projectDraft?'Avbryt · prosjektbord':'Avbryt · WOD-bibliotek'}</button>}</div></div>}
   {(!assignedClientId||builderMode==='build')&&(mobileFlow||wizardStep!==0||selected.length>0)&&<section className="gg-architect-overview" aria-label="Heilskap i WOD-en">
    {planContext&&<small className="gg-architect-scope">PT · {planContext.clientName} · {planContext.sessionTitle} · Berre denne planøkta</small>}
    <div className="gg-architect-heading"><label><span>WOD-namn</span><input aria-label="WOD-namn" value={name} onChange={e=>setName(e.target.value)} maxLength={120}/></label><button type="button" className="primary-button" disabled={busy||loading} onClick={()=>save({preventDefault(){}})}><Save size={16}/>{busy?'Lagrar':projectDraft?'Lagra arbeidskopi':'Lagra'}</button></div>
