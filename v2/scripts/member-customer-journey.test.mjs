@@ -231,3 +231,26 @@ test('KLEINWERK final: customer requests wait for current roster and watch reque
 })
 
 test('unverified PT results are excluded before exercise frequency aggregation',()=>{const frequency=src('../src/components/ExerciseFrequency.jsx');assert.match(frequency,/logs:canShowPerformed\?logs:\[\]/);assert.match(frequency,/activeKind=!canShowPerformed&&kind==='performed'\?'all':kind/)})
+
+
+test('BEDIENWERK: the Settings gear always opens Settings after Help',()=>{
+ const app=src('../src/App.jsx')
+ const fn=name=>app.split('\n').find(line=>line.trim().startsWith('function '+name+'('))
+ const handler=app.match(/onClick=\{\(\)=>(\{[^{}]*\}|[^}]+)\} aria-label="Innstillingar"/)?.[1]
+ const tab=app.match(/initialTab=\{(active==='profil'&&helpTopic\?'help'[^}]+)\}/)?.[1]
+ assert.ok(handler&&tab)
+ const entry=Function(
+  "let active='oversikt',helpTopic=null,navigationStack=[];\n"+
+  "const setActive=v=>active=v,setHelpTopic=v=>helpTopic=v,setNavigationStack=fn=>navigationStack=fn(navigationStack),synchronNavigation=n=>n,synchronContext={current:null};\n"+
+  ['openHelp','navigateTo','navigateBack'].map(fn).join('\n')+
+  "\nreturn {openHelp,navigateBack,gear:()=>"+handler+",current:()=>[active,"+tab+",navigationStack.length]};"
+ )
+ for(const closeHelp of [false,true]){
+  const ui=entry()
+  ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
+  if(closeHelp){ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','home',0])}
+  ui.gear();assert.deepEqual(ui.current(),['profil','settings',1])
+  ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','home',0])
+  ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
+ }
+})
