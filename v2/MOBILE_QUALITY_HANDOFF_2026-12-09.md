@@ -71,7 +71,9 @@ into production without the normal release gate.
   pre-save check is not a database transaction lock.
   Direct and plan assignments now confirm each requested ID before showing
   success. An ambiguous response keeps the draft open and prevents a blind
-  second save. The coach is told where to check before trying again.
+  second save. The coach is told where to check before trying again. The WOD
+  week planner can verify the same dated assignment on retry with an
+  unchanged draft, without inserting a duplicate.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

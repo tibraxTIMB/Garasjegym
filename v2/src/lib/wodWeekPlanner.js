@@ -30,17 +30,18 @@ export async function savePlannedDaily(db,{wod,date,targetClassId=null,published
 }
 export async function savePlannedAssignment(db,{wod,memberId,date,time='',deadline='',note='',requestId}){
  validatePlan({wod,date,time,deadline,mode:'assign'})
+ if(!requestId)throw Error('Tildelinga manglar ein lagringsreferanse. Opna tildelinga på nytt.')
  const {data:{user},error:authError}=await db.auth.getUser()
  if(authError||!user)throw Error('Logg inn på nytt.')
  const [row]=makeDirectRows({memberId,actorId:user.id,wods:[wod],scheduleDate:date,scheduleTime:time,deadline,note})
  const {data:existing,error}=await db.from('pt_wod_assignments').select('id,status,scheduled_date,scheduled_time,due_date,coach_note,assigned_by,member_id,wod_id').eq('member_id',memberId).eq('wod_id',wod.id).in('status',['assigned','in_progress']).maybeSingle()
  if(error)throw error
  if(existing){
-  if(existing.id===requestId&&existing.assigned_by===user.id&&existing.scheduled_date===date&&String(existing.scheduled_time||'').slice(0,5)===time&&(existing.due_date||'')===deadline&&(existing.coach_note||'')===note.trim())return existing
+  if(existing.id===requestId&&existing.member_id===memberId&&existing.wod_id===wod.id&&['assigned','in_progress'].includes(existing.status)&&existing.assigned_by===user.id&&existing.scheduled_date===date&&String(existing.scheduled_time||'').slice(0,5)===time&&(existing.due_date||'')===deadline&&(existing.coach_note||'')===note.trim())return existing
   throw Error('WOD-en er allereie aktivt tildelt kunden. Flytt den eksisterande tildelinga i PT-planen i staden.')
  }
  const result=await db.from('pt_wod_assignments').insert({...row,id:requestId}).select('id').single()
- if(result.error||!result.data?.id)throw result.error||Error('Tildelinga vart ikkje stadfesta.')
+ if(result.error||result.data?.id!==requestId)throw Error('Tildelinga vart ikkje stadfesta. Prøv igjen med same kladd for å kontrollera lagringa.')
  return result.data
 }
 export function visibleWeekAssignments(rows,days){return rows.filter(r=>days.includes(r.scheduled_date)&&['assigned','in_progress','completed'].includes(r.status))}

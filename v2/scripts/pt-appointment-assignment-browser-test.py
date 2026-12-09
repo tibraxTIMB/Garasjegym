@@ -14,6 +14,7 @@ ORIGIN, SYNTH, STAFF, MEMBER, PLAN, SLOT, FOREIGN, NOW, encode = [
     fixtures[key] for key in ("ORIGIN", "SYNTH", "STAFF", "MEMBER", "PLAN", "SLOT", "FOREIGN", "NOW", "encode")
 ]
 BASELINE = os.getenv("PT_APPOINTMENT_BASELINE") == "1"
+WEEK_BASELINE = os.getenv("PT_WEEK_BASELINE") == "1"
 APPOINTMENT="00000000-0000-4000-8000-000000000605"
 WOD="00000000-0000-4000-8000-000000000606"
 
@@ -29,6 +30,7 @@ def test(browser, case):
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(auth))+")")
 
     plan_mode=case.startswith("plan-")
+    week_mode=case.startswith("week-")
     plan={"id":PLAN,"client_id":MEMBER,"status":"active","archived_at":None,"title":"Syntetisk treningsplan","start_date":"2026-12-07","weeks":3,"flow_unlock_mode":"open"}
     appointment={"id":APPOINTMENT,"client_id":MEMBER,"title":"Syntetisk avtale","starts_at":"2026-12-09T16:00:00+00:00","duration_minutes":45,"status":"planned","attendance_status":"scheduled"}
     selected_wod={"id":WOD,"name":"Syntetisk WOD","format":"AMRAP","duration_minutes":8,"movements":"Ro","is_published":True}
@@ -50,18 +52,28 @@ def test(browser, case):
             assert query.get("select")==["id"],query
             payload=req.post_data_json
             writes.append(payload)
+            if week_mode:
+                assert scalar and not isinstance(payload,list) and payload["member_id"]==MEMBER and payload["assigned_by"]==STAFF,payload
+                assert payload["wod_id"]==WOD and payload["scheduled_time"]=="17:15" and payload["due_date"]=="2026-12-12",payload
+                if case=="week-wrong": return reply({"id":FOREIGN},201)
+                if case=="week-lost": return reply({"message":"Syntetisk kvittering mista"},500)
+                return reply({"id":payload["id"]},201)
             if BASELINE or case.endswith("wrong"):return reply([{"id":FOREIGN}],201)
             if case.endswith("unconfirmed"):return reply([],201)
             return reply([{"id":row["id"]} for row in payload],201)
         if req.method!="GET": off.append((req.method,table)); return reply({},403)
         if table=="user":return reply(user)
-        if table=="profiles":return reply([member] if query.get("role")==["eq.member"] else staff if scalar else [staff])
+        if table=="profiles":return reply([member] if query.get("role")==["eq.member"] or week_mode and not scalar else staff if scalar else [staff])
         if table=="member_preferences":
             pref={"preferred_display_mode":"advanced"}
             return reply(pref if scalar else [pref])
         if table=="pt_programs": return reply(plan if scalar else [plan])
         if table=="pt_program_sessions": return reply([])
         if table=="wods":return reply([selected_wod])
+        if week_mode and table=="pt_wod_assignments" and "id,status,scheduled_date" in query.get("select",[""])[0]:
+            assert query.get("member_id")==["eq."+MEMBER] and query.get("wod_id")==["eq."+WOD],query
+            persisted=[writes[0]] if writes and case=="week-lost" else []
+            return reply(persisted[0] if scalar and persisted else None if scalar else persisted)
         if table=="pt_sessions":
             if "id" in query:
                 reads.append(query)
@@ -79,6 +91,31 @@ def test(browser, case):
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.clock.set_fixed_time(NOW)
     page.goto(ORIGIN+"/Garasjegym/",wait_until="domcontentloaded")
+    if week_mode:
+        page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="WOD-bibliotek",exact=True).tap()
+        page.get_by_role("button",name="Handlingar: Syntetisk WOD",exact=True).tap()
+        page.get_by_role("dialog",name="Handlingar for Syntetisk WOD").get_by_role("button",name="Tildel til kunde",exact=True).tap()
+        dialog=page.get_by_role("dialog",name="Planlegg WOD-veka")
+        dialog.get_by_role("combobox",name="Kunde",exact=True).select_option(MEMBER)
+        dialog.locator('input[type="time"]').fill("17:15")
+        dialog.get_by_label("Frist (valfri)",exact=True).fill("2026-12-12")
+        note=dialog.get_by_role("textbox",name="PT-notat")
+        note.fill("Same kladd ved ny kontroll")
+        save=dialog.get_by_role("button",name="Tildel økt",exact=True)
+        save.tap()
+        if WEEK_BASELINE or case=="week-correct":
+            expect(dialog.get_by_role("status").filter(has_text="er tildelt.")).to_be_visible()
+        else:
+            expect(dialog.get_by_role("alert")).to_contain_text("Tildelinga vart ikkje stadfesta")
+            expect(dialog.get_by_role("status").filter(has_text="er tildelt.")).to_have_count(0)
+            expect(note).to_have_value("Same kladd ved ny kontroll")
+            if case=="week-lost":
+                save.tap()
+                expect(dialog.get_by_role("status").filter(has_text="er tildelt.")).to_be_visible()
+        assert len(writes)==1 and not errors and not off,(writes,errors,off)
+        print(f"{case}: "+("baseline falsely reports success for wrong calendar acknowledgement" if WEEK_BASELINE else "verified calendar assignment/retry without double write"),flush=True)
+        context.close()
+        return
     page.locator(".gg-pt-home-shortcut").tap()
     page.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk kunde",exact=False).tap()
     page.get_by_role("button",name="Tildel WOD",exact=True).first.tap()
@@ -123,5 +160,5 @@ def test(browser, case):
 if __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-        for case in (["baseline"] if BASELINE else ["correct","moved","cancelled","foreign","direct-wrong","direct-unconfirmed","plan-correct","plan-wrong","plan-unconfirmed"]): test(browser,case)
+        for case in (["baseline"] if BASELINE else ["week-wrong"] if WEEK_BASELINE else ["correct","moved","cancelled","foreign","direct-wrong","direct-unconfirmed","plan-correct","plan-wrong","plan-unconfirmed","week-correct","week-wrong","week-lost"]): test(browser,case)
         browser.close()
