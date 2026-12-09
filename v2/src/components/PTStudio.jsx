@@ -101,7 +101,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  useEffect(()=>{let live=true;setCalendarData({clientId:'',assignments:[],appointments:[],error:''});setMoveTarget(null);setDirectMoveTarget(null);if(!authorizedClient)return()=>{live=false};Promise.all([supabase.from('pt_wod_assignments').select('*,wods(id,name,duration_minutes)').eq('member_id',clientId).neq('status','cancelled').limit(200),readCoachAppointmentWindows(supabase,clientId)]).then(([a,p])=>{if(live)setCalendarData({clientId,assignments:(a.data||[]).filter(x=>x.member_id===clientId),appointments:(p.data||[]).filter(x=>x.client_id===clientId),error:[a.error,p.error].filter(Boolean).map(e=>e.message).join(' · ')})}).catch(e=>{if(live)setCalendarData({clientId,assignments:[],appointments:[],error:e.message})});return()=>{live=false}},[clientId,authorizedClient,rosterScope,calendarRevision])
  const calendar=authorizedClient&&calendarData.clientId===clientId?calendarData:{assignments:[],appointments:[],error:''}
  useEffect(()=>{setAssignRequest(null);setFocusedPtReview(null);setShowSession(false);setSessionDraft({title:'',wod_id:'',scheduled_date:'',schedule_time:'',week_no:'1',day_no:'1',session_kind:'training',focus_area:'',estimated_minutes:'45',notes:'',agenda:'',materials:'',preparation:''})},[clientId])
- const openClientAssignment=(date='',mode,wodId)=>{if(clientId&&selectedMember){setFocusedPtReview(null);setAssignRequest({clientId,id:crypto.randomUUID(),date:typeof date==='string'?date:'',mode,wodId})}}
+ const openClientAssignment=(date='',mode,wodId,appointmentId)=>{if(clientId&&selectedMember){setFocusedPtReview(null);setAssignRequest({clientId,id:crypto.randomUUID(),date:typeof date==='string'?date:'',mode,wodId,appointmentId})}}
  const refreshCalendar=()=>setCalendarRevision(n=>n+1)
  const [intakePreview,setIntakePreview] = useState(null)
  const [rankCounts,setRankCounts] = useState(null)
@@ -193,6 +193,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const flowClientRows=ptFlowRows(activeProgram,clientSessions)
  const nextAction=ptNextAction(flowClientRows)
  const {primary:nextAppointment,later:laterAppointment}=coachAppointmentOverview(calendar.appointments,{clientId,hasTrainingAction:!!(nextAction.next||nextAction.review)})
+ const directAppointmentAssignment=!officeMode&&nextAppointment?.id&&Date.parse(nextAppointment.starts_at)>Date.now()
  const nextClientSession=nextAction.next
  const wodUsage=clientWodUsage({clientId,programs,sessions,assignments:calendar.assignments})
  const previousPt=priorPtReferences({clientId,wodId:nextClientSession?.wod_id,assignments:calendar.assignments,programs,sessions,excludeId:nextClientSession?.id})
@@ -776,7 +777,9 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     </button>}
     <div className="gg-pt-intent-actions">
       {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>openClientAssignment()}>Tildel WOD</button>}
-      <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setLocalAppointmentId(null);followupTab('pt-timar')}}>PT-avtalar</button>
+      {directAppointmentAssignment
+       ?<button type="button" className="secondary-button" disabled={busy} onClick={()=>openClientAssignment('','appointment',undefined,nextAppointment.id)}>Tildel WOD til timen</button>
+       :<button type="button" className="secondary-button" disabled={busy} onClick={()=>{setLocalAppointmentId(null);followupTab('pt-timar')}}>PT-avtalar</button>}
       {!officeMode&&typeof onPrepareSynchron==='function'&&<button type="button" className="secondary-button" disabled={busy} aria-expanded={syncOpen} onClick={()=>setSyncOpen(v=>!v)}>Fellesøkt</button>}
     </div>
     {!officeMode&&syncOpen&&typeof onPrepareSynchron==='function'&&<SynchronPreparation key={clientId} wods={wods} members={members} leaderId={profile.id} initialMemberId={clientId} onPrepare={onPrepareSynchron}/>}
@@ -849,7 +852,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {error&&<p className="auth-error" role="alert">{error}</p>}
   </section></div>})()}
   {openWodPicker?.clientId===clientId&&authorizedClient&&activeProgram?.id===openWodPicker.session.program_id&&(()=>{const s=openWodPicker.session;return <div className="pt2-modal-backdrop" onClick={()=>setOpenWodPicker(null)}><section className="pt2-modal pt-plan-picker-modal" role="dialog" aria-modal="true" aria-label="WOD til økta" onClick={e=>e.stopPropagation()}><WodPicker compact wods={wods} usage={wodUsage} selectedIds={s.wod_id?[s.wod_id]:[]} multiple={false} onChange={ids=>attachWodToSession(openWodPicker,ids[0]||'')} onCancel={()=>setOpenWodPicker(null)} title="WOD til økta" hint="Søk i heile WOD-biblioteket."/>{error&&<p className="auth-error" role="alert">{error}</p>}</section></div>})()}
-  {assignRequest?.clientId===clientId&&selectedMember&&<PTScheduleDialog key={assignRequest.id} clientId={clientId} clientName={selectedMember.display_name} program={activeProgram} existing={clientSessions} wods={wods} usage={wodUsage} appointments={calendar.appointments} initialDate={assignRequest.date} initialMode={assignRequest.mode} initialWodId={assignRequest.wodId} onClose={check=>{setAssignRequest(null);if(check){refreshCalendar();load(true)}}} onSaved={(count,mode)=>{setAssignRequest(null);setNotice(count+' WOD-ar '+(mode==='plan'?'lagde inn i treningsplanen.':'tildelte kunden.'));refreshCalendar();load();if(mode==='plan')setTab('plan')}}/>}
+  {assignRequest?.clientId===clientId&&selectedMember&&<PTScheduleDialog key={assignRequest.id} clientId={clientId} clientName={selectedMember.display_name} program={activeProgram} existing={clientSessions} wods={wods} usage={wodUsage} appointments={calendar.appointments} initialAppointmentId={assignRequest.appointmentId} initialDate={assignRequest.date} initialMode={assignRequest.mode} initialWodId={assignRequest.wodId} onClose={check=>{setAssignRequest(null);if(check){refreshCalendar();load(true)}}} onSaved={(count,mode)=>{setAssignRequest(null);setNotice(count+' WOD-ar '+(mode==='plan'?'lagde inn i treningsplanen.':'tildelte kunden.'));refreshCalendar();load();if(mode==='plan')setTab('plan')}}/>}
   {directMoveTarget?.member_id===clientId&&staff&&selectedMember&&<PTDirectMoveDialog key={directMoveTarget.id} assignment={directMoveTarget} clientId={clientId} onClose={()=>setDirectMoveTarget(null)} onSaved={()=>{setDirectMoveTarget(null);setNotice('Tidspunktet er oppdatert.');refreshCalendar()}}/>}
   {moveTarget&&activeProgram&&authorizedClient&&selectedMember&&moveTarget.session.program_id===activeProgram.id&&(()=>{
    const {session,fromMenu}=moveTarget

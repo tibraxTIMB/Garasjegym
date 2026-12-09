@@ -53,6 +53,7 @@ wait_local "http://127.0.0.1:$ACTA_PORT/ui-audit.html"
 for scenario in FORM_PERSONAL_TRAINING FORM_OSLO_WOD FORM_SKILL_FOCUS; do
   env "$scenario=1" python3 scripts/formwerk-home-browser-test.py
 done | tee "$logs/member-home.log"
+FORM_PERSONAL_TRAINING=1 FORM_PERSONAL_PLAN_KIND=training_plan FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py | tee "$logs/member-plan-without-course.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/weekly-detail.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=blocked FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-fallback.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_RACE=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-order.log"

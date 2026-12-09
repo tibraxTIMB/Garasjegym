@@ -141,6 +141,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     const recommendation=memberNextTraining({program:activeProgram,nextSession,assignments:remainingAssignments})
     const personal=compactNextSession(recommendation)
     const hasWorkout=!!personal&&!error
+    const activeCourseLink=dashboardEnabled&&dashboard?.courses?.some(course=>course.id===activeProgram?.id)
     const workoutGroup=hasWorkout&&renderDailyWorkout
       ?<section className="gg-adaptive-workouts" aria-label="Økter">{personal}{renderDailyWorkout(true)}</section>
       :<>{renderDailyWorkout?.(false)}{personal}</>
@@ -148,7 +149,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     return <>{workoutGroup}
       {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
       {dashboardEnabled&&renderDashboard(dashboard)}
-      {!error&&recommendation?.kind==='assignment'&&nextSession&&onOpenPlan
+      {!error&&!activeCourseLink&&recommendation?.kind==='assignment'&&nextSession&&onOpenPlan
         ?<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>Sjå treningsplanen</button>
         :dashboard?.assignments?.total>(recommendation?.kind==='assignment'?1:0)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
     </>

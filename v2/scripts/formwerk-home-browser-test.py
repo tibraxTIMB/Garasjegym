@@ -19,6 +19,7 @@ DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
 DETAIL_STATUS=os.getenv("FORM_DETAIL_STATUS","")
 DETAIL_NOTE=os.getenv("FORM_DETAIL_NOTE","")
 DETAIL_RETRY=os.getenv("FORM_DETAIL_RETRY","")
+PERSONAL_PLAN_KIND=os.getenv("FORM_PERSONAL_PLAN_KIND","intro")
 LEGACY_CAP=os.getenv("FORM_WEEK_LEGACY_CAP","0")=="1"
 DETAIL_LOG="00000000-0000-4000-8000-000000000099"
 ORIGINAL_STAMP="2026-12-09T13:00:00.123456+00:00"
@@ -101,7 +102,7 @@ def test(browser, role, w, h):
             row={"wod_id":assigned_wod["id"],"scheduled_date":date,"wods":assigned_wod}
             return reply([row] if PERSONAL and "target_class_id," in q.get("select",[""])[0] else row)
         if PERSONAL and path=="pt_programs":
-            return reply([{"id":PLAN,"client_id":ACTOR,"title":"Kursplan","status":"active","start_date":ACTIVE_DAY,"weeks":2,"program_type":"intro","flow_unlock_mode":"open"}])
+            return reply([{"id":PLAN,"client_id":ACTOR,"title":"Kursplan","status":"active","start_date":ACTIVE_DAY,"weeks":2,"program_type":PERSONAL_PLAN_KIND,"flow_unlock_mode":"open"}])
         if PERSONAL and path=="pt_program_sessions":
             return reply([{"id":PLAN_SESSION,"program_id":PLAN,"title":"Kursøkt på laurdag","status":"planned","sequence_no":1,"week_no":1,"day_no":4,"scheduled_date":"2026-12-12","session_kind":"training","wod_id":WODID}])
         if PERSONAL and path=="pt_wod_assignments":
@@ -335,7 +336,14 @@ def test(browser, role, w, h):
                 print(json.dumps({"case":f"assigned-start-{w}x{h}","receipt":ASSIGNMENT_LAUNCH,"exact_read":True}),flush=True)
                 return
             nav=page.get_by_role("navigation",name="Hovudnavigasjon")
-            page.get_by_role("button",name="Sjå treningsplanen").click()
+            plan_link=page.get_by_role("button",name="Sjå treningsplanen")
+            if PERSONAL_PLAN_KIND=="intro":
+                course=page.get_by_role("button",name=re.compile(r"Introkurs.*Kursplan"))
+                expect(course).to_be_visible()
+                expect(plan_link).to_have_count(0)
+                course.click()
+            else:
+                plan_link.click()
             expect(page.get_by_role("heading",name="Min treningsplan")).to_be_visible()
             expect(page.get_by_role("heading",name="Kursøkt på laurdag")).to_be_visible()
             nav.get_by_role("button",name="Heim",exact=True).click()

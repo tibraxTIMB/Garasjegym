@@ -30,6 +30,7 @@ def test(browser, case):
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(auth))+")")
 
     plan_mode=case.startswith("plan-")
+    shortcut=case.startswith("shortcut-")
     week_mode=case.startswith("week-")
     plan={"id":PLAN,"client_id":MEMBER,"status":"active","archived_at":None,"title":"Syntetisk treningsplan","start_date":"2026-12-07","weeks":3,"flow_unlock_mode":"open"}
     appointment={"id":APPOINTMENT,"client_id":MEMBER,"title":"Syntetisk avtale","starts_at":"2026-12-09T16:00:00+00:00","duration_minutes":45,"status":"planned","attendance_status":"scheduled"}
@@ -79,7 +80,7 @@ def test(browser, case):
                 reads.append(query)
                 assert query.get("id")==["eq."+APPOINTMENT] and query.get("client_id")==["eq."+MEMBER],query
                 def one(row): return reply(row if scalar else [row])
-                if case=="moved": return one({**appointment,"starts_at":"2026-12-09T18:00:00+00:00"})
+                if case in ("moved","shortcut-moved"): return one({**appointment,"starts_at":"2026-12-09T18:00:00+00:00"})
                 if case=="cancelled": return reply(None if scalar else [])
                 if case=="foreign": return one({**appointment,"id":FOREIGN})
                 return one({**appointment,"starts_at":"2026-12-09T16:00:00Z"})
@@ -118,21 +119,31 @@ def test(browser, case):
         return
     page.locator(".gg-pt-home-shortcut").tap()
     page.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk kunde",exact=False).tap()
-    page.get_by_role("button",name="Tildel WOD",exact=True).first.tap()
+    if shortcut:
+        now=page.get_by_role("region",name="Neste handling")
+        expect(now.get_by_role("button",name="PT-avtalar",exact=True)).to_have_count(0)
+        now.get_by_role("button",name="Tildel WOD til timen",exact=True).tap()
+    else:
+        page.get_by_role("button",name="Tildel WOD",exact=True).first.tap()
     dialog=page.get_by_role("dialog",name="Tildel WOD til Syntetisk kunde")
     dialog.get_by_role("button",name="Syntetisk WOD",exact=False).tap()
     dialog.get_by_role("button",name="Bruk val (1)",exact=True).tap()
     if plan_mode:
         dialog.get_by_role("button",name="Treningsplan",exact=True).tap()
     else:
-        dialog.get_by_role("button",name="Eksisterande PT-avtale",exact=True).tap()
         select=dialog.get_by_role("combobox",name="PT-avtale")
-        select.select_option(APPOINTMENT)
+        if shortcut:
+            expect(dialog.get_by_role("group",name="Tildelingstype")).to_have_count(0)
+            expect(select).to_be_disabled()
+            expect(select).to_have_value(APPOINTMENT)
+        else:
+            dialog.get_by_role("button",name="Eksisterande PT-avtale",exact=True).tap()
+            select.select_option(APPOINTMENT)
         expect(select.locator("option:checked")).to_contain_text("17:00")
     note=dialog.get_by_role("textbox",name="PT-notat (valfritt)")
     note.fill("Behald dette i kladden")
     dialog.get_by_role("button",name="Stadfest tildeling",exact=True).tap()
-    if BASELINE or case in ("correct","plan-correct"):
+    if BASELINE or case in ("correct","plan-correct","shortcut-correct"):
         expect(dialog).to_have_count(0)
         assert len(reads)==(0 if plan_mode else 1) and len(writes)==1 and len(writes[0])==1,(reads,writes)
         sent=writes[0][0]
@@ -148,7 +159,7 @@ def test(browser, case):
         assert len(writes)==1 and writes[0][0]["id"]!=FOREIGN,writes
         print(f"{case}: ambiguous acknowledgement never reports success or allows a blind retry",flush=True)
     else:
-        expect(dialog.get_by_role("alert")).to_contain_text("Tidspunktet er endra" if case=="moved" else "PT-avtalen er ikkje lenger tilgjengeleg")
+        expect(dialog.get_by_role("alert")).to_contain_text("Tidspunktet er endra" if case in ("moved","shortcut-moved") else "PT-avtalen er ikkje lenger tilgjengeleg")
         expect(select).to_have_value(APPOINTMENT)
         expect(note).to_have_value("Behald dette i kladden")
         assert not writes and len(reads)==1,(writes,reads)
@@ -160,5 +171,5 @@ def test(browser, case):
 if __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-        for case in (["baseline"] if BASELINE else ["week-wrong"] if WEEK_BASELINE else ["correct","moved","cancelled","foreign","direct-wrong","direct-unconfirmed","plan-correct","plan-wrong","plan-unconfirmed","week-correct","week-wrong","week-lost"]): test(browser,case)
+        for case in (["baseline"] if BASELINE else ["week-wrong"] if WEEK_BASELINE else ["correct","moved","cancelled","foreign","direct-wrong","direct-unconfirmed","plan-correct","plan-wrong","plan-unconfirmed","week-correct","week-wrong","week-lost","shortcut-correct","shortcut-moved"]): test(browser,case)
         browser.close()
