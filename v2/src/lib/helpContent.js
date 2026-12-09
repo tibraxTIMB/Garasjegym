@@ -14,7 +14,7 @@ export const HELP_CATEGORIES = [
 export const HELP_TOPICS = [
   { id:'navigation', category:'start', title:'Finn fram i GarasjeGym', summary:'Kva finn du på Heim, WOD, ØKT, Timeplan og Mi side?', time:'1 min', steps:[
     'Bruk botnmenyen til å gå mellom Heim, WOD, ØKT, Timeplan, Mi side og Meir.',
-    'Heim viser Dagens WOD, treningsplanen din og snarvegar til konkrete oppgåver.',
+    'Heim viser snarvegar til trening, treningsplan, gruppetimar og PT-hjelp.',
     'ØKT er inngangen til å gjennomføra trening. WOD er biblioteket med ferdige økter.',
     'Mi side har eigen knapp i botnmenyen og samlar profil, logg, rekordar og denne hjelpa.',
   ], tip:'Du kan alltid bruka tilbakeknappen. Ei pågåande treningsøkt blir teken vare på når du går til ein annan fane.', action:'home', actionLabel:'Gå til Heim' },
@@ -102,24 +102,24 @@ export const HELP_TOPICS = [
   { id:'wod-favorites', category:'wod', title:'Finn att favoritt-WOD-ar', summary:'Stjernemerk favorittar og køyr dei på nytt.', time:'1 min', steps:[
     'Finn ein WOD du likar i WOD-biblioteket.',
     'Bruk favorittmarkeringa på WOD-kortet.',
-    'Gå til «Resultat» og opna «Favoritt-WOD-ar» for å finna han att.',
+    'Gå til Mi side og opna «Favoritt-WOD-ar» for å finna han att.',
     'Du kan starta same WOD på nytt utan å oppretta ein kopi.',
   ], tip:'Favorittlista er personleg. Andre medlemmar får ikkje endra favorittane dine.', action:'wod', actionLabel:'Opna WOD-biblioteket' },
   { id:'history', category:'results', title:'Finn ei tidlegare økt', summary:'Sjå gjennomførte økter, datoar og resultat.', time:'1 min', steps:[
-    'Opna «Resultat» og vel «Treningslogg».',
+    'Opna Mi side og vel «Treningslogg».',
     'Vel liste- eller kalendervisning.',
     'Trykk på ei økt for å sjå detaljar, øvingar og registrerte resultat.',
     'Bruk opplysningane til å samanlikna trening over tid.',
   ], tip:'Historikken viser det du faktisk har lagra, ikkje automatisk alle WOD-ane du har sett på.', action:'history', actionLabel:'Opna treningsloggen' },
   { id:'pr-center', category:'results', title:'Registrer og forstå PR', summary:'Personlege rekordar, måleeiningar og progresjon.', time:'2 min', steps:[
-    'Opna «Resultat» og vel «PR-senter».',
+    'Opna Mi side og vel «PR-senter».',
     'Finn øvinga du vil sjå rekord for, eller registrer ein ny PR manuelt.',
     'Bruk rett eining: til dømes kg for styrke, cm for boks, meter for roing og sekund for statiske hald.',
     'Opna historikken til øvinga for å samanlikna rekordar over tid.',
     'Du kan sletta ein feilregistrert PR utan å sletta andre rekordar.',
   ], tip:'Ein PR kan koma automatisk frå ei lagra økt eller registrerast manuelt.', action:'pr', actionLabel:'Opna PR-senter' },
   { id:'pt-contact', category:'pt', title:'Ta kontakt med ein PT', summary:'Slik sender du ein uforpliktande førespurnad.', time:'1 min', steps:[
-    'På mobilen, trykk «Trenaren» i botnmenyen. På PC, opna «PT-oppfølging».',
+    'På Heim, trykk «Mi PT-oversikt».',
     'Les skilnaden mellom personleg trening og gruppetime.',
     'Sjå presentasjonane av PT-ane, eller vel at Garasjen skal hjelpa deg å finna rett person.',
     'Vel kva du ønskjer hjelp med. Du kan også skriva ei kort melding.',
@@ -132,7 +132,7 @@ export const HELP_TOPICS = [
     'Du kan gjennomføra tildelte økter både med PT og som eigentrening.',
   ], tip:'PT-timar er individuelle avtalar. Ein førespurnad er ikkje det same som ein stadfesta time.', action:'pt', actionLabel:'Sjå PT-førespurnader' },
   { id:'group-booking', category:'pt', title:'Meld deg på ein gruppetime', summary:'Faste tidspunkt, kapasitet og venteliste.', time:'1 min', steps:[
-    'Opna «Kalender» i botnmenyen og vel «Gruppetimar». På PC heiter menyvalet «Timeplan og booking».',
+    'Trykk «Gruppetimar» på heimesida, eller opna Timeplan og vel Gruppetimar.',
     'Finn ein oppsett time og les tidspunkt, innhald og kapasitet.',
     'Vel «Meld på». Om timen er full, kan du få tilbod om venteliste.',
     'Sjå dine påmeldingar i kalenderen, og meld deg av dersom du ikkje kan delta.',
@@ -293,6 +293,30 @@ export const HELP_FAQS = [
 export function visibleHelpTopics(profile, isCoach = false) {
   const staff = ['admin','manager'].includes(profile?.role)
   return HELP_TOPICS.filter(topic => !topic.audience || (topic.audience === 'coach' && (isCoach || staff)) || (topic.audience === 'staff' && staff) || (topic.audience === 'admin' && profile?.role === 'admin'))
+}
+
+// Recordings retain their original scripts; written steps follow the live navigation.
+const currentNavigationSteps={
+ navigation:[
+  'Bruk botnmenyen til å veksla mellom Heim, WOD-bibliotek, Tren, Kalender, Resultat og Trenaren eller Drift.',
+  'Heim viser Dagens WOD, treningsplanen din og konkrete snarvegar. Pågåande trening har framleis prioritet.',
+  'Tren opnar økta. WOD-bibliotek viser ferdige økter, og Kalender viser timar og avtalar.',
+  'Resultat samlar treningslogg og rekordar. Tannhjulet øvst opnar innstillingane og hjelpa.',
+ ],
+ 'simple-mode':{0:'Opna tannhjulet øvst, og vel «Profil og konto».'},
+ 'wod-favorites':{2:'Gå til «Resultat» og opna «Favoritt-WOD-ar» for å finna han att.'},
+ history:{0:'Opna «Resultat» og vel «Treningslogg».'},
+ 'pr-center':{0:'Opna «Resultat» og vel «PR-senter».'},
+ 'pt-contact':{0:'På mobilen, trykk «Trenaren» i botnmenyen. På PC, opna «PT-oppfølging».'},
+ 'group-booking':{0:'Opna «Kalender» og vel «Gruppetimar». På PC heiter menyvalet «Timeplan og booking».'},
+}
+export function currentHelpTopic(topic){
+ const live=currentNavigationSteps[topic.id]
+ if(!live)return topic
+ return {...topic,
+  ...(topic.id==='navigation'?{summary:'Finn trening, avtalar, resultat og hjelp i dei nye menyane.'}:{}),
+  steps:topic.steps.map((step,index)=>live[index]??step),
+ }
 }
 
 export function searchHelpTopics(topics, query) {
