@@ -71,13 +71,13 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  function newMemberLaunch(actor){
    return loadHandler(launch,'launch',{
      supabase:newBackend(actor),wod,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
-     launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
+     launchPTAppointmentId:null,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
      startWorkout:(w,options)=>launched.push({w,options}),setClassSessionId:()=>{},
      setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
    })()
  }
  await newMemberLaunch(member)
- assert.equal(launched.length,1)
+ assert.equal(launched.length,1,notices.at(-1)||'The member session did not launch')
  const w=launched[0].w
  assert.equal(ptSkillSourceId(w,session),wod.id)
  const blocks=w.timer_settings.workout_schema.wod_engine.blocks
