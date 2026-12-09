@@ -133,8 +133,19 @@ with sync_playwright() as pw:
   activation=frame.get_by_role('region',name='Aktivering og teknikk')
   activation.get_by_text('Bird dog',exact=True).wait_for(timeout=15000)
   activation.get_by_role('button',name='Ferdig med oppvarming',exact=True).click(timeout=10000)
-  timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)
+  handoff=frame.get_by_role('region',name='Oppvarming ferdig',exact=True)
+  handoff.get_by_text('Neste: Press EMOM · EMOM',exact=True).wait_for(timeout=10000)
+  handoff.get_by_text('Push-up',exact=False).wait_for(timeout=10000)
+  assert frame.get_by_role('button',name='Lagre økt',exact=True).count()==0
+  assert frame.get_by_role('button',name='Start no',exact=True).count()==0
+  assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
+  start_next=handoff.get_by_role('button',name='Start del A',exact=True)
+  assert start_next.evaluate('button=>button.getBoundingClientRect().height')>=48
+  page.screenshot(path='ui-audit-results/tablet-lab-warmup-handoff.png')
+  start_next.click(timeout=15000)
   timer.get_by_text('AUTO · intervallskifte',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
+  assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
   timer.get_by_role('button',name='Forkorta · neste del',exact=True).click(timeout=10000)
   frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Ja · ta med pågåande sett',exact=True).click(timeout=10000)
   timer.get_by_role('button',name='Start no',exact=True).click(timeout=15000)

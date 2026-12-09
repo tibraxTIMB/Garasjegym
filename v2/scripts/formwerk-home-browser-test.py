@@ -83,8 +83,13 @@ def test(browser, role, w, h):
                 expect(prep).to_contain_text("Planlagd")
             if os.getenv("FORM_CHECK_DATE","1")=="1":
                 date=hero.locator("time")
-                expected=date.evaluate("(e)=>new Intl.DateTimeFormat('nn-NO',{weekday:'short',day:'numeric',month:'short'}).format(new Date(e.dateTime+'T12:00:00'))")
-                expect(date).to_have_text(expected)
+                if "gg-reference-daily" in (hero.get_attribute("class") or ""):
+                    expected=date.evaluate("""e=>{const d=new Date(e.dateTime+'T12:00:00Z');return [['sundag','måndag','tysdag','onsdag','torsdag','fredag','laurdag'][d.getUTCDay()],String(d.getUTCDate()),['jan','feb','mars','apr','mai','juni','juli','aug','sep','okt','nov','des'][d.getUTCMonth()]]}""")
+                    assert date.locator("span,b").all_text_contents()==expected
+                    expect(page.locator(".gg-reference-greeting h1")).to_contain_text("Hei,")
+                else:
+                    expected=date.evaluate("(e)=>new Intl.DateTimeFormat('nn-NO',{weekday:'short',day:'numeric',month:'short'}).format(new Date(e.dateTime+'T12:00:00'))")
+                    expect(date).to_have_text(expected)
         expect(hero).to_contain_text("AMRAP")
         expect(hero).to_contain_text(re.compile("12\\s+min"))
         page.wait_for_timeout(220)

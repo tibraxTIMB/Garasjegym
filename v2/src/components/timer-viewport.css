@@ -480,6 +480,12 @@
 .gg-composite-break>strong{font-size:clamp(76px,17vw,160px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .gg-composite-break p{max-width:46ch;font-size:15px;line-height:1.45}
 .gg-composite-break button{min-height:50px}
+.gg-warmup-handoff.gg-composite-break{min-height:0;gap:10px;padding:18px 16px}
+.gg-warmup-handoff.gg-composite-break>strong{font-size:clamp(22px,6vw,32px);letter-spacing:-.02em}
+.gg-warmup-handoff p{margin:0}
+.gg-warmup-handoff ul{margin:0;padding:0;list-style:none;color:#d3ded9}
+.app-shell .gg-warmup-handoff.gg-composite-break>button.primary-button{width:min(100%,25rem);min-height:52px!important;justify-content:center}
+
 @media(max-width:750px){.gg-composite-training:has(.gg-live-timer)>.gg-composite-progress,.gg-composite-training:has(.gg-live-timer)>.gg-composite-progress-foot{display:none}.gg-composite-break{min-height:calc(100dvh - 110px)}}
 
 

@@ -54,3 +54,22 @@ test('next PT action is deterministic, Oslo date-aware and excludes elapsed or i
  assert.equal(nextCoachAppointment([tomorrow],{now:nearMidnight,hasTrainingAction:true}).id,'tomorrow')
  assert.equal(nextCoachAppointment([],{now}),null)
 })
+
+import {coachAppointmentOverview,coachAppointmentLabel} from '../src/lib/ptAppointmentFollowup.js'
+test('PT Studio keeps a future appointment visible without displacing the plan or showing foreign rows',()=>{
+ const now=Date.parse('2026-12-08T15:00:00Z'),clientId='member-A'
+ const old={...row,id:'old',client_id:clientId}
+ const future={...row,id:'future',client_id:clientId,starts_at:'2026-12-09T18:00:00Z'}
+ const foreign={...future,id:'foreign',client_id:'member-B',starts_at:'2026-12-08T16:00:00Z'}
+ const cancelled={...future,id:'cancelled',status:'cancelled',starts_at:'2026-12-09T15:00:00Z'}
+ const zeroDuration={...future,id:'invalid',duration_minutes:0,starts_at:'2026-12-08T16:00:00Z'}
+ const today={...future,id:'today',starts_at:'2026-12-08T18:00:00Z'}
+ const candidates=[old,foreign,cancelled,zeroDuration,future]
+ assert.deepEqual(coachAppointmentOverview(candidates,{clientId,now,hasTrainingAction:true}),{primary:null,later:future})
+ assert.deepEqual(coachAppointmentOverview(candidates,{clientId,now}),{primary:future,later:null})
+ assert.deepEqual(coachAppointmentOverview([...candidates,today],{clientId,now,hasTrainingAction:true}),{primary:today,later:null})
+ assert.deepEqual(coachAppointmentOverview(candidates,{now,hasTrainingAction:true}),{primary:null,later:null})
+ assert.match(coachAppointmentLabel(future),/19:00.*32 min/)
+ const studio=readFileSync(new URL('../src/components/PTStudio.jsx',import.meta.url),'utf8')
+ assert.match(studio,/laterAppointment&&<button[^\n]+setLocalAppointmentId\(laterAppointment.id\);followupTab\('pt-timar'\)/)
+})
