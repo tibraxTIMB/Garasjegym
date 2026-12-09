@@ -1,15 +1,17 @@
 import {useEffect,useState} from 'react'
-import {Activity,ChevronRight,History} from 'lucide-react'
+import {Activity,ChevronLeft,ChevronRight,History} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
-import {loadMemberWeekHistory,memberWeekRange} from '../lib/memberWeekHistory.js'
+import {adjacentMemberWeek,loadMemberWeekHistory,memberWeekRange} from '../lib/memberWeekHistory.js'
 import './training-week-log.css'
 
 const weekdays=['sundag','måndag','tysdag','onsdag','torsdag','fredag','laurdag']
 const dayText=iso=>{const d=new Date(iso+'T12:00:00Z');return weekdays[d.getUTCDay()]+' '+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'}
 const short=iso=>{const d=new Date(iso+'T12:00:00Z');return d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'}
 
-export default function TrainingWeekLog({memberId,weekStart=null,refreshToken=0,onOpenWorkout,onOpenHistory}){
- const week=memberWeekRange({start:weekStart}),key=memberId+':'+week.start
+export default function TrainingWeekLog({memberId,weekStart=null,refreshToken=0,onOpenWorkout,onOpenHistory,onChangeWeek}){
+ const now=new Date()
+ const week=memberWeekRange({start:weekStart,now}),key=memberId+':'+week.start
+ const move=offset=>{const date=adjacentMemberWeek({start:week.start,offset,now});if(date)onChangeWeek?.(date)}
  const [state,setState]=useState(null)
  const [retry,setRetry]=useState(0)
  useEffect(()=>{
@@ -22,7 +24,11 @@ export default function TrainingWeekLog({memberId,weekStart=null,refreshToken=0,
  const days=new Map()
  for(const row of view?.result?.logs||[]){if(!days.has(row.workout_date))days.set(row.workout_date,[]);days.get(row.workout_date).push(row)}
  return <div className="gg-week-log" aria-label="Økter i vald veke">
-  <header><small>{week.current?'Måndag til i dag':'Måndag til sundag'}</small><strong>{short(week.start)}–{short(week.current?week.today:week.end)}</strong></header>
+  <header><nav className="gg-week-log-nav" aria-label="Vel treningsveke">
+   <button type="button" aria-label="Førre veke" className="secondary-button" onClick={()=>move(-1)}><ChevronLeft size={19} aria-hidden="true"/></button>
+   <div aria-live="polite"><small>{week.current?'Denne veka':'Måndag til sundag'}</small><strong>{short(week.start)}–{short(week.current?week.today:week.end)}</strong></div>
+   <button type="button" aria-label="Neste veke" className="secondary-button" disabled={week.current} onClick={()=>move(1)}><ChevronRight size={19} aria-hidden="true"/></button>
+  </nav></header>
   {!view?<p role="status">Hentar øktene …</p>:view.error?<p role="alert">Kunne ikkje henta øktene. <button type="button" className="text-button" onClick={()=>setRetry(v=>v+1)}>Prøv igjen</button></p>:<>
    {view.result.limited&&<p role="status">{view.result.total!=null?'Viser '+view.result.logs.length+' av '+view.result.total+' registrerte økter.':'Viser øktene som vart henta. Totalen er ikkje stadfesta.'}</p>}
    {!days.size&&<p>{view.result.limited?'Ingen økter vart henta for perioden.':'Ingen økter er registrerte i denne veka enno.'}</p>}

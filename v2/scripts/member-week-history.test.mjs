@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {memberWeekRange,loadMemberWeekHistory,MEMBER_WEEK_LIMIT} from '../src/lib/memberWeekHistory.js'
+import {adjacentMemberWeek,memberWeekRange,loadMemberWeekHistory,MEMBER_WEEK_LIMIT} from '../src/lib/memberWeekHistory.js'
 const week=memberWeekRange({now:new Date('2026-12-06T23:40:00Z')})
 test('week dates are Oslo, with exact separate historic week and safe future fallback',()=>{
  assert.deepEqual(week,{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07',current:true})
@@ -28,4 +28,12 @@ test('unknown coverage is not empty certainty; duplicate or foreign results fail
  await assert.rejects(load({data:[{...raw,member_id:'B'}],count:1}))
  await assert.rejects(load({data:[raw,raw],count:2}))
  await assert.rejects(load({data:[{...raw,workout_date:'2026-12-08'}],count:1}))
+})
+
+test('adjacent week navigation follows Oslo across New Year and cannot open the future',()=>{
+ const now=new Date('2027-01-03T23:40:00Z')
+ assert.equal(adjacentMemberWeek({start:null,offset:-1,now}),'2026-12-28')
+ assert.equal(adjacentMemberWeek({start:'2026-12-28',offset:1,now}),'2027-01-04')
+ assert.equal(adjacentMemberWeek({start:'2027-01-04',offset:1,now}),null)
+ assert.equal(adjacentMemberWeek({start:'2026-12-28',offset:2,now}),null)
 })

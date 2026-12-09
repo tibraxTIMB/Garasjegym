@@ -20,9 +20,22 @@ export const emptyTrainingLaunchContext = () => ({
 export function captureTrainingLaunchContext({
   launchAssignmentId = null,
   launchProgramSessionId = null,
+  launchPTAppointmentId = null,
 } = {}) {
+  // A verified appointment is a display origin, not another save link.
+  const ptAppointmentId = normalizeId(launchPTAppointmentId)
   return {
+    ...(ptAppointmentId ? { ptAppointmentId } : {}),
     assignmentId: normalizeId(launchAssignmentId),
     programSessionId: normalizeId(launchProgramSessionId),
   }
+}
+
+/** Use the active draft, not the transient navigation request. */
+export function trainingTimerOrigin(context, { classSessionId = null, hasWod = false } = {}) {
+  if (normalizeId(classSessionId)) return 'GRUPPETIME'
+  if (normalizeId(context?.ptAppointmentId)) return 'PT-TIME'
+  if (normalizeId(context?.assignmentId)) return 'TILDELT FRÅ PT'
+  if (normalizeId(context?.programSessionId)) return 'FRÅ TRENINGSPLANEN'
+  return hasWod ? 'EIGEN WOD' : 'EIGA ØKT'
 }

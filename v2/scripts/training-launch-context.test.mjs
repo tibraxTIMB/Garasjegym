@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   captureTrainingLaunchContext,
   emptyTrainingLaunchContext,
+  trainingTimerOrigin,
 } from '../src/lib/trainingLaunchContext.js';
 
 test('captures an assignment ID before navigation state is consumed', () => {
@@ -37,4 +38,16 @@ test('normalizes empty and invalid launch values to null', () => {
     }),
     emptyTrainingLaunchContext(),
   );
+});
+
+
+test('uses recorded origin after navigation props disappear, with safe legacy defaults', () => {
+  const context = captureTrainingLaunchContext({ launchPTAppointmentId: '  appointment-1 ' });
+  assert.deepEqual(context, { ptAppointmentId: 'appointment-1', assignmentId: null, programSessionId: null });
+  assert.equal(trainingTimerOrigin(context, { hasWod: true }), 'PT-TIME');
+  assert.equal(trainingTimerOrigin(context, { hasWod: true, classSessionId: 'group' }), 'GRUPPETIME');
+  assert.equal(trainingTimerOrigin({ assignmentId: 'a', programSessionId: 'p' }), 'TILDELT FRÅ PT');
+  assert.equal(trainingTimerOrigin({ programSessionId: 'p' }), 'FRÅ TRENINGSPLANEN');
+  assert.equal(trainingTimerOrigin({ assignmentId: [], ptAppointmentId: '   ' }, { hasWod: true }), 'EIGEN WOD');
+  assert.equal(trainingTimerOrigin(null), 'EIGA ØKT');
 });

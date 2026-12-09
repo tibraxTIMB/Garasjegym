@@ -1,6 +1,10 @@
 .gg-week-log{display:grid;gap:9px;min-width:0}
-.gg-week-log>header{display:flex;flex-wrap:wrap;gap:5px 9px;align-items:center;color:#d9e3ef}
-.gg-week-log>header small{font-weight:750;color:#ffca87}
+.gg-week-log>header{color:#d9e3ef}
+.gg-week-log-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;text-align:center}
+.gg-week-log-nav div{display:grid;gap:2px}
+.gg-week-log-nav small{font-weight:750;color:#ffca87}
+.gg-week-log-nav .secondary-button{width:44px;min-height:44px;padding:0;justify-content:center}
+.gg-week-log-nav .secondary-button:disabled{opacity:.45}
 .gg-week-log>p{margin:0;color:#d6e0ea}
 .gg-week-log section{display:grid;gap:5px}
 .gg-week-log h4{margin:3px 0 0;font-size:13px;text-transform:capitalize;color:#c7d5e1}

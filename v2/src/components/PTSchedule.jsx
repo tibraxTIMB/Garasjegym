@@ -6,14 +6,15 @@ import {supabase} from '../lib/supabase.js'
 import WodPicker from './WodPicker.jsx'
 import PTPreparation from './PTPreparation.jsx'
 import {matchingPlanSessions} from '../lib/ptPreparationHistory.js'
-import {addDays,osloDay,weekStart,slotDate,dateSlot,validDate,validTime,planDate,planTime,calendarEntries,entriesForDay,makePlanRows,makeDirectRows,canMovePlan,canMoveDirect,appointmentTime} from '../lib/ptSchedule.js'
+import {addDays,osloDay,weekStart,slotDate,dateSlot,validDate,validTime,planDate,planTime,calendarEntries,entriesForDay,makePlanRows,makeDirectRows,canMovePlan,canMoveDirect,appointmentTime,resolvePlanSlot} from '../lib/ptSchedule.js'
 import './pt-schedule.css'
 
 const STATUS={planned:'Planlagd',assigned:'Tildelt',in_progress:'Påbegynt',completed:'Utført',done:'Utført',ready:'Klar',review:'Til vurdering',locked:'Låst',published:'Avtalt',booked:'Påmeld'}
 const KIND={plan:'Programøkt',assignment:'Tildelt WOD',appointment:'PT-avtale',class:'Gruppetime'}
 const fmt=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('nn-NO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}):''
-export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate}){
+export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate,jumpTo}){
  const [start,setStart]=useState(()=>weekStart(initialDate||osloDay()))
+ useEffect(()=>{if(validDate(jumpTo?.date))setStart(weekStart(jumpTo.date))},[jumpTo])
  const entries=useMemo(()=>calendarEntries({program,plan,assignments,appointments,classes}),[program,plan,assignments,appointments,classes])
  const days=Array.from({length:7},(_,i)=>addDays(start,i))
  const undated=entries.filter(e=>!e.date)
@@ -112,28 +113,60 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
   {error&&<p role="alert" className="auth-error">{error}</p>}
  </ScheduleModal>
 }
-export function PTMoveDialog({program,session,clientId,onClose,onSaved}){
- const [date,setDate]=useState(()=>planDate(program,session)),[time,setTime]=useState(()=>planTime(session)),[week,setWeek]=useState(String(session.week_no||1)),[day,setDay]=useState(String(session.day_no||1)),[busy,setBusy]=useState(false),[error,setError]=useState('')
- const lock=useRef(false)
- const changeDate=d=>{setDate(d);const s=dateSlot(program,d);if(s){setWeek(String(s.week));setDay(String(s.day))}}
- const changeSlot=(w,d)=>{setWeek(w);setDay(d);if(program.start_date)setDate(slotDate(program,Number(w),Number(d)))}
- async function save(){
+export function PTMoveDialog({program,session,clientId,clientName,onClose,onBack,moveEarlier,moveLater,onRefresh,onSaved}){
+ const originalDate=planDate(program,session),originalTime=planTime(session)
+ const originalWeek=Number(session.week_no)||1,originalDay=Number(session.day_no)||1
+ const [date,setDate]=useState(originalDate),[time,setTime]=useState(originalTime),[week,setWeek]=useState(String(originalWeek)),[day,setDay]=useState(String(originalDay)),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const [stale,setStale]=useState(false)
+ const lock=useRef(false),anchored=validDate(program.start_date)
+ const conflict=()=>{setStale(true);throw Error('Økta er endra. Oppdater planen før du prøver igjen.')}
+ const limit=Math.min(Number(program.weeks)||52,52)
+ const dirty=date!==originalDate||time!==originalTime||Number(week)!==originalWeek||Number(day)!==originalDay
+ const changeDate=value=>{setDate(value);setError('');const slot=anchored&&dateSlot(program,value);if(slot){setWeek(String(slot.week));setDay(String(slot.day))}}
+ async function perform(action){
   if(lock.current)return
   lock.current=true;setBusy(true);setError('')
-  try{
-   if(!canMovePlan(session)||program.client_id!==clientId)throw Error('Berre framtidige, ikkje påbegynte økter kan flyttast.')
-   if(!Number.isInteger(Number(week))||Number(week)<1||Number(week)>Math.min(Number(program.weeks)||52,52)||!Number.isInteger(Number(day))||Number(day)<1||Number(day)>7)throw Error('Vel ein dag innanfor planen.')
-   if(date&&!validDate(date)||time&&(!date||!validTime(time))||program.start_date&&slotDate(program,Number(week),Number(day))!==date)throw Error('Dato og programdag må samsvara.')
-   if(!date&&program.flow_unlock_mode==='date')throw Error('Datostyrt plan krev dato.')
-   const {data:fresh,error:fe}=await supabase.from('pt_program_sessions').select('id,program_id,status,archived_at,workout_log_id,workout_snapshot,updated_at').eq('id',session.id).eq('program_id',program.id).single()
-   if(fe||!canMovePlan(fresh)||fresh.updated_at!==session.updated_at)throw Error('Økta er endra. Opna planen på nytt.')
-   const snapshot={...fresh.workout_snapshot};delete snapshot.schedule_time;if(time)snapshot.schedule_time=time
-   const {data,error:e}=await supabase.from('pt_program_sessions').update({week_no:Number(week),day_no:Number(day),scheduled_date:date||null,workout_snapshot:snapshot}).eq('id',session.id).eq('program_id',program.id).eq('status','planned').eq('updated_at',fresh.updated_at).is('workout_log_id',null).is('archived_at',null).select('id').maybeSingle()
-   if(e||!data)throw e||Error('Økta vart ikkje flytta.')
-   onSaved?.()
-  }catch(e){setError(e.message||'Kunne ikkje flytta økta.')}finally{lock.current=false;setBusy(false)}
+  try{await action()}catch(e){setError(e.message||'Kunne ikkje flytta økta.')}finally{lock.current=false;setBusy(false)}
  }
- return <ScheduleModal label="Flytt planøkt"><header className="gg-schedule-head"><div><h3>Flytt økt</h3><small>{session.title}</small></div><button className="icon-button" aria-label="Avbryt flytting" disabled={busy} onClick={onClose}><X size={18}/></button></header><div className="gg-schedule-fields"><label>Programveke<input type="number" min="1" max={program.weeks||52} value={week} onChange={e=>changeSlot(e.target.value,day)}/></label><div className="gg-fw-choice-field"><strong>Dag i programveka</strong><DnaChoice label="Dag i programveka" value={day} disabled={busy} onChange={d=>changeSlot(week,d)} options={[1,2,3,4,5,6,7].map(d=>({value:String(d),label:String(d)}))}/></div><label>Dato<DnaDateTimeInput type="date" value={date} onChange={e=>changeDate(e.target.value)}/></label><label>Klokkeslett<DnaDateTimeInput type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div>{error&&<p className="auth-error" role="alert">{error}</p>}<button className="primary-button" disabled={busy} onClick={save}>{busy?'Lagrar …':'Lagre tidspunkt'}</button></ScheduleModal>
+ async function save(){
+  if(!dirty)return
+  await perform(async()=>{
+   if(!canMovePlan(session)||program.client_id!==clientId||session.program_id!==program.id)throw Error('Berre planlagde økter utan resultat kan flyttast.')
+   if(anchored&&!date)throw Error('Vel ein dato innanfor planen.')
+   const target=resolvePlanSlot(program,{week:Number(week),day:Number(day),date,time})
+   const {data:fresh,error:fe}=await supabase.from('pt_program_sessions').select('id,program_id,status,archived_at,workout_log_id,workout_snapshot,updated_at,scheduled_date,week_no,day_no').eq('id',session.id).eq('program_id',program.id).single()
+   if(fe||!canMovePlan(fresh)||!fresh.updated_at||fresh.updated_at!==session.updated_at||fresh.scheduled_date!==session.scheduled_date||fresh.week_no!==session.week_no||fresh.day_no!==session.day_no||planTime(fresh)!==originalTime)conflict()
+   // Legacy staff edits do not always advance updated_at. Guard the current
+   // calendar fields too, and never write back an untouched workout snapshot.
+   const version=new Date(Math.max(Date.now(),Date.parse(fresh.updated_at)+1)).toISOString()
+   const patch={week_no:target.week,day_no:target.day,scheduled_date:target.date||null,updated_at:version}
+   if(time!==originalTime){
+    const snapshot={...fresh.workout_snapshot};delete snapshot.schedule_time;if(time)snapshot.schedule_time=time
+    patch.workout_snapshot=snapshot
+   }
+   let query=supabase.from('pt_program_sessions').update(patch).eq('id',session.id).eq('program_id',program.id).eq('status','planned').eq('updated_at',fresh.updated_at).is('workout_log_id',null).is('archived_at',null)
+   for(const field of ['week_no','day_no','scheduled_date'])query=fresh[field]==null?query.is(field,null):query.eq(field,fresh[field])
+   if(originalTime)query=query.eq('workout_snapshot->>schedule_time',originalTime)
+   else if(fresh.workout_snapshot?.schedule_time==null)query=query.is('workout_snapshot->>schedule_time',null)
+   const {data,error:e}=await query.select('id').maybeSingle()
+   if(e)throw e
+   if(!data)conflict()
+   onSaved?.(target.date)
+  })
+ }
+ return <ScheduleModal label="Flytt planøkt">
+  <header className="gg-schedule-head"><div><h3>Flytt økt</h3><small>{session.title}{clientName&&' · '+clientName}</small></div><button type="button" className="icon-button" aria-label="Avbryt flytting" disabled={busy} onClick={onClose}><X size={18}/></button></header>
+  <div className="gg-schedule-fields">
+   <label>Ny dato<DnaDateTimeInput type="date" value={date} min={anchored?program.start_date:undefined} max={anchored?slotDate(program,limit,7):undefined} disabled={busy} onChange={e=>changeDate(e.target.value)}/></label>
+   <label>Klokkeslett (valfritt)<DnaDateTimeInput type="time" value={time} disabled={busy} onChange={e=>{setTime(e.target.value);setError('')}}/></label>
+   {!anchored&&<><label>Programveke<input type="number" min="1" max={limit} value={week} disabled={busy} onChange={e=>setWeek(e.target.value)}/></label><div className="gg-fw-choice-field"><strong>Dag i programveka</strong><DnaChoice label="Dag i programveka" value={day} disabled={busy} onChange={setDay} options={[1,2,3,4,5,6,7].map(d=>({value:String(d),label:String(d)}))}/></div></>}
+  </div>
+  {anchored&&date===slotDate(program,Number(week),Number(day))&&date&&<small>{fmt(date)} · Veke {week}, dag {day}</small>}
+  {error&&<p className="auth-error" role="alert">{error}</p>}
+  {stale&&onRefresh?<button type="button" className="primary-button" disabled={busy} onClick={onRefresh}>Oppdater planen</button>:<button type="button" className="primary-button" disabled={busy||!dirty||stale} onClick={save}>{busy?'Lagrar …':'Lagre tidspunkt'}</button>}
+  {(moveEarlier||moveLater)&&<details><summary>Endre rekkjefølgja same dag</summary><div className="pt2-inline-actions">{moveEarlier&&<button type="button" className="secondary-button" disabled={busy||dirty||stale} onClick={()=>perform(moveEarlier)}>Tidlegare same dag</button>}{moveLater&&<button type="button" className="secondary-button" disabled={busy||dirty||stale} onClick={()=>perform(moveLater)}>Seinare same dag</button>}</div></details>}
+  {onBack&&<button type="button" className="secondary-button" disabled={busy} onClick={onBack}>Tilbake</button>}
+ </ScheduleModal>
 }
 
 export function PTDirectMoveDialog({assignment,clientId,onClose,onSaved}){

@@ -28,10 +28,14 @@ test('calendar validation does not leave saving locked and delete requires confi
  assert.doesNotMatch(s,/window\.confirm/)
  assert.match(s,/DnaChoice label="Avtaletype"/)
 })
-test('PT planning and moving expose the same seven day choices',()=>{
+test('PT planning and date-less moves keep seven day choices; dated moves are date first',()=>{
  const s=source('../src/components/PTSchedule.jsx')
+ const move=s.slice(s.indexOf('export function PTMoveDialog'),s.indexOf('export function PTDirectMoveDialog'))
  assert.equal((s.match(/DnaChoice label="Dag i programveka"/g)||[]).length,2)
  assert.match(s,/onChange=\{d=>setSlot\(week,d\)\}/)
- assert.match(s,/onChange=\{d=>changeSlot\(week,d\)\}/)
+ assert.match(move,/<label>Ny dato<DnaDateTimeInput type="date"/)
+ assert.match(move,/\{!anchored&&<>.*DnaChoice label="Dag i programveka".*onChange=\{setDay\}.*\[1,2,3,4,5,6,7\]/)
+ assert.match(move,/disabled=\{busy\|\|!dirty\|\|stale\}/)
+ assert.match(move,/\.eq\('updated_at',fresh.updated_at\)/)
  assert.match(source('../src/components/pt-schedule.css'),/grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/)
 })

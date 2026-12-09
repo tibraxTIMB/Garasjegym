@@ -12,6 +12,12 @@ export function memberWeekRange({now=new Date(),start=null}={}){
  const begin=requested!==null&&requested<=monday&&new Date(requested).getUTCDay()===1?requested:monday
  return {start:isoDay(begin),end:isoDay(begin+6*DAY),today,current:begin===monday}
 }
+export function adjacentMemberWeek({start,offset,now=new Date()}={}){
+ if(offset!==-1&&offset!==1)return null
+ const displayed=memberWeekRange({start,now})
+ if(offset===1&&displayed.current)return null
+ return isoDay(utcDay(displayed.start)+offset*7*DAY)
+}
 export async function loadMemberWeekHistory({client,memberId,week,signal}={}){
  if(typeof memberId!=='string'||!memberId||!validDate(week?.start)||!validDate(week?.end)||!validDate(week?.today)||week.start>week.today||utcDay(week.end)-utcDay(week.start)!==6*DAY)throw Error('Veka kan ikkje opnast.')
  const last=week.end>week.today?week.today:week.end

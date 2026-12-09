@@ -87,14 +87,15 @@ function query(table) {
   let operation = 'select'
   let input = null
   let filters = []
+  const fieldValue=(row,column)=>column==='workout_snapshot->>schedule_time'?(row.workout_snapshot?.schedule_time??null):row[column]
   const self = {
     select() { return self },
-    eq(column,value) { filters.push(row=>row[column]===value); return self },
+    eq(column,value) { filters.push(row=>fieldValue(row,column)===value); return self },
     not(column,operator,value) { if(operator==='is')filters.push(row=>row[column]!==value&&row[column]!==undefined);return self },
     neq(column,value) { filters.push(row=>row[column]!==value); return self },
     lte(column,value) { filters.push(row=>row[column]<=value); return self },
     range() { return self },
-    is(column,value) { filters.push(row=>row[column]===value); return self },
+    is(column,value) { filters.push(row=>fieldValue(row,column)===value); return self },
     in(column,values) { filters.push(row=>values.includes(row[column])); return self },
     gte(column,value) { filters.push(row=>row[column]>=value); return self },
     lt(column,value) { filters.push(row=>row[column]<value); return self },
@@ -150,10 +151,10 @@ function query(table) {
     if(scheduleAudit()&&['pt_program_sessions','pt_wod_assignments'].includes(table)&&['insert','update'].includes(operation)){
       const target=table==='pt_program_sessions'?scheduleRows:scheduleAssignments
       if(operation==='insert'){
-        const rows=(Array.isArray(input)?input:[input]).map((row,i)=>({...row,id:'schedule-'+table+'-'+(target.length+i+1),archived_at:null,workout_log_id:null,updated_at:Date.now().toString(),...(table==='pt_wod_assignments'?{wods:demoWods.find(w=>w.id===row.wod_id)}:{})}))
+        const rows=(Array.isArray(input)?input:[input]).map((row,i)=>({...row,id:'schedule-'+table+'-'+(target.length+i+1),archived_at:null,workout_log_id:null,updated_at:new Date().toISOString(),...(table==='pt_wod_assignments'?{wods:demoWods.find(w=>w.id===row.wod_id)}:{})}))
         target.push(...rows);return {data:rows,error:null}
       }
-      const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,input,{updated_at:Date.now().toString()}));return {data:rows,error:null}
+      const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,{updated_at:new Date().toISOString()},input));return {data:rows,error:null}
     }
     if (operation === 'insert') {
       const data = {...input,id:'receipt-demo-'+(maintenanceLogs.length+1),completed_at:new Date().toISOString()}
