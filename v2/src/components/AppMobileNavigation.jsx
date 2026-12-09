@@ -33,7 +33,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
     <nav className="app-mobile-nav" data-gg-kachel-nav style={{"--gg-nav-count":Math.max(1,destinations.length)}} aria-label="Hovudnavigasjon">
       {destinations.map(item => {
         const Icon = item.id==='mi-side'?ChartNoAxesCombined:item.icon
-        const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter', 'mi-progresjon'].includes(active))
+        const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'mi-veka', 'mi-utvikling', 'pr-senter', 'mi-progresjon'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
         // Native navigation keeps labels, keyboard focus and aria-current consistent.
         return (

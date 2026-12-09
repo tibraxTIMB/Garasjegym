@@ -34,7 +34,7 @@ function WeekTrend({weeks}){
  </span>
 }
 
-export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onHistory}){
+export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTrend}){
  const {courses=[],activeSkills=[],week,latestRecord}=dashboard||{}
  const focusCount=courses.length+activeSkills.length
  const trend=week?.previousWeeks
@@ -47,24 +47,25 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onHistory})
     <progress className="gg-dash-progress" max={skill.total} value={skill.level} aria-label={progressLabel}/>
    </DeckCard>})}
   </div>}
-  <div className="gg-dash-metrics" data-has-trend={trend?'yes':'no'}>
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?'Stadfesta fullførte':'Sjå treningsloggen'} onClick={onHistory}>
+  <div className="gg-dash-metrics" data-has-trend={onTrend?'yes':'no'}>
+   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?'Stadfesta fullførte':'Sjå treningsloggen'} onClick={onWeek}>
     <WeekDays days={week?.days}/>
    </DeckCard>
    <DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>
-   {trend&&<DeckCard icon={TrendingUp} label="Utvikling" headline="Økter" detail="Førre 4 heile veker" onClick={onHistory}><WeekTrend weeks={trend}/></DeckCard>}
+   {onTrend&&<DeckCard icon={TrendingUp} label="Utvikling" headline={trend?'Økter':undefined} detail="Førre 4 heile veker" onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
   </div>
  </div>
 }
 
-export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,dailyCard,onPlan,onManual,onPR,onCoffee,onCommunity,onHistory,onProgress,onHelp=()=>{}}){
+export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{}}){
  const [rankData,setRankData]=useState(null)
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
- const deck=(dashboard)=><ReferenceDashboard dashboard={dashboard} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onHistory={onHistory}/>
+ const deck=(dashboard)=><ReferenceDashboard dashboard={dashboard} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend}/>
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  return <div className="simple-home customer-home gg-formwerk-home">
   {compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard}):<>{dailyCard?.(false)}{deck(null)}{nextTraining}</>}
+  {staffSection}
   <details className="gg-dash-shortcuts">
    <summary><Activity size={17} aria-hidden="true"/> Snarvegar <ChevronRight size={16} aria-hidden="true"/></summary>
    <div className="gg-formwerk-actions" aria-label="Snarvegar">

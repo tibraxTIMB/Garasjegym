@@ -1054,7 +1054,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const [finishPending,setFinishPending]=useState(false)
  const [ended,setEnded]=useState(Boolean(resumeState?.session_ended_early))
  const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early))
- const fullscreenRoot=useRef(null)
+ const fullscreenRoot=useRef(null),settledTimedPause=useRef(null)
  const compositeConfirm=useFlowConfirm()
  const [focused,setFocused]=useState(()=>readDeviceProfile().device!=='desktop')
  const timerWindow={root:fullscreenRoot,focused,setFocused}
@@ -1068,6 +1068,14 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   setAutoStartIndex(autostart?active+1:null)
   setActive(Math.min(active+1,blocks.length-1))
  },[active,blocks.length])
+ const settleTimedPause=useCallback((pause,skipped=false)=>{
+  // Interval and visibility callbacks can run before React changes the active block.
+  if(!pause||settledTimedPause.current===pause||endedEarly.current)return
+  settledTimedPause.current=pause
+  const elapsed=Math.max(0,Math.round((Date.now()-pause.startedAt)/1000))
+  setBreakHistory(current=>[...current,{from:pause.from,planned_seconds:pause.seconds,elapsed_seconds:elapsed,...(skipped?{skipped:true}:{})}])
+  advance(!skipped)
+ },[advance])
  const beginTransition=useCallback(()=>{
   const mode=block?.transitionMode==='timed'?'timed':'manual'
   const seconds=compositeTransitionSeconds(block)
@@ -1091,19 +1099,16 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  useEffect(()=>{
   if(interlude?.mode!=='timed')return
   const refresh=()=>{
-   if(endedEarly.current||compositeConfirm.dialog)return
+   if(endedEarly.current||compositeConfirm.dialog||settledTimedPause.current===interlude)return
    const seconds=Math.max(0,Math.ceil((interlude.deadline-Date.now())/1000))
    setRemaining(seconds)
-   if(seconds===0){
-    setBreakHistory(current=>[...current,{from:interlude.from,planned_seconds:interlude.seconds,elapsed_seconds:Math.max(0,Math.round((Date.now()-interlude.startedAt)/1000))}])
-    advance(true)
-   }
+   if(seconds===0)settleTimedPause(interlude)
   }
   refresh()
   const id=window.setInterval(refresh,250)
   document.addEventListener('visibilitychange',refresh)
   return ()=>{window.clearInterval(id);document.removeEventListener('visibilitychange',refresh)}
- },[interlude,advance,compositeConfirm.dialog])
+ },[interlude,settleTimedPause,compositeConfirm.dialog])
  useEffect(()=>{
   const details=blocks.map((part,index)=>({
    index,id:part.id,title:part.title,format:part.format,scoreMode:part.scoreMode||'auto',combination_mode:part.combinationMode||null,
@@ -1161,7 +1166,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     <span className="wod-classic-kicker">PAUSE MELLOM DELANE</span>
     <strong>{String(Math.floor(remaining/60)).padStart(2,'0')}:{String(remaining%60).padStart(2,'0')}</strong>
     <p>{warmupHandoff?'Oppvarming ferdig.':'Del '+compositePartLabel(blocks,active)+' er ferdig.'} Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
-    <button type="button" className="primary-button" onClick={()=>{setBreakHistory(old=>[...old,{from:active,planned_seconds:interlude.seconds,elapsed_seconds:Math.round((Date.now()-interlude.startedAt)/1000),skipped:true}]);advance(false)}}>Hopp over pausa · klargjer neste del</button>
+    <button type="button" className="primary-button" onClick={()=>settleTimedPause(interlude,true)}>Hopp over pausa · klargjer neste del</button>
    </section>{endControl}</TimerInterlude>
    :isSkillPart(current)?<TimerInterlude {...transitionProps} stage="Progresjonstrening"><section className="gg-skill-practice" aria-label="Progresjonstrening"><span className="section-kicker">PROGRESJON · STEG {current.skill.stage}/{current.skill.total} · CA. {current.skill.minutes} MIN</span><h3>{current.skill.title}</h3><p>{current.skill.description}</p><ol>{current.skill.drills.map((drill,i)=><li key={i}>{drill}</li>)}</ol><div className="gg-skill-criterion"><small>MEISTRINGSKRITERIUM</small><strong>{current.skill.criterion}</strong></div><small>{current.skill.precaution} Øv med gode pausar. Gjennomføring er ikkje godkjend meistring.</small><button type="button" className="primary-button" disabled={stop||finishPending} onClick={()=>completeSkill('practiced')}><CheckCircle2 size={20}/> Øvd ferdig</button><button type="button" className="secondary-button" disabled={stop||finishPending} onClick={()=>completeSkill('skipped')}>Hopp over</button>{active===0&&onCancelBeforeStart&&canLeavePreparedWod({block_results:results,composite_transition:interlude})&&<button type="button" className="text-button" onClick={onCancelBeforeStart}>Tilbake utan å starta</button>}</section>{endOutsideTimer&&endControl}</TimerInterlude>:<WarmupAwareTimer timerWindow={timerWindow} warmupBlock={current} warmupSchema={schema} key={current.id||active} visible={visible} offline={offline} draftProtected={draftProtected} onBackground={onBackground}
     onSkipWarmup={skip?skipWarmup:null}
@@ -1476,7 +1481,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const interval=setInterval(retry,15000)
     return()=>{window.removeEventListener('online',retry);clearInterval(interval)}
   },[])
-  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose'})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,onTimerSnapshot])
+  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose',resultReviewOpen:finishOpen,resultReviewMemberId:memberId})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,finishOpen,memberId,onTimerSnapshot])
   useEffect(()=>()=>onTimerSnapshot?.({
     elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false,
     remaining:0,displayTime:0,countdown:false,currentRound:1,title:'',format:''

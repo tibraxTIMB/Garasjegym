@@ -136,3 +136,12 @@
 @media(orientation:landscape) and (max-height:550px){.workout-detail-dialog.gg-result-pad-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,38%);grid-template-rows:auto minmax(0,1fr) auto;height:calc(100dvh - 16px)}.gg-result-pad-open .workout-detail-header,.gg-result-pad-open .workout-detail-footer{grid-column:1/-1;min-height:0}.gg-result-pad-open .workout-detail-header{padding-block:4px}.gg-result-pad-open .workout-detail-scroll{grid-column:1;grid-row:2}.gg-result-inputpad{grid-column:2;grid-row:2;overflow:auto;align-content:start;border-top:0;border-left:1px solid #52636b;padding:4px 8px}.gg-result-inputpad .gg-dna-keys>button{min-height:28px}.gg-result-pad-heading button{min-height:28px}}
 
 .gg-result-rep-presets{display:flex;gap:5px;flex-wrap:wrap}.gg-result-rep-presets>button{flex:1 1 auto;min-height:34px;border:1px solid #9d8257;border-radius:7px;background:#31352f;color:#ffe0ae;font-size:12px;font-weight:800;padding:4px 7px;touch-action:manipulation}.gg-result-rep-presets>button:focus-visible{outline:2px solid #ffc76e;outline-offset:2px}
+
+/* ACTA: compact entered sequence, with a separate confirmation and full touch targets. */
+.acta-performed-row{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:6px;align-items:end;min-width:0}
+.acta-performed-row.removable{grid-template-columns:minmax(0,1fr) 66px 44px}
+.acta-performed-row select,.acta-performed-row input,.acta-performed-row .acta-performed-remove{width:100%;min-width:0;min-height:44px}
+.acta-performed-row select{padding:5px;border:1px solid #55676d;border-radius:8px;background:#101c21;color:#f5f7f6;font:inherit}
+.acta-performed-row .acta-performed-remove{display:grid;place-content:center;padding:0}
+.workout-detail-edit-card .acta-performed-confirm{grid-template-columns:24px minmax(0,1fr);align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.acta-performed-confirm input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:#f1aa49}

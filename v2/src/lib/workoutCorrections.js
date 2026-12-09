@@ -1,8 +1,8 @@
 import {samspelConfig,samspelParticipantResults,samspelStrengthComplete,doubleEmomComplete,samspelEmomComplete,teamChipperComplete,teamChipperProgress,relayTotal} from './samspel.js'
 import {isIndividualPerformance} from './performanceEvidence.js'
 import {sortWodItems,getWodSchemaItems} from './wodOrdering.js'
-import {isEmomFormat,emomPrescribedSetCount} from './wodEngine.js'
-import {plannedFixedEmomSets,compositeSamspelResults} from './compositeWod.js'
+import {isEmomFormat,emomPrescribedSetCount,parseIntervalNotation} from './wodEngine.js'
+import {COMPOSITE_FORMAT,plannedFixedEmomSets,compositeSamspelResults} from './compositeWod.js'
 
 const sameMovement=(a,b)=>String(a||'').trim().toLocaleLowerCase('nn-NO')===String(b||'').trim().toLocaleLowerCase('nn-NO')
 const stableOrdinal=value=>Number.isSafeInteger(value)&&value>0
@@ -62,6 +62,108 @@ export function mergeSavedExerciseCorrections(snapshots,exercises,changedSets,ne
   result[index]={...(change?.snapshot||before),...(change?{exercise_name:change.choice.name}:{}),...(sets!==undefined?{sets}:{})}
  }
  return result
+}
+
+const knownIdentity=value=>typeof value==='string'&&value.trim().length>0
+const performedRepCount=value=>/^\d{1,4}$/.test(String(value??''))&&Number(value)>0?Number(value):null
+const performedSequenceLimit=12
+const revisionTimestamp=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/
+
+// Date.parse is validation only. The CAS token is the original server string,
+// including the fractional microseconds and time zone supplied by PostgREST.
+export function performedCorrectionRevision(workout,memberId){
+ const token=workout?.updated_at
+ return knownIdentity(memberId)&&workout?.member_id===memberId&&typeof token==='string'&&revisionTimestamp.test(token)&&Number.isFinite(Date.parse(token))?token:null
+}
+export function isLaterCorrectionRevision(next,previous){
+ const instant=value=>{
+  const ms=Date.parse(value)
+  const lastThree=(value.match(/\.(\d{1,6})/)?.[1]||'').padEnd(6,'0').slice(3)
+  return [ms,Number(lastThree)]
+ }
+ if(typeof next!=='string'||typeof previous!=='string'||!revisionTimestamp.test(next)||!revisionTimestamp.test(previous))return false
+ const [after,afterMicros]=instant(next),[before,beforeMicros]=instant(previous)
+ return after>before||after===before&&afterMicros>beforeMicros
+}
+const performedCorrectionIssue='Kan ikkje identifisera den lagra EMOM-delen eller øvingane sikkert. Ingen endringar vart sende.'
+
+/** ACTA records the athlete's actual order within one interval as a separate
+ * fact. The original timing, measurements and WOD are never reinterpreted. */
+export function performedEmomCorrectionParts(workout){
+ const data=workout?.result_data,exercises=workout?.exercises
+ if(workout?.format!==COMPOSITE_FORMAT||!isIndividualPerformance(workout)||workout.detailLoading||workout.detailError||
+  !knownIdentity(workout.id)||!Array.isArray(exercises)||!Array.isArray(data?.report_parts)||!Array.isArray(data?.block_summary)||!Array.isArray(data?.exercise_results))return []
+ if(exercises.some(e=>!knownIdentity(e?.id))||new Set(exercises.map(e=>e.id)).size!==exercises.length)return []
+ return data.report_parts.flatMap(part=>{
+  const blockId=part?.id
+  if(!knownIdentity(blockId)||part.warm||['prep','rest','skill'].includes(part.purpose)||!isEmomFormat(part.format)||data.report_parts.filter(p=>p?.id===blockId).length!==1)return []
+  const summaries=data.block_summary.filter(b=>b?.id===blockId)
+  const summary=summaries[0]
+  if(summaries.length!==1||!isEmomFormat(summary.format)||summary.prep_skipped||!Number.isSafeInteger(summary.elapsed)||summary.elapsed<=0)return []
+  const intervalSeconds=part.intervalSeconds||parseIntervalNotation(part.format)?.intervalSeconds||parseIntervalNotation(part.formatLabel)?.intervalSeconds
+  const title=String(part.title||summary.title||part.format)
+  const summaryInterval=summary.intervalSeconds||parseIntervalNotation(summary.format)?.intervalSeconds
+  if(!Number.isSafeInteger(intervalSeconds)||intervalSeconds<5||intervalSeconds>3600||summaryInterval&&summaryInterval!==intervalSeconds)return []
+  const choices=[]
+  let measuredSets=0
+  for(const [index,snapshot] of data.exercise_results.entries()){
+   if(snapshot?.block_id!==blockId||!knownIdentity(snapshot.exercise_name)||/^(pause|rest|kvile)$/i.test(snapshot.exercise_name.trim()))continue
+   const matched=exercises.filter(e=>e.sort_order===index+1)
+   if(matched.length!==1||!sameMovement(matched[0].exercise_name,snapshot.exercise_name)||!Array.isArray(matched[0].workout_sets))return []
+   const exercise=matched[0]
+   if(exercise.workout_sets.some(set=>!stableOrdinal(set?.set_number))||new Set(exercise.workout_sets.map(s=>s.set_number)).size!==exercise.workout_sets.length)return []
+   measuredSets+=exercise.workout_sets.length
+   const keep=(name,stepIndex)=>{
+    const choice={id:JSON.stringify([exercise.id,stepIndex]),workout_exercise_id:exercise.id,exercise_sort_order:index+1,complex_step_index:stepIndex,exercise_name:name.trim()}
+    choices.push(choice)
+   }
+   if(snapshot.is_complex){
+    if(!Array.isArray(snapshot.complex_steps)||snapshot.complex_steps.length<2||snapshot.complex_steps.some(step=>!knownIdentity(step?.name)))return []
+    snapshot.complex_steps.forEach((step,i)=>keep(step.name,i))
+   }else keep(snapshot.exercise_name,null)
+  }
+  if(choices.length<2||!measuredSets)return []
+  return [{id:blockId,title,intervalSeconds,elapsed:summary.elapsed,measuredSets,choices}]
+ })
+}
+function storedPerformedCorrections(data){
+ const stored=data?.performed_emom_corrections
+ if(stored==null)return []
+ if(stored.version!==1||!Array.isArray(stored.parts)||stored.parts.some(p=>!knownIdentity(p?.block_id))||new Set(stored.parts.map(p=>p.block_id)).size!==stored.parts.length)return null
+ return stored.parts
+}
+function canonicalPerformedSteps(part,rows){
+ if(!Array.isArray(rows)||rows.length<2||rows.length>performedSequenceLimit||new Set(rows.map(row=>row?.choice)).size<2)return null
+ const steps=[]
+ for(const row of rows){
+  const match=part.choices.find(c=>c.id===row?.choice)
+  const reps=performedRepCount(row?.reps)
+  if(!match||reps===null)return null
+  const {id,...identity}=match
+  steps.push({...identity,reps})
+ }
+ return steps
+}
+export function performedEmomCorrectionPatch(workout,{blockId,steps,confirmed}={}){
+ const data=workout?.result_data,current=storedPerformedCorrections(data)
+ const part=performedEmomCorrectionParts(workout).find(p=>p.id===blockId)
+ if(!part||current===null)return {issue:performedCorrectionIssue}
+ const checked=canonicalPerformedSteps(part,steps)
+ if(!checked||confirmed!==true)return {issue:'Vel minst to øvingar, før faktiske reps og stadfest rekkja i eitt intervall.'}
+ const saved={block_id:blockId,interval_seconds:part.intervalSeconds,steps:checked}
+ const existing=current.find(p=>p.block_id===blockId)
+ if(existing?.interval_seconds===part.intervalSeconds&&Array.isArray(existing.steps)&&existing.steps.length===checked.length&&
+  checked.every((step,i)=>Object.entries(step).every(([key,value])=>existing.steps[i]?.[key]===value)))return {unchanged:true}
+ return {patch:{result_data:{...data,performed_emom_corrections:{version:1,parts:[...current.filter(p=>p.block_id!==blockId),saved]}}}}
+}
+export function performedEmomCorrectionReadback(workout,parts=performedEmomCorrectionParts(workout)){
+ const current=storedPerformedCorrections(workout?.result_data)||[]
+ return current.flatMap(saved=>{
+  const part=parts.find(p=>p.id===saved.block_id)
+  if(!part||part.intervalSeconds!==saved.interval_seconds||!Array.isArray(saved.steps))return []
+  const steps=canonicalPerformedSteps(part,saved.steps.map(step=>({choice:JSON.stringify([step?.workout_exercise_id,step?.complex_step_index]),reps:step?.reps})))
+  return steps&&steps.every((step,i)=>step.exercise_name===saved.steps[i].exercise_name&&step.exercise_sort_order===saved.steps[i].exercise_sort_order)?[{...saved,steps}]:[]
+ })
 }
 
 /** Proposed historical EMOM sets; NEVER update a training log without athlete approval. */

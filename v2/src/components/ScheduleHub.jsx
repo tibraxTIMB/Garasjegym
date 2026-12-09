@@ -4,9 +4,10 @@ import Booking from './Booking.jsx'
 import PT from './PT.jsx'
 import CalendarAdmin from './CalendarAdmin.jsx'
 import PersonalCalendar from './PersonalCalendar.jsx'
+import MemberAppointmentDialog from './MemberAppointmentDialog.jsx'
 import {isStaff} from '../lib/auth.js'
 
-export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenWod,onOpenAssignment,onOpenProgramSession,onContactPT=()=>{},focusRequestId,onFocusConsumed,initialClassId=null,initialTab='mine',onTabChange=()=>{},simpleMode=false,hidePTTab=false,onInitialClassConsumed=()=>{},onPrepareSynchron=null,officeMode=false,calendarContext}){
+export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenWod,onOpenAssignment,onOpenProgramSession,onContactPT=()=>{},focusRequestId,onFocusConsumed,initialClassId=null,initialTab='mine',onTabChange=()=>{},simpleMode=false,hidePTTab=false,onInitialClassConsumed=()=>{},onPrepareSynchron=null,officeMode=false,calendarContext,memberAppointmentRequest,onMemberAppointmentConsumed}){
  const personalContext=useRef(null),adminContext=useRef(null),calendarTabHistory=useRef([])
  const [tab,setTab]=useState(initialTab)
  const [calendarAction,setCalendarAction]=useState(null)
@@ -17,7 +18,21 @@ export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenW
  useEffect(()=>{setFocusClassId(initialClassId)},[initialClassId])
  const allowedTab=value=>(hidePTTab&&['pt','mine'].includes(value))?'booking':((!isStaff(profile)&&value==='calendar')||(simpleMode&&value==='pt'))?'mine':value
  const changeTab=value=>{const next=allowedTab(value);if(next!==tab)calendarTabHistory.current.push(tab);setTab(next);onTabChange(next)}
- useEffect(()=>{if(officeMode)return;const back=e=>{const previous=calendarTabHistory.current.pop();if(previous){setTab(previous);onTabChange(previous);e.preventDefault()}};window.addEventListener('gg:page-back',back);return()=>window.removeEventListener('gg:page-back',back)},[officeMode,onTabChange])
+ const [memberAppointment,setMemberAppointment]=useState(null)
+ const ownDetail=simpleMode&&!hidePTTab&&!isStaff(profile)
+ const activeAppointment=ownDetail&&memberAppointment?.memberId===profile.id?memberAppointment.id:null
+ useEffect(()=>{
+  if(!memberAppointmentRequest)return
+  if(ownDetail&&memberAppointmentRequest.memberId===profile.id&&memberAppointmentRequest.id){
+   setMemberAppointment(memberAppointmentRequest)
+  }
+  onMemberAppointmentConsumed?.()
+ },[memberAppointmentRequest,ownDetail,profile.id,onMemberAppointmentConsumed])
+ useEffect(()=>{if(officeMode)return;const back=e=>{
+  if(activeAppointment){setMemberAppointment(null);e.preventDefault();return}
+  const previous=calendarTabHistory.current.pop()
+  if(previous){setTab(previous);onTabChange(previous);e.preventDefault()}
+ };window.addEventListener('gg:page-back',back);return()=>window.removeEventListener('gg:page-back',back)},[officeMode,onTabChange,activeAppointment])
  const activeTab=allowedTab(tab)
  return <div className={officeMode?'schedule-hub wk-schedule-office':simpleMode?'schedule-hub simple-schedule-hub':'schedule-hub'}>
   {!simpleMode&&!officeMode&&<div className="training-heading"><div><span className="section-kicker">TIMEPLAN OG BOOKING</span><h3>Timeplan</h3><p>Alt du skal på, i ein kalender.</p></div></div>}
@@ -28,6 +43,8 @@ export default function ScheduleHub({profile,onLogResult,onLaunchWorkout,onOpenW
    {!simpleMode&&!hidePTTab&&<button type="button" role="tab" aria-selected={activeTab==='pt'} className={activeTab==='pt'?'selected':''} onClick={()=>changeTab('pt')}><UserRound size={16}/> PT-timar</button>}
    {isStaff(profile)&&<button type="button" role="tab" aria-selected={activeTab==='calendar'} className={activeTab==='calendar'?'selected':''} onClick={()=>changeTab('calendar')}><CalendarDays size={16}/> Administrer</button>}
   </div>
-  {activeTab==='mine'?<PersonalCalendar contextRef={calendarContext||personalContext} profile={profile} onOpenClass={classId=>{setFocusClassId(classId);changeTab('booking')}} onOpenPT={(clientId,sessionId)=>{setFocusPTClientId(clientId||null);setFocusPTSessionId(sessionId||null);changeTab('pt')}} onOpenAssignment={(wodId,assignmentId)=>onOpenAssignment?.(wodId,assignmentId)} onOpenProgramSession={onOpenProgramSession} onOpenClasses={()=>changeTab('booking')} onOpenDaily={onOpenWod} onPlanDay={(date,mode)=>{setCalendarAction({date,mode});changeTab('calendar')}}/>:activeTab==='booking'?<Booking profile={profile} onLogResult={onLogResult} onOpenWod={onOpenWod} initialClassId={focusClassId} onInitialClassConsumed={()=>{setFocusClassId(null);onInitialClassConsumed?.()}}/>:activeTab==='pt'?<PT profile={profile} focusSessionId={focusPTSessionId} onPrepareSynchron={onPrepareSynchron} controlledClientId={focusPTClientId} onClientChange={setFocusPTClientId} focusRequestId={focusRequestId} onFocusConsumed={onFocusConsumed} onLaunchWorkout={onLaunchWorkout}/>:<CalendarAdmin contextRef={adminContext} initialAction={calendarAction} onInitialActionConsumed={()=>setCalendarAction(null)} onNavigate={(target,classId,clientId)=>{changeTab(target==='pt'?'pt':'booking');if(target==='pt')setFocusPTClientId(clientId||null);else if(classId)setFocusClassId(classId)}}/>}
+  {activeTab==='mine'?<PersonalCalendar contextRef={calendarContext||personalContext} profile={profile} onOpenClass={classId=>{setFocusClassId(classId);changeTab('booking')}} canOpenPT={event=>ownDetail?event.clientId===profile.id&&!!event.sessionId:allowedTab('pt')==='pt'}
+   onOpenPT={(clientId,sessionId)=>{if(ownDetail&&clientId===profile.id&&sessionId){setMemberAppointment({memberId:profile.id,id:sessionId});return}setFocusPTClientId(clientId||null);setFocusPTSessionId(sessionId||null);changeTab('pt')}} onOpenAssignment={(wodId,assignmentId)=>onOpenAssignment?.(wodId,assignmentId)} onOpenProgramSession={onOpenProgramSession} onOpenClasses={()=>changeTab('booking')} onOpenDaily={onOpenWod} onPlanDay={(date,mode)=>{setCalendarAction({date,mode});changeTab('calendar')}}/>:activeTab==='booking'?<Booking profile={profile} onLogResult={onLogResult} onOpenWod={onOpenWod} initialClassId={focusClassId} onInitialClassConsumed={()=>{setFocusClassId(null);onInitialClassConsumed?.()}}/>:activeTab==='pt'?<PT profile={profile} focusSessionId={focusPTSessionId} onPrepareSynchron={onPrepareSynchron} controlledClientId={focusPTClientId} onClientChange={setFocusPTClientId} focusRequestId={focusRequestId} onFocusConsumed={onFocusConsumed} onLaunchWorkout={onLaunchWorkout}/>:<CalendarAdmin contextRef={adminContext} initialAction={calendarAction} onInitialActionConsumed={()=>setCalendarAction(null)} onNavigate={(target,classId,clientId)=>{changeTab(target==='pt'?'pt':'booking');if(target==='pt')setFocusPTClientId(clientId||null);else if(classId)setFocusClassId(classId)}}/>}
+  {activeAppointment&&<MemberAppointmentDialog key={profile.id+':'+activeAppointment} memberId={profile.id} appointmentId={activeAppointment} onClose={()=>setMemberAppointment(null)}/>}
  </div>
 }
