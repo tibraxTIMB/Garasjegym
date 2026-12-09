@@ -480,11 +480,6 @@
 .gg-composite-break>strong{font-size:clamp(76px,17vw,160px);line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .gg-composite-break p{max-width:46ch;font-size:15px;line-height:1.45}
 .gg-composite-break button{min-height:50px}
-.gg-warmup-handoff.gg-composite-break{min-height:0;gap:10px;padding:18px 16px}
-.gg-warmup-handoff.gg-composite-break>strong{font-size:clamp(22px,6vw,32px);letter-spacing:-.02em}
-.gg-warmup-handoff p{margin:0}
-.gg-warmup-handoff ul{margin:0;padding:0;list-style:none;color:#d3ded9}
-.app-shell .gg-warmup-handoff.gg-composite-break>button.primary-button{width:min(100%,25rem);min-height:52px!important;justify-content:center}
 
 @media(max-width:750px){.gg-composite-training:has(.gg-live-timer)>.gg-composite-progress,.gg-composite-training:has(.gg-live-timer)>.gg-composite-progress-foot{display:none}.gg-composite-break{min-height:calc(100dvh - 110px)}}
 
@@ -694,7 +689,6 @@
 .gg-timer-interlude-content>:is(.gg-composite-break,.gg-warmup-manual,.gg-skill-practice){width:min(100%,42rem);margin-inline:auto;min-height:0}
 .gg-timer-interlude-content>.gg-leonardo-stop{align-self:center;min-height:44px}
 .gg-timer-interlude-content .gg-composite-break>strong{font-size:clamp(36px,12dvh,90px)}
-.gg-timer-interlude-content .gg-warmup-handoff>strong{font-size:clamp(22px,6vw,32px)}
 @media(max-height:500px){.gg-timer-interlude-content{justify-content:flex-start}.gg-timer-interlude-content>.gg-composite-break{gap:7px;padding:9px}}
 .gg-composite-training .gg-flow-confirm-backdrop{z-index:2147483001}
 /* Legacy fullscreen hides generic app sections, but manual prep is timer content. */

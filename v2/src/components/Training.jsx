@@ -1038,16 +1038,23 @@ function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession
  */
 function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLogs=[],prescriptionLevel='rx',wodName='',originLabel='',onSnapshot,onFinish,onBackground,onSkipWarmup,onCancelBeforeStart=null,visible=true,stop=false,resumeState=null,offline=false,draftProtected=true}) {
  const blocks=Array.isArray(schema?.wod_engine?.blocks)?schema.wod_engine.blocks:[]
- const [active,setActive]=useState(()=>Math.min(Math.max(0,Number(resumeState?.active_block_index)||0),Math.max(0,blocks.length-1)))
+ const [active,setActive]=useState(()=>{
+  const index=Math.min(Math.max(0,Number(resumeState?.active_block_index)||0),Math.max(0,blocks.length-1))
+  const transition=resumeState?.composite_transition
+  // Recover old warmup confirmation drafts at the actual next timer, still stopped.
+  if(transition?.mode==='warmup-ready'&&transition.from===index&&!resumeState?.session_ended_early
+    &&blocks[index+1]&&isWarmupResultBlock(blocks[index],schema)&&!isWarmupResultBlock(blocks[index+1],schema))return index+1
+  return index
+ })
  const [results,setResults]=useState(()=>resumeState?.block_results||{})
- const [interlude,setInterlude]=useState(()=>resumeState?.composite_transition||null)
+ const [interlude,setInterlude]=useState(()=>resumeState?.composite_transition?.mode==='timed'?resumeState.composite_transition:null)
  const [remaining,setRemaining]=useState(()=>Math.max(0,Math.ceil(((Number(resumeState?.composite_transition?.deadline)||0)-Date.now())/1000)))
  const [autoStartIndex,setAutoStartIndex]=useState(null)
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
  const [ended,setEnded]=useState(Boolean(resumeState?.session_ended_early))
  const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early))
- const startNextRef=useRef(null),fullscreenRoot=useRef(null)
+ const fullscreenRoot=useRef(null)
  const compositeConfirm=useFlowConfirm()
  const [focused,setFocused]=useState(()=>readDeviceProfile().device!=='desktop')
  const timerWindow={root:fullscreenRoot,focused,setFocused}
@@ -1067,10 +1074,8 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   if(mode==='timed'&&seconds>0){
    const startedAt=Date.now()
    setInterlude({from:active,mode:'timed',startedAt,deadline:startedAt+seconds*1000,seconds})
-  } else if(warmupHandoff){
-   setInterlude({from:active,mode:'warmup-ready'})
   } else advance(false)
- },[active,advance,block,warmupHandoff])
+ },[active,advance,block])
  const finishPart=useCallback(snapshot=>{
   if(endedEarly.current)return
   setResults(old=>({...old,[active]:{...old[active],...snapshot}}))
@@ -1129,7 +1134,6 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   const amrap=details.filter(part=>!part.warmup_group&&!part.samspel).filter(part=>part.format==='AMRAP'||(['Couplet','Triplet'].includes(part.format)&&part.combination_mode==='AMRAP')).slice(-1)[0]
   onSnapshot({...current,...(interlude&&warmupHandoff?{phase:'NESTE DEL',running:false}:{}),elapsed:details.reduce((a,b)=>a+b.elapsed,0),roundsCompleted:amrap?.roundsCompleted||0,laps:amrap?.laps||[],active_block_index:active,block_results:results,block_summary:details,composite_transition:interlude,composite_breaks:breakHistory,session_ended_early:ended,format:COMPOSITE_FORMAT})
  },[results,active,blocks,onSnapshot,interlude,breakHistory,ended,warmupHandoff])
- useEffect(()=>{if(visible&&interlude?.mode==='warmup-ready'&&!stop)startNextRef.current?.focus()},[visible,interlude?.mode,stop])
  // Make sure the last block result reaches the parent before opening result review.
  useEffect(()=>{if(!finishPending)return;onFinish();setFinishPending(false)},[finishPending,onFinish])
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
@@ -1138,9 +1142,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
  const nextTitle=nextBlock?.title||'Neste del'
- const startNextLabel=nextBlock?'Start del '+compositePartLabel(blocks,active+1):'Start neste del'
  const endOutsideTimer=Boolean(interlude||active>0&&(!nextBlock||isSkillPart(current)||!results[active]?.hasStarted))
- const nextWork=warmupHandoff&&Array.isArray(nextBlock.items)?nextBlock.items.filter(item=>!item.is_rest).slice(0,3):[]
  async function endWhole(){
   if(await compositeConfirm.ask({title:'Avslutta heile økta?',message:'Gå til resultat og før berre utført arbeid.',confirmLabel:'Avslutt · før resultat',cancelLabel:'Hald fram'}))endSession(!interlude&&results[active]?.hasStarted?{...results[active],phase:'AVBROTEN',running:false}:null)
  }
@@ -1155,12 +1157,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  return <section ref={fullscreenRoot} className="gg-composite-training" aria-label="Samansett WOD">
   <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span><small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
 
-  {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Før resultat</button></section>:interlude?.mode==='warmup-ready'?<TimerInterlude {...transitionProps} stage="Oppvarming"><section className="gg-composite-break gg-warmup-handoff" aria-label="Oppvarming ferdig">
-    <strong>Oppvarming ferdig</strong>
-    <p>Neste: {nextTitle} · {nextBlock?.format}</p>
-    {nextWork.length>0&&<ul>{nextWork.map((item,index)=>{const dose=cardDose(item,prescriptionLevel,true,doseVariant);return <li key={item.id||index}>{item.exercise_name||item.name}{dose?' · '+dose:''}</li>})}</ul>}
-    <button type="button" className="primary-button" ref={startNextRef} disabled={stop||!nextBlock} onClick={()=>advance(true)}>{startNextLabel}</button>
-   </section>{endControl}</TimerInterlude>:interlude?<TimerInterlude {...transitionProps} stage="Pause mellom delane"><section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
+  {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Før resultat</button></section>:interlude?<TimerInterlude {...transitionProps} stage="Pause mellom delane"><section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
     <span className="wod-classic-kicker">PAUSE MELLOM DELANE</span>
     <strong>{String(Math.floor(remaining/60)).padStart(2,'0')}:{String(remaining%60).padStart(2,'0')}</strong>
     <p>{warmupHandoff?'Oppvarming ferdig.':'Del '+compositePartLabel(blocks,active)+' er ferdig.'} Neste: {nextTitle}. Klokka startar automatisk når pausa er over.</p>
@@ -1177,8 +1174,8 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null}
     completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
     finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
-    wodName={wodName+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
-  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?.mode==='warmup-ready'?'Start neste del når du er klar.':interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+    wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
+  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
   <FlowConfirmDialog dialog={compositeConfirm.dialog} onClose={compositeConfirm.finish}/>
  </section>
 }

@@ -40,28 +40,37 @@ with sync_playwright() as pw:
                 page.wait_for_function('([key,n])=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===n',arg=[DRAFT,index+1],timeout=12000)
             else:
                 page.evaluate('()=>{window.warmupTestClockOffset=310000}')
-        handoff=timer.get_by_role('region',name='Oppvarming ferdig',exact=True)
-        expect(handoff).to_contain_text('Air Squat',timeout=10000)
+        start=timer.get_by_role('button',name='Start no',exact=True)
+        expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible(timeout=12000)
+        expect(timer.get_by_text('KLAR',exact=True)).to_be_visible()
+        expect(timer.get_by_text('Air Squat',exact=False)).to_be_visible()
         same_native_shell(page,timer)
         expect(page.locator('.gg-acta-result')).to_have_count(0)
-        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.composite_transition?.mode==="warmup-ready"',arg=DRAFT)
+        expect(page.get_by_role('region',name='Oppvarming ferdig',exact=True)).to_have_count(0)
+        expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
+        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===3',arg=DRAFT)
         draft=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
         assert draft['timerSnapshot']['block_summary'][2]['completed']
+        assert not draft['timerSnapshot']['running'] and draft['timerSnapshot']['composite_transition'] is None
+        # The landscape replay also exercises compatibility with a draft stranded on the old ready screen.
+        if w==844:
+            page.evaluate("([k,d])=>{const s=d.timerSnapshot;s.active_block_index=2;s.phase='NESTE DEL';s.composite_transition={from:2,mode:'warmup-ready'};delete s.block_results[3];localStorage.setItem(k,JSON.stringify(d))}", [DRAFT,draft])
         page.goto(URL,wait_until='domcontentloaded')
-        start=handoff.get_by_role('button',name='Start del A',exact=True)
+        expect(timer.get_by_text('Audit ZÜNDUNG · Del A · Hovudøkt',exact=True)).to_be_visible(timeout=15000)
         expect(start).to_be_visible(timeout=15000)
-        assert start.evaluate("el=>{const r=el.getBoundingClientRect();return r.width<=innerWidth&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&r.height>=48}")
+        assert start.evaluate("el=>{const r=el.getBoundingClientRect();return r.width<=innerWidth&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&r.height>=42}")
         assert page.evaluate('document.fullscreenElement===null')
-        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         expect(timer.get_by_role('button',name='Pause',exact=True)).to_have_count(0)
         start.click()
         expect(timer.get_by_role('button',name='Pause',exact=True)).to_be_visible(timeout=10000)
         page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.active_block_index===3',arg=DRAFT)
         resumed=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
         assert resumed['saveToken']==draft['saveToken'] and resumed['timerSnapshot']['block_summary'][2]['completed']
+        assert resumed['timerSnapshot']['composite_transition'] is None
         assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
         assert not errors,errors
-        print(f'{w}×{h}: same fullscreen root during prep and handoff; after reload Start del A fits and starts once; no writes.',flush=True)
+        print(f'{w}×{h}: same fullscreen root into actual idle Del A; after reload Start no fits and starts once; no writes.',flush=True)
         ctx.close()
     ctx,page,timer,errors=setup(browser,390,844)
     skip=timer.get_by_role('button',name='Hopp over Del 0',exact=True)

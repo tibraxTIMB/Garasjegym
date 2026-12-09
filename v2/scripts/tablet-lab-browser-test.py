@@ -141,15 +141,15 @@ with sync_playwright() as pw:
   activation.get_by_text('Bird dog',exact=True).wait_for(timeout=15000)
   assert_same_timer_shell()
   activation.get_by_role('button',name='Ferdig med oppvarming',exact=True).click(timeout=10000)
-  handoff=timer.get_by_role('region',name='Oppvarming ferdig',exact=True)
-  handoff.get_by_text('Neste: Press EMOM · EMOM',exact=True).wait_for(timeout=10000)
-  handoff.get_by_text('Push-up',exact=False).wait_for(timeout=10000)
+  timer.get_by_text('HEILWERK samansett prøve · Del A · Press EMOM',exact=True).wait_for(timeout=10000)
+  timer.get_by_text('KLAR',exact=True).wait_for(timeout=10000)
+  timer.get_by_text('Push-up',exact=False).wait_for(timeout=10000)
   assert_same_timer_shell()
   assert frame.get_by_role('button',name='Lagre økt',exact=True).count()==0
-  assert frame.get_by_role('button',name='Start no',exact=True).count()==0
-  assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
-  start_next=handoff.get_by_role('button',name='Start del A',exact=True)
-  assert start_next.evaluate('button=>button.getBoundingClientRect().height')>=48
+  assert frame.get_by_role('region',name='Oppvarming ferdig',exact=True).count()==0
+  assert timer.get_by_role('button',name='Pause',exact=True).count()==0
+  start_next=timer.get_by_role('button',name='Start no',exact=True)
+  assert start_next.evaluate('button=>button.getBoundingClientRect().height')>=42
   page.screenshot(path='ui-audit-results/tablet-lab-warmup-handoff.png')
   start_next.click(timeout=15000)
   timer.get_by_text('AUTO · intervallskifte',exact=True).wait_for(timeout=10000)
@@ -182,7 +182,7 @@ with sync_playwright() as pw:
   print('COMPOSITE DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:8000],'errors':errors[-12:]},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-composite-failure.png')
   raise
- print('H08 same native fullscreen through row, activation, warmup handoff, EMOM, timed pause and Fran; exits at result review')
+ print('H08 same native fullscreen through row, activation, direct idle Del A, EMOM, timed pause and Fran; exits at result review')
  # A fresh document tests plan preview without overwriting an active test session.
  page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=1'")
  page.wait_for_function('window.labReady===true',timeout=30000)
