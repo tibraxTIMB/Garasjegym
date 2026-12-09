@@ -45,7 +45,7 @@ export function isWarmupResultItem(item,schema={},format=''){return isWarmupResu
 // An explicit early exit is not a completed workout, even if earlier parts
 // were completed or capped. Preserve the existing standalone cap semantics.
 export function workoutCompletionFields(snapshot={}, {incomplete=false,manualEntry=false}={}){
- const endedEarly=!manualEntry&&snapshot.session_ended_early===true
+ const endedEarly=!manualEntry&&(snapshot.session_ended_early===true||snapshot.standalone_for_time_partial===true&&snapshot.phase==='AVBROTEN')
  return {completion_status:endedEarly?'incomplete':snapshot.phase==='TIDSGRENSE'?'time_cap':incomplete?'incomplete':'completed',completed:!endedEarly&&!incomplete}
 }
 

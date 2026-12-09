@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {missingResultWeight,canCopyFirstResultWeight,copyFirstResultWeight} from '../src/lib/workoutFlow.js'
+import {missingResultWeight,canCopyFirstResultWeight,copyFirstResultWeight,workoutCompletionFields} from '../src/lib/workoutFlow.js'
 test('copy weight only into editable empty rows and preserve explicit weight, skipped and done rows',()=>{
  const sets=[{reps:5,load_kg:'40'},{reps:5,load_kg:''},{reps:5,load_kg:0},{reps:5,flow_status:'skipped'},{flow_status:'done'},{reps:0,complex_status:'failed'},{reps:1,complex_status:'partial'},{reps:1,complex_status:'complete'}]
  assert.equal(canCopyFirstResultWeight(sets),true)
@@ -40,4 +40,12 @@ test('score review and persistence share manual time validation and conversion',
   assert.ok(Number.isNaN(parseResultScoreTime(value)));assert.equal(collectResultIssues({scoreTime:value})[0].field,'scoreTime')
  }
  assert.deepEqual(collectResultIssues({scoreTime:''}),[])
+})
+
+test('standalone For Time early flag stops completion without weakening the time cap or manual handling',()=>{
+ assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:true,phase:'AVBROTEN'}),{completion_status:'incomplete',completed:false})
+ assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:true,phase:'AVBROTEN'},{manualEntry:true}),{completion_status:'completed',completed:true})
+ assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:true,phase:'TIDSGRENSE'}),{completion_status:'time_cap',completed:true})
+ assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:false,phase:'FERDIG'}),{completion_status:'completed',completed:true})
+ assert.deepEqual(workoutCompletionFields({session_ended_early:true,phase:'AVBROTEN'}),{completion_status:'incomplete',completed:false})
 })
