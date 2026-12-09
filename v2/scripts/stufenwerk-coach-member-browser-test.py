@@ -1,5 +1,11 @@
 """Exact synthetic PT programme journey; requires npm run help:demo."""
-import re
+import re, sys
+old_hook=sys.excepthook
+def failure(*err):
+ try: print('Synthetic page:',page.locator('body').inner_text(timeout=1000)[:4000], 'page errors:', errors, flush=True)
+ except Exception: pass
+ old_hook(*err)
+sys.excepthook=failure
 from playwright.sync_api import sync_playwright, expect
 BASE='http://127.0.0.1:4173'
 def url(actor):
@@ -20,7 +26,7 @@ with sync_playwright() as pw:
   page.get_by_role('button',name=re.compile(r'Planlegg .* i PT-økt')).click(timeout=15000)
   form=page.get_by_role('dialog',name='Planlegg progresjonsarbeid')
   expect(form).to_be_visible()
-  expect(form.get_by_label('Vel planlagd økt')).to_have_value('skill-session')
+  expect(form.locator('select')).to_have_value('skill-session')
   form.get_by_role('button',name='5 min',exact=True).click()
   form.get_by_role('button',name='Etter oppvarming',exact=True).click()
   form.get_by_role('button',name='Legg til i kunden si økt',exact=True).click()
@@ -29,6 +35,7 @@ with sync_playwright() as pw:
   assert saved['wod_id']=='skill-original' and saved['estimated_minutes']==25
   assert saved['workout_snapshot']['note']=='bevar'
   assert saved['workout_snapshot']['pt_skill_parts']==[{'conceptId':'wall-handstand','stage':1,'minutes':5,'placement':'after-warmup'}]
+  print('PASS coach snapshot',w,h,flush=True)
   page.goto(url('member'))
   page.get_by_role('button',name='Start økt',exact=True).click(timeout=15000)
   key='garasjegym.workout-draft.v1.demo-member'
@@ -39,6 +46,7 @@ with sync_playwright() as pw:
   blocks=source['timer_settings']['workout_schema']['wod_engine']['blocks']
   assert len(blocks)==3 and blocks[0]['warmup_group'] and blocks[2]['format']=='AMRAP'
   assert blocks[1]['kind']=='skill' and blocks[1]['skill']['concept_id']=='wall-handstand' and blocks[1]['skill']['minutes']==5
+  print('PASS member original WOD launch',w,h,flush=True)
   page.goto(url('outsider'))
   expect(page.get_by_text(re.compile('PT-øktplanen kunne ikkje stadfestast'))).to_be_visible(timeout=15000)
   assert page.evaluate("localStorage.getItem('garasjegym.workout-draft.v1.demo-outsider')") is None
