@@ -535,7 +535,7 @@ test('performed ACTA correction requires a valid owner and preserves exact serve
  const save=ui.slice(ui.indexOf("if(editMode==='performed'){"),ui.indexOf("if(editMode==='team'){",ui.indexOf("if(editMode==='performed'){")))
  assert.match(save,/\.eq\('id',workout\.id\)\.eq\('member_id',memberId\)\.eq\('updated_at',performedBasis\.updatedAt\)/)
  assert.doesNotMatch(save,/\.eq\('result_data'/)
- assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',session\.user\.id\)/)
+ assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',memberId\)/)
 })
 
 test('saved result status requires measured evidence and keeps limits ahead of contradictory complete flags',()=>{

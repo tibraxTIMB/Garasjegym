@@ -18,6 +18,7 @@ DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
 DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
 DETAIL_STATUS=os.getenv("FORM_DETAIL_STATUS","")
 DETAIL_NOTE=os.getenv("FORM_DETAIL_NOTE","")
+DETAIL_RETRY=os.getenv("FORM_DETAIL_RETRY","")
 LEGACY_CAP=os.getenv("FORM_WEEK_LEGACY_CAP","0")=="1"
 DETAIL_LOG="00000000-0000-4000-8000-000000000099"
 ORIGINAL_STAMP="2026-12-09T13:00:00.123456+00:00"
@@ -46,7 +47,7 @@ def test(browser, role, w, h):
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
     off=[]; writes=[]; assignment_reads=[]; exact_assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]; detail_reads=[]; pending_details=[]
     note_fixture={"updated_at":ORIGINAL_STAMP,"note":"Første syntetiske notat\n"+SYSTEM_NOTE}
-    note_saves=[]
+    note_saves=[]; exercise_reads=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"):
@@ -123,6 +124,11 @@ def test(browser, role, w, h):
             ])
         if SKILL_FOCUS and path=="workout_logs" and "result_data,note,workout_exercises" in "".join(q.get("select",[])):
             unexpected_history_reads.append(q)
+        if DETAIL_RETRY and path=="workout_exercises" and q.get("workout_log_id")==["eq."+DETAIL_LOG]:
+            exercise_reads.append(q)
+            if DETAIL_RETRY=="exercises" and len(exercise_reads)==1:
+                return reply({"message":"Synthetic exercise-read failure"},500)
+            return reply([{"id":"retry-row","exercise_name":"Roergometer","sort_order":1,"workout_sets":[{"id":"retry-set","set_number":1,"time_seconds":360}]}])
         if WEEKS and path=="workout_logs":
             old={"id":DETAIL_LOG,"member_id":ACTOR,"title":"Eldre roøkt","workout_date":"2026-12-03","format":"AMRAP","completed":False,"completion_status":"incomplete"}
             recent={**old,"id":"00000000-0000-4000-8000-000000000098","title":"Dagens resultat","workout_date":ACTIVE_DAY,"completed":True,"completion_status":"completed"}
@@ -146,6 +152,12 @@ def test(browser, role, w, h):
                 }
                 detail={**old,"result_data":status_fixture.get(DETAIL_STATUS,{"completed":True,"time_cap_reached":True} if LEGACY_CAP else {"completed":False,"completion_status":"incomplete"})}
                 if DETAIL_NOTE: detail.update(note_fixture)
+                if DETAIL_RETRY:
+                    detail_reads.append(q)
+                    if len(detail_reads)==1:
+                        if DETAIL_RETRY=="foreign": return reply({**detail,"member_id":CLIENT,"title":"Urelatert økt"})
+                        if DETAIL_RETRY=="different": return reply({**detail,"id":recent["id"],"title":"Urelatert økt"})
+                        if DETAIL_RETRY=="missing": return reply(None)
                 if DETAIL_RACE:
                     detail_reads.append(q)
                     if len(detail_reads)==1:
@@ -222,7 +234,20 @@ def test(browser, role, w, h):
             expect(page.get_by_text("Dagens resultat")).to_have_count(0)
             page.screenshot(path=str(OUT/(f"week-{w}x{h}.png")))
             old.click()
-            if DETAIL_NOTE:
+            if DETAIL_RETRY:
+                problem=page.get_by_role("dialog",name="Treningsresultat", exact=True)
+                expect(problem.get_by_role("alert")).to_contain_text("Kunne ikkje henta treningsresultatet")
+                expect(page.get_by_text("Urelatert økt",exact=True)).to_have_count(0)
+                expect(page.get_by_text("Ingen øvingsdetaljar er lagra",exact=False)).to_have_count(0)
+                expect(page.get_by_role("button",name="Fleire val for økta")).to_have_count(0)
+                problem.get_by_role("button",name="Prøv igjen").click()
+                modal=page.get_by_role("dialog",name="Detaljar om treningsøkt")
+                expect(modal.get_by_role("button",name="Fleire val for økta")).to_be_enabled()
+                expect(modal.get_by_text("Roergometer",exact=True)).to_be_visible()
+                assert len(detail_reads)==len(exercise_reads)==2,(detail_reads,exercise_reads)
+                modal.get_by_role("button",name="Tilbake",exact=True).click()
+                print(f"Workout detail {DETAIL_RETRY}: hid invalid payload, recovered the same entry and kept the selected week",flush=True)
+            elif DETAIL_NOTE:
                 modal=page.get_by_role("dialog",name="Detaljar om treningsøkt")
                 modal.get_by_role("button",name="Fleire val for økta").click()
                 modal.get_by_role("button",name="Rediger notat").click()

@@ -56,6 +56,9 @@ done | tee "$logs/member-home.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/weekly-detail.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=blocked FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-fallback.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_RACE=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-order.log"
+for error in foreign different missing exercises; do
+  FORM_WEEK_NAVIGATION=1 FORM_DETAIL_RETRY="$error" FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py
+done | tee "$logs/detail-retry.log"
 FORM_WEEK_NAVIGATION=1 FORM_WEEK_LEGACY_CAP=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/week-legacy-cap.log"
 for status in active missing; do
   FORM_ASSIGNMENT_LAUNCH="$status" python3 scripts/formwerk-home-browser-test.py

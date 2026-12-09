@@ -39,6 +39,9 @@ into production without the normal release gate.
   ordinary home startup. If it is unavailable, the log stays usable.
   Closing and reopening an entry cancels the old requests, including when
   the old response refers to the same log ID.
+  If the exact result or its sets cannot be loaded, the app no longer
+  mistakes that for a workout without saved sets. It shows a retry for
+  the same entry, without opening edits or losing the selected week.
 - Saved workout detail shows a completion check only when the stored outcome
   supports it. Legacy rows without outcome evidence, partial results, and time
   caps keep honest, visibly distinct badges. Personal note edits check the exact
