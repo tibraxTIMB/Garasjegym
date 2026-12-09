@@ -113,3 +113,30 @@ test('new customer PT appointment hands off its saved identity to a locked assig
  assert.ok(dialog.includes('disabled={!!initialAppointmentId||busy}'))
  assert.ok(dialog.includes(".eq('id',appointmentId).eq('client_id',clientId)"))
 })
+
+import {loadMemberAppointment} from '../src/lib/memberAppointment.js'
+
+const source={id:'appt-correct',client_id:'member-a',title:'Planlagt PT-time',starts_at:'2026-12-09T14:00:00Z',duration_minutes:30,status:'planned',coach_notes:'never return this'}
+function fixture(data,error){
+ const calls=[]
+ const q={select(fields){calls.push(['select',fields]);return q},eq(col,val){calls.push(['eq',col,val]);return q},async maybeSingle(){calls.push(['maybeSingle']);return {data,error}}}
+ return {calls,from(table){calls.push(['from',table]);return q}}
+}
+test('member PT read is dual scoped and never requests or returns notes',async()=>{
+ const db=fixture(source)
+ assert.deepEqual(await loadMemberAppointment(db,'member-a','appt-correct'),{title:source.title,startsAt:source.starts_at,minutes:30,status:'Planlagd'})
+ assert.deepEqual(db.calls,[['from','pt_sessions'],['select','id,client_id,title,starts_at,duration_minutes,status'],['eq','id','appt-correct'],['eq','client_id','member-a'],['maybeSingle']])
+})
+test('member PT read refuses missing/different ID, other owner, notes, unsupported/damaged data or RLS errors',async()=>{
+ for(const [row,error] of [[null], [{...source,id:'appt-wrong'}], [{...source,client_id:'member-b'}], [{...source,client_id:null}], [{...source,status:'draft'}], [{...source,status:'constructor'}], [{...source,starts_at:'broken'}], [{...source,duration_minutes:0}], [source,Error('private server message')]]){
+  await assert.rejects(loadMemberAppointment(fixture(row,error),'member-a','appt-correct'),{message:'PT-timen er ikkje tilgjengeleg.'})
+ }
+ const db=fixture(source)
+ await assert.rejects(loadMemberAppointment(db,'','appt-correct'))
+ assert.deepEqual(db.calls,[])
+})
+test('existing published, completed and expired cancellations are shown without changing attendance',async()=>{
+ for(const [status,expected] of [['published','Planlagd'],['completed','Gjennomført'],['cancelled','Avlyst']]){
+  assert.equal((await loadMemberAppointment(fixture({...source,status}),'member-a','appt-correct')).status,expected)
+ }
+})
