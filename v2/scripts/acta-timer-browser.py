@@ -72,6 +72,14 @@ with sync_playwright() as pw:
         close_keypad(page)
         result.get_by_role("button",name="Stadfest reps frå rundar (før arbeidsvekt først)",exact=True).click()
         result.get_by_role("button",name="Kontroller resultat",exact=True).click()
+        checkbox=result.locator('[data-result-field="confirmEmom"]')
+        expect(checkbox).not_to_be_checked()
+        result.get_by_role("button",name="Lagre økt",exact=True).click()
+        expect(result.get_by_text("Stadfest at du har kontrollert dei førehandsutfylte tala",exact=False)).to_be_visible()
+        assert page.evaluate("(key)=>JSON.parse(localStorage.getItem(key)||'[]').length",WRITES)==0
+        assert page.evaluate("(key)=>Number(localStorage.getItem(key)||0)",ATTEMPTS)==0
+        print("ACTA guard: unchecked review blocked save before RPC",flush=True)
+        checkbox.check()
         result.get_by_role("button",name="Lagre økt",exact=True).click()
         page.wait_for_function("(key)=>JSON.parse(localStorage.getItem(key)||'[]').length===1",arg=WRITES)
         payload=page.evaluate("(key)=>JSON.parse(localStorage.getItem(key))[0].payload",WRITES)
