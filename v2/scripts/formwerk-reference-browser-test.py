@@ -31,10 +31,10 @@ def test(browser, role, w, h, scenario="standard"):
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
     result_key="garasjegym.workout-draft.v1."+ACTOR
     result_token="10000000-0000-4000-8000-000000000002"
-    if scenario in ("result-draft","result-draft-save"):
+    if scenario in ("result-draft","result-draft-save","result-draft-retry"):
         draft={"version":1,"memberId":ACTOR,"mode":"active","saveToken":result_token,"title":"Dømeøkt med resultatkladd","format":"AMRAP","sessionPrepared":True,"finishOpen":True,"resultSummary":True,"timerSnapshot":{"phase":"FERDIG","running":False,"hasStarted":True,"elapsed":119,"roundsCompleted":3,"laps":[39,40,40]},"items":[{"key":"exercise","exercise_name":"Air Squat","sets":[{"reps":"8","load_kg":"","height_cm":"","time_seconds":"","time_text":""}]}]}
         context.add_init_script("if(!sessionStorage.getItem('gg.syntheticResultSeeded')){sessionStorage.setItem('gg.syntheticResultSeeded','1');localStorage.setItem("+json.dumps(result_key)+","+json.dumps(json.dumps(draft))+");}")
-    off=[]; writes=[]; opens=[]; saved_fixture=[]
+    off=[]; writes=[]; opens=[]; saved_fixture=[]; server_receipts={}
     progress_timeline={"state":0}
     def handler(route):
         req=route.request; u=urlparse(req.url)
@@ -49,9 +49,16 @@ def test(browser, role, w, h, scenario="standard"):
         if req.method=="POST" and u.path=="/rest/v1/rpc/pt_flow_can_start":
             opens.append(req.post_data_json.get("p_session_id"))
             return reply(True)
-        if req.method=="POST" and u.path=="/rest/v1/rpc/save_workout_with_pt_links" and scenario=="result-draft-save":
-            saved_fixture.append(req.post_data_json)
-            return reply("10000000-0000-4000-8000-000000000003")
+        if req.method=="POST" and u.path=="/rest/v1/rpc/save_workout_with_pt_links" and scenario in ("result-draft-save","result-draft-retry"):
+            payload=req.post_data_json
+            saved_fixture.append(payload)
+            identity=payload["p_workout"]["member_id"],payload["p_workout"]["save_token"]
+            assert identity==(ACTOR,result_token)
+            response=server_receipts.setdefault(identity,"10000000-0000-4000-8000-000000000003")
+            if scenario=="result-draft-retry" and len(saved_fixture)==1:
+                # The backend accepted this token, but the acknowledgement was lost.
+                return reply({"code":"503","message":"Failed to fetch","details":None,"hint":None},503)
+            return reply(response)
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -128,7 +135,7 @@ def test(browser, role, w, h, scenario="standard"):
     page.goto(BASE,wait_until="domcontentloaded")
     hero=page.locator("[data-gg-kachel-daily]").first
     try:
-        if scenario in ("result-draft","result-draft-save"):
+        if scenario in ("result-draft","result-draft-save","result-draft-retry"):
             shortcut=page.get_by_role("button",name="Fullfør resultatregistrering",exact=True)
             expect(shortcut).to_contain_text("Dømeøkt med resultatkladd",timeout=12000)
             expect(shortcut).to_contain_text("RESULTATKLADD")
@@ -140,10 +147,19 @@ def test(browser, role, w, h, scenario="standard"):
             expect(results).to_be_visible()
             kept=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",result_key)
             assert kept["saveToken"]==result_token and kept["timerSnapshot"]["laps"]==[39,40,40] and kept["items"][0]["sets"][0]["reps"]=="8",kept
-            if scenario=="result-draft-save":
+            if scenario in ("result-draft-save","result-draft-retry"):
                 results.get_by_role("button",name="Lagre økt",exact=True).click()
+                if scenario=="result-draft-retry":
+                    expect(results.get_by_role("status").filter(has_text="Resultatet er sikra på eininga")).to_be_visible(timeout=12000)
+                    kept=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",result_key)
+                    assert kept["saveToken"]==result_token and kept["items"][0]["sets"][0]["reps"]=="8"
+                    page.evaluate("window.dispatchEvent(new Event('online'))")
                 expect(results).to_have_count(0,timeout=12000)
-                assert len(saved_fixture)==1,saved_fixture
+                if scenario=="result-draft-retry":
+                    assert len(saved_fixture)==2 and saved_fixture[0]==saved_fixture[1],saved_fixture
+                else:
+                    assert len(saved_fixture)==1,saved_fixture
+                assert len(server_receipts)==1
                 result=saved_fixture[0]["p_workout"]["result_data"]
                 assert result["elapsed_seconds"]==119 and result["split_seconds"]==[39,40,40],result
                 assert result["exercise_results"][0]["sets"][0]["reps"]==8,result
@@ -336,6 +352,6 @@ with sync_playwright() as pw:
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)
     if os.getenv("FORM_WIDTH") in (None,"390"):
-        for scenario in ("finished-intro","all-finished","new-assignment","result-draft","result-draft-save","course-reappears"):
+        for scenario in ("finished-intro","all-finished","new-assignment","result-draft","result-draft-save","result-draft-retry","course-reappears"):
             if os.getenv("FORM_SCENARIO") not in (None,scenario): continue
             test(browser,"member",390,844,scenario)
