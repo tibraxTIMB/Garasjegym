@@ -19,7 +19,7 @@ const shortDate=value=>value?new Date(value).toLocaleDateString('nn-NO',{day:'nu
 /** PTs can see only explicit PT WOD assignments and their own PT program sessions.
  * No workout_logs query: a customer's unrelated private training remains private.
  */
-export default function PTClientWods({clientId,clientName='',clientRank=null,mode='full',planSessions=[],wods=[],initialReview=null,assignRequest=null,onAssignClosed=()=>{},onAssign=null,revisionToken=0,onOpenFull=()=>{},onOpenReview=()=>{},onReviewClosed=()=>{},onRecordCalibration=null,actorId=null,onPrepareSynchron=null,onReplaySaved,canCancelAssignment=false,onAssignmentsChanged}){
+export default function PTClientWods({clientId,clientName='',clientRank=null,mode='full',initialSection='assignments',planSessions=[],wods=[],initialReview=null,assignRequest=null,onAssignClosed=()=>{},onAssign=null,revisionToken=0,onOpenFull=()=>{},onOpenReview=()=>{},onReviewClosed=()=>{},onRecordCalibration=null,actorId=null,onPrepareSynchron=null,onReplaySaved,canCancelAssignment=false,onAssignmentsChanged}){
  const [assignments,setAssignments]=useState([])
  const [frequencyResults,setFrequencyResults]=useState(null),[frequencyBusy,setFrequencyBusy]=useState(false),[frequencyPartial,setFrequencyPartial]=useState(false)
  const frequencyGeneration=useRef(0)
@@ -39,6 +39,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const cancelLock=useRef(false),[cancelling,setCancelling]=useState(null),[actionError,setActionError]=useState('')
  const [showAssign,setShowAssign]=useState(false)
  const [openedReview,setOpenedReview]=useState(null)
+ const [section,setSection]=useState(initialSection)
  const [replayMode,setReplayMode]=useState(null),[replayNotice,setReplayNotice]=useState('')
  useEffect(()=>{
   let active=true
@@ -59,7 +60,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    })
   return()=>{active=false}
  },[clientId,revision,revisionToken])
- useEffect(()=>{if(initialReview&&clientId)setOpenedReview(initialReview)},[initialReview,clientId])
+ useEffect(()=>{if(initialReview&&clientId){setSection('results');setOpenedReview(initialReview)}},[initialReview,clientId])
  useEffect(()=>{if(assignRequest?.clientId===clientId&&assignRequest?.id){setOpenedReview(null);setShowAssign(true)}},[assignRequest,clientId])
  const activeAssignments=useMemo(()=>assignments.filter(row=>!completedStatus(row.status)&&row.status!=='cancelled'),[assignments])
  const doneAssignments=useMemo(()=>assignments.filter(row=>completedStatus(row.status)),[assignments])
@@ -86,8 +87,9 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   }finally{if(ticket===frequencyGeneration.current)setFrequencyBusy(false)}
  }
  const shownActive=preview?activeAssignments.slice(0,3):activeAssignments
- const shownDone=preview?doneAssignments.slice(0,3):doneAssignments
- const shownProgram=preview?programWods.slice(0,2):programWods
+ const shownDone=[...doneAssignments].sort((a,b)=>String(b.completed_at||b.created_at||'').localeCompare(String(a.completed_at||a.created_at||'')))
+ const resultPrograms=programWods.filter(row=>completedStatus(row.status))
+ const showingResults=!preview&&section==='results'
  async function cancelAssignment(row){
   if(cancelLock.current||!canCancelAssignment||row.member_id!==clientId||row.status!=='assigned'||row.workout_log_id||row.linked_session_id)return
   if(!window.confirm('Trekk tilbake '+(row.wods?.name||'denne WOD-en')+' for '+clientName+'? Treningshistorikken blir ikkje sletta.'))return
@@ -144,12 +146,12 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  }
  return <section className={'ptfollow ptfollow-'+mode} aria-label={'PT-tildelte WOD-ar for '+clientName}>
    <div className="ptfollow-heading">
-    <div><span className="section-kicker">WOD-TILDELINGAR</span><h3>{preview?'Tildelte WOD-ar':'WOD-ar · '+clientName}</h3>
+    <div><span className="section-kicker">WOD-TILDELINGAR</span><h3>{preview?'Tildelte WOD-ar':showingResults?'Resultat · '+clientName:'Tildelingar · '+clientName}</h3>
       {!preview&&<p>Berre WOD-ar knytte til PT-tildelingar og treningsplanar. Privat treningshistorikk blir ikkje vist.</p>}
     </div>
     <div className="ptfollow-heading-actions">
      {!preview&&<button type="button" className="secondary-button" onClick={()=>setRevision(x=>x+1)} disabled={loading}><RefreshCw size={15}/> Oppdater</button>}
-     {preview?<button type="button" className="secondary-button" onClick={onOpenFull}>Sjå tildelingar og resultat <ArrowRight size={15}/></button>:
+     {preview?<button type="button" className="secondary-button" onClick={()=>onOpenFull('results')}>Sjå resultat <ArrowRight size={15}/></button>:
       <button type="button" className="primary-button" onClick={()=>onAssign?onAssign():setShowAssign(value=>!value)}><Plus size={16}/>{showAssign?'Lukk tildeling':'Tildel WOD'}</button>}
     </div>
    </div>
@@ -157,25 +159,27 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}
    {!loading&&!error&&<>
-    {!preview&&<details className="gg-pt-distribution" onToggle={e=>{if(e.currentTarget.open&&frequencyResults===null&&!frequencyBusy)loadFrequencyResults()}}><summary>Treningsfordeling</summary>{frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}<TrainingDistribution plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach ready={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial||frequencyResults===null}/><button type="button" className="text-button" disabled={frequencyBusy} onClick={loadFrequencyResults}>Oppdater dokumenterte resultat</button></details>}
-    <div className="ptfollow-counts" aria-label="WOD-status">
-     <span><b>{activeAssignments.length}</b> tildelte / pågår</span>
-     <span><b>{doneAssignments.length}</b> i tildelingshistorikken</span>
-     {programWods.length>0&&<span><b>{programWods.length}</b> i PT-planar</span>}
-    </div>
-    <div className="ptfollow-section">
+    {!preview&&<div role="group" className="gg-pt-work-switch" aria-label="Vel tildelingar eller resultat">
+      <button type="button" className="secondary-button" aria-pressed={!showingResults} onClick={()=>setSection('assignments')}>Aktive tildelingar</button>
+      <button type="button" className="secondary-button" aria-pressed={showingResults} onClick={()=>setSection('results')}>Resultat og historikk</button>
+    </div>}
+    {showingResults&&<details className="gg-pt-distribution" onToggle={e=>{if(e.currentTarget.open&&frequencyResults===null&&!frequencyBusy)loadFrequencyResults()}}><summary>Treningsfordeling</summary>{frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}<TrainingDistribution plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach ready={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial||frequencyResults===null}/><button type="button" className="text-button" disabled={frequencyBusy} onClick={loadFrequencyResults}>Oppdater dokumenterte resultat</button></details>}
+    {!showingResults&&<div className="ptfollow-section">
      <h4>Klare / pågåande WOD-ar</h4>
      {shownActive.length?shownActive.map(renderAssignment):<p className="ptfollow-empty">Ingen aktive WOD-tildelingar.</p>}
-    </div>
-    <div className="ptfollow-section">
-     <h4><CheckCircle2 size={16}/> Tildelingshistorikk</h4>
-     {shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen avslutta tildelingar i historikken.</p>}
-    </div>
-    {!preview&&programWods.length>0&&<div className="ptfollow-section">
-     <h4>WOD-ar i PT-planar</h4>
-     {shownProgram.map(renderProgram)}
-     <small className="ptfollow-footnote">Programstatus er separat frå direkte WOD-tildeling og privat treningslogg.</small>
+     {preview&&activeAssignments.length>3&&<button type="button" className="secondary-button" onClick={()=>onOpenFull('assignments')}>Sjå alle {activeAssignments.length} tildelingane</button>}
     </div>}
+    {showingResults&&<>
+     <div className="ptfollow-section">
+      <h4><CheckCircle2 size={16}/> Tildelingshistorikk</h4>
+      {shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen avslutta tildelingar i historikken.</p>}
+     </div>
+     {resultPrograms.length>0&&<div className="ptfollow-section">
+      <h4>Resultat frå treningsplanen</h4>
+      {resultPrograms.map(renderProgram)}
+      <small className="ptfollow-footnote">Ei føring i planen er ikkje i seg sjølv eit målt resultat.</small>
+     </div>}
+    </>}
     {preview&&<p className="ptfollow-footnote">Du ser berre PT-tilknytte WOD-ar, ikkje andre treningsøkter.</p>}
    </>}
    {showAssign&&createPortal(<div className="gg-pt-assign-backdrop"><section className="gg-pt-assign-sheet" role="dialog" aria-modal="true" aria-label={'Tildel WOD til '+clientName}>

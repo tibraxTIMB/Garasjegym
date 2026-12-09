@@ -119,7 +119,11 @@ def exercise_case(browser):
     page.get_by_role("dialog", name="Vel aktiv PT-kunde").get_by_role("button", name=re.compile("Syntetisk kunde")).tap()
     page.get_by_role("navigation", name="Oppfølging for Syntetisk kunde").get_by_role("button", name="WOD-ar / resultat").tap()
     listing = page.get_by_role("region", name="PT-tildelte WOD-ar for Syntetisk kunde")
+    expect(listing.get_by_role("heading", name="Klare / pågåande WOD-ar")).to_be_visible()
+    expect(listing.get_by_role("heading", name="Tildelingshistorikk")).to_have_count(0)
+    listing.get_by_role("button", name="Resultat og historikk", exact=True).tap()
     expect(listing.get_by_role("heading", name="Tildelingshistorikk")).to_be_visible()
+    expect(listing.get_by_role("heading", name="Klare / pågåande WOD-ar")).to_have_count(0)
     assert not reads and not feedback, (reads, feedback)
 
     for ref, log, _, title, _, label in cases:
@@ -144,6 +148,9 @@ def exercise_case(browser):
         expected = ({"p_assignment_id": None, "p_program_session_id": ref} if ref == PROGRAM
                     else {"p_assignment_id": ref, "p_program_session_id": None})
         assert reads[-1] == expected, reads
+    listing.get_by_role("button", name="Aktive tildelingar", exact=True).tap()
+    expect(listing.get_by_role("heading", name="Klare / pågåande WOD-ar")).to_be_visible()
+    expect(listing.get_by_role("heading", name="Resultat frå treningsplanen")).to_have_count(0)
     assert len(reads) == len(feedback) == 5 and not denied and not page_errors, (reads, feedback, denied, page_errors)
     print("Coach History: neutral until requested; explicit partial/cap/unknown/full; mismatched log refused; exactly one scoped read per deliberate opening", flush=True)
     ctx.close()

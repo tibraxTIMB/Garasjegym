@@ -75,7 +75,7 @@ def test(browser,role,width,mode):
         if n=="pt_client_assignments" and q.get("coach_user_id")==["eq."+ACTOR] and q.get("status")==["eq.active"]:
             return reply([{"member_id":CLIENT,"status":"active"}])
         if n=="pt_programs" and mode!="empty":
-            return reply([{"id":PLAN,"client_id":CLIENT,"title":"Syntetisk styrkeplan","status":"active","start_date":"2026-12-07","weeks":4,"flow_unlock_mode":"open","archived_at":None}])
+            return reply([{"id":PLAN,"client_id":CLIENT,"title":"Syntetisk styrkeplan","status":"active","start_date":"2026-12-07","weeks":4,"flow_unlock_mode":"sequence" if mode=="review" else "open","archived_at":None}])
         if progression and n=="wods": return reply([wod])
         if progression and n=="pt_skill_progress":
             if q.get("member_id")==["eq."+ACTOR]: return reply([])
@@ -85,6 +85,8 @@ def test(browser,role,width,mode):
             if q.get("id")==["eq.s1"]:
                 return reply({**slot,"id":"wrong-row"} if mode=="wrong-progression" else slot)
             return reply([slot])
+        if n=="pt_program_sessions" and mode=="review":
+            return reply([{**slot,"title":"Vurder denne nøyaktige økta","status":"completed","flow_requires_approval":True,"flow_approved":False,"workout_log_id":"log-synthetic"}])
         if n=="pt_program_sessions" and mode!="empty":
             return reply([{"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}])
         if n=="pt_sessions":
@@ -115,6 +117,17 @@ def test(browser,role,width,mode):
     owner_nav=page.get_by_role("navigation",name="Oppfølging for Syntetisk kunde")
     expect(owner_nav).to_be_visible()
     if role=="coach":assert coach_rosters and any("in.("+CLIENT+")" in (request or []) for request in coach_rosters),coach_rosters
+    if mode=="review":
+        expect(primary).to_contain_text("Dagens nøyaktige PT-time")
+        pending=page.get_by_role("region",name="Ventar på PT",exact=True)
+        expect(pending).to_contain_text("Vurder denne nøyaktige økta")
+        pending.get_by_role("button",name="Vurder økta",exact=True).click()
+        menu=page.get_by_role("dialog",name="Øktmeny: Vurder denne nøyaktige økta")
+        expect(menu.get_by_role("button",name="Sjå resultat",exact=True)).to_be_visible()
+        assert not off and not writes and not errors,(off,writes,errors)
+        print(f"{mode} {width}px: exact assessment stays visible alongside next appointment, no write",flush=True)
+        context.close()
+        return
     if progression:
         owner_nav.get_by_role("button",name="Treningsplan",exact=True).click()
         calendar=page.get_by_role("region",name="Treningskalender")
@@ -186,3 +199,4 @@ if __name__=="__main__":
             test(b,"coach",768,"empty")
             test(b,"coach",320,"progression")
             test(b,"admin",390,"wrong-progression")
+            test(b,"coach",390,"review")

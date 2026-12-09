@@ -23,3 +23,8 @@
  .pt2-client-active:not(.wk-pt-office) .pt2-coach-primary-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;overflow:visible!important;gap:4px!important}
  .pt2-client-active:not(.wk-pt-office) .pt2-coach-primary-tabs button{justify-content:center;min-width:0!important;min-height:44px!important;white-space:normal!important;padding:5px 4px!important;line-height:1.2}
 }
+
+.gg-pt-work-switch,.gg-pt-review-actions{display:flex;gap:6px;flex-wrap:wrap}
+.gg-pt-work-switch button{flex:1;min-height:44px;white-space:normal}
+.gg-pt-work-switch button[aria-pressed=true]{background:#45351e;color:#ffdf9d;border-color:#b68b48}
+.gg-pt-review-actions button{min-height:44px}
