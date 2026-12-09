@@ -35,9 +35,13 @@ def make(page,title,time):
 def choose(win,row):
     win.locator(".wod-picker-option").filter(has_text="Stålsnakke").click()
     win.get_by_role("button",name="Bruk val (1)",exact=True).click()
-    locked=win.locator("select").filter(has=win.locator('option[value="'+row["id"]+'"]'))
+    locked=win.get_by_role("combobox",name="PT-avtale",exact=True)
     expect(locked).to_have_value(row["id"])
     expect(locked).to_be_disabled()
+    assert locked.locator("option").count()==2
+    repeat=win.get_by_role("checkbox",name="Dette er ei planlagd gjentaking",exact=True)
+    if repeat.is_visible():
+        repeat.check()
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
