@@ -676,14 +676,13 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           <strong>{timerSnapshot.title||'Økta di'}</strong>
           <span className="ongoing-workout-action">{timerSnapshot.sessionOpen?String(Math.floor((timerSnapshot.elapsed||0)/60)).padStart(2,'0')+':'+String((timerSnapshot.elapsed||0)%60).padStart(2,'0')+' · ':''}Tilbake til økta →</span>
         </button>}
-        {active==='oversikt'&&dailyWod&&<DailyWodStrip wod={dailyWod} date={dailyWod.scheduled_date} secondary={localSessionOpen||!!ownedSynchron} onOpen={id=>{setFocusWodId(id);navigateTo('wod')}}/>}
+        {active==='oversikt'&&!localSessionOpen&&!ownedSynchron&&<section className="gg-reference-greeting" aria-label="Heim">
+          <span aria-hidden="true" className="gg-reference-avatar">{(profile.display_name?.trim().match(/\S+/g)||['G','G']).slice(0,2).map(word=>word[0]).join('')}</span>
+          <div><h1>Hei, {profile.display_name?.trim().split(/\s+/).slice(0,2).join(' ')||'der'}!</h1><p>Klar for trening?</p></div>
+        </section>}
+        {active==='oversikt'&&dailyWod&&<DailyWodStrip reference wod={dailyWod} date={dailyWod.scheduled_date} secondary={localSessionOpen||!!ownedSynchron} onOpen={id=>{setFocusWodId(id);navigateTo('wod')}}/>}
         {active==='oversikt'&&(isStaff(profile)||isPTCoach)&&<CoachHomePreparation actorId={profile.id} staff={isStaff(profile)} onOpen={row=>{preparePTEntry('pt-timar');setFocusPTClientId(row.client_id);setFocusPTSessionId(row.id);navigateTo('pt-studio')}}/>}
         {active==='oversikt'&&(isStaff(profile)||isPTCoach)&&<button type="button" className="gg-pt-home-shortcut" onClick={openPTClientWorkspace}><Users size={17}/><span>PT Studio</span><small>Dagleg kundeoppfølging</small><span aria-hidden="true">›</span></button>}
-        {simpleMode && active==='oversikt' ? <section className="welcome simple-welcome">
-          <div className="eyebrow"><Activity size={14} /> GARASJEGYM · SUPERENKEL</div>
-          <h1>Hei, <em>{profile.display_name?.split(' ')[0]||'der'}.</em></h1>
-          
-        </section> : null}
         {active==='oversikt'&&afterActionMember===session.user.id&&<section className="content-card training-content" aria-label="Etter økta"><div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}><strong role="status">Økta er lagra</strong><button type="button" className="text-button" onClick={()=>setAfterActionMember(null)}>Lukk</button></div><div className="customer-home-quick-actions"><button type="button" onClick={()=>{setAfterActionMember(null);navigateTo('mi-historikk')}}>Treningslogg</button><button type="button" onClick={()=>{setAfterActionMember(null);navigateTo('kaffi')}}><Coffee size={17}/> Kaffibar</button><button type="button" onClick={()=>{setAfterActionMember(null);setScheduleTab('booking');navigateTo('timeplan')}}>Neste gruppetime</button></div></section>}
         <Suspense fallback={<section className="content-card training-content" role="status" aria-live="polite"><div className="training-state">Lastar modul …</div></section>}>
         {ownedSynchron&&!localSessionOpen&&<section style={{display:active==='synchron-session'?undefined:'none'}} aria-hidden={active!=='synchron-session'}><SynchronLaunch key={synchronActor+':'+synchronEntry.href} runtime={synchronRuntime} href={synchronEntry.href} onSnapshot={handleSynchronSnapshot} onCancelOpening={cancelSynchronOpening} onBack={()=>navigateBack('oversikt')}/></section>}

@@ -1,0 +1,39 @@
+/* Reference composition is intentionally limited to Home; the card in a library stays compact. */
+.gg-reference-greeting{
+ display:flex;align-items:center;gap:10px;min-width:0;margin:4px 0 8px;padding:3px 1px;
+}
+.gg-reference-avatar{
+ display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:2px solid #f3aa43;
+ border-radius:50%;background:linear-gradient(145deg,#293941,#182129);color:#ffddb0;
+ font-size:14px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;
+}
+.gg-reference-greeting h1{margin:0;color:#f1f4f7;font-size:clamp(18px,5.1vw,25px);font-weight:850;line-height:1.07}
+.gg-reference-greeting p{margin:3px 0 0;color:#adbac4;font-size:13px;line-height:1.18}
+.gg-daily-strip.gg-formwerk-daily.gg-reference-daily[data-gg-kachel-daily]{
+ grid-template-columns:clamp(47px,13vw,66px) minmax(0,1fr);gap:10px;align-items:center;min-height:117px!important;
+ border:2px solid #f59644!important;border-radius:13px;isolation:isolate;
+ background:linear-gradient(90deg,#392218 0%,#2b2118ea 26%,#151b1de3 57%,#111a1f58 82%,#0d161f6b 100%),
+  url('../assets/dashboard-kettlebell.webp') right 53% / cover no-repeat #201c1b!important;
+}
+.gg-reference-daily .gg-reference-date{
+ align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ min-width:0;padding:5px 2px;border-radius:8px;background:linear-gradient(155deg,#ffb04c,#f48c1f);
+ color:#1d160f;font-size:clamp(8px,2.2vw,11px);font-weight:850;letter-spacing:.035em;text-transform:uppercase;
+}
+.gg-reference-date b{font-variant-numeric:tabular-nums;font-size:clamp(25px,7.5vw,40px);line-height:1}
+.gg-reference-daily .gg-formwerk-daily-copy{gap:4px;max-width:84%}
+.gg-reference-daily .gg-formwerk-daily-meta strong{color:#ffc277;font-size:10px}
+.gg-reference-daily .gg-formwerk-daily-title{font-size:clamp(17px,4.65vw,25px);color:#f9f8f6}
+.gg-reference-daily .gg-formwerk-daily-copy small{color:#e3e3e3}
+.gg-reference-daily .gg-formwerk-daily-link{
+ width:max-content;max-width:100%;padding:5px 7px;border-radius:6px;margin-top:1px;
+ background:#ffad48;color:#1c150d;text-shadow:none;font-size:11px;font-weight:850;
+}
+@media(max-width:360px){
+ .gg-reference-daily .gg-formwerk-daily-copy{max-width:94%}
+ .gg-reference-greeting{margin-bottom:6px}
+}
+.gg-reference-dashboard{
+ --gg-dashboard-rings:url('../assets/dashboard-rings.webp');
+ --gg-dashboard-handstand:url('../assets/dashboard-handstand.webp');
+}
