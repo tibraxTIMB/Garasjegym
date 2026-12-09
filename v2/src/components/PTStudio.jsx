@@ -68,6 +68,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [busy,setBusy] = useState(false)
  const mutationLock=useRef(false)
  const completionConfirm=useFlowConfirm()
+ const manualCompletionScope=useRef(null)
  const [showAllProgress,setShowAllProgress]=useState(false)
  useEffect(()=>setShowAllProgress(false),[initialClientId])
  const [error,setError] = useState('')
@@ -176,6 +177,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     return()=>{cancelled=true}
   },[authorizedClient,rosterScope,clientId,intakes])
  const activeProgram = programs.filter(p=>p.client_id===clientId&&p.status==='active'&&!p.archived_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
+ manualCompletionScope.current=staff&&authorizedClient&&activeProgram?JSON.stringify([profile.id,clientId,activeProgram.id]):null
  const templateHandoffRef=useRef(null)
  useEffect(()=>{if(!officeMode||!staff||!initialTemplateId||loading||!authorizedClient)return;const key=initialTemplateId+':'+clientId;if(templateHandoffRef.current===key)return;templateHandoffRef.current=key;const template=templates.find(t=>t.id===initialTemplateId);if(!template){setError('Planmalen er ikkje tilgjengeleg. Oppdater biblioteket.');return}setTab('plan');if(activeProgram){setNotice('Kunden har allereie ein aktiv plan. Arkiver den aktive planen før du tildeler ein ny. Øvingsprogresjon kan følgjast ved sida av planen.');return}setProgramTargetClientId(clientId);setProgramDraft({template_id:template.id,title:'',start_date:osloDate(),notes:'',flow_unlock_mode:template.template_type==='progression'?'sequence':'open',flow_require_all:template.template_type==='progression'});setProgramStep(1);setShowCustomerPicker(false);setShowProgram(true)},[officeMode,staff,initialTemplateId,loading,authorizedClient,clientId,members,templates,activeProgram])
  const archivedPrograms = programs.filter(p=>p.client_id===clientId&&p.archived_at)
@@ -540,7 +542,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   const {data,error:e}=await supabase.rpc('pt_flow_can_start',{p_session_id:s.id});if(e||data!==true){await load();setError('Økta er ikkje tilgjengeleg no. Oppdater planen eller spør PT.');return}onLaunchWorkout?.(s.wod_id||null,s.id,s.title)
  }
  const evidenceFor=s=>s.workout_snapshot?.pt_equivalent
- const canMark=s=>staff&&['planned','in_progress'].includes(s.status)&&flowRow(s.id)?.flowState==='ready'&&!['rest','information'].includes(s.session_kind)
+ const canMark=s=>staff&&['planned','in_progress'].includes(s.status)&&!s.workout_log_id&&!evidenceFor(s)&&flowRow(s.id)?.flowState==='ready'&&!['rest','information'].includes(s.session_kind)
  const canReference=s=>staff&&!s.workout_log_id&&!evidenceFor(s)&&!['rest','information'].includes(s.session_kind)&&(canMark(s)||s.status==='completed')
  const canUndo=s=>staff&&s.status==='completed'&&!s.workout_log_id&&!s.flow_approved&&!clientSessions.slice(clientSessions.findIndex(x=>x.id===s.id)+1).some(x=>['completed','in_progress'].includes(x.status))
  async function undoManual(s){
@@ -644,11 +646,23 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </div>
  }
  async function markClientSessionComplete(session) {
-  if(busy||!canManageClients||!selectedMember||!activeProgram||activeProgram.client_id!==clientId||session.program_id!==activeProgram.id||session.archived_at||!canMark(session))return
+  const scope=manualCompletionScope.current
+  if(busy||!scope||!selectedMember||!activeProgram||activeProgram.client_id!==clientId||session.program_id!==activeProgram.id||session.archived_at||!canMark(session))return
+  const stale=()=>new Error('Planøkta er endra eller ikkje klar. Oppdater planen og prøv igjen.')
+  const version=Date.parse(session.updated_at)
+  if(!Number.isFinite(version)){setError(stale().message);return}
   if(!await completionConfirm.ask({title:'Marker økta utført',message:selectedMember.display_name+' · '+session.title+'. Oppdaterer berre framdrifta, ikkje treningslogg eller PR.',confirmLabel:'Stadfest utført'}))return
   await run(async()=>{
-   const {data,error:e}=await supabase.from('pt_program_sessions').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',session.id).eq('program_id',activeProgram.id).is('archived_at',null).neq('status','completed').select('id').maybeSingle()
-   if(e||!data)throw e||new Error('Økta er ikkje oppdatert. Opna planen på nytt og kontroller status.')
+   if(manualCompletionScope.current!==scope)throw stale()
+   const {data:ready,error:flowError}=await supabase.rpc('pt_flow_can_start',{p_session_id:session.id})
+   if(flowError||ready!==true||manualCompletionScope.current!==scope)throw stale()
+   const completedAt=new Date().toISOString()
+   const updatedAt=new Date(Math.max(Date.parse(completedAt),version+1)).toISOString()
+   const {data,error:e}=await supabase.from('pt_program_sessions').update({status:'completed',completed_at:completedAt,updated_at:updatedAt})
+    .eq('id',session.id).eq('program_id',activeProgram.id).eq('status',session.status).eq('updated_at',session.updated_at)
+    .is('archived_at',null).is('workout_log_id',null).is('workout_snapshot->>pt_equivalent',null)
+    .select('id,program_id,status,completed_at,updated_at,workout_log_id').maybeSingle()
+   if(e||data?.id!==session.id||data.program_id!==activeProgram.id||data.status!=='completed'||data.workout_log_id!==null||Date.parse(data.completed_at)!==Date.parse(completedAt)||Date.parse(data.updated_at)!==Date.parse(updatedAt))throw stale()
    setNotice('Gjennomføring stadfesta for '+selectedMember.display_name+': '+session.title+'.')
   })
  }

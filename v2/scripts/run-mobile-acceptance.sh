@@ -60,7 +60,12 @@ done | tee "$logs/assignment-launch.log"
 for status in unknown partial limit complete; do
   FORM_WEEK_NAVIGATION=1 FORM_DETAIL_STATUS="$status" FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py
 done | tee "$logs/detail-status.log"
+for note in stale saved; do
+  FORM_WEEK_NAVIGATION=1 FORM_DETAIL_NOTE="$note" FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py
+done | tee "$logs/detail-note.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
+python3 scripts/pt-staff-completion-browser-test.py | tee "$logs/pt-staff-completion.log"
+python3 scripts/pt-result-outcome-browser-test.py | tee "$logs/pt-coach-outcome.log"
 python3 scripts/member-appointment-browser-test.py | tee "$logs/member-appointment.log"
 for scenario in '' fresh missing leave; do
   DIRECTIVE5_COLD_WOD="$scenario" python3 scripts/directive5-pt-plan-member-e2e.py

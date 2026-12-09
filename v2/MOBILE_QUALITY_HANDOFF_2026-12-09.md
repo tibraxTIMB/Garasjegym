@@ -37,7 +37,15 @@ into production without the normal release gate.
   the old response refers to the same log ID.
 - Saved workout detail shows a completion check only when the stored outcome
   supports it. Legacy rows without outcome evidence, partial results, and time
-  caps keep honest, visibly distinct badges.
+  caps keep honest, visibly distinct badges. Personal note edits check the exact
+  opened revision; a conflicting save keeps the draft in place instead of
+  replacing a newer note. Timer/system text is preserved.
+- Coach history also distinguishes closed plan slots from measured workout
+  outcomes. Opening an already-linked result checks that exact returned ID;
+  the list does not request each result eagerly.
+- Staff manual completion requires the still-selected client, exact ready
+  plan row, expected revision and a matching saved receipt; a concurrent
+  cancellation or linked result cannot become a success toast.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

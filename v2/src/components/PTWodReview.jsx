@@ -1,3 +1,4 @@
+import {ptResultOutcome} from '../lib/ptResultOutcome.js'
 import {useRef} from 'react'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import IndividualCalibrationReview from './IndividualCalibrationReview.jsx'
@@ -20,7 +21,7 @@ const formatExerciseSet=set=>[
 ].filter(Boolean).join(' · ')
 
 /** Only data returned by the assignment-scoped RPC is shown. Never query workout_logs directly. */
-export default function PTWodReview({assignmentId=null,programSessionId=null,clientName='',clientRank=null,wodName='',prescriptionSchema=null,onClose=()=>{},onRecordCalibration=null,onReplayNow,onReplayPlan}){
+export default function PTWodReview({assignmentId=null,programSessionId=null,expectedLogId=null,onVerifiedOutcome,clientName='',clientRank=null,wodName='',prescriptionSchema=null,onClose=()=>{},onRecordCalibration=null,onReplayNow,onReplayPlan}){
  const [result,setResult]=useState(null)
  const [feedback,setFeedback]=useState([])
  const [loading,setLoading]=useState(true)
@@ -43,11 +44,16 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
   ]).then(([r,f])=>{
    if(!active)return
    if(r.error||f.error)setError('Resultatet kunne ikkje hentast: '+(r.error?.message||f.error?.message))
-   else {setResult(r.data||null);setFeedback(f.data||[])}
+   else if(r.data&&r.data.id!==expectedLogId)setError('Resultatet samsvarar ikkje med denne tildelinga. Oppdater oversikta og prøv igjen.')
+   else {
+    setResult(r.data||null);setFeedback(f.data||[])
+    const outcome=ptResultOutcome(r.data,expectedLogId)
+    if(outcome)onVerifiedOutcome?.(assignmentId?'assignment':'program',id,expectedLogId,outcome)
+   }
    setLoading(false)
   }).catch(e=>{if(active){setError(e.message||'Kunne ikkje henta PT-resultatet.');setLoading(false)}})
   return()=>{active=false}
- },[assignmentId,programSessionId])
+ },[assignmentId,programSessionId,expectedLogId,onVerifiedOutcome])
  const laps=useMemo(()=>validRoundSplits(result),[result])
  const metrics=useMemo(()=>ptReviewHighlights(result),[result])
  const isAmrap=String(result?.format||'').toLowerCase()==='amrap'||['couplet','triplet'].includes(String(result?.format||'').toLowerCase())&&result?.result_data?.combination_mode==='AMRAP'
@@ -99,7 +105,7 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
     <div className="ptreview-client-line"><span className="section-kicker">PT-OPPFØLGING · {clientName}</span>
      {clientRank?.title&&<span className="ptreview-client-rank"><Award size={12}/>{clientRank.title}{Number(clientRank.stars)>0&&<span aria-label={clientRank.stars+' stjerner'}>{'★'.repeat(Math.min(5,clientRank.stars))}</span>}</span>}
     </div>
-    <h3>{wodName||'Gjennomført WOD'}</h3>
+    <h3>{wodName||'PT-resultat'}</h3>
     <p>{result?formattedDate(result.workout_date):'Opnar resultat'}{teamResult?' · Lagøkt':' · PT-tildelt økt'}</p>
    </div>
    <button type="button" className="ptreview-close" aria-label="Lukk resultat" title="Lukk resultat" onClick={onClose}><X size={18}/></button>
@@ -108,6 +114,7 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
   {error&&<p className="auth-error" role="alert">{error}</p>}
   {!loading&&!result&&!error&&<p className="ptfollow-empty">Det finst ikkje ein lagra treningslogg knytt til denne PT-tildelinga. Ingen resultat er gjetta.</p>}
   {result&&!loading&&<>
+   <p className="ptreview-insight" aria-label="Gjennomføringsstatus">{ptResultOutcome(result,expectedLogId)}</p>
    <div className="ptreview-metrics" aria-label="Resultatsamandrag">
     {metrics.filter(m=>m.label!=='Resultattype').map(m=><div className="ptreview-metric" key={m.label}><strong>{m.value}</strong><small>{m.label}</small></div>)}
    </div>

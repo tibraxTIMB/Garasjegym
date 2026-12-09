@@ -78,6 +78,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [teamDraft,setTeamDraft]=useState({})
  const [performedDraft,setPerformedDraft]=useState(null)
  const [performedBasis,setPerformedBasis]=useState(null)
+ const [noteBasis,setNoteBasis]=useState(null)
  const [addedSets,setAddedSets]=useState({})
  const [afterEntry,setAfterEntry]=useState(false),[variantDraft,setVariantDraft]=useState({}),[variantCatalogue,setVariantCatalogue]=useState([]),[confirmedParts,setConfirmedParts]=useState({}),[batchDraft,setBatchDraft]=useState({})
  const [sourceSchema,setSourceSchema]=useState(null)
@@ -154,6 +155,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   if(nextMode==='correction'&&isSynchron){setError('SYNCHRON-resultat krev samordna korrigering av lagfordelinga. Notat kan redigerast.');return}
   if(nextMode==='correction'&&isSamspel){if(!samspelCorrectionFields(workout).length){setError('Dette eldre lagoppsettet kan ikkje korrigerast her. Notat kan redigerast.');return}setTeamDraft(samspelCorrectionDraft(workout));setForm(initialForm(workout));setEditMode('team');setEditing(true);return}
   if(nextMode==='correction'&&(complexResults.length||primaryResults.length)){if(!completeEntry&&performedParts.length){beginPerformed();return}setError('Programmerte delresultat krev eiga resultatkorrigering. Notat kan framleis redigerast.');return}
+  if(nextMode==='note')setNoteBasis({id:workout.id,memberId,updatedAt:performedRevision})
   setAfterEntry(completeEntry);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setForm(initialForm(workout));setEditMode(nextMode);setEditing(true)
   if(nextMode==='correction')supabase.from('exercises').select('id,name,is_active').eq('is_active',true).order('name').then(({data,error})=>{if(!error)setVariantCatalogue(data||[]);else setSourceStatus('Øvingsvariantane kunne ikkje hentast. Prøv på nytt.');})
   if(nextMode==='correction'&&workout.source_wod_id){
@@ -220,6 +222,19 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   let updatedCount=0
   try{
    if(isSynchron&&editMode!=='note')throw new Error('SYNCHRON-resultat kan ikkje korrigerast i den vanlege treningsloggen.')
+   if(editMode==='note'){
+    const revision=performedCorrectionRevision(workout,memberId)
+    if(!revision||noteBasis?.id!==workout.id||noteBasis?.memberId!==memberId||noteBasis?.updatedAt!==revision)throw Error('Notatet kan ha blitt endra. Kopier teksten din, opna økta på nytt og prøv igjen.')
+    const note=[form.note.trim(),...form.system].filter(Boolean).join('\n')
+    const {data:saved,error:saveError}=await supabase.from('workout_logs').update({note})
+     .eq('id',workout.id).eq('member_id',memberId).eq('updated_at',revision)
+     .select('id,member_id,updated_at,note').maybeSingle()
+    if(saveError)throw saveError
+    if(!saved)throw Error('Notatet kan ha blitt endra. Kopier teksten din, opna økta på nytt og prøv igjen.')
+    if(saved.id!==workout.id||saved.note!==note||!isLaterCorrectionRevision(performedCorrectionRevision(saved,memberId),revision))
+     throw Error('Lagringa av notatet kunne ikkje stadfestast. Opna økta på nytt før du prøver igjen.')
+    setEditing(false);setEditMode(null);setNotice('Notatet er lagra i treningsloggen.');await onSaved?.(saved);return
+   }
    if(editMode==='performed'){
     if(!performedRevision||!performedBasis||performedBasis.id!==workout.id||performedBasis.memberId!==memberId||performedBasis.updatedAt!==performedRevision||performedBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt før du prøver igjen.')
     const correction=performedEmomCorrectionPatch(workout,performedDraft)
@@ -244,7 +259,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    if(editMode==='correction'&&isSamspel)throw new Error('Lagresultat krev eiga korrigering av utøvarbidrag.')
    if(editMode==='correction'&&!form.title.trim())throw new Error('Økta må ha eit namn.')
    if(editMode==='correction'&&!/^\d{4}-\d{2}-\d{2}$/.test(form.workout_date))throw new Error('Vel ein gyldig dato.')
-   const patch=afterEntry?{note:[form.note.trim(),...form.system].filter(Boolean).join('\n')}:editMode==='note'?{note:[form.note.trim(),...form.system].filter(Boolean).join('\n')}:{
+   const patch=afterEntry?{note:[form.note.trim(),...form.system].filter(Boolean).join('\n')}:{
     title:form.title.trim(),workout_date:form.workout_date,
     note:[form.note.trim(),...form.system].filter(Boolean).join('\n'),
     score_rounds:optionalNumber(form.score_rounds),score_reps:optionalNumber(form.score_reps),
@@ -309,7 +324,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    }
    const {data:savedWorkout,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
    if(saveError||!savedWorkout)throw saveError||new Error('Økta kunne ikkje lagrast.')
-   setEditing(false);setEditMode(null);setNotice(editMode==='note'?'Notatet er lagra i treningsloggen.':'Korrigeringane er lagra i treningsloggen.')
+   setEditing(false);setEditMode(null);setNotice('Korrigeringane er lagra i treningsloggen.')
    await onSaved?.(savedWorkout)
   }catch(saveError){
    setError((saveError.message||'Kunne ikkje lagra økta.')+(updatedCount?' Nokre sett kan vera oppdaterte. Opna økta på nytt for å kontrollera.':''))

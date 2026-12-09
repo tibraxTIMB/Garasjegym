@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react'
+import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
@@ -8,11 +8,12 @@ import PTWodReview from './PTWodReview.jsx'
 import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
 import {synchronWodTargets} from '../lib/synchronPreparation.js'
 import {savedPlanPrescription,planWodDisplayName} from '../lib/ptPreparationHistory.js'
+import {ptLinkedResultLabel,ptResultOutcome} from '../lib/ptResultOutcome.js'
 import './pt-client-followup.css'
 
 const WodBuilder=lazy(()=>import('./WodBuilder.jsx'))
 const completedStatus=status=>['completed','done','finished'].includes(String(status||'').toLowerCase())
-const statusLabel=status=>completedStatus(status)?'Gjennomført':status==='in_progress'?'Pågår':status==='assigned'?'Tildelt':status==='planned'?'Planlagd':status==='cancelled'?'Avslutta':'Ikkje rapportert'
+const statusLabel=status=>status==='in_progress'?'Pågår':status==='assigned'?'Tildelt':status==='planned'?'Planlagd':status==='cancelled'?'Avslutta':'Ikkje rapportert'
 const shortDate=value=>value?new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}):null
 
 /** PTs can see only explicit PT WOD assignments and their own PT program sessions.
@@ -22,10 +23,19 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const [assignments,setAssignments]=useState([])
  const [frequencyResults,setFrequencyResults]=useState(null),[frequencyBusy,setFrequencyBusy]=useState(false),[frequencyPartial,setFrequencyPartial]=useState(false)
  const frequencyGeneration=useRef(0)
- useEffect(()=>{frequencyGeneration.current++;setFrequencyResults(null);setFrequencyBusy(false);setFrequencyPartial(false);return()=>{frequencyGeneration.current++}},[clientId,revisionToken])
  const [loading,setLoading]=useState(false)
  const [error,setError]=useState('')
  const [revision,setRevision]=useState(0)
+ const [outcomeCache,setOutcomeCache]=useState(null)
+ const outcomeScope=JSON.stringify([clientId,revisionToken,revision])
+ const rememberOutcomes=useCallback(outcomes=>{
+  if(outcomes.length)setOutcomeCache(previous=>({scope:outcomeScope,entries:{...(previous?.scope===outcomeScope?previous.entries:{}),...Object.fromEntries(outcomes)}}))
+ },[outcomeScope])
+ const rememberReviewedResult=useCallback((reference,id,logId,outcome)=>{
+  rememberOutcomes([[reference+':'+id+':'+logId,outcome]])
+ },[rememberOutcomes])
+ const cachedOutcome=(reference,row)=>(outcomeCache?.scope===outcomeScope?outcomeCache.entries[reference+':'+row.id+':'+row.workout_log_id]:null)
+ useEffect(()=>{frequencyGeneration.current++;setFrequencyResults(null);setFrequencyBusy(false);setFrequencyPartial(false);return()=>{frequencyGeneration.current++}},[clientId,revisionToken,revision])
  const cancelLock=useRef(false),[cancelling,setCancelling]=useState(null),[actionError,setActionError]=useState('')
  const [showAssign,setShowAssign]=useState(false)
  const [openedReview,setOpenedReview]=useState(null)
@@ -69,6 +79,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
     const batch=distinct.slice(i,Math.min(i+5,30))
     const results=await Promise.all(batch.map(async ref=>{try{const r=await supabase.rpc('get_pt_wod_result',{p_assignment_id:ref.kind==='assignment'?ref.id:null,p_program_session_id:ref.kind==='program'?ref.id:null});if(r.error||!r.data||r.data.id!==ref.log)return null;return {...r.data,_frequencyReference:ref.kind+':'+ref.id}}catch{return null}}))
     if(ticket!==frequencyGeneration.current)return
+    rememberOutcomes(results.flatMap((row,index)=>row?[[row._frequencyReference+':'+batch[index].log,ptResultOutcome(row,batch[index].log)]]:[]))
     for(const row of results){if(!row){failed=true;continue}if(row.result_data?.participation_verified==='individual')rows.push(row);else failed=true}
    }
    if(ticket===frequencyGeneration.current){setFrequencyResults(rows);setFrequencyPartial(failed)}
@@ -89,28 +100,28 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    setAssignments(rows=>rows.filter(a=>a.id!==row.id));onAssignmentsChanged?.()
   }catch(e){setActionError(e.message||'Kunne ikkje trekkja tilbake tildelinga.')}finally{cancelLock.current=false;setCancelling(null)}
  }
- const renderAssignment=row=><article className="ptfollow-wod-row" key={row.id}>
+ const renderAssignment=row=>{const outcome=cachedOutcome('assignment',row);return <article className="ptfollow-wod-row" key={row.id}>
    <div className="ptfollow-wod-icon"><Dumbbell size={17}/></div>
    <div className="ptfollow-wod-main">
     <strong>{row.wods?.name||'WOD frå tidlegare tildeling'}</strong>
-    <small>{[row.wods?.format,row.scheduled_date?'Planlagt '+shortDate(row.scheduled_date)+(row.scheduled_time?' kl. '+String(row.scheduled_time).slice(0,5):''):null,row.due_date?'Frist '+shortDate(row.due_date):null,row.completed_at?'Fullført '+shortDate(row.completed_at):null].filter(Boolean).join(' · ')}</small>
+    <small>{[row.wods?.format,row.scheduled_date?'Planlagt '+shortDate(row.scheduled_date)+(row.scheduled_time?' kl. '+String(row.scheduled_time).slice(0,5):''):null,row.due_date?'Frist '+shortDate(row.due_date):null,row.completed_at?'Registrert '+shortDate(row.completed_at):null].filter(Boolean).join(' · ')}</small>
    </div>
    <div className="ptfollow-wod-actions">
-    <span className={'ptfollow-status '+(completedStatus(row.status)?'is-done':'')}>{statusLabel(row.status)}</span>
+    <span className={'ptfollow-status '+(outcome==='Fullført'?'is-done':'')}>{completedStatus(row.status)?ptLinkedResultLabel(row.workout_log_id,outcome):statusLabel(row.status)}</span>
     {completedStatus(row.status)&&row.workout_log_id&&<button type="button" className="secondary-button" aria-expanded={openedReview==='assignment:'+row.id} onClick={()=>{const key='assignment:'+row.id;if(preview)onOpenReview(key);else setOpenedReview(openedReview===key?null:key)}}>{openedReview==='assignment:'+row.id?'Lukk resultat':'Sjå resultat'}</button>}
    </div>
    {!completedStatus(row.status)&&row.wods&&<div className="gg-assignment-row-prep"><PTPreparation session={{workout_snapshot:row.wods,coach_note:row.coach_note}}/>{canCancelAssignment&&row.status==='assigned'&&!row.workout_log_id&&!row.linked_session_id&&<button type="button" className="text-button gg-withdraw-assignment" disabled={!!cancelling} onClick={()=>cancelAssignment(row)}>{cancelling===row.id?'Trekkjer tilbake …':'Trekk tilbake tildeling'}</button>}</div>}
-  </article>
- const renderProgram=session=><article className="ptfollow-wod-row" key={session.id}>
+  </article>}
+ const renderProgram=session=>{const outcome=cachedOutcome('program',session);return <article className="ptfollow-wod-row" key={session.id}>
    <div className="ptfollow-wod-icon"><ClipboardList size={17}/></div>
    <div className="ptfollow-wod-main"><strong>{session.wodName}</strong>
-    <small>{[session.title&&session.title!==session.wodName?session.title:null,session.scheduled_date?'Planlagt '+shortDate(session.scheduled_date)+(session.workout_snapshot?.schedule_time?' kl. '+String(session.workout_snapshot.schedule_time).slice(0,5):''):'Dato ikkje fastsett',session.completed_at?'Fullført '+shortDate(session.completed_at):null].filter(Boolean).join(' · ')||'WOD i PT-treningsplan'}</small>
+    <small>{[session.title&&session.title!==session.wodName?session.title:null,session.scheduled_date?'Planlagt '+shortDate(session.scheduled_date)+(session.workout_snapshot?.schedule_time?' kl. '+String(session.workout_snapshot.schedule_time).slice(0,5):''):'Dato ikkje fastsett',session.completed_at?'Registrert '+shortDate(session.completed_at):null].filter(Boolean).join(' · ')||'WOD i PT-treningsplan'}</small>
    </div>
    <div className="ptfollow-wod-actions">
-    <span className={'ptfollow-status '+(completedStatus(session.status)?'is-done':'')}>{completedStatus(session.status)?'Gjennomført':'I treningsplan'}</span>
+    <span className={'ptfollow-status '+(outcome==='Fullført'?'is-done':'')}>{completedStatus(session.status)?ptLinkedResultLabel(session.workout_log_id,outcome):'I treningsplan'}</span>
     {completedStatus(session.status)&&session.workout_log_id&&<button type="button" className="secondary-button" aria-expanded={openedReview==='program:'+session.id} onClick={()=>{const key='program:'+session.id;if(preview)onOpenReview(key);else setOpenedReview(openedReview===key?null:key)}}>{openedReview==='program:'+session.id?'Lukk resultat':'Sjå resultat'}</button>}
    </div>
-  </article>
+  </article>}
  const [reviewKind,reviewId]=openedReview?openedReview.split(':'):[null,null]
  const selectedAssignment=reviewKind==='assignment'?assignments.find(row=>row.id===reviewId&&row.member_id===clientId&&completedStatus(row.status)&&row.workout_log_id):null
  const selectedProgram=reviewKind==='program'?programWods.find(row=>row.id===reviewId&&completedStatus(row.status)&&row.workout_log_id):null
@@ -121,6 +132,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   const canReplayNow=!!replayWod&&typeof onPrepareSynchron==='function'&&['rx','scaled','foundation'].some(level=>!synchronWodTargets(replayWod,level).issue)
   return <section className="ptfollow ptfollow-fullreview" aria-label={'PT-resultat for '+clientName}>
    <PTWodReview onRecordCalibration={onRecordCalibration} key={openedReview} assignmentId={a?.id||null} programSessionId={p?.id||null}
+    expectedLogId={a?.workout_log_id||p?.workout_log_id} onVerifiedOutcome={rememberReviewedResult}
     clientName={clientName} clientRank={clientRank}
     wodName={a?.wods?.name||p?.wodName||'Tildelt WOD'}
     prescriptionSchema={p?savedPlanPrescription(p):a?.wods?.timer_settings?.workout_schema||null}
@@ -148,7 +160,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
     {!preview&&<details className="gg-pt-distribution" onToggle={e=>{if(e.currentTarget.open&&frequencyResults===null&&!frequencyBusy)loadFrequencyResults()}}><summary>Treningsfordeling</summary>{frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}<TrainingDistribution plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach ready={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial||frequencyResults===null}/><button type="button" className="text-button" disabled={frequencyBusy} onClick={loadFrequencyResults}>Oppdater dokumenterte resultat</button></details>}
     <div className="ptfollow-counts" aria-label="WOD-status">
      <span><b>{activeAssignments.length}</b> tildelte / pågår</span>
-     <span><b>{doneAssignments.length}</b> gjennomførte</span>
+     <span><b>{doneAssignments.length}</b> i tildelingshistorikken</span>
      {programWods.length>0&&<span><b>{programWods.length}</b> i PT-planar</span>}
     </div>
     <div className="ptfollow-section">
@@ -156,8 +168,8 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
      {shownActive.length?shownActive.map(renderAssignment):<p className="ptfollow-empty">Ingen aktive WOD-tildelingar.</p>}
     </div>
     <div className="ptfollow-section">
-     <h4><CheckCircle2 size={16}/> Gjennomførte tildelingar</h4>
-     {shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen tildelte WOD-ar er registrerte som gjennomførte.</p>}
+     <h4><CheckCircle2 size={16}/> Tildelingshistorikk</h4>
+     {shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen avslutta tildelingar i historikken.</p>}
     </div>
     {!preview&&programWods.length>0&&<div className="ptfollow-section">
      <h4>WOD-ar i PT-planar</h4>

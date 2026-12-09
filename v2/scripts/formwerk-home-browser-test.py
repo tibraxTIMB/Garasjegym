@@ -17,6 +17,11 @@ SKILL_FOCUS=os.getenv("FORM_SKILL_FOCUS","0")=="1"
 DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
 DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
 DETAIL_STATUS=os.getenv("FORM_DETAIL_STATUS","")
+DETAIL_NOTE=os.getenv("FORM_DETAIL_NOTE","")
+DETAIL_LOG="00000000-0000-4000-8000-000000000099"
+ORIGINAL_STAMP="2026-12-09T13:00:00.123456+00:00"
+NEXT_STAMP="2026-12-09T13:00:00.123457+00:00"
+SYSTEM_NOTE="Timer: AMRAP · 01:00"
 DETAIL_JS=re.compile(r"/assets/WorkoutDetail-[^/]+[.]js$")
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
@@ -39,6 +44,8 @@ def test(browser, role, w, h):
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
     off=[]; writes=[]; assignment_reads=[]; exact_assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]; detail_reads=[]; pending_details=[]
+    note_fixture={"updated_at":ORIGINAL_STAMP,"note":"Første syntetiske notat\n"+SYSTEM_NOTE}
+    note_saves=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"):
@@ -47,10 +54,22 @@ def test(browser, role, w, h):
         if u.hostname!=PROJECT:
             off.append(req.url.split("?")[0]);return route.abort()
         def reply(data,status=200,extra=None):
-            return route.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-expose-headers":"content-range","access-control-allow-methods":"GET,HEAD,POST,OPTIONS",**(extra or {})})
+            return route.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-expose-headers":"content-range","access-control-allow-methods":"GET,HEAD,POST,PATCH,OPTIONS",**(extra or {})})
         if req.method=="OPTIONS": return reply({})
         if req.method=="HEAD":return route.fulfill(status=200,headers={"access-control-allow-origin":"*","access-control-expose-headers":"content-range","content-range":"*/7"},body="")
         if req.method=="POST" and u.path=="/rest/v1/rpc/get_member_workout_leaderboard":return reply([])
+        if DETAIL_NOTE and req.method=="PATCH" and u.path=="/rest/v1/workout_logs":
+            query=parse_qs(u.query)
+            assert query.get("member_id")==["eq."+ACTOR] and query.get("id")==["eq."+DETAIL_LOG],query
+            payload=req.post_data_json
+            assert set(payload)=={"note"} and payload["note"]=="Ny kladd\n"+SYSTEM_NOTE,payload
+            note_saves.append(query)
+            if "updated_at" in query:
+                assert query["updated_at"]==["eq."+ORIGINAL_STAMP],query
+                if note_fixture["updated_at"]!=ORIGINAL_STAMP: return reply(None)
+            note_fixture.update({"updated_at":NEXT_STAMP,"note":payload["note"]})
+            row={**note_fixture,"id":DETAIL_LOG,"member_id":ACTOR}
+            return reply(row)
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -104,7 +123,7 @@ def test(browser, role, w, h):
         if SKILL_FOCUS and path=="workout_logs" and "result_data,note,workout_exercises" in "".join(q.get("select",[])):
             unexpected_history_reads.append(q)
         if WEEKS and path=="workout_logs":
-            old={"id":"00000000-0000-4000-8000-000000000099","member_id":ACTOR,"title":"Eldre roøkt","workout_date":"2026-12-03","format":"AMRAP","completed":False,"completion_status":"incomplete"}
+            old={"id":DETAIL_LOG,"member_id":ACTOR,"title":"Eldre roøkt","workout_date":"2026-12-03","format":"AMRAP","completed":False,"completion_status":"incomplete"}
             recent={**old,"id":"00000000-0000-4000-8000-000000000098","title":"Dagens resultat","workout_date":ACTIVE_DAY,"completed":True,"completion_status":"completed"}
             fields="".join(q.get("select",[]))
             if "completion_status:result_data" in fields and q.get("order")==["workout_date.desc,id.desc"]:
@@ -124,6 +143,7 @@ def test(browser, role, w, h):
                     "complete":{"completion_status":"completed"},
                 }
                 detail={**old,"result_data":status_fixture.get(DETAIL_STATUS,{"completed":False,"completion_status":"incomplete"})}
+                if DETAIL_NOTE: detail.update(note_fixture)
                 if DETAIL_RACE:
                     detail_reads.append(q)
                     if len(detail_reads)==1:
@@ -199,7 +219,29 @@ def test(browser, role, w, h):
             expect(page.get_by_text("Dagens resultat")).to_have_count(0)
             page.screenshot(path=str(OUT/(f"week-{w}x{h}.png")))
             old.click()
-            if DETAIL_RACE:
+            if DETAIL_NOTE:
+                modal=page.get_by_role("dialog",name="Detaljar om treningsøkt")
+                modal.get_by_role("button",name="Fleire val for økta").click()
+                modal.get_by_role("button",name="Rediger notat").click()
+                draft=modal.get_by_role("textbox",name="Mine notat")
+                expect(draft).to_have_value("Første syntetiske notat")
+                draft.fill("Ny kladd")
+                if DETAIL_NOTE=="stale":
+                    note_fixture.update({"updated_at":NEXT_STAMP,"note":"Nyare notat frå ei anna eining\n"+SYSTEM_NOTE})
+                modal.get_by_role("button",name="Lagre endringar").click()
+                if DETAIL_NOTE=="stale":
+                    expect(modal.get_by_role("alert")).to_contain_text("Notatet kan ha blitt endra")
+                    expect(draft).to_have_value("Ny kladd")
+                    assert note_fixture["note"].startswith("Nyare notat"),note_fixture
+                    modal.get_by_role("button",name="Avbryt",exact=True).click()
+                else:
+                    expect(modal.get_by_role("status")).to_contain_text("Notatet er lagra")
+                    expect(modal.get_by_text("Notat frå økta",exact=False)).to_contain_text("Ny kladd")
+                    assert note_fixture["note"]=="Ny kladd\n"+SYSTEM_NOTE,note_fixture
+                assert len(note_saves)==1 and "updated_at" in note_saves[0],note_saves
+                modal.get_by_role("button",name="Tilbake",exact=True).click()
+                print(f"Saved workout note: {DETAIL_NOTE}, exact receipt and protected system note",flush=True)
+            elif DETAIL_RACE:
                 modal=page.get_by_role("dialog",name="Detaljar om treningsøkt")
                 expect(modal.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
                 modal.get_by_role("button",name="Tilbake",exact=True).click()
@@ -231,7 +273,10 @@ def test(browser, role, w, h):
             expect(forward).to_be_disabled()
             expect(page.get_by_role("button",name=re.compile("Dagens resultat"))).to_be_visible()
             expect(page.get_by_text("Eldre roøkt")).to_have_count(0)
-            assert week_reads==[["gte.2026-12-07","lte.2026-12-09"],["gte.2026-11-30","lte.2026-12-06"],["gte.2026-12-07","lte.2026-12-09"]],week_reads
+            this_week=["gte.2026-12-07","lte.2026-12-09"]
+            previous_week=["gte.2026-11-30","lte.2026-12-06"]
+            expected_reads=[this_week,previous_week]+([previous_week] if DETAIL_NOTE=="saved" else [])+[this_week]
+            assert week_reads==expected_reads,week_reads
             assert not off and not writes and not errors, (off,writes,errors)
             print(json.dumps({"case":f"week-{w}x{h}","history":"back, exact detail, forward","reads":week_reads},ensure_ascii=False),flush=True)
             return
