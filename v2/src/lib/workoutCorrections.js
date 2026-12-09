@@ -5,6 +5,65 @@ import {isEmomFormat,emomPrescribedSetCount} from './wodEngine.js'
 import {plannedFixedEmomSets,compositeSamspelResults} from './compositeWod.js'
 
 const sameMovement=(a,b)=>String(a||'').trim().toLocaleLowerCase('nn-NO')===String(b||'').trim().toLocaleLowerCase('nn-NO')
+const stableOrdinal=value=>Number.isSafeInteger(value)&&value>0
+const snapshotIssue='Kan ikkje identifisera øvinga eller settet sikkert i den lagra økta. Ingen endringar vart sende.'
+
+// Modern records use the stored ordinal. A legacy positional fallback is safe
+// only when both complete exercise lists agree and their names are unambiguous.
+export function savedCorrectionSnapshotIndex(snapshots,exercises,exercise){
+ const index=exercises.indexOf(exercise)
+ if(index<0)return -1
+ const named=row=>sameMovement(row?.exercise_name,exercise?.exercise_name)
+ if(stableOrdinal(exercise.sort_order)){
+  const slot=exercise.sort_order-1
+  return named(snapshots[slot])&&exercises.filter(row=>row.sort_order===exercise.sort_order).length===1?slot:-1
+ }
+ const sameCount=snapshots.length===exercises.length
+ return sameCount&&snapshots.every((row,i)=>sameMovement(row?.exercise_name,exercises[i]?.exercise_name))&&snapshots.filter(named).length===1?index:-1
+}
+
+// Only the edited rows and measured fields may change. In particular, missing
+// normalized rows do not clear skipped status, block identity or historical RIR.
+export function mergeSavedExerciseCorrections(snapshots,exercises,changedSets,newValues,substitutions){
+ if(snapshots==null)return snapshots
+ if(!Array.isArray(snapshots))throw Error(snapshotIssue)
+ if(!snapshots.length)return snapshots
+ const result=snapshots.slice()
+ const edits=[...changedSets.map(s=>({exerciseId:s.exerciseId,number:s.number,values:s.values,added:false})),...newValues.map(({workout_exercise_id,set_number,...values})=>({exerciseId:workout_exercise_id,number:set_number,values,added:true}))]
+ for(const exerciseId of new Set([...edits.map(s=>s.exerciseId),...substitutions.map(s=>s.ex.id)])){
+  const exercise=exercises.find(e=>e.id===exerciseId)
+  const index=savedCorrectionSnapshotIndex(snapshots,exercises,exercise)
+  if(index<0||exercises.filter(e=>e.id===exerciseId).length!==1)throw Error(snapshotIssue)
+  const before=snapshots[index],change=substitutions.find(s=>s.ex.id===exerciseId)
+  const setEdits=edits.filter(e=>e.exerciseId===exerciseId)
+  let sets=before.sets
+  if(setEdits.length){
+   if(sets!=null&&!Array.isArray(sets))throw Error(snapshotIssue)
+   const rows=sets||[]
+   const numbered=rows.some(row=>row?.set_number!=null)
+   const byNumber=new Map()
+   rows.forEach((row,i)=>{
+    const number=numbered?row?.set_number:i+1
+    if(!row||typeof row!=='object'||!stableOrdinal(number)||byNumber.has(number))throw Error(snapshotIssue)
+    byNumber.set(number,row)
+   })
+   const seen=new Set()
+   for(const edit of setEdits){
+    const old=byNumber.get(edit.number)
+    const alreadyMeasured=['reps','load_kg','height_cm','time_seconds','time_text'].some(key=>old?.[key]!=null&&String(old[key]).trim()!=='')
+    if(!stableOrdinal(edit.number)||seen.has(edit.number)||edit.added&&alreadyMeasured)throw Error(snapshotIssue)
+    seen.add(edit.number)
+    byNumber.set(edit.number,{...old,...edit.values})
+   }
+   const ordered=[...byNumber].sort((a,b)=>a[0]-b[0])
+   const explicit=numbered||ordered.some(([number],i)=>number!==i+1)
+   sets=ordered.map(([number,row])=>explicit?{...row,set_number:number}:row)
+  }
+  result[index]={...(change?.snapshot||before),...(change?{exercise_name:change.choice.name}:{}),...(sets!==undefined?{sets}:{})}
+ }
+ return result
+}
+
 /** Proposed historical EMOM sets; NEVER update a training log without athlete approval. */
 export function suggestedEmomSets(workout,schema,exercise,index){
  if(!schema||!isIndividualPerformance(workout))return null

@@ -43,3 +43,15 @@ export function nextCoachAppointment(rows=[],{now=Date.now(),hasTrainingAction=f
   return state==='ongoing'||state==='upcoming'&&(!hasTrainingAction||day(start)===today)
  }).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]||null
 }
+
+/** One primary action, with the later confirmed appointment still visible as context. */
+export function coachAppointmentOverview(rows=[],{clientId,now=Date.now(),hasTrainingAction=false}={}){
+ const scoped=clientId?rows.filter(s=>s?.client_id===clientId):[]
+ const primary=nextCoachAppointment(scoped,{now,hasTrainingAction})
+ return {primary,later:!primary&&hasTrainingAction?nextCoachAppointment(scoped,{now}):null}
+}
+
+const osloAppointmentTime=new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+export function coachAppointmentLabel(s){
+ return osloAppointmentTime.format(new Date(s.starts_at))+' · '+s.duration_minutes+' min'
+}

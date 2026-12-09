@@ -226,6 +226,7 @@ with sync_playwright() as pw:
         skip=page.get_by_role("button",name="Hopp over Del 0",exact=True)
         expect(skip).to_be_visible(timeout=15000)
         skip.click()
+        page.get_by_role('alertdialog',name='Hoppa over oppvarminga?',exact=True).get_by_role('button',name='Hopp over oppvarminga',exact=True).click()
         page.wait_for_function("(k)=>{const d=JSON.parse(localStorage.getItem(k)||'{}');return d.timerSnapshot?.active_block_index===3&&Object.values(d.blockScores||{}).filter(b=>b.status==='skipped').length===3}",arg=DRAFT,timeout=15000)
         draft=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))",DRAFT)
         assert draft["timerSnapshot"]["hasStarted"] is False
