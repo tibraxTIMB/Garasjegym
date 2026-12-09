@@ -1,0 +1,33 @@
+name: PLANWERK synthetic calendar handoff browser (no deploy)
+on:
+  push:
+    branches: [qa/gesamtwerk-planwerk-handoff-browser-20261209]
+    paths: [.github/workflows/gesamtwerk-planwerk-handoff-browser.yml, v2/scripts/planwerk-handoff-browser.py, v2/src/videoDemoSupabase.js]
+permissions:
+  contents: read
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Exercise actual CalendarAdmin and PTScheduleDialog
+        run: |
+          npm run help:demo > /tmp/gg-planwerk-vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python scripts/planwerk-handoff-browser.py
+      - name: Vite diagnostic
+        if: failure()
+        run: tail -n 100 /tmp/gg-planwerk-vite.log

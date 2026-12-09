@@ -106,6 +106,19 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('planqa')==='1'&&['pt_sessions','pt_wod_assignments'].includes(table)){
+      const key='gg.qa.planwerk.'+table,rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select')return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'){
+        const added=(Array.isArray(input)?input:[input]).map((row,i)=>({
+          ...row,id:'fixture-'+table+'-'+(rows.length+i+1),
+          ...(table==='pt_sessions'?{profiles:{display_name:'Demomedlem med eit langt visningsnamn'}}:{})
+        }))
+        sessionStorage.setItem(key,JSON.stringify([...rows,...added]))
+        return {data:added,error:null}
+      }
+      return {data:null,error:{message:'Syntetisk, ikkje tillaten kalenderoperasjon'}}
+    }
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))
