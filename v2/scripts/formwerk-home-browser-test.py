@@ -70,6 +70,12 @@ def test(browser, role, w, h):
         expect(hero).to_contain_text(WODTITLE)
         if TARGET:
             expect(page.locator("[data-gg-kachel-daily]")).to_have_count(1)
+            # The decorative offline-capable source is served by this build, not a remote CDN.
+            background=hero.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            found=re.search(r'url\(["\']?([^"\')]+\.webp)',background)
+            assert found and found.group(1).startswith(ORIGIN+"/"),background
+            size=page.evaluate("""async(url)=>{const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]}""",found.group(1))
+            assert size==[960,320],size
             if (staff or coach):
                 prep=page.locator(".gg-coach-home-prep")
                 expect(prep).to_contain_text("Teknikk på romaskin")

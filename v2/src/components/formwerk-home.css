@@ -30,9 +30,13 @@
  min-height:88px!important;padding:8px 10px!important;gap:6px;border-radius:12px;
 }
 .gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]:not(.gg-daily-secondary){
- background:linear-gradient(115deg,#142e2b,#20372f)!important;border:1px solid #70bba0!important;
- border-left-width:3px!important;
+ /* Original generated still life; loaded as a local, hashed WebP with no external request. */
+ background:linear-gradient(90deg,#132522 0%,#132522 27%,#132522e8 50%,#13252261 73%,#101a16c7 100%),
+   url('../assets/formwerk-garasje.webp') right 52% / cover no-repeat #132522!important;
+ border:1px solid #70bba0!important;border-left-width:3px!important;
 }
+.gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]:not(.gg-daily-secondary) .gg-formwerk-barbell{visibility:hidden}
+.gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]:not(.gg-daily-secondary) .gg-formwerk-daily-copy{text-shadow:0 1px 3px #080d0a}
 .gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily].gg-daily-secondary{min-height:66px!important}
 .gg-formwerk-daily-copy,
 .gg-formwerk-daily-meta{display:flex;min-width:0;gap:3px 7px}
