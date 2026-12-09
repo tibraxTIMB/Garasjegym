@@ -16,12 +16,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify exact product pin and test-only diff
         run: |
-          test "$(git rev-parse HEAD^)" = "de6b09ac09015cfca72ca91645d3cde11f27a7b2"
-          ! git diff --name-only HEAD^ HEAD | grep -vE '^(v2/src/uiAuditMain.jsx|v2/scripts/(paired-emom-browser-test|personal-partner-readback-browser-test).py|.github/workflows/gesamtwerk-samspel-readback-qa.yml)$'
+          test "$(git rev-parse HEAD~2)" = "de6b09ac09015cfca72ca91645d3cde11f27a7b2"
+          ! git diff --name-only HEAD~2 HEAD | grep -vE '^(v2/src/uiAuditMain.jsx|v2/scripts/(paired-emom-browser-test|personal-partner-readback-browser-test).py|.github/workflows/gesamtwerk-samspel-readback-qa.yml)$'
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,7 +36,8 @@ jobs:
       - run: node --test scripts/personal-ygig.test.mjs
       - name: Run both real isolated browser journeys
         run: |
-          npm run help:demo > /tmp/gg-samspel-qa.log 2>&1 &
+          npx --no-install vite build --config vite.video-demo.config.js
+          python -m http.server 4173 --bind 127.0.0.1 --directory dist-audit > /tmp/gg-samspel-qa.log 2>&1 &
           server=$!
           trap 'kill "$server" || true' EXIT
           for i in $(seq 1 50); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
