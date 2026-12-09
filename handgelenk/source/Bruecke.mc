@@ -669,20 +669,28 @@ class Bruecke {
         status=code==200&&data instanceof L.Dictionary&&data["received"]==true?"GG økt motteken":"GG plan lagra";
         Ui.requestUpdate();
     }
-    function loadGGHistory(offset){
-        if(token==null){ggHistory=[];ggHistoryStatus="Kople til GG";ggHistoryWanted=null;Ui.requestUpdate();return;}
+    function resetGGHistory(){
+        ggHistory=[];ggHistoryPos=0;ggHistoryOffset=0;ggHistoryMore=false;ggHistoryOlder=false;
+    }
+    function ggHistoryFailed(){
+        return !ggHistoryStatus.equals("GG historikk")&&!ggHistoryStatus.equals("Ingen GG-økter")&&!ggHistoryStatus.equals("Hentar GG-logg");
+    }
+    function loadGGHistory(offset){queueGGHistory(offset,false);}
+    function queueGGHistory(offset,previousRow){
+        if(token==null){resetGGHistory();ggHistoryStatus="Kople til GG";ggHistoryWanted=null;Ui.requestUpdate();return;}
+        ggHistoryOlder=previousRow;
         ggHistoryWanted=maxValue(0,minValue(10000,offset));ggHistoryStatus="Hentar GG-logg";historyTick();Ui.requestUpdate();
     }
     function historyTick(){
         if(ggHistoryWanted==null||busy||token==null){return;}
         ggHistoryRequested=ggHistoryWanted;ggHistoryWanted=null;
-        if(!request("history",{"offset"=>ggHistoryRequested},method(:historyDone))){ggHistoryStatus="GG nettfeil";Ui.requestUpdate();}
+        if(!request("history",{"offset"=>ggHistoryRequested},method(:historyDone))){ggHistoryOlder=false;ggHistoryStatus="GG nettfeil";Ui.requestUpdate();}
     }
     function historyDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
         if(code!=200||!(data instanceof L.Dictionary)||!(data["rows"] instanceof L.Array)||data["rows"].size()>12||data["offset"]!=ggHistoryRequested){
-            if(code==401||code==403){ggHistory=[];authAt=0;authDenied=true;}
-            ggHistoryStatus="GG loggfeil "+code.toString();ggHistoryOlder=false;Ui.requestUpdate();return;
+            if(code==401||code==403){resetGGHistory();authAt=0;authDenied=true;ggHistoryStatus="GG tilgang avvist";}
+            else{ggHistoryStatus=code==200?"GG ugyldig logg":"GG nettfeil";}ggHistoryOlder=false;Ui.requestUpdate();return;
         }
         var rows=data["rows"];
         for(var i=0;i<rows.size();i+=1){
@@ -697,8 +705,8 @@ class Bruecke {
     function stepGGHistory(delta){
         if(ggHistoryWanted!=null||busy){return;}
         var next=ggHistoryPos+delta;
-        if(next<0&&ggHistoryOffset>0){ggHistoryOlder=true;loadGGHistory(maxValue(0,ggHistoryOffset-12));}
-        else if(next>=ggHistory.size()&&ggHistoryMore){ggHistoryOlder=false;loadGGHistory(ggHistoryOffset+12);}
+        if(next<0&&ggHistoryOffset>0){queueGGHistory(maxValue(0,ggHistoryOffset-12),true);}
+        else if(next>=ggHistory.size()&&ggHistoryMore){loadGGHistory(ggHistoryOffset+12);}
         else{ggHistoryPos=maxValue(0,minValue(maxValue(0,ggHistory.size()-1),next));}
         Ui.requestUpdate();
     }

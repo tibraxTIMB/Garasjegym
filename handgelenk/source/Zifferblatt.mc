@@ -891,7 +891,7 @@ class Zifferblatt {
             }
             button(dc,70,171,120,31,"Eldre",false);
             button(dc,65,207,130,30,"Klokkelogg",true);
-            label(dc,239,row!=null?(v.bridge.ggHistoryOffset+v.bridge.ggHistoryPos+1).toString()+" · GG-logg":v.bridge.ggHistoryStatus,dim);
+            label(dc,239,row!=null&&!v.bridge.ggHistoryFailed()?(v.bridge.ggHistoryOffset+v.bridge.ggHistoryPos+1).toString()+" · GG-logg":v.bridge.ggHistoryStatus,dim);
         } else if(screen==8) {
             heading(dc,30,"Lokal historikk",G.COLOR_WHITE);
             var count=v.journal.count();var row=v.selectedHistory();

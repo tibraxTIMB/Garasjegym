@@ -382,6 +382,7 @@ class HandgelenkView extends Ui.View {
         if(screen!=25||!nativeCommandEligible()||bridge.busy||bridge.ggHistoryWanted!=null||!(Ui has :Menu2)){return;}
         var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
         var menu=factory.create("TRENINGSLOGG");
+        if(bridge.ggHistoryFailed()||bridge.ggHistory.size()==0){menu.setFooter(bridge.ggHistoryStatus);}
         for(var i=0;i<bridge.ggHistory.size();i+=1){
             var row=bridge.ggHistory[i];
             factory.add(menu,i.toString(),row["title"],row["date"]+" · "+row["format"]);
