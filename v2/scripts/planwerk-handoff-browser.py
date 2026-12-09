@@ -23,7 +23,7 @@ def make(page,title,time):
     page.get_by_role("dialog",name="Legg til på vald dato").get_by_role("button",name="PT-time",exact=True).click()
     form=page.get_by_role("dialog",name="Ny avtale")
     form.get_by_label("Tittel",exact=True).fill(title)
-    form.get_by_label("Kunde (valfritt)",exact=True).select_option("demo-member")
+    form.locator("select").filter(has=page.locator('option[value="demo-member"]')).select_option("demo-member")
     form.locator('input[type=datetime-local]').first.fill(Day+"T"+time)
     form.get_by_role("button",name="Opprett avtale",exact=True).click()
     win=page.get_by_role("dialog",name="Tildel WOD til "+CLIENT,exact=True)
@@ -35,7 +35,7 @@ def make(page,title,time):
 def choose(win,row):
     win.locator(".wod-picker-option").filter(has_text="Stålsnakke").click()
     win.get_by_role("button",name="Bruk val (1)",exact=True).click()
-    locked=win.get_by_label("PT-avtale",exact=True)
+    locked=win.locator("select").filter(has=win.locator('option[value="'+row["id"]+'"]'))
     expect(locked).to_have_value(row["id"])
     expect(locked).to_be_disabled()
 
