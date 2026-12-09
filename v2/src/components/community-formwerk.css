@@ -1,0 +1,55 @@
+.community-module.community-formwerk{gap:8px}
+.community-formwerk .community-formwerk-heading{margin:0;padding:0;align-items:center}
+.community-formwerk-heading h3{margin:3px 0 0}
+.community-formwerk-compose{min-width:0;border:1px solid #667c72;border-radius:10px;background:#232f2d}
+.community-formwerk-compose>summary,.community-formwerk .community-comment-title{
+ display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 9px;margin:0;
+ font-weight:750;cursor:pointer;list-style:none;color:#eaf1ee;
+}
+.community-formwerk summary::-webkit-details-marker{display:none}
+.community-formwerk-caret{margin-inline-start:auto;flex:none;color:#bdd9d0}
+.community-formwerk details[open]>summary .community-formwerk-caret{transform:rotate(180deg)}
+.community-formwerk .community-formwerk-compose .community-compose{
+ border:0;border-top:1px solid #536762;border-radius:0 0 9px 9px;
+ padding:8px;display:grid;gap:7px;min-width:0;
+}
+.community-formwerk .community-compose label{gap:4px}
+.community-formwerk .community-compose textarea{min-height:60px;padding:6px 8px;resize:vertical}
+.community-formwerk .community-compose small{color:#cad5cf;line-height:1.3}
+.community-formwerk-templates{display:flex;gap:5px;flex-wrap:wrap}
+.community-formwerk-templates button{
+ min-height:44px;border:1px solid #596865;border-radius:8px;padding:4px 8px;
+ color:inherit;background:#25302f;font:inherit;font-size:12px;font-weight:750;text-align:left;
+}
+.community-formwerk-templates button:disabled{opacity:.6}
+.community-formwerk .community-compose .community-compose-foot{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch;margin:0;
+}
+.community-formwerk .community-compose-foot select,.community-formwerk .community-compose-foot .community-formwerk-file{
+ grid-column:auto;min-width:0;width:auto;min-height:44px;margin:0;padding:4px 7px;
+}
+.community-formwerk .community-compose-foot .primary-button{
+ grid-column:1/-1;width:100%;min-height:44px;margin:0;justify-content:center;
+}
+.community-formwerk-file{display:flex;align-items:center;justify-content:center;gap:5px;white-space:normal}
+.community-formwerk .community-post{padding:8px 9px;border-radius:10px;min-width:0}
+.community-formwerk .community-post-head{gap:7px}
+.community-formwerk .community-post-head .avatar-mark{width:30px;height:30px;flex:none}
+.community-formwerk .community-post-head .icon-button,.community-formwerk .community-comment .icon-button{min-width:44px;min-height:44px}
+.community-formwerk .community-post>p{margin:6px 0;line-height:1.42}
+.community-formwerk .community-reactions{display:flex;gap:5px;margin:4px 0;flex-wrap:wrap}
+.community-formwerk .community-reactions .secondary-button{
+ min-height:44px;min-width:44px;padding:3px 6px;margin:0;gap:3px;
+}
+.community-formwerk .community-reactions .secondary-button span{display:inline}
+.community-formwerk .community-comments{padding:0}
+.community-formwerk .community-comment-title{padding-inline:0;color:#dbece4;width:100%}
+.community-formwerk .community-reply{margin:3px 0 0;min-width:0}
+.community-formwerk .community-reply input,.community-formwerk .community-reply button{min-height:44px}
+.community-formwerk .community-formwerk-empty{padding:11px 9px;text-align:left}
+.community-formwerk .community-formwerk-empty p{margin:5px 0 0}
+.community-formwerk :is(button,input,textarea,select,summary):focus-visible{outline:2px solid #ffcb86;outline-offset:2px}
+@media(min-width:650px){
+ .community-formwerk .community-compose .community-compose-foot{grid-template-columns:minmax(0,1fr) auto auto}
+ .community-formwerk .community-compose-foot .primary-button{grid-column:auto}
+}
