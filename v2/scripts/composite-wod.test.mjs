@@ -540,3 +540,58 @@ test('simple partner instruction is visible in card and timer without changing s
  const parts=instructionCardParts({format:'Samansett økt',timer_settings:{workout_schema:{composite_blocks:[block,{id:'b',format:'AMRAP',items:[]}]}}});assert.equal(parts[0].instruction,instruction);assert.equal(parts[0].items.length,1);assert.equal(parts[1].instruction,'');
  const saved={workout_schema:{items:[{exercise_name:'Row'}],duration_seconds:720}};assert.deepEqual(instructionTimerSettings(saved,block).workout_schema,{...saved.workout_schema,part_instruction:instruction});assert.equal(blockInstruction({instruction:42}),'');assert.equal(blockInstruction({instruction:'   '}),'');assert.equal(saved.workout_schema.part_instruction,undefined);
 })
+
+import {fixedRoundDose,confirmFixedRounds,verifyFixedRoundDraft,staleFixedRoundDraft} from '../src/lib/fixedRoundResults.js'
+test('ACTA: partial For Time keeps verified rounds and cap separate from time',()=>{
+ const raw=[{id:'b',format:'For Time',roundsCompleted:3,elapsed:559,completed:false,time_cap_reached:false}]
+ const [r]=compositeScoredBlocks(raw,{b:{rounds:'3',extraReps:'2'}})
+ assert.equal(r.roundsCompleted,3)
+ assert.equal(r.extra_reps,2)
+ assert.equal(r.completed,false)
+ assert.equal(r.elapsed,559)
+ assert.equal(r.time_cap_reached,false)
+ const [capped]=compositeScoredBlocks([{...raw[0],elapsed:600,time_cap_reached:true}],{b:{rounds:'2',extraReps:'0'}})
+ assert.equal(capped.roundsCompleted,2)
+ assert.equal(capped.time_cap_reached,true)
+})
+test('ACTA: explicit confirmation of fixed-dose round work preserves individual loads',()=>{
+ const item=(name,reps,kg)=>({exercise_name:name,uses_load:true,reps_mode:'fixed',side_mode:'none',rowValue:'',prescription_levels:{rx:{reps:String(reps)}},sets:[{reps:'',load_kg:String(kg)}]})
+ const items=[item('Dumbbell snatch',6,15),item('Front squat',8,30),item('Push Jerk',6,30),item('Deadlift',8,30)]
+ assert.deepEqual(fixedRoundDose(items,'rx'),[6,8,6,8])
+ const result=confirmFixedRounds(items,'rx',3,0)
+ assert.deepEqual(result.map(i=>i.sets.map(s=>Number(s.reps))),[[6,6,6],[8,8,8],[6,6,6],[8,8,8]])
+ assert.equal(result.flatMap(i=>i.sets).reduce((n,s)=>n+Number(s.reps)*Number(s.load_kg),0),2250)
+ assert.equal(items[0].sets[0].reps,'')
+ const extra=confirmFixedRounds(items,'rx',2,8)
+ assert.deepEqual(extra.map(i=>i.sets.map(s=>Number(s.reps))),[[6,6,6],[8,8,2],[6,6],[8,8]])
+ assert.throws(()=>confirmFixedRounds(result,'rx',3,0))
+ assert.throws(()=>confirmFixedRounds(items,'rx',3,28))
+ assert.equal(fixedRoundDose([{...items[0],reps_mode:'amrap'}],'rx'),null)
+ assert.equal(fixedRoundDose([{...items[0],rowValue:'100',rowUnit:'m'}],'rx'),null)
+})
+
+test('ACTA: changing a confirmed round score requires fresh explicit confirmation',()=>{
+ const row=(key,reps,kg)=>({key,uses_load:true,reps_mode:'fixed',side_mode:'none',rowValue:'',prescription_levels:{rx:{reps:String(reps)}},sets:[{reps:'',load_kg:String(kg)}]})
+ const initial=[row('lift-a',3,7.5),row('lift-b',4,25)]
+ const first=verifyFixedRoundDraft(initial,'rx',3,0)
+ const scores={b:{rounds:'2',extraReps:'1',fixedRoundDraft:JSON.parse(JSON.stringify(first.receipt))}}
+ const raw=[{id:'b',title:'Synthetic segment',format:'For Time',roundsCompleted:3,elapsed:559,completed:false}]
+ const [corrected]=compositeScoredBlocks(raw,scores)
+ assert.equal(staleFixedRoundDraft([corrected],scores),corrected)
+ const next=verifyFixedRoundDraft(first.confirmed,'rx',2,1,scores.b.fixedRoundDraft)
+ assert.deepEqual(next.confirmed.map(i=>i.sets.map(s=>[s.reps,s.load_kg])),[[['3','7.5'],['3','7.5'],['1','7.5']],[['4','25'],['4','25']]])
+ assert.equal(staleFixedRoundDraft([corrected],{b:{...scores.b,fixedRoundDraft:next.receipt}}),null)
+ const edited=structuredClone(first.confirmed)
+ edited[1].sets[0].load_kg='27.5'
+ const kept=verifyFixedRoundDraft(edited,'rx',2,1,first.receipt)
+ assert.deepEqual(kept.confirmed[1].sets.map(s=>s.load_kg),['27.5','25'])
+ assert.equal(verifyFixedRoundDraft(kept.confirmed,'rx',1,1,kept.receipt).confirmed[1].sets[0].load_kg,'27.5')
+ edited[1].sets[2].load_kg='30'
+ assert.throws(()=>verifyFixedRoundDraft(edited,'rx',2,1,first.receipt),/sett 3/)
+ assert.equal(edited[1].sets[2].load_kg,'30')
+ edited[1].sets[2].load_kg=''
+ edited[1].sets[2].reps=''
+ const recovered=verifyFixedRoundDraft(edited,'rx',2,1,first.receipt)
+ assert.deepEqual(recovered.confirmed[1].sets.map(s=>s.load_kg),['27.5','25'])
+ assert.deepEqual(initial.map(i=>i.sets[0].reps),['',''])
+})
