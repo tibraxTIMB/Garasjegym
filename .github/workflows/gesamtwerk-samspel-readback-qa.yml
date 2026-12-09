@@ -1,0 +1,49 @@
+# QA ONLY. Never merge.
+name: SAMSPEL isolated readback and paired EMOM (no deploy)
+on:
+  push:
+    branches: ['qa/gesamtwerk-samspel-readback-20261209']
+    paths: ['.github/workflows/gesamtwerk-samspel-readback-qa.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact product pin and test-only diff
+        run: |
+          test "$(git rev-parse HEAD^)" = "de6b09ac09015cfca72ca91645d3cde11f27a7b2"
+          ! git diff --name-only HEAD^ HEAD | grep -vE '^(v2/src/uiAuditMain.jsx|v2/scripts/(paired-emom-browser-test|personal-partner-readback-browser-test).py|.github/workflows/gesamtwerk-samspel-readback-qa.yml)$'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          pip install playwright==1.56.0
+          python -m playwright install chromium
+          python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(); b.close(); p.stop()" || python -m playwright install --with-deps chromium
+      - run: node --test scripts/personal-ygig.test.mjs
+      - name: Run both real isolated browser journeys
+        run: |
+          npm run help:demo > /tmp/gg-samspel-qa.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 50); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          set +e
+          python scripts/paired-emom-browser-test.py
+          paired=$?
+          python scripts/personal-partner-readback-browser-test.py
+          readback=$?
+          test "$paired:$readback" = "0:0"

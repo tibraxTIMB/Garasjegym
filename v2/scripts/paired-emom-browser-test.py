@@ -17,6 +17,7 @@ with sync_playwright() as pw:
    page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training&launch=paired",wait_until="domcontentloaded")
    navigations=[]
    page.on("framenavigated",lambda frame:navigations.append(frame.url) if frame==page.main_frame else None)
+   page.get_by_role("button",name="Opne treningstimer",exact=True).click()
    expect(page.get_by_text("Valfritt oppvarmingsforslag",exact=True)).to_be_attached()
    expect(page.get_by_role("button",name="Start hovudøkta",exact=True)).to_have_count(0)
    expect(page.locator(".engine-timer")).to_be_visible(timeout=15000)
