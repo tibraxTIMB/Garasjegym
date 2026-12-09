@@ -41,9 +41,29 @@ test('heatmap counts strong static work once per session and keeps modes separat
 import {percentPrescription,personalWeightSuggestion} from '../src/lib/personalDose.js'
 test('personal percentage suggestions require a matching actual single and respect cross-exercise reference',()=>{const item={name:'Power Clean + Push Jerk',is_complex:true,reference_rm:'Clean & Jerk',percent_1rm_min:85,percent_1rm_max:95};const logs=[{workout_date:'2026-11-25',result_data:{exercise_results:[{exercise_name:'Clean and Jerk',sets:[{reps:1,load_kg:80},{reps:2,load_kg:90},{reps:1,load_kg:100,complex_status:'failed'}]},{exercise_name:'Power Clean',sets:[{reps:1,load_kg:120}]}]}}];const x=personalWeightSuggestion(item,'rx',logs);assert.equal(x.minKg,68);assert.equal(x.maxKg,76);assert.equal(x.baseKg,80);assert.equal(personalWeightSuggestion(item,'rx',[]).available,false);assert.equal(percentPrescription(item,'scaled'),null);assert.equal(percentPrescription({...item,levels:{rx:{loadMode:'kg'}}},'rx'),null)})
 
-import {copyWodPart,copyProgramWeekRows,nextCoachSession} from '../src/lib/programReuse.js'
+import {copiedWeekConfirmed,copyWodPart,copyProgramWeekRows,nextCoachSession} from '../src/lib/programReuse.js'
 test('copying an exercise block creates independent identities and preserves original',()=>{const item={key:'x',blockId:'a',levels:{rx:{reps:'3'}}},b={id:'a',title:'Styrke',source_wod_id:'origin'};const x=copyWodPart(b,[item],'b',()=> 'y');assert.equal(x.items[0].key,'y');assert.equal(x.items[0].blockId,'b');assert.equal(x.block.source_wod_id,null);x.items[0].levels.rx.reps='4';assert.equal(item.levels.rx.reps,'3')})
 test('week reuse copies programming without dates, completion or other members',()=>{const rows=[{id:'s',program_id:'p',week_no:1,day_no:2,sequence_no:1,status:'completed',scheduled_date:'2026-11-25',completed_at:'x',wod_id:'w',title:'Strength'},{program_id:'other',week_no:1,sequence_no:5}];const x=copyProgramWeekRows('p',rows,1,2);assert.equal(x.length,1);assert.equal(x[0].status,'planned');assert.equal(x[0].scheduled_date,null);assert.equal(x[0].completed_at,undefined);assert.equal(x[0].sequence_no,2);assert.throws(()=>copyProgramWeekRows('p',rows,1,1));assert.equal(nextCoachSession([{status:'completed'},{status:'planned',title:'Next'}]).title,'Next')})
+test('week reuse ignores cancelled and archived work without reusing sequence numbers',()=>{
+ const plan=(sequence_no,status,extra={})=>({program_id:'p',week_no:1,day_no:3,sequence_no,status,title:'Step '+sequence_no,...extra})
+ const source=[plan(1,'completed',{workout_log_id:'old',flow_approved:true,workout_snapshot:{pt_equivalent:{id:'old'},schedule_time:'18:10'}}),plan(2,'cancelled'),plan(3,'planned',{archived_at:'yesterday'}),plan(4,'planned',{program_id:'another'})]
+ const [only,...rest]=copyProgramWeekRows('p',source,1,2)
+ assert.deepEqual(rest,[])
+ assert.equal(only.sequence_no,4)
+ assert.equal(only.status,'planned')
+ assert.equal(only.workout_log_id,undefined)
+ assert.equal(only.flow_approved,undefined)
+ assert.deepEqual(only.workout_snapshot,{schedule_time:'18:10'})
+ assert.throws(()=>copyProgramWeekRows('p',[source[1]],1,2),/Ingen økter/)
+})
+
+test('week copy requires every new row on the exact plan, date and sequence',()=>{
+ const planned=[{program_id:'p',week_no:2,day_no:3,sequence_no:4,scheduled_date:'2026-12-16'},{program_id:'p',week_no:2,day_no:4,sequence_no:5,scheduled_date:'2026-12-17'}]
+ const [a,b]=planned.map((row,i)=>({...row,id:'new'+i,status:'planned',workout_log_id:null}))
+ assert.equal(copiedWeekConfirmed(planned,[b,a]),true)
+ for(const receipt of [null,[],[a],[a,a],[a,{...b,id:a.id}],[a,{...b,program_id:'other'}],[a,{...b,week_no:3}],[a,{...b,day_no:7}],[a,{...b,scheduled_date:null}],[a,{...b,status:'completed'}],[a,{...b,workout_log_id:'historical'}]]) assert.equal(copiedWeekConfirmed(planned,receipt),false)
+})
+
 
 import {trainingActivity,validWeeklyGoal,arenaBlockContext} from '../src/lib/trainingActivity.js'
 test('personal activity summary uses local calendar week and excludes future/duplicate rows',()=>{const x=trainingActivity([{id:'a',workout_date:'2026-11-23'},{id:'a',workout_date:'2026-11-23'},{id:'b',workout_date:'2026-11-22'},{id:'c',workout_date:'2026-11-26'}],new Date(2026,10,25,12));assert.equal(x.week,1);assert.equal(x.month,2);assert.equal(x.activeWeeks,2);assert.equal(validWeeklyGoal('3'),3);assert.equal(validWeeklyGoal('8'),null);assert.equal(validWeeklyGoal(''),null)})

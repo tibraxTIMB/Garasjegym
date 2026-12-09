@@ -68,6 +68,7 @@ for note in stale saved; do
 done | tee "$logs/detail-note.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
 python3 scripts/pt-staff-completion-browser-test.py | tee "$logs/pt-staff-completion.log"
+python3 scripts/pt-week-copy-browser-test.py | tee "$logs/pt-week-copy.log"
 python3 scripts/pt-result-outcome-browser-test.py | tee "$logs/pt-coach-outcome.log"
 python3 scripts/member-appointment-browser-test.py | tee "$logs/member-appointment.log"
 for scenario in '' fresh missing leave; do

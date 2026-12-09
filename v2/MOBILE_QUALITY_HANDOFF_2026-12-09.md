@@ -51,6 +51,11 @@ into production without the normal release gate.
 - Staff manual completion requires the still-selected client, exact ready
   plan row, expected revision and a matching saved receipt; a concurrent
   cancellation or linked result cannot become a success toast.
+- PT week reuse shows the selected customer, target week and exact element
+  count before saving. It does not recreate cancelled or archived work, or
+  copy results. Every new row must confirm its intended plan, date and sequence
+  before the app reports success. A missing receipt refreshes the plan and
+  asks the coach to check before retrying.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

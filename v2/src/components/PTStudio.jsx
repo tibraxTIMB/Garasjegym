@@ -11,7 +11,7 @@ import SynchronPreparation from './SynchronPreparation.jsx'
 import {priorPtReferences,clientWodUsage,sameWodPrescription} from '../lib/ptPreparationHistory.js'
 import {PTWeekCalendar,PTScheduleDialog,PTMoveDialog,PTDirectMoveDialog} from './PTSchedule.jsx'
 import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot,validDate,GARAGE_ZONE} from '../lib/ptSchedule.js'
-import {copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
+import {COPIED_WEEK_RECEIPT_FIELDS,copiedWeekConfirmed,copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, RefreshCw, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
@@ -69,6 +69,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const mutationLock=useRef(false)
  const completionConfirm=useFlowConfirm()
  const manualCompletionScope=useRef(null)
+ const weekCopyScope=useRef(null)
  const [showAllProgress,setShowAllProgress]=useState(false)
  useEffect(()=>setShowAllProgress(false),[initialClientId])
  const [error,setError] = useState('')
@@ -187,6 +188,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const clientProgramWods=sessions.filter(s=>clientProgramIds.has(s.program_id)&&s.wod_id&&!s.archived_at).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))
  const pendingClientCheckin = checkins.some(c=>c.member_id===clientId&&c.status==='pending')
  const clientSessions = sessions.filter(s=>s.program_id===activeProgram?.id&&!s.archived_at).sort((a,b)=>(Number(a.week_no)||1)-(Number(b.week_no)||1)||(Number(a.day_no)||1)-(Number(b.day_no)||1)||(Number(a.sequence_no)||0)-(Number(b.sequence_no)||0))
+ const weekCopyPlan=authorizedClient&&activeProgram?activeProgram:null
+ weekCopyScope.current=weekCopyPlan?{actor:profile.id,plan:weekCopyPlan,sessions,clientSessions}:null
  const flowClientRows=ptFlowRows(activeProgram,clientSessions)
  const nextAction=ptNextAction(flowClientRows)
  const {primary:nextAppointment,later:laterAppointment}=coachAppointmentOverview(calendar.appointments,{clientId,hasTrainingAction:!!(nextAction.next||nextAction.review)})
@@ -511,12 +514,32 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  async function restoreProgram(program) { await run(async()=>{const {error:e}=await supabase.rpc('restore_pt_program',{p_program_id:program.id});if(e)throw e;setNotice('PT-programmet er gjenoppretta.')}) }
  async function archiveProgramSession(session) { await run(async()=>{const {error:e}=await supabase.rpc('archive_pt_program_session',{p_session_id:session.id});if(e)throw e;setNotice('PT-økta er arkivert.')}) }
  async function restoreProgramSession(session) { await run(async()=>{const {error:e}=await supabase.rpc('restore_pt_program_session',{p_session_id:session.id});if(e)throw e;setNotice('PT-økta er gjenoppretta.')}) }
+ function proposedWeekCopy(scope,week){
+  if(!scope)throw Error('Opna den aktive kundeplanen på nytt.')
+  const {plan,clientSessions,sessions}=scope
+  const target=Array.from({length:Math.max(0,Math.min(plan.weeks||52,52)-week)},(_,i)=>week+i+1).find(n=>!clientSessions.some(s=>Number(s.week_no)===n))
+  if(target==null)throw Error('Ingen ledig veke etter denne.')
+  const rows=copyProgramWeekRows(plan.id,sessions,week,target).map(row=>({...row,scheduled_date:slotDate(plan,target,row.day_no)||null}))
+  return {target,rows}
+ }
  async function copyClientWeek(week){
-  if(busy||!canManageClients||!activeProgram||activeProgram.client_id!==clientId)return
-  const target=Array.from({length:Math.max(0,Math.min(activeProgram.weeks||52,52)-week)},(_,i)=>week+i+1).find(n=>!clientSessions.some(s=>Number(s.week_no)===n));if(!target){setError('Ingen ledig veke etter denne.');return}
-  let rows;try{rows=copyProgramWeekRows(activeProgram.id,sessions,week,target).map(row=>({...row,scheduled_date:slotDate(activeProgram,target,row.day_no)||null}))}catch(e){setError(e.message);return}
-  if(!window.confirm('Kopiera '+rows.length+' planlagde øktelement for '+selectedMember.display_name+' frå veke '+week+' til veke '+target+'? Datoane blir rekna ut for den nye veka. Resultat blir ikkje kopierte.'))return
-  await run(async()=>{const {error:e}=await supabase.from('pt_program_sessions').insert(rows);if(e)throw e;setNotice('Veke '+week+' er kopiert til veke '+target+'. Datoane er oppdaterte.')})
+  const scope=weekCopyScope.current
+  if(busy||!scope||!selectedMember)return
+  let proposal
+  try{proposal=proposedWeekCopy(scope,week)}catch(e){setError(e.message);return}
+  const {target,rows}=proposal
+  if(!await completionConfirm.ask({title:'Kopier planveke',message:selectedMember.display_name+' · Veke '+week+' til veke '+target+' · '+rows.length+(rows.length===1?' øktelement. ':' øktelement. ')+'Datoane blir rekna ut. Resultat og avlyste økter blir ikkje kopierte.',confirmLabel:'Kopier til veke '+target}))return
+  await run(async()=>{
+   const current=weekCopyScope.current
+   if(!current||current.actor!==scope.actor||current.plan.id!==scope.plan.id||current.plan.client_id!==scope.plan.client_id||
+    JSON.stringify(proposedWeekCopy(current,week))!==JSON.stringify(proposal))throw Error('Planen er endra. Opna veka og sjekk øktene på nytt.')
+   const {data,error:e}=await supabase.from('pt_program_sessions').insert(rows).select(COPIED_WEEK_RECEIPT_FIELDS)
+   if(e||!copiedWeekConfirmed(rows,data)){
+    await load(true)
+    throw Error('Kopieringa kunne ikkje stadfestast. Sjekk veke '+target+' før du prøver igjen.')
+   }
+   setNotice('Veke '+week+' er kopiert til veke '+target+'. Datoane er oppdaterte.')
+  })
  }
  async function moveSession(session,direction) {
   // The RPC swaps sequence_no; keep this control within the same week/day slot.
