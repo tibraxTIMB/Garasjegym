@@ -11,6 +11,7 @@ OUT=Path(os.getenv("FORM_OUT","ui-audit-results/formwerk-home")); OUT.mkdir(pare
 TARGET=os.getenv("FORM_TARGET","1")=="1"
 PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1"
 WEEKS=os.getenv("FORM_WEEK_NAVIGATION","0")=="1"
+OSLO_WOD=os.getenv("FORM_OSLO_WOD","0")=="1"
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
 CLIENT="00000000-0000-4000-8000-000000000088"
@@ -23,7 +24,7 @@ ACTIVE_DAY="2026-12-09"
 LONG="Testmedlem med eit uvanleg langt visningsnamn"
 def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
 def test(browser, role, w, h):
-    context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block",reduced_motion="reduce")
+    context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="America/Los_Angeles" if OSLO_WOD else "Europe/Oslo",service_workers="block",reduced_motion="reduce")
     staff=role in ("admin","manager")
     coach=role=="coach"
     profile={"id":ACTOR,"display_name":LONG,"role":"member" if coach else role,"active":True,"membership_status":"approved"}
@@ -31,7 +32,7 @@ def test(browser, role, w, h):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]; assignment_reads=[]; week_reads=[]
+    off=[]; writes=[]; assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"): return route.continue_()
@@ -42,10 +43,6 @@ def test(browser, role, w, h):
         if req.method=="OPTIONS": return reply({})
         if req.method=="HEAD":return route.fulfill(status=200,headers={"access-control-allow-origin":"*","access-control-expose-headers":"content-range","content-range":"*/7"},body="")
         if req.method=="POST" and u.path=="/rest/v1/rpc/get_member_workout_leaderboard":return reply([])
-        if PERSONAL and req.method=="PATCH" and u.path=="/rest/v1/member_preferences":
-            assert parse_qs(u.query).get("user_id")==["eq."+ACTOR]
-            assert set(req.post_data_json)=={"last_seen_pt_wod_at"}
-            return reply([{"user_id":ACTOR}])
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -63,11 +60,16 @@ def test(browser, role, w, h):
                 assert "coach_note" not in "".join(q.get("select",[])) and "prep_notes" not in "".join(q.get("select",[])),q
             return reply(row if wants_one else [row])
         if path=="member_preferences":
+            if PERSONAL and "last_seen_pt_wod_at" in "".join(q.get("select",[])): obsolete_badge_reads.append(q)
             vals={"super_simple_mode":role=="member","preferred_display_mode":"simple" if role=="member" else "standard"}
             return reply(vals if wants_one else [vals])
+        wrong={**wod,"id":"00000000-0000-4000-8000-000000000096","name":"Førre dags økt"}
         if path=="wod_daily_schedules":
             date=q.get("scheduled_date",["eq."+datetime.date.today().isoformat()])[0].removeprefix("eq.")
-            row={"wod_id":WODID,"scheduled_date":date,"wods":wod}
+            if OSLO_WOD:
+                daily_reads.append((date,q.get("select")))
+            assigned_wod=wrong if OSLO_WOD and date!=ACTIVE_DAY else wod
+            row={"wod_id":assigned_wod["id"],"scheduled_date":date,"wods":assigned_wod}
             return reply([row] if PERSONAL and "target_class_id," in q.get("select",[""])[0] else row)
         if PERSONAL and path=="pt_programs":
             return reply([{"id":PLAN,"client_id":ACTOR,"title":"Kursplan","status":"active","start_date":ACTIVE_DAY,"weeks":2,"program_type":"intro","flow_unlock_mode":"open"}])
@@ -94,17 +96,30 @@ def test(browser, role, w, h):
                 assert q.get("member_id")==["eq."+ACTOR],q
                 return reply({**old,"result_data":{"completed":False,"completion_status":"incomplete"}})
             return reply([],extra={"content-range":"*/0"})
-        if path=="wods": return reply(wod if wants_one else [wod])
+        if path=="wods": return reply(wod if wants_one else [wod,wrong] if OSLO_WOD else [wod])
         if wants_one:return reply({"code":"PGRST116","message":"JSON object requested, multiple (or no) rows returned","details":"The result contains 0 rows"},406)
         return reply([])
     context.route("**/*",handler)
     page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    if OSLO_WOD: page.clock.set_fixed_time(datetime.datetime(2026,12,8,23,30,tzinfo=datetime.timezone.utc))
     if PERSONAL or WEEKS: page.clock.set_fixed_time(datetime.datetime(2026,12,9,14,tzinfo=datetime.timezone.utc))
     page.goto(BASE,wait_until="domcontentloaded")
     hero=page.locator("[data-gg-kachel-daily]").first
     try:
         expect(hero).to_be_visible(timeout=12000)
         expect(hero).to_contain_text(WODTITLE)
+        if OSLO_WOD:
+            nav=page.get_by_role("navigation",name="Hovudnavigasjon")
+            expect(hero.locator("time")).to_have_attribute("datetime",ACTIVE_DAY)
+            nav.get_by_role("button",name="WOD-bibliotek",exact=True).click()
+            expect(hero).to_contain_text(WODTITLE)
+            expect(hero.locator("time")).to_have_attribute("datetime",ACTIVE_DAY)
+            nav.get_by_role("button",name="Tren",exact=True).click()
+            expect(page.locator(".gg-training-daily-action")).to_contain_text(WODTITLE)
+            assert len(daily_reads)>=3 and all(day==ACTIVE_DAY for day,fields in daily_reads),daily_reads
+            assert not off and not writes and not errors, (off,writes,errors)
+            print(json.dumps({"case":f"oslo-daily-{w}x{h}","views":"home, library, training","daily_reads":daily_reads},ensure_ascii=False),flush=True)
+            return
         if WEEKS:
             page.get_by_role("button",name=re.compile("Denne veka")).click()
             picker=page.get_by_role("navigation",name="Vel treningsveke")
@@ -151,7 +166,7 @@ def test(browser, role, w, h):
             hero.click()
             expect(page.get_by_role("dialog",name=f"WOD-kort: {WODTITLE}")).to_be_visible()
             assert assignment_reads and all(q.get("member_id")==["eq."+ACTOR] for q in assignment_reads), assignment_reads
-            assert not off and not writes and not errors, (off,writes,errors)
+            assert not off and not writes and not errors and not obsolete_badge_reads, (off,writes,errors,obsolete_badge_reads)
             print(json.dumps({"case":f"personal-{w}x{h}","selected":"own assignment today","other_entry":"unassigned daily WOD card"},ensure_ascii=False),flush=True)
             return
         if TARGET:
@@ -238,6 +253,6 @@ def test(browser, role, w, h):
         context.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,executable_path=os.environ.get("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-    for role,w,h in ([("member",320,568),("member",390,844),("member",844,390)] if PERSONAL or WEEKS else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
+    for role,w,h in ([("member",320,568),("member",390,844),("member",844,390)] if PERSONAL or WEEKS or OSLO_WOD else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)

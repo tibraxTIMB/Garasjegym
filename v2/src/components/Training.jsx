@@ -36,6 +36,7 @@ import {complexResultSummary,plannedComplexCycles,confirmWeightedComplexSets} fr
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, CalendarDays, CheckCircle2, ChevronDown, Clock3, Dumbbell, History, House, LoaderCircle, Pause, Play, Plus, RotateCcw, Save, Search, Star, Heart, Trash2, Settings2, Settings, ChevronRight, Trophy, Monitor, Timer as TimerIcon, Music2, HeartPulse, Undo2, Hand, List, Volume2, VolumeX, Maximize2, Minimize2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
+import {osloDate} from '../lib/ptFlow.js'
 import { RELEASE_NAME } from '../lib/release.js'
 import HeartRateTrainingPanel from './HeartRateTrainingPanel.jsx'
 import { Music, MusicMiniPlayer } from './Music.jsx'
@@ -1206,7 +1207,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [previousCache,setPreviousCache]=useState(null)
   const previousLogs=ownPreviousLogs(previousCache,memberId)
   const [wods, setWods] = useState(()=>offlineLibrary?.wods||[])
-  const [dailyWodId,setDailyWodId]=useState(null)
+  const [dailySchedule,setDailySchedule]=useState(null)
+  const dailyWodId=dailySchedule?.scheduled_date===osloDate()?dailySchedule.wod_id:null
   const [exercises, setExercises] = useState(()=>offlineLibrary?.exercises||[])
   const [favoriteNames, setFavoriteNames] = useState([])
   const [favoriteWodIds, setFavoriteWodIds] = useState([])
@@ -1561,14 +1563,15 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       if(user?.id===memberId){
         if(!w.error&&!e.error)writeOfflineLibrary(memberId,w.data||[],e.data||[])
         supabase.from('workout_logs').select('id,source_wod_id,workout_date,score_rounds,result_data,workout_exercises(exercise_id,exercise_name,sort_order,workout_sets(set_number,reps,load_kg,height_cm,time_seconds))').eq('member_id',memberId).order('workout_date',{ascending:false}).order('created_at',{ascending:false}).limit(60).then(({data,error})=>{if(!error&&requestId===loadSequence.current)setPreviousCache({memberId,logs:data||[]})}).catch(()=>{})
+        const scheduledDay=osloDate()
         const [daily,fav,wodFav]=await Promise.all([
-          supabase.from('wod_daily_schedules').select('wod_id').eq('scheduled_date',localDateISO()).is('target_class_id',null).eq('is_published',true).maybeSingle(),
+          supabase.from('wod_daily_schedules').select('wod_id,scheduled_date').eq('scheduled_date',scheduledDay).is('target_class_id',null).eq('is_published',true).maybeSingle(),
           supabase.from('exercise_favorites').select('exercise_name').eq('user_id',user.id),
           supabase.from('wod_favorites').select('wod_id').eq('user_id',user.id)
         ])
         if(requestId!==loadSequence.current)return
         if(daily.error)failures.push('Dagens WOD: '+daily.error.message)
-        else setDailyWodId(daily.data?.wod_id||null)
+        setDailySchedule(!daily.error&&daily.data?.scheduled_date===scheduledDay&&scheduledDay===osloDate()?daily.data:null)
         if(fav.error)failures.push('Favorittøvingar: '+fav.error.message)
         else setFavoriteNames((fav.data||[]).map(x=>x.exercise_name))
         if(wodFav.error)failures.push('WOD-favorittar: '+wodFav.error.message)
@@ -1577,7 +1580,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         setPreviousCache(null)
         setFavoriteNames([])
         setFavoriteWodIds([])
-        setDailyWodId(null)
+        setDailySchedule(null)
       }
       if(requestId===loadSequence.current)setError(failures.join(' · '))
     } catch(err) {

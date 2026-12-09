@@ -296,3 +296,9 @@ test('reference deck uses the App lazy compact element and verified history with
  assert.match(home,/Stadfesta fullførte/)
  assert.doesNotMatch(home,/688 kcal|6 veker|2 \/ 4/)
 })
+
+test('opening the training plan does not wait for, or mutate, the obsolete home badge',()=>{
+ const app=src('../src/App.jsx')
+ assert.match(app,/function openMyTraining\(\)\{navigateTo\('mi-trening'\)\}/)
+ assert.doesNotMatch(app,/last_seen_pt_wod_at|member-pt-wod-indicator|newPtWodCount/)
+})
