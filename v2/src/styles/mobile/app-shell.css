@@ -453,3 +453,28 @@ html[data-gg-device="tablet"][data-gg-orientation="portrait"] .app-more-backdrop
 @media(max-width:360px){
  .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item{padding-inline:0}
 }
+
+/* Compact shell: the same actions are inline on large screens and tucked away on mobile. */
+.app-shell .topbar .gg-top-utility-toggle {display:none}
+.app-shell .topbar .gg-top-utility {display:flex;gap:5px;align-items:center}
+@media(max-width:900px){
+ .app-shell>.main>.topbar {height:auto;min-height:52px;gap:4px}
+ .app-shell .topbar .mobile-brand {min-height:44px;padding-inline:4px;font-size:12px;letter-spacing:.45px}
+ .app-shell .topbar .top-meta {gap:3px}
+ .app-shell .topbar .icon-button {width:44px;min-width:44px;height:44px;min-height:44px;flex-basis:44px}
+ .app-shell .topbar .gg-top-utility-toggle {display:inline-grid;place-items:center;font-size:20px}
+ .app-shell .topbar .gg-top-utility {
+  position:absolute;right:12px;top:calc(100% + 4px);padding:4px;background:var(--gg-shell-surface,#161c1e);
+  border:1px solid var(--gg-shell-border);border-radius:12px;box-shadow:0 8px 23px #0007
+ }
+ .app-shell .topbar .gg-top-utility[data-open="false"] {display:none}
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] {
+  grid-template-columns:repeat(var(--gg-nav-count,6),minmax(0,1fr));min-height:0;padding-top:3px;
+ }
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item,
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item--start {min-height:48px}
+}
+@media(max-width:420px){
+ .app-shell .topbar .mobile-brand span:not(.gg-quick-caret) {display:none}
+ .app-shell .topbar :is(.simple-back-button,.route-back-button) {padding-inline:4px;min-height:44px;white-space:nowrap}
+}

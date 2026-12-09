@@ -253,6 +253,8 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const [newPtWodCount,setNewPtWodCount]=useState(0)
   const [appFullscreen,setAppFullscreen]=useState(Boolean(document.fullscreenElement))
   const [fullscreenNotice,setFullscreenNotice]=useState('')
+  const [utilityOpen,setUtilityOpen]=useState(false)
+  useEffect(()=>{setUtilityOpen(false)},[active])
   const displayModeLock=useRef(false)
   const [scheduleTab,setScheduleTab]=useState('mine')
   const [helpTopic,setHelpTopic]=useState(null)
@@ -659,7 +661,10 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
           <div className="top-meta">
             <span className="member-name">{profile.display_name || session.user.email}</span>{officeDesktop&&<button type="button" className="secondary-button" onClick={()=>setTabletOpen(x=>!x)}>Nettbrett · PiP</button>}{officeAllowed&&!labMode&&deviceProfile.width>=1000&&<button type="button" className="secondary-button" onClick={officeMode?exitOffice:openOffice}>{officeMode?"Vanleg app":"Werkstatt · PC"}</button>}
             <button type="button" className="icon-button" onClick={()=>{setHelpTopic(null);navigateTo('profil')}} aria-label="Innstillingar" title="Innstillingar"><Settings size={20}/></button><Notifications isAdmin={profile.role==='admin'} staff={isStaff(profile)} onNavigate={handleNotificationNavigate} />
-            {isStaff(profile)&&<button className="icon-button" onClick={()=>setInfotainmentActive(true)} title="Opna infotainment" aria-label="Opna infotainment"><MonitorPlay size={16}/></button>}<button className="icon-button" onClick={toggleAppFullscreen} title={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"} aria-label={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"}>{appFullscreen?<Minimize size={16}/>:<Maximize size={16}/>}</button><button className="icon-button" onClick={() => supabase.auth.signOut()} title="Logg ut" aria-label="Logg ut"><LogOut size={16} /></button>
+            <button type="button" className="icon-button gg-top-utility-toggle" aria-label="Visingsval og konto" title="Visingsval og konto" aria-controls="gg-top-utility" aria-expanded={utilityOpen} onClick={()=>setUtilityOpen(v=>!v)}>···</button>
+            <div id="gg-top-utility" className="gg-top-utility" data-open={utilityOpen} onKeyDown={event=>{if(event.key==='Escape'){setUtilityOpen(false);document.querySelector('.gg-top-utility-toggle')?.focus()}}}>
+              {isStaff(profile)&&<button className="icon-button" onClick={()=>{setUtilityOpen(false);setInfotainmentActive(true)}} title="Opna infotainment" aria-label="Opna infotainment"><MonitorPlay size={16}/></button>}<button className="icon-button" onClick={()=>{setUtilityOpen(false);toggleAppFullscreen()}} title={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"} aria-label={appFullscreen?"Avslutt fullskjerm":"Fullskjerm"}>{appFullscreen?<Minimize size={16}/>:<Maximize size={16}/>}</button><button className="icon-button" onClick={()=>{setUtilityOpen(false);supabase.auth.signOut()}} title="Logg ut" aria-label="Logg ut"><LogOut size={16} /></button>
+            </div>
           </div>
         </header>
         {discoveryBlocked&&(localSessionOpen||localOnly)&&<section className="content-card" role="status">{localOnly?'Lokal trening · SYNCHRON er ikkje tilgjengeleg.':'Fellesøktstatus er ikkje stadfesta. Du kan fullføra den lokale økta.'} {discoveryStatus==='error'&&<button type="button" className="text-button" onClick={retrySynchronDiscovery}>Prøv igjen</button>}</section>}
