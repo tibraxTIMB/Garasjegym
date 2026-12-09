@@ -110,6 +110,15 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(new URLSearchParams(location.search).get('screen')==='freiwerk-roundtrip'&&table==='wods'){
+      const key='gg.audit.freiwerk.wod'
+      const existing=JSON.parse(sessionStorage.getItem(key)||'null')
+      if(operation==='select')return {data:existing&&filters.every(fn=>fn(existing))?[existing]:[],error:null}
+      if(operation!=='insert'&&operation!=='update')throw Error('Berre testlagring')
+      if(operation==='insert'&&existing||operation==='update'&&(!existing||!filters.every(fn=>fn(existing))))throw Error('Test-WOD adresse mismatch')
+      const row={...existing,...input,id:'freiwerk-fixture',is_archived:false,is_published:false}
+      sessionStorage.setItem(key,JSON.stringify(row));return {data:[row],error:null}
+    }
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))

@@ -63,8 +63,8 @@ function CalendarJourney(){
 function FreiwerkRoundtrip(){
  const key='gg.audit.freiwerk.wod'
  const [saved,setSaved]=useState(()=>JSON.parse(sessionStorage.getItem(key)||'null'))
- const [reopen,setReopen]=useState(new URLSearchParams(location.search).get('reopen')==='1')
- return <><WodBuilder key={String(reopen)} editWodId={reopen?'freiwerk-fixture':null} planContext={{clientName:'Testmedlem',sessionTitle:'Isolert EMOM'}} onSavePlanWod={payload=>{const row={...payload,id:'freiwerk-fixture',is_archived:false};sessionStorage.setItem(key,JSON.stringify(row));setSaved(row)}}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>
+ const reopen=new URLSearchParams(location.search).get('reopen')==='1'
+ return <><WodBuilder editWodId={reopen?'freiwerk-fixture':null} onSaved={()=>setSaved(JSON.parse(sessionStorage.getItem(key)||'null'))}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>
 }
 function BuilderContractFixture(){const [saved,setSaved]=useState(null);return <><WodBuilder planContext={{clientName:'Testmedlem',sessionTitle:'Isolert kontrakt'}} onSavePlanWod={payload=>setSaved(payload)}/><output hidden data-testid="builder-payload">{saved?JSON.stringify(saved):''}</output></>}
 function PickerJourney(){
