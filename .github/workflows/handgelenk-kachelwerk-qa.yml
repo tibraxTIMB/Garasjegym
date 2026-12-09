@@ -1,0 +1,44 @@
+name: HANDGELENK KACHELWERK isolated watch QA
+on:
+  push:
+    branches: [qa/gesamtwerk-kachelwerk-handgelenk-20261209]
+permissions:
+  contents: read
+jobs:
+  watch-run-no-evil:
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [fenix7pro, venu3s, vivoactive4]
+    env:
+      DEVICE: ${{ matrix.device }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Host navigation regression tests
+        if: matrix.device == 'fenix7pro'
+        run: node --test handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba
+        with:
+          sdk-version: '9.2.0'
+          install-simulator-dependencies: 'true'
+      - name: Compile and run exact native cases
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d "$RUNNER_TEMP/hg-watch-test.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$tmp/test.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$tmp/test.pem" -out "$tmp/test.der" -nocrypt
+          test -s "$HOME/.Garmin/ConnectIQ/Devices/$DEVICE/compiler.json"
+          cp -R handgelenk "$tmp/project"
+          cd "$tmp/project"
+          cp nativwerk/native-excellence/NativeCapabilityTests.mc source/
+          monkeyc --unit-test -f monkey.jungle -d $DEVICE -y "$tmp/test.der" -o "$tmp/$DEVICE-test.prg"
+          bash "$GITHUB_WORKSPACE/.github/handgelenk-qa/run-simulator-tests.sh" "$tmp/$DEVICE-test.prg" $DEVICE

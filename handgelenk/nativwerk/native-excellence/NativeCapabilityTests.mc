@@ -5,6 +5,8 @@ using Toybox.PersistedContent as Pc;
 using Toybox.Communications as Comm;
 using Toybox.System as Sys;
 using Toybox.WatchUi as Ui;
+using Toybox.Graphics as G;
+using Toybox.Math as M;
 (:test)
 function nativeHandoffSymbols(logger as Test.Logger) as Lang.Boolean {
     Test.assert(Pc has :Workout);
@@ -77,15 +79,36 @@ function pruefwerkCapAndCancel(logger as Test.Logger) as Lang.Boolean {
 }
 (:test)
 function pruefwerkHomeHitGeometry(logger as Test.Logger) as Lang.Boolean {
-    for(var i=0;i<2;i+=1){
+    Test.assert(hgHomeChoices()==3);
+    for(var i=0;i<hgHomeChoices();i+=1){
         var r=hgHomeRect(i);
+        var dx=130-r[0];var dy=maxValue(130-r[1],r[1]+r[3]-130);
+        // Include both outer corners plus round-mask margin on 260-unit canvas.
+        Test.assert(dx*dx+dy*dy<126*126);
         Test.assert(hgHomeHit(r[0]+r[2]/2,r[1]+r[3]/2)==i);
         Test.assert(hgHomeHit(r[0],r[1])==i);
         Test.assert(hgHomeHit(r[0]+r[2],r[1])!=i);
     }
-    Test.assert(hgHomeHit(130,164)==-1);
+    Test.assert(hgHomeHit(130,139)==-1);
+    Test.assert(hgHomeHit(130,185)==-1);
+    Test.assert(hgHomeHit(130,210)==2);
+    Test.assert(hgHomeHit(130,49)==-1);
     var p=hgPreviewRect();
     Test.assert(hgPreviewHit(p[0]+p[2]/2,p[1]+p[3]/2));
     Test.assert(!hgPreviewHit(p[0]+p[2],p[1]));
+    return true;
+}
+
+(:test)
+function pruefwerkHomeNativeLabels(logger as Test.Logger) as Lang.Boolean {
+    // Measure character metrics in the real simulator device profile, not nominal font sizes.
+    var dc=(new G.BufferedBitmap({:width=>8,:height=>8})).getDc();
+    var side=Sys.getDeviceSettings().screenWidth;
+    var labels=["Mobil fråkopla","GG ikkje verifisert","DAGENS WOD","Opne bibliotek","Økter og logg","Innstillingar","Til synk: 10"];
+    var caps=[140,149,169,155,168,128,117];
+    for(var i=0;i<labels.size();i+=1){
+        var logical=M.ceil(dc.getTextWidthInPixels(labels[i],G.FONT_XTINY)*260.0/side).toNumber();
+        Test.assert(logical<=caps[i]);
+    }
     return true;
 }

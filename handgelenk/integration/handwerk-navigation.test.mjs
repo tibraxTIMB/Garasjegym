@@ -7,14 +7,14 @@ function method(name,args,next){
  const marker='    function '+name+'('+args+')', end='    function '+next+'(';
  const from=source.indexOf(marker);assert.ok(from>=0,name);
  const body=source.slice(source.indexOf('{',from)+1,source.indexOf(end,from)).trim().slice(0,-1);
- return vm.runInNewContext('(function('+args+'){with(this){'+body.replaceAll('=>',':')+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),hgMeasuredStrengthProfile:()=>false});
+ return vm.runInNewContext('(function('+args+'){with(this){'+body.replaceAll('=>',':')+'}})',{Ui:{requestUpdate(){}},Sys:{getTimer:()=>10000},minValue:Math.min,maxValue:Math.max,idiv:(a,b)=>Math.trunc(a/b),hgMeasuredStrengthProfile:()=>false,hgHomeChoices:()=>3});
 }
 const adjust=method('adjust','delta','select'),select=method('select','','back');
-test('physical keys reach both home choices and safe discard defaults',()=>{
+test('physical keys reach all three home choices and safe discard defaults',()=>{
  let opened=[];
  const v={screen:22,homeChoice:0,homeAction(){opened.push(this.homeChoice)},discarding:false,discardChoice:0,discardWorkout(){opened.push('discard')},back(){opened.push('cancel')},reviewChoice:0,askDiscard(){opened.push('ask')},finishRecording(){opened.push('save')}};
- for(let i=0;i<2;i++){select.call(v);adjust.call(v,1)}
- assert.deepEqual(opened,[0,1]);assert.equal(v.homeChoice,0);adjust.call(v,-1);assert.equal(v.homeChoice,1);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
+ for(let i=0;i<3;i++){select.call(v);adjust.call(v,1)}
+ assert.deepEqual(opened,[0,1,2]);assert.equal(v.homeChoice,0);adjust.call(v,-1);assert.equal(v.homeChoice,2);v.screen=23;select.call(v);assert.equal(opened.at(-1),'cancel');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'discard');
  v.screen=20;v.reviewChoice=0;v.openReviewDetails=()=>opened.push('details');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'details');adjust.call(v,1);select.call(v);assert.equal(opened.at(-1),'ask');
 });
 test('physical START advances through set fields and never requires MENU',()=>{
@@ -209,3 +209,19 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
  assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
  assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
 })
+
+test('home Settings opens existing Settings and retains a home return target',()=>{
+ const home=method('homeAction','','openWods'),settings=method('showSettings','','openNativeSettings');
+ const v={homeChoice:2,screen:22,prefRow:5,showSettings:settings,openNativeSettings(){this.opened=true}};
+ home.call(v);assert.equal(v.helpFrom,22);assert.equal(v.screen,6);assert.equal(v.prefRow,0);assert.equal(v.opened,true);
+});
+test('only today’s dated WOD takes precedence over the existing recommendation',()=>{
+ const index=method('homePlanIndex','','homeTitle');
+ const plans=[{kind:'daily',title:'Today'},{kind:'assigned',title:'Sent',sent:true}];
+ // Adapt only Monkey C string equality (no production prototype mutations).
+ plans[0].kind={equals:s=>s==='daily'};plans[1].kind={equals:s=>s==='assigned'};
+ const bridge={count:()=>2,planAt:i=>plans[i],day:()=>20261209,cachedDay:{equals:i=>i===20261209},recommendedIndex:()=>1};
+ const v={bridge,homePlanIndex:index};assert.equal(index.call(v),0);
+ bridge.cachedDay={equals:()=>false};assert.equal(index.call(v),1);
+ bridge.cachedDay={equals:()=>true};bridge.planAt=()=>plans[1];assert.equal(index.call(v),1);
+});

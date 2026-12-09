@@ -348,55 +348,32 @@ class Zifferblatt {
     }
     // UHRWERK UI 2: shared component geometry, focus, semantic colors.
     // Reusable vector glyphs: no bitmaps, no extra palette or font dependency.
-    function homeGlyph(dc,id,x,y,color){
-        dc.setColor(color,G.COLOR_TRANSPARENT);dc.setPenWidth(1);
-        if(id==1){
-            dc.drawRoundedRectangle(x-5,y-6,10,12,2);dc.drawLine(x-3,y-2,x+3,y-2);dc.drawLine(x-3,y+2,x+3,y+2);
-        }else if(id==2){
-            dc.drawCircle(x,y,6);dc.drawLine(x,y,x,y-4);dc.drawLine(x,y,x+3,y+2);
-        }else if(id==3){
-            dc.drawLine(x-5,y+5,x-5,y-4);dc.drawLine(x-5,y+5,x+6,y+5);dc.drawLine(x-3,y+1,x,y-2);dc.drawLine(x,y-2,x+3,y);dc.drawLine(x+3,y,x+6,y-5);
-        }else{
-            dc.drawCircle(x,y,5);dc.drawCircle(x,y,2);dc.drawLine(x-7,y,x-5,y);dc.drawLine(x+5,y,x+7,y);dc.drawLine(x,y-7,x,y-5);dc.drawLine(x,y+5,x,y+7);
-        }
-    }
     function homeTile(dc,id,value,active){
         var r=hgHomeRect(id);var x=r[0];var y=r[1];var w=r[2];var h=r[3];
-        // The entire existing tile remains the touch target; no tiny icon column.
-        if(hgSimpleProfile()){fullTarget(dc,r,value,active,false);return;}
-        if(hgMeasuredStrengthProfile()){
-            dc.setColor(active?accent:G.COLOR_WHITE,G.COLOR_TRANSPARENT);
-            if(active){dc.fillRoundedRectangle(x,y,w,h,16);}else{dc.drawRoundedRectangle(x,y,w,h,16);}
-            boundedText(dc,x+w/2,y+h/2,G.FONT_MEDIUM,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-12,h-6);return;
-        }
-        if(active){dc.setColor(accent,G.COLOR_TRANSPARENT);dc.fillRoundedRectangle(x,y,w,h,16);}
-        boundedText(dc,x+w/2,y+h/2,G.FONT_SMALL,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-8,h-5);
+        dc.setColor(active?accent:0x737373,G.COLOR_TRANSPARENT);
+        if(active){dc.fillRoundedRectangle(x,y,w,h,14);}else{dc.drawRoundedRectangle(x,y,w,h,14);}
+        boundedText(dc,x+w/2,y+h/2,G.FONT_MEDIUM,value,active?G.COLOR_BLACK:G.COLOR_WHITE,w-16,h-8);
     }
-    // The phone icon reports device Bluetooth, not an authenticated GG viewer.
-    // Green requires both the device's phone flag and recent GG authentication.
     function homeConnection(dc,v){
-        var phone=v.bridge.phoneConnected();var verified=v.bridge.authFresh();
-        var col=phone?(verified?green:accent):dim;
-        dc.setColor(col,G.COLOR_TRANSPARENT);dc.setPenWidth(3);
-        dc.drawRoundedRectangle(76,22,24,36,5);
-        dc.drawLine(83,26,93,26);dc.fillCircle(88,53,2);
-        if(!phone){dc.drawLine(72,59,104,21);}
-        dc.setPenWidth(1);
-        boundedText(dc,148,35,G.FONT_SMALL,phone?"Mobil på":"Mobil av",G.COLOR_WHITE,94,21);
-        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"GG klar":"GG ukjend",verified&&phone?green:G.COLOR_WHITE,110,21);
+        var phone=v.bridge.phoneConnected();
+        var online=v.bridge.networkAvailable();
+        var verified=online&&v.bridge.authFresh();
+        boundedText(dc,130,32,G.FONT_XTINY,phone?"Mobil tilkopla":"Mobil fråkopla",G.COLOR_WHITE,143,17);
+        boundedText(dc,130,49,G.FONT_XTINY,verified?"GG verifisert":!online?"GG utan nett":"GG ikkje verifisert",verified?green:dim,155,17);
     }
     function homeDashboard(dc,v){
-        // Same information hierarchy on both devices, scaled by the actual canvas.
         homeConnection(dc,v);
-        boundedText(dc,130,77,G.FONT_XTINY,v.homeSubtitle(),accent,190,19);
         var r=hgHomeRect(0);var selected=v.homeChoice==0;
-        dc.setColor(selected?accent:track,G.COLOR_TRANSPARENT);dc.drawRoundedRectangle(r[0],r[1],r[2],r[3],14);
-        if(selected){dc.drawRoundedRectangle(r[0]+2,r[1]+2,r[2]-4,r[3]-4,12);}
-        boundedText(dc,130,116,G.FONT_MEDIUM,v.homeTitle(),G.COLOR_WHITE,166,31);
-        boundedText(dc,130,145,G.FONT_TINY,"Opne økt",G.COLOR_WHITE,144,20);
+        dc.setColor(selected?accent:0x262626,G.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(r[0],r[1],r[2],r[3],16);
+        var body=selected?G.COLOR_BLACK:G.COLOR_WHITE;
+        boundedText(dc,130,75,G.FONT_XTINY,v.homeSubtitle(),selected?body:accent,169,18);
+        boundedText(dc,130,100,G.FONT_MEDIUM,v.homeTitle(),body,174,29);
+        boundedText(dc,130,122,G.FONT_TINY,v.homePrompt(),body,155,19);
         homeTile(dc,1,"Økter og logg",v.homeChoice==1);
+        homeTile(dc,2,"Innstillingar",v.homeChoice==2);
         var waiting=v.journal.pendingCount();
-        label(dc,226,waiting>0?"Til synk: "+waiting.toString():"",waiting>0?accent:dim);
+        if(waiting>0){boundedText(dc,130,239,G.FONT_XTINY,"Til synk: "+waiting.toString(),accent,117,17);}
     }
     // Shared label for physical LAP and the equivalent touch action.
     // This describes the action; it does not register a set or alter the timer.
