@@ -1,6 +1,7 @@
 // Video recording only. Resolved through vite.video-demo.config.js and never
 // imported by the production app. No requests to Supabase are made here.
 import {qualityRowConfig,pairedEmomConfig,teamChipperConfig} from './lib/samspel.js'
+import {buildTrainingSession} from './lib/sessionComposer.js'
 import {buildZuendung} from './lib/zuendung.js'
 import {warmupLibraryPayload} from './lib/warmupLibrary49.js'
 import {compositeBlockForTimer,compositeTotalSeconds} from './lib/compositeWod.js'
@@ -9,7 +10,17 @@ const now = new Date()
 const future = new Date(now.getTime() + 86400000 * 3).toISOString()
 const scenario = () => new URLSearchParams(location.search).get('scenario') || ''
 const isAudit = () => scenario().startsWith('audit')
-const currentDemoId = () => ['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry'].includes(scenario()) ? 'demo-admin' : 'demo-member'
+const skillAudit=()=>scenario()==='audit-stufenwerk-pt'
+const skillParams=()=>new URLSearchParams(location.search)
+const skillActor=()=>({coach:'demo-coach',member:'demo-member',outsider:'demo-outsider'})[skillParams().get('actor')]||'demo-outsider'
+const skillKey='gg.audit.stufenwerk.session'
+const skillProgram={id:'skill-program',client_id:'demo-member',title:'Plan for syntetisk Intro 4',status:'active',weeks:1,archived_at:null,flow_unlock_mode:'open'}
+const skillRead=()=>JSON.parse(sessionStorage.getItem(skillKey)||'null')||{id:'skill-session',program_id:skillProgram.id,wod_id:'skill-original',title:'Syntetisk Intro 4',sequence_no:1,week_no:1,day_no:1,status:'planned',session_kind:'training',estimated_minutes:20,archived_at:null,workout_log_id:null,updated_at:'2026-12-08T00:00:00Z',workout_snapshot:{note:'bevar'},pt_programs:{client_id:skillProgram.client_id,status:'active',archived_at:null},'pt_programs.client_id':skillProgram.client_id,'pt_programs.status':'active','pt_programs.archived_at':null}
+const skillFixture=()=>{
+ const part=(id,category)=>({id,name:id,format:'AMRAP',category,duration_minutes:5,is_published:true,is_archived:false,timer_settings:{workout_schema:{format:'AMRAP',duration_seconds:300,items:[{exercise_name:'Air Squat',reps:5,sort_order:1}]}}})
+ return {...buildTrainingSession([part('skill-warmup','warmup'),part('skill-main','standard')]),id:'skill-original',name:'Syntetisk Intro 4',is_published:true,is_archived:false}
+}
+const currentDemoId = () => skillAudit()?skillActor():['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry'].includes(scenario()) ? 'demo-admin' : 'demo-member'
 
 let maintenanceLogs = []
 let requests = []
@@ -59,6 +70,13 @@ function auditDirectEditWod(){
  return {id:'audit-direct-edit',name:'Introkurs 4 · redigeringsprøve',format:'Samansett økt',category:'main',duration_minutes:18,movements:'Row, Front squat, Air Squat',is_published:true,is_archived:false,created_by:'demo-admin',created_at:now.toISOString(),timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:1080,library_category:'standard',prescription:'rx',items,composite_blocks:blocks,wod_engine:{version:2,participation:'individual',participant_count:1,collaboration:'solo',blocks}}}}
 }
 function rowsFor(table) {
+  if(skillAudit()){
+    const relevant=skillActor()!=='demo-outsider'
+    if(table==='wods')return [skillFixture()]
+    if(table==='pt_programs')return relevant?[skillProgram]:[]
+    if(table==='pt_client_assignments')return skillActor()==='demo-coach'?[{coach_user_id:'demo-coach',member_id:'demo-member',status:'active'}]:[]
+    if(table==='pt_skill_progress')return relevant?[{member_id:'demo-member',concept_id:'wall-handstand',concept_version:1,assessed_level:0}]:[]
+  }
   switch (table) {
     case 'garage_maintenance_schedule': return [{id:true,started_at:new Date(now.getTime()-1000*60*60*24*8).toISOString()}]
     case 'garage_maintenance_log': return maintenanceLogs
@@ -106,6 +124,16 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(skillAudit()&&table==='pt_program_sessions'){
+      const row=skillRead()
+      if(skillActor()==='demo-outsider'||!filters.every(fn=>fn(row)))return {data:[],error:null}
+      if(operation==='select')return {data:[row],error:null}
+      if(operation!=='update'||skillActor()!=='demo-coach')throw Error('Syntetisk PT-oppdatering blokkert')
+      if(Object.keys(input).sort().join(',')!=='estimated_minutes,workout_snapshot')throw Error('Uventa PT-endringsfelt')
+      const next={...row,...input,updated_at:'2026-12-08T00:01:00Z'}
+      sessionStorage.setItem(skillKey,JSON.stringify(next))
+      return {data:[next],error:null}
+    }
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))
@@ -169,6 +197,8 @@ function query(table) {
 export const supabase = {
   from: query,
   rpc: async (name,args) => {
+    if(skillAudit()&&name==='pt_flow_can_start')return {data:skillActor()==='demo-member'&&args?.p_session_id==='skill-session',error:null}
+    if(skillAudit()&&name==='save_workout_with_pt_links')throw Error('Testen skal ikkje lagra eit treningsresultat')
     if(memberCalendarAudit()&&name==='pt_flow_can_start'){
       const id=args?.p_session_id
       const calls=JSON.parse(sessionStorage.getItem('gg.audit.calendar.rpc')||'[]')
