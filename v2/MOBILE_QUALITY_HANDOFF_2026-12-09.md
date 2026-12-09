@@ -60,6 +60,11 @@ into production without the normal release gate.
   criteria and coach context. An already-started session cannot be replaced
   from this menu. Stale revisions and mismatched save responses do not
   overwrite a newer plan or dismiss the WOD picker.
+- Before assigning a WOD to an existing PT appointment, the app checks that
+  the exact appointment still belongs to the selected customer and matches
+  the displayed start time. A moved, cancelled or mismatched appointment
+  keeps the current draft and asks the coach to reopen the appointment. The
+  pre-save check is not a database transaction lock.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

@@ -78,9 +78,12 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
    }else{
     let appointment=null
     if(mode==='appointment'){
-     if(!eligible.some(a=>a.id===appointmentId))throw Error('Vel ein eksisterande PT-avtale.')
+     const shown=eligible.find(a=>a.id===appointmentId)
+     if(!shown)throw Error('Vel ein eksisterande PT-avtale.')
      const {data:fresh,error:pe}=await supabase.from('pt_sessions').select('id,client_id,status,starts_at').eq('id',appointmentId).eq('client_id',clientId).in('status',['planned','published']).maybeSingle()
-     if(pe||!fresh||new Date(fresh.starts_at)<=new Date())throw pe||Error('PT-avtalen er ikkje lenger tilgjengeleg. Oppdater planen.')
+     const start=Date.parse(fresh?.starts_at)
+     if(pe||fresh?.id!==shown.id||fresh.client_id!==clientId||!['planned','published'].includes(fresh.status)||!(start>Date.now()))throw Error('PT-avtalen er ikkje lenger tilgjengeleg. Lukk tildelinga og opna avtalen på nytt.')
+     if(start!==Date.parse(shown.starts_at))throw Error('Tidspunktet er endra sidan du opna tildelinga. Lukk tildelinga og opna avtalen på nytt.')
      appointment=fresh
     }
     if(mode==='deadline'&&!validDate(date))throw Error('Vel ein gyldig frist.')
