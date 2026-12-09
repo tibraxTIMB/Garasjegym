@@ -1,0 +1,32 @@
+name: STUFENWERK coach member isolated Chromium
+on:
+  push:
+    branches: ['qa/stufenwerk-after-acta-browser-20261209']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          python3 -m pip install playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - run: |
+          set -euo pipefail
+          npm run help:demo >/tmp/stufenwerk-vite.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break
+            sleep 1
+          done
+          python3 scripts/stufenwerk-coach-member-browser-test.py
