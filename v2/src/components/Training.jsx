@@ -78,6 +78,7 @@ import PRVictoryOverlay from './PRVictoryOverlay.jsx'
 
 const FORMATS = [COMPOSITE_FORMAT,'Fri trening', 'EMOM', 'AMRAP', 'For Time', 'Chipper', 'Couplet', 'Triplet', 'Ladder', 'Death By', 'Tabata', 'Intervall', 'Row Intervals', 'Strength', 'Pyramid', 'Superset', 'Complex', 'Eigen økt', 'Stoppeklokke', 'Nedteljing', 'Tilpassa']
 const RESULT_UNITS = [{value:'m',label:'Meter (m)'},{value:'km',label:'Kilometer (km)'},{value:'cal',label:'Kaloriar (cal)'},{value:'s',label:'Sekund (s)'},{value:'min',label:'Minutt (min)'}]
+const canClearResultSet=set=>Boolean(set&&(set.flow_status||hasMeasuredFlowSet(set)))
 const emptyExercise = () => ({ key: crypto.randomUUID(), exercise_id: '', exercise_name: '', uses_height: false, uses_load: true, equipment:'', rowValue:'', rowUnit:'m', workSeconds:'', sets: [{ reps: '', load_kg: '', time_text: '', time_seconds: '', height_cm: '' }] })
 const pad = (n) => String(n).padStart(2, '0')
 const clock = (seconds) => `${pad(Math.floor(Math.max(0, seconds) / 60))}:${pad(Math.max(0, seconds) % 60)}`
@@ -1239,6 +1240,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const resultBodyRef=useRef(null)
   const resultTouch=useRef(null)
   const [resultSetIndex,setResultSetIndex]=useState(()=>Number(savedDraft?.resultSetIndex)||0)
+  const [clearedResultSet,setClearedResultSet]=useState(null)
+  const clearedSetNoticeRef=useRef(null)
   const [flowDetailed,setFlowDetailed]=useState(()=>Boolean(savedDraft?.flowDetailed))
   const [manualEntry,setManualEntry]=useState(() => Boolean(savedDraft?.manualEntry))
   const [manualLibraryEntry,setManualLibraryEntry]=useState(()=>Boolean(savedDraft?.manualLibraryEntry))
@@ -1322,6 +1325,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   useEffect(()=>{if(finishOpen&&error)resultAlertRef.current?.focus()},[finishOpen,error])
   useEffect(()=>{const correction=resultCorrectionRef.current;if(!finishOpen||!correction)return;const field=typeof correction==='string'?correction:correction.field;const scoped=typeof correction==='object'&&correction.itemIndex!=null?resultBodyRef.current?.querySelector('[data-flow-item="'+correction.itemIndex+'"]'):null;const row=scoped&&correction.setIndex!=null&&scoped.dataset.flowSet!==String(correction.setIndex)?scoped.querySelector('[data-flow-set="'+correction.setIndex+'"]'):scoped;const target=(row||resultBodyRef.current)?.querySelector('[data-result-field="'+field+'"]')||resultBodyRef.current?.querySelector('[data-result-field="'+field+'"]');if(target){const details=target.closest('details');if(details)details.open=true;target.focus();target.scrollIntoView({block:'nearest'})}resultCorrectionRef.current=null},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary,flowDetailed,error])
   const resultItem=items[activeExerciseIndex]
+  const showClearedSet=clearedResultSet?.token===saveToken&&clearedResultSet.key===resultItem?.key&&clearedResultSet.index===resultSetIndex&&!canClearResultSet(resultItem?.sets?.[resultSetIndex])
+  useEffect(()=>{if(showClearedSet)clearedSetNoticeRef.current?.focus({preventScroll:true})},[showClearedSet])
   const flowSchema=source?.timer_settings?.workout_schema||{}
   const ygigContext={format,assignmentId:launchLinkContext.assignmentId||launchAssignmentId,programSessionId:launchLinkContext.programSessionId||launchProgramSessionId,classSessionId:classSessionId||launchClassSessionId}
   const personalYgig=personalYgigSelected(source,ygigContext)
@@ -1435,6 +1440,22 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   }
   function moveResult(delta){if(saving||!resultItem)return;if(resultSummary){if(delta<0){const last=resultPages.at(-1)?.indices[0]??resultEligibleIndices.at(-1);if(last!=null)selectResult(last)}return}if(delta<0&&flowDetailed&&resultSetIndex===0){returnFromDetail();return}if(delta>0){nextResult();return}if(flowGrid||flowCompact){const previous=resultPages[resultPageIndex-1]?.indices[0];if(previous!=null)selectResult(previous);return}if(resultSetIndex>0){setResultSetIndex(n=>n-1);return}const previous=resultEligibleIndices.filter(index=>index<activeExerciseIndex).at(-1);if(previous!=null){selectResult(previous);if(flowItemGroup(items[previous],flowSchema,format).reporting==='sets')setResultSetIndex(Math.max(0,items[previous].sets.length-1))}}
   async function markFlowSet(){if(!resultItem||saving)return;const set=resultItem.sets[resultSetIndex];if(!set)return;if(hasMeasuredFlowSet(set,resultItem.prescribed_sets_prefilled)&&!await flowConfirm.ask({"title":"Berre utført?","message":"Måleresultatet for dette settet blir fjerna.","confirmLabel":"Marker utført","cancelLabel":"Behald tala","danger":true}))return;updateSet(resultItem.key,resultSetIndex,{...emptyFlowSet(set),flow_status:'done'});nextResult(true)}
+  async function clearResultSet(item,index){
+    const set=item?.sets?.[index]
+    if(saving||saveLock.current||!canClearResultSet(set))return
+    const approved=await flowConfirm.ask({
+      title:'Tøm resultat for sett '+(index+1)+'?',
+      message:'Fjern dei innførte tala og eventuell stadfesting for '+item.exercise_name+'. Planen og dei andre setta blir ikkje endra.',
+      confirmLabel:'Tøm settet',cancelLabel:'Behald resultatet',danger:true
+    })
+    if(!approved||saveLock.current)return
+    setReviewedResults(old=>({...old,[item.key]:false}));setConfirmedPlannedEmom(false)
+    // Retain the original slot so later actuals keep their programmed order.
+    setItems(current=>current.map(row=>row.key===item.key&&row.sets?.[index]===set
+      ?{...row,sets:row.sets.map((value,i)=>i===index?emptyFlowSet(value):value)}:row))
+    setClearedResultSet({token:saveToken,key:item.key,index})
+    setError('')
+  }
   function nextResult(skipValidation=false){
     if(resultBlock?.samspel){nextFlowGroup();return}
     if(flowGrid){const issue=resultIssues.find(issue=>!issue.score&&resultGroupIndices.includes(issue.itemIndex));if(issue){correctResultIssue(issue);return}setReviewedResults(old=>({...old,...Object.fromEntries(resultGroupIndices.map(index=>[items[index].key,true]))}));nextFlowGroup();return}
@@ -2263,7 +2284,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
                   </div>
                   {!customComplexResult&&!entered(set.reps)&&Number(resultItem.prescription_levels?.[wodLevel]?.reps)>0&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{reps:String(resultItem.prescription_levels[wodLevel].reps)})}>Utførte {resultItem.prescription_levels[wodLevel].reps} planlagde reps</button>}
                   {setIndex>0&&entered(resultItem.sets[setIndex-1]?.load_kg)&&resultItem.uses_load&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{load_kg:resultItem.sets[setIndex-1].load_kg})}>Same vekt som førre · {resultItem.sets[setIndex-1].load_kg} kg</button>}
-                  <button type="button" className="text-button" onClick={markFlowSet}>{set.flow_status==='done'?'Utført · gå vidare':'Berre utført · neste'}</button>
+                  <div className="gg-acta-set-actions">
+                    <button type="button" className="text-button" onClick={markFlowSet}>{set.flow_status==='done'?'Utført · gå vidare':'Berre utført · neste'}</button>
+                    {canClearResultSet(set)&&<button type="button" className="secondary-button" aria-label={'Tøm resultat for sett '+(setIndex+1)} disabled={saving} onClick={()=>clearResultSet(resultItem,setIndex)}><Trash2 size={16} aria-hidden="true"/> Tøm sett</button>}
+                    {showClearedSet&&<small className="gg-acta-set-cleared" role="status" tabIndex={-1} ref={clearedSetNoticeRef}>Sett {setIndex+1} er tømt.</small>}
+                  </div>
                 </div>)}</div>
                 {customComplexResult&&resultItem.sets.some(set=>!set.complex_status&&entered(set.load_kg))&&<button type="button" className="secondary-button gg-result-copy" onClick={confirmComplexWeights}>Stadfest alle uavklarte sett med vekt som fullførte</button>}
                 {customComplexResult&&resultItem.sets.some(set=>set.complex_status==='complete')&&<details className="gg-result-rir"><summary>Endra tal fullførte syklusar (valfritt)</summary><div>{resultItem.sets.map((set,i)=>set.complex_status==='complete'&&<label key={i}>Sett {i+1}<FlowNumberInput type="number" min="1" step="1" data-result-field={i===resultSetIndex?'reps':undefined} value={set.reps} onChange={e=>updateSet(resultItem.key,i,{reps:e.target.value})}/></label>)}</div></details>}
