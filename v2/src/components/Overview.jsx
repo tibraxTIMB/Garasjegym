@@ -1,3 +1,5 @@
+import './staff-overview.css'
+import {isStaff} from '../lib/membershipAccess.js'
 import DailyWodStrip from './DailyWodStrip.jsx'
 import {useEffect,useRef,useState} from 'react'
 import {Activity,CalendarDays,ClipboardList,Dumbbell,LoaderCircle,Trophy,ArrowRight,Crown} from 'lucide-react'
@@ -6,6 +8,36 @@ import {deriveBenchmarkRecords,deriveExerciseRecords} from '../lib/prMetrics.js'
 const OWNER_LABEL = ' · Garasjeeigar'
 export const RANK_TITLES = ["Garasjekadett","Kraftknøtt","Schwitzling","Kneipenkrieger","Tattenmaester","Kraftknöchel","Kraftbengel","Kraftritter","Kraftbaron","Kraftfürst","Kraftmeister","Kraftgeneral","Kraftkaiser","Kraftkoloss","Kraftlegende","Kraftheld","Kraftkobold","Kraftochse","Kraftpanzer","Kraftorkan","Kraftmagier","Kraftmonarch","Krafttitan","Kraftüberlord","Kraftweltmeister","Muskelknöchel","Muskelbengel","Muskelritter","Muskelbaron","Muskelfürst","Muskelmeister","Muskelgeneral","Muskelkaiser","Muskelkoloss","Muskellegende","Muskelheld","Muskelkobold","Muskelochse","Muskelpanzer","Muskelorkan","Muskelmagier","Muskelmonarch","Muskeltitan","Muskelüberlord","Muskelweltmeister","Hantelknöchel","Hantelbengel","Hantelritter","Hantelbaron","Hantelfürst","Hantelmeister","Hantelgeneral","Hantelkaiser","Hantelkoloss","Hantellegende","Hantelheld","Hantelkobold","Hantelochse","Hantelpanzer","Hantelorkan","Hantelmagier","Hantelmonarch","Hanteltitan","Hantelüberlord","Hantelweltmeister","Schwitzknöchel","Schwitzbengel","Schwitzritter","Schwitzbaron","Schwitzfürst","Schwitzmeister","Schwitzgeneral","Schwitzkaiser","Schwitzkoloss","Schwitzlegende","Schwitzheld","Schwitzkobold","Schwitzochse","Schwitzpanzer","Schwitzorkan","Schwitzmagier","Schwitzmonarch","Schwitztitan","Schwitzüberlord","Schwitzweltmeister","Eisenknöchel","Eisenbengel","Eisenritter","Eisenbaron","Eisenfürst","Eisenmeister","Eisengeneral","Eisenkaiser","Eisenkoloss","Eisenlegende","Eisenheld","Eisenkobold","Eisenochse","Eisenpanzer","Eisenorkan","Eisenmagier","Eisenmonarch","Eisentitan","Eisenüberlord","Eisenweltmeister","Pumpenknöchel","Pumpenbengel","Pumpenritter","Pumpenbaron","Pumpenfürst","Pumpenmeister","Pumpengeneral","Pumpenkaiser","Pumpenkoloss","Pumpenlegende","Pumpenheld","Pumpenkobold","Pumpenochse","Pumpenpanzer","Pumpenorkan","Pumpenmagier","Pumpenmonarch","Pumpentitan","Pumpenüberlord","Pumpenweltmeister","Bizepsknöchel","Bizepsbengel","Bizepsritter","Bizepsbaron","Bizepsfürst","Bizepsmeister","Bizepsgeneral","Bizepskaiser","Bizepskoloss","Bizepslegende","Bizepsheld","Bizepskobold","Bizepsochse","Bizepspanzer","Bizepsorkan","Bizepsmagier","Bizepsmonarch","Bizepstitan","Bizepsüberlord","Bizepsweltmeister","Garagenknöchel","Garagenbengel","Garagenritter","Garagenbaron","Garagenfürst","Garagenmeister","Garagengeneral","Garagenkaiser","Garagenkoloss","Garagenlegende","Garagenheld","Garagenkobold","Garagenochse","Garagenpanzer","Garagenorkan","Garagenmagier","Garagenmonarch","Garagentitan","Garagenüberlord","Garagenweltmeister","Schnitzelknöchel","Schnitzelbengel","Schnitzelritter","Schnitzelbaron","Schnitzelfürst","Schnitzelmeister","Schnitzelgeneral","Schnitzelkaiser","Schnitzelkoloss","Schnitzellegende","Schnitzelheld","Schnitzelkobold","Schnitzelochse","Schnitzelpanzer","Schnitzelorkan","Schnitzelmagier","Schnitzelmonarch","Schnitzeltitan","Schnitzelüberlord","Schnitzelweltmeister","Knödelknöchel","Knödelbengel","Knödelritter","Knödelbaron","Knödelfürst","Knödelmeister","Knödelgeneral","Knödelkaiser","Knödelkoloss","Knödellegende","Knödelheld","Knödelkobold","Knödelochse","Knödelpanzer","Tattenkaiser Supreme"]
 export const rankForCount = count => { const n=Math.max(0,Number(count)||0); if(n>=600)return {level:200,stars:3,title:RANK_TITLES[199],next:600,gold:true}; if(n===0)return {level:1,stars:0,title:RANK_TITLES[0],next:1,gold:false}; const level=Math.min(200,Math.floor((n-1)/3)+1),stars=((n-1)%3)+1; return {level,stars,title:RANK_TITLES[level-1],next:level*3,gold:false} }
+
+
+/** Timar som alt er booka, ikkje ein kopi av kalendermenyen. */
+function StaffOverview({profile,rank,totalCount,weekCount,logs,prs,assignments,nextBooking,ranking,error,dailyWod,onOpenWod,onOpenWorkout,onPlan,onNavigate}){
+ const assignment=assignments[0]
+ const myPosition=totalCount>0?ranking.find(x=>x.id===profile.id)?.position:null
+ const dateLabel=(date)=>new Date(date+'T12:00:00').toLocaleDateString('nn-NO',{day:'numeric',month:'short'})
+ return <div className="gg-staff-overview">
+  <header className="gg-staff-overview__heading">
+   <div><h2>Di trening</h2><p>{profile.display_name||'Medlem'}{profile.role==='admin'&&<span className="gg-staff-overview__owner"><Crown size={13} aria-hidden="true"/> Garasjeeigar</span>}</p></div>
+   <div className="gg-staff-overview__rank" aria-label={`Din rang: ${rank.title}, nivå ${rank.level}`}><strong>{rank.title}</strong><small>Rang {rank.level} · {totalCount} økter</small></div>
+  </header>
+  {error&&<div className="auth-error" role="alert">{error}</div>}
+  {dailyWod&&<DailyWodStrip wod={dailyWod} date={dailyWod.scheduled_date} onOpen={onOpenWod}/>}
+  <div className="gg-staff-overview__grid">
+   <button type="button" className="gg-staff-overview__tile gg-staff-overview__tile--plan" onClick={onPlan||(()=>onNavigate('mi-trening'))}>
+    <ClipboardList size={19} aria-hidden="true"/><span><strong>Min treningsplan</strong>{assignment&&<small>{assignment.wods.name}</small>}</span><ArrowRight size={16} aria-hidden="true"/>
+   </button>
+   {nextBooking&&<button type="button" className="gg-staff-overview__tile" onClick={()=>onNavigate('timeplan')}>
+    <CalendarDays size={19} aria-hidden="true"/><span><small>Neste gruppetime</small><strong>{nextBooking.title}</strong><small>{new Date(nextBooking.starts_at).toLocaleString('nn-NO',{dateStyle:'medium',timeStyle:'short'})}</small></span><ArrowRight size={16} aria-hidden="true"/>
+   </button>}
+  </div>
+  <details className="gg-staff-overview__history">
+   <summary><span>Mi treningshistorikk</span><small>{weekCount} {weekCount===1?'økt':'økter'} denne veka</small></summary>
+   {logs.length>0?<ul>{logs.slice(0,3).map(log=><li key={log.id}><button type="button" onClick={()=>onOpenWorkout?.(log)}><span>{log.title}</span><time dateTime={log.workout_date}>{dateLabel(log.workout_date)}</time><ArrowRight size={15} aria-hidden="true"/></button></li>)}</ul>:<p>Ingen økter i treningsloggen.</p>}
+   <div className="gg-staff-overview__history-links"><button type="button" onClick={()=>onNavigate('mi-historikk')}>Opne treningsloggen</button><button type="button" onClick={()=>onNavigate('pr-senter')}>Personlege rekordar ({prs.length})</button></div>
+   {ranking.length>0&&<details className="gg-staff-overview__ranking"><summary><span>Rangering</span><small>{myPosition?'Plass '+myPosition:'Topp 5'}</small></summary><ol>{ranking.slice(0,5).map(person=><li key={person.id}><span>{person.position}. {person.name}{person.id===profile.id?' (deg)':''}</span><span>{person.count} økter</span></li>)}</ol></details>}
+  </details>
+ </div>
+}
 
 export default function Overview({profile,onNavigate,onOpenWorkout,onOpenWod=()=>{},dailyWod=null,refreshToken=0,onPlan,onCoffee,onFree}){
  const [logs,setLogs]=useState([]),[prs,setPrs]=useState([]),[assignments,setAssignments]=useState([]),[bookings,setBookings]=useState([]),[totalCount,setTotalCount]=useState(0),[ranking,setRanking]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState('')
@@ -62,6 +94,7 @@ export default function Overview({profile,onNavigate,onOpenWorkout,onOpenWod=()=
  const rank=rankForCount(totalCount)
  const nextBooking=bookings.find(x=>new Date(x.starts_at)>=now)
  if(loading)return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar oversikta …</div>
+ if(isStaff(profile))return <StaffOverview {...{profile,rank,totalCount,weekCount,logs,prs,assignments,nextBooking,ranking,error,dailyWod,onOpenWod,onOpenWorkout,onPlan,onNavigate}}/>
  return <div className="overview-module overview-dashboard">
   <div className="training-heading overview-compact-header"><div><div className="section-kicker">GARASJEGYM · DI TRENING</div><h3>Hei, {profile.display_name||'medlem'}! {profile.role==='admin'&&<span className="garage-owner-badge"><Crown size={12}/> Garasjeeigar</span>}</h3></div><div className="overview-rank-label" aria-label={`Din rang: ${rank.title}, nivå ${rank.level}`}><div className="overview-rank-main"><span className="overview-rank-title">{rank.title}</span><span className="overview-rank-stars" role="img" aria-label={`${rank.stars} av 3 stjerner`}>{[0,1,2].map(index=><span key={index} className={index<rank.stars?"is-filled":"is-empty"}>{index<rank.stars?"★":"☆"}</span>)}</span></div><div className="overview-rank-progress"><span>Rang {rank.level} · {totalCount} økter</span><small>{rank.gold?'Maks rang':rank.stars===3?'1 økt → ny rang':'1 økt → ★'}</small></div><div className="overview-rank-progressbar"><span style={{width:`${rank.stars/3*100}%`}}/></div></div></div>
   {error&&<div className="auth-error" role="alert">{error}</div>}{dailyWod&&<DailyWodStrip wod={dailyWod} date={dailyWod.scheduled_date} onOpen={onOpenWod}/>}<div className="overview-shortcuts overview-primary-actions" aria-label="Mi trening"><button type="button" onClick={onPlan||(()=>onNavigate('mi-trening'))}><ClipboardList size={17}/> Min treningsplan</button><button type="button" onClick={onFree||(()=>onNavigate('trening'))}><Dumbbell size={17}/> Start trening</button><button type="button" onClick={()=>onNavigate('timeplan')}><CalendarDays size={17}/> Gruppetimar</button><button type="button" onClick={()=>onNavigate('mi-historikk')}><Activity size={17}/> Treningslogg</button><button type="button" onClick={onCoffee||(()=>onNavigate('kaffi'))}>Kaffibar</button><button type="button" onClick={()=>onNavigate('pr-senter')} className="gg-home-pr"><Trophy size={17}/> PR-senter</button></div>
