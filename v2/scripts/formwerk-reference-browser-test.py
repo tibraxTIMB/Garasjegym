@@ -120,6 +120,21 @@ def test(browser, role, w, h):
         expect(dashboard.get_by_text("2 økter",exact=True)).to_be_visible()
         expect(dashboard.get_by_text("+2 økter",exact=True)).to_be_visible()
         expect(dashboard.locator(".gg-dash-bars")).to_be_visible()
+        upcoming=page.get_by_role("article",name="Neste programmerte økt")
+        expect(upcoming.get_by_text("Frå treningsplanen din",exact=True)).to_be_visible()
+        launch=upcoming.get_by_role("button",name="Opne økta: Introkurs 4",exact=True)
+        expect(launch).to_be_visible()
+        hero_box,card_box,square,deck_box=map(lambda item:item.bounding_box(),(hero,upcoming,launch,dashboard))
+        assert hero_box["y"]<card_box["y"]<deck_box["y"]
+        assert square["width"]==square["height"]==48 and square["x"]-card_box["x"]<=12 and square["y"]-card_box["y"]<=12
+        prep=upcoming.locator(".gg-preparation-action").first
+        # This is still the actual expandable equipment/warmup action.
+        expect(prep).to_be_visible()
+        if role=="member" and w==390:
+            prep.locator("summary").click()
+            expect(prep).to_have_attribute("open","")
+            prep.locator("summary").click()
+            expect(prep).not_to_have_attribute("open","")
         page.wait_for_timeout(220)
         sizes=page.evaluate("""() => {
           const box=s=>{const e=document.querySelector(s); if(!e)return null; const r=e.getBoundingClientRect();return [Math.round(r.y),Math.round(r.height),Math.round(r.bottom)]};
