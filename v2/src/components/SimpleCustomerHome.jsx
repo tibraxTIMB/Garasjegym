@@ -1,33 +1,28 @@
 import {useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {rankForCount} from './Overview.jsx'
-import { Activity, BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Dumbbell, History, MessageSquareText, Users, Trophy } from 'lucide-react'
+import {BookOpen, CalendarCheck2, ChevronRight, ClipboardList, Coffee, Users, Trophy} from 'lucide-react'
 import './customer-journey.css'
+import './formwerk-home.css'
 
-export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTraining, onPlan, onFree, onWod, onManual, onSchedule, onHistory, onPR, onCoffee, onCommunity, onContactPT, onHelp = () => {}, newPtWodCount = 0, coach = false, dailyAvailable = false, sessionOpen = false }) {
-  const [rankData,setRankData]=useState(null)
-  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
-  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
-  return <div className="simple-home customer-home">
-    {nextTraining}
-    <button type="button" className={"customer-plan-hero"+(dailyAvailable||sessionOpen?" gg-home-plan-secondary":"")} onClick={onPlan}>
-      <span className="customer-plan-hero-icon"><CalendarCheck2 size={29} /></span>
-      <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Plan og avtalar</small></span>
-      {newPtWodCount > 0 ? <span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount === 1 ? '' : 'e'}</span> : <ChevronRight size={22} />}
-    </button>
-    <div className="simple-home-grid customer-home-grid gg-home-compact-actions gg-kachel-actions" aria-label="Trening og resultat">
-      <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong><small>Køyr di eiga økt</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel WOD</strong><small>Finn ei økt i biblioteket</small></span></button>
-      <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong></span></button>
-      <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong></span></button><button type="button" className="simple-home-action gg-home-pr" onClick={onPR}><Trophy/><span><strong>PR-senter</strong></span></button>
-    </div>
-    {rank&&<div className="gg-simple-rank" aria-label={'Din rang: '+rank.title}><div><strong>{rank.title}</strong><small>Rang {rank.level} · {rankData.count} økter</small></div><span role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
-    {!coach&&<button type="button" className="customer-pt-invite" onClick={onContactPT}><MessageSquareText size={23}/><span><strong>Mi PT-oversikt</strong><small>Meldingar og oppfølging</small></span><ChevronRight size={20}/></button>}
-    <div className="customer-home-quick-actions" aria-label="Andre snarvegar">
-      <button type="button" onClick={onManual}><ClipboardList size={17} /> Etterregistrer</button>
-      <button type="button" onClick={onCoffee}><Coffee size={17} /> Bestill kaffi</button>{onCommunity&&<button type="button" onClick={onCommunity}><Users size={17}/> Garasjeprat</button>}
-      <button type="button" onClick={onHelp}><BookOpen size={17} /> Hjelp</button>
-
-    </div>
+export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,onPlan,onManual,onPR,onCoffee,onCommunity,onHelp=()=>{},newPtWodCount=0,dailyAvailable=false,sessionOpen=false}){
+ const [rankData,setRankData]=useState(null)
+ useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
+ const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
+ return <div className="simple-home customer-home gg-formwerk-home">
+  {nextTraining}
+  <button type="button" className={"customer-plan-hero gg-formwerk-plan"+(dailyAvailable||sessionOpen?" gg-home-plan-secondary":"")} onClick={onPlan}>
+   <span className="customer-plan-hero-icon"><CalendarCheck2 size={23} aria-hidden="true"/></span>
+   <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Planar og tildelingar</small></span>
+   {newPtWodCount>0?<span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount===1?'':'e'}</span>:<ChevronRight size={19} aria-hidden="true"/>}
+  </button>
+  <div className="gg-formwerk-actions" aria-label="Snarvegar">
+   <button type="button" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer</button>
+   <button type="button" onClick={onPR}><Trophy size={19} aria-hidden="true"/> PR-senter</button>
+   <button type="button" onClick={onCoffee}><Coffee size={19} aria-hidden="true"/> Bestill kaffi</button>
+   {onCommunity&&<button type="button" onClick={onCommunity}><Users size={19} aria-hidden="true"/> Garasjeprat</button>}
+   <button type="button" onClick={onHelp}><BookOpen size={19} aria-hidden="true"/> Hjelp</button>
   </div>
+  {rank&&<div className="gg-simple-rank gg-formwerk-rank" aria-label={'Din rang: '+rank.title}><span><strong>{rank.title}</strong><small> · {rankData.count} økter</small></span><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
+ </div>
 }

@@ -1,0 +1,54 @@
+/* Compact home: lead with the workout, reserve the tab bar for top-level routes. */
+.gg-formwerk-home{gap:8px}
+.gg-formwerk-home .gg-formwerk-plan,
+.gg-formwerk-home .gg-formwerk-plan.gg-home-plan-secondary{
+ min-height:54px;padding:6px 9px;gap:8px;box-shadow:none;
+}
+.gg-formwerk-home .gg-formwerk-plan .customer-plan-hero-icon{width:34px;height:34px;border-radius:9px}
+.gg-formwerk-home .gg-formwerk-plan .customer-plan-hero-copy{gap:1px}
+.gg-formwerk-home .gg-formwerk-plan .customer-plan-hero-copy strong{font-size:15px}
+.gg-formwerk-home .gg-formwerk-plan .customer-plan-hero-copy small{font-size:11px}
+.gg-formwerk-home .customer-next-session{padding:9px 10px;gap:6px;box-shadow:none}
+.gg-formwerk-home .customer-next-session h4{margin:0;font-size:clamp(16px,4.2vw,22px);line-height:1.2}
+.gg-formwerk-home .customer-next-session p{margin:0}
+.gg-formwerk-home .customer-next-session>.primary-button{min-height:44px;margin:0}
+.gg-formwerk-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:6px;min-width:0}
+.gg-formwerk-actions button{
+ display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:44px;
+ border:1px solid #546368;border-radius:9px;background:#222d2f;color:#eaf1ef;
+ text-align:left;font:inherit;font-size:clamp(12px,3vw,14px);font-weight:750;line-height:1.18;
+ white-space:normal;padding:6px 7px;
+}
+.gg-formwerk-actions button svg{flex:none;color:#edb56c}
+.gg-formwerk-actions button:only-child{grid-column:1/-1}
+.gg-formwerk-home .gg-formwerk-rank{min-height:34px;padding:5px 8px;font-size:12px}
+.gg-formwerk-home .gg-formwerk-rank>span:first-child{color:inherit;letter-spacing:normal}
+.gg-formwerk-home .gg-formwerk-rank small{color:#c1cfcd}
+.gg-formwerk-rank .gg-formwerk-stars{flex:none}
+.gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]{
+ grid-template-columns:minmax(0,1fr) clamp(52px,15vw,86px);
+ min-height:88px!important;padding:8px 10px!important;gap:6px;border-radius:12px;
+}
+.gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]:not(.gg-daily-secondary){
+ background:linear-gradient(115deg,#142e2b,#20372f)!important;border:1px solid #70bba0!important;
+ border-left-width:3px!important;
+}
+.gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily].gg-daily-secondary{min-height:66px!important}
+.gg-formwerk-daily-copy,
+.gg-formwerk-daily-meta{display:flex;min-width:0;gap:3px 7px}
+.gg-formwerk-daily-copy{flex-direction:column;align-items:flex-start}
+.gg-formwerk-daily-meta{align-items:baseline;flex-wrap:wrap}
+.gg-formwerk-daily-meta strong{font-size:10px;letter-spacing:.11em;color:#b9eed9}
+.gg-formwerk-daily-meta time,.gg-formwerk-daily-copy small{font-size:11px;color:#e0ece6;line-height:1.25}
+.gg-formwerk-daily-title{
+ font-size:clamp(17px,4.6vw,25px);font-weight:850;line-height:1.12;color:#f3fbf7;
+ white-space:normal;overflow-wrap:anywhere;min-width:0;
+}
+.gg-formwerk-daily-link{display:flex;gap:2px;align-items:center;color:#bcefd8;font-size:12px;line-height:1.15}
+.gg-formwerk-daily-link svg{width:14px;height:14px}
+.gg-formwerk-barbell{display:block;width:100%;max-height:74px;color:#f7bc71}
+.gg-formwerk-daily.gg-daily-secondary .gg-formwerk-barbell{opacity:.7;max-height:56px}
+@media(max-width:360px){
+ .gg-formwerk-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gg-formwerk-daily-meta time{font-size:10px}
+}
