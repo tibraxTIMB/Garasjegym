@@ -6,7 +6,7 @@ import {supabase} from '../lib/supabase.js'
 import WodPicker from './WodPicker.jsx'
 import PTPreparation from './PTPreparation.jsx'
 import {matchingPlanSessions} from '../lib/ptPreparationHistory.js'
-import {addDays,osloDay,weekStart,slotDate,dateSlot,validDate,validTime,planDate,planTime,calendarEntries,entriesForDay,makePlanRows,makeDirectRows,canMovePlan,canMoveDirect,appointmentTime,resolvePlanSlot} from '../lib/ptSchedule.js'
+import {addDays,osloDay,weekStart,slotDate,dateSlot,validDate,validTime,planDate,planTime,calendarEntries,entriesForDay,makePlanRows,makeDirectRows,canMovePlan,canMoveDirect,appointmentTime,resolvePlanSlot,exactAssignmentReceipt} from '../lib/ptSchedule.js'
 import './pt-schedule.css'
 
 const STATUS={planned:'Planlagd',assigned:'Tildelt',in_progress:'Påbegynt',completed:'Utført',done:'Utført',ready:'Klar',review:'Til vurdering',locked:'Låst',published:'Avtalt',booked:'Påmeld'}
@@ -50,6 +50,7 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
  const [date,setDate]=useState(initialDate||osloDay()),[time,setTime]=useState(''),[week,setWeek]=useState(()=>String(dateSlot(program,initialDate||osloDay())?.week||1)),[day,setDay]=useState(()=>String(dateSlot(program,initialDate||osloDay())?.day||1))
  const [appointmentId,setAppointmentId]=useState(initialAppointmentId||''),[ids,setIds]=useState(()=>wods.some(w=>w.id===initialWodId)?[initialWodId]:[]),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[choose,setChoose]=useState(()=>!wods.some(w=>w.id===initialWodId))
  const lock=useRef(false)
+ const [needsCheck,setNeedsCheck]=useState(false)
  const [repeatConfirmed,setRepeatConfirmed]=useState(false)
  const [standaloneReady,setStandaloneReady]=useState(false)
  useEffect(()=>{let live=true;supabase.from('pt_wod_assignments').select('scheduled_date,scheduled_time').limit(1).then(({error})=>{if(live)setStandaloneReady(!error)}).catch(()=>{if(live)setStandaloneReady(false)});return()=>{live=false}},[])
@@ -61,7 +62,7 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
  const setSlot=(w,d)=>{setWeek(w);setDay(d);const next=slotDate(program,Number(w),Number(d));if(next)setDate(next)}
  useEffect(()=>{if(mode==='plan'&&program?.start_date&&planSlotDate)setDate(planSlotDate)},[mode,program?.id,planSlotDate])
  async function save(){
-  if(lock.current)return
+  if(lock.current||needsCheck)return
   lock.current=true;setBusy(true);setError('')
   try{
    const {data:{user},error:auth}=await supabase.auth.getUser();if(auth||!user)throw Error('Logg inn på nytt.')
@@ -94,14 +95,20 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
     rows=makeDirectRows({memberId:clientId,actorId:user.id,wods:chosen,deadline:mode==='deadline'?date:'',appointment,scheduleDate:mode==='scheduled'?date:'',scheduleTime:mode==='scheduled'?time:'',note})
     table='pt_wod_assignments'
    }
-   const {data:inserted,error:e}=await supabase.from(table).insert(rows).select('id')
-   if(e||!Array.isArray(inserted)||inserted.length!==rows.length)throw e||Error('Lagringa vart ikkje stadfesta. Kontroller planen før du prøver igjen.')
+   const requested=rows.map(row=>({...row,id:crypto.randomUUID()}))
+   try{
+    const {data:inserted,error:insertError}=await supabase.from(table).insert(requested).select('id')
+    if(insertError||!exactAssignmentReceipt(requested,inserted))throw Error('Unconfirmed assignment')
+   }catch{
+    setNeedsCheck(true)
+    throw Error('Lagringa vart ikkje stadfesta. Lukk tildelinga og sjekk treningsplanen eller lista over tildelte WOD-ar før du prøver igjen.')
+   }
    onSaved?.(rows.length,mode)
   }catch(e){setError(e.message||'Kunne ikkje lagra tildelinga.')}finally{lock.current=false;setBusy(false)}
  }
  return <ScheduleModal label={'Tildel WOD til '+clientName} choosing={choose}>
-  <header className="gg-schedule-head"><div><h3>Tildel WOD</h3><small>Mottakar: <b>{clientName}</b></small></div><button type="button" className="icon-button" aria-label="Lukk tildeling" disabled={busy} onClick={onClose}><X size={20}/></button></header>
-  {choose?<WodPicker compact wods={wods} usage={usage} selectedIds={ids} multiple onChange={v=>{setIds(v);if(v.length)setChoose(false)}} onCancel={onClose} title="Vel ein eller fleire WOD-ar" hint="Gjenbruk frå biblioteket – ingen kopiar."/>:<>
+  <header className="gg-schedule-head"><div><h3>Tildel WOD</h3><small>Mottakar: <b>{clientName}</b></small></div><button type="button" className="icon-button" aria-label="Lukk tildeling" disabled={busy} onClick={()=>onClose?.(needsCheck)}><X size={20}/></button></header>
+  {choose?<WodPicker compact wods={wods} usage={usage} selectedIds={ids} multiple onChange={v=>{setIds(v);if(v.length)setChoose(false)}} onCancel={()=>onClose?.(needsCheck)} title="Vel ein eller fleire WOD-ar" hint="Gjenbruk frå biblioteket – ingen kopiar."/>:<>
    <div className="gg-schedule-selection"><strong>{chosen.map(w=>w.name).join(' · ')}</strong><button type="button" className="text-button" disabled={busy} onClick={()=>setChoose(true)}>Endra val</button></div>
    {chosen.map(wod=><div key={wod.id} className="gg-assignment-prep">{chosen.length>1&&<strong>{wod.name}</strong>}<PTPreparation session={{workout_snapshot:wod,estimated_minutes:wod.duration_minutes,coach_note:note}}/>{(usage?.[wod.id]?.assigned||usage?.[wod.id]?.planned||usage?.[wod.id]?.completed)?<small role="status">Sjekk tidlegare tildelingar og planøkter før du tildeler denne WOD-en på nytt.</small>:null}</div>)}
    {!!matches.length&&<div className="gg-assignment-prep" role="group" aria-label="Mogleg dobbelttildeling"><strong>Mogleg dobbelttildeling</strong>{matches.map(({wod,session})=><small key={wod.id+session.id}>{session.title} · {session.status==='completed'?'Gjennomført':'I treningsplanen'}</small>)}<label><input type="checkbox" checked={repeatConfirmed} onChange={e=>setRepeatConfirmed(e.target.checked)}/> Dette er ei planlagd gjentaking</label></div>}
@@ -111,7 +118,7 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
    {mode==='plan'&&program&&<><strong>{program.title}</strong><div className="gg-schedule-fields"><label>Programveke<input type="number" min="1" max={program.weeks||52} value={week} onChange={e=>setSlot(e.target.value,day)}/></label><div className="gg-fw-choice-field"><strong>Dag i programveka</strong><DnaChoice label="Dag i programveka" value={day} disabled={busy} onChange={d=>setSlot(week,d)} options={[1,2,3,4,5,6,7].map(d=>({value:String(d),label:String(d)}))}/></div></div><div className="gg-schedule-fields"><label>Dato{program.start_date?<DnaDateTimeInput type="date" value={date} onChange={e=>setPlanDate(e.target.value)}/>:<DnaDateTimeInput type="date" value={date} onChange={e=>setDate(e.target.value)}/>}</label><label>Klokkeslett (valfritt)<DnaDateTimeInput type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><small>Programdag 1 er startdatoen for kvar programveke. Klokkeslett er planlagt trening, ikkje ei PT-booking.</small></>}
    <label>PT-notat (valfritt)<textarea rows={2} value={note} onChange={e=>setNote(e.target.value)}/></label>
    <div className="gg-schedule-selection"><small>{chosen.length} WOD-ar · {clientName} · {mode==='plan'?'Treningsplan':mode==='deadline'?'Frist '+date:mode==='scheduled'?date+(time?' kl. '+time:''):mode==='appointment'?'PT-avtale':'Valfri dag'}</small></div>
-   <button type="button" className="primary-button" disabled={busy||!chosen.length||(matches.length>0&&!repeatConfirmed)} onClick={save}>{busy?'Lagrar …':'Stadfest tildeling'}</button>
+   <button type="button" className="primary-button" disabled={busy||needsCheck||!chosen.length||(matches.length>0&&!repeatConfirmed)} onClick={save}>{busy?'Lagrar …':'Stadfest tildeling'}</button>
   </>}
   {error&&<p role="alert" className="auth-error">{error}</p>}
  </ScheduleModal>

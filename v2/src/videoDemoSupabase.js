@@ -151,7 +151,7 @@ function query(table) {
     if(scheduleAudit()&&['pt_program_sessions','pt_wod_assignments'].includes(table)&&['insert','update'].includes(operation)){
       const target=table==='pt_program_sessions'?scheduleRows:scheduleAssignments
       if(operation==='insert'){
-        const rows=(Array.isArray(input)?input:[input]).map((row,i)=>({...row,id:'schedule-'+table+'-'+(target.length+i+1),archived_at:null,workout_log_id:null,updated_at:new Date().toISOString(),...(table==='pt_wod_assignments'?{wods:demoWods.find(w=>w.id===row.wod_id)}:{})}))
+        const rows=(Array.isArray(input)?input:[input]).map((row,i)=>({...row,id:row.id||'schedule-'+table+'-'+(target.length+i+1),archived_at:null,workout_log_id:null,updated_at:new Date().toISOString(),...(table==='pt_wod_assignments'?{wods:demoWods.find(w=>w.id===row.wod_id)}:{})}))
         target.push(...rows);return {data:rows,error:null}
       }
       const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,{updated_at:new Date().toISOString()},input));return {data:rows,error:null}

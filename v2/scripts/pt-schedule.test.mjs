@@ -84,3 +84,13 @@ assert.throws(()=>planWodReplacement(planWod,[{...wod,is_archived:true}],'w'),/i
 const skill={...planWod,workout_snapshot:{...planWod.workout_snapshot,pt_skill_parts:[{conceptId:'wall-handstand'}]}}
 assert.deepEqual(planWodReplacement(skill,[wod],wod.id).snapshot.pt_skill_parts,[{conceptId:'wall-handstand'}])
 assert.throws(()=>planWodReplacement(skill,[wod],''),/progresjonsarbeid/)
+
+import {exactAssignmentReceipt} from '../src/lib/ptSchedule.js'
+const requestedAssignment=[{id:'one'},{id:'two'}]
+assert.equal(exactAssignmentReceipt(requestedAssignment,[{id:'two'},{id:'one'}]),true)
+assert.equal(exactAssignmentReceipt(requestedAssignment,[{id:'one'},{id:'elsewhere'}]),false)
+assert.equal(exactAssignmentReceipt(requestedAssignment,[{id:'one'},{id:'one'}]),false)
+assert.equal(exactAssignmentReceipt(requestedAssignment,[{id:'one'},null]),false)
+assert.equal(exactAssignmentReceipt(requestedAssignment,[{id:'one'}]),false)
+assert.equal(exactAssignmentReceipt([{id:'one'},{id:'one'}],[{id:'one'},{id:'one'}]),false)
+assert.equal(exactAssignmentReceipt([{}],[{}]),false)

@@ -53,6 +53,13 @@ export function planWodReplacement(session,wods,wodId){
  const prescription=selected?planSnapshot(selected):{title:session.title,format:'Eigen økt',movements:[],notes:session.coach_note||''}
  return {wod:selected,wodId:selected?.id??null,snapshot:{...prescription,...context}}
 }
+// The generated IDs bind a receipt to this exact assignment, not just a row count.
+export function exactAssignmentReceipt(requested,returned){
+ const ids=new Set(requested.map(row=>row.id))
+ if(ids.size!==requested.length||!ids.size||ids.has(undefined)||ids.has(null)||ids.has('')||
+    !Array.isArray(returned)||returned.length!==ids.size)return false
+ return returned.every(row=>ids.delete(row?.id))
+}
 export function makePlanRows({program,existing=[],wods,week,day,date='',time='',note='',memberId}){
  if(!program?.id||program.client_id!==memberId||program.status!=='active'||program.archived_at)throw Error('Vel ein aktiv plan for rett kunde.')
  if(!Number.isInteger(week)||week<1||week>Math.min(Number(program.weeks)||52,52)||!Number.isInteger(day)||day<1||day>7)throw Error('Vel ein dag innanfor treningsplanen.')

@@ -69,6 +69,9 @@ into production without the normal release gate.
   the displayed start time. A moved, cancelled or mismatched appointment
   keeps the current draft and asks the coach to reopen the appointment. The
   pre-save check is not a database transaction lock.
+  Direct and plan assignments now confirm each requested ID before showing
+  success. An ambiguous response keeps the draft open and prevents a blind
+  second save. The coach is told where to check before trying again.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

@@ -28,6 +28,7 @@ def test(browser, case):
     auth={"access_token":token,"refresh_token":"fixture","token_type":"bearer","expires_in":3600,"expires_at":exp,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(auth))+")")
 
+    plan_mode=case.startswith("plan-")
     plan={"id":PLAN,"client_id":MEMBER,"status":"active","archived_at":None,"title":"Syntetisk treningsplan","start_date":"2026-12-07","weeks":3,"flow_unlock_mode":"open"}
     appointment={"id":APPOINTMENT,"client_id":MEMBER,"title":"Syntetisk avtale","starts_at":"2026-12-09T16:00:00+00:00","duration_minutes":45,"status":"planned","attendance_status":"scheduled"}
     selected_wod={"id":WOD,"name":"Syntetisk WOD","format":"AMRAP","duration_minutes":8,"movements":"Ro","is_published":True}
@@ -44,16 +45,21 @@ def test(browser, case):
         if req.method=="HEAD": return reply([])
         if req.method=="POST" and table=="get_member_workout_leaderboard": return reply([])
         if req.method=="POST" and table=="get_pt_intake_request_state": return reply("not_requested")
-        if req.method=="POST" and table=="pt_wod_assignments":
-            writes.append(req.post_data_json)
-            return reply([{"id":FOREIGN}],201)
+        if req.method=="POST" and table in ("pt_wod_assignments","pt_program_sessions"):
+            assert table==("pt_program_sessions" if plan_mode else "pt_wod_assignments"),table
+            assert query.get("select")==["id"],query
+            payload=req.post_data_json
+            writes.append(payload)
+            if BASELINE or case.endswith("wrong"):return reply([{"id":FOREIGN}],201)
+            if case.endswith("unconfirmed"):return reply([],201)
+            return reply([{"id":row["id"]} for row in payload],201)
         if req.method!="GET": off.append((req.method,table)); return reply({},403)
         if table=="user":return reply(user)
         if table=="profiles":return reply([member] if query.get("role")==["eq.member"] else staff if scalar else [staff])
         if table=="member_preferences":
             pref={"preferred_display_mode":"advanced"}
             return reply(pref if scalar else [pref])
-        if table=="pt_programs": return reply([plan])
+        if table=="pt_programs": return reply(plan if scalar else [plan])
         if table=="pt_program_sessions": return reply([])
         if table=="wods":return reply([selected_wod])
         if table=="pt_sessions":
@@ -61,7 +67,7 @@ def test(browser, case):
                 reads.append(query)
                 assert query.get("id")==["eq."+APPOINTMENT] and query.get("client_id")==["eq."+MEMBER],query
                 def one(row): return reply(row if scalar else [row])
-                if BASELINE or case=="moved": return one({**appointment,"starts_at":"2026-12-09T18:00:00+00:00"})
+                if case=="moved": return one({**appointment,"starts_at":"2026-12-09T18:00:00+00:00"})
                 if case=="cancelled": return reply(None if scalar else [])
                 if case=="foreign": return one({**appointment,"id":FOREIGN})
                 return one({**appointment,"starts_at":"2026-12-09T16:00:00Z"})
@@ -79,19 +85,31 @@ def test(browser, case):
     dialog=page.get_by_role("dialog",name="Tildel WOD til Syntetisk kunde")
     dialog.get_by_role("button",name="Syntetisk WOD",exact=False).tap()
     dialog.get_by_role("button",name="Bruk val (1)",exact=True).tap()
-    dialog.get_by_role("button",name="Eksisterande PT-avtale",exact=True).tap()
-    select=dialog.get_by_role("combobox",name="PT-avtale")
-    select.select_option(APPOINTMENT)
-    expect(select.locator("option:checked")).to_contain_text("17:00")
+    if plan_mode:
+        dialog.get_by_role("button",name="Treningsplan",exact=True).tap()
+    else:
+        dialog.get_by_role("button",name="Eksisterande PT-avtale",exact=True).tap()
+        select=dialog.get_by_role("combobox",name="PT-avtale")
+        select.select_option(APPOINTMENT)
+        expect(select.locator("option:checked")).to_contain_text("17:00")
     note=dialog.get_by_role("textbox",name="PT-notat (valfritt)")
     note.fill("Behald dette i kladden")
     dialog.get_by_role("button",name="Stadfest tildeling",exact=True).tap()
-    if BASELINE or case=="correct":
+    if BASELINE or case in ("correct","plan-correct"):
         expect(dialog).to_have_count(0)
-        assert len(reads)==1 and len(writes)==1 and len(writes[0])==1,(reads,writes)
+        assert len(reads)==(0 if plan_mode else 1) and len(writes)==1 and len(writes[0])==1,(reads,writes)
         sent=writes[0][0]
-        assert sent["member_id"]==MEMBER and sent["wod_id"]==WOD and sent["linked_session_id"]==APPOINTMENT,sent
-        print("Baseline reproduced: approved 17:00 in UI, but changed 19:00 appointment still saved" if BASELINE else "correct: same instant with another timestamp format; one intended assignment",flush=True)
+        assert sent["wod_id"]==WOD and sent["coach_note"]=="Behald dette i kladden",sent
+        if plan_mode: assert sent["program_id"]==PLAN and sent["status"]=="planned",sent
+        else: assert sent["member_id"]==MEMBER and sent["linked_session_id"]==APPOINTMENT,sent
+        if not BASELINE: assert sent["id"]!=FOREIGN,sent
+        print("Baseline reproduced: success on unrelated acknowledgement" if BASELINE else f"{case}: exact assigned ID confirmed",flush=True)
+    elif case.endswith(("wrong","unconfirmed")):
+        expect(dialog.get_by_role("alert")).to_contain_text("Lagringa vart ikkje stadfesta")
+        expect(note).to_have_value("Behald dette i kladden")
+        expect(dialog.get_by_role("button",name="Stadfest tildeling",exact=True)).to_be_disabled()
+        assert len(writes)==1 and writes[0][0]["id"]!=FOREIGN,writes
+        print(f"{case}: ambiguous acknowledgement never reports success or allows a blind retry",flush=True)
     else:
         expect(dialog.get_by_role("alert")).to_contain_text("Tidspunktet er endra" if case=="moved" else "PT-avtalen er ikkje lenger tilgjengeleg")
         expect(select).to_have_value(APPOINTMENT)
@@ -105,5 +123,5 @@ def test(browser, case):
 if __name__=="__main__":
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-        for case in (["baseline"] if BASELINE else ["correct","moved","cancelled","foreign"]): test(browser,case)
+        for case in (["baseline"] if BASELINE else ["correct","moved","cancelled","foreign","direct-wrong","direct-unconfirmed","plan-correct","plan-wrong","plan-unconfirmed"]): test(browser,case)
         browser.close()
