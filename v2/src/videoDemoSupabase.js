@@ -1,3 +1,5 @@
+import {buildTrainingSession} from './lib/sessionComposer.js'
+import {appointmentSkillRow} from './lib/appointmentSkill.js'
 // Video recording only. Resolved through vite.video-demo.config.js and never
 // imported by the production app. No requests to Supabase are made here.
 import {qualityRowConfig,pairedEmomConfig,teamChipperConfig} from './lib/samspel.js'
@@ -59,6 +61,14 @@ function auditDirectEditWod(){
  return {id:'audit-direct-edit',name:'Introkurs 4 · redigeringsprøve',format:'Samansett økt',category:'main',duration_minutes:18,movements:'Row, Front squat, Air Squat',is_published:true,is_archived:false,created_by:'demo-admin',created_at:now.toISOString(),timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:1080,library_category:'standard',prescription:'rx',items,composite_blocks:blocks,wod_engine:{version:2,participation:'individual',participant_count:1,collaboration:'solo',blocks}}}}
 }
 function rowsFor(table) {
+  if(scenario()==='audit-member-appointment'){
+    const part=(id,name,category='main')=>({id,name,category,format:'AMRAP',duration_minutes:5,timer_settings:{workout_schema:{format:'AMRAP',duration_seconds:300,items:[{exercise_name:'Air squat',reps:5,sort_order:1}]}}})
+    const apt=new URLSearchParams(location.search).get('apt')||'ok'
+    const appt={id:'member-audit-apt',client_id:apt==='foreign'?'other-synthetic-member':'demo-member',status:apt==='cancelled'?'cancelled':'planned',starts_at:new Date(Date.now()+86400000).toISOString(),duration_minutes:40,capacity:1,title:'Isolert PT-time',wod_ids:apt==='multi'?['member-audit-wod','member-audit-other']:['member-audit-wod']}
+    if(table==='pt_sessions')return [appt]
+    if(table==='pt_session_exercises')return [{id:'member-audit-skill',...appointmentSkillRow(appt.id,'wall-handstand',1,5,'technique',0)}]
+    if(table==='wods')return [{...buildTrainingSession([part('member-audit-warm','Audit oppvarming','warmup'),part('member-audit-main','Audit hovuddel')]),id:'member-audit-wod',name:'Isolert hovud-WOD',category:'main',is_published:true,is_archived:false},{...part('member-audit-other','Audit alternativ'),is_published:true,is_archived:false}]
+  }
   switch (table) {
     case 'garage_maintenance_schedule': return [{id:true,started_at:new Date(now.getTime()-1000*60*60*24*8).toISOString()}]
     case 'garage_maintenance_log': return maintenanceLogs
@@ -106,6 +116,7 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-member-appointment'&&operation!=='select')throw Error('Unexpected member appointment audit write')
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))
@@ -169,6 +180,7 @@ function query(table) {
 export const supabase = {
   from: query,
   rpc: async (name,args) => {
+    if(scenario()==='audit-member-appointment'&&name==='save_workout_with_pt_links')throw Error('Unexpected result write in member appointment audit')
     if(memberCalendarAudit()&&name==='pt_flow_can_start'){
       const id=args?.p_session_id
       const calls=JSON.parse(sessionStorage.getItem('gg.audit.calendar.rpc')||'[]')
