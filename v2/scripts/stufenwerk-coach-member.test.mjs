@@ -14,7 +14,7 @@ function between(text,start,end){
  return text.slice(a,b)
 }
 const save=between(source('PTStudio.jsx'),' async function saveSkillPlan(event)',' async function deleteSkillPlan(')
-const launch=between(source('Training.jsx'),'    let live=true\n    async function launch(){\n      try{\n        let planned=wod','    launch()\n    return()=>{live=false}')
+const launch=between(source('Training.jsx'),'    let live=true\n    const controller=new AbortController()\n    async function launch(){','    launch()\n    return()=>{live=false;controller.abort()}')
 function loadHandler(code,name,env){
  return Function(...Object.keys(env),code+'\nreturn '+name)(...Object.values(env))
 }
@@ -70,7 +70,7 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  const launched=[]
  function newMemberLaunch(actor){
    return loadHandler(launch,'launch',{
-     supabase:newBackend(actor),wod,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
+     supabase:newBackend(actor),wods:[wod],launchWodId:wod.id,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
      launchPTAppointmentId:null,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
      startWorkout:(w,options)=>launched.push({w,options}),setClassSessionId:()=>{},
      setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
@@ -90,6 +90,7 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  assert.equal(launched.length,before)
  assert.match(notices.at(-1),/PT-øktplanen kunne ikkje stadfestast/)
  assert.equal(calls.filter(x=>x.patch).length,1)
+ assert.equal(calls.filter(x=>x.table==='wods').length,0,'the known WOD needs no additional fetch')
  assert.equal(active.assessed_level,0)
  assert.equal(JSON.parse(persisted).wod_id,wod.id)
 })
