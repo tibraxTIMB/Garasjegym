@@ -53,6 +53,10 @@ for scenario in FORM_PERSONAL_TRAINING FORM_OSLO_WOD FORM_SKILL_FOCUS; do
 done | tee "$logs/member-home.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/weekly-detail.log"
 FORM_WEEK_NAVIGATION=1 FORM_DETAIL_LAZY=blocked FORM_WIDTH=390 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-fallback.log"
+FORM_WEEK_NAVIGATION=1 FORM_DETAIL_RACE=1 python3 scripts/formwerk-home-browser-test.py | tee "$logs/detail-order.log"
+for status in active missing; do
+  FORM_ASSIGNMENT_LAUNCH="$status" python3 scripts/formwerk-home-browser-test.py
+done | tee "$logs/assignment-launch.log"
 python3 scripts/pt-unified-move-browser-test.py | tee "$logs/pt-move.log"
 python3 scripts/member-appointment-browser-test.py | tee "$logs/member-appointment.log"
 for scenario in '' fresh missing leave; do

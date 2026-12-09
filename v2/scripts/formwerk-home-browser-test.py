@@ -9,11 +9,13 @@ BASE=ORIGIN+"/Garasjegym/"
 PROJECT="formwerk-audit.supabase.test"
 OUT=Path(os.getenv("FORM_OUT","ui-audit-results/formwerk-home")); OUT.mkdir(parents=True,exist_ok=True)
 TARGET=os.getenv("FORM_TARGET","1")=="1"
-PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1"
+ASSIGNMENT_LAUNCH=os.getenv("FORM_ASSIGNMENT_LAUNCH","")
+PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1" or bool(ASSIGNMENT_LAUNCH)
 WEEKS=os.getenv("FORM_WEEK_NAVIGATION","0")=="1"
 OSLO_WOD=os.getenv("FORM_OSLO_WOD","0")=="1"
 SKILL_FOCUS=os.getenv("FORM_SKILL_FOCUS","0")=="1"
 DETAIL_LAZY=os.getenv("FORM_DETAIL_LAZY","0")
+DETAIL_RACE=os.getenv("FORM_DETAIL_RACE","0")=="1"
 DETAIL_JS=re.compile(r"/assets/WorkoutDetail-[^/]+[.]js$")
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
@@ -35,7 +37,7 @@ def test(browser, role, w, h):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]; assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]
+    off=[]; writes=[]; assignment_reads=[]; exact_assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]; detail_reads=[]; pending_details=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"):
@@ -83,6 +85,12 @@ def test(browser, role, w, h):
         if PERSONAL and path=="pt_wod_assignments":
             assignment_reads.append(q)
             own={"id":ASSIGNMENT,"member_id":ACTOR,"wod_id":WODID,"wods":wod,"status":"assigned","scheduled_date":ACTIVE_DAY,"scheduled_time":"18:15:00","due_date":"2026-12-16"}
+            if "id" in q:
+                exact_assignment_reads.append(q)
+                assert q.get("id")==["eq."+ASSIGNMENT] and q.get("member_id")==["eq."+ACTOR] and q.get("wod_id")==["eq."+WODID],q
+                assert q.get("status")==["in.(assigned,in_progress)"],q
+                exact=[own] if ASSIGNMENT_LAUNCH=="active" else []
+                return reply(exact[0] if wants_one and exact else exact)
             foreign={**own,"id":"foreign","member_id":CLIENT,"status":"in_progress","wods":{**wod,"name":"Skjult namnetest"}}
             return reply([foreign,own],extra={"content-range":"0-1/2"})
         if SKILL_FOCUS and path=="pt_skill_progress":
@@ -108,7 +116,14 @@ def test(browser, role, w, h):
                 raise AssertionError(q)
             if q.get("id")==["eq."+old["id"]]:
                 assert q.get("member_id")==["eq."+ACTOR],q
-                return reply({**old,"result_data":{"completed":False,"completion_status":"incomplete"}})
+                detail={**old,"result_data":{"completed":False,"completion_status":"incomplete"}}
+                if DETAIL_RACE:
+                    detail_reads.append(q)
+                    if len(detail_reads)==1:
+                        pending_details.append(lambda:reply({**detail,"title":"Forelda roøkt"}))
+                        return
+                    detail={**detail,"title":"Nyaste roøkt"}
+                return reply(detail)
             return reply([],extra={"content-range":"*/0"})
         if path=="wods": return reply(wod if wants_one else [wod,wrong] if OSLO_WOD else [wod])
         if wants_one:return reply({"code":"PGRST116","message":"JSON object requested, multiple (or no) rows returned","details":"The result contains 0 rows"},406)
@@ -177,10 +192,23 @@ def test(browser, role, w, h):
             expect(page.get_by_text("Dagens resultat")).to_have_count(0)
             page.screenshot(path=str(OUT/(f"week-{w}x{h}.png")))
             old.click()
-            if DETAIL_LAZY=="blocked":
+            if DETAIL_RACE:
+                modal=page.get_by_role("dialog",name="Detaljar om treningsøkt")
+                expect(modal.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
+                modal.get_by_role("button",name="Tilbake",exact=True).click()
+                expect(old).to_be_visible()
+                old.click()
+                expect(modal.get_by_role("heading",name="Nyaste roøkt")).to_be_visible()
+                assert len(detail_reads)==2 and len(pending_details)==1,detail_reads
+                pending_details[0]()
+                page.wait_for_timeout(350)
+                expect(modal.get_by_role("heading",name="Nyaste roøkt")).to_be_visible()
+                expect(modal.get_by_role("heading",name="Forelda roøkt")).to_have_count(0)
+                modal.get_by_role("button",name="Tilbake",exact=True).click()
+            elif DETAIL_LAZY=="blocked":
                 expect(page.get_by_role("alert").filter(has_text="Kunne ikkje opna treningsresultatet")).to_be_visible()
                 assert detail_assets,detail_assets
-                page.get_by_role("button",name="Lukk",exact=True).click()
+                page.get_by_role("button",name="Lukk",exact=True).press("Escape")
             else:
                 expect(page.get_by_role("heading",name="Eldre roøkt")).to_be_visible()
                 if DETAIL_LAZY=="1": assert len(detail_assets)==1,detail_assets
@@ -204,6 +232,19 @@ def test(browser, role, w, h):
             expect(hero).to_contain_text("Dagens WOD")
             assert personal.bounding_box()["y"]<hero.bounding_box()["y"]
             assert personal.get_by_role("button",name="Opne økta").bounding_box()["height"]>=44
+            if ASSIGNMENT_LAUNCH:
+                personal.get_by_role("button",name="Opne økta").click()
+                timer=page.get_by_role("button",name="Opne treningstimer",exact=True)
+                if ASSIGNMENT_LAUNCH=="active":
+                    expect(timer).to_be_visible()
+                    timer.click()
+                    expect(page.locator(".gg-live-timer__origin")).to_have_text("TILDELT FRÅ PT")
+                else:
+                    expect(page.get_by_role("alert").filter(has_text="PT-tildelinga er ikkje tilgjengeleg no.")).to_be_visible()
+                    expect(timer).to_have_count(0)
+                assert len(exact_assignment_reads)==1 and not writes and not off and not errors,(exact_assignment_reads,writes,off,errors)
+                print(json.dumps({"case":f"assigned-start-{w}x{h}","receipt":ASSIGNMENT_LAUNCH,"exact_read":True}),flush=True)
+                return
             nav=page.get_by_role("navigation",name="Hovudnavigasjon")
             page.get_by_role("button",name="Sjå treningsplanen").click()
             expect(page.get_by_role("heading",name="Min treningsplan")).to_be_visible()

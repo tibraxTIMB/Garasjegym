@@ -19,7 +19,9 @@ into production without the normal release gate.
 - Home, library and Train all decide the shared Daily WOD in Europe/Oslo.
   This does not change the local date in a manually entered training result.
 - Launching a WOD not yet in the cached library fetches that one item. If it
-  is unavailable or the user leaves, no unintended workout starts.
+  is unavailable or the user leaves, no unintended workout starts. For a
+  personal assignment while online, the app confirms the exact active link
+  before opening; existing offline cached training is unchanged.
 - EMOM review states total time, interval count and cadence, without changing
   the engine or the difference between rotation and a same-interval complex.
 - ACTA can clear one erroneous result set, keeping the prescription, other
@@ -31,6 +33,8 @@ into production without the normal release gate.
   earlier result opens its own workout detail and returns to the selected week.
   The detailed report's code is loaded in history-related views, not on
   ordinary home startup. If it is unavailable, the log stays usable.
+  Closing and reopening an entry cancels the old requests, including when
+  the old response refers to the same log ID.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.

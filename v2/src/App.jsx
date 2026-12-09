@@ -74,7 +74,12 @@ const Werkstatt=lazy(()=>import('./components/Werkstatt.jsx'))
 const TabletLabDock=lazy(()=>import('./components/TabletLabDock.jsx'))
 
 function WorkoutDetailMessage({message,waiting=false,onClose}){
- return <div className="modal-backdrop"><div className="content-card"><p role={waiting?'status':'alert'}>{message}</p><button type="button" className="secondary-button" onClick={onClose}>{waiting?'Avbryt':'Lukk'}</button></div></div>
+ useEffect(()=>{
+  const dismiss=event=>{event.preventDefault();onClose()}
+  window.addEventListener('gg:workout-back',dismiss)
+  return()=>window.removeEventListener('gg:workout-back',dismiss)
+ },[onClose])
+ return <div className="modal-backdrop"><section className="content-card" role="dialog" aria-modal="true" aria-label="Treningsresultat" onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose()}}}><p role={waiting?'status':'alert'}>{message}</p><button type="button" className="secondary-button" autoFocus onClick={onClose}>{waiting?'Avbryt':'Lukk'}</button></section></div>
 }
 
 class WorkoutDetailBoundary extends Component {
@@ -242,6 +247,8 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const [navigationStack, setNavigationStack] = useState([])
   const wodNavigationContext=useRef(null),calendarNavigationContext=useRef(null),ptNavigationContext=useRef(null)
   const workoutReturn=useRef(null)
+  const workoutDetailFetch=useRef(null)
+  useEffect(()=>()=>{workoutDetailFetch.current?.abort();workoutDetailFetch.current=null},[session?.user?.id])
   const [launchWodIntent, setLaunchWodId] = useState(null)
   const launchWodId=typeof launchWodIntent==='string'?launchWodIntent:launchWodIntent?.wodId??null
   const launchPTAppointmentId=launchWodIntent?.appointmentId??null
@@ -527,21 +534,27 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   async function changeSimpleMode(value){if(profile?.role==='admin'||displayModeLock.current||!session?.user?.id)return;displayModeLock.current=true;const previous=storedSimpleMode;setSimpleMode(value);setSimpleModeError('');setSimpleModeSaving(true);try{const {error}=await supabase.from('member_preferences').upsert(displayModePreference(session.user.id,value),{onConflict:'user_id'});if(error)throw error;setSimpleModeError('Valet er lagra.')}catch(error){setSimpleMode(previous);setSimpleModeError('Kunne ikkje lagra valet: '+(error.message||'Ukjend feil'))}finally{displayModeLock.current=false;setSimpleModeSaving(false)}}
   async function toggleAppFullscreen(){setFullscreenNotice('');try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{setFullscreenNotice('Fullskjerm er ikkje tilgjengeleg i denne nettlesaren.')}}
   async function openWorkout(log,returnToCard) {
+    workoutDetailFetch.current?.abort()
+    const controller=new AbortController()
+    workoutDetailFetch.current=controller
+    const latest=()=>workoutDetailFetch.current===controller&&!controller.signal.aborted
     if(typeof returnToCard==='function')workoutReturn.current={memberId:session.user.id,callback:returnToCard}
     if (!log?.id) { setSelectedWorkout(log); return }
     setSelectedWorkout({...log,exercises:null,detailLoading:true,detailError:''})
     try {
       const [logResult,exerciseResult]=await Promise.all([
-        supabase.from('workout_logs').select('id,member_id,updated_at,title,source_wod_id,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').eq('id',log.id).eq('member_id',session.user.id).single(),
-        supabase.from('workout_exercises').select('id,exercise_name,source_text,sort_order,workout_sets(id,set_number,reps,load_kg,height_cm,time_text,time_seconds)').eq('workout_log_id',log.id).order('sort_order',{ascending:true})
+        supabase.from('workout_logs').select('id,member_id,updated_at,title,source_wod_id,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').eq('id',log.id).eq('member_id',session.user.id).abortSignal(controller.signal).single(),
+        supabase.from('workout_exercises').select('id,exercise_name,source_text,sort_order,workout_sets(id,set_number,reps,load_kg,height_cm,time_text,time_seconds)').eq('workout_log_id',log.id).order('sort_order',{ascending:true}).abortSignal(controller.signal)
       ])
+      if(!latest())return
       if(logResult.error||exerciseResult.error)throw logResult.error||exerciseResult.error
       setSelectedWorkout(current=>current?.id===log.id?{...current,...logResult.data,exercises:exerciseResult.data||[],detailLoading:false}:current)
     } catch(error) {
+      if(!latest())return
       setSelectedWorkout(current=>current?.id===log.id?{...current,exercises:[],detailLoading:false,detailError:error.message||'Kunne ikkje henta øvingsdetaljane.'}:current)
     }
   }
-  function closeWorkout(){setSelectedWorkout(null);const previous=workoutReturn.current;workoutReturn.current=null;if(previous?.memberId===session.user.id)previous.callback()}
+  function closeWorkout(){workoutDetailFetch.current?.abort();workoutDetailFetch.current=null;setSelectedWorkout(null);const previous=workoutReturn.current;workoutReturn.current=null;if(previous?.memberId===session.user.id)previous.callback()}
   async function handleWorkoutSaved(updated){
     setWorkoutRevision(value=>value+1)
     await openWorkout({...selectedWorkout,...updated})

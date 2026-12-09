@@ -1623,6 +1623,16 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const controller=new AbortController()
     async function launch(){
       try{
+        if(launchAssignmentId){
+          if(launchPTAppointmentId||launchProgramSessionId||launchClassSessionId||launchClassResult)throw Error('Økta kan berre opnast frå éi tildeling om gongen.')
+          // Preserve existing offline cached training; only a live read can refresh assignment status.
+          if(!isOffline()){
+            setNotice('Hentar økta …')
+            const {data,error}=await supabase.from('pt_wod_assignments').select('id,member_id,wod_id,status').eq('id',launchAssignmentId).eq('member_id',memberId).eq('wod_id',launchWodId).in('status',['assigned','in_progress']).abortSignal(controller.signal).maybeSingle()
+            if(!live)return
+            if(error||data?.id!==launchAssignmentId||data.member_id!==memberId||data.wod_id!==launchWodId||!['assigned','in_progress'].includes(data.status))throw Error('PT-tildelinga er ikkje tilgjengeleg no. Oppdater planen og prøv igjen.')
+          }
+        }
         let wod=wods.find(item=>item.id===launchWodId)
         if(!wod){
           if(isOffline())throw Error('Økta er ikkje lagra på denne eininga. Kople til nett og opna henne på nytt.')
