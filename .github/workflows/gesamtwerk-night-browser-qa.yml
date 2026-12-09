@@ -12,14 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - scope: pt
-            sha: a5bb0e24e14cde68a4bf78afb769214f4646d541
-          - scope: acta
-            sha: 14ad58cf996e7ba53a79226f627d5108081bf464
-          - scope: plan
-            sha: 14ad8c762086fbf32afb541206ccab43a3b96d4c
           - scope: integrated
-            sha: fed6532b866a89645074f4d40d56d576ed6a4fbc
+            sha: 950147a087d132b01c3a7060794fad13d30ca284
     name: Exact night checkpoint ${{ matrix.scope }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
