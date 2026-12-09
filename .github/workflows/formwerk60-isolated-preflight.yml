@@ -11,12 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d9ef0aacebaf46e2b83aec3adcb4e025117fcaba
+          ref: b84b62086ad288995dfc1b4ea850797c31ceb092
           persist-credentials: false
       - name: Verify candidate identity
         run: |
-          test "$(git rev-parse HEAD)" = d9ef0aacebaf46e2b83aec3adcb4e025117fcaba
-          test "$(git rev-parse HEAD^{tree})" = 05d37926ec2b47b65b44ef24a13c6f54c8839084
+          test "$(git rev-parse HEAD)" = b84b62086ad288995dfc1b4ea850797c31ceb092
+          test "$(git rev-parse HEAD^{tree})" = a98a73313e867f69509ea551f849b491f826cd56
       - uses: actions/setup-node@v4
         with:
           node-version: 22
