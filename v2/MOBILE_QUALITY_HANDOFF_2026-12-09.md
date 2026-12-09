@@ -27,6 +27,10 @@ into production without the normal release gate.
   confirmed where there is one unambiguous target.
 - Week history can step backward and forward without leaving the list. An
   earlier result opens its own workout detail and returns to the selected week.
+- Home opens the exact chosen skill ladder, expanded at the top with no
+  unrelated full-history query. Completed skills stay off Home.
+- Group enrollment and cancellation require an actual matching server receipt.
+  An unconfirmed action refreshes the booking state without claiming success.
 
 ## Reference translated into product
 
@@ -44,13 +48,16 @@ Use synthetic backends only. Never point a browser fixture at production.
 - Built app configured to `https://formwerk-audit.supabase.test`: run
   `scripts/formwerk-home-browser-test.py` separately with
   `FORM_PERSONAL_TRAINING=1`, `FORM_WEEK_NAVIGATION=1`, and
-  `FORM_OSLO_WOD=1`. Run `scripts/pt-unified-move-browser-test.py` and
+  `FORM_OSLO_WOD=1`, and `FORM_SKILL_FOCUS=1`. Run `scripts/pt-unified-move-browser-test.py` and
   `scripts/member-appointment-browser-test.py` against the same isolated host.
 - Synthetic `npm run help:demo`: run `scripts/acta-clear-set-browser-test.py`,
   `scripts/acta-timer-origin-browser-test.py`, the two `scripts/acta-amrap-*.py`
   tests, and
   `scripts/emom-timing-browser-test.py`, using the respective local port
   variables. The responsive matrix is `scripts/responsive-audit.py`.
+- `python v2/scripts/group-booking-trust-browser.py` builds a separate
+  Tablet Lab test copy to verify confirmed bookings, waitlist, cancellation
+  and missing/stale receipts with only synthetic rows.
 
 The built-app cross-role fixture `scripts/directive5-pt-plan-member-e2e.py`
 runs the same coaching-to-history chain in two isolated signed-in contexts.
@@ -74,3 +81,8 @@ A future database change must keep each attempt linked to the correct member
 and plan row, avoid advancing progression until its explicit criterion is met,
 and preserve existing records, idempotent retries and PT/role boundaries.
 Rehearse the current and proposed behavior on a fresh isolated database.
+`v2/supabase/preflight/pt_flow_partial_observation.sql` reproduces the current
+behavior only in a disposable database and rolls its fixture back. The future
+gate should cover a failed/partial attempt, complete result, idempotent retry,
+coach approval and preservation of previously saved attempts. Nothing in the
+observation changes deployed database functions or permissions.

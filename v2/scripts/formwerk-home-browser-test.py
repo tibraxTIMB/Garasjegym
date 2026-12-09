@@ -12,6 +12,7 @@ TARGET=os.getenv("FORM_TARGET","1")=="1"
 PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1"
 WEEKS=os.getenv("FORM_WEEK_NAVIGATION","0")=="1"
 OSLO_WOD=os.getenv("FORM_OSLO_WOD","0")=="1"
+SKILL_FOCUS=os.getenv("FORM_SKILL_FOCUS","0")=="1"
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
 CLIENT="00000000-0000-4000-8000-000000000088"
@@ -32,7 +33,7 @@ def test(browser, role, w, h):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]; assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]
+    off=[]; writes=[]; assignment_reads=[]; week_reads=[]; obsolete_badge_reads=[]; daily_reads=[]; skill_reads=[]; unexpected_history_reads=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"): return route.continue_()
@@ -80,6 +81,15 @@ def test(browser, role, w, h):
             own={"id":ASSIGNMENT,"member_id":ACTOR,"wod_id":WODID,"wods":wod,"status":"assigned","scheduled_date":ACTIVE_DAY,"scheduled_time":"18:15:00","due_date":"2026-12-16"}
             foreign={**own,"id":"foreign","member_id":CLIENT,"status":"in_progress","wods":{**wod,"name":"Skjult namnetest"}}
             return reply([foreign,own],extra={"content-range":"0-1/2"})
+        if SKILL_FOCUS and path=="pt_skill_progress":
+            skill_reads.append(q)
+            return reply([
+                {"member_id":ACTOR,"concept_id":"pullup","assessed_level":1,"concept_version":1,"assessed_at":"2026-12-01T14:00:00Z"},
+                {"member_id":ACTOR,"concept_id":"wall-handstand","assessed_level":2,"concept_version":1,"assessed_at":"2026-12-01T14:00:00Z"},
+                {"member_id":ACTOR,"concept_id":"toes-to-bar","assessed_level":5,"concept_version":1,"assessed_at":"2026-12-01T14:00:00Z"},
+            ])
+        if SKILL_FOCUS and path=="workout_logs" and "result_data,note,workout_exercises" in "".join(q.get("select",[])):
+            unexpected_history_reads.append(q)
         if WEEKS and path=="workout_logs":
             old={"id":"00000000-0000-4000-8000-000000000099","member_id":ACTOR,"title":"Eldre roøkt","workout_date":"2026-12-03","format":"AMRAP","completed":False,"completion_status":"incomplete"}
             recent={**old,"id":"00000000-0000-4000-8000-000000000098","title":"Dagens resultat","workout_date":ACTIVE_DAY,"completed":True,"completion_status":"completed"}
@@ -119,6 +129,28 @@ def test(browser, role, w, h):
             assert len(daily_reads)>=3 and all(day==ACTIVE_DAY for day,fields in daily_reads),daily_reads
             assert not off and not writes and not errors, (off,writes,errors)
             print(json.dumps({"case":f"oslo-daily-{w}x{h}","views":"home, library, training","daily_reads":daily_reads},ensure_ascii=False),flush=True)
+            return
+        if SKILL_FOCUS:
+            home=page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True)
+            handstand="Første handstand mot vegg"
+            pullup="Strict pull-up"
+            for wanted,other in ((handstand,pullup),(pullup,handstand)):
+                page.get_by_role("button",name=re.compile("Progresjon.*"+re.escape(wanted))).click()
+                skills=page.get_by_role("region",name="Ferdigheitsprogresjon")
+                expect(skills).to_be_visible()
+                wanted_ladder=skills.locator(".gg-skill-progress-row").filter(has_text=wanted).locator("details")
+                other_ladder=skills.locator(".gg-skill-progress-row").filter(has_text=other).locator("details")
+                expect(wanted_ladder).to_have_attribute("open","")
+                expect(other_ladder).not_to_have_attribute("open","")
+                expect(skills.locator(".gg-skill-progress-row").first).to_contain_text(wanted)
+                expect(wanted_ladder.get_by_text("Neste steg",exact=True)).to_be_visible()
+                expect(skills.locator(".gg-skill-progress-row").filter(has_text="Strict toes-to-bar")).to_be_visible()
+                home.click()
+                expect(page.get_by_role("button",name=re.compile("Progresjon.*"+re.escape(other)))).to_be_visible()
+                expect(page.get_by_role("button",name=re.compile("Progresjon.*Strict toes-to-bar"))).to_have_count(0)
+            assert len(skill_reads)>=3 and all(q.get("member_id")==["eq."+ACTOR] for q in skill_reads),skill_reads
+            assert not unexpected_history_reads and not off and not writes and not errors,(unexpected_history_reads,off,writes,errors)
+            print(json.dumps({"case":f"skills-{w}x{h}","opened":[handstand,pullup],"own_reads":len(skill_reads)},ensure_ascii=False),flush=True)
             return
         if WEEKS:
             page.get_by_role("button",name=re.compile("Denne veka")).click()
@@ -253,6 +285,6 @@ def test(browser, role, w, h):
         context.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,executable_path=os.environ.get("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-    for role,w,h in ([("member",320,568),("member",390,844),("member",844,390)] if PERSONAL or WEEKS or OSLO_WOD else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
+    for role,w,h in ([("member",320,568),("member",390,844),("member",844,390)] if PERSONAL or WEEKS or OSLO_WOD or SKILL_FOCUS else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)

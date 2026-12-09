@@ -416,7 +416,9 @@ test('FREIWERK group class actions share a single mutation guard and explicit co
  const s=source('../src/components/Booking.jsx')
  assert.match(s,/function beginAction\(key\)\{if\(actionLock\.current\|\|createLock\.current\)return false/)
  assert.match(s,/event\.preventDefault\(\);if\(!staff\|\|createLock\.current\|\|actionLock\.current\)return/)
- for(const action of ['book','cancel','markAttendance','saveClassEdits','cancelClass','deleteClass','startLive','setActiveWod','setLiveStatus']){
+ assert.match(s,/const book=item=>updateMyBooking\('book',item\)/)
+ assert.match(s,/const cancel=item=>updateMyBooking\('cancel',item\)/)
+ for(const action of ['updateMyBooking','markAttendance','saveClassEdits','cancelClass','deleteClass','startLive','setActiveWod','setLiveStatus']){
   const part=s.slice(s.indexOf('async function '+action+'(')).split('\n  async function ')[0]
   assert.match(part,/beginAction\(/,action)
   assert.match(part,/finally\{endAction\(\)\}/,action)
