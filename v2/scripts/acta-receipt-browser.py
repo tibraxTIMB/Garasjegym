@@ -33,7 +33,7 @@ def fixture():
         block("finish", "Rundar for tid", "For Time", 720, 5, finish, flowReporting="score"),
     ]
     schema = {"format":FMT,"library_category":"standard","prescription":"rx","items":emom+finish,
-              "composite_blocks":blocks,"wod_engine":{"mode":"composite","blocks":blocks}}
+              "composite_blocks":blocks,"wod_engine":{"version":2,"participation":"individual","blocks":blocks}}
     statuses = [
         {"id":"warm","title":"Oppvarming","index":0,"format":"Intervall","elapsed":180,"roundsCompleted":1,"completed":True,"warmup_group":True},
         {"id":"technical","title":"Teknisk EMOM","index":1,"format":"EMOM","elapsed":300,"roundsCompleted":5,"completed":False,"shortened":True},
@@ -49,6 +49,11 @@ def fixture():
             "timerSnapshot":{"phase":"FERDIG","hasStarted":True,"running":False,"elapsed":852,"laps":[],
                              "session_ended_early":True,"active_block_index":2,"block_summary":statuses},
             "saveToken":"00000000-0000-4000-8000-000000000110"}
+
+def close_keypad(page):
+    keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+    if keypad.is_visible():
+        keypad.get_by_role("button",name="Lukk taltastatur").click()
 
 def get_saved(page):
     return page.evaluate("(key) => JSON.parse(localStorage.getItem(key)||'null')", DRAFT)
@@ -76,10 +81,13 @@ with sync_playwright() as playwright:
         stage = page.locator(".gg-composite-score-fields").filter(has=page.locator('[data-result-field="rounds"]'))
         rounds = stage.locator('[data-result-field="rounds"]')
         rounds.fill("3")
+        close_keypad(page)
         derive.click()
         page.wait_for_function("(key) => JSON.parse(localStorage.getItem(key)).items[3].sets.length===3",arg=DRAFT)
         page.get_by_label("Kettlebell Swing arbeidsvekt kg", exact=True).fill("25")
+        close_keypad(page)
         rounds.fill("2")
+        close_keypad(page)
         page.get_by_role("button",name="Kontroller resultat",exact=True).click()
         save = page.get_by_role("button",name="Lagre økt",exact=True)
         expect(save).to_be_visible()
