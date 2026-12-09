@@ -265,3 +265,12 @@ test('member plan list uses only their active unarchived plan and keeps skill pr
  assert.ok(studio.includes('Øvingsprogresjon kan følgjast under Oversikt utan å byta plan.'))
  assert.match(studio,/<SkillProgress key=\{'my-skill-'\+profile\.id\} memberId=\{profile\.id\}/)
 })
+
+test('selected coach can program directly for the exact active client plan from the overview',()=>{
+ const s=source('../src/components/PTStudio.jsx')
+ assert.match(s,/aria-label="Plan og programmering"/)
+ assert.match(s,/onClick=\{activeProgram\?openPlanSession:\(\)=>followupTab\('plan'\)\}>\{activeProgram\?'Programmer økt':'Vel kurs eller plan'\}/)
+ assert.match(s,/if\(!authorizedClient\|\|busy\|\|mutationLock.current\|\|planSaveLock.current\|\|activeProgram\?\.client_id!==clientId\)return\s+setShowSession\(\{clientId,programId:activeProgram.id\}\)/)
+ assert.match(s,/if\(!authorizedClient\|\|activeProgram.client_id!==clientId\|\|showSession\?\.clientId!==clientId\|\|showSession.programId!==activeProgram.id\)throw/)
+ assert.match(s,/showSession\?\.clientId===clientId&&showSession.programId===activeProgram\?\.id&&authorizedClient/)
+})
