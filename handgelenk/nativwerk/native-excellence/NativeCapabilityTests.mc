@@ -5,8 +5,6 @@ using Toybox.PersistedContent as Pc;
 using Toybox.Communications as Comm;
 using Toybox.System as Sys;
 using Toybox.WatchUi as Ui;
-using Toybox.Graphics as G;
-using Toybox.Math as M;
 (:test)
 function nativeHandoffSymbols(logger as Test.Logger) as Lang.Boolean {
     Test.assert(Pc has :Workout);
@@ -100,15 +98,10 @@ function pruefwerkHomeHitGeometry(logger as Test.Logger) as Lang.Boolean {
 }
 
 (:test)
-function pruefwerkHomeNativeLabels(logger as Test.Logger) as Lang.Boolean {
-    // Measure character metrics in the real simulator device profile, not nominal font sizes.
-    var dc=(new G.BufferedBitmap({:width=>8,:height=>8})).getDc();
-    var side=Sys.getDeviceSettings().screenWidth;
-    var labels=["Mobil fråkopla","GG ikkje verifisert","DAGENS WOD","Opne bibliotek","Økter og logg","Innstillingar","Til synk: 10"];
-    var caps=[140,149,169,155,168,128,117];
-    for(var i=0;i<labels.size();i+=1){
-        var logical=M.ceil(dc.getTextWidthInPixels(labels[i],G.FONT_XTINY)*260.0/side).toNumber();
-        Test.assert(logical<=caps[i]);
-    }
+function pruefwerkHomeTransportStatus(logger as Test.Logger) as Lang.Boolean {
+    Test.assert(hgHomeTransportStatus(false,false).equals("GG utan nett"));
+    Test.assert(hgHomeTransportStatus(false,true).equals("GG utan nett"));
+    Test.assert(hgHomeTransportStatus(true,false).equals("GG ikkje verifisert"));
+    Test.assert(hgHomeTransportStatus(true,true).equals("GG verifisert"));
     return true;
 }

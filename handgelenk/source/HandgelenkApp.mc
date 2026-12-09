@@ -80,6 +80,9 @@ function hgEditorDirection(field,x,y,result){
 }
 // UHRWERK UI 2: one layout contract for painting and input, normalized by the view.
 function hgHomeChoices(){return 3;}
+function hgHomeTransportStatus(online,authenticated){
+    return !online?"GG utan nett":authenticated?"GG verifisert":"GG ikkje verifisert";
+}
 function hgHomeRect(id){
     if(id==0){return [30,61,200,75];}
     if(id==1){return [38,143,184,40];}

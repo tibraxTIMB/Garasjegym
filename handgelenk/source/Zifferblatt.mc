@@ -359,7 +359,7 @@ class Zifferblatt {
         var online=v.bridge.networkAvailable();
         var verified=online&&v.bridge.authFresh();
         boundedText(dc,130,32,G.FONT_XTINY,phone?"Mobil tilkopla":"Mobil fråkopla",G.COLOR_WHITE,143,17);
-        boundedText(dc,130,49,G.FONT_XTINY,verified?"GG verifisert":!online?"GG utan nett":"GG ikkje verifisert",verified?green:dim,155,17);
+        boundedText(dc,130,49,G.FONT_XTINY,hgHomeTransportStatus(online,verified),verified?green:dim,155,17);
     }
     function homeDashboard(dc,v){
         homeConnection(dc,v);

@@ -212,7 +212,7 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
 
 test('home Settings opens existing Settings and retains a home return target',()=>{
  const home=method('homeAction','','openWods'),settings=method('showSettings','','openNativeSettings');
- const v={homeChoice:2,screen:22,prefRow:5,showSettings:settings,openNativeSettings(){this.opened=true}};
+ const v={homeChoice:2,screen:22,prefRow:5,helpFrom:0,showSettings:settings,openNativeSettings(){this.opened=true}};
  home.call(v);assert.equal(v.helpFrom,22);assert.equal(v.screen,6);assert.equal(v.prefRow,0);assert.equal(v.opened,true);
 });
 test('only today’s dated WOD takes precedence over the existing recommendation',()=>{
