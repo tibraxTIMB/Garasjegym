@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {slotDate,dateSlot,weekStart,osloDay,appointmentTime,makePlanRows,makeDirectRows,calendarEntries,entriesForDay,canMovePlan,canMoveDirect,validDate} from '../src/lib/ptSchedule.js'
+import {slotDate,dateSlot,weekStart,osloDay,appointmentTime,makePlanRows,makeDirectRows,calendarEntries,entriesForDay,canMovePlan,canMoveDirect,validDate,planWodReplacement} from '../src/lib/ptSchedule.js'
 const program={id:'p',client_id:'c',status:'active',start_date:'2026-11-30',weeks:6,flow_unlock_mode:'date'}
 const wod={id:'w',name:'Test',duration_minutes:18}
 assert.equal(slotDate(program,2,3),'2026-12-09')
@@ -74,3 +74,13 @@ const freiwerkCard=readFreiwerkSource(new URL('../src/components/WodCard.jsx',im
 const freiwerkLibrary=readFreiwerkSource(new URL('../src/components/WodLibrary.jsx',import.meta.url),'utf8')
 assertReplay.match(freiwerkCard,/onPlan&&<button[^>]*onClick=\{onPlan\}/)
 assertReplay.match(freiwerkLibrary,/onPlan=\{staff&&!simpleMode&&directTraining&&!protectedMode/)
+
+const context={schedule_time:'18:20',description:'Coach brief',exercises:['Balance'],advancement_criteria:'Stable',agenda:'Practice',materials:'Mat',preparation:'Prepare mat'}
+const planWod={title:'PT practice',coach_note:'Use mat',workout_snapshot:{...context,title:'Old',wod_title:'Old',movements:'Old movement',timing:'Old clock'}}
+assert.deepEqual(planWodReplacement(planWod,[wod],wod.id).snapshot,{id:wod.id,title:wod.name,wod_title:wod.name,format:undefined,duration_minutes:18,movements:undefined,notes:undefined,timer_settings:undefined,...context})
+assert.deepEqual(planWodReplacement(planWod,[wod],'').snapshot,{title:'PT practice',format:'Eigen økt',movements:[],notes:'Use mat',...context})
+assert.throws(()=>planWodReplacement(planWod,[],'w'),/ikkje lenger tilgjengeleg/)
+assert.throws(()=>planWodReplacement(planWod,[{...wod,is_archived:true}],'w'),/ikkje lenger tilgjengeleg/)
+const skill={...planWod,workout_snapshot:{...planWod.workout_snapshot,pt_skill_parts:[{conceptId:'wall-handstand'}]}}
+assert.deepEqual(planWodReplacement(skill,[wod],wod.id).snapshot.pt_skill_parts,[{conceptId:'wall-handstand'}])
+assert.throws(()=>planWodReplacement(skill,[wod],''),/progresjonsarbeid/)

@@ -43,6 +43,16 @@ export function appointmentTime(value){
 export function planSnapshot(wod,time=''){
  return {id:wod.id,title:wod.name,wod_title:wod.name,format:wod.format,duration_minutes:wod.duration_minutes,movements:wod.movements,notes:wod.notes,timer_settings:wod.timer_settings,...(validTime(time)?{schedule_time:time}:{})}
 }
+const PLAN_WOD_CONTEXT=['schedule_time','pt_skill_parts','description','exercises','advancement_criteria','agenda','materials','preparation']
+export function planWodReplacement(session,wods,wodId){
+ const selected=wodId?wods.find(w=>w.id===wodId&&!w.is_archived):null
+ if(wodId&&!selected)throw Error('Vald WOD er ikkje lenger tilgjengeleg. Vel ein annan.')
+ if(!selected&&Array.isArray(session.workout_snapshot?.pt_skill_parts)&&session.workout_snapshot.pt_skill_parts.length)throw Error('Økta har progresjonsarbeid. Vel ein annan hovud-WOD eller fjern progresjonsdelen først.')
+ const previous=session.workout_snapshot||{}
+ const context=Object.fromEntries(PLAN_WOD_CONTEXT.filter(key=>Object.hasOwn(previous,key)).map(key=>[key,previous[key]]))
+ const prescription=selected?planSnapshot(selected):{title:session.title,format:'Eigen økt',movements:[],notes:session.coach_note||''}
+ return {wod:selected,wodId:selected?.id??null,snapshot:{...prescription,...context}}
+}
 export function makePlanRows({program,existing=[],wods,week,day,date='',time='',note='',memberId}){
  if(!program?.id||program.client_id!==memberId||program.status!=='active'||program.archived_at)throw Error('Vel ein aktiv plan for rett kunde.')
  if(!Number.isInteger(week)||week<1||week>Math.min(Number(program.weeks)||52,52)||!Number.isInteger(day)||day<1||day>7)throw Error('Vel ein dag innanfor treningsplanen.')

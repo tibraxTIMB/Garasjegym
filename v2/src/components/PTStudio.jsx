@@ -10,7 +10,7 @@ import {makeSkillPart,suggestedSkillStage} from '../lib/skillProgressions.js'
 import SynchronPreparation from './SynchronPreparation.jsx'
 import {priorPtReferences,clientWodUsage,sameWodPrescription} from '../lib/ptPreparationHistory.js'
 import {PTWeekCalendar,PTScheduleDialog,PTMoveDialog,PTDirectMoveDialog} from './PTSchedule.jsx'
-import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot,validDate,GARAGE_ZONE} from '../lib/ptSchedule.js'
+import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot,validDate,planWodReplacement,GARAGE_ZONE} from '../lib/ptSchedule.js'
 import {COPIED_WEEK_RECEIPT_FIELDS,copiedWeekConfirmed,copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, RefreshCw, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
@@ -499,15 +499,27 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    setSessionMenu(null)
   })
  }
- async function attachWodToSession(session,wodId) {
+ async function attachWodToSession(draft,wodId) {
   await run(async()=>{
-   const wod=wods.find(x=>x.id===wodId)
-   const snapshot={...(wod?{id:wod.id,title:wod.name,format:wod.format,duration_minutes:wod.duration_minutes,movements:wod.movements,notes:wod.notes,timer_settings:wod.timer_settings}:{title:session.title,format:'Eigen økt',movements:[],notes:session.coach_note||''}),...(planTime(session)?{schedule_time:planTime(session)}:{}),...(session.workout_snapshot?.pt_skill_parts?{pt_skill_parts:session.workout_snapshot.pt_skill_parts}:{})}
-   if(ptSkillParts(snapshot).length)buildPtSkillSession(wod,snapshot)
-   if(!canManageClients||activeProgram?.client_id!==clientId||session.program_id!==activeProgram.id||session.status==='completed'||session.workout_log_id||session.workout_snapshot?.pt_equivalent)throw new Error('Fullførte økter kan ikkje bytast ut.')
-   const {data,error:e}=await supabase.from('pt_program_sessions').update({wod_id:wod?.id||null,workout_snapshot:snapshot}).eq('id',session.id).eq('program_id',activeProgram.id).in('status',['planned','in_progress']).is('workout_log_id',null).is('archived_at',null).select('id').maybeSingle()
-   if(e||!data)throw e||new Error('Økta er ikkje oppdatert.')
-   setOpenWodPicker(null);setNotice(wod?'WOD er knytt til økta.':'WOD-koplinga er fjerna.')
+   const session=draft.session
+   const current=clientSessions.find(row=>row.id===session.id)
+   const stale=()=>Error('Planøkta er endra. Lukk WOD-veljaren og opna økta på nytt.')
+   if(!authorizedClient||draft.clientId!==clientId||activeProgram?.id!==session.program_id||
+    !canMovePlan(current)||current.updated_at!==session.updated_at||current.wod_id!==session.wod_id||
+    !Number.isFinite(Date.parse(session.updated_at)))throw stale()
+   const selected=planWodReplacement(session,wods,wodId)
+   if(selected.wodId===(session.wod_id??null)){setOpenWodPicker(null);return}
+   if(ptSkillParts(selected.snapshot).length)buildPtSkillSession(selected.wod,selected.snapshot)
+   const version=new Date(Math.max(Date.now(),Date.parse(session.updated_at)+1)).toISOString()
+   let write=supabase.from('pt_program_sessions').update({wod_id:selected.wodId,workout_snapshot:selected.snapshot,updated_at:version})
+    .eq('id',session.id).eq('program_id',session.program_id).eq('status','planned').eq('updated_at',session.updated_at)
+    .is('workout_log_id',null).is('archived_at',null).is('workout_snapshot->>pt_equivalent',null)
+   write=session.wod_id?write.eq('wod_id',session.wod_id):write.is('wod_id',null)
+   const {data,error:e}=await write.select('id,program_id,status,wod_id,updated_at,workout_log_id').maybeSingle()
+   if(e||data?.id!==session.id||data.program_id!==session.program_id||data.status!=='planned'||
+    data.wod_id!==selected.wodId||data.workout_log_id!==null||!(Date.parse(data.updated_at)>Date.parse(session.updated_at))){await load(true);throw stale()}
+   setOpenWodPicker(null)
+   setNotice(selected.wod?'WOD er knytt til økta.':'WOD-koplinga er fjerna.')
   })
  }
  async function archiveProgram(program) { await run(async()=>{const {error:e}=await supabase.rpc('archive_pt_program',{p_program_id:program.id});if(e)throw e;setNotice('PT-programmet og aktive økter er flytta til arkivet.')}) }
@@ -828,7 +840,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    {ev?.assignment_id&&<button type="button" onClick={()=>{setSessionMenu(null);openResult('assignment:'+ev.assignment_id)}}>Sjå kopla resultat <ChevronRight size={16}/></button>}
    {s.workout_log_id&&done&&<button type="button" onClick={()=>{setSessionMenu(null);openResult('program:'+s.id)}}>Sjå resultat <ChevronRight size={16}/></button>}
    {staff&&s.status==='planned'&&s.wod_id&&!s.workout_log_id&&!ev&&<button type="button" onClick={()=>openPlanEditor(s)}>Tilpass økt <ChevronRight size={16}/></button>}{canMovePlan(s)&&<button type="button" onClick={()=>{setSessionMenu(null);setMoveTarget({session:s,fromMenu:true})}}>Flytt økt <ChevronRight size={16}/></button>}
-   {!done&&s.session_kind!=='information'&&<button type="button" onClick={()=>{setSessionMenu(null);setOpenWodPicker(s.id)}}>{s.wod_id?'Byt WOD':'Vel WOD'} <ChevronRight size={16}/></button>}
+   {canMovePlan(s)&&!['information','rest'].includes(s.session_kind)&&<button type="button" onClick={()=>{setError('');setSessionMenu(null);setOpenWodPicker({clientId,session:s})}}>{s.wod_id?'Byt WOD':'Vel WOD'} <ChevronRight size={16}/></button>}
    {!done&&!['rest','information'].includes(s.session_kind)&&<button type="button" onClick={()=>openSessionMenu(s,'flow')}>Opplåsingsreglar <ChevronRight size={16}/></button>}
    {!done&&!s.workout_log_id&&<button type="button" className="pt-compact-danger" disabled={busy} onClick={()=>confirmArchive(s)}>Arkiver økt <ChevronRight size={16}/></button>}
   </div>}
@@ -836,7 +848,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {panel==='flow'&&<div className="pt-compact-details"><p>{flowRow(s.id)?.flowReason||'Opplåsing'}</p>{activeProgram.flow_unlock_mode==='sequence'&&<label><input type="checkbox" checked={!!s.flow_requires_approval} disabled={busy} onChange={e=>updateFlowSession(s,{flow_requires_approval:e.target.checked})}/> Krev PT-godkjenning</label>}{activeProgram.flow_unlock_mode==='date'&&<label>Opningsdato <input type="date" value={s.scheduled_date||''} disabled={busy} onChange={e=>updateFlowSession(s,{scheduled_date:e.target.value||null})}/></label>}{(state==='locked'||s.flow_override)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>updateFlowSession(s,{flow_override:!s.flow_override})}>{s.flow_override?'Fjern manuell opplåsing':'Opne manuelt'}</button>}<button type="button" className="secondary-button" onClick={back}>Tilbake</button></div>}
   {error&&<p className="auth-error" role="alert">{error}</p>}
   </section></div>})()}
-  {openWodPicker&&clientSessions.some(s=>s.id===openWodPicker&&s.status!=='completed')&&(()=>{const s=clientSessions.find(x=>x.id===openWodPicker);return <div className="pt2-modal-backdrop" onClick={()=>setOpenWodPicker(null)}><section className="pt2-modal pt-plan-picker-modal" role="dialog" aria-modal="true" aria-label="WOD til økta" onClick={e=>e.stopPropagation()}><WodPicker compact wods={wods} usage={wodUsage} selectedIds={s.wod_id?[s.wod_id]:[]} multiple={false} onChange={ids=>attachWodToSession(s,ids[0]||'')} onCancel={()=>setOpenWodPicker(null)} title="WOD til økta" hint="Søk i heile WOD-biblioteket."/>{error&&<p className="auth-error" role="alert">{error}</p>}</section></div>})()}
+  {openWodPicker?.clientId===clientId&&authorizedClient&&activeProgram?.id===openWodPicker.session.program_id&&(()=>{const s=openWodPicker.session;return <div className="pt2-modal-backdrop" onClick={()=>setOpenWodPicker(null)}><section className="pt2-modal pt-plan-picker-modal" role="dialog" aria-modal="true" aria-label="WOD til økta" onClick={e=>e.stopPropagation()}><WodPicker compact wods={wods} usage={wodUsage} selectedIds={s.wod_id?[s.wod_id]:[]} multiple={false} onChange={ids=>attachWodToSession(openWodPicker,ids[0]||'')} onCancel={()=>setOpenWodPicker(null)} title="WOD til økta" hint="Søk i heile WOD-biblioteket."/>{error&&<p className="auth-error" role="alert">{error}</p>}</section></div>})()}
   {assignRequest?.clientId===clientId&&selectedMember&&<PTScheduleDialog key={assignRequest.id} clientId={clientId} clientName={selectedMember.display_name} program={activeProgram} existing={clientSessions} wods={wods} usage={wodUsage} appointments={calendar.appointments} initialDate={assignRequest.date} initialMode={assignRequest.mode} initialWodId={assignRequest.wodId} onClose={()=>setAssignRequest(null)} onSaved={(count,mode)=>{setAssignRequest(null);setNotice(count+' WOD-ar '+(mode==='plan'?'lagde inn i treningsplanen.':'tildelte kunden.'));refreshCalendar();load();if(mode==='plan')setTab('plan')}}/>}
   {directMoveTarget?.member_id===clientId&&staff&&selectedMember&&<PTDirectMoveDialog key={directMoveTarget.id} assignment={directMoveTarget} clientId={clientId} onClose={()=>setDirectMoveTarget(null)} onSaved={()=>{setDirectMoveTarget(null);setNotice('Tidspunktet er oppdatert.');refreshCalendar()}}/>}
   {moveTarget&&activeProgram&&authorizedClient&&selectedMember&&moveTarget.session.program_id===activeProgram.id&&(()=>{

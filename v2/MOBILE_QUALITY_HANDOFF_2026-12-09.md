@@ -56,6 +56,10 @@ into production without the normal release gate.
   copy results. Every new row must confirm its intended plan, date and sequence
   before the app reports success. A missing receipt refreshes the plan and
   asks the coach to check before retrying.
+- Replacing a WOD on a planned session keeps its schedule, progression
+  criteria and coach context. An already-started session cannot be replaced
+  from this menu. Stale revisions and mismatched save responses do not
+  overwrite a newer plan or dismiss the WOD picker.
 - Home opens the exact chosen skill ladder, expanded at the top with no
   unrelated full-history query. Completed skills stay off Home.
 - Group enrollment and cancellation require an actual matching server receipt.
