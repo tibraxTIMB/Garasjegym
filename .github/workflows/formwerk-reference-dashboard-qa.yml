@@ -11,12 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: f1e0ac3da5ad2758c6a1c704f318d0c4d0bc2ddb
+          ref: 3b76d6cdf39d233dfad7b493fc283100e5209ba5
           persist-credentials: false
       - name: Verify candidate identity
         run: |
-          test "$(git rev-parse HEAD)" = f1e0ac3da5ad2758c6a1c704f318d0c4d0bc2ddb
-          test "$(git rev-parse HEAD^{tree})" = 0f4acb13aade406827a863dae3f45191f71da6fc
+          test "$(git rev-parse HEAD)" = 3b76d6cdf39d233dfad7b493fc283100e5209ba5
+          test "$(git rev-parse HEAD^{tree})" = 1b81b7176484a6c2634e41d83deab11acdb1d023
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,6 +26,11 @@ jobs:
       - name: Install locked web dependencies
         working-directory: v2
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Full app and DUALWERK host regressions
+        working-directory: v2
+        run: |
+          npm test
+          node --test scripts/dualwerk-pilot-*.test.mjs scripts/community-formwerk.test.mjs scripts/member-dashboard*.test.mjs
       - name: Install release browser
         run: |
           python -m pip install 'playwright==1.56.0'
@@ -73,11 +78,6 @@ jobs:
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:4182/host.html >/dev/null && break; sleep 1; done
           python scripts/tablet-lab-browser-test.py
 
-      - name: Full app and DUALWERK host regressions
-        working-directory: v2
-        run: |
-          npm test
-          node --test scripts/dualwerk-pilot-*.test.mjs scripts/community-formwerk.test.mjs scripts/member-dashboard*.test.mjs
       - name: Check representative build only against isolated origin
         working-directory: v2
         env:
