@@ -1,0 +1,39 @@
+name: HANDGELENK GESAMTWERK 180 USB trial (no deployment)
+on:
+  push:
+    branches: [qa/gesamtwerk-180-handgelenk-usb-trial-20261209]
+permissions:
+  contents: read
+jobs:
+  usb-trial-only:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: packaging
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: b5aa53f14028a73a90a8adedae6293a025e87d40
+          path: exact-watch-source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@64f7145dcd1087c262d89f5f714fa03af27b3cba
+        with:
+          sdk-version: '9.2.0'
+          install-simulator-dependencies: 'true'
+      - name: Verify exact source and pack checked USB trial
+        run: |
+          set -euo pipefail
+          test "$(git -C exact-watch-source rev-parse HEAD^{tree})" = b6c9fe8ce9c614b398c2c77593277f7778f0b5ba
+          bash packaging/.github/handgelenk-qa/build-gesamtwerk-180-usb-trial.sh "$PWD/exact-watch-source" "$RUNNER_TEMP/Handgelenk-GESAMTWERK180-USB-TEST-b5aa53f.zip" trial
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Handgelenk-GESAMTWERK180-USB-TEST-b5aa53f
+          path: ${{ runner.temp }}/Handgelenk-GESAMTWERK180-USB-TEST-b5aa53f.zip
+          if-no-files-found: error
+          retention-days: 3
