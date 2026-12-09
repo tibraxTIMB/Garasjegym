@@ -42,6 +42,7 @@ into production without the normal release gate.
   A class card has a native details button with separate booking actions.
   Focus moves inside its details dialog and returns on Escape. Staff edit
   opens above (not behind) details and retains its draft until save verification.
+  Attendance actions also show success only after one verified change.
 
 ## Reference translated into product
 
@@ -76,6 +77,8 @@ guided the group modal focus tests; they are not a claim of full screen-reader t
   and missing/stale receipts with only synthetic rows. The companion
   `v2/scripts/staff-class-edit-browser.py` checks the editor and exact save
   confirmation under an isolated staff account.
+  `v2/scripts/staff-group-attendance-browser.py` covers a missing receipt,
+  present/absent/reset and unchanged waitlist rows.
 
 The built-app cross-role fixture `scripts/directive5-pt-plan-member-e2e.py`
 runs the same coaching-to-history chain in two isolated signed-in contexts.

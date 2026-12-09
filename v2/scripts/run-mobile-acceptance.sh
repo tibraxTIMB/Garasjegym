@@ -70,3 +70,4 @@ for test in acta-clear-set acta-timer-origin acta-amrap-completion acta-amrap-ac
 done | tee "$logs/timer-builder.log"
 python3 scripts/group-booking-trust-browser.py >"$logs/group-member.log" 2>&1
 python3 scripts/staff-class-edit-browser.py >"$logs/group-staff.log" 2>&1
+python3 scripts/staff-group-attendance-browser.py >"$logs/group-attendance.log" 2>&1

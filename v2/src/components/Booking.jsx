@@ -295,14 +295,26 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     finally{createLock.current=false;setBusy('')}
   }
   async function markAttendance(row,status){
-    if(!staff||!beginAction('attendance-'+row.id))return
+    if(!staff||!profile?.id||!row?.id||!row.member_id||row.class_id!==selectedClass?.id||
+       !['confirmed','pending'].includes(row.status)||!['present','absent',null].includes(status)||
+       !beginAction('attendance-'+row.id))return
     try{
-      const {data:{user},error:userError}=await supabase.auth.getUser()
-      if(userError||!user)throw new Error('Logg inn på nytt.')
-      const {error:e}=await supabase.from('class_bookings').update({attendance_status:status,attendance_marked_at:status?new Date().toISOString():null,attendance_marked_by:status?user.id:null}).eq('id',row.id)
+      const {data:auth,error:userError}=await supabase.auth.getUser()
+      if(userError||auth?.user?.id!==profile.id)throw new Error('Logg inn på nytt før du registrerer oppmøte.')
+      const markedBy=status?profile.id:null
+      const previousAttendance=row.attendance_status??null
+      const update=supabase.from('class_bookings').update({attendance_status:status,attendance_marked_at:status?new Date().toISOString():null,attendance_marked_by:markedBy})
+        .eq('id',row.id).eq('class_id',row.class_id).eq('member_id',row.member_id).eq('status',row.status)
+      const current=previousAttendance===null?update.is('attendance_status',null):update.eq('attendance_status',previousAttendance)
+      const {data,error:e}=await current.select('id,class_id,member_id,status,attendance_status,attendance_marked_by')
       if(e)throw e
-      setNotice(status==='present'?'Oppmøte registrert.':status==='absent'?'Fråvær registrert.':'Oppmøteregistreringa er nullstilt.')
+      const receipt=Array.isArray(data)&&data.length===1?data[0]:null
       await load(true)
+      if(receipt?.id!==row.id||receipt.class_id!==row.class_id||receipt.member_id!==row.member_id||
+         receipt.status!==row.status||receipt.attendance_status!==status||receipt.attendance_marked_by!==markedBy){
+        throw new Error('Kunne ikkje stadfesta oppmøtet. Sjekk statusen før du prøver igjen.')
+      }
+      setNotice(status==='present'?'Oppmøte registrert.':status==='absent'?'Fråvær registrert.':'Oppmøteregistreringa er nullstilt.')
     }catch(e){setError(e.message||'Kunne ikkje registrera oppmøte.')}
     finally{endAction()}
   }
