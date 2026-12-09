@@ -26,7 +26,7 @@ def test(browser, role, w, h):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]
+    off=[]; writes=[]; opens=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"): return route.continue_()
@@ -37,6 +37,9 @@ def test(browser, role, w, h):
         if req.method=="OPTIONS": return reply({})
         if req.method=="HEAD":return route.fulfill(status=200,headers={"access-control-allow-origin":"*","access-control-expose-headers":"content-range","content-range":"*/7"},body="")
         if req.method=="POST" and u.path=="/rest/v1/rpc/get_member_workout_leaderboard":return reply([])
+        if req.method=="POST" and u.path=="/rest/v1/rpc/pt_flow_can_start":
+            opens.append(req.post_data_json.get("p_session_id"))
+            return reply(True)
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -50,6 +53,8 @@ def test(browser, role, w, h):
             return reply([{"id":"synthetic-assigned","member_id":ACTOR,"wod_id":WODID,"status":"assigned","due_date":"2026-12-11","wods":wod}],extra={"content-range":"0-0/1"})
         if path=="pt_programs" and q.get("client_id")==["eq."+ACTOR]:
             return reply([{"id":"synthetic-intro","client_id":ACTOR,"title":"Introkurs – styrke og teknikk","status":"active","program_type":"intro","weeks":6,"start_date":"2026-11-08","created_at":"2026-11-08T12:00:00Z","flow_unlock_mode":"open"}])
+        if path=="pt_program_sessions" and q.get("id")==["eq.synthetic-session-4"] and q.get("wod_id")==["eq."+WODID] and q.get("pt_programs.client_id")==["eq."+ACTOR]:
+            return reply({"id":"synthetic-session-4","wod_id":WODID,"status":"planned","workout_snapshot":None,"pt_programs":{"client_id":ACTOR,"status":"active","archived_at":None}})
         if path=="pt_program_sessions" and "synthetic-intro" in str(q.get("program_id",[])):
             return reply([{"id":"synthetic-session-"+str(n),"program_id":"synthetic-intro","title":"Introkurs "+str(n),"sequence_no":n,"week_no":n,"day_no":1,"session_kind":"training","wod_id":WODID,"estimated_minutes":30,
                            "status":"completed" if n<=3 else "planned"} for n in range(1,7)])
@@ -120,21 +125,20 @@ def test(browser, role, w, h):
         expect(dashboard.get_by_text("2 økter",exact=True)).to_be_visible()
         expect(dashboard.get_by_text("+2 økter",exact=True)).to_be_visible()
         expect(dashboard.locator(".gg-dash-bars")).to_be_visible()
-        upcoming=page.get_by_role("article",name="Neste programmerte økt")
-        expect(upcoming.get_by_text("Frå treningsplanen din",exact=True)).to_be_visible()
-        launch=upcoming.get_by_role("button",name="Opne økta: Introkurs 4",exact=True)
-        expect(launch).to_be_visible()
-        hero_box,card_box,square,deck_box=map(lambda item:item.bounding_box(),(hero,upcoming,launch,dashboard))
-        assert hero_box["y"]<card_box["y"]<deck_box["y"]
-        assert square["width"]==square["height"]==48 and square["x"]-card_box["x"]<=12 and square["y"]-card_box["y"]<=12
-        prep=upcoming.locator(".gg-preparation-action").first
-        # This is still the actual expandable equipment/warmup action.
-        expect(prep).to_be_visible()
+        upcoming=page.get_by_role("article",name="Neste PT-økt")
+        expect(upcoming.get_by_role("heading",name="Introkurs 4")).to_be_visible()
+        launch=upcoming.get_by_role("button",name="Opne økta",exact=True)
+        hero_box,deck_box,card_box,square=[part.bounding_box() for part in (hero,dashboard,upcoming,launch)]
+        assert hero_box["y"]<deck_box["y"]<card_box["y"]
+        assert square["width"]==square["height"]==48
+        assert 0<=square["x"]-card_box["x"]<=12 and 0<=square["y"]-card_box["y"]<=12
         if role=="member" and w==390:
+            prep=upcoming.locator(".gg-preparation-action")
             prep.locator("summary").click()
             expect(prep).to_have_attribute("open","")
             prep.locator("summary").click()
             expect(prep).not_to_have_attribute("open","")
+            page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(220)
         sizes=page.evaluate("""() => {
           const box=s=>{const e=document.querySelector(s); if(!e)return null; const r=e.getBoundingClientRect();return [Math.round(r.y),Math.round(r.height),Math.round(r.bottom)]};
@@ -192,6 +196,11 @@ def test(browser, role, w, h):
             page.get_by_role("button",name="Tøm søket",exact=True).click()
             expect(page.locator("[data-gg-kachel-daily]")).to_be_visible()
             expect(page.get_by_text("Ingen WOD-ar i dette utvalet.")).to_have_count(0)
+        if role=="member" and w==390:
+            page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Heim",exact=True).click()
+            launch.click()
+            expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_be_visible(timeout=12000)
+            assert opens==["synthetic-session-4"],opens
         assert not off,off
         assert not writes,writes
         assert not errors,errors

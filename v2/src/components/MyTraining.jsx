@@ -98,35 +98,14 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
   function compactNextSession(){
     if(error)return <section className="customer-plan-program"><p role="alert">Kunne ikkje henta neste økt.</p><button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></section>
-    const assignment=!nextSession&&(remainingAssignments.find(a=>a.status==='in_progress')||remainingAssignments.find(a=>a.status==='assigned'&&a.wod_id))
-    if(!nextSession&&!assignment)return null
-    const ongoing=(nextSession||assignment).status==='in_progress'
-    const title=nextSession?.title||assignment?.wods?.name||'Treningsoppgåve'
-    const day=nextSession?planDate(activeProgram,nextSession):assignment.scheduled_date
-    const minutes=nextSession?nextSession.estimated_minutes:assignment.wods?.duration_minutes
-    const description=[nextSession?activeProgram?.title:null,day?formatDate(day):nextSession?null:'Valfri dag',minutes?minutes+' min':null].filter(Boolean).join(' · ')
-    const prep=nextSession||(assignment?.wods?{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}:null)
-    const busy=!!nextSession&&launching
-    const open=()=>nextSession?launchSession(nextSession):onOpenWod?.(assignment.wod_id,assignment.id)
-    return <article className="customer-next-session gg-personal-next" aria-label="Neste programmerte økt">
-      <button type="button" className="gg-personal-next-open" disabled={busy||launchDisabled||(!nextSession&&!assignment?.wod_id)} aria-busy={busy||undefined} aria-label={(ongoing?'Hald fram med økta: ':'Opne økta: ')+title} onClick={open}>
-        {busy?<LoaderCircle size={17} className="spin" aria-hidden="true"/>:<Play size={17} aria-hidden="true"/>}
-        <span aria-hidden="true">{busy?'Vent':'Opne'}</span>
-      </button>
-      <div className="gg-personal-next-copy">
-        <span className="gg-personal-next-source">{nextSession?'Frå treningsplanen din':'Tildelt av PT'}{ongoing?' · Påbegynt':''}</span>
-        <h4>{title}</h4>
-        {description&&<p>{description}</p>}
-      </div>
-      {prep&&<PTPreparation key={nextSession?.id||assignment.id} session={prep}/>}
-      {launchDisabled&&<small className="gg-personal-next-hint">Avslutt aktiv økt eller kontroller tilkopling først.</small>}
-    </article>
+    if(!nextSession){const assignment=remainingAssignments.find(a=>a.status==='in_progress')||remainingAssignments.find(a=>a.status==='assigned'&&a.wod_id);if(!assignment)return null;return <article className="customer-next-session gg-compact-open-card" aria-label="Neste tildelte WOD"><div className="gg-compact-open-copy"><span className="section-kicker">{assignment.status==='in_progress'?'HALD FRAM':'TILDELT AV PT'}</span><h4>{assignment.wods?.name||'Treningsoppgåve'}</h4><p>{assignment.scheduled_date?formatDate(assignment.scheduled_date):'Valfri dag'}{assignment.wods?.duration_minutes?' · '+assignment.wods.duration_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label="Opne økta" disabled={launchDisabled||!assignment.wod_id} onClick={()=>onOpenWod?.(assignment.wod_id,assignment.id)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">Opne</span></button>{assignment.wods&&<PTPreparation session={{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}}/>}</article>}
+    return <article className="customer-next-session gg-compact-open-card" aria-label="Neste PT-økt"><div className="gg-compact-open-copy"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{planDate(activeProgram,nextSession)?' · '+formatDate(planDate(activeProgram,nextSession)):''}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label={launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'} aria-busy={launching||undefined} disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">{launching?'Vent':nextSession.status==='in_progress'?'Fortset':'Opne'}</span></button><PTPreparation session={nextSession}/>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
   }
   if(compactHome) {
     const assignment=remainingAssignments.find(row=>row.status==='in_progress'&&row.wod_id)||remainingAssignments.find(row=>row.status==='assigned'&&row.wod_id)
     const directAssignment=dashboard?.assignments?.total===1&&assignment&&!launchDisabled&&!error&&onOpenWod
       ?()=>onOpenWod(assignment.wod_id,assignment.id):onOpenPlan
-    return <>{compactNextSession()}{dashboardEnabled&&renderDashboard(dashboard,{onAssignments:directAssignment})}</>
+    return <>{dashboardEnabled&&renderDashboard(dashboard,{onAssignments:directAssignment})}{compactNextSession()}</>
   }
   return <div className={simpleMode ? 'my-training simple-assigned customer-training-plan' : 'my-training customer-training-plan'}>
     <header className="training-heading customer-plan-heading">

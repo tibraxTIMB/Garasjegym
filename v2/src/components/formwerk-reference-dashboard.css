@@ -62,29 +62,15 @@
 }
 .gg-dash-metrics[data-has-trend="no"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 
-/* Separate the athlete's programmed session from the orange gym-wide WOD. */
-.gg-formwerk-home .customer-next-session.gg-personal-next{
- grid-template-columns:48px minmax(0,1fr);align-items:start;gap:6px 9px;padding:8px;
- border:1px solid #547b78;border-radius:10px;background:#18292b;
+/* Keep the existing card and dashboard order; only tuck the launch into the card header. */
+.gg-formwerk-home .gg-compact-open-card{
+ display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;column-gap:9px;
 }
-.gg-personal-next .gg-personal-next-open{
- display:grid;align-content:center;justify-items:center;gap:3px;box-sizing:border-box;
- width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0;
- background:#81d0bc;color:#102824;border:1px solid #a0e3d2;border-radius:8px;
- font:inherit;font-size:11px;font-weight:850;line-height:1;cursor:pointer;
+.gg-compact-open-card>.gg-compact-open-copy{
+ grid-area:1/2;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere;
 }
-.gg-personal-next .gg-personal-next-open:disabled{opacity:.6;cursor:default}
-.gg-personal-next-open:focus-visible,.gg-personal-next .gg-preparation-action summary:focus-visible{outline:2px solid #fec274;outline-offset:2px}
-.gg-personal-next-copy{display:grid;align-content:start;min-width:0;gap:2px}
-.gg-personal-next-source{color:#abe0d3;font-size:10px;font-weight:800;letter-spacing:.045em;line-height:1.2;text-transform:uppercase}
-.gg-formwerk-home .gg-personal-next h4{font-size:clamp(16px,4.4vw,20px);line-height:1.15;overflow-wrap:anywhere}
-.gg-personal-next-copy p{color:#c7d8d5;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
-.gg-personal-next>.gg-preparation-action{
- grid-column:1/-1;margin:0;padding:0 7px;border-color:#50716d;background:#223437;border-radius:7px;
+.gg-formwerk-home .gg-compact-open-card>.gg-compact-open{
+ grid-area:1/1;display:grid;place-content:center;justify-items:center;gap:3px;box-sizing:border-box;
+ width:48px;height:48px;min-height:48px;margin:0;padding:0;font-size:10px;line-height:1;
 }
-.gg-personal-next>.gg-preparation-action>summary{
- display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:5px;padding:0 2px;
-}
-.gg-personal-next>.gg-preparation-action>summary>span{color:#d1f5eb;font-size:13px}
-.gg-personal-next>.gg-preparation-action>summary>small{font-size:10px;text-align:right}
-.gg-personal-next>.gg-personal-next-hint{grid-column:1/-1;color:#d5e2df}
+.gg-compact-open-card>:not(.gg-compact-open):not(.gg-compact-open-copy){grid-column:1/-1}
