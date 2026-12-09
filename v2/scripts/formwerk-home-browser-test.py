@@ -1,4 +1,4 @@
-"""Read-only Playwright matrix against built, synthetic GarasjeGym; deny all external IO."""
+"""Isolated Playwright matrix against built, synthetic GarasjeGym; deny all external IO."""
 import base64, datetime, json, os, re, time
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -9,11 +9,16 @@ BASE=ORIGIN+"/Garasjegym/"
 PROJECT="formwerk-audit.supabase.test"
 OUT=Path(os.getenv("FORM_OUT","ui-audit-results/formwerk-home")); OUT.mkdir(parents=True,exist_ok=True)
 TARGET=os.getenv("FORM_TARGET","1")=="1"
+PERSONAL=os.getenv("FORM_PERSONAL_TRAINING","0")=="1"
 ACTOR="00000000-0000-4000-8000-000000000001"
 WODID="00000000-0000-4000-8000-000000000021"
 CLIENT="00000000-0000-4000-8000-000000000088"
 APPOINTMENT="00000000-0000-4000-8000-000000000089"
 WODTITLE="Stålsnakke · 12 min roing og kontrollert styrke"
+PLAN="00000000-0000-4000-8000-000000000090"
+PLAN_SESSION="00000000-0000-4000-8000-000000000091"
+ASSIGNMENT="00000000-0000-4000-8000-000000000092"
+ACTIVE_DAY="2026-12-09"
 LONG="Testmedlem med eit uvanleg langt visningsnamn"
 def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
 def test(browser, role, w, h):
@@ -25,7 +30,7 @@ def test(browser, role, w, h):
     token=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600,"iat":int(time.time())})+".fixture"
     session={"access_token":token,"refresh_token":"synthetic-refresh","token_type":"bearer","expires_in":3600,"expires_at":int(time.time())+3600,"user":user}
     context.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(session))+")")
-    off=[]; writes=[]
+    off=[]; writes=[]; assignment_reads=[]
     def handler(route):
         req=route.request; u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"): return route.continue_()
@@ -36,6 +41,10 @@ def test(browser, role, w, h):
         if req.method=="OPTIONS": return reply({})
         if req.method=="HEAD":return route.fulfill(status=200,headers={"access-control-allow-origin":"*","access-control-expose-headers":"content-range","content-range":"*/7"},body="")
         if req.method=="POST" and u.path=="/rest/v1/rpc/get_member_workout_leaderboard":return reply([])
+        if PERSONAL and req.method=="PATCH" and u.path=="/rest/v1/member_preferences":
+            assert parse_qs(u.query).get("user_id")==["eq."+ACTOR]
+            assert set(req.post_data_json)=={"last_seen_pt_wod_at"}
+            return reply([{"user_id":ACTOR}])
         if req.method!="GET":
             writes.append((req.method,u.path));return reply({"message":"No mutations in this audit"},403)
         q=parse_qs(u.query)
@@ -57,17 +66,51 @@ def test(browser, role, w, h):
             return reply(vals if wants_one else [vals])
         if path=="wod_daily_schedules":
             date=q.get("scheduled_date",["eq."+datetime.date.today().isoformat()])[0].removeprefix("eq.")
-            return reply({"wod_id":WODID,"scheduled_date":date,"wods":wod})
+            row={"wod_id":WODID,"scheduled_date":date,"wods":wod}
+            return reply([row] if PERSONAL and "target_class_id," in q.get("select",[""])[0] else row)
+        if PERSONAL and path=="pt_programs":
+            return reply([{"id":PLAN,"client_id":ACTOR,"title":"Kursplan","status":"active","start_date":ACTIVE_DAY,"weeks":2,"program_type":"intro","flow_unlock_mode":"open"}])
+        if PERSONAL and path=="pt_program_sessions":
+            return reply([{"id":PLAN_SESSION,"program_id":PLAN,"title":"Kursøkt på laurdag","status":"planned","sequence_no":1,"week_no":1,"day_no":4,"scheduled_date":"2026-12-12","session_kind":"training","wod_id":WODID}])
+        if PERSONAL and path=="pt_wod_assignments":
+            assignment_reads.append(q)
+            own={"id":ASSIGNMENT,"member_id":ACTOR,"wod_id":WODID,"wods":wod,"status":"assigned","scheduled_date":ACTIVE_DAY,"scheduled_time":"18:15:00","due_date":"2026-12-16"}
+            foreign={**own,"id":"foreign","member_id":CLIENT,"status":"in_progress","wods":{**wod,"name":"Skjult namnetest"}}
+            return reply([foreign,own],extra={"content-range":"0-1/2"})
         if path=="wods": return reply(wod if wants_one else [wod])
         if wants_one:return reply({"code":"PGRST116","message":"JSON object requested, multiple (or no) rows returned","details":"The result contains 0 rows"},406)
         return reply([])
     context.route("**/*",handler)
     page=context.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+    if PERSONAL: page.clock.set_fixed_time(datetime.datetime(2026,12,9,14,tzinfo=datetime.timezone.utc))
     page.goto(BASE,wait_until="domcontentloaded")
     hero=page.locator("[data-gg-kachel-daily]").first
     try:
         expect(hero).to_be_visible(timeout=12000)
         expect(hero).to_contain_text(WODTITLE)
+        if PERSONAL:
+            personal=page.get_by_role("article",name="Neste tildelte WOD")
+            expect(personal).to_be_visible(timeout=12000)
+            expect(personal).to_contain_text(WODTITLE)
+            expect(personal).to_contain_text(re.compile(r"9\.\s*des.*18:15"))
+            expect(personal).not_to_contain_text("16. des")
+            expect(page.get_by_text("Skjult namnetest")).to_have_count(0)
+            expect(hero).to_contain_text("Dagens WOD")
+            assert personal.bounding_box()["y"]<hero.bounding_box()["y"]
+            assert personal.get_by_role("button",name="Opne økta").bounding_box()["height"]>=44
+            nav=page.get_by_role("navigation",name="Hovudnavigasjon")
+            page.get_by_role("button",name="Sjå treningsplanen").click()
+            expect(page.get_by_role("heading",name="Min treningsplan")).to_be_visible()
+            expect(page.get_by_role("heading",name="Kursøkt på laurdag")).to_be_visible()
+            nav.get_by_role("button",name="Heim",exact=True).click()
+            expect(personal).to_be_visible()
+            page.screenshot(path=str(OUT/(f"personal-{w}x{h}.png")))
+            hero.click()
+            expect(page.get_by_role("dialog",name=f"WOD-kort: {WODTITLE}")).to_be_visible()
+            assert assignment_reads and all(q.get("member_id")==["eq."+ACTOR] for q in assignment_reads), assignment_reads
+            assert not off and not writes and not errors, (off,writes,errors)
+            print(json.dumps({"case":f"personal-{w}x{h}","selected":"own assignment today","other_entry":"unassigned daily WOD card"},ensure_ascii=False),flush=True)
+            return
         if TARGET:
             expect(page.locator("[data-gg-kachel-daily]")).to_have_count(1)
             # The decorative offline-capable source is served by this build, not a remote CDN.
@@ -152,6 +195,6 @@ def test(browser, role, w, h):
         context.close()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True,executable_path=os.environ.get("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-    for role,w,h in [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]:
+    for role,w,h in ([("member",320,568),("member",390,844),("member",844,390)] if PERSONAL else [("member",320,568),("member",390,844),("member",430,932),("member",768,1024),("member",844,390),("member",1280,850),("admin",390,844),("manager",390,844),("coach",390,844)]):
         if os.getenv("FORM_WIDTH") not in (None,str(w)): continue
         test(browser,role,w,h)

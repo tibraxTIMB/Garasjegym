@@ -113,7 +113,7 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
 
 test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+lastClientId[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
- test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/cloneElement\(nextTraining,\{renderDashboard:deck,renderDailyWorkout:dailyCard\}\)/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
+ test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/cloneElement\(nextTraining,\{renderDashboard:deck,renderDailyWorkout:dailyCard\}\)/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>isAssignment\?onOpenWod\?\.\(row\.wod_id,row\.id\):launchSession\(row\)\}/);assert.match(plan,/pt_flow_can_start/);});
 
 test('Feldmeister keeps Garasjeprat available in simple mode',()=>{
  const app=src('../src/App.jsx')
@@ -137,7 +137,7 @@ test('withdrawal preserves results and appointments',()=>{
 test('customer home promotes next training and provides preparation',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'),plan=src('../src/components/MyTraining.jsx')
  assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
- assert.match(plan,/aria-label="Neste tildelte WOD"/)
+ assert.match(plan,/aria-label=\{isAssignment\?'Neste tildelte WOD':'Neste PT-økt'\}/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}/)
 })
 

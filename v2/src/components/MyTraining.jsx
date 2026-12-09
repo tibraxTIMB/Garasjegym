@@ -8,6 +8,7 @@ import {planDate,planTime} from '../lib/ptSchedule.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import {deriveMemberDashboard} from '../lib/memberDashboard.js'
 import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
+import {memberNextTraining} from '../lib/memberNextTraining.js'
 import './customer-journey.css'
 
 const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', recovery: 'Restitusjon', rest: 'Kviledag', information: 'Infotime', progression_step: 'Progresjonssteg' }
@@ -99,13 +100,33 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
 
   if (loading) return <>{renderDailyWorkout?.(false)}<div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div></>
 
-  function compactNextSession(){
+  function compactNextSession(recommendation){
     if(error)return <section className="customer-plan-program"><p role="alert">Kunne ikkje henta neste økt.</p><button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></section>
-    if(!nextSession){const assignment=remainingAssignments.find(a=>a.status==='in_progress')||remainingAssignments.find(a=>a.status==='assigned'&&a.wod_id);if(!assignment)return null;return <article className="customer-next-session gg-compact-open-card" aria-label="Neste tildelte WOD"><div className="gg-compact-open-copy"><span className="section-kicker">{assignment.status==='in_progress'?'HALD FRAM':'TILDELT AV PT'}</span><h4>{assignment.wods?.name||'Treningsoppgåve'}</h4><p>{(assignment.due_date||assignment.scheduled_date)?formatDate(assignment.due_date||assignment.scheduled_date):'Valfri dag'}{assignment.wods?.duration_minutes?' · '+assignment.wods.duration_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label="Opne økta" disabled={launchDisabled||!assignment.wod_id} onClick={()=>onOpenWod?.(assignment.wod_id,assignment.id)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">Opne økta</span></button>{assignment.wods&&<PTPreparation session={{workout_snapshot:assignment.wods,coach_note:assignment.coach_note}}/>}</article>}
-    return <article className="customer-next-session gg-compact-open-card" aria-label="Neste PT-økt"><div className="gg-compact-open-copy"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{planDate(activeProgram,nextSession)?' · '+formatDate(planDate(activeProgram,nextSession)):''}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label={launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'} aria-busy={launching||undefined} disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">{launching?'Vent':nextSession.status==='in_progress'?'Hald fram':'Opne økta'}</span></button><PTPreparation session={nextSession}/>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
+    if(!recommendation)return null
+
+    const {kind,row,date,time,deadline,status}=recommendation
+    const isAssignment=kind==='assignment'
+    const paused=status==='in_progress'
+    const action=launching?'Opnar …':paused?'Hald fram':'Opne økta'
+    const slot=date?(deadline?'Frist: ':'')+formatDate(date)+(time?' kl. '+time:''):''
+    const minutes=isAssignment?row.wods?.duration_minutes:row.estimated_minutes
+    const details=[isAssignment?'':activeProgram?.title,slot||(isAssignment?'Valfri dag':''),minutes?minutes+' min':''].filter(Boolean).join(' · ')
+    return <article className="customer-next-session gg-compact-open-card" aria-label={isAssignment?'Neste tildelte WOD':'Neste PT-økt'}>
+      <div className="gg-compact-open-copy">
+        <span className="section-kicker">{paused?'HALD FRAM':isAssignment?'TILDELT AV PT':'DI NESTE ØKT'}</span>
+        <h4>{isAssignment?(row.wods?.name||'Treningsoppgåve'):row.title}</h4><p>{details}</p>
+      </div>
+      <button type="button" className="primary-button gg-compact-open" aria-label={action} aria-busy={launching||undefined} disabled={launching||launchDisabled}
+        onClick={()=>isAssignment?onOpenWod?.(row.wod_id,row.id):launchSession(row)}>
+        <Play size={17} aria-hidden="true"/><span aria-hidden="true">{launching?'Vent':action}</span>
+      </button>
+      {isAssignment?(row.wods&&<PTPreparation session={{workout_snapshot:row.wods,coach_note:row.coach_note}}/>):<PTPreparation session={row}/>}
+      {launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}
+    </article>
   }
   if(compactHome) {
-    const personal=compactNextSession()
+    const recommendation=memberNextTraining({program:activeProgram,nextSession,assignments:remainingAssignments})
+    const personal=compactNextSession(recommendation)
     const hasWorkout=!!personal&&!error
     const workoutGroup=hasWorkout&&renderDailyWorkout
       ?<section className="gg-adaptive-workouts" aria-label="Økter">{personal}{renderDailyWorkout(true)}</section>
@@ -114,7 +135,9 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     return <>{workoutGroup}
       {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
       {dashboardEnabled&&renderDashboard(dashboard)}
-      {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
+      {!error&&recommendation?.kind==='assignment'&&nextSession&&onOpenPlan
+        ?<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>Sjå treningsplanen</button>
+        :dashboard?.assignments?.total>(recommendation?.kind==='assignment'?1:0)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
     </>
   }
   return <div className={simpleMode ? 'my-training simple-assigned customer-training-plan' : 'my-training customer-training-plan'}>
