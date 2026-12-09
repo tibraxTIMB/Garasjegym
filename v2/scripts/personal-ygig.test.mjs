@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed} from '../src/lib/personalYgig.js'
+import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed,personalPartnerReadbackMode} from '../src/lib/personalYgig.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from '../src/lib/performanceEvidence.js'
 import {youGoIGoConfig,samspelRotation,appendSamspelSwap} from '../src/lib/samspel.js'
 const wod={id:'wod-1',format:'AMRAP',duration_minutes:4,timer_settings:{workout_schema:{duration_seconds:240,items:[{exercise_name:'Wall Ball',reps:6}],wod_engine:{participation:'individual',blocks:[{format:'AMRAP',participation:'individual'}]}}}}
@@ -58,4 +58,23 @@ test('own actual weighted repetitions count; team results and load without reps 
  assert.equal(deriveExerciseRecords([own,team,unconfirmed])[0].records.find(r=>r.key==='load').value,100)
  assert.equal(deriveBenchmarkRecords([own],['wod-1']).length,0)
  assert.equal(findPRVictories([{exercise_name:'Deadlift',sets:[{reps:1,load_kg:110}]}],[own,team,unconfirmed])[0].previous_kg,100)
+})
+
+test('structured partner mode readback never restores a deleted name or rewrites notes',()=>{
+ const data={...personalPartnerResult('YGIG'),personal_partner:{
+  mode:'YGIG',get name(){throw Error('The readback must not look up the private name')}
+ }}
+ assert.equal(personalPartnerReadbackMode(data,''),'YGIG')
+ assert.equal(personalPartnerReadbackMode(data,'Eige notat'),'YGIG')
+ assert.equal(personalPartnerReadbackMode(data,'Partnar: Synkron'),'YGIG')
+ assert.equal(personalPartnerReadbackMode(data,'Gammalt notat\\nPartnar: YGIG · Prøvepartnar'),'')
+ assert.equal(personalPartnerReadbackMode(data,'Gammalt notat\r\nPartnar: YGIG'),'')
+ assert.equal(personalPartnerReadbackMode(data,'Partnarformat: YGIG'),'')
+ assert.equal(personalPartnerReadbackMode({personal_partner:{mode:'YGIG'}},''),'')
+ assert.equal(personalPartnerReadbackMode({participation_verified:'partner',personal_partner:{mode:'Other'}},''),'')
+ assert.equal(personalPartnerReadbackMode(null,''),'')
+ const detail=readFileSync(new URL('../src/components/WorkoutDetail.jsx',import.meta.url),'utf8')
+ assert.match(detail,/const note=splitWorkoutNote\(workout\.note\)/)
+ assert.match(detail,/partnerReadbackMode=personalPartnerReadbackMode\(data,note\.personal\)/)
+ assert.match(detail,/Partnarformat: \{partnerReadbackMode\}/)
 })

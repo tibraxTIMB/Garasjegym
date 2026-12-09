@@ -25,3 +25,14 @@ export function personalPartnerResult(mode,name=''){
  if(!PERSONAL_PARTNER_MODES.includes(mode))return {}
  return {personal_partner:{mode,name:String(name||'').trim().slice(0,120)},participation_verified:'partner'}
 }
+
+export function personalPartnerReadbackMode(data,note){
+ const mode=data?.personal_partner?.mode
+ if(data?.participation_verified!=='partner'||!PERSONAL_PARTNER_MODES.includes(mode))return ''
+ const lines=String(note??'').replace(/\\n/g,'\n').split(/\r\n?|\n/)
+ const alreadyShown=lines.some(line=>{
+  const partner=line.match(/^\s*(?:Partnar|Partnarformat):\s*(.+)$/i)
+  return partner?.[1].split('·',1)[0].trim()===mode
+ })
+ return alreadyShown?'':mode
+}
