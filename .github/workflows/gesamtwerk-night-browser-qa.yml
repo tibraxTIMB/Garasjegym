@@ -44,6 +44,14 @@ jobs:
             integrated) npm test && npm run test:pt-role-journey && npm run test:composite-wod && npm run test:calendar-ux && npm run test:pt-calendar ;;
             *) exit 1 ;;
           esac
+      - name: Install the normal release audio prerequisite
+        if: matrix.scope == 'integrated'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- update
+            sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- install -y ffmpeg
+          fi
+          ffmpeg -version
       - name: Build complete integrated app
         if: matrix.scope == 'integrated'
         env:
