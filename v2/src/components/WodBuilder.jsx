@@ -424,7 +424,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   function useIntervalAdvice(){if(!formatAdvice)return;setFormat('Intervall');setWorkSeconds(String(formatAdvice.workSeconds));setRestSeconds(String(formatAdvice.restSeconds));setRounds(String(formatAdvice.rounds));setIntervalExerciseCount(String(formatAdvice.exerciseCount));setNotice('Format endra. Øvingar og dosering er uendra; siste kvilepause er ikkje med i intervalltimeren.');setError('')}
   const isElapsedFormat=showSets||isLadder||isForTime||(isCoupletTriplet&&combinationMode!=='AMRAP')||isCustom||format==='Complex'
  const automaticScoring=scoreForWodFormat(format,combinationMode)
- const architectParts=architectSections(compositeBlocks,selected,{composite:isComposite,format,category:libraryCategory,seconds:isTimed?emomTotalSeconds:isAmrap||isForTime?Number(timeCap)*60:isInterval?intervalPlan?.totalSeconds:0})
+ const architectParts=architectSections(compositeBlocks,selected,{composite:isComposite,format,category:libraryCategory,emomIntervalSeconds:isTimed?emomEverySeconds:null,seconds:isTimed?emomTotalSeconds:isAmrap||isForTime?Number(timeCap)*60:isInterval?intervalPlan?.totalSeconds:0})
  const activeArchitectPart=architectParts.find(p=>p.id===activeBlockId)||architectParts[0]
  const logicalParts=logicalArchitectParts(architectParts,compositeBlocks,isComposite)
  const activeLogicalPart=logicalParts.find(p=>p.blockIds.includes(activeArchitectPart?.id))||logicalParts[0]

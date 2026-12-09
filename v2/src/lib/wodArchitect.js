@@ -13,8 +13,8 @@ export function architectCardItem(item){
 export function architectDose(item,level='rx'){
  return cardDose(architectCardItem(item),level,true)
 }
-export function architectSections(blocks,items,{composite=false,format='',seconds=0,category='standard'}={}){
- const rows=composite?blocks:[{id:'main',title:format,format}]
+export function architectSections(blocks,items,{composite=false,format='',seconds=0,category='standard',emomIntervalSeconds=null}={}){
+ const rows=composite?blocks:[{id:'main',title:format,format,...(isEmomFormat(format)&&emomIntervalSeconds!=null?{emomIntervalSeconds}:{})}]
  return rows.map((b,index)=>{
   const group=composite?items.filter(x=>x.blockId===b.id):items
   const duration=composite?compositeBlockDuration(b,group.filter(x=>!x.is_rest).length):seconds

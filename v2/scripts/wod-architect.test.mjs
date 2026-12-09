@@ -78,3 +78,17 @@ test('common legacy load is visible in the three-level editor without changing s
  assert.equal(levels.foundation.loadKgMen,'10');assert.equal(levels.foundation.loadKgWomen,'10')
  assert.deepEqual(levels.intermediate,{loadMode:'kg',loadKg:'25'})
 })
+
+test('standalone PT EMOM summary displays the authored interval, not a default minute',()=>{
+ const items=[{key:'x',name:'Clean complex',blockId:'a',is_complex:true}]
+ const [e2]=architectSections([],items,{format:'EMOM',seconds:360,emomIntervalSeconds:120})
+ assert.equal(e2.label,'E2MOM')
+ assert.equal(e2.time,'6:00')
+ assert.deepEqual(e2.group,items)
+ const [fraction]=architectSections([],items,{format:'EMOM',seconds:270,emomIntervalSeconds:90})
+ assert.equal(fraction.label,'EMOM · 1:30')
+ assert.equal(fraction.time,'4:30')
+ const [composite]=architectSections([{id:'a',format:'EMOM',minutes:9,emomIntervalSeconds:180}],items,{composite:true,format:'Samansett økt',emomIntervalSeconds:120})
+ assert.equal(composite.label,'E3MOM')
+ assert.equal(composite.time,'9:00')
+})
