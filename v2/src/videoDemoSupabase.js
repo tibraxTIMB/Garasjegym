@@ -59,6 +59,10 @@ function auditDirectEditWod(){
  return {id:'audit-direct-edit',name:'Introkurs 4 · redigeringsprøve',format:'Samansett økt',category:'main',duration_minutes:18,movements:'Row, Front squat, Air Squat',is_published:true,is_archived:false,created_by:'demo-admin',created_at:now.toISOString(),timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:1080,library_category:'standard',prescription:'rx',items,composite_blocks:blocks,wod_engine:{version:2,participation:'individual',participant_count:1,collaboration:'solo',blocks}}}}
 }
 function rowsFor(table) {
+  if(new URLSearchParams(location.search).get('screen')==='freiwerk-roundtrip'){
+    if(table==='wods')return [JSON.parse(sessionStorage.getItem('gg.audit.freiwerk.wod')||'null')].filter(Boolean)
+    if(table==='exercises')return ['Thruster','Pull-up'].map((name,i)=>({id:'freiwerk-ex-'+i,name,equipment:'Vektstong',category:'Styrke',is_active:true}))
+  }
   switch (table) {
     case 'garage_maintenance_schedule': return [{id:true,started_at:new Date(now.getTime()-1000*60*60*24*8).toISOString()}]
     case 'garage_maintenance_log': return maintenanceLogs
@@ -106,6 +110,15 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(new URLSearchParams(location.search).get('screen')==='freiwerk-roundtrip'&&table==='wods'){
+      const key='gg.audit.freiwerk.wod'
+      const existing=JSON.parse(sessionStorage.getItem(key)||'null')
+      if(operation==='select')return {data:existing&&filters.every(fn=>fn(existing))?[existing]:[],error:null}
+      if(operation!=='insert'&&operation!=='update')throw Error('Berre testlagring')
+      if(operation==='insert'&&existing||operation==='update'&&(!existing||!filters.every(fn=>fn(existing))))throw Error('Test-WOD adresse mismatch')
+      const row={...existing,...input,id:'freiwerk-fixture',is_archived:false,is_published:false}
+      sessionStorage.setItem(key,JSON.stringify(row));return {data:[row],error:null}
+    }
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))
