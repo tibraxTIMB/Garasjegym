@@ -1,0 +1,8 @@
+@media(max-width:600px){
+ .coffee-orders-section .coffee-order-card{padding:8px;gap:6px}
+ .coffee-orders-section .coffee-order-views button{min-height:44px}
+ .coffee-orders-section .formwerk-coffee-progress{gap:3px}
+ .coffee-orders-section .formwerk-coffee-progress span{min-width:0;overflow-wrap:anywhere;padding-inline:2px}
+ .coffee-orders-section .formwerk-coffee-progress span[aria-current=step]{font-weight:800;text-decoration:underline;text-underline-offset:2px}
+ .coffee-orders-section .coffee-cancel-own{min-height:44px}
+}
