@@ -1,0 +1,107 @@
+name: INTEGRALWERK 60 final release QA (no deploy)
+on:
+  push:
+    branches: [qa/integralwerk-60-final-ci-20261209]
+permissions:
+  contents: read
+jobs:
+  isolated-candidate-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: df82a88364bf6f0856dce1baa2a2adc4852b4d49
+          persist-credentials: false
+      - name: Verify candidate identity
+        run: |
+          test "$(git rev-parse HEAD)" = df82a88364bf6f0856dce1baa2a2adc4852b4d49
+          test "$(git rev-parse HEAD^{tree})" = 71a985ccb93c8218a15d63311385a931ce3df1bf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked web dependencies
+        working-directory: v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Full app and DUALWERK host regressions
+        working-directory: v2
+        run: |
+          npm test
+          node --test scripts/dualwerk-pilot-*.test.mjs scripts/community-formwerk.test.mjs scripts/member-dashboard*.test.mjs
+      - name: Install release browser
+        run: |
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+      - name: Run full release responsive browser audit with isolated demo data
+        working-directory: v2
+        run: |
+          npm run help:demo > /tmp/gg-ui-audit-vite.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          python scripts/responsive-audit.py
+          python scripts/acta-height-browser-test.py
+          ACTA_PORT=4173 python scripts/acta-standalone-partial-browser-test.py
+      - name: Install production renderer for isolated release browser verification
+        working-directory: v2
+        run: npm run install:renderer
+      - name: Mandatory Werkstatt PC browser audit against synthetic backend
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          node scripts/check-tablet-lab-artifact.mjs
+          mkdir -p /tmp/werkstatt-audit
+          ln -s "$PWD/dist" /tmp/werkstatt-audit/Garasjegym
+          python -m http.server 4184 --bind 127.0.0.1 --directory /tmp/werkstatt-audit >/tmp/werkstatt-http.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4184/Garasjegym/admin/ >/dev/null && break; sleep 1; done
+          python scripts/werkstatt-portal-browser-test.py
+      - name: Test built isolated Tablet Lab before production deploy
+        working-directory: v2
+        run: |
+          npx vite build --config vite.tablet-lab.config.js
+          mkdir -p /tmp/gg-tablet-lab-host ui-audit-results
+          ln -s "$PWD/dist" /tmp/gg-tablet-lab-host/Garasjegym
+          printf '<!doctype html><html><body>Lab test host</body></html>' > /tmp/gg-tablet-lab-host/host.html
+          python -m http.server 4182 --bind 127.0.0.1 --directory /tmp/gg-tablet-lab-host > /tmp/gg-tablet-lab-server.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4182/host.html >/dev/null && break; sleep 1; done
+          python scripts/tablet-lab-browser-test.py
+
+      - name: Check representative build only against isolated origin
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://formwerk-audit.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          mkdir -p /tmp/formwerk-audit
+          ln -s "$PWD/dist" /tmp/formwerk-audit/Garasjegym
+          python -m http.server 4186 --bind 127.0.0.1 --directory /tmp/formwerk-audit >/tmp/formwerk-http.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4186/Garasjegym/ >/dev/null && break; sleep 1; done
+          python scripts/formwerk-reference-browser-test.py
+      - name: Static artifact verification with production-shaped public configuration (not served)
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://izwzwvlexqxqewzijhhd.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+          EXPECTED_SUPABASE_PROJECT_REF: izwzwvlexqxqewzijhhd
+        run: |
+          npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          npm run check:release-artifact
