@@ -1,0 +1,32 @@
+name: FORMWERK60 Timeview browser QA (no deploy)
+on:
+  push:
+    branches: ['qa/formwerk60-timeview-20261209']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: |
+          python3 -m pip install playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+      - run: |
+          set -euo pipefail
+          npx --no-install vite --config scripts/formwerk60-timeview/vite.config.mjs >/tmp/formwerk60-timeview.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:4173/scripts/formwerk60-timeview/index.html >/dev/null && break
+            sleep 1
+          done
+          python3 scripts/formwerk60-timeview/browser-test.py
