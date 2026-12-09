@@ -41,9 +41,26 @@ with sync_playwright() as pw:
         expect(page.locator('.gg-acta-result')).to_have_count(0)
         expect(page.get_by_role('region',name='Oppvarming ferdig',exact=True)).to_have_count(0)
         page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").timerSnapshot?.block_summary?.[0]?.completed',arg=DRAFT)
+        end=timer.get_by_role('button',name='Avslutt heile økta',exact=True)
+        expect(page.get_by_role('button',name='Avslutt heile økta',exact=True)).to_have_count(1)
+        end.click(timeout=10000)
+        confirm=page.get_by_role('alertdialog',name='Avslutta heile økta?')
+        expect(confirm).to_be_visible()
+        same_native_shell(page,timer)
+        confirm.get_by_role('button',name='Hald fram',exact=True).click()
+        expect(confirm).to_have_count(0)
+        same_native_shell(page,timer)
+        end.click(timeout=10000)
+        confirm.get_by_role('button',name='Avslutt · før resultat',exact=True).click()
+        expect(page.locator('.gg-acta-result')).to_be_visible(timeout=10000)
+        page.wait_for_function('document.fullscreenElement===null')
+        page.wait_for_function('key=>JSON.parse(localStorage.getItem(key)||"{}").finishOpen===true',arg=DRAFT)
+        draft=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',DRAFT)
+        assert draft['timerSnapshot']['block_summary'][0]['completed'] and draft['timerSnapshot']['session_ended_early']
+        assert not draft['timerSnapshot']['block_results']['1']['hasStarted']
         assert page.evaluate("localStorage.getItem('gg.audit.frontdienst.writes')") is None
         assert not errors,errors
-        print(f'{w}×{h}: one-tap untimed prep to actual idle Del A in same native fullscreen, performed prep retained, no writes.',flush=True)
+        print(f'{w}×{h}: one-tap untimed prep, reachable native early-end, cancel stays fullscreen, confirm opens review, performed prep retained, no writes.',flush=True)
         ctx.close()
     for w,h in [(390,844),(844,390)]:
         ctx,page,timer,errors=setup(browser,w,h)

@@ -131,7 +131,7 @@ function TimerPanel({id,title,layout,onMove,onResize,onLock,locked,children,devi
 }
 // Keep the unlocked audio context through automatic composite WOD transitions.
 let sharedTrainingAudioContext=null
-function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, finishLabel = 'Avslutt', completeStatusLabel = '', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true, timerWindow=null }) {
+function Timer({ personalYgig=false, doseVariant='common', format, minutes, seconds = 0, activeExercise = '', nextExercise = '', exerciseList = [], previousLogs = [], prescriptionLevel = 'rx', pairedLevels={}, onPairedLevelChange=null, ghostWod = null, timerSettings = null, onSnapshot = () => {}, stop = false, onFinish = () => {}, onEndSession = null, onEndPreparedSession = null, finishLabel = 'Avslutt', completeStatusLabel = '', onBackground = () => {}, onCancelBeforeStart = null, onSkipWarmup = null, onEditWorkout = null, visible = true, originLabel = 'EIGA ØKT', wodName = '', autoStartToken = 0, autoStartOnMount = false, resumeState = null, offline=false, draftProtected=true, timerWindow=null }) {
   const timerConfigKey = JSON.stringify({format,minutes,seconds,timerSettings})
   const lastTimerConfigKey = useRef(timerConfigKey)
   const [elapsed, setElapsed] = useState(() => resumedElapsedSeconds(resumeState))
@@ -794,6 +794,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
         <button type="button" className="gg-live-timer__pause" onClick={toggleRunning} disabled={stageIsComplete}>{countdownDeadline!==null?<><X size={21}/> Avbryt</>:running?<><Pause size={21}/> Pause</>:phase==='PAUSE'?<><Play size={21}/> Hald fram</>:<><Play size={21}/> Start no</>}</button>
         {!hasStarted&&countdownDeadline===null&&<button type="button" className="gg-live-timer__round-button" disabled={!!partnerSetupIssue} onClick={()=>beginWorkout(true)}><Play size={21}/> Start · 10 sek</button>}
         {hasStarted&&(format==='Chipper'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {phase==='TIDSGRENSE'?'Før resultat':'Fullfør Chipper'}</button>:finishLabel==='Avslutt'?<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> Avslutt</button>:<button type="button" className="gg-live-timer__finish" onClick={requestFinish}><CheckCircle2 size={20}/> {isEMOM&&!samspel&&!stageIsComplete?'Forkorta · neste del':finishLabel}</button>)}
+        {!hasStarted&&countdownDeadline===null&&onEndPreparedSession&&<button type="button" className="gg-live-timer__finish gg-leonardo-stop" onClick={onEndPreparedSession}><X size={18}/> Avslutt heile økta</button>}
         {hasStarted&&onEndSession&&<button type="button" className="gg-live-timer__finish gg-leonardo-stop" onClick={()=>setStagePanel('end-session')}><X size={18}/> Avslutt heile økta</button>}
         {canSkipWarmup&&<button type="button" className="gg-live-timer__finish" onClick={onSkipWarmup}>Hopp over Del 0</button>}
         {canExitBeforeStart&&<button type="button" className="gg-live-timer__finish" onClick={cancelBeforeStart} aria-label="Tilbake utan å starta WOD"><X size={18}/> Tilbake</button>}
@@ -906,6 +907,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
           {canExitBeforeStart?<button type="button" className="timer-finish-button" onClick={cancelBeforeStart}><X size={18}/><span>Tilbake utan å starta</span></button>:<button type="button" className="timer-finish-button" onClick={()=>{if(format==='Chipper'){if(stageIsComplete)finishCurrent(false);else if(window.confirm('Er alle øvingsmåla ferdige?'))finishCurrent(true);else if(window.confirm('Avslutta delvis?'))finishCurrent(false)}else if(manualWarmupFinish||!running||stageIsComplete||window.confirm(finishLabel==='Avslutt'?'Avslutta økta og gå til resultat?':'Fullføra denne delen og gå vidare?'))finishCurrent()}} disabled={!hasStarted}>
             <CheckCircle2 size={18}/><span>{format==='Chipper'?'Fullfør Chipper':finishLabel==='Avslutt'?'Avslutt økta':finishLabel}</span>
           </button>}
+          {!hasStarted&&countdownDeadline===null&&onEndPreparedSession&&<button type="button" className="secondary-button gg-leonardo-stop" onClick={onEndPreparedSession}>Avslutt heile økta</button>}
           {hasStarted&&onEndSession&&<button type="button" className="secondary-button gg-leonardo-stop" onClick={requestEndSession}>Avslutt heile økta</button>}
           <small>{canExitBeforeStart?'Ingen økt eller resultat blir lagra.':hasStarted ? finishLabel==='Avslutt'?'Kontroller resultat og lagre økta etterpå':'Neste del følgjer overgangsplanen' : 'Start timeren før du avsluttar økta'}</small>
         </div>
@@ -1149,6 +1151,9 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
  const nextTitle=nextBlock?.title||'Neste del'
+ const endPreparedInTimer=!interlude&&active>0&&!isSkillPart(current)&&!results[active]?.hasStarted
+  &&isWarmupResultBlock(blocks[active-1],schema)&&!isWarmupResultBlock(current,schema)
+  &&['FULLFØRT','FERDIG','TIDSGRENSE'].includes(results[active-1]?.phase)
  const endOutsideTimer=Boolean(interlude||active>0&&(!nextBlock||isSkillPart(current)||!results[active]?.hasStarted))
  async function endWhole(){
   if(await compositeConfirm.ask({title:'Avslutta heile økta?',message:'Gå til resultat og før berre utført arbeid.',confirmLabel:'Avslutt · før resultat',cancelLabel:'Hald fram'}))endSession(!interlude&&results[active]?.hasStarted?{...results[active],phase:'AVBROTEN',running:false}:null)
@@ -1178,11 +1183,11 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     format={timerConfig.format} minutes={timerConfig.minutes} seconds={timerConfig.seconds}
     exerciseList={current.items||[]} previousLogs={previousLogs} prescriptionLevel={prescriptionLevel} doseVariant={doseVariant}
     timerSettings={timerConfig.timerSettings}
-    onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null}
+    onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null} onEndPreparedSession={endPreparedInTimer?endWhole:null}
     completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
     finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
     wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
-  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&!endPreparedInTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
   <FlowConfirmDialog dialog={compositeConfirm.dialog} onClose={compositeConfirm.finish}/>
  </section>
 }
