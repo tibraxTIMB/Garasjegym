@@ -100,3 +100,38 @@ test('same E2MOM duration keeps explicit alternating three-row work distinct',()
   assert.deepEqual(compiled.map(item=>plannedFixedEmomSets(item,[part],'rx',false,compiled).sets.length),setCounts)
  }
 })
+
+import {builderEmomTimingIssue,standaloneEmomTimingIssue,compositeAuthoringEmomIssue,updateBuilderCompositeEmom,EMOM_INTERVAL_ISSUE} from '../src/lib/builderEmomTiming.js'
+
+test('EMOM authoring explains exact entered time and whole-interval alternatives',()=>{
+ assert.equal(standaloneEmomTimingIssue('1','30','4','0'),'4:00 går ikkje opp i intervall på 1:30. Vel til dømes 2 × 1:30 = 3:00 eller 3 × 1:30 = 4:30.')
+ assert.equal(standaloneEmomTimingIssue('1','30','4','30'),'')
+ assert.equal(builderEmomTimingIssue(75,120),'1:15 går ikkje opp i intervall på 2:00. Vel til dømes 1 × 2:00 = 2:00.')
+ assert.equal(standaloneEmomTimingIssue('0','4','8','0'),EMOM_INTERVAL_ISSUE)
+ assert.equal(standaloneEmomTimingIssue('1','60','8','0'),EMOM_INTERVAL_ISSUE)
+ assert.equal(standaloneEmomTimingIssue('60','1','8','0'),EMOM_INTERVAL_ISSUE)
+ assert.ok(standaloneEmomTimingIssue('2','0','0','0'))
+ assert.ok(standaloneEmomTimingIssue('2','0','2','60'))
+ assert.equal(builderEmomTimingIssue(10799,2400,10800),'179:59 går ikkje opp i intervall på 40:00. Vel til dømes 4 × 40:00 = 160:00.')
+})
+
+test('composite draft does not normalize explicit invalid timing before save',()=>{
+ const valid={id:'a',format:'EMOM',minutes:16,emomIntervalSeconds:120,interval:{work_every_seconds:120,work_every_minutes:2},emomLayout:'all'}
+ assert.equal(compositeAuthoringEmomIssue(valid),'')
+ const invalid=updateBuilderCompositeEmom(valid,{emomIntervalSeconds:0})
+ assert.equal(invalid.emomIntervalSeconds,0)
+ assert.equal(compositeAuthoringEmomIssue(invalid),EMOM_INTERVAL_ISSUE)
+ const edited=updateBuilderCompositeEmom(invalid,{minutes:'4',emomLayout:'rotate'})
+ assert.equal(edited.emomIntervalSeconds,0)
+ assert.equal(compositeAuthoringEmomIssue(edited),EMOM_INTERVAL_ISSUE)
+ const correctedOnly=updateBuilderCompositeEmom(edited,{emomIntervalSeconds:90})
+ assert.equal(correctedOnly.minutes,'4')
+ assert.equal(correctedOnly.emomLayout,'rotate')
+ assert.match(compositeAuthoringEmomIssue(correctedOnly),/^4:00 går ikkje opp/)
+ const correctedBoth=updateBuilderCompositeEmom(correctedOnly,{minutes:4.5})
+ assert.equal(compositeAuthoringEmomIssue(correctedBoth),'')
+ assert.equal(valid.minutes,16)
+ assert.equal(updateBuilderCompositeEmom(valid,{emomIntervalSeconds:90}).minutes,12) // retain existing deliberate count-preserving behavior
+ assert.equal(compositeAuthoringEmomIssue({format:'E2MOM',minutes:6}),'')
+ assert.equal(compositeAuthoringEmomIssue({format:'EMOM',minutes:4,session_timer_settings:{workout_schema:{}}}),'')
+})
