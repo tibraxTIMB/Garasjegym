@@ -84,11 +84,9 @@ jobs:
           VITE_SUPABASE_URL: https://formwerk-audit.supabase.test
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
           VITE_GG_SYNCHRON_ENABLED: 'false'
-          EXPECTED_SUPABASE_PROJECT_REF: formwerk-audit
         run: |
           npx vite build
           npx vite build --config vite.tablet-lab.config.js
-          npm run check:release-artifact
           mkdir -p /tmp/formwerk-audit
           ln -s "$PWD/dist" /tmp/formwerk-audit/Garasjegym
           python -m http.server 4186 --bind 127.0.0.1 --directory /tmp/formwerk-audit >/tmp/formwerk-http.log 2>&1 &
@@ -96,3 +94,14 @@ jobs:
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:4186/Garasjegym/ >/dev/null && break; sleep 1; done
           python scripts/formwerk-home-browser-test.py
+      - name: Static artifact verification with production-shaped public configuration (not served)
+        working-directory: v2
+        env:
+          VITE_SUPABASE_URL: https://izwzwvlexqxqewzijhhd.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+          EXPECTED_SUPABASE_PROJECT_REF: izwzwvlexqxqewzijhhd
+        run: |
+          npx vite build
+          npx vite build --config vite.tablet-lab.config.js
+          npm run check:release-artifact
