@@ -66,11 +66,26 @@ test('review detail navigation never saves or discards by itself',()=>{
  v.saveIntent=true;open.call(v);assert.equal(v.screen,20);
 });
 
+test('repeat START after leaving results details does not save a workout',()=>{
+ const select=method(app,'select'),open=method(app,'openReviewDetails'),close=method(app,'closeReviewDetails');
+ let saves=0,discards=0;
+ const v={screen:20,reviewReady:true,saveIntent:false,reviewPage:0,reviewChoice:1,
+  canReviewSets:()=>false, reviewSaveAction:()=>saves++,askDiscard:()=>discards++,
+  openReviewDetails(){open.call(this);}, closeReviewDetails(){close.call(this);}};
+ select.call(v);assert.equal(v.screen,29);
+ select.call(v);assert.equal(v.screen,20);
+ select.call(v);assert.equal(v.screen,29);
+ assert.equal(saves,0);assert.equal(discards,0);
+ select.call(v);v.reviewChoice=0;select.call(v);
+ assert.equal(saves,1);assert.equal(discards,0);
+});
+
 test('batch after-entry changes only the selected completed exercise, never timer or splits',()=>{
  const source=readFileSync(new URL('../source/Planwerk.mc',import.meta.url),'utf8');
  vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v}',ctx);
- const add=method(source,'addReviewSets'),parts=method(source,'reviewPartIndices');
+ const add=method(source,'addReviewSets'),parts=method(source,'reviewPartIndices'),roundScore=method(source,'usesRoundScore');
  const v=vm.runInContext('({active:true,finished:true,plan:{parts:[{id:"w",warm:true,items:[{key:"warm"}]},{id:"a",warm:false,items:[{key:"sq"},{key:"row"}]},{id:"b",warm:false,items:[{key:"thr"}]}]},results:[{id:"w",elapsed:240,sets:[]},{id:"a",elapsed:540,status:"completed",splits:[180,360,540],sets:[{key:"sq",reps:6,kg:60,confirmed:true}]},{id:"b",elapsed:470,sets:[]}],totalSets(){return this.results.reduce((n,r)=>n+r.sets.length,0)}})',ctx);
+ v.usesRoundScore=roundScore;
  assert.deepEqual(Array.from(parts.call(v)),[1,2]);
  assert.equal(add.call(v,0,0,5,240,1),false);
  assert.equal(add.call(v,1,1,6,240,3),true);

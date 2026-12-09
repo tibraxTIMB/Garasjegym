@@ -986,7 +986,10 @@ class HandgelenkView extends Ui.View {
         saveIntent=true;reviewReady=false;finishRecording();Ui.requestUpdate();
     }
     function openReviewDetails(){if(!reviewReady||saveIntent){return;}reviewPage=0;screen=29;Ui.requestUpdate();}
-    function closeReviewDetails(){screen=20;reviewChoice=0;Ui.requestUpdate();}
+    function closeReviewDetails(){
+        // START can dismiss this screen. Keep focus on Details, not Save.
+        screen=20;reviewChoice=1;Ui.requestUpdate();
+    }
     function canReviewSets(){return reviewReady&&!saveIntent&&program.active&&program.finished&&program.reviewPartIndices().size()>0&&program.totalSets()<60;}
     function reviewPartNo(){return reviewParts[reviewPartPos];}
     function reviewPart(){return program.plan["parts"][reviewPartNo()];}
