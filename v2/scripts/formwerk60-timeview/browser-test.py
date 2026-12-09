@@ -18,7 +18,8 @@ with sync_playwright() as p:
    raise
   items=page.locator('.gg-timeview .gg-cal-agenda-item')
   expect(items).to_have_count(4)
-  assert [x.locator('strong').inner_text() for x in items.all()]==['Gruppetime tysdag','Dagens test-WOD','PT tidleg','PT sein']
+  ordered=[(x.locator('strong').inner_text(),x.locator('.gg-cal-agenda-time').inner_text()) for x in items.all()]
+  assert [title for title,time in ordered]==['Gruppetime tysdag','Dagens test-WOD','PT tidleg','PT sein'],(ordered,page.locator('.gg-timeview').inner_text(),errors)
   expect(items.nth(0)).to_contain_text('Venteliste')
   expect(items.nth(3)).to_contain_text('Avlyst')
   expect(items.nth(1)).to_contain_text('Heile dagen')

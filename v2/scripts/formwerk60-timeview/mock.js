@@ -12,3 +12,5 @@ function from(table){
  return q
 }
 export const supabase={from,auth:{getUser:async()=>({data:{user:{id:actor}},error:null})},rpc:async()=>({data:false,error:null})}
+
+export const isSupabaseConfigured=true
