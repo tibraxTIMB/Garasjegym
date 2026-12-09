@@ -62,9 +62,9 @@ export function clearUnfinishedPlan(item,count){return {...item,sets:(item.sets|
 
 // Suggest kg for existing planned reps or the optional working-weight field.
 // Preserve explicit edits and never fill unperformed empty sets with repetitions.
-export function suggestResultWeight(item,level,choice=null,{workingWeight=false}={}){
+export function suggestResultWeight(item,level,choice=null,{workingWeight=false,includeHeight=true}={}){
  const plan=resultPlan(item,level),load=plan?.loads.find(x=>x.id===choice)||plan?.loads.find(x=>x.id==='common')
- const height=item.uses_height?(plan?.heights?.find(x=>x.id===choice)||plan?.heights?.find(x=>x.id==='common')):null
+ const height=includeHeight&&item.uses_height?(plan?.heights?.find(x=>x.id===choice)||plan?.heights?.find(x=>x.id==='common')):null
  if((!load&&!height)||!Array.isArray(item.sets))return item
  let changed=false
  const sets=item.sets.map((set,index)=>{

@@ -151,7 +151,7 @@ test('BEDIENWERK: direct personal favorites keep separate controls and server co
 test('BEDIENWERK: Resultat and profile are independently reachable',()=>{
  const nav=src('../src/components/AppMobileNavigation.jsx'),app=src('../src/App.jsx'),page=src('../src/components/MyPage.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');
  assert.match(nav,/return 'Resultat'/);
- assert.match(nav,/return 'Bibliotek'/);
+ assert.match(nav,/return 'WOD-bibliotek'/);
  assert.match(nav,/return 'Tren'/);
  assert.match(app,/navigateTo\('profil'\)/);
  assert.match(home,/onClick=\{onPR\}/);
@@ -253,4 +253,18 @@ test('BEDIENWERK: the Settings gear always opens Settings after Help',()=>{
   ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','home',0])
   ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
  }
+})
+
+test('KACHELWERK: home and navigation use identified responsive targets and native active buttons',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx'), daily=src('../src/components/DailyWodStrip.jsx'),nav=src('../src/components/AppMobileNavigation.jsx')
+ const styles=src('../src/styles/mobile/overview.css'),shell=src('../src/styles/mobile/app-shell.css')
+ assert.match(home,/gg-kachel-actions/)
+ assert.match(daily,/data-gg-kachel-daily/)
+ assert.match(daily,/onOpen\(wod.id\)/)
+ assert.match(nav,/data-gg-kachel-nav/)
+ assert.match(nav,/key=\{item.id\}\s+type="button"/)
+ assert.match(nav,/aria-current=\{selected \? 'page' : undefined\}/)
+ assert.match(nav,/Trenaren/)
+ assert.match(styles,/\.gg-daily-strip\[data-gg-kachel-daily\] \.gg-daily-open\{grid-column:2/)
+ assert.match(shell,/white-space:normal;overflow-wrap:normal;overflow:visible;text-overflow:clip/)
 })

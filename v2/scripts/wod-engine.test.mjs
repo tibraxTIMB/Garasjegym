@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildLegacyCompatibleBlock,
   createWodEngineConfig,
+  emomPrescribedSetCount,
   formatParticipation,
   normalizeWodEngine,
   parseIntervalNotation,
@@ -66,7 +67,7 @@ test('block model preserves independent scoring fields', () => {
 
 import {parseRoundReps,sharedRoundReps,repsAtRound,applyRoundReps} from '../src/lib/roundReps.js';
 import {applySharedReps} from '../src/lib/wodReps.js';
-import {compositeTimerConfig} from '../src/lib/compositeWod.js';
+import {compositeBlockForTimer,compositeTimerConfig} from '../src/lib/compositeWod.js';
 test('Fran: complete both exercises before reducing reps',()=>{
  const rows=['Thruster','Pull-up'].map(exercise_name=>applyRoundReps({exercise_name,levels:{rx:{reps:'10',loadKg:'30'},scaled:{reps:'10',loadKg:'20'}}},parseRoundReps('21–15–9'),applySharedReps));
  assert.deepEqual(sharedRoundReps(rows),[21,15,9]);
@@ -84,4 +85,21 @@ test('round patterns support increasing and custom sequences, reject malformed a
  assert.deepEqual(parseRoundReps('21-15-'),[]);
  assert.deepEqual(sharedRoundReps([{reps:'21-15-9'},{reps:'10'}]),[]);
  assert.equal(repsAtRound('7',3,{cycle:true}),'7');
+});
+
+test('E2MOM complex runs all three movements in every 120-second interval',()=>{
+ const movements=['Power Clean','Hang Clean','Jerk'].map(exercise_name=>({exercise_name,reps:'1'}));
+ const planned={id:'clean',format:'E2MOM',minutes:10,emomIntervalSeconds:120,emomLayout:'all',items:movements};
+ const block=compositeBlockForTimer(planned);
+ assert.equal(block.duration_seconds,600);
+ assert.equal(block.interval.work_every_seconds,120);
+ assert.deepEqual(block.items.map(i=>[i.exercise_name,i.reps,i.minute_slot]),
+  [['Power Clean','1','1,2,3,4,5'],['Hang Clean','1','1,2,3,4,5'],['Jerk','1','1,2,3,4,5']]);
+ assert.deepEqual(block.items.map((item,exerciseIndex)=>emomPrescribedSetCount({format:block.format,
+  interval:block.interval,durationSeconds:block.duration_seconds,minuteSlot:item.minute_slot,exerciseIndex,exerciseCount:3})),[5,5,5]);
+ assert.deepEqual(movements.map(item=>item.minute_slot),[undefined,undefined,undefined]);
+ const restored={...planned,rounds:5,session_duration_seconds:240,session_timer_settings:{workout_schema:{format:'E2MOM',duration_seconds:240}},
+  session_preserve_items:true,items:movements.map(i=>({...i,minute_slot:'1,2'}))};
+ assert.equal(compositeBlockForTimer(restored).duration_seconds,240,'A planned five rounds must not replace actual timer duration');
+ assert.deepEqual(compositeBlockForTimer(restored).items.map(i=>i.minute_slot),['1,2','1,2','1,2']);
 });

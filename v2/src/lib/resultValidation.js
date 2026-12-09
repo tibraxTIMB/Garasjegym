@@ -4,7 +4,14 @@ import {flowItemGroup,flowReporting} from './workoutFlow.js'
 import {parseCompositeScoreTime,explicitBlockResults} from './compositeWod.js'
 const entered=v=>v!=null&&String(v).trim()!==''
 const numberError=(v,integer=false,min=0,max=Infinity)=>entered(v)&&(!Number.isFinite(Number(v))||Number(v)<min||Number(v)>max||(integer&&!Number.isInteger(Number(v))))
-const timeError=v=>{if(!entered(v))return false;const s=String(v).trim();return !/^\d{1,3}:\d{1,2}(?::\d{1,2})?$/.test(s)||s.split(':').slice(1).some(n=>Number(n)>59)}
+export function parseResultScoreTime(value){
+ const raw=String(value??'').trim()
+ if(!/^\d{1,3}:\d{1,2}(?::\d{1,2})?$/.test(raw))return NaN
+ const parts=raw.split(':').map(Number)
+ if(parts.slice(1).some(n=>n>59))return NaN
+ return parts.length===2?parts[0]*60+parts[1]:parts[0]*3600+parts[1]*60+parts[2]
+}
+const timeError=v=>entered(v)&&!Number.isFinite(parseResultScoreTime(v))
 export function collectResultIssues({items=[],schema={},format='',blocks=[],blockScores={},manualLibraryEntry=false,scoreRounds='',scoreReps='',scoreTime='',scoreLoad='',scoreCalories='',scoreDistance=''}={}){
  const issues=[]
  const add=(location,field,message)=>issues.push({...location,field,message})

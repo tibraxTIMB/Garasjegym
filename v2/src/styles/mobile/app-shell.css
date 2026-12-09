@@ -433,3 +433,23 @@ html[data-gg-device="tablet"][data-gg-orientation="portrait"] .app-more-backdrop
  .app-more-sheet{scrollbar-gutter:stable}
  .app-more-sheet :is(button,a):focus-visible{outline:2px solid var(--gg-shell-accent);outline-offset:-2px}
 }
+
+@media(max-width:900px){
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item{min-height:56px;min-width:0}
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item span{
+  font-size:clamp(10px,2.9vw,12px);line-height:1.14;text-align:center;
+  white-space:normal;overflow-wrap:normal;overflow:visible;text-overflow:clip;letter-spacing:normal;
+ }
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item--start{min-height:73px}
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item:not(.app-mobile-nav-item--start).is-active{
+  box-shadow:inset 0 -3px var(--gg-shell-accent);color:#ffd189;
+ }
+}
+@media(max-width:900px) and (orientation:landscape) and (max-height:560px){
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item{min-height:44px}
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item svg{flex:none}
+}
+
+@media(max-width:360px){
+ .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item{padding-inline:0}
+}

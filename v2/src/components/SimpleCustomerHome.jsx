@@ -15,9 +15,9 @@ export default function SimpleCustomerHome({ memberId, refreshToken=0, nextTrain
       <span className="customer-plan-hero-copy"><strong>Min treningsplan</strong><small>Plan og avtalar</small></span>
       {newPtWodCount > 0 ? <span className="customer-plan-new">{newPtWodCount} ny{newPtWodCount === 1 ? '' : 'e'}</span> : <ChevronRight size={22} />}
     </button>
-    <div className="simple-home-grid customer-home-grid gg-home-compact-actions" aria-label="Trening og resultat">
-      <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong></span></button>
-      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel WOD</strong></span></button>
+    <div className="simple-home-grid customer-home-grid gg-home-compact-actions gg-kachel-actions" aria-label="Trening og resultat">
+      <button type="button" className="simple-home-action" onClick={onFree}><Dumbbell /><span><strong>Fri trening</strong><small>Køyr di eiga økt</small></span></button>
+      <button type="button" className="simple-home-action" onClick={onWod}><Activity /><span><strong>Vel WOD</strong><small>Finn ei økt i biblioteket</small></span></button>
       <button type="button" className="simple-home-action" onClick={onSchedule}><Users /><span><strong>Gruppetimar</strong></span></button>
       <button type="button" className="simple-home-action" onClick={onHistory}><History /><span><strong>Treningslogg</strong></span></button><button type="button" className="simple-home-action gg-home-pr" onClick={onPR}><Trophy/><span><strong>PR-senter</strong></span></button>
     </div>

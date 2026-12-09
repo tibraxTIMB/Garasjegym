@@ -1,5 +1,4 @@
 import {useEffect,useRef} from 'react'
-import {useUiEngine} from './UiEngineContext.js'
 import { Settings2, UsersRound, ChartNoAxesCombined } from 'lucide-react'
 
 // Seks faste, tydelege inngangar. Siste posisjon er rollebasert
@@ -13,11 +12,10 @@ function labelFor(id) {
   if (id === 'mi-side') return 'Resultat'
   if (id === 'pt-studio') return 'PT'
   if (id === 'admin') return 'Drift'
-  return 'Bibliotek'
+  return 'WOD-bibliotek'
 }
 
 export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu }) {
-  const engine=useUiEngine()
   const press=useRef(null),long=useRef(false),start=useRef(null)
   const cancel=()=>{clearTimeout(press.current);press.current=null;start.current=null}
   useEffect(()=>()=>clearTimeout(press.current),[])
@@ -26,21 +24,20 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
   const baseDestination = items.find(item => item.id === destination)
   const last = baseDestination ? {
     ...baseDestination,
-    label: staff ? (admin ? 'Drift' : 'Admin') : (coach ? 'PT Studio' : 'PT'),
+    label: staff ? 'Drift' : (coach ? 'PT Studio' : 'Trenaren'),
     icon: staff ? Settings2 : UsersRound,
   } : null
   const destinations = last ? [...primary, last] : primary
 
   return (
-    <nav className="app-mobile-nav" aria-label="Hovudnavigasjon">
+    <nav className="app-mobile-nav" data-gg-kachel-nav aria-label="Hovudnavigasjon">
       {destinations.map(item => {
         const Icon = item.id==='mi-side'?ChartNoAxesCombined:item.icon
         const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'pr-senter'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
-        // The central training action must stay a real button in every renderer.
-        const Control=['oversikt','trening'].includes(item.id)?'button':(engine?.NavigationButton||'button')
+        // Native navigation keeps labels, keyboard focus and aria-current consistent.
         return (
-          <Control
+          <button
             key={item.id}
             type="button"
             className={'app-mobile-nav-item' + (item.id === 'trening' ? ' app-mobile-nav-item--start' : '') + (selected ? ' is-active' : '')}
@@ -56,7 +53,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
           >
             <Icon size={item.id==='trening'?26:20} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
             <span>{title}</span>
-          </Control>
+          </button>
         )
       })}
     </nav>

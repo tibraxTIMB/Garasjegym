@@ -30,3 +30,14 @@ test('result flow uses shared weight predicates and cancels stale gestures',()=>
  assert.match(source,/sets:copyFirstResultWeight\(row.sets\)/)
  assert.match(source,/onTouchCancel=\{\(\)=>\{resultTouch.current=null\}\}/)
 })
+
+test('score review and persistence share manual time validation and conversion',async()=>{
+ const {parseResultScoreTime,collectResultIssues}=await import('../src/lib/resultValidation.js')
+ for(const [value,seconds] of [['01:20',80],['1:02:03',3723],['120:01',7201]]){
+  assert.equal(parseResultScoreTime(value),seconds);assert.deepEqual(collectResultIssues({scoreTime:value}),[])
+ }
+ for(const value of ['1:60','1:60:02','1:20:60','one']){
+  assert.ok(Number.isNaN(parseResultScoreTime(value)));assert.equal(collectResultIssues({scoreTime:value})[0].field,'scoreTime')
+ }
+ assert.deepEqual(collectResultIssues({scoreTime:''}),[])
+})
