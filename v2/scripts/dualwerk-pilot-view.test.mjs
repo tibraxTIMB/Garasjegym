@@ -149,7 +149,11 @@ test('paired idle watch never blocks the normal mobile workout; explicit waiting
  assert.equal(gate('choice','other'),true);assert.equal(gate('active',actor,false),false)
  assert.equal(dualwerkBlocksLocal({eligible:true,actor,presence:null}),true)
  const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/dualGate=dualwerkBlocksLocal\(/)
- const nav=readFileSync(new URL('../src/components/AppMobileNavigation.jsx',import.meta.url),'utf8');assert.match(nav,/\['oversikt','trening'\]\.includes\(item\.id\)\?'button'/)
+ const nav=readFileSync(new URL('../src/components/AppMobileNavigation.jsx',import.meta.url),'utf8')
+ // The central action is one of the mapped native buttons, not a renderer-specific wrapper.
+ assert.match(nav,/const PRIMARY_IDS\s*=\s*\[[^\]]*'trening'/)
+ assert.match(nav,/destinations\.map\(item\s*=>\s*\{[\s\S]*?return\s*\(\s*<button\s+key=\{item\.id\}\s+type="button"\s+className=\{[^\n]*item\.id\s*===\s*'trening'[^\n]*app-mobile-nav-item--start/)
+ assert.match(nav,/onClick=\{\(\)\s*=>\s*\{[^\n]*onNavigate\?\.\(item\.id\)/)
 })
 
 import {watchAddonEnabled,saveWatchAddon,watchAddonEligible} from '../src/lib/dualwerk-view.js'
