@@ -69,7 +69,7 @@ const blankPerformed=()=>({choice:'',reps:''})
 const blankSet=()=>({reps:'',load_kg:'',height_cm:'',time_seconds:'',time_text:''})
 export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId}){
  const [editing,setEditing]=useState(false)
- const inputPad=useResultInputPad(editing)
+ const inputPad=useResultInputPad(editing||pendingWatchDistances(workout.result_data).length>0)
  const [editMode,setEditMode]=useState(null)
  const [menuOpen,setMenuOpen]=useState(false)
  const [form,setForm]=useState(()=>initialForm(workout))
@@ -387,7 +387,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       </article>)}
      </div></>}
     </form>:<>
-     {!workout.detailLoading&&!workout.detailError&&pendingDistances.map(p=><section key={p.id} className="workout-detail-edit-card" aria-label="Registrer rodistanse"><strong>{p.title||'Roing'} · {formatWorkoutSeconds(p.elapsed)}</strong><label>Faktisk rodistanse (m)<input type="number" inputMode="decimal" min="0" max="1000000" step="any" value={distanceDraft[p.id]??''} onChange={e=>setDistanceDraft(d=>({...d,[p.id]:e.target.value}))} placeholder="Meter frå romaskina"/></label><button type="button" className="primary-button" disabled={saving||deleting||String(distanceDraft[p.id]??'').trim()===''} onClick={()=>savePendingDistance(p.id)}>Lagra distanse</button></section>)}
+     {!workout.detailLoading&&!workout.detailError&&pendingDistances.map(p=><section key={p.id} className="workout-detail-edit-card" aria-label="Registrer rodistanse"><strong>{p.title||'Roing'} · {formatWorkoutSeconds(p.elapsed)}</strong><label>Faktisk rodistanse (m)<ResultNumberInput aria-label="Faktisk rodistanse (m)" decimal field="distance" value={distanceDraft[p.id]??''} onValueChange={value=>setDistanceDraft(d=>({...d,[p.id]:value}))} placeholder="Meter frå romaskina"/></label><button type="button" className="primary-button" disabled={saving||deleting||String(distanceDraft[p.id]??'').trim()===''} onClick={()=>savePendingDistance(p.id)}>Lagra distanse</button></section>)}
      {canAfterEntry&&<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>}
      {topStats.length>0&&<div className="acta-overview">{topStats.map(stat=><div key={stat.label}><small>{stat.label}</small><strong>{stat.value}</strong></div>)}</div>}
      {resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).length>0&&<div className="workout-detail-stats">{resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).map(stat=><div key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>}
