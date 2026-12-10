@@ -50,8 +50,10 @@ def test(browser,size,role="admin",failed=False):
         if name=="profiles":
             if q.get("role")==["eq.member"]:
                 if role=="coach":
-                    coach_reads.append(q.get("id"))
-                    return reply([m for m in members if m["id"] in assigned] if q.get("id")==["in.("+",".join(assigned)+")"] else [])
+                    values=next((value for value in q.get("id",[]) if value.startswith("in.(")),"")
+                    scope=set(values[4:-1].split(",")) if values.startswith("in.(") else set()
+                    coach_reads.append(scope)
+                    return reply([m for m in members if m["id"] in scope])
                 return reply(members)
             return reply(profile if single else [profile])
         if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
@@ -78,7 +80,7 @@ def test(browser,size,role="admin",failed=False):
     elif role=="coach":
         expect(dialog.get_by_text("Ingen statussvar ventar på vurdering.")).to_be_visible()
         expect(dialog.get_by_text("Prøvekunde 15",exact=True)).to_have_count(0)
-        assert coach_reads
+        assert coach_reads and all(scope==set(assigned) for scope in coach_reads),coach_reads
     else:
         search.fill("14")
         expect(dialog.get_by_text("Ingen kundar passar søket.")).to_be_visible()
