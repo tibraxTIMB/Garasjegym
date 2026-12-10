@@ -62,6 +62,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState('')
   const [error,setError]=useState('')
+  const [bookingFeedback,setBookingFeedback]=useState(null)
   const [notice,setNotice]=useState('')
   const [showCreate,setShowCreate]=useState(false),[selectedClass,setSelectedClass]=useState(null),[editClass,setEditClass]=useState(null)
   const [title,setTitle]=useState('')
@@ -208,6 +209,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
 
   async function book(item){
     if(!beginAction(item.id))return
+    setBookingFeedback(null)
     try{
       const {data,error:e}=await supabase.rpc('book_class',{p_class_id:item.id})
       if(e)throw e
@@ -222,12 +224,18 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   async function cancel(item){
     const booking=mine.find(b=>b.class_id===item.id&&['confirmed','pending','waitlist'].includes(b.status))
     if(!booking||!beginAction(item.id))return
+    setBookingFeedback(null)
     try{
-      const {error:e}=await supabase.from('class_bookings').update({status:'cancelled'}).eq('id',booking.id)
+      const {data:rows,error:e}=await supabase.from('class_bookings').update({status:'cancelled'})
+        .eq('id',booking.id).eq('class_id',item.id).in('status',['confirmed','pending','waitlist'])
+        .select('id,status')
       if(e)throw e
-      setNotice(booking.status==='waitlist'?'Du er fjerna frå ventelista.':'Påmeldinga er avbestilt.')
-      await load()
-    }catch(e){setError(e.message||'Kunne ikkje avbestilla.')}
+      const saved=rows?.length===1?rows[0]:null
+      if(saved?.id!==booking.id||saved.status!=='cancelled')throw Error('Kunne ikkje stadfesta avmeldinga. Sjekk påmeldinga før du prøver igjen.')
+      setMine(rows=>rows.map(row=>row.id===saved.id?{...row,status:'cancelled'}:row))
+      setBookingFeedback({classId:item.id,notice:booking.status==='waitlist'?'Du er fjerna frå ventelista.':'Påmeldinga er avbestilt.'})
+      await load(true)
+    }catch(e){setBookingFeedback({classId:item.id,error:e.message||'Kunne ikkje avbestilla.'})}
     finally{endAction()}
   }
   function resetCreateDraft(){
@@ -308,13 +316,14 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   }
   async function cancelClass(item){
     if(!staff||!beginAction('cancel-'+item.id))return
+    setBookingFeedback(null)
     try{
       if(!await confirmation.ask({title:'Avlysa gruppetimen?',message:item.title+' · Påmelde og venteliste får varsel. Påmeldingane blir avslutta.',confirmLabel:'Avlys time',danger:true}))return
       const {data,error:e}=await supabase.rpc('cancel_class',{p_class_id:item.id,p_note:'Avlyst av instruktør/admin'})
       if(e)throw e
       setNotice('Gruppetimen er avlyst. '+(Number(data)||0)+' deltakarar er varsla.')
       setEditClass(null);setSelectedClass(null);await load()
-    }catch(e){setError(e.message||'Kunne ikkje avlysa gruppetimen.')}
+    }catch(e){setBookingFeedback({classId:item.id,error:e.message||'Kunne ikkje avlysa gruppetimen.'})}
     finally{endAction()}
   }
   async function deleteClass(item){
@@ -414,6 +423,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     <Notifications compact hideWhenEmpty context="group"/>
     <div className="training-heading"><div><div className="section-kicker">GARASJEGYM · TIMEPLAN</div><h3>Gruppetimar</h3></div>{staff&&<div className="class-wizard-actions">{!showCreate&&<button type="button" className="primary-button" onClick={startOpenGym}>Opne garasjen</button>}<button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={()=>showCreate?cancelCreate():setShowCreate(true)}><Plus size={15}/> {showCreate?'Avbryt oppretting':'Ny time'}</button></div>}</div>
     {error&&<div className="auth-error" role="alert">{error}</div>}
+    {bookingFeedback&&bookingFeedback.classId!==selectedClass?.id&&<div className={bookingFeedback.error?'auth-error':'auth-message'} role={bookingFeedback.error?'alert':'status'}>{bookingFeedback.error||bookingFeedback.notice}</div>}
     {notice&&<div className="auth-message" role="status"><CheckCircle2 size={15}/> {notice}</div>}
     {showCreate&&staff&&quickOpenGym&&<form className="booking-create class-wizard" onSubmit={create}><h3>Spontan Open Gym</h3><small>Vanleg gruppetime med påmelding. Kontroller tid og kapasitet. Ingen blir automatisk påmelde.</small><label>Namn<input required value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Start<DnaDateTimeInput type="datetime-local" required value={startsAt} onChange={e=>setStartsAt(e.target.value)}/></label><div className="engine-fields"><label>Minutt<input type="number" min="5" max="300" required value={duration} onChange={e=>setDuration(e.target.value)}/></label><label>Plassar<input type="number" min="1" max="100" required value={capacity} onChange={e=>setCapacity(e.target.value)}/></label></div><label>Info (valfritt)<textarea rows="2" value={description} onChange={e=>setDescription(e.target.value)}/></label><label><input type="checkbox" checked={publishOnCreate} onChange={e=>setPublishOnCreate(e.target.checked)}/> Publiser i timeplanen for medlemer</label><div className="class-wizard-actions"><button type="button" className="secondary-button" disabled={busy==='create'} onClick={cancelCreate}>Avbryt</button><button type="submit" className="primary-button" disabled={busy==='create'}>{busy==='create'?'Lagrar …':publishOnCreate?'Opprett og publiser':'Lagre utkast'}</button></div></form>}
     {showCreate&&staff&&!quickOpenGym&&<form className="booking-create class-wizard" onSubmit={create}>
@@ -445,7 +455,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
       const booking=mine.find(x=>x.class_id===item.id&&['confirmed','pending','waitlist'].includes(x.status))
       const live=liveSessions.find(x=>x.class_id===item.id&&['active','paused'].includes(x.status))
       const finishedSession=liveSessions.find(x=>x.class_id===item.id&&x.status==='finished')
-      return <GroupClassDetails key={item.id} item={item} booking={booking} attendeeCount={attendeeCountFor(item.id)}
+      return <GroupClassDetails key={item.id} item={item} booking={booking} feedback={bookingFeedback?.classId===item.id?bookingFeedback:null} attendeeCount={attendeeCountFor(item.id)}
         instructor={instructorNameFor(item.instructor_id)} staff={staff} busy={busy} live={live} finishedSession={finishedSession} wods={wods}
         onClose={()=>setSelectedClass(null)} onOpenWod={onOpenWod} onBook={()=>book(item)} onCancelBooking={()=>cancel(item)}
         onEdit={()=>{setSelectedClass(null);setEditClass({...item,starts_at:toLocalDateTimeInput(item.starts_at),wod_ids:item.wod_ids||[]})}}

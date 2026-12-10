@@ -13,7 +13,7 @@ HOST="formwerk-audit.supabase.test"
 def uid(n):return f"00000000-0000-4000-8000-{n:012}"
 def enc(obj):return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
 
-def test(browser,size,staff,baseline=False):
+def test(browser,size,staff,baseline=False,cancel_mode="success"):
     cx=browser.new_context(viewport={"width":size[0],"height":size[1]},locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block")
     actor=uid(1 if staff else 2)
     user={"id":actor,"aud":"authenticated","role":"authenticated","email":"fixture@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
@@ -24,7 +24,7 @@ def test(browser,size,staff,baseline=False):
     event={"id":uid(3),"title":"Trening, liten test av kapasitet.","type":"Gruppetime","capacity":12,"starts_at":"2026-12-11T09:00:00Z","duration_minutes":60,"description":"Time for å gjennomføra ein liten test av kapasitet. 4 × 4 min AMRAP.","wod_ids":[uid(4)],"published":True,"instructor_id":None,"cancelled_at":None,"prep_text":None,"main_text":None,"finish_text":None,"coach_notes":"Internt prøvenotat"}
     wod={"id":uid(4),"name":"Wilde Koloss","format":"AMRAP","duration_minutes":4,"movements":"5 burpees","timer_settings":{},"is_published":True,"is_archived":False}
     booking={"id":uid(5),"class_id":uid(3),"member_id":actor,"status":"confirmed","attendance_status":None}
-    off,errors,writes=[],[],[]
+    off,errors,writes,attempts,reads=[],[],[],[],[]
     def route(r):
         req=r.request;url=urlparse(req.url);name=url.path.rsplit("/",1)[-1];q=parse_qs(url.query)
         if req.url.startswith(BASE+"/"):return r.continue_()
@@ -38,15 +38,27 @@ def test(browser,size,staff,baseline=False):
         if req.method=="POST" and name=="book_class":
             assert not staff and req.post_data_json=={"p_class_id":uid(3)}
             booking["status"]="confirmed";writes.append("book");return reply([{"booking_status":"confirmed"}])
+        if req.method=="POST" and name=="cancel_class" and cancel_mode=="staff-rejected":
+            assert staff and req.post_data_json["p_class_id"]==uid(3)
+            attempts.append("cancel-class");return reply({"message":"Prøveavslag: kan ikkje avlysa timen."},403)
         if req.method=="PATCH" and name=="class_bookings":
-            assert not staff and q.get("id")==["eq."+uid(5)] and req.post_data_json=={"status":"cancelled"}
-            booking["status"]="cancelled";writes.append("unbook");return reply({})
+            assert not staff and q.get("id")==["eq."+uid(5)] and q.get("class_id")==["eq."+uid(3)]
+            assert q.get("status")==["in.(confirmed,pending,waitlist)"] and q.get("select")==["id,status"]
+            assert req.post_data_json=={"status":"cancelled"} and "return=representation" in req.headers.get("prefer","")
+            attempts.append("unbook")
+            if cancel_mode=="rejected":return reply({"message":"Prøveavslag: kan ikkje melda deg av."},403)
+            if cancel_mode=="zero":return reply([])
+            booking["status"]="cancelled";writes.append("unbook")
+            row={"id":booking["id"],"status":booking["status"]}
+            return reply([row])
         if req.method!="GET":off.append((req.method,req.url));return reply({},403)
         single="object" in req.headers.get("accept","")
         if name=="user":return reply(user)
         if name=="profiles":return reply(person if single else [person])
         if name=="classes":return reply(event if single else [event])
-        if name=="class_bookings":return reply([booking] if q.get("member_id")==["eq."+actor] or staff else [])
+        if name=="class_bookings":
+            if q.get("member_id")==["eq."+actor]:reads.append(booking["status"])
+            return reply([booking] if q.get("member_id")==["eq."+actor] or staff else [])
         if name=="wods":return reply(wod if single else [wod])
         if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
         return reply(None if single else [])
@@ -89,19 +101,34 @@ def test(browser,size,staff,baseline=False):
         sheet.get_by_role("button",name="Avlys gruppetime").click()
         confirm=page.get_by_role("alertdialog",name="Avlysa gruppetimen?")
         expect(confirm).to_be_visible()
-        confirm.get_by_role("button",name="Avbryt",exact=True).click()
+        if cancel_mode=="staff-rejected":
+            confirm.get_by_role("button",name="Avlys time",exact=True).click()
+            expect(sheet.get_by_role("alert")).to_contain_text("Prøveavslag: kan ikkje avlysa timen.")
+            assert attempts==["cancel-class"] and not writes
+        else:confirm.get_by_role("button",name="Avbryt",exact=True).click()
         assert not writes
     else:
         expect(sheet.get_by_text("Administrasjon",exact=True)).to_have_count(0)
         expect(sheet.get_by_text("Internt prøvenotat")).to_have_count(0)
         sheet.get_by_role("button",name="Meld deg av").click()
-        sheet.get_by_role("button",name="Meld på denne timen").click()
-        expect(sheet.get_by_text("Du er påmeld",exact=True)).to_be_visible()
-        assert writes==["unbook","book"]
+        if cancel_mode in ("zero","rejected"):
+            message="Kunne ikkje stadfesta avmeldinga." if cancel_mode=="zero" else "Prøveavslag: kan ikkje melda deg av."
+            expect(sheet.get_by_role("alert")).to_contain_text(message)
+            expect(sheet.get_by_text("Du er påmeld",exact=True)).to_be_visible()
+            expect(sheet.get_by_text("Påmeldinga er avbestilt.",exact=True)).to_have_count(0)
+            assert not writes and booking["status"]=="confirmed"
+        else:
+            expect(sheet.get_by_role("status").filter(has_text="Påmeldinga er avbestilt.")).to_be_visible()
+            expect(sheet.get_by_text("0/12 påmelde")).to_be_visible()
+            assert "cancelled" in reads and booking["status"]=="cancelled"
+            sheet.get_by_role("button",name="Meld på denne timen").click()
+            expect(sheet.get_by_text("Du er påmeld",exact=True)).to_be_visible()
+            assert writes==["unbook","book"]
+        assert attempts==["unbook"]
     wod_link.click()
     expect(page.get_by_role("heading",name="Wilde Koloss",exact=True).first).to_be_visible()
     assert not off and not errors,(off,errors)
-    print("group details, available actions and WOD route passed with synthetic data",flush=True)
+    print("group details, available actions, WOD route and cancellation",cancel_mode,"passed with synthetic data",flush=True)
     cx.close()
 
 if __name__=="__main__":
@@ -109,4 +136,4 @@ if __name__=="__main__":
         b=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
         if os.getenv("GROUP_BASELINE"):test(b,(320,568),True,baseline=True)
         else:
-            for size,staff in [((320,568),True),((390,844),True),((390,844),False),((1280,900),True)]:test(b,size,staff)
+            for size,staff,mode in [((320,568),True,"success"),((390,844),True,"staff-rejected"),((390,844),False,"success"),((390,844),False,"zero"),((390,844),False,"rejected"),((1280,900),True,"success")]:test(b,size,staff,cancel_mode=mode)
