@@ -14,7 +14,7 @@ test('shared reps and independent male/female weight, decimal input',()=>{
 })
 test('metric and load semantics are unchanged',()=>{
  assert.deepEqual(compactDoseRows([row({}, {durationSeconds:'30'},'time')],'rx')[0].cells.map(x=>x.id),['time'])
- assert.deepEqual(compactDoseRows([row({}, {reps:'8',loadMode:'rir',rirRange:'2–4'},null,{load:true})],'rx')[0].cells.map(x=>x.id),['reps'])
+ assert.deepEqual(compactDoseRows([row({}, {reps:'8',loadMode:'rir',rirRange:'2–4'},null,{load:true})],'rx')[0].cells.map(x=>x.id),['reps','rir'])
  const [r]=compactDoseRows([row({rowUnit:'min',rowValue:'2'}, {},'rowing')],'rx')
  assert.equal(r.cells[0].kind,'row');assert.equal(r.cells[0].patch('2.5').durationSeconds,'150')
  const [s]=compactDoseRows([row({rowUnit:'min'}, {durationSeconds:'90'},'rowing')],'scaled')
@@ -58,4 +58,17 @@ test('DOSIERWERK: compact numeric cells reject fractions in integer fields, expo
  for(const v of ['1e1',' ','+5','0x10','-1','2001'])assert.equal(doseKeyAllowed(v,decimal),false)
  for(const v of ['','0','30'])assert.equal(doseKeyAllowed(v,integer),true)
  for(const v of ['','0','22.','22.5'])assert.equal(doseKeyAllowed(v,decimal),true)
+})
+
+test('RIR is edited in the same keypad cell; incomplete or reversed ranges never save',()=>{
+ const [r]=compactDoseRows([row({}, {reps:'8',loadMode:'rir',rirRange:'2–4'},null,{load:true})],'rx')
+ const cell=r.cells.find(c=>c.id==='rir')
+ assert.equal(cell.pattern,true);assert.equal(cell.value,'2–4');assert.equal(r.special,'')
+ const first=flowKeyValue(cell.value,'2',{pattern:true,fresh:true}),separator=flowKeyValue(first,'-',{pattern:true}),end=flowKeyValue(separator,'4',{pattern:true})
+ assert.equal(end,'2-4');assert.equal(doseKeyAllowed(separator,cell,{partial:true}),true);assert.equal(doseKeyAllowed(separator,cell),false)
+ for(const value of ['4-2','3-','-2','2-4-6','1.5','31'])assert.equal(doseKeyAllowed(value,cell),false)
+ for(const value of ['','0','2','2–4','3-10','-1'])assert.equal(doseKeyAllowed(value,cell),true)
+ assert.equal(doseKeyAllowed('8-1',cell,{partial:true}),true);assert.equal(doseKeyAllowed('8-1',cell),false)
+ assert.equal(doseKeyAllowed('-',cell,{partial:true}),true);assert.equal(doseKeyAllowed('-',cell),false)
+ assert.deepEqual(cell.patch('2–4'),{rirRange:'2-4',rir:''})
 })
