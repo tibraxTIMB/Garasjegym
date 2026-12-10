@@ -29,7 +29,7 @@ permissions:
 jobs:
   production-candidate:
     name: Build and verify against the designated new STURMKOPF database
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: v2
