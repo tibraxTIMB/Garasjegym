@@ -9,7 +9,9 @@ def exercise(page,name):
     picker=page.get_by_role("region",name="Vel øvingar til WOD")
     picker.get_by_role("searchbox").fill(name)
     picker.get_by_role("searchbox").press("Enter")
-    picker.locator(".wod-exercise-card").filter(has=page.get_by_text(name,exact=True)).locator(".wod-add-button").tap()
+    add=picker.locator(".wod-exercise-card").filter(has=page.get_by_text(name,exact=True)).locator(".wod-add-button")
+    expect(add).to_be_visible()
+    add.tap()
     picker.locator(".wod-library-ok-top").tap()
 def run(page):
     page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder&inline-row=1",wait_until="domcontentloaded")
@@ -74,10 +76,49 @@ def run(page):
     assert score["value"]==917 and score["unit"]=="m",score
 
 
+def legacy(page):
+    url=BASE+"/ui-audit.html?scenario=audit-direct-edit&screen=direct-edit&legacy-row=1"
+    page.goto(url,wait_until="domcontentloaded")
+    def edit():
+        card=page.get_by_role("dialog",name="WOD-kort: Testøkt med gammal 500 meter")
+        button(card,"Rediger WOD").tap()
+        return page.get_by_role("region",name="Direkte WOD-redigering")
+    editor=edit()
+    row=button(editor,"Dosering · Row")
+    expect(row).to_have_text("500 m")
+    row.tap()
+    panel=page.get_by_role("dialog",name="Row",exact=True)
+    expect(panel.get_by_label("Meter",exact=True)).to_have_value("500")
+    button(panel,"Maks meter på klokka").tap()
+    expect(panel.get_by_label("Sekund",exact=True)).to_have_value("240")
+    expect(panel.get_by_text("Resultat: Total distanse",exact=True)).to_be_visible()
+    button(panel,"Ferdig").tap()
+    expect(row).to_have_text("4:00")
+    expect(editor.get_by_text("500 m",exact=True)).to_have_count(0)
+    button(editor,"Lagre endringar").tap()
+    page.wait_for_function("sessionStorage.getItem('gg.audit.legacy-row')!==null")
+    saved=page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.legacy-row'))")
+    assert saved["id"]=="audit-direct-edit",saved
+    schema=saved["timer_settings"]["workout_schema"]
+    assert schema["composite_blocks"][1]["scoreMode"]=="distance" and schema["composite_blocks"][1]["duration_seconds"]==240
+    dose=next(x for x in schema["items"] if x["exercise_name"]=="Row")
+    assert dose["row_unit"]=="s" and dose["row_value"]==240 and dose["meters"] is None and "500" not in saved["movements"]
+    assert all(not x["distanceMeters"] for x in dose["levels"].values()),dose
+    page.reload(wait_until="domcontentloaded")
+    editor=edit()
+    row=button(editor,"Dosering · Row")
+    expect(row).to_have_text("4:00")
+    row.tap()
+    expect(panel.get_by_label("Sekund",exact=True)).to_have_value("240")
+    expect(button(panel,"Maks meter på klokka")).to_have_attribute("aria-pressed","true")
+    expect(panel.get_by_label("Meter",exact=True)).to_have_count(0)
+
+
 with sync_playwright() as pw:
     chrome=os.environ.get("CHROMIUM_PATH")
     browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-    for width,height in [(390,844),(320,568)]:
+    for width,height,journey in [(390,844,run),(320,568,run),(390,844,legacy)]:
+        if os.environ.get("INLINE_ROW_LEGACY_ONLY") and journey is not legacy: continue
         cx=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
         off=[]; errors=[]
         def route(r):
@@ -86,10 +127,10 @@ with sync_playwright() as pw:
         cx.route("**/*",route)
         page=cx.new_page();page.set_default_timeout(7000)
         page.on("pageerror",lambda error:errors.append(str(error)))
-        try:run(page)
+        try:journey(page)
         except Exception:
             print(page.locator("body").aria_snapshot(),flush=True)
             raise
         assert not off and not errors,(off,errors)
-        print(width,"PASS: inline 4-minute row, no 500 m, correct serialized clock and distance result UI",flush=True)
+        print(width,journey.__name__,"PASS: inline 4-minute row, no 500 m, correct serialized clock and distance result UI",flush=True)
         cx.close()

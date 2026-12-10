@@ -56,6 +56,13 @@ function auditWarmupWod(){
  return {id:'audit-zuendung',name:'Audit ZÜNDUNG',format:'Samansett økt',category:'main',duration_minutes:Math.ceil(duration/60),movements:'Oppvarming og hovudøkt',is_published:true,is_archived:false,created_by:'demo-admin',timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:duration,library_category:'standard',items,composite_blocks:blocks,wod_engine:{version:2,participation:'individual',participant_count:1,collaboration:'solo',blocks}}}}
 }
 function auditDirectEditWod(){
+ if(new URLSearchParams(location.search).get('legacy-row')==='1'){
+  const saved=sessionStorage.getItem('gg.audit.legacy-row')
+  if(saved)return JSON.parse(saved)
+  const blocks=[{id:'a',title:'Del A',format:'AMRAP',minutes:4,transitionMode:'manual'},{id:'b',title:'Del B',format:'AMRAP',minutes:4,transitionMode:'manual'}]
+  const items=[{exercise_id:'audit-legacy-squat',exercise_name:'Air Squat',block_id:'a',sort_order:1,reps:10},{exercise_id:'audit-legacy-row',exercise_name:'Row',equipment:'Romaskin',block_id:'b',sort_order:2,row_unit:'m',row_value:500,meters:500,levels:Object.fromEntries(['rx','scaled','foundation'].map(level=>[level,{distanceMeters:'500'}]))}]
+  return {id:'audit-direct-edit',name:'Testøkt med gammal 500 meter',format:'Samansett økt',category:'main',duration_minutes:8,movements:'Air Squat; Row – 500 m',is_published:false,is_archived:false,created_by:'demo-admin',timer_settings:{workout_schema:{format:'Samansett økt',duration_seconds:480,library_category:'standard',items,composite_blocks:blocks}}}
+ }
  const names=['Row','Shoulder pass-through','Thread the needle','Front squat','Air Squat']
  const dose=[{durationSeconds:'240',distanceMeters:'500'},{reps:'6',durationSeconds:'45'},{reps:'6',durationSeconds:'45'},{reps:'5'},{reps:'10'}]
  const catalog=names.map((name,i)=>({id:'audit-direct-ex-'+i,name,equipment:i===0?'Romaskin':i===3?'Vektstong':'Kroppsvekt',category:i===0?'Kondisjon':i===1||i===2?'Mobilitet':'Styrke'}))
@@ -182,6 +189,12 @@ function query(table) {
         const next=rows.map(r=>matching.includes(r)?{...r,...input}:r)
         sessionStorage.setItem(key,JSON.stringify(next));return {data:next.filter(r=>matching.some(row=>row.id===r.id)),error:null}
       }
+    }
+    if(table==='wods'&&operation==='update'&&scenario()==='audit-direct-edit'&&new URLSearchParams(location.search).get('legacy-row')==='1'){
+      const previous=auditDirectEditWod()
+      if(!filters.every(fn=>fn(previous)))return {data:[],error:null}
+      const row={...previous,...input}
+      sessionStorage.setItem('gg.audit.legacy-row',JSON.stringify(row));return {data:[row],error:null}
     }
     if (operation === 'insert') {
       const data = {...input,id:'receipt-demo-'+(maintenanceLogs.length+1),completed_at:new Date().toISOString()}
