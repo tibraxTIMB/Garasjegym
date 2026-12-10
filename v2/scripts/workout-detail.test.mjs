@@ -536,3 +536,19 @@ test('performed ACTA correction requires a valid owner and preserves exact serve
  assert.doesNotMatch(save,/\.eq\('result_data'/)
  assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',session\.user\.id\)/)
 })
+
+
+test('deferred watch rowing distance updates only exact saved block and preserves other scores',async()=>{
+ const {pendingWatchDistances,watchDistancePatch,watchAfterEntryComplete}=await import('../src/lib/watchAfterEntry.js')
+ const format='Samansett økt'
+ const data={source:'handgelenk',version:3,format,participation_verified:'individual',completed:false,completion_status:'incomplete',
+ wod_engine:{blocks:[{id:'a',format:'AMRAP'},{id:'b',format:'AMRAP'},{id:'c',format:'AMRAP',scoreMode:'distance'}]},
+ block_summary:[{id:'a',completed:true,roundsCompleted:5,extra_reps:1},{id:'b',completed:true,roundsCompleted:6,extra_reps:0},{id:'c',format:'AMRAP',elapsed:240,completed:true,score_pending:true,scoreMode:'distance',distance:null}]}
+ const w={format,result_data:data};const before=JSON.stringify(w);
+ assert.equal(pendingWatchDistances(data).length,1);assert.equal(watchAfterEntryComplete(data,data.block_summary,format),false)
+ for(const bad of ['',-1,'NaN',1000001])assert.throws(()=>watchDistancePatch(w,'c',bad))
+ assert.throws(()=>watchDistancePatch(w,'b',100))
+ const p=watchDistancePatch(w,'c','912.5').result_data;
+ assert.equal(JSON.stringify(w),before);assert.deepEqual(p.block_summary.slice(0,2),data.block_summary.slice(0,2));assert.equal(p.block_summary[2].distance,912.5);assert.equal(p.block_primary_results[0].value,912.5);assert.equal(p.completed,true);assert.equal(pendingWatchDistances(p).length,0)
+ const partial=structuredClone(w);partial.result_data.block_summary[2].completed=false;assert.equal(watchDistancePatch(partial,'c',0).result_data.completed,false)
+});
