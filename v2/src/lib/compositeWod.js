@@ -73,8 +73,8 @@ export function compositeTotalSeconds(blocks) {
   (index<(blocks.length-1)?compositeTransitionSeconds(block):0),0)
 }
 
-export function validateCompositeBlocks(blocks,items=[],{allowSingle=false}={}) {
- if (!Array.isArray(blocks) || blocks.length<(allowSingle?1:2) || blocks.length>8) return allowSingle?'Vel 1–8 delar.':'Ei samansett økt må ha 2–8 delar.'
+export function validateCompositeBlocks(blocks,items=[]) {
+ if (!Array.isArray(blocks) || blocks.length<2 || blocks.length>8) return 'Ei samansett økt må ha 2–8 delar.'
  const ids=new Set()
  for (const [index,block] of blocks.entries()) {
   const title=block?.title||'Del '+(index+1)
