@@ -108,13 +108,7 @@ export function validateActivityMetrics(raw){
 export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  if(!uuid(saveToken)||!/^\d{4}-\d{2}-\d{2}$/.test(workoutDate)||!plan?.parts?.length||result?.planId!==plan.planId||!Array.isArray(result.parts)||result.parts.length>plan.parts.length)fail('Invalid result identity');
  const activityMetrics=validateActivityMetrics(result.activityMetrics);
- let nativeRecording=null;
- if(result.nativeRecording!=null){
-  const n=result.nativeRecording;
-  if(n.saved!==true||!whole(n.startEpoch,946684800,4102444800)||typeof result.attemptId!=='string'||result.attemptId.split('-')[0]!==String(n.startEpoch))fail('Invalid native recording identity');
-  nativeRecording={start_epoch:n.startEpoch,saved:true};
- }
- const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false,lastTimedEnd=0;
+ const exercises=[],summary=[],snapshots=[];let elapsed=0,measured=false;
  for(const [i,part] of plan.parts.entries()){
    const r=result.parts[i];if(!r)break;
    if(r.id!==part.id||!whole(r.elapsed,0,86400)||!['completed','time_cap','incomplete'].includes(r.status)||!Array.isArray(r.sets)||r.sets.length>120)fail('Invalid part result');
@@ -126,13 +120,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    for(const set of r.sets){
      if(!actual.has(set.key)||set.confirmed!==true||!whole(set.reps,1,2000))fail('Only confirmed planned-exercise sets');
      const kg=set.kg;if(kg!==null&&(!Number.isFinite(kg)||kg<0||kg>1000))fail('Invalid load');
-     const evidence={reps:set.reps,load_kg:kg??null};
-     if(set.timing!=null&&nativeRecording){
-      const t=set.timing;
-      if(part.mode!==6||part.items.length!==1||!whole(t.offsetSeconds,0,86400)||!whole(t.durationSeconds,1,3600)||t.offsetSeconds<lastTimedEnd||t.offsetSeconds+t.durationSeconds>86400)fail('Invalid measured strength set timing');
-      evidence.garmin_timing={offset_seconds:t.offsetSeconds,duration_seconds:t.durationSeconds};lastTimedEnd=t.offsetSeconds+t.durationSeconds;
-     }
-     actual.get(set.key).push(evidence);measured=true;
+     actual.get(set.key).push({reps:set.reps,load_kg:kg??null});measured=true;
    }
    let rounds=null,extra=null;
    if(part.mode===0&&!part.warm){
@@ -150,7 +138,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:part.deferredScore==='distance'?r.status==='completed'&&r.elapsed===part.seconds:r.status==='completed',roundsCompleted:rounds,extra_reps:extra,...(part.deferredScore==='distance'?{scoreMode:'distance',distance:null,score_pending:true}:{})});
    if(!part.warm)for(const item of part.items){
      const sets=actual.get(item.key);
-     exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets:sets.map(({garmin_timing,...s})=>s)});
+     exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets});
      snapshots.push({block_id:part.id,exercise_name:item.name,sets});
    }
  }
@@ -160,5 +148,5 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
    score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
-   result_data:{...(nativeRecording?{native_recording:nativeRecording}:{}),...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
+   result_data:{...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
 }
