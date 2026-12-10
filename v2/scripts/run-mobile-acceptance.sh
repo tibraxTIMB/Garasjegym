@@ -89,6 +89,8 @@ for test in acta-clear-set acta-timer-origin acta-amrap-completion acta-amrap-ac
   python3 "scripts/$test-browser-test.py"
 done | tee "$logs/timer-builder.log"
 python3 scripts/composite-fullscreen-browser-test.py | tee "$logs/warmup-fullscreen.log"
+GG_RIR_AUDIT_BASE="http://127.0.0.1:$ACTA_PORT" python3 scripts/compact-rir-browser-test.py | tee "$logs/compact-rir.log"
+WOD_DRAFT_AUDIT_PORT="$ACTA_PORT" python3 scripts/wod-session-draft-browser-test.py | tee "$logs/wod-draft-rir.log"
 python3 scripts/group-booking-trust-browser.py >"$logs/group-member.log" 2>&1
 python3 scripts/staff-class-edit-browser.py >"$logs/group-staff.log" 2>&1
 python3 scripts/staff-group-attendance-browser.py >"$logs/group-attendance.log" 2>&1

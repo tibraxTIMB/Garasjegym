@@ -15,6 +15,24 @@ def button(page,label):
 def draft(page, account='demo-admin'):
     return page.evaluate('(key)=>JSON.parse(sessionStorage.getItem(key))',PREFIX+account)
 
+def rir_value(page, expected, keys=()):
+    grid=page.get_by_role('region',name='Snøggdosering',exact=True)
+    levels=grid.get_by_role('group',name='Doseringsnivå')
+    if keys:
+        button(levels,'Alle nivå').tap()
+        grid.get_by_role('combobox',name='Front Squat · RX · belastningstype',exact=True).select_option('rir')
+    button(levels,'RX').tap()
+    cell=grid.locator('.gg-compact-cell').filter(has=page.get_by_text('RIR',exact=True)).get_by_role('button')
+    expect(cell).to_have_count(1)
+    if keys:
+        cell.tap()
+        pad=grid.get_by_role('group',name='Snøggdosering · tastaturpanel')
+        for key in keys:
+            button(pad,key).tap()
+        button(pad,'Lukk tastatur').tap()
+    expect(cell).to_have_text(expected)
+    assert grid.get_by_role('textbox').count()==0
+
 def build(page):
     button(page,'Chipper').tap()
     page.get_by_role('textbox').first.fill(NAME)
@@ -55,6 +73,8 @@ with sync_playwright() as pw:
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.goto(URL,wait_until='domcontentloaded')
         build(page)
+        expected, keys=('2-4',('2','−','4')) if width<500 else ('-1',('−','1'))
+        rir_value(page,expected,keys)
         original=draft(page)
         # Visiting another account in the same tab must neither show nor replace it.
         page.goto(BASE+'/ui-audit.html?scenario=audit-draft-other&screen=builder',wait_until='domcontentloaded')
@@ -68,6 +88,7 @@ with sync_playwright() as pw:
         expect(page.get_by_text(RESTORED,exact=True)).to_be_visible()
         expect(page.locator('.gg-sixstep-header strong')).to_have_text(NAME)
         expect(button(page,'Front Squat · Reps · 14')).to_be_visible()
+        rir_value(page,expected)
         assert draft(page)==original
 
         # A rejected discard confirmation must keep the draft.
@@ -93,6 +114,6 @@ with sync_playwright() as pw:
         expect(button(page,'Chipper')).to_be_visible()
         assert draft(page) is None
         assert not rejected and not errors,(rejected,errors)
-        print(f'{width}×{height} PASS: fresh authoring, account isolation, local reload, save and intentional discard (synthetic backend)')
+        print(f'{width}×{height} PASS: fresh authoring, account isolation, local reload of reps and RIR {expected}, save and intentional discard (synthetic backend)')
         ctx.close()
     browser.close()
