@@ -1,0 +1,112 @@
+"""Open group details from the actual built calendar with disposable fixtures."""
+import base64
+import datetime as dt
+import json
+import os
+import re
+import time
+from urllib.parse import parse_qs, urlparse
+from playwright.sync_api import expect, sync_playwright
+
+BASE="http://127.0.0.1:"+os.getenv("FORM_PORT","4270")
+HOST="formwerk-audit.supabase.test"
+def uid(n):return f"00000000-0000-4000-8000-{n:012}"
+def enc(obj):return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
+
+def test(browser,size,staff,baseline=False):
+    cx=browser.new_context(viewport={"width":size[0],"height":size[1]},locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block")
+    actor=uid(1 if staff else 2)
+    user={"id":actor,"aud":"authenticated","role":"authenticated","email":"fixture@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
+    expires=int(time.time())+3600
+    auth={"access_token":enc({"alg":"HS256","typ":"JWT"})+"."+enc({"sub":actor,"exp":expires})+".fixture","refresh_token":"fixture","expires_at":expires,"expires_in":3600,"token_type":"bearer","user":user}
+    cx.add_init_script("localStorage.setItem('sb-formwerk-audit-auth-token',"+json.dumps(json.dumps(auth))+")")
+    person={"id":actor,"role":"admin" if staff else "member","display_name":"Prøvebrukar","active":True,"membership_status":"approved"}
+    event={"id":uid(3),"title":"Trening, liten test av kapasitet.","type":"Gruppetime","capacity":12,"starts_at":"2026-12-11T09:00:00Z","duration_minutes":60,"description":"Time for å gjennomføra ein liten test av kapasitet. 4 × 4 min AMRAP.","wod_ids":[uid(4)],"published":True,"instructor_id":None,"cancelled_at":None,"prep_text":None,"main_text":None,"finish_text":None,"coach_notes":"Internt prøvenotat"}
+    wod={"id":uid(4),"name":"Wilde Koloss","format":"AMRAP","duration_minutes":4,"movements":"5 burpees","timer_settings":{},"is_published":True,"is_archived":False}
+    booking={"id":uid(5),"class_id":uid(3),"member_id":actor,"status":"confirmed","attendance_status":None}
+    off,errors,writes=[],[],[]
+    def route(r):
+        req=r.request;url=urlparse(req.url);name=url.path.rsplit("/",1)[-1];q=parse_qs(url.query)
+        if req.url.startswith(BASE+"/"):return r.continue_()
+        if url.hostname!=HOST:off.append(req.url);return r.abort()
+        def reply(data,status=200):return r.fulfill(status=status,content_type="application/json",body=json.dumps(data),headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET,HEAD,POST,PATCH,OPTIONS","content-range":"*/0"})
+        if req.method=="OPTIONS":return reply({})
+        if req.method=="HEAD":return reply([])
+        if req.method=="POST" and name=="get_class_attendance_counts":
+            return reply([{"class_id":uid(3),"confirmed_count":int(booking["status"]=="confirmed")}])
+        if req.method=="POST" and name=="get_member_workout_leaderboard":return reply([])
+        if req.method=="POST" and name=="book_class":
+            assert not staff and req.post_data_json=={"p_class_id":uid(3)}
+            booking["status"]="confirmed";writes.append("book");return reply([{"booking_status":"confirmed"}])
+        if req.method=="PATCH" and name=="class_bookings":
+            assert not staff and q.get("id")==["eq."+uid(5)] and req.post_data_json=={"status":"cancelled"}
+            booking["status"]="cancelled";writes.append("unbook");return reply({})
+        if req.method!="GET":off.append((req.method,req.url));return reply({},403)
+        single="object" in req.headers.get("accept","")
+        if name=="user":return reply(user)
+        if name=="profiles":return reply(person if single else [person])
+        if name=="classes":return reply(event if single else [event])
+        if name=="class_bookings":return reply([booking] if q.get("member_id")==["eq."+actor] or staff else [])
+        if name=="wods":return reply(wod if single else [wod])
+        if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
+        return reply(None if single else [])
+    cx.route("**/*",route)
+    page=cx.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
+    page.clock.set_fixed_time(dt.datetime(2026,12,10,10,tzinfo=dt.timezone.utc))
+    page.goto(BASE+"/Garasjegym/",wait_until="domcontentloaded")
+    if size[0]>=1000:
+        page.get_by_role("navigation",name="Hovudmeny").get_by_role("button",name="Timeplan og booking").click()
+    else:
+        page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Kalender").click()
+    page.get_by_role("tab",name="Gruppetimar").click()
+    card=page.get_by_role("button",name="Opne detaljar for Trening, liten test av kapasitet.")
+    card.click()
+    sheet=page.get_by_role("dialog",name="Detaljar om gruppetime")
+    expect(sheet.get_by_text("1/12 påmelde")).to_be_visible()
+    geom=sheet.evaluate("(el)=>({height:Math.round(el.getBoundingClientRect().height),scroll:el.scrollHeight-el.clientHeight, horizontal:el.scrollWidth-el.clientWidth})")
+    print(f"{size} {'PT' if staff else 'medlem'} baseline={baseline}: {geom}",flush=True)
+    if baseline:
+        cx.close();return
+    assert geom["height"]<=440 and geom["scroll"]<=2 and geom["horizontal"]<=2,geom
+    expect(sheet.get_by_role("button",name="Lukk",exact=True)).to_be_visible()
+    expect(sheet.get_by_text("Ikkje tildelt")).to_have_count(0)
+    wod_link=sheet.get_by_role("button",name="Opne WOD-kortet: Wilde Koloss")
+    expect(wod_link).to_be_visible()
+    assert wod_link.evaluate("(el)=>el.getBoundingClientRect().height<=72")
+    if staff:
+        expect(sheet.get_by_text("Internt prøvenotat")).not_to_be_visible()
+        expect(sheet.get_by_role("button",name="Avlys gruppetime")).not_to_be_visible()
+        sheet.get_by_text("Administrasjon",exact=True).click()
+        expect(sheet.get_by_text("Internt prøvenotat")).to_be_visible()
+        expect(sheet.get_by_text("Påmelde og venteliste")).to_be_visible()
+        expect(sheet.get_by_role("button",name="Møtt")).to_be_visible()
+        sheet.get_by_role("button",name="Rediger gruppetime").click()
+        expect(page.get_by_role("heading",name="Rediger gruppetime")).to_be_visible()
+        expect(sheet).to_have_count(0)
+        page.get_by_role("button",name="Avbryt endringar").click()
+        card.click()
+        sheet.get_by_text("Administrasjon",exact=True).click()
+        sheet.get_by_role("button",name="Avlys gruppetime").click()
+        confirm=page.get_by_role("alertdialog",name="Avlysa gruppetimen?")
+        expect(confirm).to_be_visible()
+        confirm.get_by_role("button",name="Avbryt",exact=True).click()
+        assert not writes
+    else:
+        expect(sheet.get_by_text("Administrasjon",exact=True)).to_have_count(0)
+        expect(sheet.get_by_text("Internt prøvenotat")).to_have_count(0)
+        sheet.get_by_role("button",name="Meld deg av").click()
+        sheet.get_by_role("button",name="Meld på denne timen").click()
+        expect(sheet.get_by_text("Du er påmeld",exact=True)).to_be_visible()
+        assert writes==["unbook","book"]
+    wod_link.click()
+    expect(page.get_by_role("heading",name="Wilde Koloss",exact=True).first).to_be_visible()
+    assert not off and not errors,(off,errors)
+    print("group details, available actions and WOD route passed with synthetic data",flush=True)
+    cx.close()
+
+if __name__=="__main__":
+    with sync_playwright() as p:
+        b=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
+        if os.getenv("GROUP_BASELINE"):test(b,(320,568),True,baseline=True)
+        else:
+            for size,staff in [((320,568),True),((390,844),True),((390,844),False),((1280,900),True)]:test(b,size,staff)

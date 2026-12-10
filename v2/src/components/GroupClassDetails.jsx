@@ -1,0 +1,54 @@
+import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbell, Play, Radio, Settings2, UserRound, Users, X } from 'lucide-react'
+import './group-class-details.css'
+
+export default function GroupClassDetails({item,booking,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
+ onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
+ const date=new Date(item.starts_at)
+ const future=date>new Date()
+ const program=(item.wod_ids||[]).map(id=>wods.find(w=>w.id===id)).filter(Boolean)
+ const textProgram=[['Oppvarming',item.prep_text],['Hovuddel',item.main_text],['Avslutning',item.finish_text]].filter(([,text])=>text)
+ const selfStatus=booking?.status==='waitlist'?'Du står på venteliste':booking?.status==='pending'?'Påmeldinga ventar':'Du er påmeld'
+ const kind=item.type&&item.type!=='Gruppetime'?item.type:'Gruppetime'
+ return <div className="modal-backdrop" role="presentation" onClick={onClose}>
+  <section className="booking-create class-detail-modal gg-group-sheet" role="dialog" aria-modal="true" aria-label="Detaljar om gruppetime" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();onClose()}}}>
+   <header className="gg-group-sheet-head"><div><span className="section-kicker">{kind}</span><h3>{item.title}</h3>
+     <span className="gg-group-date"><CalendarDays size={15} aria-hidden="true"/>{date.toLocaleDateString('nn-NO',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · {date.toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'})}</span></div>
+    <button type="button" className="gg-group-close" aria-label="Lukk" onClick={onClose}><X size={20}/></button>
+   </header>
+   <div className="gg-group-facts" aria-label="Om timen" role="group">
+    <span><Clock3 size={16} aria-hidden="true"/>{item.duration_minutes} min</span>
+    <span><Users size={16} aria-hidden="true"/>{attendeeCount}/{item.capacity} påmelde</span>
+    {item.instructor_id&&<span><UserRound size={16} aria-hidden="true"/>{instructor}</span>}
+   </div>
+   {item.cancelled_at&&<p className="auth-error" role="status">Gruppetimen er avlyst. {item.cancellation_note||''}</p>}
+   {!item.published&&!item.cancelled_at&&<p className="booking-draft">Utkast · ikkje synleg for medlemmar</p>}
+   {item.description&&<p className="gg-group-description">{item.description}</p>}
+   {(program.length>0||textProgram.length>0)&&<section className="gg-group-program" aria-label="Program for timen">
+    <h4><ClipboardList size={16} aria-hidden="true"/> Program for timen</h4>
+    {program.map(w=><button type="button" className="gg-group-wod-link" key={w.id} onClick={()=>onOpenWod?.(w.id,live?.id||finishedSession?.id||null)} aria-label={'Opne WOD-kortet: '+w.name}>
+     <Dumbbell size={18} aria-hidden="true"/><span><strong>{w.name}</strong><small>{w.format}{w.duration_minutes?' · '+w.duration_minutes+' min':''}</small></span><ChevronRight size={17} aria-hidden="true"/>
+    </button>)}
+    {textProgram.length>0&&<details className="gg-group-disclosure"><summary>Oppvarming og resten av programmet <ChevronDown size={16} aria-hidden="true"/></summary>
+     {textProgram.map(([label,text])=><div className="gg-group-program-part" key={label}><strong>{label}</strong><p>{text}</p></div>)}
+    </details>}
+   </section>}
+   {live&&<p className="gg-group-live" role="status"><Radio size={15} aria-hidden="true"/> Fellesøkta er {live.status==='paused'?'pausa':'i gang'}</p>}
+   {!live&&finishedSession&&<p className="gg-group-live"><Radio size={15} aria-hidden="true"/> Siste fellesøkt er avslutta</p>}
+   {!item.cancelled_at&&<div className="gg-group-booking">
+    {booking?<><span className="booking-confirmed">{selfStatus}</span><button type="button" className="secondary-button" disabled={busy===item.id} onClick={onCancelBooking}>Meld deg av</button></>
+    :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
+   </div>}
+   {staff&&<details className="gg-group-disclosure gg-group-admin">
+    <summary><Settings2 size={17} aria-hidden="true"/> Administrasjon <ChevronDown size={16} aria-hidden="true"/></summary>
+    {item.coach_notes&&<div className="gg-group-program-part"><strong>Interne instruktørnotat</strong><p>{item.coach_notes}</p></div>}
+    <div className="class-attendee-list"><b>Påmelde og venteliste</b>{attendanceList}</div>
+    <div className="gg-group-admin-actions">
+     <button type="button" className="secondary-button" onClick={onEdit}>Rediger gruppetime</button>
+     {!item.cancelled_at&&future&&!live&&<button type="button" className="secondary-button" onClick={onCancelClass}>Avlys gruppetime</button>}
+     <button type="button" className="secondary-button" onClick={onDelete}>Slett time</button>
+     {!live&&!item.cancelled_at&&!future&&<button type="button" className="secondary-button" onClick={onStartLive}><Play size={14}/> Start fellesøkt</button>}
+    </div>
+   </details>}
+  </section>
+ </div>
+}
