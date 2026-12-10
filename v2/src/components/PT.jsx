@@ -358,7 +358,7 @@ export default function PT({profile,coachMode=false,focusRequestId,onFocusConsum
    finally{setBusy('')}
   }
  async function saveNote(event){
-  event.preventDefault();setBusy('note');setError('');setNotice('')
+  event.preventDefault();if(!noteClient||!noteText.trim()){setError('Skriv eit notat før du lagrar.');return}setBusy('note');setError('');setNotice('')
   try{
    const {data:{user}}=await supabase.auth.getUser()
    const {error:e}=await supabase.from('pt_client_notes').insert({client_id:noteClient,coach_id:user.id,goals:noteGoals.trim(),note:noteText.trim(),follow_up_at:followUp?new Date(followUp).toISOString():null})
@@ -397,12 +397,12 @@ export default function PT({profile,coachMode=false,focusRequestId,onFocusConsum
   {false&&staff&&<section className="engine-section"><h4>Foreskriv WOD til PT-klient</h4><form className="admin-create-form" onSubmit={prescribeWorkout}><label>PT-klient<select required value={prescribeClient} onChange={e=>setPrescribeClient(e.target.value)}><option value="">Vel klient</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||'Utan namn'}</option>)}</select></label><label>WOD<select required value={prescribeWod} onChange={e=>setPrescribeWod(e.target.value)}><option value="">Vel WOD</option>{wodLibrary.map(w=><option key={w.id} value={w.id}>{w.name} · {w.format}</option>)}</select></label><label>Dato / tidspunkt (valfritt)<DnaDateTimeInput type="datetime-local" value={prescribeAt} onChange={e=>setPrescribeAt(e.target.value)}/></label><button className="primary-button" disabled={busy==='prescribe'||!prescribeClient||!prescribeWod}>Foreskriv WOD</button></form></section>}
   {staff&&activePanel==='notat'&&<section className="engine-section pt-notes-panel"><div className="engine-section-title"><div><h4>Trenarnotat</h4><p>Privat journal – berre synleg for trenarar og administratorar</p></div><span>{notes.filter(n=>n.client_id===activeClient).length} notat</span></div>
    <form className="admin-create-form pt-note-form" onSubmit={saveNote}>
-    <label>Fokus / mål<textarea rows="2" value={noteGoals} onChange={e=>setNoteGoals(e.target.value)} required placeholder="Kva arbeider kunden mot?"/></label>
-    <label>Trenaren si vurdering og tiltak<textarea rows="4" value={noteText} onChange={e=>setNoteText(e.target.value)} required placeholder="Observasjonar, progresjon, justeringar og avtalar …"/></label>
+    <label>Emne (valfritt)<input value={noteGoals} onChange={e=>setNoteGoals(e.target.value)} placeholder="T.d. Svart Kampfsau"/></label>
+    <label>Notat<textarea rows="4" value={noteText} onChange={e=>setNoteText(e.target.value)} required placeholder="Skriv om økta, observasjonar, avtalar eller anna du vil hugsa …"/></label>
     <CalendarSelect value={followUp} onChange={setFollowUp} label="Neste oppfølging (valfri)"/>
-    <button className="primary-button" disabled={busy==='note'||!noteClient}>Lagra trenarnotat</button>
+    <button className="primary-button" disabled={busy==='note'||!noteClient||!noteText.trim()}>Lagra notat</button>
    </form>
-   <div className="pt-note-history">{notes.filter(n=>n.client_id===activeClient).map(n=><article className="pt-note-card" key={n.id}><div className="pt-note-card-head"><div><span>TRENERJOURNAL</span><strong>{members.find(m=>m.id===n.coach_id)?.display_name||'Trenar'}</strong></div><time>{new Date(n.created_at).toLocaleString('nn-NO')}</time></div><p className="pt-note-goal"><b>Fokus:</b> {n.goals}</p><p>{n.note}</p>{n.follow_up_at&&<small>Neste oppfølging: {new Date(n.follow_up_at).toLocaleString('nn-NO')}</small>}</article>)}</div>
+   <div className="pt-note-history">{notes.filter(n=>n.client_id===activeClient).map(n=><article className="pt-note-card" key={n.id}><div className="pt-note-card-head"><div><span>TRENERJOURNAL</span><strong>{members.find(m=>m.id===n.coach_id)?.display_name||'Trenar'}</strong></div><time>{new Date(n.created_at).toLocaleString('nn-NO')}</time></div>{n.goals?.trim()&&<p className="pt-note-goal"><strong>{n.goals}</strong></p>}<p>{n.note}</p>{n.follow_up_at&&<small>Neste oppfølging: {new Date(n.follow_up_at).toLocaleString('nn-NO')}</small>}</article>)}</div>
   </section>}
   {(!staff||activePanel==='forespurnader')&&<section className="engine-section pt-requests-panel"><div className="engine-section-title"><div><h4>{staff?'PT-førespurnader':'Mine førespurnader'}</h4><p>{staff?'Førespurnader for aktiv kunde':'Status på dine førespurnader'}</p></div></div>
    {(()=>{const scoped=requests.filter(r=>!staff||r.member_id===activeClient),expired=scoped.filter(r=>isExpiredPtRequest(r)),own=scoped.filter(r=>showExpiredRequests||!isExpiredPtRequest(r)),active=own.filter(r=>!r.archived_at&&r.status==='pending'),approved=own.filter(r=>!r.archived_at&&r.status==='approved'),declined=own.filter(r=>!r.archived_at&&r.status==='declined'),archived=own.filter(r=>r.archived_at);return <>
