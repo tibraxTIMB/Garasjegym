@@ -18,7 +18,7 @@ import {ArrowLeft,CalendarDays,Check,ChevronDown,Clock3,Activity,FileText,Dumbbe
 import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories} from '../lib/prVictory.js'
-import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,reportUsesRoundScore} from '../lib/workoutDetail.js'
+import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,compactExerciseLoad,reportUsesRoundScore} from '../lib/workoutDetail.js'
 import {suggestedEmomSets,savedCorrectionSnapshotIndex,mergeSavedExerciseCorrections,performedCorrectionRevision,isLaterCorrectionRevision,performedEmomCorrectionParts,performedEmomCorrectionPatch,performedEmomCorrectionReadback,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
 import {cardParts,cardDose,cardTone,formatCardTime} from '../lib/wodCard.js'
 import './workout-detail.css'
@@ -59,11 +59,11 @@ function CompactReportRows({part,totals}){
   const total=unique(rows,name,r=>r.exercise_name||r.name)&&unique(calculated,name,r=>r.name)?calculated.find(t=>norm(t.name)===norm(name)):null
   if(total)matched.add(total)
   const derived=total&&result.reps==null
-  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived}
+  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived?total.reps:null)}
  })
  calculated.filter(t=>!matched.has(t)).forEach((t,index)=>entries.push({key:'calc-'+index,name:t.name,value:t.reps+' reps',derived:true}))
  if(!entries.length)return null
- return <span className="acta-compact-results">{entries.map(entry=><span className="acta-compact-row" key={entry.key}><span>{entry.name}</span><strong>{entry.value}{entry.derived&&<small> · utrekna reps</small>}</strong></span>)}</span>
+ return <span className="acta-compact-results">{entries.map(entry=><span className="acta-compact-row" key={entry.key}><span>{entry.name}</span><strong>{entry.value}{entry.derived&&<small> · utrekna reps</small>}{entry.loads?.map(load=><small className="acta-compact-load" key={load.unit}>{load.value.toLocaleString('nn-NO',{maximumFractionDigits:2})} {load.unit}{load.calculated?' · utrekna':''}</small>)}</strong></span>)}</span>
 }
 function ActaReport({report,historical,victories=[],performed=[]}){const labels=reportPartLabels(report.sections);return <section className="acta-report" aria-label="Treningsrapport per del"><small className="acta-kicker">ØKTDELAR</small>
  {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,amrap=isAmrap(p),scored=reportUsesRoundScore(p),totals=historical&&scored?reportRepTotals(p,s,report.level):null;const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0;const prs=victories.filter(v=>!p.warm&&p.rows.some(row=>String(row.exercise_name||'').toLowerCase()===String(v.name||'').toLowerCase()&&row.workout_sets?.some(set=>Number(set.reps)>0&&Number(set.load_kg)===Number(v.load_kg))));return <details key={p.id||i} className={'acta-part acta-accordion gg-wod-tone-'+cardTone(p)}>
