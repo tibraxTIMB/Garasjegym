@@ -237,7 +237,7 @@ test('FREIWERK admin keeps direct filters separate from protected membership cha
 test('MEISTERWERK: one contextual action, explicit client switch and guarded mutations',()=>{
  const studio=source('../src/components/PTStudio.jsx'),prep=source('../src/components/PTPreparation.jsx')
  assert.match(studio,/aria-label="Neste handling"/)
- assert.match(studio,/nextAppointment\?<><small>Neste PT-time<\/small><h3>/)
+ assert.match(studio,/nextAppointment\?<><h3>\{nextAppointment.title\}<\/h3><small>PT-time/)
  assert.match(studio,/nextAction.review\?<><h3>/)
  assert.match(studio,/setLocalAppointmentId\(nextAppointment.id\)/)
  assert.match(studio,/syncOpen&&typeof onPrepareSynchron==='function'&&<SynchronPreparation/)

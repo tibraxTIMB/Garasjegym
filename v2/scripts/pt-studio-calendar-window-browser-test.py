@@ -29,10 +29,12 @@ def test(browser,role,width,mode):
     member={"id":CLIENT,"display_name":"Syntetisk kunde","role":"member","active":True,"membership_status":"approved"}
     other={**member,"id":OTHER,"display_name":"Ikkje tildelt kunde"}
     opts={"starts_at":stamp(NOW+dt.timedelta(hours=2)),"duration_minutes":45,"status":"planned","attendance_status":"scheduled","capacity":1,"wod_ids":[],"updated_at":stamp(NOW)}
+    old_wod={"id":"wod-fixture","name":"Arkivstyrke","format":"AMRAP","duration_minutes":8,"movements":"Gammal øvingsliste som skal vere skjult"}
     appointment={"id":SLOT,"client_id":CLIENT,"title":"Dagens nøyaktige PT-time",**opts}
     history=[{"id":"history-"+str(i),"client_id":CLIENT,"title":"Gammal time "+str(i),**opts,"starts_at":stamp(NOW-dt.timedelta(days=150-i)),"status":"completed"} for i in range(120)]
-    fixture=[*history,appointment,{**appointment,"id":"cancelled","title":"Avlyst snarveg","status":"cancelled","starts_at":stamp(NOW+dt.timedelta(hours=1))},
+    fixture=[*history,appointment,{**appointment,"id":"cancelled","title":"Avlyst snarveg","status":"cancelled","wod_ids":[old_wod["id"]],"starts_at":stamp(NOW-dt.timedelta(hours=1))},
              {**appointment,"id":"foreign","title":"Framand snarveg","client_id":OTHER,"starts_at":stamp(NOW+dt.timedelta(hours=1))}]
+    if mode=="plan_first": appointment["starts_at"]=stamp(NOW+dt.timedelta(days=1))
     errors,off,writes,own_reads,coach_rosters=[],[],[],[],[]
     def route(r):
         req=r.request;u=urlparse(req.url)
@@ -49,6 +51,7 @@ def test(browser,role,width,mode):
         q=parse_qs(u.query);single="object" in req.headers.get("accept","")
         n=u.path.rsplit("/",1)[-1]
         if n=="user":return reply(user)
+        if n=="wods":return reply(old_wod if single else [old_wod])
         if n=="profiles":
             if q.get("role")==["eq.member"]:
                 if role=="coach":
@@ -92,18 +95,43 @@ def test(browser,role,width,mode):
     primary=page.get_by_role("region",name="Neste handling")
     owner_nav=page.get_by_role("navigation",name="Oppfølging for Syntetisk kunde")
     expect(owner_nav).to_be_visible()
+    if mode!="baseline":
+        assert owner_nav.evaluate("(nav)=>getComputedStyle(nav).display==='flex'")
+        assert owner_nav.evaluate("(nav)=>new Set([...nav.children].map(c=>Math.round(c.getBoundingClientRect().top))).size===1")
     if role=="coach":assert coach_rosters and any("in.("+CLIENT+")" in (request or []) for request in coach_rosters),coach_rosters
     if mode=="baseline":
         expect(primary).to_contain_text("Første programøkt")
         expect(primary).not_to_contain_text("Dagens nøyaktige PT-time")
         expect(primary.get_by_role("button",name="Opna PT-time")).to_have_count(0)
         assert own_reads and all("starts_at" not in q for q in own_reads)
+    elif mode=="plan_first":
+        expect(primary).to_contain_text("Første programøkt")
+        expect(primary.get_by_role("button",name="Opna treningsplan")).to_be_visible()
+        expect(page.get_by_role("region",name="Plan og programmering")).to_contain_text("Dagens nøyaktige PT-time")
+        expect(page.get_by_role("button",name="Opna WOD",exact=True)).to_have_count(0)
+        assert primary.locator("button.primary-button").count()==1
+        if os.getenv("PT_STUDIO_CAPTURE_DIR"):
+            page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],"pt-dashboard-synthetic-mobile.png"))
+        primary.get_by_role("button",name="Opna treningsplan").click()
+        calendar=page.get_by_role("region",name="Treningskalender")
+        expect(calendar.get_by_role("group",name="Vel dag i kalenderen").get_by_role("button")).to_have_count(7)
+        assert calendar.locator(".gg-schedule-days .gg-schedule-day").count()==1
+        calendar.get_by_role("group",name="Vel dag i kalenderen").get_by_role("button").first.click()
+        expect(calendar).to_contain_text("Første programøkt")
+        assert calendar.get_by_role("button",name="Legg til økt 2026-12-07").is_visible()
     else:
         expect(primary).to_contain_text("Dagens nøyaktige PT-time")
         expect(primary).not_to_contain_text("Avlyst snarveg")
         expect(primary).not_to_contain_text("Framand snarveg")
         primary.get_by_role("button",name="Opna PT-time",exact=True).click()
         expect(page.locator("#pt-session-"+SLOT)).to_contain_text("Dagens nøyaktige PT-time")
+        old=page.locator("#pt-session-cancelled")
+        expect(old).not_to_be_visible()
+        page.get_by_text(re.compile("Tidlegare PT-avtalar")).click()
+        expect(old).to_be_visible()
+        expect(old.get_by_text("Gammal øvingsliste som skal vere skjult")).not_to_be_visible()
+        old.get_by_text("Øktdetaljar",exact=True).click()
+        expect(old.get_by_text("Gammal øvingsliste som skal vere skjult")).to_be_visible()
         owner_nav.get_by_role("button",name="Oversikt",exact=True).click()
         plan=page.get_by_role("region",name="Plan og programmering")
         if mode=="empty":
@@ -117,9 +145,12 @@ def test(browser,role,width,mode):
             expect(program).to_contain_text("Syntetisk kunde · Syntetisk styrkeplan")
             program.get_by_role("button",name="Lukk programmering",exact=True).click()
             expect(program).to_have_count(0)
-            primary.get_by_role("button",name="Tildel WOD",exact=True).click()
+            expect(page.get_by_role("button",name="Tildel WOD",exact=True)).to_have_count(0)
+            page.get_by_text("Fleire handlingar",exact=True).click()
+            page.get_by_role("button",name="Tildel WOD",exact=True).click()
             expect(page.get_by_role("dialog",name="Tildel WOD til Syntetisk kunde")).to_be_visible()
         assert any(has.get("status")==["in.(planned,published)"] and any(x.startswith("gte.") for x in has.get("starts_at",[])) for has in own_reads)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"),width
     assert not off and not writes and not errors,(off,writes,errors)
     print(f"{mode} {role} {width}px: history/appointment/workspace controls correct, no live requests or mutations",flush=True)
     context.close()
@@ -131,4 +162,5 @@ if __name__=="__main__":
         else:
             test(b,"coach",320,"fixed")
             test(b,"admin",390,"fixed")
-            test(b,"coach",768,"empty")
+            test(b,"coach",1280,"empty")
+            test(b,"admin",390,"plan_first")

@@ -30,8 +30,8 @@ test('contact actions visible in calendar and PT workspace',()=>{
  assert.match(read('../src/components/CalendarAdmin.jsx'),/Utgåtte PT-avtalar/)
  assert.match(read('../src/components/CalendarAdmin.jsx'),/onPointerDown=\{e=>beginPress\(e,d\)\}/)
  assert.match(read('../src/components/CalendarAdmin.jsx'),/supabase\.rpc\('update_pt_session_details'/)
- assert.match(read('../src/components/PTStudio.jsx'),/Neste PT-time/)
- assert.match(read('../src/components/PT.jsx'),/Vis utgåtte timar/)
+ assert.match(read('../src/components/PTStudio.jsx'),/NESTE PT-TIME/)
+ assert.match(read('../src/components/PT.jsx'),/Tidlegare PT-avtalar/)
  assert.match(read('../src/components/PTStudio.jsx'),/onAppointmentChanged=\{refreshCalendar\}/)
  assert.match(read('../src/components/PtAppointmentFollowup.jsx'),/Stadfest at timen utgjekk/)
 })
@@ -71,7 +71,7 @@ test('PT Studio keeps a future appointment visible without displacing the plan o
  assert.deepEqual(coachAppointmentOverview(candidates,{now,hasTrainingAction:true}),{primary:null,later:null})
  assert.match(coachAppointmentLabel(future),/19:00.*32 min/)
  const studio=readFileSync(new URL('../src/components/PTStudio.jsx',import.meta.url),'utf8')
- assert.match(studio,/laterAppointment&&<button[^\n]+setLocalAppointmentId\(laterAppointment.id\);followupTab\('pt-timar'\)/)
+ assert.match(studio,/setLocalAppointmentId\(laterAppointment\?\.id\|\|null\);followupTab\('pt-timar'\)/)
 })
 
 import {readCoachAppointmentWindows} from '../src/lib/ptAppointmentFollowup.js'
