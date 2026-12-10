@@ -1,0 +1,20 @@
+name: Watch timed distance candidate (no deploy)
+on:
+  push:
+    branches: [fix/watch-timed-distance-legacy-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Watch projection and result regression
+        run: node --test handgelenk/integration/h51-dose.test.mjs handgelenk/integration/bruecke.test.mjs handgelenk/integration/formatwerk.test.mjs handgelenk/integration/h53-supabase.test.mjs
