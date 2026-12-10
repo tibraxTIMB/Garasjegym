@@ -1,3 +1,4 @@
+import {wodPartCopies} from '../lib/wodPartCopies.js'
 import DesktopWodWorkbench from './DesktopWodWorkbench.jsx'
 import ComplexComposer from './ComplexComposer.jsx'
 import PartBasics from './PartBasics.jsx'
@@ -71,7 +72,7 @@ const MOBILE_STEP_ICONS=[SlidersHorizontal,ListChecks,CheckCircle2]
 const mobileFormatGlyph={AMRAP:Repeat,EMOM:Clock,'For Time':Flag,Chipper:ListChecks,Couplet:Repeat,Triplet:Repeat,Ladder:Activity,'Death By':Timer,Stasjonssirkel:RefreshCw,Intervall:Activity,Tabata:Timer,'Row Intervals':Activity,Strength:Dumbbell,Superset:Repeat,Complex:Layers,'Eigen økt':ListChecks,[COMPOSITE_FORMAT]:Layers}
 function MobileFormatIcon({format}){const Glyph=mobileFormatGlyph[format]||Timer;return <Glyph size={18} strokeWidth={1.8} aria-hidden="true"/>}
 const MOBILE_MAIN_FORMATS=['AMRAP','EMOM','For Time','Chipper','Intervall','Tabata','Stasjonssirkel','Strength','Row Intervals','Eigen økt']
-const WodTimeDial=StudioClockField
+const WodTimeDial=props=><StudioClockField {...props} includeFourMinutes/>
 
 const categories=['Alle','CrossFit','Burpees','Olympiske løft','TRX','Kettlebell','Manualar','Vektstong','Styrke','Complex','Kjerne','Kondisjon','Gymnastikk','Pilates','Yoga','Mobilitet','Rehab','Golf']
 const areas=['Alle område','Heile kroppen','Overkropp','Underkropp','Kjerne','Hofte og sete','Rygg','Skuldrer og armar','Bryst','Fullkropp','Bein','Mage']
@@ -307,6 +308,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const [emomIntervalMin,setEmomIntervalMin]=useState('1'),[emomIntervalSec,setEmomIntervalSec]=useState('0')
  const [emomLayout,setEmomLayout]=useState('legacy')
  const [deathByIntervalMin,setDeathByIntervalMin]=useState('1'),[deathByIntervalSec,setDeathByIntervalSec]=useState('0')
+ const [partCopyIds,setPartCopyIds]=useState([]),[partCopyError,setPartCopyError]=useState('')
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[canPublishWod,setCanPublishWod]=useState(false),[publishRoleReady,setPublishRoleReady]=useState(false)
  const [prescription,setPrescription]=useState('rx'),[customInstructions,setCustomInstructions]=useState(''),[customUseSets,setCustomUseSets]=useState(false),[combinationMode,setCombinationMode]=useState('For Time')
  const [wizardStep,setWizardStep]=useState(0),[libraryOpen,setLibraryOpen]=useState(false),[pickerFeedback,setPickerFeedback]=useState(null),[rxNotes,setRxNotes]=useState(''),[scaledNotes,setScaledNotes]=useState(''),[intensity,setIntensity]=useState('2')
@@ -782,7 +784,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   setName(suggestUniqueWodName());setNotes('');setStimulus('Jamn intensitet · god teknikk · hald att litt kapasitet')
   setNotice('Ny WOD er generert. Kontroller dosering og stimulus før publisering.');setError('')
  }
- function reset(){setReplaceKey(null);setStructuralUndo(null);
+ function reset(){setReplaceKey(null);setStructuralUndo(null);setPartCopyIds([]);setPartCopyError('');
   setEmomLayout('legacy');setEquipmentPlan({});setSamspel(null);setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setIntensity('2');setNotes('');setCustomInstructions('');setCustomUseSets(false);setCombinationMode('For Time');setStimulus('Jamn intensitet · teknisk kvalitet · kontrollert tempo')
   setName(suggestUniqueWodName());setWizardStep(0);setError('');setNotice('Økta er forkasta. Du kan byrja på nytt.')
  }
@@ -837,10 +839,29 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    onAssigned?.()
   }catch(e){if(e.code==='23505')setNotice('Denne WOD-en vart nettopp aktivt tildelt kunden. Ingen duplikat vart oppretta.');else setError(e.message||'Kunne ikkje tildela WOD.')}finally{setBusy(false)}
  }
- async function save(event,{previewOnly=false,stageOnly=false,approvedFingerprint=null,publishOverride,launchAfterSave=false}={}){
+ async function save(event,{previewOnly=false,stageOnly=false,approvedFingerprint=null,publishOverride,launchAfterSave=false,copyParts=false}={}){
   if(projectDraft&&officeMode&&!previewOnly)stageOnly=true
   const shouldPublish=typeof publishOverride==='boolean'?publishOverride:publishToMembers
-  event.preventDefault();if(officeSaveLock.current)return;if(launchAfterSave&&(!onLaunchWod||officeMode||assignedClientId||planContext||editingWodId)){setError('Start frå WOD-biblioteket for denne økta.');return;}setError('');setNotice('')
+  event.preventDefault();if(officeSaveLock.current)return;
+  if(copyParts){setPartCopyError('');setNotice('')}
+  const copyChoices=copyParts?logicalParts.filter(p=>partCopyIds.includes(p.id)):[]
+  const copiedIds=new Set(copyChoices.flatMap(p=>p.blockIds))
+  const copiedBlocks=copyParts?compositeBlocksWithItems.filter(b=>copiedIds.has(b.id)):[]
+  const copiedItems=copyParts?selected.filter(x=>copiedIds.has(x.blockId)):[]
+  if(copyParts){
+   if(!isComposite||officeMode||assignedClientId||planContext||!copyChoices.length)return
+   if(!name.trim()){setPartCopyError('Gi økta eit namn før du lagrar kopiar.');return}
+   for(const p of copyChoices){
+    const blocks=copiedBlocks.filter(b=>p.blockIds.includes(b.id)).map((b,i,a)=>i===a.length-1?{...b,transitionMode:'manual'}:b)
+    const items=copiedItems.filter(x=>p.blockIds.includes(x.blockId))
+    const issue=blocks.map(compositeAuthoringEmomIssue).find(Boolean)||validateCompositeBlocks(blocks,items,{minimumParts:1})||
+     (items.some(x=>x.prepAlternatives?.length&&!canUsePrepAlternative(x))?'Rett øvingsalternativet.':'')||
+     items.map(x=>issueFor(x)).find(Boolean)
+    if(issue){setPartCopyError('Del '+p.partLabel+' · '+issue);return}
+   }
+   if(copiedItems.some(x=>x.prep_unlinked&&!x.id)&&!window.confirm('Lagre namngjevne oppvarmingsinstruksjonar utan katalog-ID?'))return
+  } else {
+ if(launchAfterSave&&(!onLaunchWod||officeMode||assignedClientId||planContext||editingWodId)){setError('Start frå WOD-biblioteket for denne økta.');return;}setError('');setNotice('')
    if(!isComposite&&samspelProblem){setError(samspelProblem);setShowArchitectIssues(true);setSamspelHelp(true);return}
    if(samspelPairedEmom(samspel)&&selected.some(x=>quickDoseMetricFor(x)||x.repsMode==='amrap'||!(Number(doseForItem(x).reps)>0))){setError('YGIG EMOM krev faste repetisjonar per øving. Vel Engine Swap eller ein annan mal for andre mål.');setWizardStep(3);return}
    if(isTimed&&!samspel&&participation!=='individual'&&collaboration!=='synchronized'){setError('Vel YGIG EMOM, Engine Swap eller Double EMOM under Samspel, eller samstundes arbeid.');setSamspelHelp(true);return}
@@ -880,10 +901,12 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(isInterval&&selected.length!==Number(intervalExerciseCount)){setError(`Du må velja ${intervalExerciseCount} øvingar/drag før du går vidare.`);setWizardStep(2);return}
   if(isTabata&&Number(workSeconds)+Number(restSeconds)<=0){setError('Kontroller arbeid og pause i Tabata.');return}
   if(libraryCategory==='warmup'){const prep=selected.some(x=>!x.is_rest&&x.warmup_phase!=='movement_rehearsal'),rehearsal=selected.some(x=>!x.is_rest&&x.warmup_phase==='movement_rehearsal');if(!prep||!rehearsal){setError('Oppvarminga må ha øvingar i begge delar: Felles oppvarming og Fri teknisk innøving.');setWizardStep(2);return}}
+  }
   officeSaveLock.current=true;setBusy(true)
   try{
    const {data:{user}}=await supabase.auth.getUser()
    if(!user)throw new Error('Du må vera innlogga for å publisera WOD.')
+   if(copyParts&&user.id!==inventoryOwner)throw Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
    if(draftKey&&wodSessionDraftKey(user.id,'fresh-wod')!==draftKey)throw new Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
     const savedFormat=isTimed?'EMOM':format
    const schema={
@@ -912,6 +935,14 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     }))
    }
    if(!isComposite&&['For Time','AMRAP','EMOM'].includes(savedFormat)&&!samspelForSave){const seq=sharedRoundReps(schema.items);if(seq.length){schema.round_rep_sequence=seq;if(savedFormat==='For Time'){schema.rounds=seq.length;schema.planned_for_time_rounds=seq.length}}}
+   if(copyParts){
+    const rows=wodPartCopies({parts:copyChoices,blocks:copiedBlocks,items:schema.items,name:name.trim(),userId:user.id,prescription,intensity:Number(intensity)})
+    const {data:saved,error:failure}=await supabase.from('wods').insert(rows).select('id')
+    if(failure)throw failure
+    if(saved?.length!==rows.length||saved.some(row=>!row.id))throw Error('Sjekk biblioteket før nytt forsøk. Lagringa vart ikkje stadfesta.')
+    setPartCopyIds([]);setNotice(rows.length===1?'Éin privat WOD-kopi lagra. Originalen er uendra.':rows.length+' private WOD-kopiar lagra. Originalen er uendra.')
+    return
+   }
     const engineConfig=createWodEngineConfig({participation:isComposite?'individual':participation,collaboration:isComposite?'solo':collaboration,partnerCount:Number(partnerCount),scoreType:samspelScoring(samspelForSave,automaticScoring).type,scoreFields:samspelScoring(samspelForSave,automaticScoring).fields})
    if(!isComposite&&samspelForSave)schema.samspel=samspelForSave
    if(!isComposite&&samspelNoncompetitive(samspel)){schema.duration_seconds=samspel.duration_seconds;schema.duration_minutes=samspel.duration_seconds/60;schema.flowReporting='done';schema.flowPurpose='prep';schema.warmup_plan=null}
@@ -969,8 +1000,8 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     if(officeMode&&(!savedWodId||!Object.entries(wodPayload).filter(([k])=>k!=='created_by').every(([k,v])=>same(savedWod[k],v))))throw Error('Etterkontrollen av WOD avvik. Opna biblioteket før nytt forsøk.')
    }
    setNotice(assignedClientId?(canPublishWod&&shouldPublish?'WOD er publisert og tildelt kunden.':'Privat WOD er lagra og tildelt kunden.'):editingWodId?'WOD-en er oppdatert.':canPublishWod&&shouldPublish?'WOD lagra i biblioteket og publisert for medlemmene.':'WOD lagra i det interne biblioteket som utkast.')
-   setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setLibraryCategory('standard');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
-  }catch(e){setError(e.message||'Kunne ikkje lagra WOD.')}finally{officeSaveLock.current=false;setBusy(false)}
+   setPartCopyIds([]);setPartCopyError('');setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setLibraryCategory('standard');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
+  }catch(e){(copyParts?setPartCopyError:setError)(e.message||'Kunne ikkje lagra WOD.')}finally{officeSaveLock.current=false;setBusy(false)}
  }
   function chooseFormat(item,advance=true){
    const changed=item!==format
@@ -1199,7 +1230,15 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     <div className="engine-section-title" hidden={mobileFlow&&mobileSetup}><h4>{wizardStep===0?'Vel format':wizardStep===1?'Format og tid':wizardStep===2?'Vel øvingar':wizardStep===3?'Dosering':'Gjennomgang og lagring'}</h4><span>{isInterval?selected.length+'/'+intervalExerciseCount+' øvingar':selected.length+' øvingar'}</span></div>
     <form className="admin-create-form" onSubmit={save}>
      {wizardStep===1&&!mobileFlow&&<div className="gg-wizard-intro gg-time-intro"><span className="wod-classic-kicker">TIDSOPPSETT · {format}</span><h2>Still inn økta</h2><p>Vel tid eller skriv inn eit tal.</p></div>}
-     {wizardStep===4&&<section className="gg-review-before"><div className="gg-wizard-intro"><span className="wod-classic-kicker">SISTE STEG</span><h2>{mobileFlow?"Førehandsvising":"Sjå over og lagre"}</h2>{!mobileFlow&&<p>Kontroller WOD-en, flytt øvingar eller gå rett tilbake til dosering.</p>}</div><div className="gg-review-name"><label>WOD-namn<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="Gi økta eit namn"/></label><button type="button" className="secondary-button" onClick={()=>setName(suggestUniqueWodName())}>Foreslå namn</button></div><p className="gg-review-context">{format} · {isStationCircuit?`${stationCount} stasjonar, ${stationRounds} rundar`:isAmrap?`${timeCap||'–'} minutt`:isTimed?`${minutes} minutt`:isForTime?timeCap?`${timeCap} min tidsgrense`:'Utan tidsgrense':'Etter øvingsoppsettet'} · {selected.length} øvingar{isTimed&&!samspel&&emomLayoutSummary(emomLayout)?' · '+emomLayoutSummary(emomLayout):''}</p>{mobileFlow?<section className="gg-sixstep-review" aria-label="Gjennomgang av WOD">{!selected.length&&<p className="gg-preview-empty">Kladd · ingen øvingar enno. <button type="button" className="text-button" onClick={()=>navigateMobileStage(2)}>Legg til øvingar</button></p>}<div className="gg-sixstep-review-meta"><strong><MobileFormatIcon format={format}/>{format}</strong>{!isComposite&&<small>{participation==='individual'?'Individuell':collaboration==='synchronized'?'Saman':participation==='partner'?'Partner':'Lag'}</small>}</div>{logicalParts.map(p=><section key={p.id}>{isComposite&&<h4>Del {p.partLabel} · {p.warmup_group?p.title:p.format||p.title} · {p.warmup_group?'':partWorkIntent(p)==='solo'?'':partWorkLabel(p)+' · '}{p.time}</h4>}{isComposite&&emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id))&&<small>{emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id))}</small>}{p.group.map(ex=><button type="button" key={ex.key} className="gg-review-exercise" onClick={()=>{setActiveBlockId(ex.blockId||p.id);setEditingSelectedKey(ex.key);setWizardStep(3)}}><span className="gg-exercise-identity"><ExerciseMark exercise={ex}/><span className="gg-exercise-title">{ex.name}</span></span><strong>{architectDose(ex,overviewLevel)}</strong><ChevronRight size={17} aria-hidden="true"/></button>)}</section>)}</section>:<>{isComposite&&logicalParts.map(p=>{const summary=emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id));return summary?<p className="gg-review-context" key={p.id}>Del {p.partLabel} · {summary}</p>:null})}<WodReviewOrder selected={selected} onMove={moveByKey} onEdit={key=>{setEditingSelectedKey(key);setWizardStep(3)}}/></>}<details className="gg-review-notes gg-focus-details"><summary>Treningsmål og instruksjon (valfritt)</summary><div className="gg-focus-intensity" role="group" aria-label="Intensitet">{[['1','Roleg'],['2','Utfordrande'],['3','Hard']].map(([id,label])=><button type="button" key={id} aria-pressed={intensity===id} onClick={()=>setIntensity(id)}>{label}</button>)}</div><label>Instruksjon til økta<textarea rows="2" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Kva skal utøvaren fokusera på?"/></label><details><summary>{libraryCategory==='warmup'?'Mål for hovudøkta':'Tilpass treningsmål'}</summary><textarea aria-label="Planlagt treningsmål" rows="2" value={stimulus} onChange={e=>setStimulus(e.target.value)}/></details></details></section>}
+     {wizardStep===4&&<section className="gg-review-before"><div className="gg-wizard-intro"><span className="wod-classic-kicker">SISTE STEG</span><h2>{mobileFlow?"Førehandsvising":"Sjå over og lagre"}</h2>{!mobileFlow&&<p>Kontroller WOD-en, flytt øvingar eller gå rett tilbake til dosering.</p>}</div><div className="gg-review-name"><label>WOD-namn<input value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="Gi økta eit namn"/></label><button type="button" className="secondary-button" onClick={()=>setName(suggestUniqueWodName())}>Foreslå namn</button></div><p className="gg-review-context">{format} · {isStationCircuit?`${stationCount} stasjonar, ${stationRounds} rundar`:isAmrap?`${timeCap||'–'} minutt`:isTimed?`${minutes} minutt`:isForTime?timeCap?`${timeCap} min tidsgrense`:'Utan tidsgrense':'Etter øvingsoppsettet'} · {selected.length} øvingar{isTimed&&!samspel&&emomLayoutSummary(emomLayout)?' · '+emomLayoutSummary(emomLayout):''}</p>{mobileFlow?<section className="gg-sixstep-review" aria-label="Gjennomgang av WOD">{!selected.length&&<p className="gg-preview-empty">Kladd · ingen øvingar enno. <button type="button" className="text-button" onClick={()=>navigateMobileStage(2)}>Legg til øvingar</button></p>}<div className="gg-sixstep-review-meta"><strong><MobileFormatIcon format={format}/>{format}</strong>{!isComposite&&<small>{participation==='individual'?'Individuell':collaboration==='synchronized'?'Saman':participation==='partner'?'Partner':'Lag'}</small>}</div>{logicalParts.map(p=><section key={p.id}>{isComposite&&<h4>Del {p.partLabel} · {p.warmup_group?p.title:p.format||p.title} · {p.warmup_group?'':partWorkIntent(p)==='solo'?'':partWorkLabel(p)+' · '}{p.time}</h4>}{isComposite&&emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id))&&<small>{emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id))}</small>}{p.group.map(ex=><button type="button" key={ex.key} className="gg-review-exercise" onClick={()=>{setActiveBlockId(ex.blockId||p.id);setEditingSelectedKey(ex.key);setWizardStep(3)}}><span className="gg-exercise-identity"><ExerciseMark exercise={ex}/><span className="gg-exercise-title">{ex.name}</span></span><strong>{architectDose(ex,overviewLevel)}</strong><ChevronRight size={17} aria-hidden="true"/></button>)}</section>)}</section>:<>{isComposite&&logicalParts.map(p=>{const summary=emomPartLayoutSummary(compositeBlocks.find(b=>b.id===p.id));return summary?<p className="gg-review-context" key={p.id}>Del {p.partLabel} · {summary}</p>:null})}<WodReviewOrder selected={selected} onMove={moveByKey} onEdit={key=>{setEditingSelectedKey(key);setWizardStep(3)}}/></>}{isComposite&&!officeMode&&!assignedClientId&&!planContext&&<details className="gg-review-notes gg-focus-details">
+      <summary>Lagra øktdelar som eigne WOD-ar</summary>
+      <p>Éin privat kopi per vald del. Heile økta blir ikkje lagra eller endra.</p>
+      <fieldset className="gg-part-copy-choice" disabled={busy}><legend>Vel øktdelar</legend>
+       {logicalParts.map(p=><label key={p.id}><input type="checkbox" checked={partCopyIds.includes(p.id)} onChange={e=>{const checked=e.target.checked;setPartCopyError('');setPartCopyIds(ids=>checked?[...ids,p.id]:ids.filter(id=>id!==p.id))}}/> Del {p.partLabel} · {p.warmup_group?p.title:p.format||'Utan format'} · {p.time}</label>)}
+      </fieldset>
+      {partCopyError&&<p role="alert">{partCopyError}</p>}
+      <div className="gg-direct-choices"><button type="button" className="text-button" disabled={busy} onClick={()=>{setPartCopyError('');setPartCopyIds(logicalParts.map(p=>p.id))}}>Vel alle</button><button type="button" className="secondary-button" disabled={busy||!logicalParts.some(p=>partCopyIds.includes(p.id))} onClick={e=>save(e,{copyParts:true})}>Lagra valde privat</button></div>
+      </details>}<details className="gg-review-notes gg-focus-details"><summary>Treningsmål og instruksjon (valfritt)</summary><div className="gg-focus-intensity" role="group" aria-label="Intensitet">{[['1','Roleg'],['2','Utfordrande'],['3','Hard']].map(([id,label])=><button type="button" key={id} aria-pressed={intensity===id} onClick={()=>setIntensity(id)}>{label}</button>)}</div><label>Instruksjon til økta<textarea rows="2" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Kva skal utøvaren fokusera på?"/></label><details><summary>{libraryCategory==='warmup'?'Mål for hovudøkta':'Tilpass treningsmål'}</summary><textarea aria-label="Planlagt treningsmål" rows="2" value={stimulus} onChange={e=>setStimulus(e.target.value)}/></details></details></section>}
      {(mobileSetup||!mobileFlow&&wizardStep===1)&&<TimeSurface className={"gg-sixstep-time-panel"+(mobileFlow?" gg-studio-time":"")} {...(!mobileFlow?{open:wizardStep===1||undefined}:{})}>{!mobileFlow&&<summary>Format og tidsoppsett</summary>}<div className="wizard-format-panel">{!mobileFlow&&<><div className="wod-name-field"><label>WOD-namn<input value={name} onChange={e=>setName(e.target.value)} required placeholder="Gje økta eit namn …"/></label><button type="button" className="secondary-button" onClick={()=>setName(suggestUniqueWodName())}>Nytt namn</button></div>
      
      <details className="wod-setup-format"><summary>Byt format · {format}</summary>

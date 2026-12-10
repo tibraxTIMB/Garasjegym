@@ -15,9 +15,9 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
   {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>setMore(v=>!v)}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
  </section>
 }
-export function StudioClockField({label,value,onChange,unit='min',maximum=600}){
+export function StudioClockField({label,value,onChange,unit='min',maximum=600,includeFourMinutes=false}){
  const [open,setOpen]=useState(false)
- const presets=(unit==='sek'?[20,30,40,45,60,90]:[5,10,12,15,20,30,45]).filter(n=>n<=maximum)
+ const presets=(unit==='sek'?[20,30,40,45,60,90]:[...(includeFourMinutes?[4]:[]),5,10,12,15,20,30,45]).filter(n=>n<=maximum)
  const choose=n=>onChange(String(n))
  return <div className="gg-compact-time gg-studio-clock-field">
   <div className="gg-studio-clock-row">
