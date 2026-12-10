@@ -15,6 +15,17 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 const solo=x=>!x?.samspel&&!x?.session_contains_partner&&(!x?.participation||x.participation==='individual')&&(!x?.participant_count||Number(x.participant_count)===1)&&(!x?.collaboration||x.collaboration==='solo');
 const immutable=x=>JSON.parse(JSON.stringify(x));
 const roundReps=v=>{const raw=String(v??'').trim();if(!/^\d+(?:\s*[-–—/,]\s*\d+){1,59}$/.test(raw))return [];const seq=raw.split(/\s*[-–—/,]\s*/).map(Number);return seq.every(n=>whole(n,1,2000))?seq:[];};
+// Preserve exact schedules and keep the bridge's aggregate byte limits.
+function watchEmomSlot(raw,slots){
+ const value=String(raw??'').trim();
+ if(!value)return '';
+ if(value.length>256)fail('Watch EMOM minute-slot mapping exceeds 256 characters');
+ const tokens=value.split(/[,; /\t\n\r]+/).filter(Boolean);
+ if(!tokens.length||tokens.some(t=>!/^\d+$/.test(t)||!whole(Number(t),1,slots))){
+   fail('Watch EMOM minute-slot mapping contains an invalid interval number');
+ }
+ return value;
+}
 export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[]}={}){
  if(!uuid(wod?.id)||wod.is_archived||!['rx','scaled','foundation'].includes(level)||!['common','men','women'].includes(variant))fail('Invalid WOD or prescription');
  const s=wod.timer_settings?.workout_schema;
@@ -67,7 +78,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
        distanceMeters:distanceMeters>0&&Number.isFinite(distanceMeters)?distanceMeters:null,
        calories:calories>0&&Number.isFinite(calories)?calories:null,
        kg:load!=null&&Number.isFinite(load)&&load>=0?load:null,
-       slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
+       slot:mode===1?watchEmomSlot(x.minute_slot,slots):text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
    });
    if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
