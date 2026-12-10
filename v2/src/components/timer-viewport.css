@@ -693,3 +693,20 @@
 .gg-composite-training .gg-flow-confirm-backdrop{z-index:2147483001}
 /* Legacy fullscreen hides generic app sections, but manual prep is timer content. */
 :fullscreen .gg-timer-interlude .gg-warmup-manual.engine-section{display:grid!important}
+
+
+/* Context-aware fixed training dock: primary actions never share the row with destructive actions. */
+.gg-live-timer .gg-live-timer__footer .gg-context-dock{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;width:100%;min-width:0}
+.gg-live-timer .gg-live-timer__footer .gg-context-dock>button{flex:1 1 38%;min-width:0;min-height:68px!important;font-size:clamp(15px,4.3vw,21px)!important;font-weight:850;line-height:1.15;white-space:normal!important;padding:8px 10px!important;justify-content:center;gap:8px}
+.gg-live-timer .gg-context-dock>button>svg{width:25px;height:25px;flex:none}
+.gg-live-timer .gg-context-dock>button.gg-live-timer__finish:not(.gg-leonardo-stop):not(.gg-dock-secondary),
+.gg-live-timer .gg-context-dock>button.gg-dock-primary,
+.gg-live-timer .gg-context-dock[data-state="paused"]>button.gg-live-timer__pause{background:#a2e7b8!important;color:#113722!important;border:1px solid #a2e7b8!important}
+.gg-live-timer .gg-context-dock>button:is(.gg-dock-secondary,.gg-leonardo-stop){flex:1 1 42%;min-height:48px!important;font-size:14px!important;background:#253138!important;color:#e5edf0!important}
+.gg-live-timer .gg-context-dock[data-state="complete"]>button:not(.gg-dock-secondary){flex:1 1 100%}
+.gg-live-timer .gg-context-dock[data-state="countdown"]>button{flex:1 1 100%}
+@media(orientation:landscape) and (max-height:480px){
+ .gg-live-timer .gg-live-timer__footer .gg-context-dock{gap:5px}
+ .gg-live-timer .gg-live-timer__footer .gg-context-dock>button{min-height:52px!important;font-size:15px!important;padding:5px 8px!important}
+ .gg-live-timer .gg-live-timer__footer .gg-context-dock>button:is(.gg-dock-secondary,.gg-leonardo-stop){min-height:44px!important;font-size:13px!important}
+}
