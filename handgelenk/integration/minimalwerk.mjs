@@ -70,6 +70,14 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
        slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
    });
    if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
+   // Compatibility with existing watch binaries: a single timed machine
+   // effort with a deferred metric uses the existing one-slot interval clock.
+   // Retain the source AMRAP format and never turn time into repetitions.
+   const deferredDistance=composite&&!warm&&mode===0&&b.scoreMode==='distance'&&
+     bi>0&&blocks.slice(0,bi).some(p=>p.format==='AMRAP'&&!p.warmup_group&&(!p.scoreMode||p.scoreMode==='auto'))&&
+     rows.length===1&&items[0].equipment==='Romaskin'&&whole(seconds,1,600)&&
+     rows[0].durationSeconds===seconds&&rows[0].reps==null&&rows[0].distanceMeters==null&&rows[0].calories==null;
+   if(deferredDistance){mode=3;work=seconds;rest=0;slots=1;includeFinalRest=false;rows[0].dose=text(rows[0].dose+' · Maks meter, noter på PM5',240);}
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
    // A rep ladder may vary on only one movement; fixed-rep rows repeat every round.
    const seqs=rows.map(r=>r.roundReps||[]);
@@ -82,7 +90,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
    if(mode===4&&f==='For Time'&&sequenceLength&&!fixedRoundGoal)fail('Incompatible explicit For Time round prescriptions');
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');
-   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
+   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(deferredDistance?{deferredScore:'distance'}:{}),...(fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
  });
  if(count>32||(composite&&count!==all.length))fail('Plan exceeds watch limit or has unassigned exercises');
  return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,engine:s.wod_engine??null});
@@ -113,6 +121,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    if(part.seconds&&r.elapsed>part.seconds)fail('Part exceeds time limit');
    elapsed+=r.elapsed;
    if(part.warm&&r.sets.length)fail('Warmup cannot produce performance sets');
+   if(part.deferredScore==='distance'&&r.sets.length)fail('Timed distance requires meter entry, not repetition sets');
    const actual=new Map(part.items.map(x=>[x.key,[]]));
    for(const set of r.sets){
      if(!actual.has(set.key)||set.confirmed!==true||!whole(set.reps,1,2000))fail('Only confirmed planned-exercise sets');
@@ -138,7 +147,7 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      rounds=r.rounds;if(rounds>0)measured=true;
    }
    const splits=validateSplits(r.splits??[],r.elapsed);
-   summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:r.status==='completed',roundsCompleted:rounds,extra_reps:extra});
+   summary.push({laps:splits,id:part.id,title:part.title,format:part.format,elapsed:r.elapsed,completed:part.deferredScore==='distance'?r.status==='completed'&&r.elapsed===part.seconds:r.status==='completed',roundsCompleted:rounds,extra_reps:extra,...(part.deferredScore==='distance'?{scoreMode:'distance',distance:null,score_pending:true}:{})});
    if(!part.warm)for(const item of part.items){
      const sets=actual.get(item.key);
      exercises.push({exercise_id:item.id,exercise_name:item.name,sort_order:exercises.length+1,sets:sets.map(({garmin_timing,...s})=>s)});
