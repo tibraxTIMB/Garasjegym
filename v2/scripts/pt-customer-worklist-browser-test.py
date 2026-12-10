@@ -57,7 +57,7 @@ def test(browser,size,role="admin",failed=False):
                 return reply(members)
             return reply(profile if single else [profile])
         if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
-        if name=="pt_checkins":return reply({"message":"Prøvefeil"},503) if failed else reply(checkins)
+        if name=="pt_checkins":return reply({"message":"Prøvefeil"},400) if failed else reply(checkins)
         if name=="pt_programs":return reply([program])
         if name=="pt_program_sessions":return reply([session])
         return reply(None if single else [])
