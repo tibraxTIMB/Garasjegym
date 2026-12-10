@@ -209,3 +209,22 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
  assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
  assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
 })
+
+test('For Time undo reverses a partial movement before a completed lap, including round one',()=>{
+ const undo=method('undoLast','','manualPartStatus');
+ let laps=0,fitCorrections=0,checkpoints=0;
+ const v={roundMovement:1,correctionCount:0,engine:{state:2,mode:4,lapCount:()=>laps,undoLap(){if(!laps)return false;laps--;return true;}},
+   program:{active:true,part:()=>({warm:false}),rounds:0},hgSequentialRound:()=>true,
+   fit:{noteCorrection(){fitCorrections++;}},checkpoint(){checkpoints++;},vibrate(){}};
+ v.hasPartialRoundMovement=()=>v.program.active&&v.engine.mode===4&&v.roundMovement>0;
+ undo.call(v);
+ assert.equal(v.roundMovement,0);assert.equal(laps,0);assert.equal(fitCorrections,0);
+ laps=1;v.program.rounds=1;v.roundMovement=2;
+ undo.call(v);assert.equal(v.roundMovement,1);assert.equal(laps,1);assert.equal(v.program.rounds,1);
+ undo.call(v);assert.equal(v.roundMovement,0);assert.equal(laps,1);assert.equal(checkpoints,0);
+ undo.call(v);assert.equal(laps,0);assert.equal(v.program.rounds,0);assert.equal(fitCorrections,1);assert.equal(checkpoints,1);
+ v.roundMovement=1;v.engine.state=1;undo.call(v);assert.equal(v.roundMovement,1);
+});
+test('pause menu offers undo for an exercise even before the first For Time lap',()=>{
+ assert.ok(source.includes('if(hasPartialRoundMovement()||engine.lapCount()>0){opts.add("Angre siste");}'));
+});

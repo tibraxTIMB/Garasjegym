@@ -1087,8 +1087,14 @@ class HandgelenkView extends Ui.View {
         // FIT lap records already written are raw; final summary is corrected.
         fit.noteCorrection();program.prefill();cancelLastSetCorrection();vibrate(2);
     }
+    function hasPartialRoundMovement(){
+        return program.active&&engine.mode==4&&roundMovement>0&&hgSequentialRound(program.part());
+    }
     function undoLast(){
-        if(engine.state!=2||engine.lapCount()==0){return;}
+        if(engine.state!=2){return;}
+        // Undo the last exercise confirmation before touching a completed (FIT) lap.
+        if(hasPartialRoundMovement()){roundMovement-=1;vibrate(2);Ui.requestUpdate();return;}
+        if(engine.lapCount()==0){return;}
         if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==2||engine.mode==3||engine.mode==6)){
             if(program.rows.size()==0){return;}program.undoSet();
         }else if(!program.active&&engine.mode==6){
@@ -1363,7 +1369,7 @@ class HandgelenkView extends Ui.View {
             if(screen!=11){opts.add("Puls");}else{opts.add(pulseZones?"Pulsgraf":"Soneoversikt");}
             if(screen!=3&&(engine.mode==0||engine.mode==1||engine.mode==4||engine.mode==6)){opts.add("Rundar / sett");}
             if(program.active&&screen!=16){opts.add("Øvingsoversikt");}if(screen==16){opts.add("Neste øving / dose");opts.add("Førre øving / dose");}if(screen==3){opts.add("Eldre rundetider");opts.add("Nyare rundetider");}
-        }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
+        }else if(screen==19){opts.add("Timer");if(hasPartialRoundMovement()||engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
             // The native Garmin route is an explicit option, not a hidden alternate start.
