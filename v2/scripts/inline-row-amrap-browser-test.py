@@ -1,0 +1,95 @@
+"""Exercise the actual mobile builder and result UI; no production network."""
+import os
+from playwright.sync_api import sync_playwright, expect
+BASE="http://127.0.0.1:"+os.environ.get("EMOM_AUDIT_PORT","4173")
+DRAFT='garasjegym.workout-draft.v1.demo-member'
+def button(scope,name):return scope.get_by_role("button",name=name,exact=True)
+def exercise(page,name):
+    button(page,"Legg til øving").tap()
+    picker=page.get_by_role("region",name="Vel øvingar til WOD")
+    picker.get_by_role("searchbox").fill(name)
+    picker.get_by_role("searchbox").press("Enter")
+    picker.locator(".wod-exercise-card").filter(has=page.get_by_text(name,exact=True)).locator(".wod-add-button").tap()
+    picker.locator(".wod-library-ok-top").tap()
+def run(page):
+    page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder&inline-row=1",wait_until="domcontentloaded")
+    page.get_by_placeholder("Namn på WOD",exact=True).fill("Kapasitet – roing")
+    button(page,"AMRAP").tap()
+    button(page,"AMRAP-tid · endra tid").tap()
+    button(page.get_by_role("group",name="Hurtigval i min"),"4").tap()
+    button(page,"Bygg økta →").tap()
+    exercise(page,"Front Squat")
+    button(page,"Legg til treningsdel").tap()
+    button(page.get_by_role("dialog",name="Legg til treningsdel"),"AMRAP").tap()
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    timeline=page.get_by_role("navigation",name="Delar i WOD-en")
+    expect(button(timeline,"Del B · AMRAP")).to_have_attribute("aria-pressed","true")
+    part=page.get_by_role("region",name="Oppsett for aktiv del")
+    expect(part.get_by_text("Resultat: automatisk etter formatet")).to_be_visible()
+    button(part,"4 min").tap()
+    exercise(page,"Row")
+    expect(page.get_by_text("500 m",exact=True)).to_have_count(0)
+    goal=button(part,"Maks meter på klokka")
+    expect(goal).to_be_enabled()
+    goal.tap()
+    expect(goal).to_have_attribute("aria-pressed","true")
+    expect(part.get_by_text("Resultat: Total distanse")).to_be_visible()
+    part.get_by_label("Øktlengd (min)",exact=True).fill("5")
+    expect(goal).to_have_attribute("aria-pressed","true")
+    button(part,"4 min").tap()
+    part.get_by_text("Instruksjon (valfritt)",exact=True).tap()
+    part.get_by_label("Instruksjon for aktiv del").fill("Ro maksimalt tal meter på fire minutt.")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+    button(page,"Gjennomgang →").tap()
+    expect(page.get_by_role("heading",name="Del B · AMRAP · 4:00",exact=True)).to_be_visible()
+    button(page,"Lagra kladd").tap()
+    expect(page.get_by_role("status").filter(has_text="WOD lagra i det interne biblioteket")).to_be_visible()
+    source=page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.inline-row'))")
+    schema=source["timer_settings"]["workout_schema"]
+    b=schema["composite_blocks"][1]
+    assert b["minutes"]=="4" and b["duration_seconds"]==240,b
+    assert b["scoreMode"]=="distance" and b["instruction"]=="Ro maksimalt tal meter på fire minutt.",b
+    row=next(x for x in schema["items"] if x["block_id"]==b["id"])
+    assert row["row_unit"]=="s" and row["row_value"]==240 and row["work_seconds"]==240 and row["meters"] is None,row
+    for dose in row["levels"].values(): assert dose["durationSeconds"]=="240" and not dose["distanceMeters"],dose
+    assert "500" not in source["movements"]
+
+    actual=[{**x,"key":x["exercise_name"],"rowValue":"","rowUnit":"m","uses_load":False,"uses_height":False,"sets":[]} for x in schema["items"]]
+    draft=dict(version=1,memberId='demo-member',mode='active',saveToken='10000000-0000-4000-8000-000000000008',
+      source=source,items=actual,title=source["name"],format=source["format"],sessionPrepared=True,finishOpen=True,resultSummary=True,
+      timerSnapshot=dict(elapsed=480,block_summary=[dict(id=x["id"],title=x["title"],format=x["format"],elapsed=240,completed=True,roundsCompleted=0,extra_reps=0) for x in schema["composite_blocks"]]))
+    page.evaluate('([k,d])=>localStorage.setItem(k,JSON.stringify(d))',[DRAFT,draft])
+    page.goto(BASE+"/ui-audit.html?scenario=audit-frontdienst&screen=training",wait_until="domcontentloaded")
+    primary=page.get_by_role("region",name="Programmerte hovudresultat")
+    expect(primary.get_by_label("Total distanse (m)",exact=True)).to_be_visible()
+    expect(primary.get_by_label("Total distanse (m)",exact=True)).to_have_value("")
+    expect(primary.get_by_text("Del B",exact=True)).to_be_visible()
+    field=primary.get_by_label("Total distanse (m)",exact=True)
+    field.fill("917")
+    button(page,"Lagre økt").tap()
+    saved=page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes')||'[]')")
+    assert len(saved)==1,saved
+    result=saved[0]["payload"]["result_data"]
+    score=next(x for x in result["block_primary_results"] if x["block_id"]==b["id"])
+    assert score["value"]==917 and score["unit"]=="m",score
+
+
+with sync_playwright() as pw:
+    chrome=os.environ.get("CHROMIUM_PATH")
+    browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
+    for width,height in [(390,844),(320,568)]:
+        cx=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
+        off=[]; errors=[]
+        def route(r):
+            if r.request.url.startswith(BASE+"/"):return r.continue_()
+            off.append(r.request.url);return r.abort()
+        cx.route("**/*",route)
+        page=cx.new_page();page.set_default_timeout(7000)
+        page.on("pageerror",lambda error:errors.append(str(error)))
+        try:run(page)
+        except Exception:
+            print(page.locator("body").aria_snapshot(),flush=True)
+            raise
+        assert not off and not errors,(off,errors)
+        print(width,"PASS: inline 4-minute row, no 500 m, correct serialized clock and distance result UI",flush=True)
+        cx.close()

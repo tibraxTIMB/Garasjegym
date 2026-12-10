@@ -28,7 +28,7 @@ import {sharedRoundReps,applyRoundReps} from '../lib/roundReps.js'
 import {formatCardTime} from '../lib/wodCard.js'
 import {prepCardioExercise,prepAlternativeIdentity} from '../lib/prepAlternatives.js'
 import {copyWodPart} from '../lib/programReuse.js'
-import {BLOCK_SCORE_OPTIONS} from '../lib/compositeWod.js'
+import {BLOCK_SCORE_OPTIONS,blockScoreDefinition} from '../lib/compositeWod.js'
 import {FLOW_PURPOSES,FLOW_REPORTING,flowPurpose,flowReporting} from '../lib/workoutFlow.js'
 import {buildCustomComplex,canAddComplex} from '../lib/wodComplexes.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
@@ -527,7 +527,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const targetBlockId=isComposite?activeArchitectPart?.id||compositeBlocks[0]?.id:activeBlockId
  const openExercisePicker=()=>{setReplaceKey(null);if(isComposite&&targetBlockId)setActiveBlockId(targetBlockId);setPickerFeedback(null);setError('');setLibraryOpen(true)}
  const blockName=(block,index)=>'Del '+logicalPartLabel(compositeBlocks,index)+(block.warmup_group?' · '+(block.title||block.format):' · '+(block.format||'Vel format'))
- const activatePart=(p)=>{setActiveBlockId(p.id);setEditingSelectedKey(null);setComplexSelection({});setPickerFeedback(null);if(!mobileFlow||![2,3,5].includes(wizardStep))setWizardStep(2);if(isComposite&&!p.format)setPartSettings(p.id)}
+ const activatePart=(p)=>{setActiveBlockId(p.id);setEditingSelectedKey(null);setComplexSelection({});setPickerFeedback(null);if(!mobileFlow||![2,3,5].includes(wizardStep))setWizardStep(2);if(!mobileFlow&&isComposite&&!p.format)setPartSettings(p.id)}
  function draftMain(){return {...mainPartFromDraft({format,timeCap,emomTotalSeconds,emomEverySeconds,emomLayout,participation,partnerCount,collaboration,samspel:samspelForSave,rounds,combinationMode,ladderStart,ladderStep,ladderDirection,deathByIntervalSeconds:Number(deathByIntervalMin)*60+Number(deathByIntervalSec),workSeconds,restSeconds,intervalExerciseCount,stationWork,stationTransition,stationRounds,stationCount,customUseSets}),instruction:customInstructions}}
  function promoteParts(parts,rows){setCompositeBlocks(parts);setSelected(rows);setFormat(COMPOSITE_FORMAT);setSamspel(null);setSamspelHelp(false)}
  function addMainPart(nextFormat,sourceWod){
@@ -541,7 +541,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    const rows=selected.map(item=>isComposite?item:{...item,blockId:main[0].id})
    promoteParts([...main,block],[...rows,...(prepared?prepared.items.map(item=>hydrateLibraryItem(item,id)):[])])
    if(!prepared)changePartFormat(draft,nextFormat)
-   setActiveBlockId(id);setEditingSelectedKey(null);setPartSettings(prepared?null:id);setPartAddPicker(false);setWizardStep(2);setError('')
+   setActiveBlockId(id);setEditingSelectedKey(null);setPartSettings(prepared||mobileFlow?null:id);setPartAddPicker(false);setWizardStep(2);setError('')
   }catch(e){setError(e.message||'Kunne ikkje leggja til treningsdel.');setPartAddPicker(false)}
  }
  function applyRemainingParts(parts,rows){
@@ -565,6 +565,30 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   if(selected.some(x=>x.blockId===block.id)&&!window.confirm('Fjerna denne treningsdelen og øvingane i han? Dei andre delane blir urørte.'))return
   applyRemainingParts(compositeBlocks.filter(b=>b.id!==block.id),selected.filter(x=>x.blockId!==block.id))
  }
+  const inlinePart=mobileFlow&&isComposite?compositeBlocks.find(b=>b.id===targetBlockId&&!b.warmup_group):null
+  const rowGoalFor=block=>{
+   if(block?.format!=='AMRAP'||block.samspel||block.session_timer_settings||partWorkIntent(block)!=='solo')return null
+   const rows=selected.filter(x=>x.blockId===block.id)
+   return rows.length===1&&isRow(rows[0])&&!rows[0].is_rest?rows[0]:null
+  }
+  const inlineRow=rowGoalFor(inlinePart)
+  const followsClock=(part,item)=>part.scoreMode==='distance'&&item.rowUnit==='s'&&Number(item.rowValue)===Math.round(Number(part.minutes)*60)
+  function applyMaxRow(item,seconds){
+   setSelected(rows=>rows.map(x=>x.key!==item.key?x:{...x,rowUnit:'s',rowValue:String(seconds),levels:Object.fromEntries(Object.entries(x.levels||{}).map(([key,dose])=>[key,{...dose,...rowingDosePatch('s',String(seconds))}]))}))
+  }
+  function changeInlineMinutes(block,value){
+   const item=rowGoalFor(block),seconds=Math.round(Number(value)*60)
+   if(item&&followsClock(block,item))applyMaxRow(item,seconds>0?seconds:'')
+   setCompositeBlocks(rows=>rows.map(b=>b.id===block.id?updateBuilderCompositeEmom(b,{minutes:value}):b))
+   setError('')
+  }
+  function setMaxRowGoal(block,item){
+   const seconds=Math.round(Number(block.minutes)*60)
+   if(!item||seconds<1||seconds>10800)return
+   applyMaxRow(item,seconds)
+   setCompositeBlocks(rows=>rows.map(b=>b.id===block.id?{...b,scoreMode:'distance'}:b))
+   setError('')
+  }
   const quickBlock=isComposite?compositeBlocks.find(b=>b.id===partSettings):null
   const quickBlockTimingIssue=compositeAuthoringEmomIssue(quickBlock)
   const quickEmomTotalSeconds=Math.round(Number(quickBlock?.minutes||0)*60)
@@ -639,7 +663,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(['distance','calories','time','rowing'].includes(metric)){next.reps='';next.levels=Object.fromEntries(Object.entries(next.levels).map(([level,d])=>[level,{...d,reps:'',...(metric==='rowing'&&level==='rx'?rowingDosePatch(next.rowUnit,next.rowValue):{})}]))}
    const updated=selected.map(x=>x.key===explicitReplacement?next:x)
    applyStructuralEdit(updated,'Øving bytt');setPickerRecent(rememberPickerRecent(inventoryOwner,ex.name));setReplaceKey(null);setLibraryOpen(false);setEditingSelectedKey(next.key);setError('');return
-  }if(isInterval&&selected.length>=Number(intervalExerciseCount)){setError(`Du har valt ${intervalExerciseCount} øvingar/drag. Endre talet i oppsettet dersom du vil leggja til fleire.`);return}if(isStationCircuit&&selected.length>=Number(stationCount)){setError(`Du har valt ${stationCount} stasjonar. Fjern ei øving eller auk talet på stasjonar før du legg til fleire.`);return}setError('');const item={...blankItem(ex),blockId:explicitBlock};item.prescription=loadPairFor(ex)||{};if(isStationItem(item)||isInterval||isOptionalTimedReps(item)){item.reps='';item.repsMode='amrap';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,reps:''}]))}const metric=quickDoseMetricFor(ex);if(['distance','calories','time','rowing'].includes(metric)){item.reps='';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,reps:'',...(metric==='rowing'&&level==='rx'?rowingDosePatch(item.rowUnit,item.rowValue):{})}]))}const count=selected.filter(x=>(!isComposite||x.blockId===explicitBlock)&&(ex.id?x.id===ex.id:x.name===ex.name)).length+1;setPickerFeedback({name:ex.name,count});setPickerRecent(rememberPickerRecent(inventoryOwner,ex.name));setSelected(rows=>[...rows,{...item,...(isStationCircuit?{reps:'',repsMode:'amrap'}:{})}])}
+  }if(isInterval&&selected.length>=Number(intervalExerciseCount)){setError(`Du har valt ${intervalExerciseCount} øvingar/drag. Endre talet i oppsettet dersom du vil leggja til fleire.`);return}if(isStationCircuit&&selected.length>=Number(stationCount)){setError(`Du har valt ${stationCount} stasjonar. Fjern ei øving eller auk talet på stasjonar før du legg til fleire.`);return}setError('');const item={...blankItem(ex),blockId:explicitBlock};if(isRow(item)&&isComposite&&compositeBlocks.some(b=>b.id===explicitBlock&&b.format==='AMRAP'&&!b.samspel))item.rowValue='';item.prescription=loadPairFor(ex)||{};if(isStationItem(item)||isInterval||isOptionalTimedReps(item)){item.reps='';item.repsMode='amrap';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,reps:''}]))}const metric=quickDoseMetricFor(ex);if(['distance','calories','time','rowing'].includes(metric)){item.reps='';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,reps:'',...(metric==='rowing'&&level==='rx'?rowingDosePatch(item.rowUnit,item.rowValue):{})}]))}const count=selected.filter(x=>(!isComposite||x.blockId===explicitBlock)&&(ex.id?x.id===ex.id:x.name===ex.name)).length+1;setPickerFeedback({name:ex.name,count});setPickerRecent(rememberPickerRecent(inventoryOwner,ex.name));setSelected(rows=>[...rows,{...item,...(isStationCircuit?{reps:'',repsMode:'amrap'}:{})}])}
  function loadZuendung(asPart=false){
   try{
    const group=buildZuendung(zuendungId,zuendungMode,exercises)
@@ -1029,7 +1053,6 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    setError('')
    if(next===2){
     setLibraryOpen(false)
-    if(mobileFlow&&isComposite&&!compositeBlocks.find(b=>!b.warmup_group)?.format)setPartSettings(compositeBlocks.find(b=>!b.warmup_group)?.id||'a')
     if(standaloneEmomIssue){setError(standaloneEmomIssue);return}
     if(isAmrap&&(!Number.isInteger(Number(timeCap))||Number(timeCap)<1||Number(timeCap)>600)){setError('AMRAP krev ei tidsramme på mellom 1 og 600 minutt.');return}
     if(isStationCircuit&&selected.length>Number(stationCount)){setError('Du har fleire øvingar enn stasjonar. Endra stasjonstalet eller fjern ei øving før du held fram.');return}
@@ -1049,7 +1072,6 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   if(busy)return
   if(step>mobileStage&&standaloneEmomIssue){setError(standaloneEmomIssue);setWizardStep(1);return}
   setReplaceKey(null);setLibraryOpen(false);setPartSettings(null);setShowArchitectMenu(false);setWarmupPicker(false);setEditingSelectedKey(null);setWizardStep(step)
-  if(step===2&&isComposite){const main=compositeBlocks.find(b=>!b.warmup_group);if(main&&!main.format)setPartSettings(main.id)}
   requestAnimationFrame(()=>wizardTopRef.current?.scrollIntoView({block:'start',behavior:'instant'}))
  }
  function selectStudioTemplate(id){
@@ -1066,7 +1088,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const TimeSurface=mobileFlow?'section':'details'
  const mobileStepNav=<nav aria-label="Framdrift i WOD-byggjaren" className="gg-mobile-step-nav">{MOBILE_WOD_STEPS.map((step,i)=>{const Glyph=MOBILE_STEP_ICONS[i];return <button type="button" key={step} aria-label={MOBILE_WOD_LABELS[i]} aria-current={mobileStage===step?'step':undefined} disabled={busy} className={i<=mobileStageIndex?'reached':''} onClick={()=>navigateMobileStage(step)}><span aria-hidden="true" className="gg-step-mark"/><span className="gg-step-label" aria-hidden="true"><Glyph size={15} strokeWidth={1.9}/>{MOBILE_STEP_NAMES[i]}</span></button>})}</nav>
  const partNavigation=<>
- <nav className="gg-architect-parts gg-logical-parts" aria-label="Delar i WOD-en">{logicalParts.map(p=><div key={p.id} className="gg-part-chip"><button type="button" className={'gg-arch-tone-'+p.tone+(p.id===activeLogicalPart?.id?' active':'')} aria-pressed={p.id===activeLogicalPart?.id} aria-label={'Del '+p.partLabel+' · '+(p.warmup_group?p.title:p.format||'Vel format')} onClick={()=>activatePart(p)}><b>{p.partLabel}</b><span>{p.warmup_group?p.title:p.format||'Vel format'}</span><small>{p.warmup_group?'Oppvarming · ':partWorkIntent(p)==='solo'?'':partWorkLabel(p)+' · '}{p.time} · {p.group.length} øv.</small></button>{isComposite&&<button type="button" className="gg-part-settings-button" aria-label={'Endra format og tid for Del '+p.partLabel} onClick={()=>setPartSettings(p.id)}><Settings2 size={17} aria-hidden="true"/></button>}{p.warmup_group&&<button type="button" className="gg-part-settings-button" aria-label="Byt oppvarming" onClick={()=>{setWarmupInfo(null);setWarmupPicker(true)}}><RefreshCw size={16} aria-hidden="true"/></button>}{p.warmup_group&&<button type="button" className="gg-part-settings-button" aria-label="Fjern oppvarming" onClick={removeSavedWarmup}><Trash2 size={15}/></button>}</div>)}</nav>
+ <nav className="gg-architect-parts gg-logical-parts" aria-label="Delar i WOD-en">{logicalParts.map(p=><div key={p.id} className="gg-part-chip"><button type="button" className={'gg-arch-tone-'+p.tone+(p.id===activeLogicalPart?.id?' active':'')} aria-pressed={p.id===activeLogicalPart?.id} aria-label={'Del '+p.partLabel+' · '+(p.warmup_group?p.title:p.format||'Vel format')} onClick={()=>activatePart(p)}><b>{p.partLabel}</b><span>{p.warmup_group?p.title:p.format||'Vel format'}</span><small>{p.warmup_group?'Oppvarming · ':partWorkIntent(p)==='solo'?'':partWorkLabel(p)+' · '}{p.time} · {p.group.length} øv.</small></button>{isComposite&&<button type="button" className="gg-part-settings-button" aria-label={'Endra format og tid for Del '+p.partLabel} title="Fleire innstillingar" onClick={()=>setPartSettings(p.id)}><Settings2 size={17} aria-hidden="true"/></button>}{p.warmup_group&&<button type="button" className="gg-part-settings-button" aria-label="Byt oppvarming" onClick={()=>{setWarmupInfo(null);setWarmupPicker(true)}}><RefreshCw size={16} aria-hidden="true"/></button>}{p.warmup_group&&<button type="button" className="gg-part-settings-button" aria-label="Fjern oppvarming" onClick={removeSavedWarmup}><Trash2 size={15}/></button>}</div>)}</nav>
    {(!mobileFlow||[2,3,5].includes(wizardStep))&&(!isComposite||compositeBlocks.length<8)&&<button type="button" className="text-button gg-add-main-part" onClick={()=>setPartAddPicker(true)}><Plus size={15}/> Legg til treningsdel</button>}
  </>
  const renderComplexAdvanced=()=> <>{(!mobileFlow||format==='Complex'||activeArchitectPart?.format==='Complex')&&shownItems.filter(ex=>!ex.is_rest&&!ex.is_complex&&ex.id).length>=2&&<details className="wod-help"><summary>Lag eige kompleks av valde øvingar</summary><p>Vel deløvingane i rekkjefølgje og skriv reps per syklus. Belastning og sett blir sette etterpå. Tidlegare enkeltdosering blir erstatta.</p>{shownItems.filter(ex=>!ex.is_rest&&!ex.is_complex&&ex.id).map(ex=><div key={ex.key} className="engine-fields two"><label><input type="checkbox" checked={Object.hasOwn(complexSelection,ex.key)} onChange={e=>setComplexSelection(old=>{const next={...old};if(e.target.checked)next[ex.key]='';else delete next[ex.key];return next})}/> {ex.name}</label>{Object.hasOwn(complexSelection,ex.key)&&<label>Reps i komplekset<input type="number" min="1" step="1" value={complexSelection[ex.key]} onChange={e=>setComplexSelection(old=>({...old,[ex.key]:e.target.value}))}/></label>}</div>)}<button type="button" className="secondary-button" onClick={combineSelectedComplex}>Samle til eitt kompleks</button></details>}</>
@@ -1176,7 +1198,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     {isEmomFormat(quickBlock.format)?<>
      <WodTimeDial label="Øktlengd" value={String(Math.floor(quickEmomTotalSeconds/60))} onChange={v=>updateQuickBlock({minutes:(Number(v)*60+quickEmomTotalSeconds%60)/60})} maximum={180}/>
      <label>Øktlengd · ekstra sekund<input type="number" inputMode="numeric" min="0" max="59" step="1" value={quickEmomTotalSeconds%60} onChange={e=>{const seconds=Number(e.target.value);if(Number.isInteger(seconds)&&seconds>=0&&seconds<60)updateQuickBlock({minutes:(Math.floor(quickEmomTotalSeconds/60)*60+seconds)/60})}}/></label>
-    </>:quickBlock.format&&!(COMPOSITE_INTERVAL_FORMATS.includes(quickBlock.format)||quickBlock.format==='Stasjonssirkel')&&<WodTimeDial label={['For Time','Chipper'].includes(quickBlock.format)?'Tidsgrense':'Øktlengd'} value={quickBlock.minutes??''} onChange={v=>updateQuickBlock({minutes:v})} maximum={180}/>}
+    </>:quickBlock.format&&!(COMPOSITE_INTERVAL_FORMATS.includes(quickBlock.format)||quickBlock.format==='Stasjonssirkel')&&<WodTimeDial label={['For Time','Chipper'].includes(quickBlock.format)?'Tidsgrense':'Øktlengd'} value={quickBlock.minutes??''} onChange={v=>changeInlineMinutes(quickBlock,v)} maximum={180}/>}
    {quickBlock.format==='For Time'&&<label>Rundar (valfritt)<input type="number" min="1" max="100" value={quickBlock.rounds??''} onChange={e=>updateQuickBlock({rounds:e.target.value})}/></label>}
    {quickBlock.format&&<PartBasics block={quickBlock} onChange={patch=>{updateQuickBlock(patch);setError('')}}/>}
    {quickBlock.format&&!quickBlock.warmup_group&&!['solo','legacy','tracks','strength','quality'].includes(partWorkIntent(quickBlock))&&<details><summary>Fleire enn to utøvarar</summary>{!['solo','legacy','tracks','strength','quality'].includes(partWorkIntent(quickBlock))&&<div className="gg-fw-choice-field gg-fw-count-choice"><strong>Utøvarar</strong><DnaChoice label="Utøvarar" value={Math.max(2,quickBlock.participant_count||quickBlock.samspel?.participant_count||2)} onChange={count=>updateQuickBlock({participation:count===2?'partner':'team',participant_count:count,...(quickBlock.samspel?{samspel:{...quickBlock.samspel,participant_count:count}}:{})})} options={[2,3,4,5,6,7,8].map(n=>({value:n,label:String(n)}))}/></div>}</details>}
@@ -1264,6 +1286,17 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
       </>}</div></TimeSurface>}{(mobileBuild||!mobileFlow&&(wizardStep===2||wizardStep===3))&&!libraryOpen&&<div className="wizard-selected-stage gg-architect-part-settings">
        <div className={mobileFlow&&(isComposite||!!planContext)?'gg-part-workbench':''}>
        {mobileBuild&&partNavigation}
+       {inlinePart&&<section className="gg-inline-part-setup" aria-label="Oppsett for aktiv del">
+        {!inlinePart.format?<label>Format for delen<select value="" onChange={e=>changePartFormat(inlinePart,e.target.value)}><option value="" disabled>Vel format</option>{COMPOSITE_BLOCK_FORMATS.filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f)).map(f=><option key={f} value={f}>{f==='Strength'?'Styrke':f}</option>)}</select></label>:<>
+         {!isEmomFormat(inlinePart.format)&&!COMPOSITE_INTERVAL_FORMATS.includes(inlinePart.format)&&inlinePart.format!=='Stasjonssirkel'&&!inlinePart.session_timer_settings&&<div className="gg-inline-part-clock">
+          <label>{['For Time','Chipper'].includes(inlinePart.format)?'Tidsgrense (min)':'Øktlengd (min)'}<input type="number" inputMode="numeric" min="1" max="180" value={inlinePart.minutes??''} onChange={e=>{const value=e.target.value;if(value===''||Number(value)>0&&Number(value)<=180)changeInlineMinutes(inlinePart,value)}}/></label>
+          <button type="button" aria-pressed={Number(inlinePart.minutes)===4} onClick={()=>changeInlineMinutes(inlinePart,'4')}>4 min</button>
+         </div>}
+         <small>{inlinePart.scoreMode&&inlinePart.scoreMode!=='auto'?'Resultat: '+blockScoreDefinition(inlinePart.scoreMode).label:'Resultat: automatisk etter formatet'}</small>
+         {inlineRow&&<button type="button" className="secondary-button" disabled={!(Number(inlinePart.minutes)>0)} aria-pressed={followsClock(inlinePart,inlineRow)} onClick={()=>setMaxRowGoal(inlinePart,inlineRow)}>Maks meter på klokka</button>}
+         <details><summary>Instruksjon (valfritt)</summary><textarea aria-label="Instruksjon for aktiv del" rows="2" maxLength={800} value={inlinePart.instruction||''} onChange={e=>{const instruction=e.target.value;setCompositeBlocks(rows=>rows.map(b=>b.id===inlinePart.id?{...b,instruction}:b))}}/></details>
+        </>}
+       </section>}
        <div className="gg-active-part-context" role="status" aria-live="polite"><div><strong>{isComposite?activePartLabel:format}</strong>{isComposite&&<span>{activePartName}{activeLogicalPart?.collaboration==='synchronized'?' · Synkron':activeLogicalPart?.participation==='partner'?' · Partner':''}</span>}</div><small>{shownItems.length} øvingar{isComposite?' · '+activeLogicalPart?.time:''}</small>{isComposite&&activeLogicalPart&&!activeLogicalPart.warmup_group&&<button type="button" className="text-button" onClick={()=>setPartSettings(activeLogicalPart.id)} aria-label="Endra tid og format for aktiv del"><Settings2 size={18}/></button>}</div>
        <div className="gg-exercise-actions"><button type="button" className="primary-button wod-open-library" onClick={openExercisePicker}><Plus size={17}/> Legg til øving</button>{mobileFlow&&canAddComplex(isComposite?activeArchitectPart?.format:format)&&<button type="button" className="secondary-button gg-lean-complex-add" onClick={()=>setComplexDraftBlock(isComposite?targetBlockId:'a')}><Layers size={16}/> Legg til kompleks</button>}<button type="button" className="secondary-button gg-add-pause" onClick={addPause}><Pause size={16} aria-hidden="true"/> Pause</button></div>
        

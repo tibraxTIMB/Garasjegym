@@ -165,6 +165,10 @@ function query(table) {
         const rows=input.map(row=>({...row,id:crypto.randomUUID(),is_archived:false}))
         sessionStorage.setItem(key,JSON.stringify([...calls,rows]));return {data:rows,error:null}
       }
+      if(operation==='insert'&&new URLSearchParams(location.search).get('inline-row')==='1'){
+        const row={...input,id:'audit-inline-row',is_archived:false}
+        sessionStorage.setItem('gg.audit.inline-row',JSON.stringify(row));return {data:[row],error:null}
+      }
     }
     if(groupAmrapAudit()&&table==='class_live_sessions'){
       const key='gg.audit.group-amrap.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')

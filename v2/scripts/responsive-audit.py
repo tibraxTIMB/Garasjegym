@@ -561,13 +561,9 @@ with sync_playwright() as pw:
                         warm.get_by_role("button",name="Legg til treningsdel",exact=True).tap()
                         add=warm.get_by_role("dialog",name="Legg til treningsdel")
                         add.get_by_role("button",name="AMRAP",exact=True).tap()
-                        settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
-                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
-                        settings.get_by_role("button",name="Still med klokke",exact=True).tap()
-                        settings.get_by_role("button",name="5",exact=True).tap()
-                        expect(settings.get_by_role("button",name="5",exact=True)).to_have_attribute("aria-pressed","true")
-                        settings.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
-                        settings.get_by_role("button",name="Ferdig",exact=True).tap()
+                        assert warm.get_by_role("dialog",name="Format og tid for øktdelen").count()==0
+                        active_setup=warm.get_by_role("region",name="Oppsett for aktiv del")
+                        active_setup.get_by_label("Øktlengd (min)",exact=True).fill("5")
                         assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
                         assert "AMRAP" in parts.locator(".gg-part-chip").last.inner_text() and "5:00" in parts.locator(".gg-part-chip").last.inner_text(), parts.inner_text()
                         assert warm.locator(".gg-active-part-context strong").inner_text()=="Del B"
@@ -679,13 +675,8 @@ with sync_playwright() as pw:
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         emom.get_by_role("button",name="Legg til treningsdel",exact=True).tap()
                         emom.get_by_role("dialog",name="Legg til treningsdel").get_by_role("button",name="AMRAP",exact=True).tap()
-                        settings=emom.get_by_role("dialog",name="Format og tid for øktdelen")
-                        expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
-                        settings.get_by_role("button",name="Øktlengd · endra tid",exact=True).tap()
-                        settings.get_by_label("Eige tal (min)",exact=True).fill("8")
-                        settings.get_by_role("button",name="Øktlengd · endra tid",exact=True).tap()
-                        expect(settings.get_by_role("button",name="Øktlengd · endra tid",exact=True)).to_have_text("8")
-                        settings.get_by_role("button",name="Ferdig",exact=True).tap()
+                        assert emom.get_by_role("dialog",name="Format og tid for øktdelen").count()==0
+                        emom.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Øktlengd (min)",exact=True).fill("8")
                         assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
                         assert "12:00" in parts.locator(".gg-part-chip").nth(1).inner_text()
                         assert "8:00" in parts.locator(".gg-part-chip").last.inner_text()
