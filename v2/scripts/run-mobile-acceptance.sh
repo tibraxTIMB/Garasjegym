@@ -84,6 +84,7 @@ done | tee "$logs/pt-to-result.log"
 for outcome in time_cap missing; do
   DIRECTIVE5_PLAN_READBACK="$outcome" DIRECTIVE5_COLD_WOD='' python3 scripts/directive5-pt-plan-member-e2e.py
 done | tee "$logs/pt-result-status.log"
+DIRECTIVE5_SEQUENCE_REVIEW=1 python3 scripts/directive5-pt-plan-member-e2e.py | tee "$logs/pt-partial-review.log"
 python3 scripts/directive5-measured-only-browser-test.py | tee "$logs/measured-results.log"
 for test in acta-clear-set acta-timer-origin acta-amrap-completion acta-amrap-actual-reps emom-timing; do
   python3 "scripts/$test-browser-test.py"

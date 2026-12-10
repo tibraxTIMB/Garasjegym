@@ -3,6 +3,8 @@
 Serve a build using VITE_SUPABASE_URL=https://formwerk-audit.supabase.test under
 /Garasjegym/ on local DIRECTIVE5_PORT (default 4229), then run this with Playwright.
 Set DIRECTIVE5_REQUIRE_EARLY_TRUTH=1 to require corrected AMRAP completion/reps.
+Set DIRECTIVE5_SEQUENCE_REVIEW=1 to verify partial → PT review → next slot.
+In that mode REST responses simulate the candidate trigger; they do not run SQL.
 """
 import base64
 import datetime as dt
@@ -20,6 +22,9 @@ PT, MEMBER, PLAN, SLOT, WOD, LOG, OTHER, EXERCISE = [
 ]
 NOW = dt.datetime(2026, 12, 9, 13, 0, tzinfo=dt.timezone.utc)
 ROW_NAME, WOD_NAME = "Syntetisk flyttbar planøkt", "Syntetisk styrke-AMRAP"
+SEQUENCE = os.getenv("DIRECTIVE5_SEQUENCE_REVIEW") == "1"
+NEXT = "00000000-0000-4000-8000-000000000209"
+NEXT_NAME = "Syntetisk neste steg"
 version = "2026-12-09T11:30:00+00:00"
 COLD_WOD = os.getenv("DIRECTIVE5_COLD_WOD", "")
 PLAN_READBACK = os.getenv("DIRECTIVE5_PLAN_READBACK", "partial")
@@ -34,9 +39,12 @@ def run(browser):
                week_no=1, day_no=3, scheduled_date="2026-12-09", session_kind="training",
                estimated_minutes=8, archived_at=None, workout_log_id=None, updated_at=version,
                wod_id=WOD, workout_snapshot={"schedule_time": "17:20", "format": "AMRAP"})
+    next_row = {**row, "id": NEXT, "title": NEXT_NAME, "sequence_no": 2, "day_no": 4, "scheduled_date": "2026-12-10"}
+    plan_rows = [row, next_row] if SEQUENCE else [row]
+    approvals = []
     foreign = {**row, "id": OTHER, "title": "FRAMAND TESTØKT", "program_id": OTHER}
     plan = dict(id=PLAN, client_id=MEMBER, title="Syntetisk introkurs", status="active", program_type="intro",
-                start_date="2026-12-07", weeks=2, flow_unlock_mode="open", archived_at=None)
+                start_date="2026-12-07", weeks=2, flow_unlock_mode="sequence" if SEQUENCE else "open", archived_at=None)
     wod = dict(id=WOD, name=WOD_NAME, format="AMRAP", category="standard", duration_minutes=8,
                is_published=True, is_archived=False, audience="all",
                timer_settings={"workout_schema": {"format": "AMRAP", "items": [
@@ -48,7 +56,7 @@ def run(browser):
 
     def open_context(actor):
         profile = dict(id=actor, display_name="Syntetisk PT" if actor == PT else "Syntetisk medlem",
-                       role="admin" if actor == PT else "member", active=True, membership_status="approved")
+                       role="admin" if actor == PT and not SEQUENCE else "member", active=True, membership_status="approved")
         customer = {**profile, "id": MEMBER, "display_name": "Syntetisk medlem", "role": "member"}
         user = dict(id=actor, aud="authenticated", role="authenticated", email="fixture@example.test",
                     created_at="2026-01-01T00:00:00Z", app_metadata={"provider":"email"},user_metadata={},identities=[])
@@ -90,13 +98,20 @@ def run(browser):
             if request.method=="POST" and name=="pt_flow_can_start":
                 payload=request.post_data_json
                 flow_reads.append((actor,payload))
-                return reply(actor==MEMBER and payload=={"p_session_id":SLOT})
+                return reply(actor==MEMBER and (payload=={"p_session_id":SLOT} or (SEQUENCE and row.get("flow_approved") is True and payload=={"p_session_id":NEXT})))
             if request.method=="PATCH" and name=="member_preferences" and actor==MEMBER:
                 payload=request.post_data_json
                 if q.get("user_id")==["eq."+MEMBER] and set(payload)=={"last_seen_pt_wod_at"}:
                     return rows([{"user_id":MEMBER}])
             if request.method=="PATCH" and name=="pt_program_sessions":
                 payload=request.post_data_json
+                if SEQUENCE:
+                    if actor!=PT or payload!={"flow_approved":True} or q.get("id")!=["eq."+SLOT] or q.get("program_id")!=["eq."+PLAN] or not saved or row.get("flow_requires_approval") is not True or approvals:
+                        rejected.append((actor,"wrong or repeated approval",q,payload))
+                        return reply({"message":"Wrong synthetic review scope"},409)
+                    approvals.append(payload)
+                    row["flow_approved"]=True
+                    return rows([{"id":SLOT}])
                 guards={"id":"eq."+SLOT,"program_id":"eq."+PLAN,"status":"eq.planned","updated_at":"eq."+row["updated_at"],
                        "workout_log_id":"is.null","archived_at":"is.null","week_no":"eq."+str(row["week_no"]),
                        "day_no":"eq."+str(row["day_no"]),"scheduled_date":"eq."+row["scheduled_date"],
@@ -117,19 +132,28 @@ def run(browser):
                        "workout_exercises":[{**x,"id":"fixture-exercise-result","workout_sets":[{**s,"id":"fixture-set","set_number":i+1} for i,s in enumerate(x["sets"])]} for x in payload["exercises"]]}
                 saves.append(body)
                 row.update(status="completed",workout_log_id=LOG,completed_at=NOW.isoformat())
+                if SEQUENCE:
+                    assert payload["result_data"]["completed"] is False and payload["result_data"]["completion_status"]=="incomplete"
+                    row.update(flow_requires_approval=True,flow_approved=False)
                 return reply(LOG)
             if request.method!="GET":
                 rejected.append((actor,"unexpected mutation",request.method,name))
                 return reply({"message":"Not part of synthetic flow"},403)
             if name=="user": return reply(user)
+            if name=="pt_coaches" and SEQUENCE and actor==PT: return rows([{"id":PT}])
+            if name=="pt_client_assignments" and SEQUENCE and actor==PT:
+                if q.get("coach_user_id")==["eq."+PT] and q.get("status")==["eq.active"]: return rows([{"member_id":MEMBER}])
+                return rows([])
             if name=="profiles": return rows([customer if q.get("role")==["eq.member"] else profile])
             if name=="member_preferences": return rows([{"preferred_display_mode":"advanced" if actor==PT else "simple"}])
             if name=="pt_programs": return rows([plan] if q.get("client_id",[f"eq.{MEMBER}"])==[f"eq.{MEMBER}"] else [])
             if name=="pt_program_sessions":
                 if "pt_programs!inner" in q.get("select",[""])[0]:
                     link_reads.append((actor,q))
-                    allowed=(actor==MEMBER and q.get("id")==["eq."+SLOT] and q.get("wod_id")==["eq."+WOD] and q.get("pt_programs.client_id")==["eq."+MEMBER])
-                    return rows([{**row,"pt_programs":plan}] if allowed else [])
+                    selected=next_row if SEQUENCE and q.get("id")==["eq."+NEXT] else row
+                    allowed=(actor==MEMBER and q.get("id")==["eq."+selected["id"]] and q.get("wod_id")==["eq."+WOD] and q.get("pt_programs.client_id")==["eq."+MEMBER])
+                    return rows([{**selected,"pt_programs":plan}] if allowed else [])
+                if SEQUENCE: return rows([x for x in plan_rows if not q.get("id") or q["id"]==["eq."+x["id"]]])
                 if q.get("id")==["eq."+SLOT] or q.get("program_id") or q.get("select")==["*"]: return rows([row])
                 return rows([row] if actor==MEMBER else [row,foreign])
             if name=="wods":
@@ -177,23 +201,24 @@ def run(browser):
         page.goto(ORIGIN+"/Garasjegym/",wait_until="domcontentloaded")
         return context,page
 
-    ctx,coach=open_context(PT)
-    try:
-        coach.locator(".gg-pt-home-shortcut").tap()
-        coach.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk medlem",exact=False).tap()
-        coach.get_by_role("navigation",name="Oppfølging for Syntetisk medlem").get_by_role("button",name="Treningsplan").tap()
-        coach.get_by_role("button",name="Handlingar for "+ROW_NAME).tap()
-        coach.get_by_role("dialog",name="Øktmeny: "+ROW_NAME).get_by_role("button",name="Flytt økt").tap()
-        editor=coach.get_by_role("dialog",name="Flytt planøkt")
-        editor.get_by_label("Ny dato").fill("2026-12-17")
-        editor.get_by_label("Klokkeslett (valfritt)").fill("20:05")
-        editor.get_by_role("button",name="Lagre tidspunkt").tap()
-        expect(editor).to_have_count(0)
-        assert len(moves)==1 and row["scheduled_date"]=="2026-12-17" and row["week_no"]==2 and row["day_no"]==4
-        assert row["wod_id"]==WOD and row["workout_snapshot"]["schedule_time"]=="20:05" and foreign["scheduled_date"]=="2026-12-09"
-        print("PT moved one exact plan/WOD row to week 2, 20:05",flush=True)
-    finally:
-        ctx.close()
+    if not SEQUENCE:
+        ctx,coach=open_context(PT)
+        try:
+            coach.locator(".gg-pt-home-shortcut").tap()
+            coach.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk medlem",exact=False).tap()
+            coach.get_by_role("navigation",name="Oppfølging for Syntetisk medlem").get_by_role("button",name="Treningsplan").tap()
+            coach.get_by_role("button",name="Handlingar for "+ROW_NAME).tap()
+            coach.get_by_role("dialog",name="Øktmeny: "+ROW_NAME).get_by_role("button",name="Flytt økt").tap()
+            editor=coach.get_by_role("dialog",name="Flytt planøkt")
+            editor.get_by_label("Ny dato").fill("2026-12-17")
+            editor.get_by_label("Klokkeslett (valfritt)").fill("20:05")
+            editor.get_by_role("button",name="Lagre tidspunkt").tap()
+            expect(editor).to_have_count(0)
+            assert len(moves)==1 and row["scheduled_date"]=="2026-12-17" and row["week_no"]==2 and row["day_no"]==4
+            assert row["wod_id"]==WOD and row["workout_snapshot"]["schedule_time"]=="20:05" and foreign["scheduled_date"]=="2026-12-09"
+            print("PT moved one exact plan/WOD row to week 2, 20:05",flush=True)
+        finally:
+            ctx.close()
 
     ctx,page=open_context(MEMBER)
     try:
@@ -201,7 +226,7 @@ def run(browser):
         page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
         plan_panel=page.get_by_role("region",name="Aktiv treningsplan frå PT")
         expect(plan_panel.get_by_role("heading",name=ROW_NAME)).to_be_visible()
-        expect(plan_panel).to_contain_text("20:05")
+        expect(plan_panel).to_contain_text("17:20" if SEQUENCE else "20:05")
         expect(plan_panel.get_by_text("FRAMAND TESTØKT")).to_have_count(0)
         plan_panel.get_by_role("button",name="Gjennomfør økta",exact=True).tap()
         if COLD_WOD=="leave":
@@ -251,7 +276,7 @@ def run(browser):
         assert draft and draft["launchLinkContext"]["programSessionId"]==SLOT
         result.get_by_role("button",name="Lagre økt",exact=True).tap()
         expect(page.get_by_text("Økta er lagra",exact=True)).to_be_visible()
-        assert len(saves)==1 and row["workout_log_id"]==LOG and row["scheduled_date"]=="2026-12-17"
+        assert len(saves)==1 and row["workout_log_id"]==LOG and row["scheduled_date"]==("2026-12-09" if SEQUENCE else "2026-12-17")
         payload=saves[0]["p_workout"]
         seen_set=payload["exercises"][0]["sets"][0]
         assert payload["score_rounds"]==1 and seen_set["load_kg"]==17, payload
@@ -268,6 +293,17 @@ def run(browser):
         assert not plan_result_reads,"Compact Home must not load plan result projections"
         page.get_by_role("button",name="Opna hurtigmeny",exact=True).tap()
         page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
+        if SEQUENCE:
+            expect(plan_panel).to_contain_text("Ventar på PT-godkjenning.")
+            expect(plan_panel.get_by_role("button",name="Gjennomfør økta",exact=True)).to_have_count(0)
+            plan_panel.get_by_text("Andre økter og heile planen",exact=False).tap()
+            expect(plan_panel.locator("article").filter(has_text=ROW_NAME)).to_contain_text("Delvis gjennomført")
+            blocked=plan_panel.locator("article").filter(has_text=NEXT_NAME)
+            expect(blocked).to_be_visible()
+            expect(blocked.get_by_role("button",name="Start",exact=True)).to_have_count(0)
+            assert all(read[1]!={"p_session_id":NEXT} for read in flow_reads)
+            print("Member: exact partial result is visible and the second slot cannot start before PT approval",flush=True)
+            return review_and_reopen(open_context,approvals,saved,flow_reads,rejected,page_errors)
         expect(plan_panel).to_contain_text("1 av 1 øktpunkt registrerte")
         expect(plan_panel.get_by_text("Alle øktene i denne planen er gjennomførte!",exact=True)).to_have_count(0)
         plan_panel.get_by_text("Andre økter og heile planen",exact=False).tap()
@@ -293,6 +329,38 @@ def run(browser):
         raise
     finally:
         ctx.close()
+
+
+def review_and_reopen(open_context,approvals,saved,flow_reads,rejected,page_errors):
+    actor,coach=open_context(PT)
+    try:
+        coach.locator(".gg-pt-home-shortcut").tap()
+        coach.get_by_role("dialog",name="Vel aktiv PT-kunde").get_by_role("button",name="Syntetisk medlem",exact=False).tap()
+        coach.get_by_role("navigation",name="Oppfølging for Syntetisk medlem").get_by_role("button",name="Treningsplan").tap()
+        first=coach.locator(".pt-plan-card").filter(has_text=ROW_NAME)
+        expect(first).to_contain_text("Til godkjenning")
+        expect(coach.locator(".pt-plan-card").filter(has_text=NEXT_NAME)).to_contain_text("Låst")
+        assert not approvals
+        first.get_by_role("button",name="Godkjenn",exact=True).tap()
+        expect(coach.locator(".pt-plan-card").filter(has_text=NEXT_NAME)).to_contain_text("Klar")
+        assert approvals==[{"flow_approved":True}]
+    finally:
+        actor.close()
+    fresh,page=open_context(MEMBER)
+    try:
+        page.get_by_role("button",name="Opna hurtigmeny",exact=True).tap()
+        page.get_by_role("dialog",name="Hurtigmeny").get_by_role("button",name="Min treningsplan",exact=True).tap()
+        panel=page.get_by_role("region",name="Aktiv treningsplan frå PT")
+        expect(panel.get_by_role("heading",name=NEXT_NAME)).to_be_visible()
+        panel.get_by_text("Andre økter og heile planen",exact=False).tap()
+        expect(panel.locator("article").filter(has_text=ROW_NAME)).to_contain_text("Delvis gjennomført")
+        panel.get_by_role("button",name="Gjennomfør økta",exact=True).tap()
+        expect(page.get_by_role("button",name="Opne treningstimer",exact=True)).to_be_visible()
+        assert flow_reads[-1]==(MEMBER,{"p_session_id":NEXT})
+        assert saved["result_data"]["completion_status"]=="incomplete" and not rejected and not page_errors,(rejected,page_errors)
+        print("Assigned non-admin PT approved exactly slot 1. A new member context can open slot 2 and slot 1 stays partial.",flush=True)
+    finally:
+        fresh.close()
 
 
 if __name__=="__main__":
