@@ -8,7 +8,8 @@ import {compositePartLabel} from './zuendung.js'
 export function architectCardItem(item){
  const levels=item.levels||{}
  const rx=levels.rx||{}
- return {...item,exercise_name:item.name,block_id:item.blockId,is_complex:!!item.is_complex&&!!item.complex_steps?.length,rest_duration_seconds:item.is_rest?Number(item.pauseSeconds):null,side_mode:item.sideMode||'none',reps_mode:item.repsMode,coach_note:item.coachNote,levels:{...levels,rx:{...rx,...(item.equipment==='Romaskin'&&Number(item.rowValue)>0?{reps:'',...(item.rowUnit==='m'?{distanceMeters:item.rowValue}:item.rowUnit==='cal'?{calories:item.rowValue}:{durationSeconds:Number(item.rowValue)*(item.rowUnit==='min'?60:1)})}:{})}}}
+ const erg=item.equipment==='Romaskin'||/^(row|rowing|rowerg|row erg|roing|romaskin)$/i.test(String(item.name||'').trim());
+ return {...item,...(erg?{meters:'',calories:'',work_seconds:''}:{}),exercise_name:item.name,block_id:item.blockId,is_complex:!!item.is_complex&&!!item.complex_steps?.length,rest_duration_seconds:item.is_rest?Number(item.pauseSeconds):null,side_mode:item.sideMode||'none',reps_mode:item.repsMode,coach_note:item.coachNote,levels:{...levels,rx:{...rx,...(erg&&Number(item.rowValue)>0?{reps:'',...(item.rowUnit==='m'?{distanceMeters:item.rowValue}:item.rowUnit==='cal'?{calories:item.rowValue}:{durationSeconds:Number(item.rowValue)*(item.rowUnit==='min'?60:1)})}:{})}}}
 }
 export function architectDose(item,level='rx'){
  return cardDose(architectCardItem(item),level,true)
