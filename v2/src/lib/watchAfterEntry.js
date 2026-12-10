@@ -27,7 +27,27 @@ export function watchAfterEntryComplete(receipt,summaries,format){
  for(const row of summaries){
   if(!all.has(row?.id)||seen.has(row.id))return false
   seen.add(row.id)
-  if(required.has(row.id)&&row.completed!==true)return false
+  if(required.has(row.id)&&(row.completed!==true||row.score_pending===true))return false
  }
  return [...required].every(id=>seen.has(id))
+}
+
+// Explicit deferred watch distance belongs to the exact stored receipt and
+// block, never the current editable WOD or an invented repetition set.
+export function pendingWatchDistances(receipt){
+ if(receipt?.source!=='handgelenk'||receipt.version!==3||receipt.format!==composite||receipt.participation_verified!=='individual')return []
+ const blocks=receipt.wod_engine?.blocks,summary=receipt.block_summary
+ if(!Array.isArray(blocks)||!Array.isArray(summary))return []
+ return summary.filter(row=>row?.score_pending===true&&row.scoreMode==='distance'&&row.distance==null&&knownId(row.id)&&Number(row.elapsed)>0&&summary.filter(r=>r.id===row.id).length===1&&blocks.filter(b=>b.id===row.id).length===1&&blocks.some(b=>b.id===row.id&&b.format==='AMRAP'&&b.scoreMode==='distance'&&!prepOnly(b)))
+}
+export function watchDistancePatch(workout,blockId,raw){
+ const data=workout?.result_data
+ const row=pendingWatchDistances(data).find(r=>r.id===blockId)
+ const value=String(raw??'').trim()===''?NaN:Number(raw)
+ if(!row||!Number.isFinite(value)||value<0||value>1000000)throw Error('Oppgi faktisk rodistanse i meter.')
+ const summary=data.block_summary.map(r=>r.id===blockId?{...r,distance:value,score_pending:false}:r)
+ const primary=Array.isArray(data.block_primary_results)?data.block_primary_results:[]
+ const result={...data,block_summary:summary,block_primary_results:[...primary.filter(p=>(p.block_id||p.id)!==blockId),{block_id:blockId,title:row.title||'Øktdel',type:'distance',label:'Total distanse',value,unit:'m'}]}
+ const complete=watchAfterEntryComplete(result,summary,workout.format)
+ return {result_data:{...result,completed:complete,completion_status:complete?'completed':'incomplete'}}
 }
