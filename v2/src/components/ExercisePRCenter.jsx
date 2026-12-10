@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Plus, Search, Trash2, Trophy, X } from 'lucide-react'
+import { Activity, ArrowLeft, ArrowRight, CheckCircle2, Dumbbell, Plus, Search, Trash2, Trophy, X, Settings2, ArrowUp, ArrowDown } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import { deriveBenchmarkRecords, deriveExerciseRecords } from '../lib/prMetrics.js'
-import { STANDARD_PR_LIFTS, buildPRDirectory, bestLoad, defaultPRUnit, isValidManualPR, primaryPR } from '../lib/prDirectory.js'
+import { STANDARD_PR_LIFTS, buildPRDirectory, defaultPRUnit, isValidManualPR, primaryPR, readPRPins, writePRPins, replacePRPin } from '../lib/prDirectory.js'
 import GarageSelect from './GarageSelect.jsx'
 import './exercise-pr-center.css'
 
@@ -11,7 +11,7 @@ const timeLabel = seconds => `${String(Math.floor(seconds / 60)).padStart(2, '0'
 const today = () => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}` }
 const RECORD_CATEGORIES = [{ key: 'load', label: 'Løft og vekt', hint: 'Stong, manualar og kettlebell' }, { key: 'reps', label: 'Repetisjonar', hint: 'Kroppsvekt og repetisjonar' }, { key: 'hold', label: 'Statiske hald', hint: 'Tid i ein posisjon' }, { key: 'height', label: 'Boks og høgd', hint: 'Hopp og høgder' }, { key: 'endurance', label: 'Kondisjon', hint: 'Tid, distanse og kaloriar' }]
 
-export default function ExercisePRCenter({ history = [], legacyRecords = [], onOpenWorkout, onRecordAdded, onRecordDeleted }) {
+export default function ExercisePRCenter({ memberId, history = [], legacyRecords = [], onOpenWorkout, onRecordAdded, onRecordDeleted }) {
   const derived = useMemo(() => deriveExerciseRecords(history), [history])
   const [benchmarkWodIds, setBenchmarkWodIds] = useState([])
   const benchmarks = useMemo(() => deriveBenchmarkRecords(history, benchmarkWodIds), [history, benchmarkWodIds])
@@ -48,7 +48,15 @@ export default function ExercisePRCenter({ history = [], legacyRecords = [], onO
   }, [])
 
   const directory = useMemo(() => buildPRDirectory(catalogue, derived, legacyRecords), [catalogue, derived, legacyRecords])
-  const standards = STANDARD_PR_LIFTS.map(pin => ({ ...pin, entry: directory.find(item => item.key === pin.name.toLocaleLowerCase('nn-NO')) }))
+  const [pins,setPins]=useState(()=>readPRPins(memberId))
+  const [pinEdit,setPinEdit]=useState(false)
+  const [pinSlot,setPinSlot]=useState(null)
+  const [pinSearch,setPinSearch]=useState('')
+  const [pinNotice,setPinNotice]=useState('')
+  function savePins(next){if(!writePRPins(memberId,next)){setPinNotice('Kunne ikkje lagra vala på denne eininga.');return}setPins(next);setPinNotice('')}
+  function movePin(index,delta){const next=[...pins],to=index+delta;if(to<0||to>=next.length)return;[next[index],next[to]]=[next[to],next[index]];savePins(next)}
+  function choosePin(index,key){savePins(replacePRPin(pins,index,key));setPinSlot(null);setPinSearch('')}
+  const pinMatches=directory.filter(item=>item.name.toLocaleLowerCase('nn-NO').includes(pinSearch.trim().toLocaleLowerCase('nn-NO'))).slice(0,60)
   const selected = directory.find(item => item.key === selectedKey)
   const query = search.trim().toLocaleLowerCase('nn-NO')
   const hasMeasuredRecord = item => item.saved.length>0||item.derived.some(group=>group.records.length>0)
@@ -108,7 +116,7 @@ export default function ExercisePRCenter({ history = [], legacyRecords = [], onO
     <div className="exercise-pr-tabs" role="group" aria-label="Vel rekordtype"><button type="button" className={category === 'exercise' ? 'active' : ''} onClick={() => setCategory('exercise')}><Dumbbell size={17} /> Øvingar</button><button type="button" className={category === 'benchmark' ? 'active' : ''} onClick={() => setCategory('benchmark')}><Trophy size={17} /> Benchmark-WOD <span>{benchmarks.length}</span></button></div>
 
     {category === 'exercise' && <>
-      {!selected&&<details className="exercise-pr-quick-lifts"><summary>Dei 7 klassiske styrkeløfta <span>mellom anna markløft</span></summary><div className="exercise-pr-featured">{standards.map(({ name, label, entry }) => { const value = bestLoad(entry); return <button type="button" className={selectedKey === entry?.key ? 'selected' : ''} key={name} onClick={() => chooseExercise(entry?.key)}><span>{label}</span><strong>{value ? `${value.toLocaleString('nn-NO')} kg` : '–'}</strong></button> })}</div></details>}
+      {!selected&&<section className="exercise-pr-pins" aria-label="Mine PR-fliser"><div className="exercise-pr-featured-heading"><strong>Mine rekordar</strong><button type="button" className="secondary-button" aria-pressed={pinEdit} onClick={()=>{setPinEdit(v=>!v);setPinSlot(null)}}>{pinEdit?<CheckCircle2 size={16}/>:<Settings2 size={16}/>} {pinEdit?'Ferdig':'Tilpass'}</button></div><div className="exercise-pr-featured pr-personal-grid">{pins.map((key,index)=>{const entry=directory.find(item=>item.key===key),name=STANDARD_PR_LIFTS.find(lift=>lift.name.toLocaleLowerCase('nn-NO')===key)?.label||entry?.name||key||'Vel øving',top=primaryPR(entry);return <article key={index} className="pr-personal-tile"><button type="button" aria-label={pinEdit||!key?'Vel øving for flis '+(index+1):name} onClick={()=>{if(pinEdit||!entry){setPinSlot(index);setPinSearch('')}else chooseExercise(entry.key)}}>{key?<Trophy size={16}/>:<Plus size={18}/>}<span>{name}</span><strong>{key?(top?top.value.toLocaleString('nn-NO')+' '+top.unit:'–'):'Ledig plass'}</strong></button>{pinEdit&&<div className="pr-pin-tools"><button type="button" aria-label={'Flytt flis '+(index+1)+' opp'} disabled={index===0} onClick={()=>movePin(index,-1)}><ArrowUp size={15}/></button><button type="button" aria-label={'Flytt flis '+(index+1)+' ned'} disabled={index===pins.length-1} onClick={()=>movePin(index,1)}><ArrowDown size={15}/></button><button type="button" aria-label={'Tøm flis '+(index+1)} disabled={!key} onClick={()=>choosePin(index,null)}><X size={15}/></button></div>}</article>})}</div>{pinNotice&&<small role="alert">{pinNotice}</small>}{pinEdit&&<small>Vala er personlege og lagra på denne eininga.</small>}{pinSlot!==null&&<div className="exercise-pr-modal-backdrop" onClick={()=>setPinSlot(null)}><section className="exercise-pr-modal pr-pin-picker" role="dialog" aria-modal="true" aria-label={'Vel øving for flis '+(pinSlot+1)} onClick={e=>e.stopPropagation()}><header><h3>Vel øving</h3><button type="button" aria-label="Lukk" onClick={()=>setPinSlot(null)}><X size={20}/></button></header><label className="exercise-pr-search"><Search size={16}/><input aria-label="Søk etter øving til flis" value={pinSearch} onChange={e=>setPinSearch(e.target.value)} placeholder="Søk etter øving"/></label><div className="pr-pin-options">{pinMatches.map(item=><button type="button" key={item.key} onClick={()=>choosePin(pinSlot,item.key)}>{item.name}{pins.includes(item.key)&&<small>Vald</small>}</button>)}{!pinMatches.length&&<small>Ingen øvingar funne.</small>}</div></section></div>}</section>}
 
       {selected ? <div className="exercise-pr-detail" id="pr-ovingsdetaljar" ref={detailRef}>
         <div className="exercise-pr-detail-head"><button type="button" className="secondary-button" onClick={() => setSelectedKey(null)}><ArrowLeft size={16} /> Tilbake til kategoriar</button><button type="button" className="primary-button" onClick={() => startManual(selected)}><Plus size={16} /> Ny PR</button></div>

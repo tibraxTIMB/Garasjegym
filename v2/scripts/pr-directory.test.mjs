@@ -48,3 +48,15 @@ test('duplicate kettlebell deadlifts are hidden, never the kettlebell snatch', (
   assert.match(migration, /Kettlebell markløft/)
   assert.doesNotMatch(migration, /WHERE name IN[^;]*'Kettlebell Snatch'/)
 })
+
+import {normalizePRPins,replacePRPin,readPRPins,writePRPins} from '../src/lib/prDirectory.js'
+test('eight configurable slots, unique exercise identities, swap, clear and account isolation',()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)}
+ const initial=readPRPins('a',storage);assert.equal(initial.length,8);assert.equal(initial[7],null)
+ const pins=replacePRPin(initial,7,'Power Clean');assert.equal(pins[7],'power clean')
+ const moved=replacePRPin(pins,0,'Power Clean');assert.equal(moved[0],'power clean');assert.equal(moved[7],initial[0])
+ assert.equal(replacePRPin(moved,0,null)[0],null)
+ assert.equal(writePRPins('a',moved,storage),true);assert.deepEqual(readPRPins('a',storage),moved);assert.deepEqual(readPRPins('b',storage),initial)
+ assert.deepEqual(normalizePRPins(['Power Clean','power clean']).slice(0,2),['power clean',null])
+ assert.equal(writePRPins('',pins,storage),false)
+})

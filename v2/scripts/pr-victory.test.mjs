@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs'
 import {findPRVictories,historicalPRVictories,workoutPRVictories,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../src/lib/prVictory.js'
 const lift=(name,kg,reps=1)=>({exercise_name:name,sets:[{load_kg:kg,reps}]})
 const previous={workout_exercises:[lift('Deadlift',80),lift('Kettlebell swing',16),lift('Bench press',60)]}
-test('first measured or strictly higher real weight in Big Seven',()=>{
+test('first measured or strictly higher real weight across exercises',()=>{
  const result=findPRVictories([lift('Deadlift',90),lift('Kettlebell swing',20),lift('Bench press',60),lift('Snatch',40),lift('Front squat',70,0)], [previous])
- assert.deepEqual(result.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Deadlift',80,90],['Snatch',0,40]])
+ assert.deepEqual(result.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Deadlift',80,90],['Kettlebell swing',16,20],['Snatch',0,40]])
 })
 test('existing independent PR and any earlier higher registered weight suppress celebration',()=>{
  assert.deepEqual(findPRVictories([lift('Deadlift',90)],[previous],[{exercise_name:'Deadlift',unit:'kg',result:100}]),[])
@@ -64,3 +64,5 @@ test('historical records are reconstructed in date order without writes or equal
  assert.equal(historicalPRVictories([older],[],false).size,0)
  assert.equal(older.result_data,undefined)
 })
+
+test('clean variants compete only with their own exact exercise and no unperformed lifts celebrate',()=>{const v=findPRVictories([lift('Power Clean',50),lift('Squat Clean',60),lift('Tall Clean',30,0)],[{workout_exercises:[lift('Power Clean',45),lift('Squat Clean',70)]}]);assert.deepEqual(v.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Power Clean',45,50]]);assert.equal(workoutPRVictories({result_data:{pr_victories:v},workout_exercises:[lift('Power Clean',50)]}).length,1)});

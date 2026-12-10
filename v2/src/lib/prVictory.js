@@ -7,7 +7,7 @@ function topLoads(rows,requireReps){
  const map=new Map()
  for(const item of rows||[]){
   const key=strictKey(item.exercise_name)
-  if(!names.has(key)||item.is_rest||(item.side_mode&&item.side_mode!=='none')||item.is_complex)continue
+  if(!key||item.is_rest||(item.side_mode&&item.side_mode!=='none')||item.is_complex)continue
   const value=Math.max(0,...(item.workout_sets||item.sets||[]).filter(s=>isUsablePerformedSet(s)&&(!requireReps||Number.isInteger(Number(s.reps))&&Number(s.reps)>0)).map(s=>positive(s.load_kg)))
   if(value>0)map.set(key,Math.max(map.get(key)||0,value))
  }
@@ -19,11 +19,11 @@ export function findPRVictories(rows,logs=[],manualRecords=[]){
  for(const log of logs.filter(isPersonalExercisePerformance))for(const [key,value] of topLoads((log.workout_exercises||[]).map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),!isIndividualPerformance(log)))previous.set(key,Math.max(previous.get(key)||0,value))
  for(const record of manualRecords){
   const key=strictKey(record.exercise_name)
-  if(names.has(key)&&record.unit==='kg')previous.set(key,Math.max(previous.get(key)||0,positive(record.result)))
+  if(key&&record.unit==='kg')previous.set(key,Math.max(previous.get(key)||0,positive(record.result)))
  }
  return [...current].flatMap(([key,value])=>{
   const prior=previous.get(key)||0
-  return value>prior?[{name:names.get(key).name,label:names.get(key).label,previous_kg:prior,load_kg:value}]:[]
+  return value>prior?[{name:names.get(key)?.name||(rows.find(r=>strictKey(r.exercise_name)===key)?.exercise_name||key),label:names.get(key)?.label||(rows.find(r=>strictKey(r.exercise_name)===key)?.exercise_name||key),previous_kg:prior,load_kg:value}]:[]
  })
 }
 // Fail closed for celebration if history cannot be read. A PR lookup must
@@ -53,7 +53,7 @@ export function workoutPRVictories(log){
  const sets=log.workout_exercises
  if(!Array.isArray(sets))return []
  const actual=topLoads(sets.map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),true)
- return saved.filter(p=>names.has(strictKey(p.name))&&Number(p.previous_kg)>=0&&positive(p.load_kg)>positive(p.previous_kg)&&actual.get(strictKey(p.name))===Number(p.load_kg))
+ return saved.filter(p=>strictKey(p.name)&&Number(p.previous_kg)>=0&&positive(p.load_kg)>positive(p.previous_kg)&&actual.get(strictKey(p.name))===Number(p.load_kg))
 }
 export const PR_VICTORY_AUDIO_KEY='garasjegym.timer.pr_victory'
 export function isPRVictorySoundEnabled(storage=globalThis.localStorage){

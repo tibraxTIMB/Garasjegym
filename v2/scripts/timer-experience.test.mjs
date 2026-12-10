@@ -109,5 +109,5 @@ test('quick weight editing uses current load and final save accepts planned figu
  assert.match(timer,/function setCompactWorkingWeight/)
  assert.match(timer,/\[-5,-2\.5,2\.5,5\]/)
  assert.match(timer,/acceptedPlannedEmom/)
- assert.match(timer,/Lagre kontrollerte resultat/)
+ assert.match(timer,/Lagrar …':'Lagre økt'/)
 })
