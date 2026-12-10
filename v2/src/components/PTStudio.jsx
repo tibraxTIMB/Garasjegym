@@ -4,6 +4,7 @@ import PlanExchange from './PlanExchange.jsx'
 import {PT_FLOW_PRESETS,getPtFlowPreset} from '../lib/ptFlowPresets.js'
 import {ptFlowRows,ptNextAction,flowStatus,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
 import PTPreparation from './PTPreparation.jsx'
+import PTCoachBrief from './PTCoachBrief.jsx'
 import SkillProgress from './SkillProgress.jsx'
 import {ptSkillParts,updatePtSkillParts,removePtSkillPart,buildPtSkillSession} from '../lib/ptSkillPlan.js'
 import {makeSkillPart,suggestedSkillStage} from '../lib/skillProgressions.js'
@@ -81,6 +82,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const completionConfirm=useFlowConfirm()
  const [showAllProgress,setShowAllProgress]=useState(false)
  const [overviewTool,setOverviewTool]=useState(null)
+ const [coachActionTarget,setCoachActionTarget]=useState(null)
  const dashboardToolsId=useId()
  useEffect(()=>setShowAllProgress(false),[initialClientId])
  const [error,setError] = useState('')
@@ -100,7 +102,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [showCustomerPicker,setShowCustomerPicker] = useState(false)
  const [syncOpen,setSyncOpen]=useState(false),[localAppointmentId,setLocalAppointmentId]=useState(null)
  useEffect(()=>{setSyncOpen(false);setLocalAppointmentId(null)},[clientId])
- const followupTab=id=>{if(mutationLock.current||planSaveLock.current)return;setOverviewTool(null);setAssignRequest(null);setFocusedPtReview(null);setTab(id);setShowCustomerPicker(false)}
+ const followupTab=id=>{if(mutationLock.current||planSaveLock.current)return;setCoachActionTarget(null);setOverviewTool(null);setAssignRequest(null);setFocusedPtReview(null);setTab(id);setShowCustomerPicker(false)}
  const [customerSearch,setCustomerSearch] = useState('')
  const [focusedPtReview,setFocusedPtReview] = useState(null)
  const [assignRequest,setAssignRequest]=useState(null)
@@ -169,7 +171,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  function switchClient(id,section='oversikt'){
   if(mutationLock.current||planSaveLock.current)return
   if(id&&(verifiedRosterScope!==rosterScope||!members.some(m=>m.id===id)))return
-  setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({});setOverviewTool(null)
+  setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({});setOverviewTool(null);setCoachActionTarget(null)
  }
  useEffect(()=>{if(canManageClients&&!loading&&verifiedRosterScope===rosterScope&&!clientId&&members.length>0&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,loading,verifiedRosterScope,rosterScope,clientId,members.length,initialProgressionDraft,tab])
  const visibleTemplates = useMemo(()=>templates.filter(template=>{
@@ -392,6 +394,21 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    setShowProgram(false);setProgramTargetClientId('');setProgramDraft({template_id:'',title:'',start_date:osloDate(),notes:'',flow_unlock_mode:'open',flow_require_all:false});setNotice('Treningsplanen er oppretta og tildelt kunden.')
   })
  }
+ function openCoachAction(section,id){
+  if(!authorizedClient||!selectedMember||busy||mutationLock.current||planSaveLock.current)return
+  if(section==='mål'){followupTab('mål');setShowGoal(true);return}
+  if(section==='plan'&&!clientSessions.some(row=>row.id===id))return
+  if(section==='status'&&id&&!checkins.some(row=>row.member_id===clientId&&row.id===id))return
+  followupTab(section)
+  if(id)setCoachActionTarget({section,id,clientId})
+ }
+ useEffect(()=>{
+  if(!coachActionTarget||coachActionTarget.clientId!==clientId||coachActionTarget.section!==tab)return
+  const target=document.getElementById('pt-coach-focus-'+coachActionTarget.id)
+  target?.focus({preventScroll:true})
+  target?.scrollIntoView({block:'center'})
+  setCoachActionTarget(null)
+ },[coachActionTarget,clientId,tab])
  function openPlanSession() {
   if(!authorizedClient||busy||mutationLock.current||planSaveLock.current||activeProgram?.client_id!==clientId)return
   setShowSession({clientId,programId:activeProgram.id})
@@ -652,7 +669,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  function planCard(s){
   const state=flowRow(s.id)?.flowState, evidence=evidenceFor(s)
   const done=s.status==='completed', ready=state==='ready'
-  return <article className={'pt-plan-card pt-compact-session'+(ready?' is-ready':'')+(done?' is-done':'')} key={s.id}>
+  return <article className={'pt-plan-card pt-compact-session'+(ready?' is-ready':'')+(done?' is-done':'')} key={s.id} id={'pt-coach-focus-'+s.id} tabIndex={-1}>
    <button type="button" className="pt-compact-main" aria-label={'Detaljar: '+s.title} onClick={()=>openSessionMenu(s,'details')}>
     <span className="pt-compact-number">{String(s.sequence_no||s.day_no||1).padStart(2,'0')}</span>
     <span className="pt-compact-copy"><strong>{s.title}</strong><small>Veke {s.week_no||1}{Number(s.day_no)>1?' · Dag '+s.day_no:''}{s.estimated_minutes?' · '+s.estimated_minutes+' min':''}{s.scheduled_date?' · '+dateLabel(s.scheduled_date):''} <span className={'pt-compact-status '+(done?'is-done':ready?'is-ready':'')}>· {planStatus(s)}</span></small></span>
@@ -783,7 +800,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    </div>
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
-   {[['actions','Fleire handlingar','Handlingar',Plus],...(activeProgram?[['prep','Førebuing og framdrift','Førebuing',ClipboardList]]:[]),['history','Progresjonar og tidlegare resultat','Progresjon',Activity]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
+   {[['actions','Fleire handlingar','Handlingar',Plus],['prep','Førebuing og framdrift','Førebuing',ClipboardList],['history','Progresjonar og tidlegare resultat','Progresjon',Activity]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
   </div>
   <div id={dashboardToolsId} className="gg-pt-bento-reveal" hidden={!overviewTool}>
   {overviewTool==='actions'&&<><div className="gg-pt-intent-actions">
@@ -793,11 +810,14 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </div>
    {!officeMode&&syncOpen&&typeof onPrepareSynchron==='function'&&<SynchronPreparation key={clientId} wods={wods} members={members} leaderId={profile.id} initialMemberId={clientId} onPrepare={onPrepareSynchron}/>}
   </>}
-  {activeProgram&&overviewTool==='prep'&&<>
-   {nextClientSession&&<PTPreparation session={nextClientSession} references={previousPt} onReview={openResult}/>}
+  {overviewTool==='prep'&&<>
+   <PTCoachBrief clientId={clientId} goals={clientGoals} checkins={checkins} review={nextAction.review} next={nextClientSession} hasLoadReference={previousPt.length>0} loadContextReady={calendarData.clientId===clientId&&!calendar.error} onAction={openCoachAction} busy={busy}/>
+   {activeProgram&&<>
+   {nextClientSession&&<PTPreparation session={nextClientSession} references={previousPt} onReview={openResult} coachLoad/>}
    {hasEquivalent()&&nextAppointment&&<button type="button" className="text-button" onClick={()=>openEvidence(nextClientSession)}>Kontroller tidlegare resultat</button>}
    {!nextClientSession&&nextAction.blocked&&<p>{nextAction.blocked.flowReason}</p>}
    <div className="pt2-acta-progress" aria-label="Framdrift i kundeplan">{clientSessions.filter(s=>!['rest','information'].includes(s.session_kind)).filter(s=>showAllProgress||s.status!=='completed'||flowRow(s.id)?.flowState==='review').slice(0,showAllProgress?undefined:3).map(s=><div className="pt2-acta-progress-row" key={s.id}><span className="pt2-acta-seq">{s.sequence_no}</span><strong>{s.title}</strong><Pill tone={s.status==='completed'?'success':''}>{flowRow(s.id)?.flowState==='review'?'Til vurdering':s.status==='completed'?'Registrert':flowRow(s.id)?.flowState==='ready'?'Klar':'Låst'}</Pill>{evidenceFor(s)&&<small className="pt-plan-evidence">{evidenceFor(s).before_launch?'Før lansering: ':'Tilsvarande: '}{evidenceFor(s).title}</small>}{sessionActions(s)}</div>)}<button type="button" className="text-button" onClick={()=>setShowAllProgress(v=>!v)}>{showAllProgress?'Vis neste økter':'Vis alle økter og framdrift'}</button></div>
+   </>}
   </>}
   {overviewTool==='history'&&<><SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>
   <PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="overview" revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} onOpenFull={()=>followupTab('wodar')} onOpenReview={key=>{setAssignRequest(null);setFocusedPtReview(key);setTab('wodar')}}/></>}
@@ -829,7 +849,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {canManageClients&&clientId&&tab==='mål'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">MÅL OG FOKUSOMRÅDE</span><h3>Kunden sine mål</h3></div><button className="secondary-button" onClick={()=>setShowGoal(true)}><Plus size={15}/> Legg til mål</button></div><div className="pt2-goal-list">{clientGoals.map(g=><article className="pt2-goal" key={g.id}><div><Pill>{g.area}</Pill><strong>{g.title}</strong><small>{g.baseline||'–'} → {g.target||'–'} {g.unit}</small><small>Status: {g.status==='achieved'?'Nådd':g.status==='paused'?'På pause':'Aktivt'} · Evaluering: {dateLabel(g.target_date)}</small></div><div className="pt2-inline-actions"><button className="secondary-button" disabled={busy||g.status==='active'} onClick={()=>updateGoalStatus(g,'active')}>Aktiver</button><button className="secondary-button" disabled={busy||g.status==='paused'} onClick={()=>updateGoalStatus(g,'paused')}>Pause</button><button className="secondary-button" disabled={busy||g.status==='achieved'} onClick={()=>updateGoalStatus(g,'achieved')}>Marker nådd</button></div></article>)}</div>{!clientGoals.length&&<Empty>Ingen mål er registrerte for kunden.</Empty>}</section>}
   {!canManageClients&&tab==='mål'&&<section className="pt2-panel"><span className="section-kicker">MÅL OG FOKUS</span><h3>Dette arbeider du mot</h3><div className="pt2-goal-list">{myGoals.filter(g=>g.status!=='paused').map(g=><article className="pt2-goal" key={g.id}><div><Pill>{g.area}</Pill><strong>{g.title}</strong><small>{g.baseline||'–'} → {g.target||'–'} {g.unit}</small><small>{g.status==='achieved'?'Mål nådd':'Aktivt mål'} · Evaluering: {dateLabel(g.target_date)}</small></div>{g.status==='achieved'&&<Pill tone="success">Nådd</Pill>}</article>)}</div>{!myGoals.length&&<Empty>PT-en har ikkje lagt inn synlege mål enno.</Empty>}</section>}
   {canManageClients&&clientId&&tab==='kartlegging'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">INNMELDINGAR</span><h3>Kartleggingshistorikk for {selectedMember?.display_name||'kunden'}</h3></div><div className="pt2-client-overview-actions"><button type="button" className="secondary-button" onClick={()=>load()} disabled={busy}><RefreshCw size={14}/> Oppdater svar</button><button type="button" className="secondary-button" disabled={busy||intakeRequestState==='loading'} onClick={previewIntroIntake}>{intakeRequestState==='pending'?'Sjå utsendt skjema':'Sjå og send oppstartsskjema'}</button></div></div>{intakes.filter(i=>i.member_id===clientId).map(i=><article className="pt2-detail" key={i.id}><div className="pt2-tags">{(i.goals||[]).map(g=><Pill key={g}>{g}</Pill>)}</div><p><b>Treningsnivå:</b> {i.level} · <b>Frekvens:</b> {i.frequency}</p><p><b>Kvifor PT:</b> {i.reason}</p><p><b>Forventningar:</b> {i.expectations}</p><p><b>Praktiske omsyn:</b> {i.constraints||'Ingen oppgitt'}</p><small>{i.status==='reviewed'?'Gjennomgått':'Ventar på vurdering'} · {dateLabel(i.created_at)}</small>{i.status!=='reviewed'&&<button type="button" className="secondary-button" onClick={()=>reviewIntake(i)}>Marker som vurdert</button>}</article>)}{!intakes.some(i=>i.member_id===clientId)&&<Empty>Ingen kartlegging er levert enno. Du kan senda oppstartsskjema her.</Empty>}</section>}
-  {canManageClients&&clientId&&tab==='status'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">MANUELL OPPFØLGING</span><h3>Statussjekkar</h3><p>PT sender skjema når det er behov – ingen automatisk utsending.</p></div><button className="secondary-button" disabled={pendingClientCheckin} title={pendingClientCheckin?'Vent til kunden har svart på den opne statussjekken.':''} onClick={()=>setShowCheckin(true)}>{pendingClientCheckin?'Ventande statussjekk':<><Plus size={15}/> Send statussjekk</>}</button></div>{checkins.filter(c=>c.member_id===clientId).map(c=><article className="pt2-detail" key={c.id}><div className="pt2-panel-head"><strong>{c.title}</strong><Pill tone={c.status==='submitted'||c.status==='reviewed'?'success':''}>{c.status==='reviewed'?'Gjennomgått':c.status==='submitted'?'Besvart':'Ventar på svar'}</Pill></div><small>{dateLabel(c.created_at)}</small>{c.status==='submitted'&&<><button className="secondary-button" onClick={()=>reviewCheckin(c)}>Marker som gjennomgått</button><div className="pt2-answer-list">{(c.questions||[]).map((q,i)=><p key={i}><b>{q}</b><br/>{c.answers?.[i]||''}</p>)}</div></>}</article>)}{!checkins.some(c=>c.member_id===clientId)&&<Empty>Ingen statussjekkar sende.</Empty>}</section>}
+  {canManageClients&&clientId&&tab==='status'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">MANUELL OPPFØLGING</span><h3>Statussjekkar</h3><p>PT sender skjema når det er behov – ingen automatisk utsending.</p></div><button className="secondary-button" disabled={pendingClientCheckin} title={pendingClientCheckin?'Vent til kunden har svart på den opne statussjekken.':''} onClick={()=>setShowCheckin(true)}>{pendingClientCheckin?'Ventande statussjekk':<><Plus size={15}/> Send statussjekk</>}</button></div>{checkins.filter(c=>c.member_id===clientId).map(c=><article className="pt2-detail" key={c.id} id={'pt-coach-focus-'+c.id} tabIndex={-1}><div className="pt2-panel-head"><strong>{c.title}</strong><Pill tone={c.status==='submitted'||c.status==='reviewed'?'success':''}>{c.status==='reviewed'?'Gjennomgått':c.status==='submitted'?'Besvart':'Ventar på svar'}</Pill></div><small>{dateLabel(c.created_at)}</small>{c.status==='submitted'&&<><button className="secondary-button" onClick={()=>reviewCheckin(c)}>Marker som gjennomgått</button><div className="pt2-answer-list">{(c.questions||[]).map((q,i)=><p key={i}><b>{q}</b><br/>{c.answers?.[i]||''}</p>)}</div></>}</article>)}{!checkins.some(c=>c.member_id===clientId)&&<Empty>Ingen statussjekkar sende.</Empty>}</section>}
   {!canManageClients&&tab==='status'&&<section className="pt2-panel"><span className="section-kicker">STATUSSJEKK</span><h3>Oppfølging frå PT</h3>{pendingCheckin?<form className="pt2-form" onSubmit={answerCheckin}><h4>{pendingCheckin.title}</h4>{pendingCheckin.questions.map((q,i)=><Field key={q} label={q}><textarea rows="2" value={checkinAnswers[i]||''} onChange={e=>setCheckinAnswers(v=>({...v,[i]:e.target.value}))} required/></Field>)}<button className="primary-button" disabled={busy}>Send svar til PT</button></form>:<Empty>Du har ingen statussjekk som ventar på svar.</Empty>}{myCheckins.filter(c=>c.status==='submitted').map(c=><article className="pt2-detail" key={c.id}><strong>{c.title}</strong><small>Sendt {dateLabel(c.submitted_at)}</small>{(c.questions||[]).map((q,i)=><p key={i}><b>{q}</b><br/>{c.answers?.[i]||''}</p>)}</article>)}</section>}
   {intakePreview&&canManageClients&&<div className="pt2-modal-backdrop"><section className="pt2-modal pt2-intake-preview" role="dialog" aria-modal="true" aria-labelledby="pt2-intake-preview-title">
    <div className="pt2-panel-head"><div><span className="section-kicker">KONTROLLER FØR UTSENDING</span><h3 id="pt2-intake-preview-title">Oppstartskartlegging til {intakePreview.name}</h3><p>{intakePreview.readOnly?'Dette er skjemaet som vart sendt. Ingen ny utsending blir gjort.':'Dette er alle spørsmåla kunden får. Ingen melding er sendt enno.'}</p></div><button type="button" className="icon-button" aria-label="Avbryt utsending" onClick={()=>setIntakePreview(null)}><X size={18}/></button></div>
