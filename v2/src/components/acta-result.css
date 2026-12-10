@@ -34,3 +34,7 @@
 .gg-acta-result .workout-finish-summary>div strong{font-size:16px!important}
 .gg-acta-direct .gg-result-header h3{font-size:clamp(18px,5vw,24px)!important;line-height:1.2}
 .gg-acta-result .gg-flow-level-buttons>button{min-height:48px}
+
+.gg-quick-weight{display:grid;gap:5px;min-width:0}.gg-quick-weight-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.gg-quick-weight-steps>button{min-height:44px;min-width:0;padding:3px;border:1px solid #657780;border-radius:7px;background:#26343b;color:#edf6f2;font-size:14px;font-weight:800}.gg-quick-weight-steps>button:disabled{opacity:.4}.gg-quick-weight-steps>button:focus-visible{outline:2px solid #a2e7b8}.gg-flow-score-load-row:has(.gg-quick-weight){grid-template-columns:minmax(0,1fr);gap:6px}.gg-optional-prep{min-height:44px}
+
+.gg-acta-result .gg-result-progress button{color:#101820!important;font-size:12px!important;font-weight:800!important;line-height:1.2!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:4px!important}.gg-acta-result .gg-result-progress button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit!important;font-size:inherit!important}.gg-acta-result .gg-result-progress button:not(.reviewed):not(.current){color:#eff4f8!important;background:#29394a!important}.gg-acta-result .gg-result-progress button.reviewed{background:#83cfa0!important}.gg-acta-result .gg-result-progress button.current{background:#f4ac59!important}

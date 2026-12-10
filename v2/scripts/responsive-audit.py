@@ -905,7 +905,7 @@ with sync_playwright() as pw:
                     expect(rows).to_have_count(2)
                     expect(rows.nth(0).locator("summary")).to_contain_text("DEL 0")
                     amrap=rows.nth(1)
-                    expect(amrap.locator("summary")).to_contain_text("DEL A")
+                    expect(amrap.locator(":scope > summary")).to_contain_text("DEL A")
                     expect(amrap.locator("summary")).to_contain_text("4 rundar + 3 reps")
                     expect(panel.get_by_text("4 + 3",exact=True)).not_to_be_visible()
                     expect(page.locator("details.acta-aux[open]")).to_have_count(0)

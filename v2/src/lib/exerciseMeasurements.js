@@ -44,6 +44,12 @@ export function getExerciseMeasurementFlags(exercise = {}) {
   const usesHeight = boxHeightExercise(exercise) || HEIGHT_MOVEMENT.test(name)
     || (boxEquipment && /step.?up|step.?over/i.test(name))
     || hasSavedHeight;
+  // A bar used as an obstacle and a jump rope are not lifted weights.
+  // Preserve explicit measured load and intentionally weighted variants.
+  const ordinaryBurpeeOrRope = /^(?:(?:lateral |bar.facing )?burpees?(?: (?:over (?:the )?(?:barbell|bar|box)|box jump(?: over)?|over bar dbl\. hop))?|(?:double|single) unders?)$/i.test(name.trim());
+  const measuredLoad=[exercise,...levelRows,...schemaSets].some(row=>['load_kg','loadKg','loadKgMen','loadKgWomen'].some(k=>hasValue(row?.[k])&&Number(row[k])>0));
+  const weightedVariant=/\bweighted\b|weight vest|vektvest|manual|dumbbell|kettlebell/.test(name+' '+equipment);
+  if(ordinaryBurpeeOrRope&&!exercise.is_complex&&!weightedVariant&&!measuredLoad)return {usesHeight,usesLoad:false};
   const explicit = expansionExercise(exercise.name||exercise.exercise_name);
   if(explicit&&!exercise.is_complex)return {usesHeight,usesLoad:hasSavedLoad||['plate','kb','ball','bar','db'].includes(explicit.gear)};
   const externalLoad = EXTERNAL_LOAD.test(equipment) || EXTERNAL_LOAD.test(name);

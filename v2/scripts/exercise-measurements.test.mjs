@@ -153,3 +153,5 @@ test('adjustable box support movements expose height without suggesting a jump-b
  assert.deepEqual(getExerciseMeasurementFlags({name:'Air squat',equipment:'Kroppsvekt'}),{usesHeight:false,usesLoad:false});
  assert.equal(boxHeightDefaults({name:'Box Jump',equipment:'Plyoboks'},'rx').heightCmMen,'60');
 });
+
+test('barbell obstacles and jump ropes do not ask for kilograms, but weighted variants and recorded loads remain',()=>{for(const name of ['Lateral Burpee Over Barbell','Burpee','Double Under','Single Under'])assert.equal(getExerciseMeasurementFlags({name,equipment:name.includes('Barbell')?'Vektstong':'Hoppetau',levels:{rx:{loadMode:'bodyweight'}}}).usesLoad,false,name);assert.equal(getExerciseMeasurementFlags({name:'Weighted Burpee',equipment:'Vektvest'}).usesLoad,true);assert.equal(getExerciseMeasurementFlags({name:'Double Under',sets:[{load_kg:5}]}).usesLoad,true)});

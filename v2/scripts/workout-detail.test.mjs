@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {normalizeWorkoutNote,splitWorkoutNote,formatWorkoutSeconds,formatWorkoutSet,optionalNumber,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult} from '../src/lib/workoutDetail.js'
+import {normalizeWorkoutNote,splitWorkoutNote,formatWorkoutSeconds,formatWorkoutSet,optionalNumber,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,compactExerciseLoad} from '../src/lib/workoutDetail.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
 
@@ -535,4 +535,14 @@ test('performed ACTA correction requires a valid owner and preserves exact serve
  assert.match(save,/\.eq\('id',workout\.id\)\.eq\('member_id',memberId\)\.eq\('updated_at',performedBasis\.updatedAt\)/)
  assert.doesNotMatch(save,/\.eq\('result_data'/)
  assert.match(app,/select\('id,member_id,updated_at,title,source_wod_id,[^']+'\)\.eq\('id',log\.id\)\.eq\('member_id',session\.user\.id\)/)
+})
+
+test('compact load readback distinguishes recorded and derived volume',()=>{
+ const row=(exercise_name,...workout_sets)=>({exercise_name,workout_sets})
+ assert.deepEqual(compactExerciseLoad(row('Deadlift',{reps:10,load_kg:35},{reps:10,load_kg:40})),[{value:750,unit:'kg volum',calculated:false}])
+ assert.deepEqual(compactExerciseLoad(row('Deadlift',{load_kg:40}),20),[{value:800,unit:'kg volum',calculated:true}])
+ assert.deepEqual(compactExerciseLoad(row('Deadlift',{load_kg:35},{load_kg:40}),20),[])
+ assert.deepEqual(compactExerciseLoad(row('Deadlift',{reps:10,load_kg:40},{reps:10})),[])
+ assert.deepEqual(compactExerciseLoad(row('Box step-up',{reps:20,height_cm:50})),[{value:10,unit:'m nominell oppstiging',calculated:false}])
+ assert.deepEqual(compactExerciseLoad(row('Box jump over',{reps:20,height_cm:50})),[])
 })
