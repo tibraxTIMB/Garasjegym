@@ -681,7 +681,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
       savedLevel?.loadMode==='kg'? prescribedKgLabel(savedLevel,pairedSlot?'common':doseVariant):'',
       savedLevel?.loadMode==='bodyweight'?'Kroppsvekt':'',
       savedLevel?.loadMode==='percent'&&savedLevel.percent1rm?savedLevel.percent1rm+' % 1RM':'',
-      savedLevel?.loadMode==='rir'&&savedLevel.rir!==''&&savedLevel.rir!=null?'RIR '+savedLevel.rir:'',
+      savedLevel?.loadMode==='rir'&&String(savedLevel.rirRange||(savedLevel.rir??'')).trim()?'RIR '+(savedLevel.rirRange||savedLevel.rir):'',
       side && side!=='per side' ? side : '',
     ]
     return {
@@ -748,7 +748,7 @@ function Timer({ personalYgig=false, doseVariant='common', format, minutes, seco
   return <div ref={timerContainerRef} className={stageVisible ? 'engine-timer timer-focused timer-customized' : 'engine-timer timer-customized'} style={{ '--timer-clock-size': `${appearance.clockSize}px`, '--timer-accent': appearance.accent }}>
     {stageVisible ? <section className={'gg-live-timer'+(stageLapHistory.length?' gg-live-timer--with-laps':'')+(manualButtonVisible?' gg-live-timer--manual':'')+(buttonSize==='xl'?' gg-live-timer--xl':'')+(!showMusic?' gg-live-timer--no-music':'')} aria-label="Fullskjermsklokke for treningsøkt">
       <header className="gg-live-timer__header">
-        <div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{format}</strong><span className="gg-live-timer__origin">{originLabel}</span></div>
+        <div className="gg-live-timer__identity"><span className="gg-live-timer__brand">GARASJEGYM</span><strong>{isEMOM&&emomCycle>60&&emomCycle%60===0?`E${emomCycle/60}MOM`:format}</strong><span className="gg-live-timer__origin">{originLabel}</span></div>
         <div className="gg-live-timer__tools">
           {onEditWorkout&&<button type="button" onClick={onEditWorkout} aria-label="Legg til øving eller WOD" title="Legg til øving eller WOD"><Plus size={21}/></button>}
           <button type="button" className={stagePanel==='wod'?'is-selected':''} onClick={()=>setStagePanel(value=>value==='wod'?null:'wod')} aria-label="Vis WOD og øvingar" title="Vis WOD og øvingar" aria-expanded={stagePanel==='wod'}><List size={21}/></button>
