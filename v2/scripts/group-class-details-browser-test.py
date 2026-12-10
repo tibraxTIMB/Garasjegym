@@ -54,7 +54,10 @@ def test(browser,size,staff,baseline=False):
     page=cx.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
     page.clock.set_fixed_time(dt.datetime(2026,12,10,10,tzinfo=dt.timezone.utc))
     page.goto(BASE+"/Garasjegym/",wait_until="domcontentloaded")
-    page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Kalender").click()
+    if size[0]>=1000:
+        page.get_by_role("navigation",name="Hovudmeny").get_by_role("button",name="Timeplan og booking").click()
+    else:
+        page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Kalender").click()
     page.get_by_role("tab",name="Gruppetimar").click()
     card=page.get_by_role("button",name="Opne detaljar for Trening, liten test av kapasitet.")
     card.click()
