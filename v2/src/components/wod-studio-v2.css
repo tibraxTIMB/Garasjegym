@@ -188,3 +188,57 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-inline-part-clock button,.gg-inline-part-setup>button{min-block-size:2.75rem}
 .gg-inline-part-clock button[aria-pressed=true],.gg-inline-part-setup>button[aria-pressed=true]{border-color:#5ab784;color:inherit}
 .gg-inline-part-setup details textarea{inline-size:100%;field-sizing:content;min-block-size:3.625rem;max-block-size:9rem;overflow:auto}
+
+/* In Build, the timeline and active part lead; controls share the available row. */
+.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ margin:0!important;padding:0!important;background:transparent!important;border:0!important;
+}
+.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status>span{min-width:0;font-size:12px;line-height:1.25}
+.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status>button{flex:none;margin:0!important;min-height:44px}
+.gg-studio-v2.gg-three-stage-2 .gg-architect-overview{padding-block:0!important}
+.gg-studio-v2.gg-three-stage-2 .gg-architect-overview>.gg-architect-meta{flex-wrap:nowrap!important}
+.gg-studio-v2.gg-three-stage-2 .gg-architect-overview>.gg-architect-meta>span{flex:1 1 auto!important}
+.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-active-part-context{justify-content:space-between;border-bottom:0!important;padding-block:4px!important}
+.gg-studio-v2.gg-three-stage-2 .gg-inline-part-setup{
+ background:transparent;border:0;border-block:1px solid var(--studio-line);
+ border-radius:0;padding:3px 0;gap:2px;
+}
+.gg-studio-v2 .gg-inline-part-clock{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
+.gg-studio-v2 .gg-inline-part-clock>label{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(50px,64px);
+ gap:6px;align-items:center;margin:0;line-height:1.18;font-size:13px;
+}
+.gg-studio-v2 .gg-inline-part-clock input{min-height:44px;margin:0;text-align:center;font-variant-numeric:tabular-nums}
+.gg-studio-v2 .gg-inline-part-clock>button{
+ min-width:58px;padding-inline:7px!important;background:transparent;color:var(--studio-text);
+ border:1px solid var(--studio-line);border-radius:7px;font-size:13px;font-weight:650;
+}
+.gg-studio-v2 .gg-inline-part-clock>button[aria-pressed=true]{background:#20392c;border-color:#67a98a;color:#b7e5ca}
+.gg-studio-v2 .gg-inline-part-setup details>summary{display:flex;gap:6px;align-items:center;min-height:44px;font-size:13px;color:#c4d0d4;cursor:pointer}
+.gg-studio-v2 .gg-inline-part-setup details>summary::before{content:'›';font-size:16px}
+.gg-studio-v2 .gg-inline-part-setup details[open]>summary::before{transform:rotate(90deg)}
+.gg-studio-v2 .gg-inline-part-setup details textarea{box-sizing:border-box;min-height:3.625rem;height:auto;line-height:1.4}
+.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-exercise-actions{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(66px,auto);align-items:stretch;
+}
+.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-exercise-actions:has(.gg-lean-complex-add){
+ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(55px,auto);
+}
+.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-exercise-actions>button{
+ width:100%;min-width:0;max-width:none;padding:4px 5px!important;
+ font-size:clamp(11px,3.1vw,14px)!important;line-height:1.15;overflow-wrap:normal;white-space:normal;
+}
+.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-exercise-actions>button svg{flex:none;width:14px;height:14px}
+@media(orientation:portrait) and (max-width:379px){
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-logical-parts{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:4px!important}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:has([aria-label="Byt oppvarming"]),.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child{grid-template-columns:15px minmax(0,1fr)!important;gap:2px!important;padding-inline:3px!important}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child span{font-size:12px;overflow-wrap:anywhere}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child small{font-size:10px}
+}
+.gg-studio-v2 .gg-inline-part-notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);align-items:start;gap:3px 8px}
+.gg-studio-v2 .gg-inline-part-notes>details{min-width:0}
+.gg-studio-v2 .gg-inline-part-notes>small{justify-self:end;align-self:center;text-align:right;line-height:1.2;font-size:11px;color:#c4d0d4}
+.gg-studio-v2 .gg-inline-part-notes>details[open]{grid-column:1/-1}
+.gg-studio-v2 .gg-inline-part-notes:has(details[open])>small{grid-column:1/-1;padding-block:4px}
