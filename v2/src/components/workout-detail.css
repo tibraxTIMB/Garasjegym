@@ -145,3 +145,19 @@
 .acta-performed-row .acta-performed-remove{display:grid;place-content:center;padding:0}
 .workout-detail-edit-card .acta-performed-confirm{grid-template-columns:24px minmax(0,1fr);align-items:center;gap:8px;min-height:44px;cursor:pointer}
 .acta-performed-confirm input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;margin:0;accent-color:#f1aa49}
+
+
+/* Compact readback: primary results stay visible with the report closed. */
+.acta-compact-results{grid-column:1/-1;display:grid;gap:0;min-width:0;margin:0 0 2px 13px;border-top:1px solid #ffffff1d}
+.acta-compact-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff12;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.acta-compact-row:last-child{border-bottom:0}
+.acta-compact-row>span{color:#dbe5e8}
+.acta-compact-row>strong{text-align:right;color:#edf3f6;font-weight:750;font-variant-numeric:tabular-nums}
+.acta-compact-row small{font-weight:500;color:#b7c6cd}
+.acta-summary-copy>strong{color:#9de2b8;font-size:16px}
+.acta-summary-time{color:#9de2b8}
+.acta-summary-status{color:#d2b48c}
+.acta-edit-result{display:flex;align-items:center;justify-content:center;gap:6px;align-self:flex-start;min-height:36px;padding:6px 12px;border:1px solid #53666d;border-radius:8px;background:transparent;color:#e5eef0;font-weight:750;font-size:13px;cursor:pointer}
+.acta-edit-result:focus-visible{outline:2px solid #e9ae61;outline-offset:2px}
+.acta-prescription>summary{cursor:pointer;padding:6px 0;font-weight:700;color:#c5d3d6;font-size:12px}
+@media(max-width:390px){.acta-compact-results{margin-left:10px}.acta-compact-row{font-size:12px}.acta-summary-copy>strong{font-size:15px}}
