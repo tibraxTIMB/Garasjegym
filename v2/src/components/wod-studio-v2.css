@@ -164,7 +164,7 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-studio-v2 .gg-studio-secondary-work>details.wod-help>summary{min-height:44px;display:flex;align-items:center;font-size:12px;padding:0 4px}
 @media(orientation:portrait) and (min-width:380px){
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-logical-parts{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:4px!important}
- .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:has([aria-label="Byt oppvarming"]),.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip--wide,.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child{grid-template-columns:18px minmax(0,1fr)!important;gap:2px!important;padding-inline:3px!important}
 }
 
@@ -232,7 +232,7 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-exercise-actions>button svg{flex:none;width:14px;height:14px}
 @media(orientation:portrait) and (max-width:379px){
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-logical-parts{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:4px!important}
- .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:has([aria-label="Byt oppvarming"]),.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
+ .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip--wide,.gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip:only-child{grid-column:1/-1}
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child{grid-template-columns:15px minmax(0,1fr)!important;gap:2px!important;padding-inline:3px!important}
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child span{font-size:12px;overflow-wrap:anywhere}
  .gg-studio-v2.gg-three-stage-2 .gg-part-workbench .gg-part-chip>button:first-child small{font-size:10px}
