@@ -13,7 +13,7 @@ import {PTWeekCalendar,PTScheduleDialog,PTMoveDialog,PTDirectMoveDialog} from '.
 import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot} from '../lib/ptSchedule.js'
 import {copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, RefreshCw, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
+import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import Notifications from './Notifications.jsx'
 import PTManagement from './PTManagement.jsx'
@@ -22,7 +22,7 @@ import PT from './PT.jsx'
 import PTInfo from './PTInfo.jsx'
 import ScheduleHub from './ScheduleHub.jsx'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
-import {DnaChoice} from './DesignDNA.jsx'
+import {PTIntakeForm,PTIntakeReview,INTAKE_PREVIEW_QUESTIONS,emptyIntake} from './PTIntakeWorkspace.jsx'
 import WodPicker from './WodPicker.jsx'
 import WodCard from './WodCard.jsx'
 const WodBuilder=lazy(()=>import('./WodBuilder.jsx'))
@@ -38,23 +38,7 @@ import './pt-plan-workspace.css'
 import './builder-form-contrast.css'
 import './customer-journey.css'
 
-const GOALS = ['Bli sterkare','Betre kondisjon og uthald','Auka muskelmasse','Gå ned i vekt','Meir energi og overskot','Betre mobilitet','Betre teknikk','Koma i gang med trening','Førebyggja plager','Prestera betre i idrett']
 const FOCUS = ['Styrke','Muskelbygging','Kondisjon','Uthald','Vektreduksjon','Aktivitetsoppbygging','Mobilitet','Kjernestabilitet','Teknikk','Eksplosivitet','Rehabilitering','Seniortrening','Golf og idrett','Generell helse']
-const CHECK_QUESTIONS = ['Korleis opplever du framgangen sidan sist?','Kva fungerer best i treninga no?','Kva har vore mest utfordrande?','Har måla dine endra seg?','Kva ønskjer du å fokusera på vidare?','Er treningsmengda passeleg?']
-const INTAKE_PREVIEW_QUESTIONS = [
- ['Kva ønskjer du å oppnå?', 'Vel eitt eller fleire mål: '+GOALS.join(', '),true],
- ['Viktigaste mål', 'Vel eitt av måla du har kryssa av for.',false],
- ['Treningsnivå', 'Nybyrjar, Noko erfaring eller Erfaren.',false],
- ['Kor ofte trenar du no?', 'Sjeldan, 1–2 dagar, 3–4 dagar eller 5+ dagar.',false],
- ['Kor mange dagar kan du realistisk trena?', 'Vel 1–6 dagar.',false],
- ['Kvifor ønskjer du PT?', 'Fritekstsvar.',true],
- ['Kva trening likar du?', 'Valfritt fritekstsvar.',false],
- ['Øvingar eller aktivitetar du vil unngå', 'Valfritt fritekstsvar.',false],
- ['Praktiske omsyn / fysiske avgrensingar', 'Valfritt fritekstsvar.',false],
- ['Kva er du sjølv villig til å bidra med?', 'Fritekstsvar.',false],
- ['Kva forventar du av PT-en?', 'Fritekstsvar.',true],
- ['Kva vil vera eit godt resultat etter 8–12 veker?', 'Fritekstsvar.',false]
-]
 const TEMPLATE_TYPE_LABELS = {intro:'Introkurs',course:'Kurs',training_plan:'Treningsplan',progression:'Progresjonskurs'}
 
 function Field({label,children,wide=false}) { return <div className={wide?'pt2-field pt2-wide':'pt2-field'}><span>{label}</span>{children}</div> }
@@ -124,6 +108,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  useEffect(()=>{if(!initialClientMounted.current){initialClientMounted.current=true;if(restoredContext)return}if(initialClientId)setClientId(initialClientId)},[initialClientId])
  useEffect(()=>{if(focusRequestId)setTab('pt-timar')},[focusRequestId])
  const [intakes,setIntakes] = useState([])
+ const [intakeReadError,setIntakeReadError]=useState(false)
  const [goals,setGoals] = useState([])
  const [templates,setTemplates] = useState([])
  const [templateSearch,setTemplateSearch] = useState('')
@@ -136,7 +121,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const initialTabMounted=useRef(false),initialClientMounted=useRef(false),initialWorkspaceMounted=useRef(false)
  useEffect(()=>{if(contextRef)contextRef.current={owner:profile.id,contextKey,clientId,workspace,tab}},[contextRef,profile.id,contextKey,clientId,workspace,tab])
  const [showIntake,setShowIntake] = useState(false)
-  const [intakeRequestState,setIntakeRequestState] = useState('not_requested')
+  const [intakeRequest,setIntakeRequestState] = useState(null)
  const [showGoal,setShowGoal] = useState(false)
  const [showTemplate,setShowTemplate] = useState(false)
  const [showProgram,setShowProgram] = useState(false)
@@ -156,7 +141,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  useEffect(()=>{evidenceRequest.current++;setEditPlan(false);setOpenWodPicker(null);setEvidenceTarget(null);setEvidenceRows([]);setShowAllProgress(false)},[clientId])
  const [showCheckin,setShowCheckin] = useState(false)
  const intakeLock=useRef(false)
- const [intake,setIntake] = useState({goals:[],primary_goal:'',reason:'',level:'Noko erfaring',frequency:'1–2 dagar',preferred_training:[],avoid:'',weekly_days:'3',constraints:'',commitment:'',expectations:'',desired_outcome:''})
+ const [intake,setIntake] = useState(emptyIntake)
  const [goalDraft,setGoalDraft] = useState({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''})
  const [templateDraft,setTemplateDraft] = useState({title:'',description:'',template_type:'intro',weeks:'6',sessions_per_week:'3',focus_areas:[],session_titles:'Økt 1 – Introduksjon\nØkt 2 – Grunnstyrke\nØkt 3 – Kondisjon'})
  const [customFocusArea,setCustomFocusArea] = useState('')
@@ -186,14 +171,16 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  }),[templates,templateTypeFilter,templateSearch])
  useEffect(()=>{setIntakePreview(null);setFocusedPtReview(null)},[clientId])
  const selectedRank=rankCounts!==null&&selectedMember?rankForCount(rankCounts[selectedMember.id]||0):null
- const currentIntake = intakes.filter(x=>x.member_id===clientId).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
-  useEffect(()=>{let cancelled=false;if(!authorizedClient){setIntakeRequestState('not_requested');return}
-    setIntakeRequestState('loading')
+ const intakeScope=JSON.stringify([rosterScope,clientId])
+ const intakeRequestState=intakeRequest?.scope===intakeScope?intakeRequest.state:'loading'
+ useEffect(()=>{setIntake(emptyIntake())},[profile.id])
+  useEffect(()=>{let cancelled=false;if(!authorizedClient){setIntakeRequestState(null);return}
+    setIntakeRequestState({scope:intakeScope,state:'loading'})
     supabase.rpc('get_pt_intake_request_state',{p_member_id:clientId}).then(({data,error})=>{
-      if(!cancelled)setIntakeRequestState(error?'unknown':data||'not_requested')
+      if(!cancelled)setIntakeRequestState({scope:intakeScope,state:!error&&['pending','received','not_requested'].includes(data)?data:'unknown'})
     })
     return()=>{cancelled=true}
-  },[authorizedClient,rosterScope,clientId,intakes])
+  },[authorizedClient,intakeScope,clientId,intakes])
  const rosterVerified=canManageClients&&verifiedRosterScope===rosterScope
  const worklistCheckinsReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.checkins
  const worklistPlansReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.plans
@@ -267,12 +254,14 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    if(canManageClients&&(!Array.isArray(results[0].data)||results[0].error)){setVerifiedRosterScope(null);setMembers([]);setClientId('')}
    else if(canManageClients){setMembers(results[0].data);setVerifiedRosterScope(rosterScope);setClientId(id=>id&&results[0].data.some(m=>m.id===id)?id:'')}
    const readable=index=>!results[index].error&&Array.isArray(results[index].data)
+   setIntakeReadError(!readable(1))
    setWorklistReads({scope:rosterScope,checkins:readable(6),plans:readable(4)&&readable(5)})
    if(loadErrors.length){
     setError(loadErrors.join(' · '))
     if(preserveOnError){
      // Successful plan/check-in refreshes must not be discarded because
      // another source failed after a confirmed write.
+     if(readable(1))setIntakes(results[1].data)
      if(readable(4)&&readable(5)){setPrograms(results[4].data);setSessions(results[5].data)}
      if(readable(6))setCheckins(results[6].data)
      return
@@ -300,15 +289,15 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  }
  async function submitIntake(e) {
   e.preventDefault()
-  if(busy||intakeLock.current)return
+  if(busy||intakeLock.current||canManageClients||!showIntake)return
   intakeLock.current=true
   try{await run(async()=>{
    if(!intake.goals.length||!intake.reason.trim()||!intake.expectations.trim())throw new Error('Vel minst eitt mål og fyll ut kvifor du ønskjer PT og kva du forventar.')
    if(intake.primary_goal&&!intake.goals.includes(intake.primary_goal))throw new Error('Vel hovudmål blant dei avkryssa måla.')
    const {error:e}=await supabase.from('pt_intakes').insert({...intake,member_id:profile.id,weekly_days:Number(intake.weekly_days),status:'new'})
    if(e)throw e
-   setShowIntake(false);setIntake({goals:[],primary_goal:'',reason:'',level:'Noko erfaring',frequency:'1–2 dagar',preferred_training:[],avoid:'',weekly_days:'3',constraints:'',commitment:'',expectations:'',desired_outcome:''})
-   setNotice('Innmeldinga er sendt til PT-studioet.')
+   setShowIntake(false);setIntake(emptyIntake())
+   setNotice('Kartlegginga er sendt til PT.')
   })}finally{intakeLock.current=false}
  }
  async function saveGoal(e) {
@@ -440,19 +429,20 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  }
  function previewIntroIntake(){
    if(!clientId||!selectedMember){setError('Vel ein kunde før du opnar kartlegging.');return}
-   if(intakeRequestState==='loading'){setError('Hentar kartleggingsstatus. Prøv igjen.');return}
+   if(['loading','unknown'].includes(intakeRequestState)){setError('Kan ikkje stadfesta skjemastatusen. Oppdater og prøv igjen.');return}
+   setError('')
    setIntakePreview({id:clientId,name:selectedMember.display_name,readOnly:intakeRequestState==='pending'})
  }
  async function sendIntroIntake(){
    const recipient=intakePreview
-   if(!recipient||recipient.readOnly||intakeRequestState==='pending'||!selectedMember||recipient.id!==clientId||selectedMember.id!==recipient.id){
+   if(!recipient||recipient.readOnly||!['received','not_requested'].includes(intakeRequestState)||!selectedMember||recipient.id!==clientId||selectedMember.id!==recipient.id){
      setIntakePreview(null);setError('Kunden har endra seg. Vel kunde og sjå skjemaet på nytt før du sender.');return
    }
    await run(async()=>{
      const {error:e}=await supabase.rpc('request_pt_intake',{p_member_id:recipient.id})
      if(e)throw e
      setIntakePreview(null)
-     setIntakeRequestState('pending')
+     setIntakeRequestState({scope:intakeScope,state:'pending'})
      setNotice('Oppstartskartlegginga er sendt til '+recipient.name+'. Kunden får varsel og svarar på sitt eige skjema.')
    })
  }
@@ -478,7 +468,14 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   })
  }
  async function reviewIntake(row) {
-  await run(async()=>{const {error:e}=await supabase.from('pt_intakes').update({status:'reviewed',reviewed_by:profile.id,reviewed_at:new Date().toISOString()}).eq('id',row.id);if(e)throw e;setNotice('Innmeldinga er markert som vurdert.')})
+  if(!authorizedClient||!row||row.member_id!==clientId||row.status!=='new')return
+  await run(async()=>{
+   const patch={status:'reviewed',reviewed_by:profile.id,reviewed_at:new Date().toISOString()}
+   const {data,error:e}=await supabase.from('pt_intakes').update(patch).eq('id',row.id).eq('member_id',clientId).eq('status','new').select('id').maybeSingle()
+   if(e||!data)throw e||new Error('Svaret vart ikkje oppdatert. Hent svara på nytt.')
+   setIntakes(loaded=>loaded.map(item=>item.id===row.id&&item.member_id===clientId?{...item,...patch}:item))
+   setNotice('Kartlegginga er markert som vurdert.')
+  })
  }
  async function updateGoalStatus(goal,status) {
   await run(async()=>{
@@ -730,27 +727,10 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   <header className="pt2-head pt2-workspace-head"><div><div className="section-kicker">GARASJEGYM · {canManageClients?'PT-KUNDAR':'PERSONLEG TRENING'}</div><h2>{canManageClients?'PT Studio':'PT og oppfølging'}</h2>{!canManageClients&&<p>PT-tenester og personleg treningsoppfølging.</p>}</div></header>
   {canManageClients&&<nav className="pt2-workspace-switch" aria-label="PT-arbeidsflate"><button type="button" className={tab!=='administrasjon'?'selected':''} onClick={()=>{setWorkspace('studio');setTab('oversikt')}}>PT-kundar</button>{staff&&<><button type="button" className={tab==='administrasjon'?'selected':''} onClick={()=>setTab('administrasjon')}>PT-drift</button><button type="button" onClick={()=>setWorkspace('groups')}>Gruppetimar</button></>}</nav>}
   <Notifications compact hideWhenEmpty context="pt-studio" staff={staff} isAdmin={profile.role==='admin'} onNavigate={onOpenNotification}/>
-  {error&&!showCheckin&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-message"><CheckCircle2 size={15}/> {notice}</div>}
+  {error&&!showCheckin&&!showIntake&&!intakePreview&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-message"><CheckCircle2 size={15}/> {notice}</div>}
   {staff&&tab==='administrasjon'&&<PTManagement profile={profile} focusServiceRequest={focusServiceRequest} onOpenClient={(id,section='oversikt')=>{switchClient(id,section);setWorkspace('studio')}}/>}
   {!canManageClients&&tab==='tenester'&&!showIntake&&<button type="button" className="secondary-button" onClick={()=>setShowIntake(true)}><ClipboardList size={16}/> Opna kartlegging – fortel PT om måla dine</button>}
-   {!canManageClients&&showIntake&&<form className="pt2-panel pt2-form" onSubmit={submitIntake}>
-   <div className="pt2-panel-head"><div><span className="section-kicker">KOM I GANG</span><h3>{initialTab==='ny-kartlegging'?'Oppstartskartlegging frå PT':'Fortel oss kva du ønskjer hjelp til'}</h3><p>{initialTab==='ny-kartlegging'?'Svar på spørsmåla slik at PT-en kan planleggja oppfølginga di.':'Kort innmelding – PT-en går gjennom svara før de lagar ein plan saman.'}</p></div><button type="button" className="icon-button" onClick={()=>setShowIntake(false)}><X size={17}/></button></div>
-   <div className="pt2-form-grid">
-    <Field label="Kva ønskjer du å oppnå?" wide><div className="pt2-check-grid">{GOALS.map(g=><label key={g} className="pt2-check"><input type="checkbox" checked={intake.goals.includes(g)} disabled={busy} onChange={e=>setIntake(v=>({...v,goals:e.target.checked?[...v.goals,g]:v.goals.filter(x=>x!==g),primary_goal:!e.target.checked&&v.primary_goal===g?'':v.primary_goal}))}/>{g}</label>)}</div></Field>
-    <Field label="Viktigaste mål" wide>{intake.goals.length?<DnaChoice label="Viktigaste mål" disabled={busy} value={intake.primary_goal} onChange={value=>setIntake(v=>({...v,primary_goal:value}))} options={[{value:'',label:'Ikkje valt'},...intake.goals.map(g=>({value:g,label:g}))]}/>:<small>Kryss av minst eitt mål først.</small>}</Field>
-    <Field label="Treningsnivå" wide><DnaChoice label="Treningsnivå" disabled={busy} value={intake.level} onChange={value=>setIntake(v=>({...v,level:value}))} options={["Nybyrjar","Noko erfaring","Erfaren"].map(value=>({value,label:value}))}/></Field>
-    <Field label="Kor ofte trenar du no?" wide><DnaChoice label="Kor ofte trenar du no?" disabled={busy} value={intake.frequency} onChange={value=>setIntake(v=>({...v,frequency:value}))} options={["Sjeldan","1–2 dagar","3–4 dagar","5+ dagar"].map(value=>({value,label:value}))}/></Field>
-    <Field label="Kor mange dagar kan du realistisk trena?" wide><div className="gg-fw-count-choice"><DnaChoice label="Treningsdagar per veke" disabled={busy} value={intake.weekly_days} onChange={value=>setIntake(v=>({...v,weekly_days:value}))} options={[1,2,3,4,5,6].map(n=>({value:String(n),label:String(n)}))}/></div></Field>
-    <Field label="Kvifor ønskjer du PT?" wide><textarea rows="3" value={intake.reason} onChange={e=>setIntake(v=>({...v,reason:e.target.value}))} placeholder="Kva ønskjer du hjelp med – struktur, motivasjon, teknikk, måloppnåing …" required/></Field>
-    <Field label="Kva trening likar du?"><input value={intake.preferred_training.join(', ')} onChange={e=>setIntake(v=>({...v,preferred_training:e.target.value.split(',').map(x=>x.trim()).filter(Boolean)}))} placeholder="Styrke, roing, sykling …"/></Field>
-    <Field label="Øvingar eller aktivitetar du vil unngå"><input value={intake.avoid} onChange={e=>setIntake(v=>({...v,avoid:e.target.value}))} placeholder="Valfritt"/></Field>
-    <Field label="Praktiske omsyn / fysiske avgrensingar" wide><textarea rows="2" value={intake.constraints} onChange={e=>setIntake(v=>({...v,constraints:e.target.value}))} placeholder="Berre det som er relevant for treninga. Valfritt."/></Field>
-    <Field label="Kva er du sjølv villig til å bidra med?" wide><textarea rows="2" value={intake.commitment} onChange={e=>setIntake(v=>({...v,commitment:e.target.value}))} placeholder="Tid, innsats, regelmessig trening …"/></Field>
-    <Field label="Kva forventar du av PT-en?" wide><textarea rows="2" value={intake.expectations} onChange={e=>setIntake(v=>({...v,expectations:e.target.value}))} required placeholder="Oppfølging, rettleiing, motivasjon, tilbakemelding …"/></Field>
-    <Field label="Kva vil vera eit godt resultat etter 8–12 veker?" wide><textarea rows="2" value={intake.desired_outcome} onChange={e=>setIntake(v=>({...v,desired_outcome:e.target.value}))} placeholder="Beskriv kort kva du håpar å oppnå."/></Field>
-   </div>
-   <div className="pt2-form-actions"><button className="primary-button" disabled={busy}>{busy?'Sender …':initialTab==='ny-kartlegging'?'Send svar til PT':'Send innmelding'}</button><span>Opplysningane blir lagra i PT-studioet og er berre tilgjengelege for deg og autorisert PT-personell.</span></div>
-  </form>}
+  {!canManageClients&&showIntake&&<PTIntakeForm key={profile.id} intake={intake} setIntake={setIntake} busy={busy} error={error} onSubmit={submitIntake} onClose={()=>{setShowIntake(false);setError('')}} requested={initialTab==='ny-kartlegging'} submitLabel={initialTab==='ny-kartlegging'?'Send svar til PT':'Send kartlegging'}/>}
   {canManageClients&&tab!=='administrasjon'&&<section className="pt2-panel pt2-customer-bar pt2-customer-bar-secure">
  <div className="pt2-customer-identity">
   <span className="pt2-customer-avatar">{selectedMember?.avatar_url?<img src={selectedMember.avatar_url} alt=""/>:(selectedMember?.display_name||'PT').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase()}</span>
@@ -872,14 +852,15 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {!canManageClients&&tab==='plan'&&<div className="pt2-panel"><span className="section-kicker">MINE PLANAR</span>{myActivePrograms.map(p=><section key={p.id}><h3>{p.title}</h3><p>{p.description}</p><div className="pt2-progress-card"><div className="pt2-progress-head"><strong>Di framdrift</strong><b>{programProgress(p.id).percent}%</b></div><div className="pt2-progress-track"><span style={{width:programProgress(p.id).percent+'%'}}/></div><small>{programProgress(p.id).completed} av {programProgress(p.id).total} treningsøkter fullførte · {programProgress(p.id).remaining} att</small></div><div className="pt2-session-list">{sessions.filter(s=>s.program_id===p.id&&!s.archived_at).sort((a,b)=>(Number(a.week_no)||1)-(Number(b.week_no)||1)||(Number(a.day_no)||1)-(Number(b.day_no)||1)||(Number(a.sequence_no)||0)-(Number(b.sequence_no)||0)).map(s=><article className="pt2-session" key={s.id}><div className="pt2-seq">{s.sequence_no}</div><div className="pt2-session-main"><strong>{s.title}</strong><small>Veke {s.week_no||1} · Dag {s.day_no||1} · {s.session_kind==='rest'?'Kviledag':s.session_kind==='recovery'?'Restitusjon':s.session_kind==='assessment'?'Test / evaluering':s.session_kind==='information'?'Infotime':'Treningsøkt'} · {s.estimated_minutes?s.estimated_minutes+' min · ':''}{s.scheduled_date?dateLabel(s.scheduled_date):'Ikkje datofesta'}</small>{s.session_kind==='progression_step'&&<div className="pt2-progression-summary">{s.workout_snapshot?.description&&<p>{s.workout_snapshot.description}</p>}{s.workout_snapshot?.exercises?.length>0&&<div><b>Øvingar</b><ul>{s.workout_snapshot.exercises.map((exercise,i)=><li key={i}>{exercise}</li>)}</ul></div>}{s.workout_snapshot?.advancement_criteria&&<p><b>Kriterium for neste steg:</b> {s.workout_snapshot.advancement_criteria}</p>}</div>}{s.workout_snapshot?.movements&&<p>{Array.isArray(s.workout_snapshot.movements)?s.workout_snapshot.movements.map(m=>typeof m==='string'?m:m.name||m.exercise_name).join(' · '):s.workout_snapshot.movements}</p>}{s.session_kind==='information'&&<div className="pt2-info-content">{s.workout_snapshot?.agenda&&<p><b>Agenda:</b> {s.workout_snapshot.agenda}</p>}{s.workout_snapshot?.materials&&<p><b>Materiell:</b> {s.workout_snapshot.materials}</p>}{s.workout_snapshot?.preparation&&<p><b>Førebuing:</b> {s.workout_snapshot.preparation}</p>}</div>}{s.coach_note&&<p>{s.coach_note}</p>}</div>{flowStatus(p,sessions,s.id)?.flowState==='review'?<Pill>Til PT-vurdering</Pill>:s.status==='completed'?<Pill tone="success">Gjennomført</Pill>:s.session_kind==='rest'?<Pill>Kviledag</Pill>:s.session_kind==='information'?<Pill>Planlagt infotime</Pill>:flowStatus(p,sessions,s.id)?.flowState!=='ready'?<Pill>{flowStatus(p,sessions,s.id)?.flowReason||'Låst'}</Pill>:<div className="pt2-inline-actions">{s.session_kind==='progression_step'&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>markSession(s,'completed')}>Marker steg fullført</button>}{onLaunchWorkout&&<button className="primary-button" onClick={()=>launchFlowSession(s)}>{s.wod_id?'Start økt':'Start eiga økt'}</button>}</div>}</article>)}</div></section>)}{!myActivePrograms.length&&<Empty>Du har ingen aktiv kurs- eller treningsplan no.</Empty>}</div>}
   {canManageClients&&clientId&&tab==='mål'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">MÅL OG FOKUSOMRÅDE</span><h3>Kunden sine mål</h3></div><button className="secondary-button" onClick={()=>setShowGoal(true)}><Plus size={15}/> Legg til mål</button></div><div className="pt2-goal-list">{clientGoals.map(g=><article className="pt2-goal" key={g.id}><div><Pill>{g.area}</Pill><strong>{g.title}</strong><small>{g.baseline||'–'} → {g.target||'–'} {g.unit}</small><small>Status: {g.status==='achieved'?'Nådd':g.status==='paused'?'På pause':'Aktivt'} · Evaluering: {dateLabel(g.target_date)}</small></div><div className="pt2-inline-actions"><button className="secondary-button" disabled={busy||g.status==='active'} onClick={()=>updateGoalStatus(g,'active')}>Aktiver</button><button className="secondary-button" disabled={busy||g.status==='paused'} onClick={()=>updateGoalStatus(g,'paused')}>Pause</button><button className="secondary-button" disabled={busy||g.status==='achieved'} onClick={()=>updateGoalStatus(g,'achieved')}>Marker nådd</button></div></article>)}</div>{!clientGoals.length&&<Empty>Ingen mål er registrerte for kunden.</Empty>}</section>}
   {!canManageClients&&tab==='mål'&&<section className="pt2-panel"><span className="section-kicker">MÅL OG FOKUS</span><h3>Dette arbeider du mot</h3><div className="pt2-goal-list">{myGoals.filter(g=>g.status!=='paused').map(g=><article className="pt2-goal" key={g.id}><div><Pill>{g.area}</Pill><strong>{g.title}</strong><small>{g.baseline||'–'} → {g.target||'–'} {g.unit}</small><small>{g.status==='achieved'?'Mål nådd':'Aktivt mål'} · Evaluering: {dateLabel(g.target_date)}</small></div>{g.status==='achieved'&&<Pill tone="success">Nådd</Pill>}</article>)}</div>{!myGoals.length&&<Empty>PT-en har ikkje lagt inn synlege mål enno.</Empty>}</section>}
-  {canManageClients&&clientId&&tab==='kartlegging'&&<section className="pt2-panel"><div className="pt2-panel-head"><div><span className="section-kicker">INNMELDINGAR</span><h3>Kartleggingshistorikk for {selectedMember?.display_name||'kunden'}</h3></div><div className="pt2-client-overview-actions"><button type="button" className="secondary-button" onClick={()=>load()} disabled={busy}><RefreshCw size={14}/> Oppdater svar</button><button type="button" className="secondary-button" disabled={busy||intakeRequestState==='loading'} onClick={previewIntroIntake}>{intakeRequestState==='pending'?'Sjå utsendt skjema':'Sjå og send oppstartsskjema'}</button></div></div>{intakes.filter(i=>i.member_id===clientId).map(i=><article className="pt2-detail" key={i.id}><div className="pt2-tags">{(i.goals||[]).map(g=><Pill key={g}>{g}</Pill>)}</div><p><b>Treningsnivå:</b> {i.level} · <b>Frekvens:</b> {i.frequency}</p><p><b>Kvifor PT:</b> {i.reason}</p><p><b>Forventningar:</b> {i.expectations}</p><p><b>Praktiske omsyn:</b> {i.constraints||'Ingen oppgitt'}</p><small>{i.status==='reviewed'?'Gjennomgått':'Ventar på vurdering'} · {dateLabel(i.created_at)}</small>{i.status!=='reviewed'&&<button type="button" className="secondary-button" onClick={()=>reviewIntake(i)}>Marker som vurdert</button>}</article>)}{!intakes.some(i=>i.member_id===clientId)&&<Empty>Ingen kartlegging er levert enno. Du kan senda oppstartsskjema her.</Empty>}</section>}
+  {authorizedClient&&selectedMember&&tab==='kartlegging'&&<PTIntakeReview key={clientId} client={selectedMember} rows={intakes} onReview={reviewIntake} onRefresh={()=>load()} onPreview={previewIntroIntake} busy={busy} requestState={intakeRequestState} dateLabel={dateLabel} readError={intakeReadError}/>}
   {canManageClients&&clientId&&tab==='status'&&<PTCheckinWorkspace key={clientId} clientId={clientId} checkins={checkins} onCompose={()=>{setError('');setShowCheckin(true)}} onReview={reviewCheckin} busy={busy} dateLabel={dateLabel}/>}
   {!canManageClients&&tab==='status'&&<section className="pt2-panel"><span className="section-kicker">STATUSSJEKK</span><h3>Oppfølging frå PT</h3>{pendingCheckin?<form className="pt2-form" onSubmit={answerCheckin}><h4>{pendingCheckin.title}</h4>{pendingCheckin.questions.map((q,i)=><Field key={q} label={q}><textarea rows="2" value={checkinAnswers[i]||''} onChange={e=>setCheckinAnswers(v=>({...v,[i]:e.target.value}))} required/></Field>)}<button className="primary-button" disabled={busy}>Send svar til PT</button></form>:<Empty>Du har ingen statussjekk som ventar på svar.</Empty>}{myCheckins.filter(c=>c.status==='submitted').map(c=><article className="pt2-detail" key={c.id}><strong>{c.title}</strong><small>Sendt {dateLabel(c.submitted_at)}</small>{(c.questions||[]).map((q,i)=><p key={i}><b>{q}</b><br/>{c.answers?.[i]||''}</p>)}</article>)}</section>}
-  {intakePreview&&canManageClients&&<div className="pt2-modal-backdrop"><section className="pt2-modal pt2-intake-preview" role="dialog" aria-modal="true" aria-labelledby="pt2-intake-preview-title">
-   <div className="pt2-panel-head"><div><span className="section-kicker">KONTROLLER FØR UTSENDING</span><h3 id="pt2-intake-preview-title">Oppstartskartlegging til {intakePreview.name}</h3><p>{intakePreview.readOnly?'Dette er skjemaet som vart sendt. Ingen ny utsending blir gjort.':'Dette er alle spørsmåla kunden får. Ingen melding er sendt enno.'}</p></div><button type="button" className="icon-button" aria-label="Avbryt utsending" onClick={()=>setIntakePreview(null)}><X size={18}/></button></div>
+  {intakePreview&&authorizedClient&&intakePreview.id===clientId&&<div className="pt2-modal-backdrop"><section className="pt2-modal pt2-intake-preview" role="dialog" aria-modal="true" aria-labelledby="pt2-intake-preview-title">
+   <div className="pt2-panel-head"><div><span className="section-kicker">KONTROLLER FØR UTSENDING</span><h3 id="pt2-intake-preview-title">Oppstartskartlegging til {intakePreview.name}</h3><p>{intakePreview.readOnly?'Dette er skjemaet som vart sendt. Ingen ny utsending blir gjort.':'Dette er alle spørsmåla kunden får. Ingen melding er sendt enno.'}</p></div><button type="button" className="icon-button" aria-label="Avbryt utsending" disabled={busy} onClick={()=>{setIntakePreview(null);setError('')}}><X size={18}/></button></div>
    <div className="pt2-intake-preview-recipient"><strong>Mottakar: {intakePreview.name}</strong><small>Dette er det eksisterande oppstartsskjemaet. Kunden svarar på sin eigen mobil.</small></div>
-   <ol className="pt2-intake-preview-questions">{INTAKE_PREVIEW_QUESTIONS.map(([question,options,required])=><li key={question}><strong>{question}</strong><span>{options}</span><small>{required?'Obligatorisk':'Valfritt / standardval'}</small></li>)}</ol>
-   <div className="pt2-intake-preview-actions"><button type="button" className="secondary-button" onClick={()=>setIntakePreview(null)}>{intakePreview.readOnly?'Lukk':'Avbryt – ikkje send'}</button>{!intakePreview.readOnly&&<button type="button" className="primary-button" disabled={busy||intakeRequestState==='pending'||intakePreview.id!==clientId||selectedMember?.id!==intakePreview.id} onClick={sendIntroIntake}><ClipboardList size={16}/>{busy?'Sender …':'Send skjema til '+intakePreview.name}</button>}</div>
+   <details className="gg-intake-disclosure"><summary>Sjå dei {INTAKE_PREVIEW_QUESTIONS.length} spørsmåla</summary><ol className="pt2-intake-preview-questions">{INTAKE_PREVIEW_QUESTIONS.map(([question,options,required])=><li key={question}><strong>{question}</strong><span>{options}</span><small>{required?'Obligatorisk':'Valfritt / standardval'}</small></li>)}</ol></details>
+   {error&&<p role="alert" className="auth-error">{error}</p>}
+   <div className="pt2-intake-preview-actions"><button type="button" className="secondary-button" disabled={busy} onClick={()=>{setIntakePreview(null);setError('')}}>{intakePreview.readOnly?'Lukk':'Avbryt – ikkje send'}</button>{!intakePreview.readOnly&&<button type="button" className="primary-button" disabled={busy||!['received','not_requested'].includes(intakeRequestState)||intakePreview.id!==clientId||selectedMember?.id!==intakePreview.id} onClick={sendIntroIntake}><ClipboardList size={16}/>{busy?'Sender …':'Send skjema til '+intakePreview.name}</button>}</div>
   </section></div>}
   {showTemplate&&staff&&<div className="pt2-modal-backdrop"><form className="pt2-modal pt2-form gg-plan-template-form" onSubmit={saveTemplate} role="dialog" aria-modal="true" aria-label="Lag kurs- eller planmal"><div className="pt2-panel-head"><h3>Lag kurs- eller planmal</h3><button type="button" className="icon-button" onClick={()=>{setShowTemplate(false);setCustomFocusArea('')}}><X size={16}/></button></div><div className="pt2-preset-callout"><div><strong>Start med ei ferdig mal</strong><p>Vel eit utgangspunkt og tilpass innhaldet før lagring.</p></div><div className="pt2-preset-actions"><button type="button" className="secondary-button" onClick={applySixSessionIntro}>Introkurs · 6 økter</button><button type="button" className="secondary-button" onClick={applyRehabPreset}>Rehab-plan</button><button type="button" className="secondary-button" onClick={applyIntroWithInfo}>Oppstart med infotimar</button><button type="button" className="secondary-button" onClick={applyPullupPreset}>Vegen til første pull-up</button>{PT_FLOW_PRESETS.filter(p=>p.type!=='progression'||['clean','wall-handstand'].includes(p.id)).map(p=><button key={p.id} type="button" className="secondary-button" onClick={()=>applyFlowPreset(p.id)}>{p.label}</button>)}</div></div><Field label="Namn på malen"><input value={templateDraft.title} onChange={e=>setTemplateDraft(v=>({...v,title:e.target.value}))} required placeholder="Til dømes Start sterk"/></Field><Field label="Maltype"><select value={templateDraft.template_type} onChange={e=>setTemplateDraft(v=>({...v,template_type:e.target.value}))}><option value="intro">Introkurs</option><option value="course">Eige kurs</option><option value="training_plan">Treningsplan</option><option value="progression">Progresjonskurs</option></select></Field><Field label="Skildring"><textarea rows="2" value={templateDraft.description} onChange={e=>setTemplateDraft(v=>({...v,description:e.target.value}))}/></Field><div className="pt2-form-grid"><Field label="Lengd i veker"><input type="number" min="1" max="52" value={templateDraft.weeks} onChange={e=>setTemplateDraft(v=>({...v,weeks:e.target.value}))}/></Field><Field label="Økter per veke"><input type="number" min="1" max="7" value={templateDraft.sessions_per_week} onChange={e=>setTemplateDraft(v=>({...v,sessions_per_week:e.target.value}))}/></Field></div><Field label="Fokusområde / programkategori"><div className="pt2-check-grid">{FOCUS.map(f=><label className="pt2-check" key={f}><input type="checkbox" checked={templateDraft.focus_areas.includes(f)} onChange={e=>setTemplateDraft(v=>({...v,focus_areas:e.target.checked?[...v.focus_areas,f]:v.focus_areas.filter(x=>x!==f)}))}/>{f}</label>)}</div><div className="pt2-custom-focus"><input value={customFocusArea} onChange={e=>setCustomFocusArea(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addTemplateFocusArea()}}} placeholder="Skriv eit eige fokusområde …"/><button type="button" className="secondary-button" disabled={!customFocusArea.trim()} onClick={addTemplateFocusArea}>Legg til</button></div>{templateDraft.focus_areas.filter(area=>!FOCUS.includes(area)).map(area=><Pill key={area}>{area}</Pill>)}</Field>{templateDraft.template_type==='progression'?<section className="pt2-progression-builder"><div className="pt2-panel-head"><div><h4>Progresjonssteg</h4><p>Start enkelt og bygg fram mot målet. WOD-kopling er valfri.</p></div><Pill>{progressionSteps.length} steg</Pill></div>{progressionSteps.map((step,index)=><article className="pt2-progression-step" key={index}><div className="pt2-progression-step-head"><strong>STEG {index+1}</strong><button type="button" className="danger-icon" aria-label="Fjern steg" disabled={progressionSteps.length<=1} onClick={()=>setProgressionSteps(rows=>rows.filter((_,i)=>i!==index))}><X size={15}/></button></div><div className="pt2-progression-fields"><Field label="Namn på steg"><input value={step.title} onChange={e=>updateProgressionStep(index,{title:e.target.value})} required/></Field><Field label="Kort beskriving"><textarea rows="2" value={step.description} onChange={e=>updateProgressionStep(index,{description:e.target.value})}/></Field><Field label="Øvingar – ei per linje"><textarea rows="3" value={step.exercises} onChange={e=>updateProgressionStep(index,{exercises:e.target.value})}/></Field><Field label="Kriterium for å gå vidare"><textarea rows="2" value={step.criteria} onChange={e=>updateProgressionStep(index,{criteria:e.target.value})}/></Field><Field label="Knytt WOD (valfritt)"><select value={step.wod_id} onChange={e=>updateProgressionStep(index,{wod_id:e.target.value})}><option value="">Utan WOD-kopling</option>{wods.map(w=><option key={w.id} value={w.id}>{w.name} · {w.format}</option>)}</select></Field></div></article>)}<button type="button" className="secondary-button" onClick={()=>setProgressionSteps(rows=>[...rows,{title:'Nytt steg',description:'',exercises:'',criteria:'',wod_id:''}])}><Plus size={15}/> Legg til steg</button></section>:<section className="gg-plan-template-rows"><div className="pt2-panel-head"><h4>Økter i programmet</h4><small>{templateDraft.session_titles.split('\n').filter(x=>x.trim()).length} økter</small></div>{templateDraft.session_titles.split('\n').map((raw,i)=><div className="gg-plan-template-row" key={i}><span>{String(i+1).padStart(2,'0')}</span><input aria-label={'Namn på økt '+(i+1)} value={raw} onChange={e=>setTemplateDraft(v=>({...v,session_titles:v.session_titles.split('\n').map((x,j)=>j===i?e.target.value:x).join('\n')}))}/><button type="button" aria-label={'Fjern økt '+(i+1)} onClick={()=>setTemplateDraft(v=>({...v,session_titles:v.session_titles.split('\n').filter((_,j)=>j!==i).join('\n')}))}><X size={16}/></button></div>)}<button type="button" className="secondary-button" onClick={()=>setTemplateDraft(v=>({...v,session_titles:(v.session_titles.trim()?v.session_titles+'\n':'')+'Ny økt'}))}><Plus size={16}/> Legg til økt</button><small>Dette er kursstrukturen. Sjølve treningsøktene kan knytast til WOD og tilpassast i kunden sin plan.</small></section>}<div className="pt2-modal-actions"><button type="button" className="secondary-button" onClick={()=>{setShowTemplate(false);setCustomFocusArea('')}}>Avbryt</button><button className="primary-button" disabled={busy}>Lagra mal</button></div></form></div>}
   {showProgram&&canManageClients&&<div className="pt2-modal-backdrop"><form className="pt2-modal pt2-form" role="dialog" aria-modal="true" aria-label="Tildel kurs eller plan" onSubmit={programStep===2?createProgram:e=>{e.preventDefault();setProgramStep(2)}}><div className="pt2-panel-head"><div><span className="section-kicker">TILDEL KURS ELLER PLAN · STEG {programStep} AV 2</span><h3>{programStep===1?'Tildel kurs eller plan':'Kontroller og tilpass'}</h3></div><button type="button" className="icon-button" onClick={()=>{setShowProgram(false);setProgramTargetClientId('')}}><X size={16}/></button></div><div className="pt2-step-progress"><span className={programStep===1?'active':'done'}>1 · Vel mal</span><span className={programStep===2?'active':'next'}>2 · Mottakar og start</span></div><div className="pt2-detail pt2-assignment-recipient"><span className="section-kicker">MOTTAR TILDELINGA</span><strong>{members.find(member=>member.id===(programTargetClientId||clientId))?.display_name||'Kunde ikkje vald'}</strong><small>Treningsrang: {rankCounts!==null?rankForCount(rankCounts[programTargetClientId||clientId]||0).title:'Ikkje tilgjengeleg'}</small></div>{programStep===1?<><Field label="Kurs- eller planmal"><select value={programDraft.template_id} onChange={e=>{const id=e.target.value,progression=templates.find(t=>t.id===id)?.template_type==='progression';setProgramDraft(v=>({...v,template_id:id,flow_unlock_mode:progression?'sequence':'open',flow_require_all:progression}))}} required><option value="">Vel mal …</option>{templates.map(t=><option key={t.id} value={t.id}>{t.title} · {(TEMPLATE_TYPE_LABELS[t.template_type]||'Plan')} · {t.weeks} veker</option>)}</select></Field>{templates.find(t=>t.id===programDraft.template_id)&&<div className="pt2-detail"><strong>{templates.find(t=>t.id===programDraft.template_id).title}</strong><p>{templates.find(t=>t.id===programDraft.template_id).description}</p><small>{templates.find(t=>t.id===programDraft.template_id).weeks} veker · {(templates.find(t=>t.id===programDraft.template_id).sessions||[]).length} planlagde element</small><div className="pt2-template-preview">{(templates.find(t=>t.id===programDraft.template_id).sessions||[]).map((row,i)=><span key={i}>{i+1}. {row.title} · {row.session_kind==='information'?'Infotime':row.session_kind==='assessment'?'Evaluering':'Trening'}</span>)}</div></div>}</>:<><Field label="Namn på kundens plan"><input value={programDraft.title} onChange={e=>setProgramDraft(v=>({...v,title:e.target.value}))} placeholder={templates.find(t=>t.id===programDraft.template_id)?.title||'Tilpassa treningsplan'}/></Field><Field label="Startdato"><input type="date" value={programDraft.start_date} onChange={e=>setProgramDraft(v=>({...v,start_date:e.target.value}))}/></Field><Field label="Opplåsing"><select value={programDraft.flow_unlock_mode||'open'} onChange={e=>setProgramDraft(v=>({...v,flow_unlock_mode:e.target.value,flow_require_all:e.target.value==='sequence'&&v.flow_require_all}))}>{Object.entries(FLOW_MODES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><small>{programDraft.flow_unlock_mode==='date'?'Datoane blir rekna frå startdato, veke og dag. Juster ved behov i Plan.':programDraft.flow_unlock_mode==='sequence'?'Neste økt opnar etter lagra resultat.':'Alle øktene er opne.'}</small></Field>{programDraft.flow_unlock_mode==='sequence'&&<label className="pt2-check"><input type="checkbox" checked={!!programDraft.flow_require_all} onChange={e=>setProgramDraft(v=>({...v,flow_require_all:e.target.checked}))}/> Krev PT-godkjenning før neste økt</label>}<Field label="PT sine instruksjonar"><textarea rows="3" value={programDraft.notes} onChange={e=>setProgramDraft(v=>({...v,notes:e.target.value}))} placeholder="Kva skal kunden prioritera? Kva bør justerast?"/></Field></>}<div className="pt2-modal-actions">{programStep===2&&<button type="button" className="secondary-button" onClick={()=>setProgramStep(1)}>← Tilbake</button>}<button type="button" className="secondary-button" onClick={()=>setShowProgram(false)}>Avbryt</button>{programStep===1?<button type="submit" className="primary-button" disabled={!programDraft.template_id}>Neste steg →</button>:<button className="primary-button" disabled={busy}>Opprett og tildel plan</button>}</div></form></div>}
