@@ -1,4 +1,4 @@
-import {isIndividualPerformance} from './performanceEvidence.js'
+import {isIndividualPerformance,isUsablePerformedSet} from './performanceEvidence.js'
 // Only explicitly linked, completed PT tasks for the currently selected customer.
 // No direct workout_logs read. Never infer personal metrics from combined results.
 export function priorPtReferences({clientId,wodId,assignments=[],programs=[],sessions=[],excludeId}={}){
@@ -62,4 +62,32 @@ export function sameWodPrescription(a,b){
 }
 export function matchingPlanSessions(wod,sessions=[]){
  return sessions.filter(s=>!s.archived_at&&s.status!=='cancelled'&&(s.wod_id===wod?.id&&!!wod?.id||sameWodPrescription(wod,s.workout_snapshot)))
+}
+
+// This is observed external load, never a suggested dose. The existing PT RPC
+// owns authorization; its receipt must match the authorized reference again.
+export function priorPtLoadEvidence(result,reference){
+ const unavailable={state:'unverified',date:null,rows:[]}
+ if(!reference?.log||result?.id!==reference.log)return unavailable
+ const d=result.result_data||{}
+ if(d.participation_verified!=='individual'||!isIndividualPerformance(result)||
+    d.completion_status!=='completed'||d.completed===false||d.time_cap_reached===true||
+    typeof result.workout_date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(result.workout_date))return unavailable
+ const recorded=(Array.isArray(d.exercise_results)?d.exercise_results:[]).flatMap(ex=>{
+  // A combined complex or side-specific prescription cannot be compared as
+  // an ordinary lift. Its original result remains available to the coach.
+  const name=typeof ex?.exercise_name==='string'?ex.exercise_name.trim():''
+  if(!name||ex.is_complex||ex.complex_family||ex.side_mode)return []
+  const sets=(Array.isArray(ex.sets)?ex.sets:[]).filter(set=>isUsablePerformedSet(set)&&
+    Number.isFinite(set.load_kg)&&set.load_kg>0&&Number.isInteger(set.reps)&&set.reps>0)
+    .map(({load_kg,reps})=>({kg:load_kg,reps}))
+  return sets.length?[{name,sets:sets.slice(0,4),more:Math.max(0,sets.length-4)}]:[]
+ })
+ const nameCounts=new Map()
+ for(const ex of Array.isArray(d.exercise_results)?d.exercise_results:[]){
+  const key=typeof ex?.exercise_name==='string'?ex.exercise_name.trim().toLowerCase():''
+  if(key)nameCounts.set(key,(nameCounts.get(key)||0)+1)
+ }
+ const rows=recorded.filter(ex=>nameCounts.get(ex.name.toLowerCase())===1)
+ return {state:rows.length?'recorded':'empty',date:result.workout_date,rows}
 }

@@ -35,7 +35,7 @@ def test(browser,role,width,mode):
     fixture=[*history,appointment,{**appointment,"id":"cancelled","title":"Avlyst snarveg","status":"cancelled","wod_ids":[old_wod["id"]],"starts_at":stamp(NOW-dt.timedelta(hours=1))},
              {**appointment,"id":"foreign","title":"Framand snarveg","client_id":OTHER,"starts_at":stamp(NOW+dt.timedelta(hours=1))}]
     if mode=="plan_first": appointment["starts_at"]=stamp(NOW+dt.timedelta(days=1))
-    errors,off,writes,own_reads,coach_rosters=[],[],[],[],[]
+    errors,off,writes,own_reads,coach_rosters,load_reads=[],[],[],[],[],[]
     def route(r):
         req=r.request;u=urlparse(req.url)
         if req.url.startswith(ORIGIN+"/"):return r.continue_()
@@ -47,6 +47,10 @@ def test(browser,role,width,mode):
         if req.method=="HEAD":return reply([])
         if req.method=="POST" and u.path.endswith("/rpc/get_member_workout_leaderboard"):return reply([])
         if req.method=="POST" and u.path.endswith("/rpc/get_pt_intake_request_state"):return reply("not_requested")
+        if mode.startswith("load_") and req.method=="POST" and u.path.endswith("/rpc/get_pt_wod_result"):
+            load_reads.append(req.post_data_json)
+            status="completed" if mode=="load_verified" else "incomplete"
+            return reply({"id":"linked-load","workout_date":"2026-12-07","result_data":{"participation_verified":"individual","completion_status":status,"exercise_results":[{"exercise_name":"Markløft","sets":[{"reps":5,"load_kg":60}]}]}})
         if req.method!="GET":writes.append((req.method,u.path));return reply({},403)
         q=parse_qs(u.query);single="object" in req.headers.get("accept","")
         n=u.path.rsplit("/",1)[-1]
@@ -70,6 +74,11 @@ def test(browser,role,width,mode):
             initial={"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}
             previous={**initial,"id":"recorded","title":"Registrert økt","status":"completed","sequence_no":0}
             later={**initial,"id":"remaining","title":"Neste veke","sequence_no":2,"week_no":2}
+            if mode.startswith("load_"):
+                snap={**old_wod,"timer_settings":{"workout_schema":{"items":[{"exercise_name":"Markløft","reps":5}]}}}
+                initial={**initial,"wod_id":old_wod["id"],"workout_snapshot":snap}
+                previous={**previous,"wod_id":old_wod["id"],"workout_log_id":"linked-load","workout_snapshot":snap,"completed_at":"2026-12-07T09:00:00Z"}
+                return reply([previous,initial])
             return reply([previous,initial,later] if mode=="plan_first" else [initial])
         if n=="pt_sessions":
             if role=="coach":rows=[x for x in fixture if x["client_id"]==CLIENT]
@@ -153,6 +162,20 @@ def test(browser,role,width,mode):
         expect(primary).not_to_contain_text("Dagens nøyaktige PT-time")
         expect(primary.get_by_role("button",name="Opna PT-time")).to_have_count(0)
         assert own_reads and all("starts_at" not in q for q in own_reads)
+    elif mode.startswith("load_"):
+        assert not load_reads
+        toolbar.get_by_role("button",name="Førebuing og framdrift").click()
+        summary=page.locator("summary").filter(has=page.get_by_text("Førebu økta",exact=True))
+        summary.click()
+        load_area=page.get_by_role("region",name="Belastningsgrunnlag")
+        expected="5 reps · 60 kg" if mode=="load_verified" else "Ingen stadfesta, samanliknbar vekt."
+        expect(load_area).to_contain_text(expected)
+        assert load_reads==[{"p_assignment_id":None,"p_program_session_id":"recorded"}], load_reads
+        if mode=="load_verified":
+            expect(load_area).to_contain_text("2026-12-07")
+            expect(load_area).to_contain_text("ikkje eit vektforslag")
+        else:
+            expect(load_area.get_by_text("5 reps · 60 kg",exact=True)).to_have_count(0)
     elif mode=="plan_first":
         expect(primary).to_contain_text("Første programøkt")
         expect(primary.get_by_role("button",name="Opna treningsplan")).to_be_visible()
@@ -215,7 +238,10 @@ def test(browser,role,width,mode):
 if __name__=="__main__":
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-        if os.getenv("PT_STUDIO_BASELINE")=="1":test(b,"coach",390,"baseline")
+        if os.getenv("PT_LOAD_EVIDENCE")=="1":
+            test(b,"coach",390,"load_verified")
+            test(b,"coach",390,"load_partial")
+        elif os.getenv("PT_STUDIO_BASELINE")=="1":test(b,"coach",390,"baseline")
         else:
             test(b,"coach",320,"fixed")
             test(b,"admin",320,"fixed")
