@@ -161,3 +161,5 @@
 .acta-edit-result:focus-visible{outline:2px solid #e9ae61;outline-offset:2px}
 .acta-prescription>summary{cursor:pointer;padding:6px 0;font-weight:700;color:#c5d3d6;font-size:12px}
 @media(max-width:390px){.acta-compact-results{margin-left:10px}.acta-compact-row{font-size:12px}.acta-summary-copy>strong{font-size:15px}}
+
+.acta-compact-row .acta-compact-load{display:block;color:#9de2b8;font-size:12px;line-height:1.4;margin-top:2px}
