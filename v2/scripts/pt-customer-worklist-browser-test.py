@@ -42,7 +42,11 @@ def test(browser,size,role="admin",failed=False):
             return reply({"id":uid(60)})
         if req.method!="GET":off.append((req.method,req.url));return reply({},403)
         if name=="user":return reply(user)
-        if name=="pt_client_assignments":return reply([{"member_id":n} for n in assigned] if role=="coach" else [])
+        if name=="pt_coaches" and role=="coach" and q.get("user_id")==["eq."+actor]:
+            return reply({"id":uid(101)} if single else [{"id":uid(101)}])
+        if name=="pt_client_assignments":
+            return reply([{"member_id":n,"status":"active"} for n in assigned]
+                         if role=="coach" and q.get("coach_user_id")==["eq."+actor] and q.get("status")==["eq.active"] else [])
         if name=="profiles":
             if q.get("role")==["eq.member"]:
                 if role=="coach":
