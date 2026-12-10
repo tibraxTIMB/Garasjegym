@@ -4,7 +4,7 @@ const enteredDose=v=>v!=null&&String(v).trim()!==''
 export function compactDoseRows(items,level){
  return items.map(({ex,dose:d={},metric,fields={},timed,strength})=>{
   const cells=[]
-  const add=(id,label,value,patch,{decimal=false,kind='level',max=100000}={})=>cells.push({id,label,value:String(value??''),patch,decimal,kind,max})
+  const add=(id,label,value,patch,{decimal=false,kind='level',max=100000,pattern=false}={})=>cells.push({id,label,value:String(value??''),patch,decimal,kind,max,...(pattern?{pattern}: {})})
   if(ex.is_rest)add('pause','Pause (sek)',ex.pauseSeconds||'30',v=>({pauseSeconds:v}),{kind:'item',max:3600})
   else{
    if(strength)add('sets','Sett',d.sets,v=>({sets:v}),{max:30})
@@ -25,12 +25,20 @@ export function compactDoseRows(items,level){
     add('men','♂ kg',men,v=>({loadMode:'kg',loadKgMen:v,loadKg:'',...(shared?{loadKgWomen:String(women)}:{})}),{decimal:true,max:2000})
     add('women','♀ kg',women,v=>({loadMode:'kg',loadKgWomen:v,loadKg:'',...(shared?{loadKgMen:String(men)}:{})}),{decimal:true,max:2000})
    }
+   if(fields.load&&d.loadMode==='rir')add('rir','RIR',d.rirRange||d.rir,v=>({rirRange:v.replace(/[–—]/g,'-'),rir:''}),{pattern:true,max:30})
    if(fields.load&&d.loadMode==='percent')add('percent','% 1RM',d.percent1rm,v=>({percent1rm:v}),{decimal:true,max:150})
   }
-  return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,amrap:timed&&ex.repsMode==='amrap',equipment:ex.equipment||'',special:d.loadMode==='rir'?'RIR '+(d.rirRange||d.rir||'–'):d.loadMode==='bodyweight'?'Kroppsvekt':''}
+  return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,amrap:timed&&ex.repsMode==='amrap',equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
  })
 }
-export function doseKeyAllowed(value,field){
+export function doseKeyAllowed(value,field,{partial=false}={}){
+ if(field.id==='rir'&&value!==''){
+  if(value==='-1'||partial&&value==='-')return true
+  const match=typeof value==='string'&&value.match(/^(\d{1,2})(?:[-–—](\d{0,2}))?$/)
+  if(!match)return false
+  const [,low,high]=match
+  return Number(low)<=field.max&&(high===undefined||high===''&&partial||high!==''&&(partial||Number(high)>=Number(low))&&Number(high)<=field.max)
+ }
  if(value==='')return true
  if(typeof value!=='string'||value.length>10)return false
  if(!(field.decimal?/^\d+(?:\.\d*)?$/:/^\d+$/).test(value))return false
