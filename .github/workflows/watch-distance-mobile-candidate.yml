@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
       run:
@@ -19,5 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test scripts/workout-detail.test.mjs
+      - name: Install audio build dependency
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: npm ci
       - run: npm run build
