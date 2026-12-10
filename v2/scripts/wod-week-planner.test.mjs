@@ -34,3 +34,11 @@ test('KLEINWERK preserves duration and handles midnight without a second date en
  assert.equal(appointmentEnd('2026-12-09T17:00',0),'')
  assert.equal(appointmentDuration('2026-12-09T18:00','2026-12-09T17:00'),null)
 })
+
+ test('planner remains above app navigation but below both shared choice sheets',()=>{
+ const read=name=>readFileSync(new URL('../src/components/'+name,import.meta.url),'utf8');
+ const planner=Number(read('wod-week-planner.css').match(/body > \.calendar-modal-backdrop\.gg-week-backdrop\{[^}]*z-index:(\d+)/)[1]);
+ const native=Number(read('mobile-native-controls.css').match(/\.gg-native-select-backdrop\{z-index:(\d+)/)[1]);
+ const garage=Number(read('garage-select.css').match(/\.gg-select-backdrop\{[^}]*z-index:(\d+)/)[1]);
+ assert.ok(planner>=2147483000);assert.ok(planner<native);assert.ok(planner<garage);
+ });
