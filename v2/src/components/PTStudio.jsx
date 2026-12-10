@@ -39,6 +39,7 @@ import './builder-form-contrast.css'
 import './customer-journey.css'
 
 const FOCUS = ['Styrke','Muskelbygging','Kondisjon','Uthald','Vektreduksjon','Aktivitetsoppbygging','Mobilitet','Kjernestabilitet','Teknikk','Eksplosivitet','Rehabilitering','Seniortrening','Golf og idrett','Generell helse']
+const CHECK_QUESTIONS = ['Korleis opplever du framgangen sidan sist?','Kva fungerer best i treninga no?','Kva har vore mest utfordrande?','Har måla dine endra seg?','Kva ønskjer du å fokusera på vidare?','Er treningsmengda passeleg?']
 const TEMPLATE_TYPE_LABELS = {intro:'Introkurs',course:'Kurs',training_plan:'Treningsplan',progression:'Progresjonskurs'}
 
 function Field({label,children,wide=false}) { return <div className={wide?'pt2-field pt2-wide':'pt2-field'}><span>{label}</span>{children}</div> }
