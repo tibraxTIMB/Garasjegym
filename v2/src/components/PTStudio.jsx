@@ -736,7 +736,16 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  {(officeMode?[['oversikt','Oversikt'],['plan','Treningsplan'],['wodar','WOD-ar / resultat'],['mål','Mål'],['kartlegging','Kartlegging'],['status','Statussjekk'],['notat','Notat'],['pt-timar','PT-avtalar'],['dialog','Meldingar']]:[['oversikt','Oversikt'],['plan','Treningsplan'],['wodar','WOD-ar / resultat'],['meir','Meir']]).map(([id,label])=><button type="button" key={id} className={tab===id||(id==='meir'&&['mål','kartlegging','status','notat','pt-timar','dialog'].includes(tab))?'selected':''} aria-current={tab===id?'page':undefined} onClick={()=>followupTab(id)}>{label}</button>)}
 </nav>}
 {!officeMode&&canManageClients&&selectedMember&&['mål','kartlegging','status','notat','pt-timar','dialog'].includes(tab)&&<button type="button" className="secondary-button" onClick={()=>setTab('meir')}>← Fleire PT-verktøy</button>}
-{canManageClients&&selectedMember&&tab==='meir'&&<section className="pt2-panel pt2-more-tools">
+{canManageClients&&selectedMember&&tab==='meir'&&(!officeMode?<section className="gg-pt-tool-hub" aria-label="Fleire PT-verktøy">
+ <h3>Kundeoppfølging</h3>
+ <div className="gg-pt-tool-grid">
+  <button type="button" className="gg-pt-tool-hero" onClick={()=>followupTab('pt-timar')}><CalendarDays aria-hidden="true" size={23}/><span><strong>PT-avtalar</strong><small>Kommande timar og historikk</small></span><ChevronRight aria-hidden="true" size={17}/></button>
+  {[
+   ['dialog','Meldingar',MessageSquareText],['mål','Mål og fokus',Target],['notat','Trenarnotat',ClipboardList],
+   ['status','Statussjekkar',Activity],['kartlegging','Kartlegging og svar',UserRound],
+  ].map(([key,label,Icon])=><button key={key} type="button" onClick={()=>key==='dialog'?followupTab(key):setTab(key)}><Icon aria-hidden="true" size={18}/><strong>{label}</strong></button>)}
+ </div>
+</section>:<section className="pt2-panel pt2-more-tools">
  <div><span className="section-kicker">FLEIRE VERKTØY</span><h3>Vel ei oppgåve</h3></div>
  <div className="pt2-client-overview-actions">
   <button type="button" className="secondary-button" onClick={()=>setTab('mål')}>Mål og fokus</button>
@@ -747,7 +756,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   <button type="button" className="secondary-button" onClick={()=>followupTab('dialog')}>Meldingar</button>
  </div>
  <p className="ptfollow-footnote">Fleire PT-verktøy for den valde kunden.</p>
-</section>}
+</section>)}
 {!canManageClients&&(simpleMode? <><nav className="pt2-tabs pt2-member-primary-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['meldingar','Meldingar']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav><details className="pt2-member-extra"><summary>Meir frå PT</summary><nav className="pt2-tabs">{[['mål','Mine mål'],['status','Statussjekk']].map(([id,label])=><button key={id} className={tab===id?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav></details></> : <nav className="pt2-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['mål','Mine mål'],['status','Statussjekk'],['meldingar','Frå PT']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav>)}
   {!canManageClients&&(tab==='tenester'||tab==='forespurnader')&&<PTInquiry profile={profile} onGroupSchedule={onGroupSchedule} initialTab={tab==='forespurnader'?'mine':'start'}/>}
   {canManageClients&&selectedMember&&['pt-timar','dialog','notat'].includes(tab)&&<PT key={clientId+'-'+tab} profile={profile} coachMode={coachMode} controlledClientId={clientId} onClientChange={switchClient} hideCustomerPicker focusSessionId={localAppointmentId||focusSessionId} focusRequestId={focusRequestId} focusPanel={tab==='dialog'?'dialog':tab==='notat'?'notat':focusPanel||'plan'} onFocusPanelConsumed={onFocusPanelConsumed} onFocusConsumed={onFocusRequestConsumed} onLaunchWorkout={onLaunchWorkout} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAppointmentChanged={refreshCalendar} onClientFollowup={()=>setTab('oversikt')}/>}{!canManageClients&&tab==='meldingar'&&<PTInfo/>}
