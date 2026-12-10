@@ -107,6 +107,28 @@ export function compactExerciseResult(row={}){
  const values=sets.map(formatWorkoutSet).filter(t=>t!=='Ingen måleverdiar')
  return {name,text:values.length?values.join(' / '):measured(row.row_value)?row.row_value+' '+(row.row_unit||''):'Ikkje registrert',sets:null,reps:null,volume:null}
 }
+
+// Readback only. Never turn an unknown measurement into zero or infer a varying load.
+export function compactExerciseLoad(row={},derivedReps=null){
+ const sets=(row.workout_sets||[]).filter(s=>s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete'))
+ if(!sets.length)return []
+ const outputs=[]
+ const count=sets.every(s=>measured(s.reps))?sets.reduce((sum,s)=>sum+Number(s.reps),0):null
+ const calculated=count===null&&sets.every(s=>!measured(s.reps))&&Number.isInteger(derivedReps)&&derivedReps>=0
+ const amount=(field,scale,label)=>{
+  if(count!==null&&sets.every(s=>Number(s.reps)===0||measured(s[field]))){
+   const n=sets.reduce((sum,s)=>sum+Number(s.reps)*(Number(s.reps)===0?0:Number(s[field])),0)/scale
+   if(count>0&&n>0)outputs.push({value:n,unit:label,calculated:false})
+  }else if(calculated&&sets.every(s=>measured(s[field]))&&new Set(sets.map(s=>Number(s[field]))).size===1){
+   const n=derivedReps*Number(sets[0][field])/scale
+   if(n>0)outputs.push({value:n,unit:label,calculated:true})
+  }
+ }
+ amount('load_kg',1,'kg volum')
+ if(/\bbox[\s-]*step[\s-]*ups?\b/i.test(row.exercise_name||row.name||''))amount('height_cm',100,'m nominell oppstiging')
+ return outputs
+}
+
 export function compactPartResult(part){
  if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
  const s=part.score,m=part.main

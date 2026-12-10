@@ -18,7 +18,7 @@ import {ArrowLeft,CalendarDays,Check,ChevronDown,Clock3,Activity,FileText,Dumbbe
 import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories} from '../lib/prVictory.js'
-import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,reportUsesRoundScore} from '../lib/workoutDetail.js'
+import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,compactExerciseLoad,reportUsesRoundScore} from '../lib/workoutDetail.js'
 import {suggestedEmomSets,savedCorrectionSnapshotIndex,mergeSavedExerciseCorrections,performedCorrectionRevision,isLaterCorrectionRevision,performedEmomCorrectionParts,performedEmomCorrectionPatch,performedEmomCorrectionReadback,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
 import {cardParts,cardDose,cardTone,formatCardTime} from '../lib/wodCard.js'
 import './workout-detail.css'
@@ -47,20 +47,38 @@ function ComplexLines({results}){return results.map((r,i)=><div className="acta-
 function PerformedSequence({record}){
  return <div className="acta-status acta-status-neutral"><div><strong>Utført saman i eitt intervall</strong><div>{record.steps.map(step=>step.reps+' × '+step.exercise_name).join(' → ')}</div><small>Oppgitt i etterkant. Lagra sett, tid og opphavleg plan er uendra.</small></div></div>
 }
+function CompactReportRows({part,totals}){
+ const norm=name=>String(name||'').trim().toLowerCase()
+ const rows=part.rows||[]
+ const calculated=totals||[]
+ const unique=(list,name,getName)=>list.filter(item=>norm(getName(item))===norm(name)).length===1
+ const matched=new Set()
+ const entries=rows.map((row,index)=>{
+  const name=row.exercise_name||row.name||'Øving'
+  const result=compactExerciseResult(row)
+  const total=unique(rows,name,r=>r.exercise_name||r.name)&&unique(calculated,name,r=>r.name)?calculated.find(t=>norm(t.name)===norm(name)):null
+  if(total)matched.add(total)
+  const derived=total&&result.reps==null
+  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived?total.reps:null)}
+ })
+ calculated.filter(t=>!matched.has(t)).forEach((t,index)=>entries.push({key:'calc-'+index,name:t.name,value:t.reps+' reps',derived:true}))
+ if(!entries.length)return null
+ return <span className="acta-compact-results">{entries.map(entry=><span className="acta-compact-row" key={entry.key}><span>{entry.name}</span><strong>{entry.value}{entry.derived&&<small> · utrekna reps</small>}{entry.loads?.map(load=><small className="acta-compact-load" key={load.unit}>{load.value.toLocaleString('nn-NO',{maximumFractionDigits:2})} {load.unit}{load.calculated?' · utrekna':''}</small>)}</strong></span>)}</span>
+}
 function ActaReport({report,historical,victories=[],performed=[]}){const labels=reportPartLabels(report.sections);return <section className="acta-report" aria-label="Treningsrapport per del"><small className="acta-kicker">ØKTDELAR</small>
  {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,amrap=isAmrap(p),scored=reportUsesRoundScore(p),totals=historical&&scored?reportRepTotals(p,s,report.level):null;const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0;const prs=victories.filter(v=>!p.warm&&p.rows.some(row=>String(row.exercise_name||'').toLowerCase()===String(v.name||'').toLowerCase()&&row.workout_sets?.some(set=>Number(set.reps)>0&&Number(set.load_kg)===Number(v.load_kg))));return <details key={p.id||i} className={'acta-part acta-accordion gg-wod-tone-'+cardTone(p)}>
- <summary className="acta-summary"><span className="acta-summary-copy"><span className="acta-summary-label">DEL {labels[i]} · {p.formatLabel||p.format||'Øktdel'} {prs.length>0&&<Trophy size={13} aria-label="Personleg rekord"/>}</span><strong>{compactPartResult(p)}</strong>{(s?.shortened||f&&f.status!=='done')&&<small className="acta-summary-status">{s?.shortened?'Avkorta':status}</small>}</span><span className="acta-summary-time">{hasNumber(s?.elapsed)?formatWorkoutSeconds(s.elapsed):'–'}</span><ChevronDown className="acta-chevron" size={17}/></summary>
+ <summary className="acta-summary"><span className="acta-summary-copy"><span className="acta-summary-label">DEL {labels[i]} · {p.formatLabel||p.format||'Øktdel'} {prs.length>0&&<Trophy size={13} aria-label="Personleg rekord"/>}</span><strong>{!p.warm&&!scored&&!m&&p.rows.length&&!p.complexes.length?p.rows.length+' øvingar':compactPartResult(p)}</strong>{(s?.shortened||f&&f.status!=='done')&&<small className="acta-summary-status">{s?.shortened?'Avkorta':status}</small>}</span><span className="acta-summary-time">{hasNumber(s?.elapsed)?formatWorkoutSeconds(s.elapsed):'–'}</span><ChevronDown className="acta-chevron" size={17}/>{!p.warm&&<CompactReportRows part={p} totals={totals}/>}</summary>
  <div className="acta-expanded"><header><span>{p.title||'Øktdel'}</span>{duration>0&&<small>Planlagt {formatCardTime(duration)}</small>}</header>
  {prs.map(v=><div className="acta-pr-line" key={v.name}><Trophy size={14}/> Personleg rekord · {v.label||v.name} · {v.load_kg} kg</div>)}
  {performed.filter(row=>row.block_id===p.id).map(record=><PerformedSequence key={record.block_id} record={record}/>)}
- {p.items.length>0&&<div className="acta-prescription"><small>{historical?'PLANLAGD':'WOD-OPPSETT · NO'}</small>{p.items.filter(x=>!x.is_rest).map((item,j)=><div key={j}><span>{item.exercise_name||item.name}</span><b>{report.level?cardDose(item,report.level,true):'Nivå ikkje lagra'}</b></div>)}</div>}
+ {p.items.length>0&&<details className="acta-prescription"><summary>{historical?'Planlagd dosering':'WOD-oppsett · no'}</summary>{p.items.filter(x=>!x.is_rest).map((item,j)=><div key={j}><span>{item.exercise_name||item.name}</span><b>{report.level?cardDose(item,report.level,true):'Nivå ikkje lagra'}</b></div>)}</details>}
  {status&&<div className={'acta-status'+(f?.status==='done'?'':' acta-status-neutral')}>{f?.status==='done'&&<Check size={15}/>} {status}</div>}
- {scored&&<div className="acta-score"><small>DITT RESULTAT</small><strong>{s.roundsCompleted} + {s.extra_reps}</strong><span>Rundar + ekstra reps</span>{totals&&<div className="acta-totals">{totals.map((t,j)=><div key={j}><b>{t.reps}</b><span>{t.name}</span></div>)}<small>Utrekna frå lagra dosering og score, føreset øvingsrekkjefølgja.</small></div>}</div>}
+ {scored&&totals&&<small>Utrekna reps byggjer på lagra dosering og score og føreset øvingsrekkjefølgja.</small>}
  {!scored&&s&&hasNumber(s.elapsed)&&Number(s.elapsed)>0&&<div className="acta-score"><small>{s.completed?'REGISTRERT TID':'REGISTRERT TID · IKKJE STADFESTA FULLFØRT'}</small><strong>{formatWorkoutSeconds(s.elapsed)}</strong>{s.time_cap_reached&&<span>Tidsgrense nådd</span>}</div>}
  {!scored&&s&&/death by|ladder/i.test(p.format||'')&&hasNumber(s.roundsCompleted)&&<div className="acta-score"><small>FULLFØRTE RUNDAR</small><strong>{s.roundsCompleted}</strong></div>}
- {m&&m.type!=='none'&&<div className="acta-score"><small>{m.label||'HOVUDRESULTAT'}</small><strong>{m.value==null?'Ikkje registrert':m.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[m.value]||'Ikkje registrert'):m.value+' '+(m.unit||'')}</strong></div>}
+ {m&&m.type==='completion'&&<div className="acta-score"><small>{m.label||'HOVUDRESULTAT'}</small><strong>{m.value==null?'Ikkje registrert':m.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[m.value]||'Ikkje registrert'):m.value+' '+(m.unit||'')}</strong></div>}
  <ComplexLines results={p.complexes}/>
- {p.rows.length>0&&!p.warm&&<div className="acta-sets">{p.rows.map((row,j)=>{const result=compactExerciseResult(row);return result.volume!=null&&result.reps>0?<small className="acta-volume" key={j}>{result.name} · {result.sets} sett · {result.reps} reps · {result.volume.toLocaleString('nn-NO')} kg volum</small>:null})}<ReportRows rows={p.rows} interval={/intervall|tabata/i.test(p.format||'')}/></div>}{p.warm&&p.rows.some(row=>row.workout_sets?.length>0)&&<details className="acta-sets"><summary>Registrerte oppvarmingsresultat</summary><ReportRows rows={p.rows}/></details>}
+ {p.rows.length>0&&!p.warm&&<details className="acta-sets"><summary>Registrerte sett og måleverdiar</summary>{p.rows.map((row,j)=>{const result=compactExerciseResult(row);return result.volume!=null&&result.reps>0?<small className="acta-volume" key={j}>{result.name} · {result.sets} sett · {result.reps} reps · {result.volume.toLocaleString('nn-NO')} kg volum</small>:null})}<ReportRows rows={p.rows} interval={/intervall|tabata/i.test(p.format||'')}/></details>}{p.warm&&p.rows.some(row=>row.workout_sets?.length>0)&&<details className="acta-sets"><summary>Registrerte oppvarmingsresultat</summary><ReportRows rows={p.rows}/></details>}
  {!status&&!scored&&!s&&(!m||m.type==='none')&&!p.complexes.length&&!p.rows.length&&<small>Ingen delresultat registrerte.</small>}
  </div></details>})}
  {(report.unassigned.length>0||report.unassignedComplex.length>0)&&<details className="acta-sets acta-unassigned"><summary>Andre registrerte resultat – del ikkje sikkert identifisert</summary><ComplexLines results={report.unassignedComplex}/><ReportRows rows={report.unassigned}/></details>}
@@ -319,7 +337,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    <header className="workout-detail-header">
     <button type="button" className="workout-detail-back" onClick={requestBack}><ArrowLeft size={19}/> Tilbake</button>
     <span className="workout-detail-header-tag"><Check size={14}/> {data.time_cap_reached?'Tidsgrense':data.completed===false||data.completion_status==='incomplete'?'Delvis fullført':adapted?'Fullført med tilpassing':'Fullført'}</span>{victories.length>0&&<span className="gg-pr-marker" title={victories.map(p=>p.label+' '+p.load_kg+' kg').join(' · ')}><Trophy size={14}/> PR</span>}
-    {!editing&&<div className="workout-detail-options"><button type="button" className="workout-detail-more" aria-expanded={menuOpen} aria-label="Fleire val for økta" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={()=>setMenuOpen(value=>!value)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="workout-detail-menu"><button type="button" onClick={()=>beginEdit('note')}><Edit3 size={15}/> Rediger notat</button><button type="button" onClick={()=>beginEdit('correction')}><Trophy size={15}/> Rett resultat</button>{!!performedParts.length&&!complexResults.length&&!primaryResults.length&&<button type="button" onClick={beginPerformed}><Edit3 size={15}/> Rett utført kompleks</button>}<button type="button" className="workout-detail-menu-delete" onClick={deleteWorkout}><Trash2 size={15}/> Slett økt og tilknytte PR</button></div>}</div>}
+    {!editing&&<div className="workout-detail-options"><button type="button" className="workout-detail-more" aria-expanded={menuOpen} aria-label="Fleire val for økta" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={()=>setMenuOpen(value=>!value)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="workout-detail-menu"><button type="button" onClick={()=>beginEdit('note')}><Edit3 size={15}/> Rediger notat</button>{(canAfterEntry||isSynchron)&&<button type="button" onClick={()=>beginEdit('correction')}><Trophy size={15}/> Rett resultat</button>}{!!performedParts.length&&!complexResults.length&&!primaryResults.length&&<button type="button" onClick={beginPerformed}><Edit3 size={15}/> Rett utført kompleks</button>}<button type="button" className="workout-detail-menu-delete" onClick={deleteWorkout}><Trash2 size={15}/> Slett økt og tilknytte PR</button></div>}</div>}
    </header>
    <div className="workout-detail-scroll">
     <div className="workout-detail-intro">
@@ -374,7 +392,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       </article>)}
      </div></>}
     </form>:<>
-     {canAfterEntry&&<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>}
+     {canAfterEntry?<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>:!workout.detailLoading&&!workout.detailError&&!isSynchron&&<button type="button" className="acta-edit-result" onClick={()=>beginEdit('correction')}><Edit3 size={15}/> Rett resultat</button>}
      {topStats.length>0&&<div className="acta-overview">{topStats.map(stat=><div key={stat.label}><small>{stat.label}</small><strong>{stat.value}</strong></div>)}</div>}
      {resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).length>0&&<div className="workout-detail-stats">{resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).map(stat=><div key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>}
 
@@ -396,7 +414,6 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {!isSamspel&&!report&&!workout.detailLoading&&!exercises.length&&<div className="empty-state">Ingen øvingsdetaljar er lagra på denne økta.</div>}
     </>}
    </div>
-   {!editing&&!workout.detailLoading&&!workout.detailError&&<footer className="workout-detail-delete-footer"><button type="button" disabled={deleting} onClick={deleteWorkout}><Trash2 size={17}/> {deleting?'Slettar …':'Slett feilregistrert økt'}</button><small>Fjern økta og PR-resultata frå denne gjennomføringa.</small></footer>}
    {editing&&inputPad.active&&<ResultInputPad pad={inputPad}/>}
    {editing&&<footer className="workout-detail-footer"><button type="button" className="workout-detail-cancel" disabled={saving} onClick={cancelEdit}><X size={17}/> Avbryt</button><button type="submit" form="workout-detail-edit-form" className="workout-detail-save" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:<Save size={17}/>} {saving?'Lagrar …':'Lagre endringar'}</button></footer>}
   </section></ResultInputContext.Provider>

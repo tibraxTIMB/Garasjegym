@@ -88,3 +88,26 @@ test('manual Finish and Next part are silent while automatic completion retains 
  assert.match(automatic,/playSignal\('finish'\)/)
  assert.match(timer,/if\(next.finished\)\{setRunning\(false\);setPhase\('FERDIG'\);playSignal\('finish'\)\}/)
 })
+
+test('context dock preserves finish handling and hides end-session while running',()=>{
+ const timer=source('../src/components/Training.jsx')
+ const css=source('../src/components/timer-viewport.css')
+ assert.match(timer,/gg-context-dock/)
+ assert.match(timer,/hasStarted&&!running&&!stageIsComplete&&onEndSession/)
+ assert.match(timer,/!stageIsComplete&&<button type="button" className="gg-live-timer__pause"/)
+ assert.match(timer,/onClick=\{requestFinish\}/)
+ assert.match(css,/gg-context-dock>button\{[^}]*min-height:68px/)
+})
+test('normal WOD launch opens a ready timer; optional preparation stays accessible',()=>{
+ const timer=source('../src/components/Training.jsx')
+ assert.match(timer,/setSessionPrepared\(!forResult&&\(!wod\|\|autoStart\)\)/)
+ assert.match(timer,/Tilpass økta før start/)
+ assert.match(timer,/setTimerLaunchId\(!forResult&&!wod&&autoStart/)
+})
+test('quick weight editing uses current load and final save accepts planned figures explicitly',()=>{
+ const timer=source('../src/components/Training.jsx')
+ assert.match(timer,/function setCompactWorkingWeight/)
+ assert.match(timer,/\[-5,-2\.5,2\.5,5\]/)
+ assert.match(timer,/acceptedPlannedEmom/)
+ assert.match(timer,/Lagre kontrollerte resultat/)
+})
