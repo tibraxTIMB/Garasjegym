@@ -1,0 +1,22 @@
+name: Reusable WOD categories (no deploy)
+on:
+  push:
+    branches: [fix/reusable-wod-categories-20261210]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test v2/scripts/wod-library-categories.test.mjs
+      - working-directory: v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - working-directory: v2
+        run: npm test
