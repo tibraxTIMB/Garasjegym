@@ -209,3 +209,17 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
  assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
  assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
 })
+
+test('BACK on result review leaves START on non-mutating Details from every row',()=>{
+ const back=method('back','','mmss');
+ for(const initial of [0,1,2]){
+  let details=0;
+  const v={screen:20,reviewChoice:initial,engine:{state:3},
+    openReviewDetails(){details++;},reviewSaveAction(){assert.fail('BACK then START saved the result');},
+    askDiscard(){assert.fail('BACK then START opened discard');}};
+  assert.equal(back.call(v),true);
+  assert.equal(v.screen,20);
+  select.call(v);
+  assert.equal(details,1);
+ }
+});

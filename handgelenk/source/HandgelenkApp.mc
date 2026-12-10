@@ -1284,7 +1284,7 @@ class HandgelenkView extends Ui.View {
         if(screen==22){return false;}
         if(screen==23){if(!discarding){screen=discardFrom;if(screen==14&&discardRest>0){transitionUntil=Sys.getTimer()+discardRest;}discardRest=0;}Ui.requestUpdate();return true;}
         if(screen==19){screen=2;Ui.requestUpdate();return true;}
-        if(screen==20){reviewChoice=0;Ui.requestUpdate();return true;}
+        if(screen==20){reviewChoice=1;Ui.requestUpdate();return true;}
         if(screen==29){closeReviewDetails();return true;}
         if(screen==30){screen=29;reviewPage=0;Ui.requestUpdate();return true;}
         if(screen==31){screen=30;reviewField=1;reviewNotice=null;reviewPrefill();Ui.requestUpdate();return true;}
