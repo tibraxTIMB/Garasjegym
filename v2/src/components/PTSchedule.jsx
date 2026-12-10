@@ -12,20 +12,25 @@ import './pt-schedule.css'
 const STATUS={planned:'Planlagd',assigned:'Tildelt',in_progress:'Påbegynt',completed:'Utført',done:'Utført',ready:'Klar',review:'Til vurdering',locked:'Låst',published:'Avtalt',booked:'Påmeld'}
 const KIND={plan:'Programøkt',assignment:'Tildelt WOD',appointment:'PT-avtale',class:'Gruppetime'}
 const fmt=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('nn-NO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}):''
-export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate}){
+export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate,compact=false}){
  const [start,setStart]=useState(()=>weekStart(initialDate||osloDay()))
  const entries=useMemo(()=>calendarEntries({program,plan,assignments,appointments,classes}),[program,plan,assignments,appointments,classes])
  const days=Array.from({length:7},(_,i)=>addDays(start,i))
+ const [pickedDay,setPickedDay]=useState(null)
+ const today=osloDay()
+ const populated=days.find(day=>entries.some(entry=>entry.date===day))
+ const selected=days.includes(pickedDay)?pickedDay:days.includes(today)?today:populated||days[0]
  const undated=entries.filter(e=>!e.date)
  const overdue=entries.filter(e=>e.dueDate&&e.dueDate<osloDay()&&['assigned','in_progress'].includes(e.status))
  function card(e){return <article className={'gg-schedule-entry gg-schedule-'+e.kind} key={e.key}>
   <div className="gg-schedule-copy"><small>{e.time&&e.time+' · '}{e.deadline?'Frist':KIND[e.kind]}{e.minutes?' · '+e.minutes+' min':''}</small><strong>{e.title}</strong><small>{STATUS[e.status]||e.status}{!e.deadline&&e.dueDate?' · Frist '+fmt(e.dueDate):''}</small></div>
   <div className="gg-schedule-actions">{onOpen&&canOpen(e)&&<button type="button" className="secondary-button" onClick={()=>onOpen(e)} aria-label={'Opna '+e.title}>Opna</button>}{onMoveAssignment&&e.kind==='assignment'&&canMoveDirect(e.row)&&<button type="button" className="text-button" onClick={()=>onMoveAssignment(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}{onMove&&e.kind==='plan'&&canMovePlan(e.row)&&<button type="button" className="text-button" onClick={()=>onMove(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}</div>
  </article>}
- return <section className="gg-schedule" aria-label="Treningskalender">
-  <div className="gg-schedule-head"><h3><CalendarDays size={18}/> Treningskalender</h3><button type="button" className="text-button" onClick={()=>setStart(weekStart(osloDay()))}>I dag</button></div>
+ return <section className={'gg-schedule'+(compact?' gg-schedule-compact':'')} aria-label="Treningskalender">
+  <div className="gg-schedule-head"><h3><CalendarDays size={18}/> Treningskalender</h3><button type="button" className="text-button" onClick={()=>{setStart(weekStart(today));setPickedDay(today)}}>I dag</button></div>
   <div className="gg-schedule-week"><button type="button" className="secondary-button" aria-label="Førre veke" onClick={()=>setStart(addDays(start,-7))}><ChevronLeft size={18}/></button><strong>{fmt(start)} – {fmt(addDays(start,6))}</strong><button type="button" className="secondary-button" aria-label="Neste veke" onClick={()=>setStart(addDays(start,7))}><ChevronRight size={18}/></button></div>
-  <div className="gg-schedule-days">{days.map(date=><div key={date} className={'gg-schedule-day'+(date===osloDay()?' today':'')}><div className="gg-schedule-date"><strong>{fmt(date)}</strong>{onAdd&&<button type="button" className="text-button" aria-label={'Legg til økt '+date} onClick={()=>onAdd(date)}><Plus size={17}/></button>}</div><div>{entriesForDay(entries,date).map(card)}{!entriesForDay(entries,date).length&&<small className="gg-schedule-empty">Ingen økter</small>}</div></div>)}</div>
+  {compact&&<div className="gg-schedule-day-picker" role="group" aria-label="Vel dag i kalenderen">{days.map(date=><button key={date} type="button" aria-label={fmt(date)} aria-pressed={date===selected} onClick={()=>setPickedDay(date)}><span>{fmt(date).split(' ')[0]}</span><b>{Number(date.slice(-2))}</b>{entries.some(entry=>entry.date===date)&&<i aria-label="Har økt"/>}</button>)}</div>}
+  <div className="gg-schedule-days">{(compact?[selected]:days).map(date=><div key={date} className={'gg-schedule-day'+(date===osloDay()?' today':'')}><div className="gg-schedule-date"><strong>{fmt(date)}</strong>{onAdd&&<button type="button" className="text-button" aria-label={'Legg til økt '+date} onClick={()=>onAdd(date)}><Plus size={17}/></button>}</div><div>{entriesForDay(entries,date).map(card)}{!entriesForDay(entries,date).length&&<small className="gg-schedule-empty">Ingen økter</small>}</div></div>)}</div>
   {!!overdue.length&&<details><summary>Passerte fristar ({overdue.length})</summary>{overdue.map(card)}</details>}
   {!!undated.length&&<details><summary>Utan dato ({undated.length})</summary>{undated.map(card)}</details>}
   <small>Datoar er i garasjen si tidssone (Oslo). Frist er ikkje ein avtale.</small>

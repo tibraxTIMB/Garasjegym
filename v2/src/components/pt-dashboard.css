@@ -1,0 +1,48 @@
+.pt2 .gg-pt-step-nav{position:static;display:flex;flex-wrap:nowrap;gap:0;background:transparent;border:0;border-bottom:1px solid #475259;padding:0;overflow:visible;min-width:0}
+.pt2 .gg-pt-step-nav button{flex:1 1 0;min-width:0;min-height:42px;white-space:normal;border:0;border-radius:0;border-bottom:2px solid transparent;padding:4px;font-size:clamp(.7rem,2.6vw,.84rem);background:transparent}
+.pt2 .gg-pt-step-nav button.selected{background:transparent;color:#ffd295;border-color:#e7a14c}
+.pt2 .pt2-client-overview .gg-pt-intent{gap:6px;padding:12px 14px;border:0;border-inline-start:3px solid #e7a14c;background:linear-gradient(135deg,#29312c,#18282d)}
+.pt2 .gg-pt-intent>.primary-button{justify-self:start;width:auto;max-width:100%;min-height:44px}
+.pt2 .gg-pt-plan-summary{display:grid;gap:0;min-width:0}
+.gg-pt-dashboard-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(44px,auto);align-items:center;gap:9px;padding:5px 2px;border-bottom:1px solid #445052;min-height:54px}
+.gg-pt-dashboard-row>div{display:grid;gap:1px;overflow-wrap:anywhere}
+.gg-pt-dashboard-row>div>strong{font-size:.9rem}
+.gg-pt-dashboard-row small{color:#bac9c9}
+.gg-pt-dashboard-row .text-button{max-width:104px;white-space:normal;min-height:44px;padding:2px 3px;text-align:end}
+.gg-pt-dashboard-row .gg-pt-status-done{color:#9ad7ac}
+.gg-pt-disclosure{border:0;border-bottom:1px solid #445052;min-width:0}
+.gg-pt-disclosure>summary{padding:9px 3px;min-height:42px;align-content:center;font-weight:650;cursor:pointer}
+.gg-pt-disclosure:not([open])>summary{margin:0}
+.gg-pt-disclosure[open]>:not(summary){margin-block:6px}
+.gg-schedule-compact .gg-schedule-day-picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.gg-schedule-day-picker>button{display:grid;justify-items:center;align-content:start;gap:1px;border:1px solid #4a575a;border-radius:7px;padding:3px 0;background:transparent;color:inherit;min-width:0;min-height:44px;font-size:.74rem}
+.gg-schedule-day-picker>button[aria-pressed=true]{border-color:#e7a14c;color:#ffd295;background:#3b392b}
+.gg-schedule-day-picker i{display:block;width:4px;height:4px;border-radius:50%;background:#9ad7ac}
+/* Keep the intentionally compact PT navigation on the same row in the
+   dashboard palette as well as the standard tablet layout. */
+html[data-gg-design] .pt2.pt2-client-active .gg-pt-step-nav{display:flex!important;flex-wrap:nowrap!important;gap:0!important;overflow:visible!important;padding:0;border-radius:0}
+html[data-gg-design] .pt2.pt2-client-active .gg-pt-step-nav button{display:flex!important;justify-content:center;align-items:center;flex:1 1 0!important;min-width:0!important;min-height:42px!important;white-space:normal!important;line-height:1.15;padding:3px!important;border:0!important;border-radius:0!important;border-bottom:2px solid transparent!important;background:transparent!important;font-size:clamp(.67rem,2.7vw,.84rem)!important}
+html[data-gg-design] .pt2.pt2-client-active .gg-pt-step-nav button.selected{border-bottom-color:#e7a14c!important;color:#ffd295!important}
+@media(max-width:620px){
+ .pt2.pt2-client-active .pt2-workspace-head{min-height:0;padding-block:4px!important}
+ .pt2.pt2-client-active .pt2-workspace-head h2{margin-block:2px 0!important;font-size:1.25rem}
+ .pt2.pt2-client-active>.pt2-workspace-switch{gap:3px;padding-block:0}
+ .pt2.pt2-client-active>.pt2-workspace-switch button{min-height:40px;padding:4px;font-size:.71rem}
+ .pt2.pt2-client-active .pt2-customer-bar-secure{padding:7px 5px!important;border:0;border-bottom:1px solid #445052;border-radius:0}
+ .pt2.pt2-client-active .pt2-customer-identity{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:6px}
+ .pt2.pt2-client-active .pt2-customer-avatar{grid-column:1;grid-row:1;width:32px;height:32px}
+ .pt2.pt2-client-active .pt2-customer-identity>.pt2-customer-person{grid-column:2;grid-row:1;gap:2px}
+ .pt2.pt2-client-active .pt2-customer-person>strong{font-size:.95rem;line-height:1.18}
+ .pt2.pt2-client-active .pt2-customer-identity>button{grid-column:3;grid-row:1;min-height:44px;margin:0;padding:5px!important;gap:3px}
+}
+@media(max-width:620px){
+ html[data-gg-design] .pt2.gg-pt-compact-shell{gap:7px!important}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-workspace-head{margin:0!important;padding:2px 0!important}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-workspace-head .section-kicker,
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-person .section-kicker,
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-rank-pill{display:none!important}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-bar-secure{padding:2px 5px!important;border-radius:0!important}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-identity{display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;gap:6px!important}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-identity>.pt2-customer-person{grid-column:2;grid-row:1}
+ html[data-gg-design] .gg-pt-compact-shell .pt2-customer-identity>button{grid-column:3!important;grid-row:1!important}
+}
