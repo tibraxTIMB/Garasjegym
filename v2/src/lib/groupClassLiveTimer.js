@@ -117,3 +117,48 @@ export function getGroupClassLiveTimer({ format = '', elapsed = 0, settings = {}
 
   return { kind: 'elapsed', phase: 'PÅGÅR', phaseRemaining: null, remainingTotal: null, round: null, rounds: null, isComplete: false }
 }
+
+// Only composed AMRAP blocks are opted into the shared part clock. Other
+// compositions still use the existing class controls until their transitions
+// (open-ended blocks, timed breaks and mixed formats) are explicitly supported.
+function composedAmrapPlan(session) {
+  const parts = session?.timer_settings?.workout_schema?.composite_blocks
+  if (session?.timer_format !== 'Samansett økt' || !Array.isArray(parts) || parts.length < 2 || parts.length > 8) return null
+  const plan = parts.map((part,index) => ({
+    name: 'Del ' + String.fromCharCode(65+index),
+    duration: Number(part?.duration_seconds ?? Number(part?.minutes)*60),
+    format: part?.format,
+  }))
+  if (parts.some((part,index) => part?.warmup_group || (part?.transitionMode === 'timed' && index < parts.length-1))) return null
+  return plan.every(p => p.format === 'AMRAP' && Number.isInteger(p.duration) && p.duration >= 1 && p.duration <= 10800) ? plan : null
+}
+
+export function groupClassElapsed(session, now = Date.now()) {
+  const started = Date.parse(session?.timer_started_at)
+  return Math.max(0, Number(session?.timer_elapsed_seconds)||0)
+    + (Number.isFinite(started) ? Math.max(0, Math.floor((now-started)/1000)) : 0)
+}
+
+export function getComposedAmrapClock(session, now = Date.now()) {
+  const plan = composedAmrapPlan(session)
+  if (!plan) return null
+  const rawIndex = session.timer_settings.group_live_part_index ?? 0
+  if (!Number.isInteger(rawIndex) || rawIndex < 0 || rawIndex >= plan.length) return null
+  const part = plan[rawIndex]
+  const elapsed = Math.min(part.duration,groupClassElapsed(session,now))
+  const remaining = part.duration-elapsed
+  return {
+    index:rawIndex, count:plan.length, name:part.name, elapsed, remaining,
+    canAdvance:session.status==='active' && session.timer_status==='running' && remaining===0 && rawIndex<plan.length-1,
+    isComplete:remaining===0, isFinal:rawIndex===plan.length-1,
+  }
+}
+
+export function nextComposedAmrapPatch(session, now = Date.now()) {
+  const part = getComposedAmrapClock(session,now)
+  if (!part?.canAdvance) return null
+  return {
+    timer_settings:{...session.timer_settings,group_live_part_index:part.index+1},
+    timer_elapsed_seconds:0, timer_started_at:new Date(now).toISOString(), timer_status:'running',
+  }
+}

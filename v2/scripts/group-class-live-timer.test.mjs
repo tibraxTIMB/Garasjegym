@@ -113,3 +113,28 @@ test('group class result action keeps class context and bypasses timer for compl
   assert.match(app,/else\{setScheduleTab\('booking'\);navigateTo\('timeplan'\)\}/)
   assert.match(booking,/focusedClassMissing/)
 })
+
+test('composed 4×4 AMRAP stops each part at zero until explicit advance; final completion is not session finish',async()=>{
+  const {getComposedAmrapClock,nextComposedAmrapPatch}=await import('../src/lib/groupClassLiveTimer.js')
+  const start=Date.parse('2026-12-10T10:00:00Z')
+  let session={status:'active',timer_status:'running',timer_format:'Samansett økt',timer_started_at:new Date(start).toISOString(),timer_elapsed_seconds:0,timer_settings:{duration_seconds:960,workout_schema:{composite_blocks:Array.from({length:4},()=>({format:'AMRAP',minutes:4,duration_seconds:240}))}}}
+  const original=structuredClone(session.timer_settings)
+  let time=start
+  for(let n=0;n<4;n++){
+    assert.equal(getComposedAmrapClock(session,time).remaining,240)
+    assert.equal(getComposedAmrapClock(session,time+239000).remaining,1)
+    assert.equal(nextComposedAmrapPatch(session,time+239000),null)
+    time+=252000
+    const done=getComposedAmrapClock(session,time)
+    assert.deepEqual([done.index,done.elapsed,done.remaining,done.canAdvance],[n,240,0,n<3])
+    const next=nextComposedAmrapPatch(session,time)
+    if(n===3){assert.equal(next,null);assert.equal(session.status,'active')}
+    else {assert.equal(next.timer_elapsed_seconds,0);session={...session,...next}}
+  }
+  assert.deepEqual(session.timer_settings.workout_schema,original.workout_schema)
+  assert.equal(getComposedAmrapClock({...session,timer_format:'AMRAP'},time),null)
+  assert.equal(getComposedAmrapClock({...session,timer_settings:{...session.timer_settings,group_live_part_index:-1}},time),null)
+  const paused={...session,status:'paused',timer_status:'paused',timer_started_at:null,timer_elapsed_seconds:119}
+  assert.equal(getComposedAmrapClock(paused,time).remaining,121)
+  assert.equal(nextComposedAmrapPatch(paused,time),null)
+})
