@@ -1,0 +1,28 @@
+.booking-module .booking-create.gg-group-sheet{display:grid;gap:.62rem;width:min(100%,520px);max-width:520px;max-height:calc(100dvh - 22px);padding:.82rem;border-radius:.8rem;overflow:auto;overscroll-behavior:contain;align-content:start}
+.gg-group-sheet-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:.4rem;align-items:start}
+.gg-group-sheet-head h3{margin:.1rem 0 .25rem;line-height:1.12;overflow-wrap:anywhere}
+.gg-group-sheet .gg-group-close{display:grid;place-items:center;height:44px;width:44px;padding:0;background:transparent;color:inherit;border:1px solid var(--line,#4d5870);border-radius:.55rem;cursor:pointer}
+.gg-group-date,.gg-group-facts span,.gg-group-live{display:inline-flex;align-items:center;gap:.35rem}
+.gg-group-date{font-size:.83rem}
+.gg-group-facts{display:flex;gap:.32rem;flex-wrap:wrap}
+.gg-group-facts span{font-size:.8rem;line-height:1.15;padding:.28rem .38rem;border:1px solid var(--line,#414d67);border-radius:.4rem}
+.gg-group-sheet svg{flex:none}
+.gg-group-facts svg,.gg-group-date svg,.gg-group-wod-link>svg{color:var(--orange,#ffa44d)}
+.gg-group-sheet p,.gg-group-sheet h4{margin:0;overflow-wrap:anywhere}
+.gg-group-sheet .gg-group-description{font-size:.92rem;line-height:1.35}
+.gg-group-program{display:grid;gap:.32rem;min-width:0}
+.gg-group-program h4,.gg-group-disclosure>summary{display:flex;align-items:center;gap:.4rem;font-size:.9rem}
+.gg-group-sheet button.gg-group-wod-link{display:grid;grid-template-columns:20px minmax(0,1fr) 18px;align-items:center;gap:.55rem;width:100%;min-height:48px;padding:.38rem .55rem;background:var(--fw-surface,#161f34);border:1px solid var(--line,#4a566d);border-inline-start:3px solid var(--orange,#ffa44d);border-radius:.5rem;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.gg-group-wod-link strong,.gg-group-wod-link small{display:block;overflow-wrap:anywhere}
+.gg-group-wod-link small{color:var(--muted,#aebbd3);font-size:.78rem}
+.gg-group-booking,.gg-group-admin-actions{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.gg-group-booking:empty{display:none}
+.gg-group-booking button,.gg-group-admin-actions button{min-height:44px}
+.gg-group-booking>.booking-confirmed{margin-inline-end:auto}
+.gg-group-disclosure{border-top:1px solid var(--line,#414d67);padding-top:.15rem}
+.gg-group-disclosure>summary{min-height:44px;cursor:pointer;font-weight:700}
+.gg-group-disclosure>summary svg:last-child{margin-inline-start:auto}
+.gg-group-disclosure[open]>summary svg:last-child{rotate:180deg}
+.gg-group-program-part{margin:.3rem 0 .5rem}
+.gg-group-program-part p{white-space:pre-wrap}
+.gg-group-admin-actions{margin-top:.45rem}
