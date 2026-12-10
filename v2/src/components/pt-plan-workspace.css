@@ -1,0 +1,54 @@
+.gg-pt-plan-workspace.pt-compact-plan { display:grid; gap:8px; padding:0; border:0; background:none; box-shadow:none; }
+.gg-pt-plan-hero {
+  position:relative; isolation:isolate; display:grid; gap:6px; justify-items:start;
+  padding:13px; border:1px solid #5c4731; border-radius:14px;
+  background:linear-gradient(112deg,#2b2218,#1c1c1d 72%);
+  overflow-wrap:anywhere; color:#f4f3ef;
+}
+.gg-pt-plan-art { position:absolute; z-index:-1; inset:auto 8px 8px auto; width:92px; fill:none; stroke:#e9a55e; stroke-width:2; opacity:.22; }
+.gg-pt-plan-hero h3 { margin:0; font-size:1.1rem; line-height:1.2; }
+.gg-pt-plan-hero .gg-pt-plan-steps { width:min(100%, 25rem); }
+.gg-pt-plan-hero .primary-button { min-height:44px; margin-top:2px; }
+.gg-pt-plan-hero small,.gg-pt-plan-next-tile small,.gg-pt-plan-workspace summary small { color:#ccc9c3; }
+.gg-pt-plan-secondary { display:grid; grid-template-columns:minmax(0,1fr) minmax(6.7rem,35%); gap:8px; }
+.gg-pt-plan-next-tile,.gg-pt-plan-settings,.gg-pt-plan-workspace .pt2-plan-template-details {
+  border:1px solid #3d4440; border-radius:12px; background:#202523; color:#f4f3ef;
+}
+.gg-pt-plan-next-tile { display:grid; align-content:center; gap:3px; padding:8px 11px; min-width:0; overflow-wrap:anywhere; }
+.gg-pt-plan-eyebrow { display:flex; gap:5px; align-items:center; color:#bce1be; font-size:.75rem; }
+.gg-pt-plan-next-tile strong { font-size:.9rem; }
+.gg-pt-plan-next-tile small { font-size:.75rem; }
+.gg-pt-plan-next-tile .text-button { justify-self:start; min-height:44px; }
+.gg-pt-plan-settings { display:grid; justify-items:center; align-content:center; gap:4px; padding:4px; min-height:48px; font-size:.72rem; font-weight:600; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
+.gg-pt-plan-settings[aria-pressed=true] { border-color:#bce1be; }
+.gg-pt-plan-workspace .pt2-plan-template-details { margin:0; }
+.gg-pt-plan-workspace .pt2-plan-template-details summary {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center;
+  gap:7px; min-height:44px; padding:6px 10px; font-size:.82rem; list-style:none; cursor:pointer;
+}
+.gg-pt-plan-workspace summary::-webkit-details-marker { display:none; }
+.gg-pt-plan-workspace details[open] summary svg:last-child { transform:rotate(90deg); }
+.gg-pt-plan-workspace .pt2-template-library { display:grid; gap:10px; padding:10px; }
+.gg-pt-plan-workspace .pt2-template-library .pt2-panel-head { gap:5px; align-items:start; }
+.gg-pt-plan-workspace .pt2-template-library .pt2-panel-head p { margin:0; }
+.gg-pt-plan-workspace .pt2-template-library .pt2-template-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:8px; }
+.gg-pt-plan-workspace .pt2-template-library .pt2-template-card { gap:4px; padding:9px; min-width:0; overflow-wrap:anywhere; }
+.gg-pt-plan-workspace .pt2-template-library input { width:100%; min-width:0; }
+@media(max-width:480px) {
+  .gg-pt-plan-workspace .pt2-template-library .pt2-panel-head { flex-wrap:wrap; }
+  .gg-pt-plan-workspace .pt2-template-library .pt2-template-controls { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
+}
+@media(max-width:420px) and (max-height:680px) {
+  html[data-gg-design] .pt2.gg-pt-compact-shell:has(.gg-pt-plan-workspace){gap:4px!important;padding-block:6px!important}
+  html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-plan-workspace)>.pt2-workspace-switch{display:none!important}
+  html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-plan-workspace)>.pt2-workspace-head{position:absolute!important;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+  html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-plan-workspace) .gg-pt-step-nav button{min-height:36px!important}
+  .gg-pt-plan-workspace.pt-compact-plan{padding:0;gap:4px}
+  .gg-pt-plan-hero{padding:7px;gap:3px}
+  .gg-pt-plan-hero>.section-kicker{display:none}
+  .gg-pt-plan-next-tile{padding:5px 7px}
+}
+.pt2 .gg-pt-plan-workspace .pt2-plan-template-details { padding:0; }
+.pt2 .gg-pt-plan-workspace .pt2-plan-template-details > summary::after { content:none; }
+.gg-pt-plan-workspace .pt2-plan-template-details > summary:focus-visible,
+.gg-pt-plan-settings:focus-visible { outline:2px solid #f5bd81; outline-offset:2px; }

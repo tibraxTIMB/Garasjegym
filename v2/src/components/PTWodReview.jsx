@@ -4,7 +4,7 @@ import IndividualCalibrationReview from './IndividualCalibrationReview.jsx'
 import SamspelParticipantResults from './SamspelParticipantResults.jsx'
 import AnatomyEvidence from './AnatomyEvidence.jsx'
 import {workoutAnatomyExercises} from '../lib/anatomicalIntelligence.js'
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useId,useMemo,useState} from 'react'
 import {X,Award,CheckCircle2,ChevronDown,MessageSquareText,Send} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {dosageLabel,formatDuration,pacingReview,plannedDoseForExercise,ptDosingOptions,ptIsAmrapPart,ptPartCompletion,ptPartScore,ptPrescribedWorkContext,ptReviewHighlights,ptTeamResult,ptSessionMuscleItems,ptRoundSplits,validRoundSplits} from '../lib/ptWodReview.js'
@@ -28,12 +28,13 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
  const [saving,setSaving]=useState(false)
  const [note,setNote]=useState('')
  const [dosing,setDosing]=useState('discuss')
- const [sent,setSent]=useState(false)
+ const [sent,setSent]=useState(null)
+ const feedbackId=useId()
  const [feedbackOpen,setFeedbackOpen]=useState(false)
  const confirm=useFlowConfirm(),sending=useRef(false)
  useEffect(()=>{
   let active=true
-  setResult(null);setFeedback([]);setError('');setSent(false);setLoading(true);setNote('');setDosing('discuss');setFeedbackOpen(false)
+  setResult(null);setFeedback([]);setError('');setSent(null);setLoading(true);setNote('');setDosing('discuss');setFeedbackOpen(false)
   const reference={p_assignment_id:assignmentId||null,p_program_session_id:programSessionId||null}
   const column=assignmentId?'assignment_id':'program_session_id'
   const id=assignmentId||programSessionId
@@ -56,7 +57,12 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
  const sessionMuscleItems=ptSessionMuscleItems(result,prescriptionSchema)
  const individualMuscle=!teamResult&&result?.result_data?.participation_verified==='individual'
  const blockResults=array(result?.result_data?.block_summary)
- const firstAmrapPart=blockResults.findIndex(ptIsAmrapPart)
+ const outcome=result?.result_data
+ const resultStatus=outcome?.time_cap_reached===true||outcome?.completion_status==='time_cap'
+  ?'Tidsgrense nådd':outcome?.completed===false||outcome?.completion_status==='incomplete'
+   ?'Delvis gjennomført':outcome?.completed===true||outcome?.completion_status==='completed'
+    ?'Fullført':'Gjennomføring ikkje stadfesta'
+ const hasDraft=note.trim().length>0||dosing!=='discuss'
  const send=async event=>{
   event.preventDefault()
   if(saving||sending.current||!result)return
@@ -65,17 +71,21 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
   sending.current=true
   try{
   if(!(await confirm.ask({title:'Send tilbakemelding?',message:'Kunden vil sjå ho i PT-dialogen.',confirmLabel:'Send',cancelLabel:'Avbryt'})))return
-  setSaving(true);setError('');setSent(false)
+  setSaving(true);setError('');setSent(null)
   const {error:saveError}=await supabase.rpc('send_pt_wod_feedback',{
    p_feedback_text:message,p_dosing:dosing,p_assignment_id:assignmentId||null,p_program_session_id:programSessionId||null
   })
   if(saveError){setError('Kunne ikkje senda tilbakemeldinga: '+saveError.message);setSaving(false);return}
-  const column=assignmentId?'assignment_id':'program_session_id'
-  const {data:latest,error:refreshError}=await supabase.from('pt_wod_feedback')
-   .select('id,body,dosing,created_at').eq(column,assignmentId||programSessionId)
-   .order('created_at',{ascending:false}).limit(30)
-  if(!refreshError)setFeedback(latest||[])
-  setNote('');setSaving(false);setSent(true)
+  // The send is acknowledged even if the separate history read fails.
+  setNote('');setDosing('discuss');setFeedbackOpen(false);setSent('confirmed')
+  try{
+   const column=assignmentId?'assignment_id':'program_session_id'
+   const {data:latest,error:refreshError}=await supabase.from('pt_wod_feedback')
+    .select('id,body,dosing,created_at').eq(column,assignmentId||programSessionId)
+    .order('created_at',{ascending:false}).limit(30)
+   if(refreshError)setSent('history-pending')
+   else setFeedback(latest||[])
+  }catch{setSent('history-pending')}
   }catch(e){setError(e?.message||'Kunne ikkje stadfesta sending. Kontroller tidlegare tilbakemeldingar før nytt forsøk.')}finally{sending.current=false;setSaving(false)}
  }
  const renderPacing=(splits)=> {
@@ -99,8 +109,8 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
     <div className="ptreview-client-line"><span className="section-kicker">PT-OPPFØLGING · {clientName}</span>
      {clientRank?.title&&<span className="ptreview-client-rank"><Award size={12}/>{clientRank.title}{Number(clientRank.stars)>0&&<span aria-label={clientRank.stars+' stjerner'}>{'★'.repeat(Math.min(5,clientRank.stars))}</span>}</span>}
     </div>
-    <h3>{wodName||'Gjennomført WOD'}</h3>
-    <p>{result?formattedDate(result.workout_date):'Opnar resultat'}{teamResult?' · Lagøkt':' · PT-tildelt økt'}</p>
+    <h3>{wodName||'PT-resultat'}</h3>
+    <p>{result?formattedDate(result.workout_date):'Opnar resultat'}{teamResult?' · Lagøkt':programSessionId?' · Treningsplan':' · PT-tildelt økt'}</p>
    </div>
    <button type="button" className="ptreview-close" aria-label="Lukk resultat" title="Lukk resultat" onClick={onClose}><X size={18}/></button>
   </header>
@@ -108,9 +118,32 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
   {error&&<p className="auth-error" role="alert">{error}</p>}
   {!loading&&!result&&!error&&<p className="ptfollow-empty">Det finst ikkje ein lagra treningslogg knytt til denne PT-tildelinga. Ingen resultat er gjetta.</p>}
   {result&&!loading&&<>
+   <p className="ptreview-insight ptreview-outcome" aria-label="Gjennomføringsstatus">{resultStatus}</p>
    <div className="ptreview-metrics" aria-label="Resultatsamandrag">
-    {metrics.filter(m=>m.label!=='Resultattype').map(m=><div className="ptreview-metric" key={m.label}><strong>{m.value}</strong><small>{m.label}</small></div>)}
+    {metrics.filter(m=>!['Resultattype','Status'].includes(m.label)).map(m=><div className="ptreview-metric" key={m.label}><strong>{m.value}</strong><small>{m.label}</small></div>)}
    </div>
+   <div className="ptreview-next-action">
+    <div><strong>Tilbakemelding til kunden</strong><small>{hasDraft?'Kladd · ikkje sendt':sent?'Melding sendt til PT-dialogen':feedback.length?'Tidlegare meldingar er sende':'Ingen tilbakemelding sendt enno'}</small></div>
+    <button type="button" className="primary-button" aria-expanded={feedbackOpen} aria-controls={feedbackId} disabled={saving} onClick={()=>{setSent(null);setFeedbackOpen(x=>!x)}}><MessageSquareText size={17} aria-hidden="true"/>{feedbackOpen?'Lukk kladden':hasDraft?'Hald fram med kladden':'Gje tilbakemelding'}</button>
+   </div>
+   <section id={feedbackId} className="ptreview-feedback-panel" aria-label="Personleg PT-tilbakemelding" hidden={!feedbackOpen}>
+    <p className="ptfollow-footnote">Kunden får tilbakemeldinga i PT-dialogen. Private trenarnotat blir ikkje sende.</p>
+    <form onSubmit={send} className="ptreview-feedback-form">
+     <label>Doseringsvurdering<select disabled={saving} value={dosing} onChange={e=>setDosing(e.target.value)}>{ptDosingOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+     <label>Personleg tilbakemelding<textarea disabled={saving} rows="3" maxLength="2000" value={note} onChange={e=>setNote(e.target.value)} placeholder="Korleis opplevde du tempoet? Neste gong kan me prøva …" required/></label>
+     {note.trim().length<5&&<small role="status">Skriv minst 5 teikn for å kunna senda.</small>}<button type="submit" className="primary-button" disabled={saving||note.trim().length<5}><Send size={16}/>{saving?'Sender …':'Send til kunden'}</button>
+    </form>
+   </section>
+   {sent&&<p className="auth-message" role="status">Tilbakemeldinga er sendt og knytt til denne WOD-en. Kunden ser ho i PT-dialogen.{sent==='history-pending'?' Lista over eldre meldingar kunne ikkje oppdaterast. Opna resultatet på nytt for å sjå den nye meldinga.':''}</p>}
+   {feedback.length>0&&<details className="ptreview-disclosure">
+    <summary><span className="ptreview-disclosure-main"><strong>Tidlegare tilbakemeldingar</strong><small>{feedback.length} meldingar på denne WOD-en</small></span><ChevronDown size={18}/></summary>
+    <div className="ptreview-disclosure-content">{feedback.map(f=><article className="ptreview-feedback" key={f.id}>
+      <div><strong>{dosageLabel(f.dosing)}</strong><small>{new Date(f.created_at).toLocaleDateString('nn-NO')}</small></div><p>{f.body}</p>
+    </article>)}</div>
+   </details>}
+   <details className="ptreview-disclosure ptreview-evidence">
+    <summary><span className="ptreview-disclosure-main"><strong>Øktdetaljar</strong><small>Resultat per del, rundetider og målingar når dei finst</small></span><ChevronDown size={18} aria-hidden="true"/></summary>
+    <div className="ptreview-disclosure-content">
    {(onReplayNow||onReplayPlan)&&<div className="gg-fw-replay"><small>Ny gjennomføring · dagens WOD-versjon</small><div>{onReplayNow&&<button type="button" className="primary-button" onClick={onReplayNow}>Tren saman no</button>}{onReplayPlan&&<button type="button" className="secondary-button" onClick={onReplayPlan}>Planlegg på nytt</button>}</div></div>}
    <SamspelParticipantResults samspel={result.result_data?.samspel}/>
    {(Array.isArray(result.result_data?.samspel_blocks)?result.result_data.samspel_blocks:[]).map(part=><section key={part.block_id}><strong>{part.title} · Samspel</strong><small>{part.completed?'Registrert fullført':'Delvis / ikkje utført'}{part.distance!=null?' · '+part.distance+' m':''}{part.calories!=null?' · '+part.calories+' cal':''}{part.relay_rounds!=null?' · '+part.relay_rounds+' lagrundar':''}</small><SamspelParticipantResults samspel={part.samspel}/></section>)}
@@ -123,7 +156,7 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
      const score=ptPartScore(part)
      const partTime=Number(part.elapsed)
      const isAmrapPart=ptIsAmrapPart(part)
-     return <details className="ptreview-disclosure" key={part.id||index} defaultOpen={index===firstAmrapPart}>
+     return <details className="ptreview-disclosure" key={part.id||index}>
       <summary><span className="ptreview-disclosure-main">
        <strong>{part.title||'Del '+(index+1)}</strong>
        <small>{part.format||'Format ikkje oppgjeve'}{Number.isFinite(partTime)&&partTime>0?' · '+formatDuration(partTime):''}</small>
@@ -138,7 +171,7 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
      </details>
     })}
    </section>}
-   {!teamResult&&!blockResults.length&&isAmrap&&<details className="ptreview-disclosure" defaultOpen>
+   {!teamResult&&!blockResults.length&&isAmrap&&<details className="ptreview-disclosure">
     <summary><span className="ptreview-disclosure-main"><strong>Rundetider og disponering</strong><small>AMRAP · registrerte rundar</small></span><ChevronDown size={18}/></summary>
     <div className="ptreview-disclosure-content">{renderPacing(laps)}</div>
    </details>}
@@ -162,25 +195,9 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
     </div>
    </details>}
    {!teamResult&&<IndividualCalibrationReview key={assignmentId||programSessionId} result={result} assignmentId={assignmentId} programSessionId={programSessionId} onRecord={onRecordCalibration}/>}
-   <div className="ptreview-next-action">
-    <strong>PT-vurdering</strong>
-    <button type="button" className="primary-button" aria-expanded={feedbackOpen} onClick={()=>setFeedbackOpen(x=>!x)}><MessageSquareText size={17}/>{feedbackOpen?'Lukk tilbakemelding':'Gje tilbakemelding'}</button>
-   </div>
-   {feedbackOpen&&<section className="ptreview-feedback-panel" aria-label="Personleg PT-tilbakemelding">
-    <p className="ptfollow-footnote">Kunden får tilbakemeldinga i PT-dialogen. Private trenarnotat blir ikkje sende.</p>
-    <form onSubmit={send} className="ptreview-feedback-form">
-     <label>Doseringsvurdering<select value={dosing} onChange={e=>setDosing(e.target.value)}>{ptDosingOptions.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-     <label>Personleg tilbakemelding<textarea rows="3" maxLength="2000" value={note} onChange={e=>setNote(e.target.value)} placeholder="Korleis opplevde du tempoet? Neste gong kan me prøva …" required/></label>
-     {note.trim().length<5&&<small role="status">Skriv minst 5 teikn for å kunna senda.</small>}<button type="submit" className="primary-button" disabled={saving||note.trim().length<5}><Send size={16}/>{saving?'Sender …':'Send til kunden'}</button>
-    </form>
-   </section>}
-   {sent&&<p className="auth-message" role="status">Tilbakemeldinga er sendt og knytt til denne WOD-en. Kunden ser ho i PT-dialogen.</p>}
-   {feedback.length>0&&<details className="ptreview-disclosure">
-    <summary><span className="ptreview-disclosure-main"><strong>Tidlegare tilbakemeldingar</strong><small>{feedback.length} meldingar på denne WOD-en</small></span><ChevronDown size={18}/></summary>
-    <div className="ptreview-disclosure-content">{feedback.map(f=><article className="ptreview-feedback" key={f.id}>
-      <div><strong>{dosageLabel(f.dosing)}</strong><small>{new Date(f.created_at).toLocaleDateString('nn-NO')}</small></div><p>{f.body}</p>
-    </article>)}</div>
-   </details>}
+
+    </div>
+   </details>
   </>}
   <FlowConfirmDialog dialog={confirm.dialog} onClose={confirm.finish}/>
  </section>
