@@ -725,7 +725,7 @@ with sync_playwright() as pw:
                     bench.wait_for(timeout=15000)
                     assert bench.locator("button.primary-button").count()==1
                     if not bench.get_by_role("button",name="Tildel WOD",exact=True).is_visible():
-                        page.get_by_text("Fleire handlingar",exact=True).tap()
+                        page.get_by_role("button",name="Fleire handlingar",exact=True).tap()
                     page.get_by_role("button",name="Tildel WOD",exact=True).tap()
                     assign=page.get_by_role("dialog",name="Tildel WOD til",exact=False)
                     assign.wait_for()

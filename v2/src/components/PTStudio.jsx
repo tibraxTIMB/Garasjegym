@@ -12,7 +12,7 @@ import {priorPtReferences,clientWodUsage,sameWodPrescription} from '../lib/ptPre
 import {PTWeekCalendar,PTScheduleDialog,PTMoveDialog,PTDirectMoveDialog} from './PTSchedule.jsx'
 import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot} from '../lib/ptSchedule.js'
 import {copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, RefreshCw, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import Notifications from './Notifications.jsx'
@@ -58,6 +58,20 @@ function Pill({children,tone=''}) { return <span className={'pt2-pill gg-info-st
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function dateLabel(value) { return value ? new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}) : 'Ikkje sett' }
 
+function PTPlanSteps({rows,progress,next}){
+ const training=rows.filter(row=>!['rest','information'].includes(row.session_kind))
+ const nextIndex=training.findIndex(row=>row.id===next?.id)
+ const windowStart=Math.max(0,Math.min(Math.max(0,training.length-8),nextIndex-3))
+ const milestones=training.slice(windowStart,windowStart+8)
+ return <div className="gg-pt-plan-steps">
+  <div className="gg-pt-step-meter" role="progressbar" aria-label="Registrerte økter i planen" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.completed} aria-valuetext={progress.completed+' av '+progress.total+' økter registrerte'}>
+    {milestones.map(row=><span key={row.id} aria-hidden="true" data-step={row.flowState==='review'?'review':row.status==='completed'?'registered':row.id===next?.id?'next':'remaining'} />)}
+  </div>
+  <small>{progress.completed} av {progress.total} økter registrerte</small>
+  {next&&<small className="gg-pt-plan-next">Neste · veke {next.week_no||1}</small>}
+ </div>
+}
+
 export default function PTStudio({ profile, dailyWod=null, coachMode=false, simpleMode=false, officeMode=false, onLaunchWorkout, onGroupSchedule=()=>{}, onOpenNotification=()=>{}, focusServiceRequest=null, initialClientId=null, initialWorkspace='studio', initialTab='oversikt', focusRequestId=null, focusGroupClassId=null, focusSessionId=null, focusPanel=null, onFocusPanelConsumed, onFocusRequestConsumed, onFocusGroupClassConsumed, onPrepareSynchron = null, onRecordCalibration = null, onPracticeSkill = null, initialProgressionDraft=null, initialTemplateId=null, contextRef }) {
  const staff = isStaff(profile)
  const canManageClients = staff || coachMode
@@ -66,6 +80,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const mutationLock=useRef(false)
  const completionConfirm=useFlowConfirm()
  const [showAllProgress,setShowAllProgress]=useState(false)
+ const [overviewTool,setOverviewTool]=useState(null)
+ const dashboardToolsId=useId()
  useEffect(()=>setShowAllProgress(false),[initialClientId])
  const [error,setError] = useState('')
  const [notice,setNotice] = useState('')
@@ -84,7 +100,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [showCustomerPicker,setShowCustomerPicker] = useState(false)
  const [syncOpen,setSyncOpen]=useState(false),[localAppointmentId,setLocalAppointmentId]=useState(null)
  useEffect(()=>{setSyncOpen(false);setLocalAppointmentId(null)},[clientId])
- const followupTab=id=>{if(mutationLock.current||planSaveLock.current)return;setAssignRequest(null);setFocusedPtReview(null);setTab(id);setShowCustomerPicker(false)}
+ const followupTab=id=>{if(mutationLock.current||planSaveLock.current)return;setOverviewTool(null);setAssignRequest(null);setFocusedPtReview(null);setTab(id);setShowCustomerPicker(false)}
  const [customerSearch,setCustomerSearch] = useState('')
  const [focusedPtReview,setFocusedPtReview] = useState(null)
  const [assignRequest,setAssignRequest]=useState(null)
@@ -153,7 +169,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  function switchClient(id,section='oversikt'){
   if(mutationLock.current||planSaveLock.current)return
   if(id&&(verifiedRosterScope!==rosterScope||!members.some(m=>m.id===id)))return
-  setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({})
+  setClientId(id||'');setTab(section);setShowCustomerPicker(false);setOpenWodPicker(null);setShowProgram(false);setProgramTargetClientId('');setShowCheckin(false);setIntakePreview(null);setShowGoal(false);setGoalDraft({area:'Styrke',title:'',baseline:'',target:'',unit:'',target_date:''});setCheckinTitle('Status etter treningsperiode');setCheckinAnswers({});setClientNote('');setError('');setNotice('');setSessionSlotDrafts({});setOverviewTool(null)
  }
  useEffect(()=>{if(canManageClients&&!loading&&verifiedRosterScope===rosterScope&&!clientId&&members.length>0&&!initialProgressionDraft&&tab!=='administrasjon')setShowCustomerPicker(true)},[canManageClients,loading,verifiedRosterScope,rosterScope,clientId,members.length,initialProgressionDraft,tab])
  const visibleTemplates = useMemo(()=>templates.filter(template=>{
@@ -736,31 +752,47 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {!canManageClients&&(tab==='tenester'||tab==='forespurnader')&&<PTInquiry profile={profile} onGroupSchedule={onGroupSchedule} initialTab={tab==='forespurnader'?'mine':'start'}/>}
   {canManageClients&&selectedMember&&['pt-timar','dialog','notat'].includes(tab)&&<PT key={clientId+'-'+tab} profile={profile} coachMode={coachMode} controlledClientId={clientId} onClientChange={switchClient} hideCustomerPicker focusSessionId={localAppointmentId||focusSessionId} focusRequestId={focusRequestId} focusPanel={tab==='dialog'?'dialog':tab==='notat'?'notat':focusPanel||'plan'} onFocusPanelConsumed={onFocusPanelConsumed} onFocusConsumed={onFocusRequestConsumed} onLaunchWorkout={onLaunchWorkout} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAppointmentChanged={refreshCalendar} onClientFollowup={()=>setTab('oversikt')}/>}{!canManageClients&&tab==='meldingar'&&<PTInfo/>}
   {canManageClients&&selectedMember&&tab==='oversikt'&&<div className="pt2-client-overview" key={clientId}>
-  <section className="pt2-panel gg-pt-intent" aria-label="Neste handling">
-    <span className="section-kicker">NESTE HANDLING</span>
+  <section className="pt2-panel gg-pt-intent gg-pt-bento-hero" aria-label="Neste handling">
+    <svg className="gg-pt-tile-graphic" viewBox="0 0 92 64" aria-hidden="true"><path d="M5 52h17V39h16V25h16V11h26m-16 0h16v16"/><path d="M38 57h45m-30-9h30m-15-9h15" className="gg-pt-tile-traces"/></svg><span className="section-kicker">NESTE HANDLING</span>
     {nextAppointment?<><h3>{nextAppointment.title}</h3><small>PT-time · {coachAppointmentLabel(nextAppointment)}</small><button type="button" className="primary-button" disabled={busy} onClick={()=>{setLocalAppointmentId(nextAppointment.id);followupTab('pt-timar')}}><CalendarDays size={17}/> Opna PT-time</button></>:nextAction.review?<><h3>{nextAction.review.title}</h3><small>Ventar på PT-godkjenning</small><button type="button" className="primary-button" onClick={()=>followupTab('plan')}>Vurder framdrift <ArrowRight size={17}/></button></>:nextClientSession?<><h3>{nextClientSession.title}</h3><small>{activeProgram?.title} · {planDate(activeProgram,nextClientSession)?dateLabel(planDate(activeProgram,nextClientSession)):'Veke '+(nextClientSession.week_no||1)}</small><button type="button" className="primary-button" disabled={busy||previewLoading} onClick={()=>hasEquivalent()?openEvidence(nextClientSession):nextClientSession.wod_id?previewPlanWod(nextClientSession):followupTab('plan')}>{hasEquivalent()?'Kontroller tidlegare resultat':nextClientSession.wod_id?'Opna neste økt':'Opna treningsplan'} <ArrowRight size={17}/></button></>:<><h3>{activeProgram?'Planlegg neste steg':'Ingen aktiv plan'}</h3><button type="button" className="primary-button" disabled={busy} onClick={()=>openClientAssignment()}><Dumbbell size={17}/> Tildel WOD</button></>}
   </section>
-  <section className="gg-pt-plan-summary" aria-label="Plan og programmering">
-   <div className="gg-pt-dashboard-row"><CalendarDays size={18} aria-hidden="true"/><div><span className="section-kicker">NESTE PT-TIME</span><strong>{currentAppointment?coachAppointmentLabel(currentAppointment):calendar.error?'Kunne ikkje henta avtalar':calendarData.clientId!==clientId?'Hentar avtalar …':'Ingen kommande time'}</strong>{laterAppointment&&<small>{laterAppointment.title}</small>}</div><button type="button" className="text-button" disabled={busy} onClick={()=>{setLocalAppointmentId(laterAppointment?.id||null);followupTab('pt-timar')}}>{laterAppointment?'Opna time':'PT-avtalar'}</button></div>
-   <div className="gg-pt-dashboard-row"><ClipboardList size={18} aria-hidden="true"/><div><span className="section-kicker">TRENINGSPLAN</span><strong>{activeProgram?.title||'Ingen aktiv plan'}</strong>{currentProgress&&<small className={currentProgress.total>0&&currentProgress.percent===100?'gg-pt-status-done':''}>{currentProgress.completed} av {currentProgress.total} økter registrerte</small>}</div><button type="button" className="text-button gg-pt-plan-shortcut" disabled={busy} onClick={activeProgram?openPlanSession:()=>followupTab('plan')}>{activeProgram?'Programmer økt':'Vel kurs eller plan'}</button></div>
-   <div className="gg-pt-dashboard-row"><CheckCircle2 size={18} aria-hidden="true"/><div><span className="section-kicker">TIL VURDERING</span><strong className={activeProgram&&!reviewCount&&!pendingClientCheckin?'gg-pt-status-done':''}>{reviewCount?reviewCount+' økter ventar':pendingClientCheckin?'Statussjekk ventar':activeProgram?'Ingen planøkter ventar':'Ingen aktiv plan'}</strong></div>{reviewCount>0&&nextAppointment?<button type="button" className="text-button" onClick={()=>followupTab('plan')}>Sjå økter</button>:pendingClientCheckin?<button type="button" className="text-button" onClick={()=>followupTab('status')}>Statussjekk</button>:null}</div>
+  <section className="gg-pt-plan-summary gg-pt-bento-grid" aria-label="Plan og programmering">
+   <article className="gg-pt-bento-tile gg-pt-tile-plan">
+    <div className="gg-pt-bento-eyebrow"><ClipboardList size={14} aria-hidden="true"/><span>TRENINGSPLAN</span></div>
+    <strong>{activeProgram?.title||'Ingen aktiv plan'}</strong>
+    {currentProgress&&currentProgress.total>0&&<PTPlanSteps rows={flowClientRows} progress={currentProgress} next={nextClientSession}/>}
+    <button type="button" className="text-button gg-pt-plan-shortcut" disabled={busy} onClick={activeProgram?openPlanSession:()=>followupTab('plan')}>{activeProgram?'Programmer økt':'Vel kurs eller plan'} <ChevronRight size={14} aria-hidden="true"/></button>
+   </article>
+   <button type="button" className="gg-pt-bento-tile gg-pt-tile-appointment" disabled={busy} aria-label={laterAppointment?'Opna time: '+laterAppointment.title:'PT-avtalar'} onClick={()=>{setLocalAppointmentId(laterAppointment?.id||null);followupTab('pt-timar')}}>
+    <span className="gg-pt-bento-eyebrow"><CalendarDays size={14} aria-hidden="true"/><span>{nextAppointment?'PT-AVTALAR':'NESTE PT-TIME'}</span><ChevronRight size={13} aria-hidden="true"/></span>
+    <strong>{nextAppointment?'Sjå avtaleoversikta':currentAppointment?coachAppointmentLabel(currentAppointment):calendar.error?'Ikkje henta':calendarData.clientId!==clientId?'Hentar …':'Ingen kommande time'}</strong>
+    {laterAppointment&&<small>{laterAppointment.title}</small>}
+   </button>
+   <div className={'gg-pt-bento-tile gg-pt-tile-review'+(activeProgram&&!reviewCount&&!pendingClientCheckin?' gg-pt-review-clear':'')}>
+    <div className="gg-pt-bento-eyebrow"><CheckCircle2 size={14} aria-hidden="true"/><span>TIL VURDERING</span></div>
+    {reviewCount>0&&nextAppointment?<button type="button" className="text-button" onClick={()=>followupTab('plan')}>{reviewCount} {reviewCount===1?'økt ventar':'økter ventar'} <ChevronRight size={12} aria-hidden="true"/></button>:pendingClientCheckin?<button type="button" className="text-button" onClick={()=>followupTab('status')}>Statussjekk ventar <ChevronRight size={12} aria-hidden="true"/></button>:<strong>{reviewCount?reviewCount+(reviewCount===1?' økt ventar':' økter ventar'):'Ingen planøkter ventar'}</strong>}
+   </div>
   </section>
-  <details className="gg-pt-disclosure"><summary>Fleire handlingar</summary><div className="gg-pt-intent-actions">
+  <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
+   {[['actions','Fleire handlingar','Handlingar',Plus],...(activeProgram?[['prep','Førebuing og framdrift','Førebuing',ClipboardList]]:[]),['history','Progresjonar og tidlegare resultat','Progresjon',Activity]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
+  </div>
+  <div id={dashboardToolsId} className="gg-pt-bento-reveal" hidden={!overviewTool}>
+  {overviewTool==='actions'&&<><div className="gg-pt-intent-actions">
    {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>openClientAssignment()}>Tildel WOD</button>}
    {!officeMode&&typeof onPrepareSynchron==='function'&&<button type="button" className="secondary-button" disabled={busy} aria-expanded={syncOpen} onClick={()=>setSyncOpen(v=>!v)}>Fellesøkt</button>}
    {dailyWod?.id&&wods.some(w=>w.id===dailyWod.id)&&<button type="button" className="secondary-button gg-assign-today" disabled={busy} onClick={()=>openClientAssignment('','free',dailyWod.id)}>Tildel dagens WOD</button>}
   </div>
    {!officeMode&&syncOpen&&typeof onPrepareSynchron==='function'&&<SynchronPreparation key={clientId} wods={wods} members={members} leaderId={profile.id} initialMemberId={clientId} onPrepare={onPrepareSynchron}/>}
-  </details>
-  {activeProgram&&<details className="gg-pt-disclosure"><summary>Førebuing og framdrift</summary>
+  </>}
+  {activeProgram&&overviewTool==='prep'&&<>
    {nextClientSession&&<PTPreparation session={nextClientSession} references={previousPt} onReview={openResult}/>}
    {hasEquivalent()&&nextAppointment&&<button type="button" className="text-button" onClick={()=>openEvidence(nextClientSession)}>Kontroller tidlegare resultat</button>}
    {!nextClientSession&&nextAction.blocked&&<p>{nextAction.blocked.flowReason}</p>}
    <div className="pt2-acta-progress" aria-label="Framdrift i kundeplan">{clientSessions.filter(s=>!['rest','information'].includes(s.session_kind)).filter(s=>showAllProgress||s.status!=='completed'||flowRow(s.id)?.flowState==='review').slice(0,showAllProgress?undefined:3).map(s=><div className="pt2-acta-progress-row" key={s.id}><span className="pt2-acta-seq">{s.sequence_no}</span><strong>{s.title}</strong><Pill tone={s.status==='completed'?'success':''}>{flowRow(s.id)?.flowState==='review'?'Til vurdering':s.status==='completed'?'Registrert':flowRow(s.id)?.flowState==='ready'?'Klar':'Låst'}</Pill>{evidenceFor(s)&&<small className="pt-plan-evidence">{evidenceFor(s).before_launch?'Før lansering: ':'Tilsvarande: '}{evidenceFor(s).title}</small>}{sessionActions(s)}</div>)}<button type="button" className="text-button" onClick={()=>setShowAllProgress(v=>!v)}>{showAllProgress?'Vis neste økter':'Vis alle økter og framdrift'}</button></div>
-  </details>}
-  
-  <details className="gg-pt-disclosure"><summary>Progresjonar og tidlegare resultat</summary><SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>
-  <PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="overview" revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} onOpenFull={()=>followupTab('wodar')} onOpenReview={key=>{setAssignRequest(null);setFocusedPtReview(key);setTab('wodar')}}/></details>
+  </>}
+  {overviewTool==='history'&&<><SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>
+  <PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="overview" revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} onOpenFull={()=>followupTab('wodar')} onOpenReview={key=>{setAssignRequest(null);setFocusedPtReview(key);setTab('wodar')}}/></>}
+  </div>
  </div>}
  {canManageClients&&selectedMember&&tab==='wodar'&&<PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="full" actorId={officeMode?null:profile.id} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAssign={()=>openClientAssignment()} revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} initialReview={focusedPtReview} onReviewClosed={()=>setFocusedPtReview(null)}/>}
  {!canManageClients&&tab==='oversikt'&&<div className="pt2-grid">
