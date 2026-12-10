@@ -21,7 +21,8 @@ test('Fran round sequence is wire data, not an ambiguous textual rep dose',()=>{
  assert.deepEqual(p.parts[0].items.map(x=>x.roundReps),[[21,15,9],[21,15,9]]);
  assert.equal(p.parts[0].items[0].reps,null);
  w.timer_settings.workout_schema.items[1].levels.rx.reps='21';
- assert.equal(compileWatchPlan(w).parts[0].roundGoal,undefined);
+ // A fixed companion repeats unchanged in each explicit ladder round (see bruecke mixed-ladder regression).
+ assert.equal(compileWatchPlan(w).parts[0].roundGoal,3);
 });
 
 test('optional Garmin metrics preserve null/zero, reject fabricated or malformed values and do not change legacy result format',()=>{
