@@ -27,7 +27,10 @@ export function wodPartCopies({parts,blocks,items,name,userId,prescription,inten
    schema.items=schema.items.map((item,index)=>({...item,block_id:null,sort_order:index+1}))
    schema.custom_instructions=blockInstruction(first)||schema.custom_instructions||''
    const format=isEmomFormat(first.format)?'EMOM':first.format
-   const engine={...schema.wod_engine,scoring:scoreForWodFormat(format,first.combinationMode)}
+   const row=ownItems[0]
+   const maxDistance=format==='AMRAP'&&first.scoreMode==='distance'&&!first.samspel&&ownItems.length===1&&row?.row_unit==='s'&&Number(row.row_value)===Number(timer_settings.duration_seconds)&&Number(row.row_value)>0
+   if(maxDistance)schema.row_amrap_max_distance=true
+   const engine={...schema.wod_engine,scoring:maxDistance?{type:'distance',fields:['distance']}:scoreForWodFormat(format,first.combinationMode)}
    schema.wod_engine={...engine,blocks:[buildLegacyCompatibleBlock({format,items:schema.items,durationSeconds:timer_settings.duration_seconds,engine,interval:schema.interval})]}
    if(isEmomFormat(format)&&!first.samspel&&['all','rotate'].includes(first.emomLayout))schema.emom_layout=first.emomLayout
   }

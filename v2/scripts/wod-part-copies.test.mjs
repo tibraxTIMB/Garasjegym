@@ -44,3 +44,15 @@ test('validation admits one selected part without changing the normal composite 
  assert.equal(validateCompositeBlocks([{...emom,transitionMode:'manual'}],rows,{minimumParts:1}),'')
  assert.match(validateCompositeBlocks([emom],[],{minimumParts:1}),/legg til minst/)
 })
+
+test('a timed maximum-row copy keeps distance as its primary score; ordinary AMRAP keeps rounds and reps',()=>{
+ const blocks=[{id:'r',format:'AMRAP',minutes:4,scoreMode:'distance'},{id:'a',format:'AMRAP',minutes:4}]
+ const items=[{...item('r','Row',1),row_unit:'s',row_value:240,meters:null},item('a','Front Squat',2)]
+ const [row,other]=wodPartCopies({parts:[{blockIds:['r'],partLabel:'A'},{blockIds:['a'],partLabel:'B'}],blocks,items,name:'Fire gonger fire',userId:'owner'})
+ assert.equal(row.timer_settings.duration_seconds,240)
+ assert.equal(row.timer_settings.workout_schema.row_amrap_max_distance,true)
+ assert.deepEqual(row.timer_settings.workout_schema.wod_engine.scoring,{type:'distance',fields:['distance']})
+ assert.equal(row.timer_settings.workout_schema.items[0].meters,null)
+ assert.equal(other.timer_settings.workout_schema.row_amrap_max_distance,undefined)
+ assert.equal(other.timer_settings.workout_schema.wod_engine.scoring.type,'rounds_reps')
+})
