@@ -46,3 +46,65 @@ html[data-gg-design] .pt2.pt2-client-active .gg-pt-step-nav button.selected{bord
  html[data-gg-design] .gg-pt-compact-shell .pt2-customer-identity>.pt2-customer-person{grid-column:2;grid-row:1}
  html[data-gg-design] .gg-pt-compact-shell .pt2-customer-identity>button{grid-column:3!important;grid-row:1!important}
 }
+
+/* Home's orange action and green evidence, on the PT workspace's compact grid. */
+.pt2 .pt2-client-overview:has(.gg-pt-bento-grid){min-width:0;gap:7px!important}
+.pt2 .pt2-client-overview .gg-pt-bento-hero{position:relative;isolation:isolate;overflow:visible;min-width:0;gap:3px;padding:8px 11px;background:linear-gradient(115deg,#27372e,#152633)}
+.gg-pt-bento-hero>*:not(svg){position:relative;z-index:1}
+.gg-pt-bento-hero .gg-pt-tile-graphic{position:absolute;inset-inline-end:8px;inset-block-end:5px;width:clamp(55px,23%,100px);height:auto;fill:none;stroke:#a8c095;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.32;pointer-events:none}
+.gg-pt-tile-traces{opacity:.65}
+.pt2 .gg-pt-bento-hero>.primary-button{margin-top:2px;min-height:44px}
+.pt2 .gg-pt-bento-grid{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);grid-template-areas:"plan appointment" "plan review";gap:5px;align-items:stretch}
+.gg-pt-bento-tile{position:relative;box-sizing:border-box;display:grid;align-content:start;gap:2px;text-align:left;min-width:0;padding:6px 7px;border:1px solid #3a5157;border-radius:10px;background:#17262e;color:#e9eeed;font-size:.78rem;line-height:1.2;overflow-wrap:anywhere}
+.gg-pt-bento-tile strong{font-size:.84rem;font-weight:750}
+.gg-pt-bento-tile small{font-size:.69rem;color:#c3d0d0}
+.gg-pt-bento-eyebrow{display:flex;align-items:center;gap:4px;font-size:.63rem;letter-spacing:.02em;font-weight:750;color:#d3dcd8;min-width:0}
+.gg-pt-bento-eyebrow svg{flex-shrink:0;color:#e4a851}
+.gg-pt-bento-eyebrow svg:last-child:not(:first-child){margin-inline-start:auto}
+.gg-pt-tile-plan{grid-area:plan;background:linear-gradient(145deg,#203534,#172931);border-color:#496762}
+.gg-pt-tile-appointment{grid-area:appointment;cursor:pointer}
+.gg-pt-tile-review{grid-area:review;background:#23302e}
+.gg-pt-review-clear strong,.gg-pt-review-clear svg{color:#a7d7ae}
+.gg-pt-plan-steps{display:grid;gap:2px;margin-top:2px}
+.gg-pt-step-meter{display:flex;gap:3px;min-height:7px;margin:3px 0}
+.gg-pt-step-meter span{flex:1;min-width:0;border-radius:2px;background:#526166}
+.gg-pt-step-meter [data-step=registered]{background:#8fc79b}
+.gg-pt-step-meter [data-step=next]{background:#ebaa62}
+.gg-pt-step-meter [data-step=review]{background:repeating-linear-gradient(135deg,#e8bd74 0 3px,#7d5b35 3px 6px)}
+.gg-pt-plan-steps .gg-pt-plan-next{color:#f1bb79}
+.pt2 .gg-pt-bento-tile .text-button{display:flex;align-items:center;min-height:44px;gap:2px;padding:1px 0;font-size:.76rem;text-align:left;white-space:normal}
+.gg-pt-bento-tools{display:flex;gap:4px;min-width:0}
+.gg-pt-bento-tools button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1 1 0;min-width:0;min-height:44px;padding:3px 4px;border:1px solid #42585e;border-radius:8px;background:#17252d;color:#efeeea;font-size:.72rem;font-weight:700;line-height:1.05;white-space:normal}
+.gg-pt-bento-tools button svg{color:#dfac68;flex-shrink:0}
+.gg-pt-bento-tools button[aria-expanded=true]{border-color:#e8a65c;background:#342d22}
+.gg-pt-bento-tools button:focus-visible,.gg-pt-tile-appointment:focus-visible{outline:2px solid #f7c685;outline-offset:2px}
+.gg-pt-bento-reveal[hidden]{display:none!important}
+@media(max-width:420px) and (max-height:680px){
+ html[data-gg-design] .pt2.gg-pt-compact-shell:has(.gg-pt-bento-grid){gap:4px!important;padding-block:6px!important}
+ html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-bento-grid) .pt2-workspace-head h2{font-size:1rem}
+ html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-bento-grid)>.pt2-workspace-switch button{min-height:36px}
+ html[data-gg-design] .gg-pt-compact-shell:has(.gg-pt-bento-grid) .gg-pt-step-nav button{min-height:36px!important}
+ .pt2 .pt2-client-overview:has(.gg-pt-bento-grid){gap:4px!important}
+ .pt2 .pt2-client-overview .gg-pt-bento-hero{padding:5px 7px;gap:2px}
+ .pt2 .pt2-client-overview .gg-pt-bento-hero h3{font-size:1rem}
+ .pt2 .pt2-client-overview .gg-pt-bento-hero>small{font-size:.7rem}
+ .gg-pt-bento-tile{padding:4px 6px}
+ .gg-pt-bento-tools button svg{display:none}
+}
+@media(max-width:420px) and (max-height:680px){
+ /* Short portrait: workspace navigation remains one tap away under Meir;
+    no constrained content heights, so larger text can scroll normally. */
+ html[data-gg-design] .pt2.gg-pt-compact-shell:has(.gg-pt-bento-grid)>.pt2-workspace-switch{display:none!important}
+ html[data-gg-design] .pt2.gg-pt-compact-shell:has(.gg-pt-bento-grid)>.pt2-workspace-head{position:absolute!important;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+ html[data-gg-design] .pt2.gg-pt-compact-shell:has(.gg-pt-bento-grid) .gg-pt-bento-hero>.section-kicker{display:none}
+}
+
+/* Remove only duplicate global footer spacing on the interactive overview. Normal
+   document scrolling still works when a tool is opened or the screen is shorter. */
+@media(max-width:620px){
+ html[data-gg-design] .app-shell>.main:has(>.training-content .gg-pt-compact-shell .gg-pt-bento-grid){padding-block-end:calc(var(--gg-shell-nav-height,58px) + env(safe-area-inset-bottom,0px))!important}
+ .app-shell>.main:has(>.training-content .gg-pt-compact-shell .gg-pt-bento-grid)>footer{display:none}
+}
+@media(max-width:420px) and (max-height:680px){
+ .pt2 .pt2-client-overview .gg-pt-bento-hero{padding-block:7px!important}
+}

@@ -20,7 +20,7 @@ def stamp(n): return n.isoformat().replace("+00:00","Z")
 def encode(x): return base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip("=")
 
 def test(browser,role,width,mode):
-    context=browser.new_context(viewport={"width":width,"height":844},timezone_id="Europe/Oslo",locale="nn-NO",service_workers="block")
+    context=browser.new_context(viewport={"width":width,"height":568 if width==320 else 844},timezone_id="Europe/Oslo",locale="nn-NO",service_workers="block")
     user={"id":ACTOR,"aud":"authenticated","role":"authenticated","email":"synthetic@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
     expiry=int(max(time.time(),NOW.timestamp()))+3600
     token=encode({"alg":"HS256","typ":"JWT"})+"."+encode({"sub":ACTOR,"aud":"authenticated","role":"authenticated","exp":expiry})+".fixture"
@@ -67,7 +67,10 @@ def test(browser,role,width,mode):
         if n=="pt_programs" and mode!="empty":
             return reply([{"id":PLAN,"client_id":CLIENT,"title":"Syntetisk styrkeplan","status":"active","start_date":"2026-12-07","weeks":4,"flow_unlock_mode":"open","archived_at":None}])
         if n=="pt_program_sessions" and mode!="empty":
-            return reply([{"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}])
+            initial={"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}
+            previous={**initial,"id":"recorded","title":"Registrert økt","status":"completed","sequence_no":0}
+            later={**initial,"id":"remaining","title":"Neste veke","sequence_no":2,"week_no":2}
+            return reply([previous,initial,later] if mode=="plan_first" else [initial])
         if n=="pt_sessions":
             if role=="coach":rows=[x for x in fixture if x["client_id"]==CLIENT]
             else:rows=fixture[:]
@@ -96,8 +99,39 @@ def test(browser,role,width,mode):
     owner_nav=page.get_by_role("navigation",name="Oppfølging for Syntetisk kunde")
     expect(owner_nav).to_be_visible()
     if mode!="baseline":
+        panel=page.get_by_role("region",name="Plan og programmering")
+        expect(panel).to_be_visible()
+        toolbar=page.get_by_role("group",name="Verktøy for kunden")
+        expect(toolbar).to_be_visible()
+        expect(toolbar.get_by_role("button",name="Fleire handlingar")).to_have_attribute("aria-expanded","false")
         assert owner_nav.evaluate("(nav)=>getComputedStyle(nav).display==='flex'")
         assert owner_nav.evaluate("(nav)=>new Set([...nav.children].map(c=>Math.round(c.getBoundingClientRect().top))).size===1")
+        assert primary.locator("button.primary-button").count()==1
+        foot=page.get_by_role("navigation",name="Hovudnavigasjon")
+        if width<700:
+            area=toolbar.bounding_box()
+            assert area["y"]+area["height"] <= foot.bounding_box()["y"]+1, (width,area,foot.bounding_box())
+            scroll=toolbar.evaluate("""e=>{const list=[];for(let n=e;n;n=n.parentElement)if(n===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(n).overflowY))list.push([n.tagName,n.scrollHeight-n.clientHeight]);return list}""")
+            assert scroll and all(extra<=2 for _,extra in scroll),(width,scroll)
+            print(f"initial {width}px: toolbar above dock; layout scroll deltas {scroll}",flush=True)
+            if width==320:
+                owner_nav.get_by_role("button",name="Meir",exact=True).click()
+                if role=="admin":
+                    expect(page.get_by_role("button",name="PT-drift",exact=True)).to_be_visible()
+                    expect(page.get_by_role("button",name="Gruppetimar",exact=True)).to_be_visible()
+                owner_nav.get_by_role("button",name="Oversikt",exact=True).click()
+            if os.getenv("PT_STUDIO_CAPTURE_DIR") and width==320:
+                page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],"pt-bento-320-synthetic.png"))
+            if width==320 and role=="admin":
+                page.set_viewport_size({"width":320,"height":440})
+                assert page.evaluate("document.scrollingElement.scrollHeight>document.scrollingElement.clientHeight")
+                tools=toolbar.get_by_role("button",name="Fleire handlingar")
+                tools.click()
+                expect(page.get_by_role("button",name="Tildel WOD",exact=True)).to_be_visible()
+                tools.click()
+                page.set_viewport_size({"width":320,"height":568})
+                page.evaluate("window.scrollTo(0,0)")
+                print("440px height: natural scroll reaches the reveal; no scroll trap",flush=True)
     if role=="coach":assert coach_rosters and any("in.("+CLIENT+")" in (request or []) for request in coach_rosters),coach_rosters
     if mode=="baseline":
         expect(primary).to_contain_text("Første programøkt")
@@ -108,10 +142,13 @@ def test(browser,role,width,mode):
         expect(primary).to_contain_text("Første programøkt")
         expect(primary.get_by_role("button",name="Opna treningsplan")).to_be_visible()
         expect(page.get_by_role("region",name="Plan og programmering")).to_contain_text("Dagens nøyaktige PT-time")
+        meter=page.get_by_role("progressbar",name="Registrerte økter i planen")
+        expect(meter).to_have_attribute("aria-valuetext","1 av 3 økter registrerte")
+        assert meter.locator("span").evaluate_all("(steps)=>steps.map(s=>s.dataset.step)")==["registered","next","remaining"]
         expect(page.get_by_role("button",name="Opna WOD",exact=True)).to_have_count(0)
         assert primary.locator("button.primary-button").count()==1
         if os.getenv("PT_STUDIO_CAPTURE_DIR"):
-            page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],"pt-dashboard-synthetic-mobile.png"))
+            page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],"pt-bento-390-synthetic.png"))
         primary.get_by_role("button",name="Opna treningsplan").click()
         calendar=page.get_by_role("region",name="Treningskalender")
         expect(calendar.get_by_role("group",name="Vel dag i kalenderen").get_by_role("button")).to_have_count(7)
@@ -121,6 +158,9 @@ def test(browser,role,width,mode):
         assert calendar.get_by_role("button",name="Legg til økt 2026-12-07").is_visible()
     else:
         expect(primary).to_contain_text("Dagens nøyaktige PT-time")
+        if mode!="baseline":
+            expect(panel.get_by_role("button",name="PT-avtalar",exact=True)).to_contain_text("Sjå avtaleoversikta")
+            expect(panel.get_by_role("button",name="PT-avtalar",exact=True)).not_to_contain_text("Dagens nøyaktige PT-time")
         expect(primary).not_to_contain_text("Avlyst snarveg")
         expect(primary).not_to_contain_text("Framand snarveg")
         primary.get_by_role("button",name="Opna PT-time",exact=True).click()
@@ -135,6 +175,8 @@ def test(browser,role,width,mode):
         owner_nav.get_by_role("button",name="Oversikt",exact=True).click()
         plan=page.get_by_role("region",name="Plan og programmering")
         if mode=="empty":
+            expect(plan).to_contain_text("Ingen aktiv plan")
+            expect(plan.get_by_role("progressbar")).to_have_count(0)
             plan.get_by_role("button",name="Vel kurs eller plan").click()
             expect(page.locator(".pt2-plan-template-details")).to_have_attribute("open","")
         else:
@@ -146,7 +188,7 @@ def test(browser,role,width,mode):
             program.get_by_role("button",name="Lukk programmering",exact=True).click()
             expect(program).to_have_count(0)
             expect(page.get_by_role("button",name="Tildel WOD",exact=True)).to_have_count(0)
-            page.get_by_text("Fleire handlingar",exact=True).click()
+            page.get_by_role("button",name="Fleire handlingar",exact=True).click()
             page.get_by_role("button",name="Tildel WOD",exact=True).click()
             expect(page.get_by_role("dialog",name="Tildel WOD til Syntetisk kunde")).to_be_visible()
         assert any(has.get("status")==["in.(planned,published)"] and any(x.startswith("gte.") for x in has.get("starts_at",[])) for has in own_reads)
@@ -161,6 +203,7 @@ if __name__=="__main__":
         if os.getenv("PT_STUDIO_BASELINE")=="1":test(b,"coach",390,"baseline")
         else:
             test(b,"coach",320,"fixed")
+            test(b,"admin",320,"fixed")
             test(b,"admin",390,"fixed")
             test(b,"coach",1280,"empty")
             test(b,"admin",390,"plan_first")
