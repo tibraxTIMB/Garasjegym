@@ -300,6 +300,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const [partAddPicker,setPartAddPicker]=useState(false)
  const [warmupPicker,setWarmupPicker]=useState(false),[warmupInfo,setWarmupInfo]=useState(null),[partSettings,setPartSettings]=useState(null)
  const [zuendungId,setZuendungId]=useState('panzerbein'),[zuendungMode,setZuendungMode]=useState('individual')
+ const [copiedRowMax,setCopiedRowMax]=useState(false)
  const [selected,setSelected]=useState([]),[editingWodId,setEditingWodId]=useState(null),[name,setName]=useState(randomWodName()),[format,setFormat]=useState('AMRAP'),[libraryWods,setLibraryWods]=useState([]),[builderMode,setBuilderMode]=useState(assignedClientId?'library':'build'),[librarySearch,setLibrarySearch]=useState(''),[selectedLibraryWod,setSelectedLibraryWod]=useState(''),[classicChoice,setClassicChoice]=useState(''),[publishToMembers,setPublishToMembers]=useState(false),[libraryCategory,setLibraryCategory]=useState('standard'),[customLibraryCategory,setCustomLibraryCategory]=useState('')
  const [compositeBlocks,setCompositeBlocks]=useState(freshCompositeDraft),[activeBlockId,setActiveBlockId]=useState('a')
  const [minutes,setMinutes]=useState('20'),[durationSeconds,setDurationSeconds]=useState('0'),[notes,setNotes]=useState(''),[stimulus,setStimulus]=useState('Jamn intensitet · teknisk kvalitet · kontrollert tempo')
@@ -426,6 +427,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   officeSource.current=localCopy?null:w
   setOfficeReview(null);setOfficeApproved(false)
   const schema=w.timer_settings?.workout_schema||{}
+  setCopiedRowMax(schema.row_amrap_max_distance===true)
   setSamspel(samspelConfig(schema));setEquipmentPlan(schema.equipment_plan||{})
   const items=sortWodItems(getWodSchemaItems(schema))
   const engine=normalizeWodEngine(schema,{format:w.format});setParticipation(engine.participation);setCollaboration(engine.collaboration);setPartnerCount(String(engine.participant_count||3));setEditingWodId(copyMode||localCopy?null:w.id);setName(copyMode&&!localCopy&&!planContext?w.name+' (kopi)':w.name);const legacyFormat=w.format||'AMRAP';const emomMatch=/^EMOM(?: ([1-7]))?$/.exec(legacyFormat);const mappedFormat=isEmomFormat(legacyFormat)?'EMOM':legacyFormat==='Pyramid'?'Strength':legacyFormat==='Couplet / Triplet'?(schema.items?.filter(item=>!item.is_rest).length>=3?'Triplet':'Couplet'):legacyFormat==='Ladder / Death By'?(schema.ladder?.type==='Death By'?'Death By':'Ladder'):legacyFormat==='Intervall / Tabata'?(schema.interval?.work_seconds===20&&schema.interval?.rest_seconds===10?'Tabata':'Intervall'):legacyFormat;setFormat(mappedFormat);setPublishToMembers(!localCopy&&!copyMode&&canPublishWod&&!!w.is_published);const storedLibraryCategory=schema.library_category||(w.category==='warmup'?'warmup':'standard');const normalizedLibraryCategory=storedLibraryCategory==='daily'?'standard':storedLibraryCategory;const knownLibraryCategories=['warmup','standard','benchmark','assessment','rehab','recovery','other'];setLibraryCategory(knownLibraryCategories.includes(normalizedLibraryCategory)?normalizedLibraryCategory:'custom');setCustomLibraryCategory(knownLibraryCategories.includes(normalizedLibraryCategory)?'':normalizedLibraryCategory)
@@ -516,7 +518,8 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   const formatAdvice=isTimed&&emomLayout!=='all'&&selected.length&&selected.every(x=>!x.is_rest&&!String(x.minuteSlot||'').trim())&&commonWork>0&&commonWork<emomEverySeconds?intervalAdvice({format,periodSeconds:emomEverySeconds,durationSeconds:emomTotalSeconds,workSeconds:commonWork,restSeconds:emomEverySeconds-commonWork,exerciseCount:selected.length,rotating:true}):null
   function useIntervalAdvice(){if(!formatAdvice)return;setFormat('Intervall');setWorkSeconds(String(formatAdvice.workSeconds));setRestSeconds(String(formatAdvice.restSeconds));setRounds(String(formatAdvice.rounds));setIntervalExerciseCount(String(formatAdvice.exerciseCount));setNotice('Format endra. Øvingar og dosering er uendra; siste kvilepause er ikkje med i intervalltimeren.');setError('')}
   const isElapsedFormat=showSets||isLadder||isForTime||(isCoupletTriplet&&combinationMode!=='AMRAP')||isCustom||format==='Complex'
- const automaticScoring=scoreForWodFormat(format,combinationMode)
+ const standaloneRowMax=copiedRowMax&&isAmrap&&!samspel&&participation==='individual'&&selected.length===1&&isRow(selected[0])&&selected[0].rowUnit==='s'
+ const automaticScoring=standaloneRowMax?{type:'distance',fields:['distance']}:scoreForWodFormat(format,combinationMode)
  const architectParts=architectSections(compositeBlocks,selected,{composite:isComposite,format,category:libraryCategory,emomIntervalSeconds:isTimed?emomEverySeconds:null,seconds:isTimed?emomTotalSeconds:isAmrap||isForTime?Number(timeCap)*60:isInterval?intervalPlan?.totalSeconds:0})
  const activeArchitectPart=architectParts.find(p=>p.id===activeBlockId)||architectParts[0]
  const logicalParts=logicalArchitectParts(architectParts,compositeBlocks,isComposite)
@@ -609,7 +612,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  const architectIssues=selected.filter(x=>issueFor(x)).map(x=>({item:x,message:issueFor(x),part:architectParts.find(p=>p.group.some(y=>y.key===x.key))}))
  const automaticScoreLabel=isComposite?'Resultat per del · etter format':isDeathBy?'Fullførte rundar før fristen':SCORE_TYPES.find(item=>item.value===automaticScoring.type)?.label||'Repetisjonar'
  function loadClassicWod(){
-  setEmomLayout('legacy')
+  setCopiedRowMax(false);setEmomLayout('legacy')
   setEquipmentPlan({});setSamspel(null)
   const preset=CLASSIC_WODS.find(x=>x.name===classicChoice)
   if(!preset)return
@@ -628,7 +631,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   setPrescription('rx');setClassicChoice('');setWizardStep(2);setNotice(preset.name+' er lasta inn. Kontroller øvingar, RX-belastning og skalering før publisering.');setError('')
  }
  function applyImportedWod(parsed){
-  setEmomLayout('legacy')
+  setCopiedRowMax(false);setEmomLayout('legacy')
   const imported=parsed.items.filter(row=>row.exercise).map(row=>{
    const exercise=row.exercise
    const item={...blankItem(exercise),blockId:row.block_id||'a',minuteSlot:row.minuteSlot||''}
@@ -805,7 +808,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    setNotice('Ny rekkjefølgje er vist under og blir lagra i same rekkjefølgje.')
   }
   function randomWod(){
-  setEquipmentPlan({});setSamspel(null)
+  setCopiedRowMax(false);setEquipmentPlan({});setSamspel(null)
   const pool=exercises.filter(isMetconCandidate)
   if(!pool.length)return
   const chosen=shuffle(pool).slice(0,3+Math.floor(Math.random()*4))
@@ -814,7 +817,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   setName(suggestUniqueWodName());setNotes('');setStimulus('Jamn intensitet · god teknikk · hald att litt kapasitet')
   setNotice('Ny WOD er generert. Kontroller dosering og stimulus før publisering.');setError('')
  }
- function reset(){setReplaceKey(null);setStructuralUndo(null);setPartCopyIds([]);setPartCopyError('');
+ function reset(){setCopiedRowMax(false);setReplaceKey(null);setStructuralUndo(null);setPartCopyIds([]);setPartCopyError('');
   setEmomLayout('legacy');setEquipmentPlan({});setSamspel(null);setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setIntensity('2');setNotes('');setCustomInstructions('');setCustomUseSets(false);setCombinationMode('For Time');setStimulus('Jamn intensitet · teknisk kvalitet · kontrollert tempo')
   setName(suggestUniqueWodName());setWizardStep(0);setError('');setNotice('Økta er forkasta. Du kan byrja på nytt.')
  }
@@ -940,7 +943,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(draftKey&&wodSessionDraftKey(user.id,'fresh-wod')!==draftKey)throw new Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
     const savedFormat=isTimed?'EMOM':format
    const schema={
-    version:6,format:savedFormat,...(isTimed&&!samspel&&['all','rotate'].includes(emomLayout)?{emom_layout:emomLayout}:{}),composite_blocks:isComposite?compositeBlocksWithItems.map(block=>({...block,duration_seconds:compositeBlockDuration(block,block.itemsCount)})):null,library_category:libraryCategory==='custom'?(customLibraryCategory.trim()||'other'):libraryCategory,intensity:Number(intensity),warmup_plan:libraryCategory==='warmup'?{version:1,sections:[{id:'specific_prep',title:'Felles oppvarming',purpose:'Gradvis førebuing mot hovud-WOD sin stimulus og rørsleform',items:selected.filter(x=>!x.is_rest&&x.warmup_phase!=='movement_rehearsal').map(x=>x.name)},{id:'movement_rehearsal',title:'Fri teknisk innøving',purpose:'Individuell øving på hovudrørsla med lette vekter for å finne rett arbeidsnivå',items:selected.filter(x=>!x.is_rest&&x.warmup_phase==='movement_rehearsal').map(x=>x.name)}],main_stimulus:stimulus,coach_guidance:'Start lett. Auk gradvis belastninga individuelt til planlagt arbeidsvekt for hovud-WOD.'}:null,analysis:analyseWorkout(selected,Number(isAmrap?timeCap:minutes)||0),structure:isStationCircuit?'station_circuit':(showSets||format==='Complex')?'strength':isTimed?'interval_clock':isInterval?'interval':isAmrap||isForTime||isLadder?'metcon':'custom',
+    version:6,format:savedFormat,...(standaloneRowMax?{row_amrap_max_distance:true}:{}),...(isTimed&&!samspel&&['all','rotate'].includes(emomLayout)?{emom_layout:emomLayout}:{}),composite_blocks:isComposite?compositeBlocksWithItems.map(block=>({...block,duration_seconds:compositeBlockDuration(block,block.itemsCount)})):null,library_category:libraryCategory==='custom'?(customLibraryCategory.trim()||'other'):libraryCategory,intensity:Number(intensity),warmup_plan:libraryCategory==='warmup'?{version:1,sections:[{id:'specific_prep',title:'Felles oppvarming',purpose:'Gradvis førebuing mot hovud-WOD sin stimulus og rørsleform',items:selected.filter(x=>!x.is_rest&&x.warmup_phase!=='movement_rehearsal').map(x=>x.name)},{id:'movement_rehearsal',title:'Fri teknisk innøving',purpose:'Individuell øving på hovudrørsla med lette vekter for å finne rett arbeidsnivå',items:selected.filter(x=>!x.is_rest&&x.warmup_phase==='movement_rehearsal').map(x=>x.name)}],main_stimulus:stimulus,coach_guidance:'Start lett. Auk gradvis belastninga individuelt til planlagt arbeidsvekt for hovud-WOD.'}:null,analysis:analyseWorkout(selected,Number(isAmrap?timeCap:minutes)||0),structure:isStationCircuit?'station_circuit':(showSets||format==='Complex')?'strength':isTimed?'interval_clock':isInterval?'interval':isAmrap||isForTime||isLadder?'metcon':'custom',
     duration_minutes:isComposite?Math.ceil(compositeTotalSeconds(compositeBlocksWithItems)/60):(isAmrap||isTimed||(isCoupletTriplet&&combinationMode!=='Open'))?(isTimed?Math.ceil(emomTotalSeconds/60):Number(timeCap))||null:null,time_cap_minutes:isAmrap?(Number(timeCap)||null):((isForTime||format==='Ladder'||showSets||(isCoupletTriplet&&combinationMode!=='Open'))&&Number(timeCap)>0?Number(timeCap):null),time_cap_seconds:isAmrap?(Number(timeCap)>0?Number(timeCap)*60:null):((isForTime||format==='Ladder'||showSets||(isCoupletTriplet&&combinationMode!=='Open'))&&Number(timeCap)>0?Number(timeCap)*60:null),combination_mode:isCoupletTriplet?combinationMode:null,
     rounds:isStationCircuit?Number(stationRounds):isInterval?Number(rounds):isForTime||format==='Ladder'?Number(rounds)||null:null,
      interval_exercise_count:isInterval?Number(intervalExerciseCount):null,
@@ -1030,7 +1033,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     if(officeMode&&(!savedWodId||!Object.entries(wodPayload).filter(([k])=>k!=='created_by').every(([k,v])=>same(savedWod[k],v))))throw Error('Etterkontrollen av WOD avvik. Opna biblioteket før nytt forsøk.')
    }
    setNotice(assignedClientId?(canPublishWod&&shouldPublish?'WOD er publisert og tildelt kunden.':'Privat WOD er lagra og tildelt kunden.'):editingWodId?'WOD-en er oppdatert.':canPublishWod&&shouldPublish?'WOD lagra i biblioteket og publisert for medlemmene.':'WOD lagra i det interne biblioteket som utkast.')
-   setPartCopyIds([]);setPartCopyError('');setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setLibraryCategory('standard');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
+   setCopiedRowMax(false);setPartCopyIds([]);setPartCopyError('');setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setLibraryCategory('standard');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
   }catch(e){(copyParts?setPartCopyError:setError)(e.message||'Kunne ikkje lagra WOD.')}finally{officeSaveLock.current=false;setBusy(false)}
  }
   function chooseFormat(item,advance=true){
@@ -1039,7 +1042,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(changed&&isComposite&&item!==COMPOSITE_FORMAT&&selected.length){setError('Samansett kladd har øktdelar. Endra format på den aktive delen for å bevara dei, eller start ein ny kladd.');return}
    setFormat(item);setError('');setNotice('');if(item===COMPOSITE_FORMAT&&changed){setSamspel(null);setParticipation('individual');setCollaboration('solo');setPartnerCount('2')}
    if(changed){
-    setEmomLayout('legacy');
+    setEmomLayout('legacy');setCopiedRowMax(false);
     if(mobileFlow&&isEmomFormat(item)&&participation!=='individual')setCollaboration('synchronized')
     if(['Strength','Superset','Complex','Eigen økt','Ladder','Death By'].includes(item)){setTimeCap('');setTimeCapSeconds('0')}
     else if(['For Time','Chipper','Couplet','Triplet'].includes(item)&&!timeCap){setTimeCap('20')}

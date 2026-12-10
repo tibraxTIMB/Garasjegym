@@ -168,6 +168,13 @@ function query(table) {
     if(scenario()==='audit-builder-warmup'&&table==='wods'){
       const key='gg.audit.wod-copies',calls=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select')return {data:[...rowsFor(table),...calls.flat()].filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='update'&&new URLSearchParams(location.search).get('edit-copy')){
+        const chosen=calls.flat().filter(row=>filters.every(fn=>fn(row)))
+        if(chosen.length!==1)return {data:[],error:null}
+        const row={...chosen[0],...input}
+        sessionStorage.setItem(key,JSON.stringify(calls.map(batch=>batch.map(x=>x.id===row.id?row:x))))
+        return {data:[row],error:null}
+      }
       if(operation==='insert'&&Array.isArray(input)){
         const rows=input.map(row=>({...row,id:crypto.randomUUID(),is_archived:false}))
         sessionStorage.setItem(key,JSON.stringify([...calls,rows]));return {data:rows,error:null}
