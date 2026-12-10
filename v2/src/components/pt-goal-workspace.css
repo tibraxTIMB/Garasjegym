@@ -1,0 +1,41 @@
+.gg-goal-workspace{display:grid;gap:.56rem;min-inline-size:0}
+.gg-goal-header,.gg-goal-hero-head,.gg-goal-date,.gg-goal-actions{display:flex;align-items:center;gap:.48rem;flex-wrap:wrap}
+.gg-goal-header{justify-content:space-between}
+.gg-goal-header h3,.gg-goal-hero h4,.gg-goal-disclosure h4{margin:0}
+.gg-goal-header button,.gg-goal-actions button{min-block-size:44px}
+.gg-goal-overview,.gg-goal-hero,.gg-goal-empty,.gg-goal-disclosure{padding:.6rem .66rem;border:1px solid var(--border,#555b64);border-radius:.76rem;background:var(--panel-soft,#282b31)}
+.gg-goal-track{display:flex;gap:3px;height:6px}
+.gg-goal-track span{border-radius:10px;min-inline-size:4px;background:var(--goal-colour)}
+.gg-goal-overview [data-status=active]{--goal-colour:#ffb562}
+.gg-goal-overview [data-status=achieved]{--goal-colour:#6ed6a2}
+.gg-goal-overview [data-status=paused]{--goal-colour:#aab3c4}
+.gg-goal-overview ul{list-style:none;margin:.45rem 0 0;padding:0;display:flex;gap:.35rem .8rem;flex-wrap:wrap;font-size:.76rem}
+.gg-goal-overview li{display:flex;align-items:center;gap:.26rem}
+.gg-goal-overview li svg,.gg-goal-hero-head svg{color:var(--goal-colour,#ffb562)}
+.gg-goal-hero{display:grid;gap:.42rem;border-inline-start:3px solid var(--accent,#ffb562);overflow-wrap:anywhere}
+.gg-goal-hero-head,.gg-goal-date{font-size:.76rem}
+.gg-goal-hero h4{font-size:clamp(1rem,3vw,1.38rem)}
+.gg-goal-values{display:flex;gap:.48rem;flex-wrap:wrap;align-items:center;margin:0}
+.gg-goal-values div{min-inline-size:5.2rem;padding:.25rem .4rem;border-radius:.45rem;background:var(--surface,#202329)}
+.gg-goal-values dt{font-size:.7rem}
+.gg-goal-values dd{margin:0;font-size:.93rem;font-weight:750}
+.gg-goal-disclosure>summary,.gg-goal-row>summary{cursor:pointer;min-block-size:36px;align-content:center;font-weight:650}
+.gg-goal-disclosure>summary svg{vertical-align:text-bottom}
+.gg-goal-disclosure section{margin-block-start:.55rem}
+.gg-goal-row{border-top:1px solid var(--border,#555b64)}
+.gg-goal-row>summary{display:flex;align-items:center;gap:.43rem;min-block-size:44px;padding:.28rem .1rem;overflow-wrap:anywhere}
+.gg-goal-row>summary small,.gg-goal-empty small{display:block;font-size:.74rem}
+.gg-goal-row>summary svg{flex:none}
+.gg-goal-row-details{display:grid;gap:.36rem;margin-block-end:.35rem}
+.gg-goal-empty{display:flex;align-items:center;gap:.48rem}
+.gg-goal-form .pt2-form-grid{margin-block:.3rem}
+.gg-goal-row>summary .gg-goal-chevron{margin-inline-start:auto}
+.gg-goal-row[open]>summary .gg-goal-chevron{rotate:90deg}
+html[data-gg-design] .gg-goal-header button,html[data-gg-design] .gg-goal-actions button{min-height:44px!important}
+@media(max-width:430px){
+ html[data-gg-design] .pt2.gg-pt-compact-shell[data-pt-view="mål"]>.pt2-workspace-switch{display:none!important}
+ html[data-gg-design] .pt2.gg-pt-compact-shell[data-pt-view="mål"]>.pt2-workspace-head{position:absolute!important;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+ .gg-goal-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem}
+ .gg-goal-header h3{font-size:clamp(.98rem,3.5vw,1.2rem)}
+ html[data-gg-design] .gg-goal-header button{width:auto!important;min-width:0!important;padding-inline:.56rem}
+}
