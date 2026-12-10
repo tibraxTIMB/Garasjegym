@@ -1,6 +1,6 @@
-import {lazy,Suspense,useEffect,useMemo,useRef,useState} from 'react'
+import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
-import {ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
+import {Activity,ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import TrainingDistribution from './TrainingDistribution.jsx'
 import PTPreparation from './PTPreparation.jsx'
@@ -9,6 +9,7 @@ import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
 import {synchronWodTargets} from '../lib/synchronPreparation.js'
 import {savedPlanPrescription,planWodDisplayName} from '../lib/ptPreparationHistory.js'
 import './pt-client-followup.css'
+import './pt-wod-hub.css'
 
 const WodBuilder=lazy(()=>import('./WodBuilder.jsx'))
 const completedStatus=status=>['completed','done','finished'].includes(String(status||'').toLowerCase())
@@ -23,11 +24,14 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const [frequencyResults,setFrequencyResults]=useState(null),[frequencyBusy,setFrequencyBusy]=useState(false),[frequencyPartial,setFrequencyPartial]=useState(false)
  const frequencyGeneration=useRef(0)
  useEffect(()=>{frequencyGeneration.current++;setFrequencyResults(null);setFrequencyBusy(false);setFrequencyPartial(false);return()=>{frequencyGeneration.current++}},[clientId,revisionToken])
- const [loading,setLoading]=useState(false)
+ const [loading,setLoading]=useState(!!clientId)
  const [error,setError]=useState('')
  const [revision,setRevision]=useState(0)
  const cancelLock=useRef(false),[cancelling,setCancelling]=useState(null),[actionError,setActionError]=useState('')
  const [showAssign,setShowAssign]=useState(false)
+ const [hubPanel,setHubPanel]=useState(null)
+ const hubPanelId=useId()
+ useEffect(()=>setHubPanel(null),[clientId])
  const [openedReview,setOpenedReview]=useState(null)
  const [replayMode,setReplayMode]=useState(null),[replayNotice,setReplayNotice]=useState('')
  useEffect(()=>{
@@ -57,6 +61,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    ...session,wodName:planWodDisplayName(session,wods.find(w=>w.id===session.wod_id))
  })),[planSessions,wods])
  const preview=mode==='overview'
+ const compactHub=mode==='full'&&typeof onAssign==='function'&&!!actorId
  async function loadFrequencyResults(){
   if(frequencyBusy||loading||error)return
   const ticket=++frequencyGeneration.current
@@ -128,6 +133,45 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
     onClose={()=>{setOpenedReview(null);onReviewClosed()}}/>
    {replayNotice&&<p role="status" className="auth-message">{replayNotice}</p>}
    {replayMode&&replayWod&&actorId&&createPortal(<LibraryTrainingEntry key={clientId+':'+replayMode} wod={replayWod} mode={replayMode} members={[{id:clientId,display_name:clientName}]} actorId={actorId} initialMemberId={clientId} initialShared={replayMode==='now'} replay onPrepareSynchron={onPrepareSynchron} onClose={()=>setReplayMode(null)} onSaved={message=>{setReplayMode(null);setReplayNotice(message);onReplaySaved?.()}}/>,document.body)}
+  </section>
+ }
+ if(compactHub){
+  const next=activeAssignments.find(row=>row.status==='in_progress')||activeAssignments[0]
+  const availableResults=doneAssignments.filter(row=>row.workout_log_id).length
+  function toggle(panel){
+   if(hubPanel===panel){setHubPanel(null);return}
+   setHubPanel(panel)
+   if(panel==='analysis'&&frequencyResults===null&&!frequencyBusy)loadFrequencyResults()
+  }
+  const tile=(id,label,Icon,value,description)=> <button key={id} type="button" className={'gg-pt-wod-tile gg-pt-wod-'+id} aria-label={label} aria-describedby={hubPanelId+'-'+id+'-detail'} aria-expanded={hubPanel===id} aria-controls={hubPanelId} disabled={loading||!!error} onClick={()=>toggle(id)}>
+   <span className="gg-pt-wod-tile-label"><Icon size={15} aria-hidden="true"/>{label}<ArrowRight size={13} aria-hidden="true"/></span>
+   <span id={hubPanelId+'-'+id+'-detail'} className="gg-pt-wod-tile-detail">{value!=null&&<strong>{loading?'…':error?'–':value}</strong>}<small>{!loading&&!error&&description}</small></span>
+  </button>
+  return <section className="ptfollow ptfollow-full gg-pt-wod-hub" aria-label={'PT-tildelte WOD-ar for '+clientName}>
+   <header className="gg-pt-wod-hero">
+    <svg aria-hidden="true" viewBox="0 0 92 58"><path d="M12 42h22v-9H12zM45 52h22v-20H45zM74 45h12V22H74zM8 21l18-9 12 5 15-11m0 0h-8m8 0v8"/></svg>
+    <div><span className="section-kicker">KUNDEOPPFØLGING</span><h3>WOD-ar og resultat</h3></div>
+    <button type="button" className="primary-button" onClick={onAssign}><Plus size={16} aria-hidden="true"/> Tildel WOD</button>
+   </header>
+   {actionError&&<p role="alert" className="auth-error">{actionError}</p>}
+   {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
+   {error&&<div role="alert" className="auth-error">{error}<button type="button" className="text-button" onClick={()=>setRevision(x=>x+1)}>Prøv igjen</button></div>}
+   <div className="gg-pt-wod-tiles" role="group" aria-label="Vel tildelingar, resultat eller analyse">
+    {tile('active','Aktive tildelingar',Dumbbell,activeAssignments.length,next?.wods?.name||(next?'Sjå tildelingane':'Ingen aktive tildelingar'))}
+    {tile('results','Resultat',CheckCircle2,availableResults,doneAssignments.length?'Frå direkte tildelingar':'Ingen registrerte resultat')}
+    {tile('program','WOD-ar i planen',ClipboardList,programWods.length,programWods.length?'Frå PT-planane':'Ingen planlagde WOD-ar')}
+    {tile('analysis','Treningsfordeling',Activity,null,'Analyse av PT-øktene')}
+   </div>
+   <div id={hubPanelId} className="gg-pt-wod-panel" hidden={!hubPanel||loading||!!error}>
+    {!loading&&!error&&hubPanel==='active'&&<section className="ptfollow-section" aria-label="Klare og pågåande tildelingar"><header><h4>Klare og pågåande tildelingar</h4><button type="button" className="text-button" onClick={()=>setRevision(x=>x+1)}><RefreshCw size={14} aria-hidden="true"/> Oppdater</button></header>{shownActive.length?shownActive.map(renderAssignment):<p className="ptfollow-empty">Ingen aktive WOD-tildelingar.</p>}</section>}
+    {!loading&&!error&&hubPanel==='results'&&<section className="ptfollow-section" aria-label="Resultat frå direkte tildelingar"><h4>Resultat frå direkte tildelingar</h4>{shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen registrerte tildelingar.</p>}</section>}
+    {!loading&&!error&&hubPanel==='program'&&<section className="ptfollow-section" aria-label="WOD-ar i PT-planar"><h4>WOD-ar i PT-planar</h4>{shownProgram.length?shownProgram.map(renderProgram):<p className="ptfollow-empty">Ingen WOD-ar i PT-planane.</p>}</section>}
+    {!loading&&!error&&hubPanel==='analysis'&&<div className="gg-pt-distribution">
+     {frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}
+     <TrainingDistribution plans={planSessions} assignments={assignments} logs={frequencyResults||[]} coach ready={frequencyResults!==null} onOpenWorkout={log=>{if(log._frequencyReference)setOpenedReview(log._frequencyReference)}} partial={assignments.length>=150||frequencyPartial||frequencyResults===null}/>
+     <button type="button" className="text-button" disabled={frequencyBusy} onClick={loadFrequencyResults}>Oppdater dokumenterte resultat</button>
+    </div>}
+   </div>
   </section>
  }
  return <section className={'ptfollow ptfollow-'+mode} aria-label={'PT-tildelte WOD-ar for '+clientName}>

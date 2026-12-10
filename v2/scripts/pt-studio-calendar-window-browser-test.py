@@ -119,6 +119,21 @@ def test(browser,role,width,mode):
                 if role=="admin":
                     expect(page.get_by_role("button",name="PT-drift",exact=True)).to_be_visible()
                     expect(page.get_by_role("button",name="Gruppetimar",exact=True)).to_be_visible()
+                tool_hub=page.get_by_role("region",name="Fleire PT-verktøy")
+                expect(tool_hub).to_be_visible()
+                expect(tool_hub.get_by_role("button")).to_have_count(6)
+                for label,heading in [
+                    ("PT-avtalar","Kunden sine PT-avtalar"),("Meldingar","PT-dialog"),
+                    ("Mål og fokus","Kunden sine mål"),("Trenarnotat","Trenarnotat"),
+                    ("Statussjekkar","Statussjekkar"),("Kartlegging og svar","Kartleggingshistorikk for Syntetisk kunde"),
+                ]:
+                    tile=tool_hub.get_by_role("button",name=label,exact=label!="PT-avtalar")
+                    expect(tile).to_be_visible()
+                    assert tile.bounding_box()["height"]>=44
+                    tile.click()
+                    expect(page.get_by_role("heading",name=heading,exact=True)).to_be_visible()
+                    owner_nav.get_by_role("button",name="Meir",exact=True).click()
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
                 owner_nav.get_by_role("button",name="Oversikt",exact=True).click()
             if os.getenv("PT_STUDIO_CAPTURE_DIR") and width==320:
                 page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],"pt-bento-320-synthetic.png"))
