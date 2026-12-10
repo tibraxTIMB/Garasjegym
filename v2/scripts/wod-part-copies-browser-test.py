@@ -93,6 +93,19 @@ def four_amrap(page):
     for letter in "ABCD":
         expect(button(timeline,"Endra format og tid for Del "+letter)).to_have_count(1)
     button(timeline,"Del B · AMRAP").tap()
+    if page.viewport_size["width"] <= 390:
+        geometry=page.locator(".gg-part-workbench").evaluate("""box => {
+          const bounds = node => node.getBoundingClientRect();
+          const actions = [...box.querySelectorAll('.gg-exercise-actions > button')].map(bounds);
+          const parts = [...box.querySelectorAll('.gg-part-chip > button')].map(bounds);
+          return {rail:bounds(box.querySelector('.gg-logical-parts')).height,
+            rows: new Set(actions.map(b => Math.round(b.top))).size,
+            controls:[...actions,...parts].map(b => [b.width,b.height]),
+            doseAt:bounds(document.querySelector('.gg-compact-dose-grid')).top+scrollY};
+        }""")
+        assert geometry["rail"] <= 100 and geometry["rows"] == 1, geometry
+        assert all(w >= 44 and h >= 44 for w,h in geometry["controls"]), geometry
+        assert geometry["doseAt"] < 680, geometry
     button(timeline,"Endra format og tid for Del B").tap()
     advanced=page.get_by_role("dialog",name="Format og tid for øktdelen")
     expect(advanced.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
@@ -127,7 +140,7 @@ def four_amrap(page):
 with sync_playwright() as pw:
     chrome=os.environ.get("CHROMIUM_PATH")
     browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-    for width,height,journey in [(390,844,run),(768,1024,run),(390,844,four_amrap),(768,1024,four_amrap)]:
+    for width,height,journey in [(390,844,run),(768,1024,run),(320,640,four_amrap),(390,844,four_amrap),(768,1024,four_amrap)]:
         context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
         external=[]; errors=[]
         def local_only(route):
