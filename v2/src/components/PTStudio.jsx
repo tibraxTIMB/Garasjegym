@@ -268,7 +268,16 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    else if(canManageClients){setMembers(results[0].data);setVerifiedRosterScope(rosterScope);setClientId(id=>id&&results[0].data.some(m=>m.id===id)?id:'')}
    const readable=index=>!results[index].error&&Array.isArray(results[index].data)
    setWorklistReads({scope:rosterScope,checkins:readable(6),plans:readable(4)&&readable(5)})
-   if(loadErrors.length){setError(loadErrors.join(' · '));if(preserveOnError)return}
+   if(loadErrors.length){
+    setError(loadErrors.join(' · '))
+    if(preserveOnError){
+     // Successful plan/check-in refreshes must not be discarded because
+     // another source failed after a confirmed write.
+     if(readable(4)&&readable(5)){setPrograms(results[4].data);setSessions(results[5].data)}
+     if(readable(6))setCheckins(results[6].data)
+     return
+    }
+   }
    setIntakes(results[1].data||[]);setGoals(results[2].data||[]);setTemplates(results[3].data||[])
    setPrograms(results[4].data||[]);setSessions(results[5].data||[]);setCheckins(results[6].data||[]);setWods(results[7].data||[])
     setRankCounts(results[8].error?null:Object.fromEntries((results[8].data||[]).map(row=>[row.member_id,Number(row.workout_count)||0])))
