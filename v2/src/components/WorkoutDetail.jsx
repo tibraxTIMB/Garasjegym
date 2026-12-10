@@ -411,7 +411,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
     </>}
    </div>
    {!editing&&!workout.detailLoading&&!workout.detailError&&<footer className="workout-detail-delete-footer"><button type="button" disabled={deleting} onClick={deleteWorkout}><Trash2 size={17}/> {deleting?'Slettar …':'Slett feilregistrert økt'}</button><small>Fjern økta og PR-resultata frå denne gjennomføringa.</small></footer>}
-   {editing&&inputPad.active&&<ResultInputPad pad={inputPad}/>}
+   {(editing||pendingDistances.length>0)&&inputPad.active&&<ResultInputPad pad={inputPad}/>}
    {editing&&<footer className="workout-detail-footer"><button type="button" className="workout-detail-cancel" disabled={saving} onClick={cancelEdit}><X size={17}/> Avbryt</button><button type="submit" form="workout-detail-edit-form" className="workout-detail-save" disabled={saving}>{saving?<LoaderCircle className="spin" size={16}/>:<Save size={17}/>} {saving?'Lagrar …':'Lagre endringar'}</button></footer>}
   </section></ResultInputContext.Provider>
  </div>
