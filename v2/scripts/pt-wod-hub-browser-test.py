@@ -19,7 +19,7 @@ def payload(value):
     return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
 
-def test(browser, viewport, empty):
+def test(browser, viewport, empty, check_feedback=False):
     width, height = viewport
     context=browser.new_context(viewport=dict(width=width,height=height),has_touch=True,locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block")
     user=dict(id=ACTOR,aud="authenticated",role="authenticated",email="fixture@example.test",created_at="2026-01-01T00:00:00Z",app_metadata={"provider":"email"},user_metadata={},identities=[])
@@ -39,6 +39,8 @@ def test(browser, viewport, empty):
     assignments=[assignment(ACTIVE,active_wod,"assigned"),assignment(DONE,done_wod,"completed",log=LOG),assignment(OTHER,foreign_wod,"completed",owner=OTHER,log=OTHER)]
     program_session=dict(id=TRAINING,program_id=PLAN,title="Programdag",status="planned",wod_id=plan_wod["id"],session_kind="training",week_no=1,day_no=4,sequence_no=1,archived_at=None,workout_snapshot={"wod_title":plan_wod["name"]})
     requests, errors, reads, writes, scoped=[],[],[],[],[]
+    feedback_sends=[]
+    prior_feedback=dict(id="old-message",body="Syntetisk tidlegare råd",dosing="discuss",created_at=NOW.isoformat())
     def route(r):
         req=r.request;u=urlparse(req.url);name=u.path.rsplit("/",1)[-1];q=parse_qs(u.query)
         if req.url.startswith(ORIGIN+"/"):return r.continue_()
@@ -52,7 +54,14 @@ def test(browser, viewport, empty):
         if req.method=="POST" and name=="get_pt_wod_result":
             body=req.post_data_json;reads.append(body)
             if body!={"p_assignment_id":DONE,"p_program_session_id":None}:return reply({"message":"Wrong synthetic reference"},403)
-            return reply(dict(id=LOG,title=done_wod["name"],format="AMRAP",workout_date="2026-12-10",score_rounds=3,result_data={"completed":True,"participation_verified":"individual"}))
+            return reply(dict(id=LOG,title=done_wod["name"],format="AMRAP",workout_date="2026-12-10",score_rounds=3,result_data={"completion_status":"incomplete","completed":False,"participation_verified":"individual","split_seconds":[40,44]}))
+        if check_feedback and req.method=="POST" and name=="send_pt_wod_feedback":
+            feedback_sends.append(req.post_data_json)
+            if len(feedback_sends)==1:return reply({"message":"Syntetisk sendefeil"},403)
+            return reply("new-message")
+        if check_feedback and req.method=="GET" and name=="pt_wod_feedback":
+            assert q.get("assignment_id")==["eq."+DONE],q
+            return reply({"message":"Syntetisk lesefeil"},500) if len(feedback_sends)==2 else reply([prior_feedback])
         if req.method!="GET":writes.append((req.method,name));return reply({},403)
         if name=="user":return reply(user)
         if name=="profiles":
@@ -110,6 +119,39 @@ def test(browser, viewport, empty):
         result_lane.get_by_role("button",name="Sjå resultat").tap()
         expect(page.get_by_role("heading",name=done_wod["name"])).to_be_visible()
         expect(page.get_by_role("button",name="Lukk resultat")).to_be_visible()
+        if check_feedback:
+            view=page.locator(".ptreview")
+            expect(view.locator('[aria-label="Gjennomføringsstatus"]')).to_have_text("Delvis gjennomført")
+            evidence=view.get_by_text("Øktdetaljar",exact=True)
+            expect(view.get_by_text("Rundetider og disponering",exact=True)).not_to_be_visible()
+            expect(view.get_by_text("Syntetisk tidlegare råd",exact=True)).not_to_be_visible()
+            cta=view.get_by_role("button",name="Gje tilbakemelding",exact=True)
+            assert cta.bounding_box()["y"]<evidence.bounding_box()["y"]
+            cta.tap()
+            note=view.get_by_role("textbox",name="Personleg tilbakemelding")
+            send=view.get_by_role("button",name="Send til kunden")
+            expect(send).to_be_disabled()
+            message="Prøv ein rolegare start i neste økt."
+            note.fill(message)
+            view.get_by_role("button",name="Lukk kladden").tap()
+            expect(view.get_by_text("Kladd · ikkje sendt")).to_be_visible()
+            view.get_by_role("button",name="Hald fram med kladden").tap()
+            expect(note).to_have_value(message)
+            send.tap()
+            confirm=page.get_by_role("alertdialog",name="Send tilbakemelding?")
+            confirm.get_by_role("button",name="Avbryt").tap()
+            assert not feedback_sends
+            send.tap()
+            confirm.get_by_role("button",name="Send",exact=True).tap()
+            expect(view.get_by_role("alert")).to_contain_text("Syntetisk sendefeil")
+            expect(note).to_have_value(message)
+            send.tap()
+            confirm.get_by_role("button",name="Send",exact=True).tap()
+            expect(view.get_by_text("Tilbakemeldinga er sendt",exact=False)).to_contain_text("kunne ikkje oppdaterast")
+            expect(note).not_to_be_visible()
+            view.get_by_role("button",name="Gje tilbakemelding",exact=True).tap()
+            expect(note).to_have_value("")
+            assert len(feedback_sends)==2 and feedback_sends==[dict(p_feedback_text=message,p_dosing="discuss",p_assignment_id=DONE,p_program_session_id=None)]*2, feedback_sends
         page.get_by_role("button",name="Lukk resultat").tap()
         expect(result_lane).to_contain_text(done_wod["name"])
     hub.get_by_role("button",name="WOD-ar i planen",exact=True).tap()
@@ -126,5 +168,5 @@ if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
         for viewport,empty in [((320,568),False),((390,844),False),((390,844),True),((1280,900),False)]:
-            test(browser,viewport,empty)
+            test(browser,viewport,empty,check_feedback=viewport in ((390,844),(1280,900)) and not empty)
         browser.close()

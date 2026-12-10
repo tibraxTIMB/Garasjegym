@@ -52,6 +52,9 @@ def test(browser,role,width,mode):
         n=u.path.rsplit("/",1)[-1]
         if n=="user":return reply(user)
         if n=="wods":return reply(old_wod if single else [old_wod])
+        if n=="pt_program_templates" and mode.startswith("plan_"):
+            return reply([{"id":"mal-1","title":"Syntetisk basismal","template_type":"training_plan","weeks":4,
+                "sessions_per_week":2,"sessions":[{"title":"Syntetisk maløkt","session_kind":"training"}],"focus_areas":["Styrke"]}])
         if n=="profiles":
             if q.get("role")==["eq.member"]:
                 if role=="coach":
@@ -64,13 +67,13 @@ def test(browser,role,width,mode):
         if n=="pt_coaches":return reply({"id":"fixture-coach"} if single else [{"id":"fixture-coach"}]) if role=="coach" and q.get("user_id")==["eq."+ACTOR] else reply(None if single else [])
         if n=="pt_client_assignments" and q.get("coach_user_id")==["eq."+ACTOR] and q.get("status")==["eq.active"]:
             return reply([{"member_id":CLIENT,"status":"active"}])
-        if n=="pt_programs" and mode!="empty":
+        if n=="pt_programs" and mode not in ("empty","plan_empty"):
             return reply([{"id":PLAN,"client_id":CLIENT,"title":"Syntetisk styrkeplan","status":"active","start_date":"2026-12-07","weeks":4,"flow_unlock_mode":"open","archived_at":None}])
-        if n=="pt_program_sessions" and mode!="empty":
+        if n=="pt_program_sessions" and mode not in ("empty","plan_empty"):
             initial={"id":"s1","program_id":PLAN,"title":"Første programøkt","status":"planned","sequence_no":1,"week_no":1,"day_no":1,"session_kind":"training","archived_at":None}
             previous={**initial,"id":"recorded","title":"Registrert økt","status":"completed","sequence_no":0}
             later={**initial,"id":"remaining","title":"Neste veke","sequence_no":2,"week_no":2}
-            return reply([previous,initial,later] if mode=="plan_first" else [initial])
+            return reply([previous,initial,later] if mode in ("plan_first","plan_workspace") else [initial])
         if n=="pt_sessions":
             if role=="coach":rows=[x for x in fixture if x["client_id"]==CLIENT]
             else:rows=fixture[:]
@@ -98,6 +101,59 @@ def test(browser,role,width,mode):
     primary=page.get_by_role("region",name="Neste handling")
     owner_nav=page.get_by_role("navigation",name="Oppfølging for Syntetisk kunde")
     expect(owner_nav).to_be_visible()
+    if mode in ("plan_workspace","plan_empty"):
+        owner_nav.get_by_role("button",name="Treningsplan",exact=True).click()
+        hero=page.get_by_role("region",name="Kunden sin treningsplan")
+        expect(hero).to_be_visible()
+        library=page.locator(".pt2-plan-template-details")
+        expect(library.locator("summary")).to_contain_text("1 mal")
+        expect(library.get_by_text("Syntetisk basismal")).not_to_be_visible()
+        if mode=="plan_empty":
+            expect(hero).to_contain_text("Ingen aktiv plan")
+            expect(hero.get_by_role("progressbar")).to_have_count(0)
+            hero.get_by_role("button",name="Ny plan",exact=True).click()
+            assignment=page.get_by_role("dialog",name="Tildel kurs eller plan")
+            expect(assignment).to_contain_text("Syntetisk kunde")
+            assignment.get_by_role("combobox").select_option("mal-1")
+            expect(assignment).to_contain_text("Syntetisk maløkt")
+            assignment.get_by_role("button",name=re.compile("Neste steg")).click()
+            expect(assignment.get_by_role("button",name="Opprett og tildel plan")).to_be_visible()
+            assignment.get_by_role("button",name="Avbryt").click()
+        else:
+            expect(hero).to_contain_text("Syntetisk styrkeplan")
+            expect(hero.get_by_role("progressbar")).to_have_attribute("aria-valuetext","1 av 3 økter registrerte")
+            expect(page.get_by_role("article",name="Neste trening")).to_contain_text("Første programøkt")
+            action=hero.get_by_role("button",name="Programmer økt")
+            assert action.bounding_box()["height"]>=44
+            if width<700:
+                foot=page.get_by_role("navigation",name="Hovudnavigasjon").bounding_box()
+                bounds=library.locator("summary").bounding_box()
+                assert bounds["y"]+bounds["height"]<=foot["y"]+1,(width,bounds,foot)
+            if os.getenv("PT_STUDIO_CAPTURE_DIR"):
+                page.screenshot(path=os.path.join(os.environ["PT_STUDIO_CAPTURE_DIR"],f"pt-plans-{width}-synthetic.png"))
+            action.click()
+            program=page.get_by_role("dialog",name="Programmer økt",exact=True)
+            expect(program).to_contain_text("Syntetisk kunde · Syntetisk styrkeplan")
+            program.get_by_role("button",name="Lukk programmering").click()
+            page.get_by_role("button",name="Planinnstillingar",exact=True).click()
+            expect(page.get_by_role("button",name="Arkiver plan",exact=True)).to_be_visible()
+            expect(page.get_by_role("combobox",name="Opplåsingsmetode")).to_be_visible()
+            page.get_by_role("button",name="Lukk innstillingar",exact=True).click()
+        library.locator("summary").click()
+        expect(library.get_by_text("Syntetisk basismal")).to_be_visible()
+        if mode=="plan_workspace":
+            expect(library.get_by_role("button",name="Aktiv plan finst")).to_be_disabled()
+        library.get_by_role("textbox",name="Søk i kurs- og planmalar").fill("finst ikkje")
+        expect(library.get_by_text("Ingen programmalar passar søket.",exact=False)).to_be_visible()
+        library.get_by_role("button",name="Lag kurs- eller planmal").click()
+        template=page.get_by_role("dialog",name="Lag kurs- eller planmal")
+        expect(template.get_by_role("button",name="Lagra mal")).to_be_visible()
+        template.get_by_role("button",name="Avbryt").click()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"),width
+        assert not off and not writes and not errors,(off,writes,errors)
+        print(f"{mode} {role} {width}px: project progress, programme and template workflows, no live requests or mutations",flush=True)
+        context.close()
+        return
     if mode!="baseline":
         panel=page.get_by_role("region",name="Plan og programmering")
         expect(panel).to_be_visible()
@@ -193,7 +249,10 @@ def test(browser,role,width,mode):
             expect(plan).to_contain_text("Ingen aktiv plan")
             expect(plan.get_by_role("progressbar")).to_have_count(0)
             plan.get_by_role("button",name="Vel kurs eller plan").click()
-            expect(page.locator(".pt2-plan-template-details")).to_have_attribute("open","")
+            library=page.locator(".pt2-plan-template-details")
+            expect(library).not_to_have_attribute("open","")
+            library.locator("summary").click()
+            expect(library).to_have_attribute("open","")
         else:
             code=plan.get_by_role("button",name="Programmer økt",exact=True)
             assert code.bounding_box()["height"]>=44
@@ -216,9 +275,16 @@ if __name__=="__main__":
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
         if os.getenv("PT_STUDIO_BASELINE")=="1":test(b,"coach",390,"baseline")
+        elif os.getenv("PT_PLAN_WORKSPACE_ONLY")=="1":
+            for width in [320,390,1280]:
+                test(b,"admin",width,"plan_workspace")
+            test(b,"admin",390,"plan_empty")
         else:
             test(b,"coach",320,"fixed")
             test(b,"admin",320,"fixed")
             test(b,"admin",390,"fixed")
             test(b,"coach",1280,"empty")
             test(b,"admin",390,"plan_first")
+            for width in [320,390,1280]:
+                test(b,"admin",width,"plan_workspace")
+            test(b,"admin",390,"plan_empty")
