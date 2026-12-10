@@ -1,7 +1,7 @@
 import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbell, Play, Radio, Settings2, UserRound, Users, X } from 'lucide-react'
 import './group-class-details.css'
 
-export default function GroupClassDetails({item,booking,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
+export default function GroupClassDetails({item,booking,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
  onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
  const future=date>new Date()
@@ -34,6 +34,7 @@ export default function GroupClassDetails({item,booking,attendeeCount,instructor
    </section>}
    {live&&<p className="gg-group-live" role="status"><Radio size={15} aria-hidden="true"/> Fellesøkta er {live.status==='paused'?'pausa':'i gang'}</p>}
    {!live&&finishedSession&&<p className="gg-group-live"><Radio size={15} aria-hidden="true"/> Siste fellesøkt er avslutta</p>}
+   {feedback&&<p className={feedback.error?'auth-error':'auth-message'} role={feedback.error?'alert':'status'}>{feedback.error||feedback.notice}</p>}
    {!item.cancelled_at&&<div className="gg-group-booking">
     {booking?<><span className="booking-confirmed">{selfStatus}</span><button type="button" className="secondary-button" disabled={busy===item.id} onClick={onCancelBooking}>Meld deg av</button></>
     :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
