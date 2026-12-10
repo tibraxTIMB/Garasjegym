@@ -155,6 +155,14 @@ function query(table) {
       }
       const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,input,{updated_at:Date.now().toString()}));return {data:rows,error:null}
     }
+    if(scenario()==='audit-builder-warmup'&&table==='wods'){
+      const key='gg.audit.wod-copies',calls=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select')return {data:[...rowsFor(table),...calls.flat()].filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'&&Array.isArray(input)){
+        const rows=input.map(row=>({...row,id:crypto.randomUUID(),is_archived:false}))
+        sessionStorage.setItem(key,JSON.stringify([...calls,rows]));return {data:rows,error:null}
+      }
+    }
     if (operation === 'insert') {
       const data = {...input,id:'receipt-demo-'+(maintenanceLogs.length+1),completed_at:new Date().toISOString()}
       if(table==='garage_maintenance_log')maintenanceLogs=[data,...maintenanceLogs]

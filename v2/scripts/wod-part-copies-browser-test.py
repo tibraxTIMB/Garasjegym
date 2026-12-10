@@ -1,0 +1,91 @@
+"""Real mobile WOD builder with a sessionStorage-only backend (never production)."""
+import os
+from playwright.sync_api import sync_playwright, expect
+
+BASE="http://127.0.0.1:"+os.environ.get("EMOM_AUDIT_PORT","4173")
+def button(scope,name):
+    return scope.get_by_role("button",name=name,exact=True)
+
+def add_complex(page):
+    button(page,"Legg til kompleks").tap()
+    picker=page.get_by_role("dialog",name="Lag eige kompleks")
+    for name in ("Power Clean","Dumbbell Hang Clean","Clean and Jerk"):
+        picker.get_by_role("searchbox").fill(name)
+        button(picker,"+ "+name).tap()
+    button(picker,"Legg til kompleks · 3 øvingar").tap()
+
+def run(page):
+    page.get_by_placeholder("Namn på WOD",exact=True).fill("Fire gonger fire")
+    button(page,"EMOM").tap()
+    button(page,"Alle i same intervall").tap()
+    button(page.get_by_role("group",name="Intervall · hurtigval"),"4 min").tap()
+    button(page.get_by_role("group",name="Tal intervall · hurtigval"),"4").tap()
+    button(page,"Bygg økta →").tap()
+    add_complex(page)
+    button(page,"Legg til treningsdel").tap()
+    button(page.get_by_role("dialog",name="Legg til treningsdel"),"AMRAP").tap()
+    settings=page.get_by_role("dialog",name="Format og tid for øktdelen")
+    button(settings,"Øktlengd · endra tid").tap()
+    button(settings.get_by_role("group",name="Hurtigval i min"),"4").tap()
+    button(settings,"Ferdig").tap()
+    button(page,"Gjennomgang →").tap()
+
+    panel=page.locator("details").filter(has=page.get_by_text("Lagra øktdelar som eigne WOD-ar",exact=True))
+    panel.locator("summary").tap()
+    save=button(panel,"Lagra valde privat")
+    expect(save).to_be_disabled()
+    panel.get_by_role("checkbox",name="Del A · EMOM · 16:00").check()
+    save.tap()
+    expect(page.get_by_role("status").filter(has_text="Éin privat WOD-kopi lagra. Originalen er uendra.")).to_be_visible()
+    # The other part can still be edited independently and was never overwritten.
+    expect(page.get_by_placeholder("Gi økta eit namn",exact=True)).to_have_value("Fire gonger fire")
+    expect(panel.get_by_role("checkbox",name="Del A · EMOM · 16:00")).not_to_be_checked()
+    button(panel,"Vel alle").tap()
+    save.tap()
+    expect(panel.get_by_role("alert")).to_contain_text("legg til minst éi øving")
+    button(page.get_by_role("navigation",name="Framdrift i WOD-byggjaren"),"Bygg økta").tap()
+    add_complex(page)
+    button(page,"Gjennomgang →").tap()
+    if not panel.evaluate("(el) => el.open"):
+        panel.locator("summary").tap()
+    button(panel,"Vel alle").tap()
+    save.tap()
+    expect(page.get_by_role("status").filter(has_text="2 private WOD-kopiar lagra. Originalen er uendra.")).to_be_visible()
+    batches=page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.wod-copies'))")
+    assert list(map(len,batches))==[1,2],batches
+    first,second,third=batches[0]+batches[1]
+    assert len({row["id"] for row in [first,second,third]})==3
+    assert all(row["is_published"] is False and row["created_by"]=="demo-admin" for row in [first,second,third])
+    for row in (first,second):
+        settings=row["timer_settings"]; schema=settings["workout_schema"]
+        assert row["format"]=="EMOM" and row["duration_minutes"]==16 and settings["rounds"]==4
+        assert schema["interval"]["work_every_seconds"]==240 and schema["emom_layout"]=="all"
+        assert len(schema["items"])==1 and len(schema["items"][0]["complex_steps"])==3
+        assert schema["items"][0]["minute_slot"]=="1,2,3,4"
+        assert schema["items"][0]["levels"]["rx"]["reps"]
+    assert third["format"]=="AMRAP" and third["duration_minutes"]==4 and third["timer_settings"]["workout_schema"]["time_cap_seconds"]==240
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+
+with sync_playwright() as pw:
+    chrome=os.environ.get("CHROMIUM_PATH")
+    browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
+    for width,height in [(390,844),(768,1024)]:
+        context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
+        external=[]; errors=[]
+        def local_only(route):
+            if route.request.url.startswith(BASE+"/"):
+                return route.continue_()
+            external.append(route.request.url)
+            route.abort()
+        context.route("**/*",local_only)
+        page=context.new_page()
+        page.on("pageerror",lambda error:errors.append(str(error)))
+        page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder",wait_until="domcontentloaded")
+        page.set_default_timeout(7000)
+        try: run(page)
+        except Exception:
+            print(page.locator("body").aria_snapshot(),flush=True)
+            raise
+        assert not errors and not external,(errors,external)
+        print(width,"PASS blank builder → 4×4 → one and all private copies, exact timer/dose, invalid batch blocked")
+        context.close()

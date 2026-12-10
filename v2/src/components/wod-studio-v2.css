@@ -176,3 +176,8 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-studio-v2 .wizard-final-stage .wizard-stage-actions>button{flex:1 1 120px!important;min-height:44px!important;height:auto!important;padding:8px 9px!important;font-size:clamp(12px,3.4vw,15px)!important;line-height:1.25!important;overflow-wrap:normal!important;word-break:normal!important;white-space:normal!important}
 .gg-studio-v2 .wizard-final-stage .wizard-stage-actions>button.primary-button{flex:2 1 160px!important}
 .gg-studio-v2 .wizard-final-stage .wizard-stage-actions>button svg{flex:none}
+
+.gg-part-copy-choice{display:grid;gap:.375rem;margin:.5rem 0;padding:.5rem;border:1px solid currentColor;border-radius:.4rem;min-inline-size:0}
+.gg-part-copy-choice label{display:flex;align-items:center;gap:.5rem;padding-block:.375rem}
+.gg-part-copy-choice input[type=checkbox]{margin:0;flex:none;inline-size:1.2rem;min-inline-size:1.2rem;block-size:1.2rem}
+.gg-review-notes textarea,.wizard-dose-instruction textarea,.gg-part-basics textarea{field-sizing:content;min-block-size:3.625rem;max-block-size:9rem;overflow:auto}
