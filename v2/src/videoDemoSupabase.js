@@ -8,8 +8,11 @@ import catalogueManifest from '../supabase/catalog/exercise_catalogue_manifest_s
 const now = new Date()
 const future = new Date(now.getTime() + 86400000 * 3).toISOString()
 const scenario = () => new URLSearchParams(location.search).get('scenario') || ''
+const groupAmrapAudit=()=>scenario()==='audit-class-amrap'
+const groupClassClock=()=>({id:'amrap-class',title:'Fire gonger fire',type:'Gruppetime',starts_at:new Date(now.getTime()-300000).toISOString(),duration_minutes:20,capacity:6,published:true,cancelled_at:null,wod_ids:['amrap-four']})
+const groupAmrapWod=()=>({id:'amrap-four',name:'Fire AMRAP på fire minutt',category:'main',format:'Samansett økt',duration_minutes:16,is_archived:false,is_published:true,timer_settings:{duration_seconds:960,workout_schema:{duration_seconds:960,composite_blocks:['A','B','C','D'].map(id=>({id,format:'AMRAP',minutes:4,duration_seconds:240,transitionMode:'manual'}))}}})
 const isAudit = () => scenario().startsWith('audit')
-const currentDemoId = () => ['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry'].includes(scenario()) ? 'demo-admin' : 'demo-member'
+const currentDemoId = () => groupAmrapAudit()&&new URLSearchParams(location.search).get('role')==='member'?'demo-member':['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry','audit-class-amrap'].includes(scenario()) ? 'demo-admin' : 'demo-member'
 
 let maintenanceLogs = []
 let requests = []
@@ -68,9 +71,9 @@ function rowsFor(table) {
     case 'pt_coaches': return [{id:'coach-demo',user_id:'demo-coach',public_name:'Garasje PT (døme)',bio:'Hjelp med teknikk, styrke og treningsglede.',specialties:['Styrke','Kom i gang'],is_active:true}]
     case 'pt_services': return [{id:'service-demo',title:'Uforpliktande prat',description:'Finn ut om PT passar for deg.',duration_label:'Etter avtale',price_label:'0 kr i denne demoen',is_active:true}]
     case 'pt_service_requests': return requests
-    case 'wods': return scenario()==='audit-direct-edit'?[...demoWods,auditDirectEditWod()]:scenario()==='audit-builder-warmup'?[...demoWods,{...warmupLibraryPayload('Blitz Herz',[...auditCatalogue,{id:'audit-warmup-ityw',name:'ITYW + rygghev',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true},{id:'audit-warmup-thread',name:'Thread the needle',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true}]),id:'audit-saved-warmup',created_by:'demo-admin',created_at:now.toISOString()}]:scenario()==='audit-frontdienst'?[...demoWods,auditQualityWod,auditPairedWod,auditWarmupWod(),auditSharedChipper,auditActaWod]:scenario()==='audit-folders'?[...demoWods,{...demoWods[0],id:'folder-wod-1',name:'Z – Første økt'},{...demoWods[0],id:'folder-wod-2',name:'A – Andre økt'},{...demoWods[0],id:'folder-custom-test',name:'Sünde Böse',is_published:true,is_archived:false,timer_settings:{...demoWods[0].timer_settings,workout_schema:{...demoWods[0].timer_settings.workout_schema,library_category:'Test WODs'}}}]:demoWods
+    case 'wods': return groupAmrapAudit()?[groupAmrapWod()]:scenario()==='audit-direct-edit'?[...demoWods,auditDirectEditWod()]:scenario()==='audit-builder-warmup'?[...demoWods,{...warmupLibraryPayload('Blitz Herz',[...auditCatalogue,{id:'audit-warmup-ityw',name:'ITYW + rygghev',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true},{id:'audit-warmup-thread',name:'Thread the needle',category:'Mobilitet',equipment:'Kroppsvekt',body_area:'Rygg',is_active:true}]),id:'audit-saved-warmup',created_by:'demo-admin',created_at:now.toISOString()}]:scenario()==='audit-frontdienst'?[...demoWods,auditQualityWod,auditPairedWod,auditWarmupWod(),auditSharedChipper,auditActaWod]:scenario()==='audit-folders'?[...demoWods,{...demoWods[0],id:'folder-wod-1',name:'Z – Første økt'},{...demoWods[0],id:'folder-wod-2',name:'A – Andre økt'},{...demoWods[0],id:'folder-custom-test',name:'Sünde Böse',is_published:true,is_archived:false,timer_settings:{...demoWods[0].timer_settings,workout_schema:{...demoWods[0].timer_settings.workout_schema,library_category:'Test WODs'}}}]:demoWods
     case 'wod_favorites': case 'wod_daily_schedules': case 'exercise_favorites': return []
-    case 'classes': return [{id:'demo-class',title:'Garasjesirkel (døme)',type:'Gruppetime',starts_at:future,duration_minutes:45,capacity:6,published:true,cancelled_at:null,description:'Ei fellesøkt med roing, styrke og mobilitet.',workout_text:'45 min trening',wod_ids:[]}]
+    case 'classes': return groupAmrapAudit()?[groupClassClock()]:[{id:'demo-class',title:'Garasjesirkel (døme)',type:'Gruppetime',starts_at:future,duration_minutes:45,capacity:6,published:true,cancelled_at:null,description:'Ei fellesøkt med roing, styrke og mobilitet.',workout_text:'45 min trening',wod_ids:[]}]
     case 'class_bookings': return bookings
     case 'profiles': return [{id:'demo-admin',display_name:'Demo-eigar',role:'admin',active:true,membership_status:'approved'},...(isAudit()?[{id:'demo-member',display_name:'Demomedlem med eit langt visningsnamn',role:'member',active:true,membership_status:'approved'}]:[])]
     case 'pt_programs': return memberCalendarAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderplan',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'sequence'}]:scheduleAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderprøve',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'open'}]:scenario()==='audit-folders'?[{id:'folder-plan',title:'Introkurs',archived_at:null},{id:'empty-plan',title:'Ny treningsplan',archived_at:null}]:isAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Introkurs med eit ekstra langt programnamn',description:'Seks veker med styrke og teknikk.',status:'active',weeks:6,archived_at:null,flow_unlock_mode:'sequence'}]:[]
@@ -155,6 +158,19 @@ function query(table) {
       }
       const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,input,{updated_at:Date.now().toString()}));return {data:rows,error:null}
     }
+    if(groupAmrapAudit()&&table==='class_live_sessions'){
+      const key='gg.audit.group-amrap.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const matching=rows.filter(r=>filters.every(fn=>fn(r)))
+      if(operation==='select')return {data:matching,error:null}
+      if(operation==='insert'){
+        const row={...input,id:'audit-live-amrap'}
+        sessionStorage.setItem(key,JSON.stringify([row]));return {data:[row],error:null}
+      }
+      if(operation==='update'){
+        const next=rows.map(r=>matching.includes(r)?{...r,...input}:r)
+        sessionStorage.setItem(key,JSON.stringify(next));return {data:next.filter(r=>matching.some(row=>row.id===r.id)),error:null}
+      }
+    }
     if (operation === 'insert') {
       const data = {...input,id:'receipt-demo-'+(maintenanceLogs.length+1),completed_at:new Date().toISOString()}
       if(table==='garage_maintenance_log')maintenanceLogs=[data,...maintenanceLogs]
@@ -172,6 +188,7 @@ function query(table) {
 export const supabase = {
   from: query,
   rpc: async (name,args) => {
+    if(groupAmrapAudit()&&name==='publish_class_session_results'){sessionStorage.setItem('gg.audit.group-amrap.publish',args.p_session_id);return {data:1,error:null}}
     if(memberCalendarAudit()&&name==='pt_flow_can_start'){
       const id=args?.p_session_id
       const calls=JSON.parse(sessionStorage.getItem('gg.audit.calendar.rpc')||'[]')
