@@ -50,3 +50,26 @@ test('E03 native recording identity is optional, consistent with attempt, and ab
  assert.throws(()=>makeWatchPayload(plan,{...r,nativeRecording:{startEpoch:1796370000,saved:false}},opts),/identity/);
  assert.deepEqual(after.exercises,before.exercises);
 });
+
+
+test('legacy watch timed row uses one exact interval and defers measured meters without false reps',()=>{
+ const make=()=>({id,name:'Synthetic three-part test',format:'Samansett økt',duration_minutes:12,timer_settings:{workout_schema:{items:[
+ {exercise_id:ex,exercise_name:'Air squat',block_id:'a',levels:{rx:{reps:'4'}}},
+ {exercise_id:ex,exercise_name:'Burpee',block_id:'b',levels:{rx:{reps:'2'}}},
+ {exercise_id:ex,exercise_name:'Row',equipment:'Romaskin',block_id:'c',levels:{rx:{durationSeconds:'240',distanceMeters:'',calories:'',reps:''}}}
+ ],composite_blocks:[{id:'a',format:'AMRAP',minutes:4,scoreMode:'auto'},{id:'b',format:'AMRAP',minutes:4,scoreMode:'auto'},{id:'c',format:'AMRAP',minutes:4,scoreMode:'distance'}]}}});
+ const w=make(),before=JSON.stringify(w),p={...compileWatchPlan(w),planId:'legacy-distance'};
+ assert.equal(JSON.stringify(w),before);
+ assert.deepEqual(p.parts.map(x=>x.mode),[0,0,3]);
+ const c=p.parts[2];assert.equal(c.format,'AMRAP');assert.equal(c.seconds,240);assert.equal(c.work,240);assert.equal(c.rest,0);assert.equal(c.slots,1);assert.equal(c.warm,false);assert.equal(c.deferredScore,'distance');assert.equal(c.items[0].reps,null);assert.equal(c.items[0].distanceMeters,null);
+ const r={planId:p.planId,parts:[{id:'a',elapsed:240,status:'completed',sets:[],rounds:5,extra:1},{id:'b',elapsed:240,status:'completed',sets:[],rounds:6,extra:0},{id:'c',elapsed:240,status:'completed',sets:[],rounds:0,extra:0}]};
+ const opts={saveToken:id,workoutDate:'2026-12-10'};
+ const out=makeWatchPayload(p,r,opts),row=out.result_data.block_summary[2];
+ assert.equal(row.completed,true);assert.equal(row.distance,null);assert.equal(row.score_pending,true);assert.equal(row.scoreMode,'distance');assert.equal(row.roundsCompleted,null);assert.equal(row.extra_reps,null);
+ assert.equal(out.result_data.completed,false);assert.equal(out.result_data.elapsed_seconds,720);assert.equal(out.score_rounds,6);assert.deepEqual(out.exercises.at(-1).sets,[]);
+ r.parts[2].elapsed=120;r.parts[2].status='incomplete';assert.equal(makeWatchPayload(p,r,opts).result_data.block_summary[2].completed,false);
+ r.parts[2].sets=[{key:'2-0',reps:1,kg:null,confirmed:true}];assert.throws(()=>makeWatchPayload(p,r,opts),/meter entry/);
+ for(const change of [s=>s.composite_blocks[2].scoreMode='auto',s=>s.items[2].levels.rx.durationSeconds='120',s=>s.items[2].levels.rx.distanceMeters='500',s=>s.items[2].equipment='Kroppsvekt']){
+  const bad=make();change(bad.timer_settings.workout_schema);assert.throws(()=>compileWatchPlan(bad),/fixed rep sequence/);
+ }
+});
