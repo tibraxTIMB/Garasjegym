@@ -1,5 +1,5 @@
 import {parseRoundReps} from '../lib/roundReps.js'
-import {watchAfterEntryComplete} from '../lib/watchAfterEntry.js'
+import {watchAfterEntryComplete,pendingWatchDistances,watchDistancePatch} from '../lib/watchAfterEntry.js'
 import {substitutionOptions,actualExerciseSnapshot} from '../lib/benchmarkVariants.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import {ptSessionMuscleItems} from '../lib/ptWodReview.js'
@@ -86,6 +86,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [deleting,setDeleting]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const [distanceDraft,setDistanceDraft]=useState({})
+ useEffect(()=>setDistanceDraft({}),[workout.id])
  useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setAfterEntry(false);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
  useEffect(()=>{
   if(!workout.exercises)return
@@ -111,6 +113,17 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const exercises=workout.exercises||[]
  const canAfterEntry=!isSamspel&&!workout.detailLoading&&!workout.detailError&&!data.complex_results?.length&&!data.block_primary_results?.length&&data.source==='handgelenk'&&exercises.length>0
  const recordedParts=Array.isArray(data.block_summary)?data.block_summary:[]
+ const pendingDistances=pendingWatchDistances(data)
+ async function savePendingDistance(id){
+  if(saving||deleting||editing||!memberId)return
+  setSaving(true);setError('');setNotice('')
+  try{
+   const patch=watchDistancePatch(workout,id,distanceDraft[id]);
+   const {data:saved,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).eq('result_data',JSON.stringify(workout.result_data)).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').maybeSingle()
+   if(saveError||!saved||saved.result_data?.block_summary?.find(p=>p.id===id)?.distance!==Number(distanceDraft[id]))throw Error('Distanse kunne ikkje stadfestast. Opna økta på nytt og prøv igjen.')
+   setNotice('Rodistansen er lagra i denne økta.');await onSaved?.(saved)
+  }catch(e){setError(e.message||'Kunne ikkje lagra distansen.') }finally{setSaving(false)}
+ }
  const snapshotFor=ex=>{const snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[];return snapshots[savedCorrectionSnapshotIndex(snapshots,exercises,ex)]}
  const originalFor=ex=>snapshotFor(ex)?.substitution?.original?.exercise_name||ex.exercise_name
  const variantsFor=ex=>substitutionOptions(originalFor(ex),variantCatalogue)
@@ -374,6 +387,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       </article>)}
      </div></>}
     </form>:<>
+     {!workout.detailLoading&&!workout.detailError&&pendingDistances.map(p=><section key={p.id} className="workout-detail-edit-card" aria-label="Registrer rodistanse"><strong>{p.title||'Roing'} · {formatWorkoutSeconds(p.elapsed)}</strong><label>Faktisk rodistanse (m)<input type="number" inputMode="decimal" min="0" max="1000000" step="any" value={distanceDraft[p.id]??''} onChange={e=>setDistanceDraft(d=>({...d,[p.id]:e.target.value}))} placeholder="Meter frå romaskina"/></label><button type="button" className="primary-button" disabled={saving||deleting||String(distanceDraft[p.id]??'').trim()===''} onClick={()=>savePendingDistance(p.id)}>Lagra distanse</button></section>)}
      {canAfterEntry&&<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>}
      {topStats.length>0&&<div className="acta-overview">{topStats.map(stat=><div key={stat.label}><small>{stat.label}</small><strong>{stat.value}</strong></div>)}</div>}
      {resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).length>0&&<div className="workout-detail-stats">{resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).map(stat=><div key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>}
