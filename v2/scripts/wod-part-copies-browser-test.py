@@ -66,10 +66,59 @@ def run(page):
     assert third["format"]=="AMRAP" and third["duration_minutes"]==4 and third["timer_settings"]["workout_schema"]["time_cap_seconds"]==240
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 
+def four_amrap(page):
+    def exercise(name):
+        button(page,"Legg til øving").tap()
+        picker=page.get_by_role("region",name="Vel øvingar til WOD")
+        picker.get_by_role("searchbox").fill(name)
+        picker.get_by_role("searchbox").press("Enter")
+        picker.locator(".wod-exercise-card").filter(has=page.get_by_text(name,exact=True)).locator(".wod-add-button").tap()
+        picker.locator(".wod-library-ok-top").tap()
+
+    page.get_by_placeholder("Namn på WOD",exact=True).fill("Fire AMRAP på fire minutt")
+    button(page,"AMRAP").tap()
+    button(page,"AMRAP-tid · endra tid").tap()
+    button(page.get_by_role("group",name="Hurtigval i min"),"4").tap()
+    button(page,"Bygg økta →").tap()
+    movements=("Power Clean","Dumbbell Hang Clean","Clean and Jerk","Front Squat")
+    exercise(movements[0])
+    for name in movements[1:]:
+        button(page,"Legg til treningsdel").tap()
+        button(page.get_by_role("dialog",name="Legg til treningsdel"),"AMRAP").tap()
+        settings=page.get_by_role("dialog",name="Format og tid for øktdelen")
+        button(settings,"Øktlengd · endra tid").tap()
+        button(settings.get_by_role("group",name="Hurtigval i min"),"4").tap()
+        button(settings,"Ferdig").tap()
+        exercise(name)
+    button(page,"Gjennomgang →").tap()
+    panel=page.locator("details").filter(has=page.get_by_text("Lagra øktdelar som eigne WOD-ar",exact=True))
+    panel.locator("summary").tap()
+    for letter in "ABCD":
+        expect(panel.get_by_role("checkbox",name=f"Del {letter} · AMRAP · 4:00")).to_be_visible()
+    button(panel,"Vel alle").tap()
+    save=button(panel,"Lagra valde privat")
+    save.tap()
+    expect(page.get_by_role("status").filter(has_text="4 private WOD-kopiar lagra. Originalen er uendra.")).to_be_visible()
+    batches=page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.wod-copies'))")
+    assert list(map(len,batches))==[4],batches
+    rows=batches[0]
+    assert len({row["id"] for row in rows})==4
+    for index,(row,name) in enumerate(zip(rows,movements)):
+        assert row["is_published"] is False and row["created_by"]=="demo-admin"
+        assert row["name"]==f"Fire AMRAP på fire minutt · Del {'ABCD'[index]} · AMRAP"
+        assert row["format"]=="AMRAP" and row["duration_minutes"]==4
+        timer=row["timer_settings"]; schema=timer["workout_schema"]
+        assert timer["duration_seconds"]==schema["duration_seconds"]==schema["time_cap_seconds"]==240
+        assert [item["exercise_name"] for item in schema["items"]]==[name]
+        assert schema["items"][0]["levels"]["rx"]["reps"]
+    expect(page.get_by_placeholder("Gi økta eit namn",exact=True)).to_have_value("Fire AMRAP på fire minutt")
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+
+
 with sync_playwright() as pw:
     chrome=os.environ.get("CHROMIUM_PATH")
     browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-    for width,height in [(390,844),(768,1024)]:
+    for width,height,journey in [(390,844,run),(768,1024,run),(390,844,four_amrap),(768,1024,four_amrap)]:
         context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
         external=[]; errors=[]
         def local_only(route):
@@ -82,10 +131,10 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda error:errors.append(str(error)))
         page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder",wait_until="domcontentloaded")
         page.set_default_timeout(7000)
-        try: run(page)
+        try: journey(page)
         except Exception:
             print(page.locator("body").aria_snapshot(),flush=True)
             raise
         assert not errors and not external,(errors,external)
-        print(width,"PASS blank builder → 4×4 → one and all private copies, exact timer/dose, invalid batch blocked")
+        print(width,journey.__name__,"PASS blank builder → private copies with their own clocks, exact timer/dose and unchanged parent")
         context.close()
