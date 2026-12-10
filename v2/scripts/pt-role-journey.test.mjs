@@ -7,6 +7,7 @@ const admin = source('../src/components/Admin.jsx')
 const management = source('../src/components/PTManagement.jsx')
 const inquiry = source('../src/components/PTInquiry.jsx')
 const studio = source('../src/components/PTStudio.jsx')
+const intake = source('../src/components/PTIntakeWorkspace.jsx')
 const records = source('../src/components/ExercisePRCenter.jsx')
 
 test('drift opens PT enquiries directly and hides occasional tasks behind a choice', () => {
@@ -104,10 +105,10 @@ test('selected PT client has directly accessible existing onboarding and scoped 
  const css=source('../src/components/pt-studio-refine.css')
  const sql=source('../supabase/migrations/20261123204500_pt_intake_request_to_existing_form.sql')
  assert.match(studio,/AKTIV PT-KUNDE/)
- assert.match(studio,/Sjå og send oppstartsskjema/)
+ assert.match(intake,/Sjå og send oppstartsskjema/)
  assert.match(studio,/supabase\.rpc\('request_pt_intake'/)
  assert.match(studio,/get_pt_intake_request_state/)
- assert.match(studio,/Kartleggingshistorikk for/)
+ assert.match(intake,/Kartleggingshistorikk/)
  assert.match(studio,/setProgramTargetClientId\(''\)/)
  assert.match(source('../src/components/pt-client-followup.css'),/pt2-customer-rank-pill/)
  assert.match(app,/href==='pt-intake-start'/)
@@ -123,10 +124,11 @@ test('PT client follow-up avoids empty template dead ends and refreshes onboardi
  const studio=source('../src/components/PTStudio.jsx')
  assert.match(studio,/pt2-plan-template-details/)
  assert.match(studio,/Opprett første programmal/)
- assert.match(studio,/Oppdater svar/)
- assert.match(studio,/onClick=\{\(\)=>load\(\)\}/)
+ assert.match(intake,/Oppdater svar/)
+ assert.match(studio,/onRefresh=\{\(\)=>load\(\)\}/)
+ assert.match(intake,/onClick=\{onRefresh\}/)
  assert.match(studio,/initialTab==='ny-kartlegging'\?'Send svar til PT'/)
- assert.match(studio,/i.status==='reviewed'\?'Gjennomgått'/)
+ assert.match(intake,/Siste svar · gjennomgått/)
 })
 
 
@@ -159,12 +161,13 @@ test('PT sees the exact onboarding questions and a named recipient before sendin
  assert.match(studio,/KONTROLLER FØR UTSENDING/)
  assert.match(studio,/Ingen melding er sendt enno/)
  assert.match(studio,/Mottakar: \{intakePreview\.name\}/)
- assert.match(studio,/onClick=\{previewIntroIntake\}/)
+ assert.match(studio,/onPreview=\{previewIntroIntake\}/)
+ assert.match(intake,/onClick=\{onPreview\}/)
  assert.match(studio,/onClick=\{sendIntroIntake\}/)
  assert.match(studio,/recipient\.id!==clientId/)
  assert.match(studio,/intakePreview\.id!==clientId/)
  assert.doesNotMatch(studio,/window\.confirm\('Send oppstartskartlegging/)
- for(const label of ['Kva ønskjer du å oppnå?','Treningsnivå','Kvifor ønskjer du PT?','Kva forventar du av PT-en?'])assert.ok(studio.includes(label))
+ for(const label of ['Kva ønskjer du å oppnå?','Treningsnivå','Kvifor ønskjer du PT?','Kva forventar du av PT-en?'])assert.ok(intake.includes(label))
 })
 test('PT uses Garasjekadett rank from actual workout count, not a manual text field', () => {
  assert.match(studio,/rankForCount\(/)
@@ -177,10 +180,10 @@ test('PT uses Garasjekadett rank from actual workout count, not a manual text fi
 
 test('PT chooses a customer before work, and previously sent intake is always inspectable without resending',()=>{
  assert.match(studio,/setShowCustomerPicker\(true\)/)
- assert.match(studio,/Sjå utsendt skjema/)
+ assert.match(intake,/Sjå utsendt skjema/)
  assert.match(studio,/readOnly:intakeRequestState==='pending'/)
  assert.match(studio,/!intakePreview\.readOnly&&<button/)
- assert.match(studio,/recipient\.readOnly\|\|intakeRequestState==='pending'/)
+ assert.ok(studio.includes("recipient.readOnly||!['received','not_requested'].includes(intakeRequestState)"))
 })
 
 test('new PT follow-up scopes WOD status to the selected client without private workout history',()=>{
