@@ -56,10 +56,19 @@ with sync_playwright() as pw:
   pad=panel.get_by_role('group',name='Numerisk tastatur',exact=True)
   pad.get_by_role('button',name='2',exact=True).click()
   pad.get_by_role('button',name='5',exact=True).click()
-  pad.get_by_role('button',name='Neste talfelt',exact=True).click()
+  assert '25' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
+  # Tapping a filled field selects the old value for replacement, not appending.
+  rows.first.get_by_role('button',name='Reps',exact=False).click()
+  pad.get_by_role('button',name='2',exact=True).click()
+  assert rows.first.get_by_role('button',name='Reps',exact=False).inner_text().strip()=='2'
+  pad.get_by_role('button',name='5',exact=True).click()
+  assert rows.first.get_by_role('button',name='Reps',exact=False).inner_text().strip()=='25'
+  pad.get_by_role('button',name='Neste øving',exact=True).click()
+  assert '2/2' in panel.locator('.gg-keypad-context small').inner_text()
   pad.get_by_role('button',name='1',exact=True).click()
   pad.get_by_role('button',name='5',exact=True).click()
-  panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
+  pad.get_by_role('button',name='Ferdig',exact=True).click()
+  assert grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True).count()==0
   grid.get_by_role('button',name='Scaled',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   pad.get_by_role('button',name='8',exact=True).click()
