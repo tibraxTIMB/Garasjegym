@@ -12,7 +12,9 @@ const groupAmrapAudit=()=>scenario()==='audit-class-amrap'
 const groupClassClock=()=>({id:'amrap-class',title:'Fire gonger fire',type:'Gruppetime',starts_at:new Date(now.getTime()-300000).toISOString(),duration_minutes:20,capacity:6,published:true,cancelled_at:null,wod_ids:['amrap-four']})
 const groupAmrapWod=()=>({id:'amrap-four',name:'Fire AMRAP på fire minutt',category:'main',format:'Samansett økt',duration_minutes:16,is_archived:false,is_published:true,timer_settings:{duration_seconds:960,workout_schema:{duration_seconds:960,composite_blocks:['A','B','C','D'].map(id=>({id,format:id==='B'&&new URLSearchParams(location.search).get('mixed')==='1'?'For Time':'AMRAP',minutes:4,duration_seconds:240,transitionMode:'manual'}))}}})
 const isAudit = () => scenario().startsWith('audit')
-const currentDemoId = () => groupAmrapAudit()&&new URLSearchParams(location.search).get('role')==='member'?'demo-member':['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry','audit-class-amrap'].includes(scenario()) ? 'demo-admin' : 'demo-member'
+const copyAssignmentAudit=()=>scenario()==='audit-builder-warmup'&&new URLSearchParams(location.search).has('copy-assignment')
+const copyAssignmentRole=()=>new URLSearchParams(location.search).get('copy-assignment')
+const currentDemoId = () => copyAssignmentAudit()&&copyAssignmentRole()==='other'?'demo-other':copyAssignmentAudit()&&copyAssignmentRole()==='member'?'demo-member':groupAmrapAudit()&&new URLSearchParams(location.search).get('role')==='member'?'demo-member':['maintenance','audit-admin','audit-pt-plan','audit-pt-schedule','audit-builder-warmup','audit-direct-edit','audit-library-entry','audit-class-amrap'].includes(scenario()) ? 'demo-admin' : 'demo-member'
 
 let maintenanceLogs = []
 let requests = []
@@ -119,6 +121,17 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(copyAssignmentAudit()&&table==='pt_wod_assignments'){
+      const key='gg.audit.copy-assignment',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const copies=JSON.parse(sessionStorage.getItem('gg.audit.wod-copies')||'[]').flat()
+      const actor=currentDemoId()
+      if(operation==='select')return {data:rows.filter(row=>(actor==='demo-admin'||row.member_id===actor)&&filters.every(fn=>fn(row))).map(row=>({...row,wods:copies.find(w=>w.id===row.wod_id)})),error:null}
+      if(operation==='insert'&&actor==='demo-admin'&&input?.assigned_by===actor&&input.member_id==='demo-member'&&copies.some(w=>w.id===input.wod_id)&&!rows.some(row=>row.id===input.id)){
+        sessionStorage.setItem(key,JSON.stringify([...rows,input]))
+        return {data:{id:'audit-unrelated-receipt'},error:null}
+      }
+      return {data:null,error:{message:'Ugyldig eller duplisert isolert tildeling'}}
+    }
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='calendar_events'){
       const key='gg.audit.admin-calendar.rows',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const matches=row=>filters.every(fn=>fn(row))
@@ -196,7 +209,10 @@ function query(table) {
     }
     if(scenario()==='audit-builder-warmup'&&table==='wods'){
       const key='gg.audit.wod-copies',calls=JSON.parse(sessionStorage.getItem(key)||'[]')
-      if(operation==='select')return {data:[...rowsFor(table),...calls.flat()].filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='select'){
+        const seen=currentDemoId()==='demo-admin'?calls.flat():calls.flat().filter(w=>JSON.parse(sessionStorage.getItem('gg.audit.copy-assignment')||'[]').some(a=>a.wod_id===w.id&&a.member_id===currentDemoId()))
+        return {data:[...rowsFor(table),...seen].filter(row=>filters.every(fn=>fn(row))),error:null}
+      }
       if(operation==='update'&&new URLSearchParams(location.search).get('edit-copy')){
         const chosen=calls.flat().filter(row=>filters.every(fn=>fn(row)))
         if(chosen.length!==1)return {data:[],error:null}
