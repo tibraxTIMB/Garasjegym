@@ -281,3 +281,8 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
  min-width:44px;min-height:44px;padding:2px;white-space:nowrap;
  font-size:13px;line-height:1.15;
 }
+
+/* Compact the space between Build sections, not the controls themselves. */
+@media (max-width:480px){
+ .gg-studio-v2.gg-three-stage-2{row-gap:6px!important}
+}

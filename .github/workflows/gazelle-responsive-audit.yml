@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench', 'fix/gg-group-wod-receipt', 'fix/gg-mobile-pick-format', 'fix/gg-wod-validated-round', 'fix/gg-personal-free-split', 'fix/gg-wod-partner-joint', 'fix/gg-mobile-precision-time', 'fix/gg-pt-plan-confirmation', 'fix/gg-wod-pt-staging', 'fix/gg-chipper-undo-guard']
+    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench', 'fix/gg-group-wod-receipt', 'fix/gg-mobile-pick-format', 'fix/gg-wod-validated-round', 'fix/gg-personal-free-split', 'fix/gg-wod-partner-joint', 'fix/gg-mobile-precision-time', 'fix/gg-pt-plan-confirmation', 'fix/gg-wod-pt-staging', 'fix/gg-chipper-undo-guard', 'fix/gg-build-workspace']
 permissions:
   contents: read
 jobs:
@@ -63,6 +63,7 @@ jobs:
             exit "$failed"
           fi
           python scripts/responsive-audit.py
+          if [ -f scripts/wod-build-compact-browser-test.py ]; then python scripts/wod-build-compact-browser-test.py; fi
           if [ -f scripts/wod-single-workbench-browser-test.py ]; then
             python scripts/wod-single-workbench-browser-test.py
             if [ -f scripts/wod-emom-mobile-browser-test.py ]; then python scripts/wod-emom-mobile-browser-test.py; python scripts/emom-timing-browser-test.py; fi
