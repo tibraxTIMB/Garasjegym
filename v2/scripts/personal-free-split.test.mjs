@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {personalFreeSplitTargets} from '../src/lib/personalFreeSplit.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from '../src/lib/performanceEvidence.js'
+import {chipperTallyState,changeChipperTally} from '../src/lib/chipperProgress.js'
 import {personalPartnerResult} from '../src/lib/personalYgig.js'
 
 const rows=[{exercise_name:'Air Squat',reps:80,levels:{rx:{reps:80},scaled:{reps:60}}},{exercise_name:'Row',row_unit:'m',row_value:2000,levels:{rx:{distanceMeters:2000},scaled:{distanceMeters:1600}}}]
@@ -30,4 +31,19 @@ test('Free Split is not an individual benchmark',()=>{
  const log={result_data:{...personalPartnerResult('Free Split'),session_adapted:true}}
  assert.equal(isIndividualPerformance(log),false)
  assert.equal(isPersonalExercisePerformance(log),true)
+})
+
+test('shared tally clamps, undoes exact last increment, and is never a confirmed target',()=>{
+ const target={unit:'reps',target_reps:12}
+ let tally=changeChipperTally(target,0,null,10)
+ tally=changeChipperTally(target,0,tally,5)
+ assert.deepEqual(tally,{index:0,done:12,previous:10})
+ assert.deepEqual(changeChipperTally(target,0,tally,'undo'),{index:0,done:10,previous:null})
+ assert.deepEqual(chipperTallyState(target,1,tally),{index:1,done:0,previous:null})
+ assert.equal(chipperTallyState({unit:'m',target_reps:2000},0,tally),null)
+ assert.equal(chipperTallyState({unit:'cal',target_reps:20},0,tally),null)
+ assert.equal(chipperTallyState({unit:'reps',target_reps:0},0,tally),null)
+ assert.deepEqual(chipperTallyState(target,0,{index:0,done:13,previous:1}),{index:0,done:0,previous:null})
+ assert.deepEqual(chipperTallyState(target,0,{index:0,done:10,previous:11}),{index:0,done:10,previous:null})
+ assert.deepEqual(changeChipperTally(target,0,tally,15),tally)
 })

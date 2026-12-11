@@ -23,7 +23,7 @@ import {loadAppointmentSkillWorkout,ptAppointmentSourceId} from '../lib/appointm
 import {fixedRoundDose,verifyFixedRoundDraft,staleFixedRoundDraft} from '../lib/fixedRoundResults.js'
 import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '../lib/skillProgressions.js'
 import {personalFreeSplitTargets} from '../lib/personalFreeSplit.js'
-import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
+import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount,chipperTallyState,changeChipperTally} from '../lib/chipperProgress.js'
 import './design-dna.css'
 import './chipper-progress.css'
 import {needsWarmupChoice} from '../lib/warmupGuidance.js'
@@ -159,6 +159,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const [phase, setPhase] = useState(() => resumeState?.phase || 'Klar')
   const [chipperDone,setChipperDone]=useState(()=>resumeState?.chipper_all_goals_confirmed===true)
   const [chipperCount,setChipperCount]=useState(()=>resumeState?.chipper_confirmed_count||0)
+  const [chipperTally,setChipperTally]=useState(()=>resumeState?.chipper_tally??null)
   const chipperLockRef=useRef(0)
   const chipperUndoLockRef=useRef(0)
   const [showGhost,setShowGhost]=useState(false)
@@ -299,6 +300,8 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const doneCount=confirmedChipperCount(sharedTargets,chipperCount)
   const currentTarget=sharedTargets[doneCount]||null
   const nextTarget=sharedTargets[doneCount+1]||null
+  const tallyTarget=freeSplitTargets.length>0?currentTarget:null
+  const repTally=tallyTarget?chipperTallyState(tallyTarget,doneCount,chipperTally):null
   const savedDuration = Number(schema?.duration_seconds) || 0
   const capDuration = Number(schema?.time_cap_seconds) || (Number(schema?.time_cap_minutes) || 0) * 60
   const isEMOM = isEmomFormat(format)
@@ -424,7 +427,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
     timerRunStartedAt.current = null
     timerRunBaseElapsed.current = 0
     elapsedRef.current = 0
-    clearManualAction(); setChipperCount(0);setChipperDone(false);chipperLockRef.current=0;chipperUndoLockRef.current=0;setElapsed(0); setRunning(false); setRound(1); setDeathByCompletedRounds(0); setLadderCompletedRounds(0);setRepStep(0); setPhase('Klar'); setLaps([]); setSamspelSwaps([])
+    clearManualAction(); setChipperCount(0);setChipperTally(null);setChipperDone(false);chipperLockRef.current=0;chipperUndoLockRef.current=0;setElapsed(0); setRunning(false); setRound(1); setDeathByCompletedRounds(0); setLadderCompletedRounds(0);setRepStep(0); setPhase('Klar'); setLaps([]); setSamspelSwaps([])
     setHasStarted(false); setCountdownDeadline(null); setCountdownRemaining(0); scheduledStartedAt.current = null
     setWorkSeconds(getDefaultWorkSeconds(format,timerSettings))
     setRestSeconds(getDefaultRestSeconds(format,timerSettings))
@@ -440,7 +443,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
     timerRunBaseElapsed.current = 0
     elapsedRef.current = 0
     timerRunStartedAt.current = null
-    clearManualAction();setChipperCount(0);setChipperDone(false);chipperLockRef.current=0;chipperUndoLockRef.current=0;setElapsed(0)
+    clearManualAction();setChipperCount(0);setChipperTally(null);setChipperDone(false);chipperLockRef.current=0;chipperUndoLockRef.current=0;setElapsed(0)
     setRound(1)
     setDeathByCompletedRounds(0)
     setLadderCompletedRounds(0);setRepStep(0)
@@ -542,7 +545,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const samspelIndex=samspelContext?samspelSwapIndex(samspel,samspelContext):null
   const samspelLive=samspelContext?samspelRotation(samspel,samspelContext):null
   useEffect(()=>{const cue=samspelCueStep(lastSamspelCueRef.current,samspelIndex,{running,finished:timerLimitReached});lastSamspelCueRef.current=cue.next;if(cue.signal)playSignal(cue.signal)},[samspelIndex,running,timerLimitReached])
-  useEffect(() => { onSnapshot({ elapsed, laps,standalone_for_time_partial:standaloneRoundForTime&&phase==='AVBROTEN',guided_rep_count:guidedReps?guided.count:null,guided_rep_total:guidedReps?guided.total:null,guided_confirmed_reps:guidedReps?guided.reps:null,shortened:confirmedEmomFinish.current?.shortened===true, chipper_confirmed_count:guidedChipper?doneCount:null,chipper_all_goals_confirmed:format==='Chipper'&&chipperDone, samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:samspelLive?.nextSwitchSeconds??null,samspel_rotation:samspelIndex,ghost_target:target, samspel_swaps:samspelIsManual(samspel)?samspelSwaps:[], roundsCompleted: isDeathBy ? deathByCompletedRounds : isLadder ? ladderCompletedRounds : (isStationCircuit||isTimedInterval) ? fixedSlotState.roundsCompleted : isEMOM ? (confirmedEmomFinish.current?.rounds??Math.min(Math.floor(target/emomCycle),Math.floor(elapsed/emomCycle))) : guidedReps?guided.rounds:(isAmrap||plannedForTimeRounds) ? laps.length : round, death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null, death_by_failed_round:isDeathBy?deathByStatus.failedRound:null, death_by_interval_seconds:isDeathBy?deathByStatus.intervalSeconds:null, ladder_completed_rounds:isLadder?ladderCompletedRounds:null, ladder_finished:isLadder?ladderProgress.finished:null, phase, running, remaining:remainingTotal, displayTime:primaryTime, countdown:isCountdown||isEMOM||isDeathBy||isTimedInterval||isStationCircuit||hasTimeCap, currentRound, hasStarted, countdownDeadline, savedAt:Date.now() }) }, [elapsed, laps, standaloneRoundForTime, repStep, guidedReps, chipperDone, doneCount, guidedChipper, target, samspelIndex, samspelSwaps, samspel, round, deathByCompletedRounds, ladderCompletedRounds, phase, running, isCountdown, isDeathBy, onSnapshot, isStationCircuit, cycle, stationCount, stationPlan.rounds, schema?.rounds, rounds, remainingTotal, primaryTime, currentRound, hasStarted, countdownDeadline])
+  useEffect(() => { onSnapshot({ elapsed, laps,standalone_for_time_partial:standaloneRoundForTime&&phase==='AVBROTEN',guided_rep_count:guidedReps?guided.count:null,guided_rep_total:guidedReps?guided.total:null,guided_confirmed_reps:guidedReps?guided.reps:null,shortened:confirmedEmomFinish.current?.shortened===true, chipper_confirmed_count:guidedChipper?doneCount:null,chipper_tally:repTally&&chipperTally?repTally:null,chipper_all_goals_confirmed:format==='Chipper'&&chipperDone, samspel_roles:samspelLive?samspelStationLabels(samspel,samspelLive.roles):null,samspel_next_switch:samspelLive?.nextSwitchSeconds??null,samspel_rotation:samspelIndex,ghost_target:target, samspel_swaps:samspelIsManual(samspel)?samspelSwaps:[], roundsCompleted: isDeathBy ? deathByCompletedRounds : isLadder ? ladderCompletedRounds : (isStationCircuit||isTimedInterval) ? fixedSlotState.roundsCompleted : isEMOM ? (confirmedEmomFinish.current?.rounds??Math.min(Math.floor(target/emomCycle),Math.floor(elapsed/emomCycle))) : guidedReps?guided.rounds:(isAmrap||plannedForTimeRounds) ? laps.length : round, death_by_completed_rounds:isDeathBy?deathByCompletedRounds:null, death_by_failed_round:isDeathBy?deathByStatus.failedRound:null, death_by_interval_seconds:isDeathBy?deathByStatus.intervalSeconds:null, ladder_completed_rounds:isLadder?ladderCompletedRounds:null, ladder_finished:isLadder?ladderProgress.finished:null, phase, running, remaining:remainingTotal, displayTime:primaryTime, countdown:isCountdown||isEMOM||isDeathBy||isTimedInterval||isStationCircuit||hasTimeCap, currentRound, hasStarted, countdownDeadline, savedAt:Date.now() }) }, [elapsed, laps, standaloneRoundForTime, repStep, guidedReps, chipperDone, doneCount, guidedChipper, chipperTally, target, samspelIndex, samspelSwaps, samspel, round, deathByCompletedRounds, ladderCompletedRounds, phase, running, isCountdown, isDeathBy, onSnapshot, isStationCircuit, cycle, stationCount, stationPlan.rounds, schema?.rounds, rounds, remainingTotal, primaryTime, currentRound, hasStarted, countdownDeadline])
 
   useEffect(() => {
     if (!running) return
@@ -642,13 +645,14 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
     if(next===guided.total){finishCurrent(false,doneCount,false,false,next);playSignal('finish')}else playSignal('registered')
   }
   const undoRepStep=()=>{if(!guidedReps||!guided.count||stageIsComplete)return;setRepStep(n=>Math.max(0,n-1));manualActionDeadline.current=0;setManualLockUntil(0);setManualLockSeconds(0)}
-  const confirmChipperTarget=()=>{const actual=timerRunStartedAt.current===null?elapsed:Math.max(elapsed,elapsedSecondsFromTimestamp(timerRunStartedAt.current,timerRunBaseElapsed.current));const next=nextChipperCount(sharedTargets,doneCount,{running,elapsed:actual,cap:hasTimeCap?capDuration:0,locked:Date.now()<chipperLockRef.current});if(next===doneCount)return;chipperLockRef.current=Date.now()+1500;setChipperCount(next);if(next===sharedTargets.length)finishCurrent(true,next);else playSignal('registered')}
+  const confirmChipperTarget=()=>{const actual=timerRunStartedAt.current===null?elapsed:Math.max(elapsed,elapsedSecondsFromTimestamp(timerRunStartedAt.current,timerRunBaseElapsed.current));const next=nextChipperCount(sharedTargets,doneCount,{running,elapsed:actual,cap:hasTimeCap?capDuration:0,locked:Date.now()<chipperLockRef.current});if(next===doneCount)return;chipperLockRef.current=Date.now()+1500;setChipperTally(null);setChipperCount(next);if(next===sharedTargets.length)finishCurrent(true,next);else playSignal('registered')}
   const undoChipperTarget=()=>{
     const now=Date.now()
     if(!doneCount||stageIsComplete||now<chipperUndoLockRef.current)return
     // Allow an immediate correction after confirming, but not a second undo on the same double tap.
     chipperUndoLockRef.current=now+1500
     chipperLockRef.current=now+1500
+    setChipperTally(null)
     setChipperCount(n=>Math.max(0,n-1))
   }
   const completeDeathByRound=()=>{if(!isDeathBy||!running||!deathByStatus.canConfirm||timerLimitReached||!claimManualAction('death'))return;setDeathByCompletedRounds(deathByStatus.round);playSignal('registered')}
@@ -732,7 +736,13 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
     {manualLockSeconds>0?<CheckCircle2 size={27}/>:<Plus size={27}/>}<span><b>{manualLockSeconds>0?(canUndoManual?'REGISTRERT':'STADFESTA'):manualButtonText}</b>{manualLockSeconds>0&&<small>Vent {manualLockSeconds} sek</small>}</span>
   </button>
   const undoButton=manualButtonVisible&&!samspelRelay(samspel)&&!samspelNoncompetitive(samspel)&&(isAmrap||isStopwatch||isForTime)&&<button type="button" className="gg-manual-undo" disabled={guidedReps?!guided.count||stageIsComplete:!canUndoManual} onClick={guidedReps?undoRepStep:undoManualAction} aria-label="Angre siste registrering"><Undo2 size={17}/> Angre</button>
-  const chipperProgressPanel=guidedChipper&&<section className="gg-chipper-progress" aria-label="Chipper-framdrift"><div className="gg-chipper-status"><span>FELLES MÅL · LOKAL KLOKKE</span><strong>{doneCount}/{sharedTargets.length} ferdige</strong></div><div className="gg-chipper-segments" aria-label={doneCount+' av '+sharedTargets.length+' ferdige'}>{sharedTargets.map((t,i)=><span key={i} className={i<doneCount?'done':i===doneCount?'current':''}/>)}</div>{currentTarget&&<><strong>{currentTarget.exercise_name}</strong><b>{currentTarget.target_reps} {chipperUnit(currentTarget)}</b>{nextTarget&&<small>Neste: {nextTarget.target_reps} {chipperUnit(nextTarget)} · {nextTarget.exercise_name}</small>}</>}<small>Éi styringseining · ikkje synkronisert med andre telefonar</small>{hasStarted&&!stageIsComplete&&<><button type="button" className="gg-manual-action" disabled={!running} onClick={confirmChipperTarget}><CheckCircle2 size={25}/><span><b>{doneCount===sharedTargets.length-1?'FERDIG · FULLFØR CHIPPER':'FERDIG · NESTE ØVING'}</b></span></button>{doneCount>0&&<button type="button" className="gg-manual-undo" onClick={undoChipperTarget}><Undo2 size={16}/> Angra siste øving</button>}</>}</section>
+  const tallyRemaining=repTally?tallyTarget.target_reps-repTally.done:null
+  const markTally=action=>{
+    if(!repTally||!running||stageIsComplete||timerLimitReached)return
+    setChipperTally(previous=>changeChipperTally(tallyTarget,doneCount,previous,action))
+  }
+  const tallyPanel=repTally&&hasStarted&&!stageIsComplete&&<details className="gg-chipper-tally" key={doneCount}><summary>Tel felles reps <span>{tallyRemaining} att</span></summary><output aria-label="Felles reps att">{tallyRemaining} att</output><div className="gg-chipper-tally-steps">{[1,5,10].map(step=><button type="button" className="secondary-button" key={step} disabled={!running||tallyRemaining===0} onClick={()=>markTally(step)}>+{step}</button>)}<button type="button" className="text-button" aria-label="Angra teljing" disabled={!running||repTally.previous===null} onClick={()=>markTally('undo')}><Undo2 size={16}/></button></div><small>Berre teljehjelp. Stadfest målet sjølv når de er ferdige.</small></details>
+  const chipperProgressPanel=guidedChipper&&<section className="gg-chipper-progress" aria-label="Chipper-framdrift"><div className="gg-chipper-status"><span>FELLES MÅL · LOKAL KLOKKE</span><strong>{doneCount}/{sharedTargets.length} ferdige</strong></div><div className="gg-chipper-segments" aria-label={doneCount+' av '+sharedTargets.length+' ferdige'}>{sharedTargets.map((t,i)=><span key={i} className={i<doneCount?'done':i===doneCount?'current':''}/>)}</div>{currentTarget&&<><strong>{currentTarget.exercise_name}</strong><b>{currentTarget.target_reps} {chipperUnit(currentTarget)}</b>{nextTarget&&<small>Neste: {nextTarget.target_reps} {chipperUnit(nextTarget)} · {nextTarget.exercise_name}</small>}</>}<small>Éi styringseining · ikkje synkronisert med andre telefonar</small>{tallyPanel}{hasStarted&&!stageIsComplete&&<><button type="button" className="gg-manual-action" disabled={!running} onClick={confirmChipperTarget}><CheckCircle2 size={25}/><span><b>{doneCount===sharedTargets.length-1?'FERDIG · FULLFØR CHIPPER':'FERDIG · NESTE ØVING'}</b></span></button>{doneCount>0&&<button type="button" className="gg-manual-undo" onClick={undoChipperTarget}><Undo2 size={16}/> Angra siste øving</button>}</>}</section>
   const actionControls=<div className="gg-timer-audio-controls">
     <label>Trefflate<select value={buttonSize} onChange={e=>setButtonSize(e.target.value)}><option value="large">Stor (standard)</option><option value="xl">Ekstra stor</option></select></label>
     <label>Sperre mot dobbelttrykk<select value={roundGuardSeconds} onChange={e=>setRoundGuardSeconds(Number(e.target.value))}>{[1,2,3,5,10].map(s=><option key={s} value={s}>{s} sekund</option>)}</select></label>
@@ -759,7 +769,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
       <a href={(import.meta.env.BASE_URL||'/')+'audio/'+SOUND_PACK_VERSION+'/credits.txt'} target="_blank" rel="noreferrer">Lydkjelder og lisens</a>
     </details>
   </div>
-  const resetTimer = () => { confirmedEmomFinish.current=null; setChipperCount(0);chipperLockRef.current=0;chipperUndoLockRef.current=0;setChipperDone(false);stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();clearManualAction(); timerRunStartedAt.current = null; timerRunBaseElapsed.current = 0; elapsedRef.current = 0; scheduledStartedAt.current=null; setCountdownDeadline(null);setCountdownRemaining(0); setRunning(false); setElapsed(0); setRound(1); setDeathByCompletedRounds(0); setLadderCompletedRounds(0);setRepStep(0); setLaps([]); setSamspelSwaps([]); setPhase('Klar'); setHasStarted(false); setConfirmReset(false); setStagePanel(null) }
+  const resetTimer = () => { confirmedEmomFinish.current=null; setChipperCount(0);setChipperTally(null);chipperLockRef.current=0;chipperUndoLockRef.current=0;setChipperDone(false);stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();clearManualAction(); timerRunStartedAt.current = null; timerRunBaseElapsed.current = 0; elapsedRef.current = 0; scheduledStartedAt.current=null; setCountdownDeadline(null);setCountdownRemaining(0); setRunning(false); setElapsed(0); setRound(1); setDeathByCompletedRounds(0); setLadderCompletedRounds(0);setRepStep(0); setLaps([]); setSamspelSwaps([]); setPhase('Klar'); setHasStarted(false); setConfirmReset(false); setStagePanel(null) }
   return <div ref={timerContainerRef} className={stageVisible ? 'engine-timer timer-focused timer-customized' : 'engine-timer timer-customized'} style={{ '--timer-clock-size': `${appearance.clockSize}px`, '--timer-accent': appearance.accent }}>
     {stageVisible ? <section className={'gg-live-timer'+(stageLapHistory.length?' gg-live-timer--with-laps':'')+(manualButtonVisible?' gg-live-timer--manual':'')+(buttonSize==='xl'?' gg-live-timer--xl':'')+(!showMusic?' gg-live-timer--no-music':'')} aria-label="Fullskjermsklokke for treningsøkt">
       <header className="gg-live-timer__header">
