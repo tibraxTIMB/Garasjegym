@@ -14,7 +14,7 @@ function between(text,start,end){
  return text.slice(a,b)
 }
 const save=between(source('PTStudio.jsx'),' async function saveSkillPlan(event)',' async function deleteSkillPlan(')
-const launch=between(source('Training.jsx'),'    let live=true\n    async function launch(){\n      try{\n        let planned=wod','    launch()\n    return()=>{live=false}')
+const launch=between(source('Training.jsx'),'    let live=true\n    async function launch(){','    launch()\n    return()=>{live=false}')
 function loadHandler(code,name,env){
  return Function(...Object.keys(env),code+'\nreturn '+name)(...Object.values(env))
 }
@@ -71,7 +71,7 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  function newMemberLaunch(actor){
    return loadHandler(launch,'launch',{
      supabase:newBackend(actor),wod,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
-     launchPTAppointmentId:null,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
+     launchPTAppointmentId:null,launchRetrospective:false,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
      startWorkout:(w,options)=>launched.push({w,options}),setClassSessionId:()=>{},
      setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
    })()
