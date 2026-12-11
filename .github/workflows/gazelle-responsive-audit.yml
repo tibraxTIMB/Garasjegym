@@ -75,7 +75,7 @@ jobs:
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           failed=0
-          for suite in library-entry-browser-test paired-emom-browser-test shared-chipper-browser-test session-composer-browser-test acta-standalone-partial-browser-test; do
+          for suite in library-entry-browser-test paired-emom-browser-test shared-chipper-browser-test session-composer-browser-test acta-standalone-partial-browser-test retrospective-wod-browser-test; do
             echo "::group::$suite"
             ACTA_PORT=4173 python "scripts/$suite.py" || failed=1
             echo "::endgroup::"
