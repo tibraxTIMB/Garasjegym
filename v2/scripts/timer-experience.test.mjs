@@ -111,3 +111,13 @@ test('quick weight editing uses current load and final save accepts planned figu
  assert.match(timer,/acceptedPlannedEmom/)
  assert.match(timer,/Lagrar …':'Lagre økt'/)
 })
+
+test('preparation belongs to the ready timer and is guarded against active sessions',()=>{
+ const timer=source('../src/components/Training.jsx')
+ assert.match(timer,/const canPrepareBeforeStart=Boolean\(onPrepareWorkout\)&&!stop&&!hasStarted&&!running&&!stageIsComplete&&elapsed===0&&countdownDeadline===null&&!laps.length/)
+ assert.match(timer,/gg-context-dock[\s\S]*?gg-dock-secondary gg-optional-prep" onClick=\{prepareBeforeStart\}/)
+ assert.match(timer,/onPrepareWorkout=\{prepareInitial\}/)
+ assert.match(timer,/const prepareInitial=active===0&&!ended&&!interlude&&canLeavePreparedWod/)
+ assert.match(timer,/function openPreparedWorkoutReview\(\)\{[\s\S]*?setRestoredTimerSnapshot\(null\);setSessionPrepared\(false\);setTimerLaunchId\(0\)/)
+ assert.doesNotMatch(timer,/source&&sessionPrepared&&!manualEntry&&!finishOpen&&!timerSnapshot.countdownDeadline&&canLeavePreparedWod/)
+})
