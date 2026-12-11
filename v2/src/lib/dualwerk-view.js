@@ -84,4 +84,7 @@ export function dualwerkBlocksLocal({eligible,actor,presence}){
 const watchAddonKey=actor=>'garasjegym:watch-addon:'+actor
 export function watchAddonEnabled(actor,storage){if(!actor)return false;try{return (storage??globalThis.localStorage).getItem(watchAddonKey(actor))==='1'}catch{return false}}
 export function saveWatchAddon(actor,enabled,storage){if(!actor||typeof enabled!=='boolean')return false;try{(storage??globalThis.localStorage).setItem(watchAddonKey(actor),enabled?'1':'0');return true}catch{return false}}
-export function watchAddonEligible({enabled,manual}){return enabled===true&&!manual}
+// The mobile results flow must stay available without discovering a watch.
+export function watchAddonEligible({enabled,manual,retrospective,groupResult,resultEntryOpen}){
+ return enabled===true&&!(manual||retrospective||groupResult||resultEntryOpen)
+}

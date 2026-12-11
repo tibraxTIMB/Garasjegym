@@ -329,6 +329,13 @@ test('composite Double EMOM uses two explicit tracks and measured individual int
   const partial={1:{trackA:'1',trackB:'0'},2:{trackA:'0',trackB:'1'}}
   const early=compositeSamspelResults([part,next],{'samspel:double':{participants:partial}},{0:{elapsed:60}})
   assert.equal(early.issue,null);assert.equal(early.rows[0].completed,false)
+  const reachedOnly={1:{trackA:'1'},2:{trackB:'0'}}
+  const preserved=compositeSamspelResults([part,next],{'samspel:double':{participants:reachedOnly}},{0:{elapsed:60}})
+  assert.equal(preserved.issue,null,'Do not require zeros for tracks the athlete never reached')
+  assert.equal(preserved.rows[0].completed,false)
+  assert.deepEqual(preserved.rows[0].samspel.participant_results.map(r=>[r.slot,r.track_a_intervals,r.track_b_intervals]),[[1,1,null],[2,null,0]])
+  assert.equal(compositeSamspelResults([part,next],{'samspel:double':{participants:{1:{trackA:'1'}}}},{0:{elapsed:60}}).field,'samspel-block-double-2-trackB')
+  assert.equal(compositeSamspelResults([part,next],{'samspel:double':{participants:{1:{trackA:'1'}}}},{0:{elapsed:0}}).field,'samspel-block-double-1-trackA')
   assert.equal(compositeSamspelResults([part,next],{'samspel:double':{participants:{...partial,1:{trackA:'1',trackB:'1'}}}},{0:{elapsed:60}}).field,'samspel-block-double-1-trackB')
   assert.equal(isIndividualPerformance({result_data:{samspel_blocks:full.rows}}),false)
   const merged=mergeCompositeSamspelResults([{id:'double',format:'EMOM',roundsCompleted:10},next],full.rows)

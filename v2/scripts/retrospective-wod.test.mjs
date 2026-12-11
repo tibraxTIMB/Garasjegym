@@ -1,3 +1,4 @@
+import {watchAddonEligible} from '../src/lib/dualwerk-view.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -18,7 +19,8 @@ test('WOD-card retrospective action uses a separate explicit launch intent witho
  const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
  const app=read('../src/App.jsx'),training=read('../src/components/Training.jsx'),hub=read('../src/components/WodHub.jsx'),library=read('../src/components/WodLibrary.jsx'),card=read('../src/components/WodCard.jsx')
  assert.ok(app.includes('setLaunchWodId(wodId?{wodId,retrospective:true}:null)'))
- assert.ok(app.includes('manual:quickManualEntry||launchRetrospective||launchClassResult||timerSnapshot.manualEntryOpen'))
+ assert.match(app,/watchAddonEligible\(\{[^}]*retrospective:launchRetrospective[^}]*\}\)/)
+ assert.equal(watchAddonEligible({enabled:true,retrospective:true}),false)
  assert.ok(app.includes('onRegisterWod={openRetrospective}'))
  assert.ok(hub.includes('onRegisterWod={!officeMode&&!launchAssignmentId&&!launchClassSessionId?onRegisterWod:undefined}'))
  assert.ok(library.includes('onRegisterWod(id)'))
