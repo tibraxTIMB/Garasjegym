@@ -111,7 +111,7 @@ with sync_playwright() as pw:
  page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=retrospective'")
  page.wait_for_function('window.labReady===true',timeout=30000)
  child=page.frames[-1]
- page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
+ page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",{**WOD,'name':'Retrospektiv Hardingboksen'})
  frame.get_by_role('button',name='Etterregistrer resultat',exact=True).click(timeout=30000)
  result=frame.locator('.gg-acta-result')
  result.wait_for(state='visible',timeout=15000)
@@ -132,7 +132,7 @@ with sync_playwright() as pw:
  after=frame.get_by_role('region',name='Etter økta')
  after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
  after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
- history=frame.locator('.history-log-main').filter(has_text='Ingeniørprøve AMRAP')
+ history=frame.locator('.history-log-main').filter(has_text='Retrospektiv Hardingboksen')
  history.wait_for(timeout=20000)
  assert history.count()==1
  assert '2 rundar + 3 reps' in history.inner_text()
