@@ -297,7 +297,7 @@ test('compact ACTA preserves measured zero AMRAP score and separates skipped res
 
 test('HANDGELENK after-entry keeps timer values and permits athlete-confirmed variants and sets',()=>{
  const component=read('../src/components/WorkoutDetail.jsx')
- assert.match(component,/canAfterEntry&&<button[^>]+/)
+ assert.match(component,/canAfterEntry\?<button[^>]+onClick=\{\(\)=>beginEdit\('correction',true\)\}/)
  assert.match(component,/Fullfør resultatregistrering/)
  assert.match(component,/sequence=parseRoundReps\(draft\.reps\)/)
  assert.match(component,/sequence\.length\?sequence\[i\]:reps/)
