@@ -257,3 +257,11 @@
 @media(min-width:901px){
  .gg-kachel-actions .simple-home-action small{display:none}
 }
+
+/* Keep the whole shortcut label visible on small screens; use vertical icon/label when narrow. */
+.overview-dashboard .overview-primary-actions button{overflow-wrap:normal;word-break:normal;min-width:0}
+.overview-dashboard .overview-primary-actions button>svg{flex:none}
+@media(max-width:500px){
+ .overview-dashboard .overview-primary-actions button{flex-direction:column;gap:4px;padding-inline:4px;white-space:nowrap}
+ .overview-dashboard .overview-primary-actions button:first-child{white-space:normal}
+}
