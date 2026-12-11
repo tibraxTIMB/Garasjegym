@@ -92,3 +92,21 @@ test('standalone PT EMOM summary displays the authored interval, not a default m
  assert.equal(composite.label,'E3MOM')
  assert.equal(composite.time,'9:00')
 })
+
+
+import {inheritRxDoseFields,applySharedReps} from '../src/lib/wodReps.js'
+test('RX changes only reach unchanged Scaled and Foundation dose fields',()=>{
+ const levels={rx:{reps:'10',loadMode:'kg',loadKgMen:'40',loadKgWomen:'30',heightCm:'60'},scaled:{reps:'10',loadMode:'kg',loadKgMen:'30',loadKgWomen:'30',heightCm:'60'},foundation:{reps:'8',repsOverride:true,loadMode:'kg',loadKgMen:'20',loadKgWomen:'20',heightCm:'50'}}
+ const snapshot=structuredClone(levels)
+ const updated=inheritRxDoseFields(levels,{loadKgMen:'45',loadKgWomen:'35',heightCm:'70'})
+ assert.deepEqual(levels,snapshot,'do not mutate the original prescription')
+ assert.equal(updated.rx.loadKgMen,'45')
+ assert.equal(updated.scaled.loadKgMen,'30','keep explicitly adjusted Scaled weight')
+ assert.equal(updated.scaled.loadKgWomen,'35','inherit only weight still matching RX')
+ assert.equal(updated.scaled.heightCm,'70','same as RX, so inherited')
+ assert.equal(updated.foundation.loadKgMen,'20')
+ assert.equal(updated.foundation.heightCm,'50')
+ const rep=applySharedReps(inheritRxDoseFields(updated,{reps:'12'}),'12')
+ assert.equal(rep.scaled.reps,'12')
+ assert.equal(rep.foundation.reps,'8','explicit Foundation reps never overwritten')
+})
