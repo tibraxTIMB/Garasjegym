@@ -145,6 +145,35 @@ function query(table) {
       }
       return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
     }
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='pt_sessions'){
+      const key='gg.audit.admin-calendar.pt',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const lost=new URLSearchParams(location.search).get('lostPtReceipt')==='1'
+      const readFailure=key+'.read-failure',attempts=key+'.inserts'
+      if(operation==='select'){
+        if(sessionStorage.getItem(readFailure)==='1'){sessionStorage.removeItem(readFailure);return {data:null,error:{message:'Isolert kvitteringsfeil'}}}
+        return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      }
+      if(operation==='insert'){
+        sessionStorage.setItem(attempts,String(Number(sessionStorage.getItem(attempts)||0)+1))
+        const row={...input,id:input.id||crypto.randomUUID()}
+        if(rows.some(x=>x.id===row.id))return {data:null,error:{message:'ID finst frå før'}}
+        sessionStorage.setItem(key,JSON.stringify([...rows,row]))
+        if(lost){sessionStorage.setItem(readFailure,'1');return {data:null,error:{message:'Kvittering mista'}}}
+        return {data:row,error:null}
+      }
+    }
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='pt_wod_assignments'){
+      const key='gg.audit.admin-calendar.assignments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select')return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'){
+        const appointments=JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.pt')||'[]')
+        const next=(Array.isArray(input)?input:[input]).map(row=>({...row,id:crypto.randomUUID()}))
+        if(next.some(row=>row.assigned_by!=='demo-admin'||!demoWods.some(w=>w.id===row.wod_id)||!appointments.some(a=>a.id===row.linked_session_id&&a.client_id===row.member_id&&['planned','published'].includes(a.status))))return {data:null,error:{message:'Ugyldig isolert PT-tildeling'}}
+        sessionStorage.setItem(key,JSON.stringify([...rows,...next]))
+        return {data:next,error:null}
+      }
+      return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
+    }
     if(scenario()==='audit-library-entry'&&table==='pt_sessions'){
       const key='gg.audit.library.appointments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select'){

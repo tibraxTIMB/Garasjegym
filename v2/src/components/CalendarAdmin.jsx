@@ -2,7 +2,7 @@ import {createPortal} from 'react-dom'
 import CalendarDayActions from './CalendarDayActions.jsx'
 import WodWeekPlanner from './WodWeekPlanner.jsx'
 import {PTScheduleDialog} from './PTSchedule.jsx'
-import {localCalendarDay,appointmentDuration,appointmentEnd} from '../lib/calendarView.js'
+import {localCalendarDay,appointmentDuration,appointmentEnd,saveCalendarPtAppointment} from '../lib/calendarView.js'
 import PtAppointmentFollowup from './PtAppointmentFollowup.jsx'
 import {ptAppointmentState} from '../lib/ptAppointmentFollowup.js'
 import {DnaChoice,DnaDateTimeInput} from './DesignDNA.jsx'
@@ -21,9 +21,14 @@ export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onIn
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[saving,setSaving]=useState(false),[removing,setRemoving]=useState(false)
  const [mode,setMode]=useState(saved?.mode||'month'),[showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null)
  const [title,setTitle]=useState(''),[kind,setKind]=useState('meeting'),[start,setStart]=useState(()=>toLocalInput(new Date())),[end,setEnd]=useState(()=>toLocalInput(new Date(Date.now()+3600000))),[description,setDescription]=useState(''),[client,setClient]=useState('')
+ const [pendingPt,setPendingPt]=useState(null)
  const duration=appointmentDuration(start,end)
  function changeStart(value){setStart(value);const next=appointmentEnd(value,duration??60);if(next)setEnd(next)}
  function changeDuration(value){const next=appointmentEnd(start,Number(value));if(next)setEnd(next)}
+ async function closeForm(){
+  if(pendingPt&&!(await confirmation.ask({title:'Lukka utan kvittering?',message:'Kontroller kalenderen før du lagar ein ny PT-time. Denne kan allereie vera lagra.',confirmLabel:'Lukk',cancelLabel:'Hald fram'})))return
+  setPendingPt(null);setShowForm(false);setError('')
+ }
  const [clients,setClients]=useState([]),[detail,setDetail]=useState(null)
  const [weekPlanner,setWeekPlanner]=useState(null),[plannedWods,setPlannedWods]=useState([]),[plannedAssignments,setPlannedAssignments]=useState([])
  const [quickDay,setQuickDay]=useState(null)
@@ -105,7 +110,7 @@ export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onIn
   const startDate=new Date(start),endDate=new Date(end)
   if(!Number.isFinite(startDate.getTime())||!Number.isFinite(endDate.getTime())){setError('Dato og klokkeslett må vera gyldige.');return}
   const durationMinutes=(endDate.getTime()-startDate.getTime())/60000
-  if(!editing&&['pt','class'].includes(kind)&&startDate<=new Date()){setError('PT-timar og gruppetimar må opprettast fram i tid.');return}
+  if(!pendingPt&&!editing&&['pt','class'].includes(kind)&&startDate<=new Date()){setError('PT-timar og gruppetimar må opprettast fram i tid.');return}
   if(!Number.isInteger(durationMinutes)||durationMinutes<5||durationMinutes>maxMinutes){setError(kind==='pt'?'PT-timar må vara mellom 5 og 600 minutt.':kind==='class'?'Gruppetimar må vara mellom 5 og 300 minutt.':'Avtalen må vara mellom 5 minutt og 24 timar.');return}
   mutationLock.current=true;setSaving(true)
   try{
@@ -122,9 +127,17 @@ export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onIn
     const {error:e}=await supabase.rpc('update_pt_session_details',{p_session_id:original.id,p_title:original.title,p_starts_at:startsAt,p_duration_minutes:durationMinutes,p_message:original.message||''})
     if(e)throw e
    }else if(!editing&&kind==='pt'){
-    const {data:created,error:e}=await supabase.from('pt_sessions').insert({client_id:client||null,title:cleanTitle,starts_at:startsAt,duration_minutes:durationMinutes,capacity:1,status:client?'planned':'published',created_by:user.id,message:description.trim()||'Oppretta frå administratorkalenderen'}).select('id,title,client_id,starts_at,status').single()
-    if(e)throw e
-    if(created?.client_id)setHandoff(created)
+    if(pendingPt&&pendingPt.created_by!==user.id)throw Error('Logg inn med same konto for å kontrollera avtalen.')
+    const request=pendingPt||{id:crypto.randomUUID(),client_id:client||null,title:cleanTitle,starts_at:startsAt,duration_minutes:durationMinutes,capacity:1,status:client?'planned':'published',created_by:user.id,message:description.trim()||'Oppretta frå administratorkalenderen'}
+    setPendingPt(request)
+    const receipt='id,title,client_id,created_by,starts_at,duration_minutes,status'
+    const created=await saveCalendarPtAppointment(request,{
+     retry:!!pendingPt,
+     read:id=>supabase.from('pt_sessions').select(receipt).eq('id',id).maybeSingle(),
+     insert:row=>supabase.from('pt_sessions').insert(row).select(receipt).single()
+    })
+    setPendingPt(null)
+    if(created.client_id)setHandoff(created)
    }else if(!editing&&kind==='class'){
     const {error:e}=await supabase.from('classes').insert({title:cleanTitle,type:'Gruppetime',starts_at:startsAt,duration_minutes:durationMinutes,capacity:12,description:description.trim(),created_by:user.id,published:true})
     if(e)throw e
@@ -171,7 +184,7 @@ export default function CalendarAdmin({onNavigate=()=>{},initialAction=null,onIn
     {detail.description&&<p className="calendar-detail-description">{detail.description}</p>}{detail.source==='pt'&&<PtAppointmentFollowup key={detail.id} session={sessions.find(s=>'pt-'+s.id===detail.id)} onSaved={async()=>{setDetail(null);setNotice('PT-avtalen er avlyst.');await load()}}/>}
     <div className="calendar-modal-actions">{detail.source==='pt'&&ptAppointmentState(sessions.find(s=>'pt-'+s.id===detail.id))==='upcoming'&&<button type="button" className="primary-button" onClick={()=>openPtMove(detail)}>Flytt PT-time</button>}<button type="button" className="primary-button" onClick={()=>{const target=detail.source==='class'?'booking':'pt';const classId=detail.source==='class'?detail.id.replace(/^class-/,''):null;setDetail(null);onNavigate(target,classId,detail.source==='pt'?detail.client_id:null)}}>{detail.source==='class'?'Opna gruppetime':'Opna PT-oversikt'}</button></div>
   </section></div>,document.body)}
-  {showForm&&createPortal(<div className="calendar-modal-backdrop gg-calendar-portal"><form className="calendar-modal gg-calendar-form" role="dialog" aria-modal="true" aria-label={editing?'Rediger avtale':'Ny avtale'} onSubmit={save}><div className="training-heading"><h3>{editing?.source==='pt'?'Flytt PT-time':editing?'Rediger avtale':'Ny avtale'}</h3><button type="button" className="secondary-button" disabled={saving||removing} onClick={()=>{setShowForm(false);setError('')}}>Lukk</button></div>{editing?.source==='pt'?<p>{title}{editing.client_name?' · '+editing.client_name:''}</p>:<><label>Tittel<input value={title} onChange={e=>setTitle(e.target.value)} required/></label><div className="gg-fw-choice-field"><strong>Type</strong><DnaChoice label="Avtaletype" value={kind} disabled={saving||removing} onChange={setKind} options={types.filter(([id])=>!['daily','assigned'].includes(id)).map(([id,label])=>({value:id,label,disabled:Boolean(editing)&&['pt','class'].includes(id)&&id!==editing.type}))}/></div><label>Kunde (valfritt)<select value={client} onChange={e=>setClient(e.target.value)}><option value="">Ingen kunde</option>{clients.map(x=><option value={x.id} key={x.id}>{x.display_name}</option>)}</select></label></>}<div className="engine-fields"><label>Start<DnaDateTimeInput type="datetime-local" value={start} onChange={e=>changeStart(e.target.value)} required/></label><div className="gg-fw-choice-field"><strong>Varigheit (min)</strong><DnaChoice label="Varigheit i minutt" value={String(duration??'')} disabled={saving||removing||!start} onChange={changeDuration} options={[15,30,45,60,90,120].map(n=>({value:String(n),label:String(n)}))}/></div></div><details className="gg-calendar-custom-end"><summary>{duration?duration+' min · Slutt '+end.replace('T',' kl. '):'Vel sluttid'}</summary><label>Slutt<DnaDateTimeInput type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label></details>{editing?.source!=='pt'&&<label>Notat<textarea value={description} onChange={e=>setDescription(e.target.value)} rows="3"/></label>}{error&&<p role="alert" className="auth-error">{error}</p>}<div className="calendar-modal-actions"><button className="primary-button" disabled={saving||removing}>{saving?'Lagrar …':editing?'Lagre endring':'Opprett avtale'}</button>{editing&&editing.source!=='pt'&&<button type="button" className="secondary-button" disabled={saving||removing} onClick={remove}>{removing?'Slettar …':'Slett'}</button>}</div></form><FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/></div>,document.body)}
+  {showForm&&createPortal(<div className="calendar-modal-backdrop gg-calendar-portal"><form className="calendar-modal gg-calendar-form" role="dialog" aria-modal="true" aria-label={editing?'Rediger avtale':'Ny avtale'} onSubmit={save}><div className="training-heading"><h3>{editing?.source==='pt'?'Flytt PT-time':editing?'Rediger avtale':'Ny avtale'}</h3><button type="button" className="secondary-button" disabled={saving||removing} onClick={closeForm}>Lukk</button></div>{editing?.source==='pt'?<p>{title}{editing.client_name?' · '+editing.client_name:''}</p>:<><label>Tittel<input disabled={!!pendingPt} value={title} onChange={e=>setTitle(e.target.value)} required/></label><div className="gg-fw-choice-field"><strong>Type</strong><DnaChoice label="Avtaletype" value={kind} disabled={saving||removing||!!pendingPt} onChange={setKind} options={types.filter(([id])=>!['daily','assigned'].includes(id)).map(([id,label])=>({value:id,label,disabled:Boolean(editing)&&['pt','class'].includes(id)&&id!==editing.type}))}/></div><label>Kunde (valfritt)<select disabled={!!pendingPt} value={client} onChange={e=>setClient(e.target.value)}><option value="">Ingen kunde</option>{clients.map(x=><option value={x.id} key={x.id}>{x.display_name}</option>)}</select></label></>}<div className="engine-fields"><label>Start<DnaDateTimeInput disabled={!!pendingPt} type="datetime-local" value={start} onChange={e=>changeStart(e.target.value)} required/></label><div className="gg-fw-choice-field"><strong>Varigheit (min)</strong><DnaChoice label="Varigheit i minutt" value={String(duration??'')} disabled={saving||removing||!!pendingPt||!start} onChange={changeDuration} options={[15,30,45,60,90,120].map(n=>({value:String(n),label:String(n)}))}/></div></div><details className="gg-calendar-custom-end"><summary>{duration?duration+' min · Slutt '+end.replace('T',' kl. '):'Vel sluttid'}</summary><label>Slutt<DnaDateTimeInput disabled={!!pendingPt} type="datetime-local" value={end} onChange={e=>setEnd(e.target.value)} required/></label></details>{editing?.source!=='pt'&&<label>Notat<textarea disabled={!!pendingPt} value={description} onChange={e=>setDescription(e.target.value)} rows="3"/></label>}{error&&<p role="alert" className="auth-error">{error}</p>}<div className="calendar-modal-actions"><button className="primary-button" disabled={saving||removing}>{saving?'Lagrar …':pendingPt?'Kontroller same avtale':editing?'Lagre endring':'Opprett avtale'}</button>{editing&&editing.source!=='pt'&&<button type="button" className="secondary-button" disabled={saving||removing} onClick={remove}>{removing?'Slettar …':'Slett'}</button>}</div></form><FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/></div>,document.body)}
   {quickDay&&<CalendarDayActions date={localCalendarDay(quickDay)} onClose={()=>setQuickDay(null)} onChoose={action=>{const d=quickDay;setQuickDay(null);if(action==='daily'||action==='assign')openPlanner(d,action);else openNew(d,action)}}/>}
   {weekPlanner&&<WodWeekPlanner key={weekPlanner.date+'-'+weekPlanner.mode} initialDate={weekPlanner.date} initialMode={weekPlanner.mode} quickDaily={weekPlanner.mode==='daily'} onClose={()=>setWeekPlanner(null)} onSaved={()=>load()}/>}
   {handoff&&handoffReady&&!showForm&&<PTScheduleDialog key={handoff.id} clientId={handoff.client_id} clientName={clients.find(c=>c.id===handoff.client_id)?.display_name||'Kunde'} appointments={[handoff]} initialAppointmentId={handoff.id} wods={handoffReady.wods} existing={handoffReady.existing} onClose={()=>setHandoff(null)} onSaved={()=>{setHandoff(null);load();setNotice('PT-time og WOD-tildeling er lagra.')}}/>}

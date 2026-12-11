@@ -482,7 +482,7 @@ test('KLARWERK card shortcuts and local structural edits use the existing editor
 test('KLARWERK existing WOD quick save preserves source visibility and full save path',()=>{
  const builder=source('../src/components/WodBuilder.jsx')
  assert.match(builder,/editingWodId&&canPublishWod&&!copyMode&&!assignedClientId&&!planContext/)
- assert.match(builder,/planContext&&onSavePlanWod&&selected.length>0/)
+ assert.match(builder,/planContext&&editWodId&&onSavePlanWod&&selected.length>0/)
  assert.match(builder,/save\(e,\{publishOverride:planContext\?false:!!officeSource.current\?\.is_published\}\)/)
  assert.match(builder,/validateCompositeBlocks\(compositeBlocksWithItems,selected\)/)
 })

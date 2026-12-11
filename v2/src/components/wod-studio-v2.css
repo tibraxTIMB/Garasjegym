@@ -190,12 +190,12 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-inline-part-setup details textarea{inline-size:100%;field-sizing:content;min-block-size:3.625rem;max-block-size:9rem;overflow:auto}
 
 /* In Build, the timeline and active part lead; controls share the available row. */
-.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status{
+.gg-studio-v2>.gg-studio-draft-status{
  display:flex;align-items:center;justify-content:space-between;gap:8px;
  margin:0!important;padding:0!important;background:transparent!important;border:0!important;
 }
-.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status>span{min-width:0;font-size:12px;line-height:1.25}
-.gg-studio-v2.gg-three-stage-2>.gg-studio-draft-status>button{flex:none;margin:0!important;min-height:44px}
+.gg-studio-v2>.gg-studio-draft-status>span{min-width:0;font-size:12px;line-height:1.25}
+.gg-studio-v2>.gg-studio-draft-status>button{flex:none;margin:0!important;min-height:44px}
 .gg-studio-v2.gg-three-stage-2 .gg-architect-overview{padding-block:0!important}
 .gg-studio-v2.gg-three-stage-2 .gg-architect-overview>.gg-architect-meta{flex-wrap:nowrap!important}
 .gg-studio-v2.gg-three-stage-2 .gg-architect-overview>.gg-architect-meta>span{flex:1 1 auto!important}

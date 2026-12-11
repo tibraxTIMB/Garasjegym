@@ -56,6 +56,8 @@ with sync_playwright() as pw:
                     dialog=page.get_by_role("dialog",name="Stadfest avslutning")
                     dialog.get_by_role("button",name="Avslutt delvis",exact=True).click()
                 page.wait_for_function("([k,expected])=>JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot?.chipper_all_goals_confirmed===expected",arg=[DRAFT,complete])
+                snapshot=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k)).timerSnapshot",DRAFT)
+                assert snapshot["phase"]==("FULLFØRT" if complete else "AVBROTEN"),snapshot
                 expect(page.locator('[data-result-field="chipper-total-0"]')).to_have_value("80")
                 expect(page.locator('[data-result-field="chipper-total-1"]')).to_have_value("2000" if complete else "")
                 assert page.evaluate("(k)=>localStorage.getItem(k)","gg.audit.frontdienst.writes") is None
