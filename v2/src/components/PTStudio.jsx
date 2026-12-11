@@ -611,7 +611,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  }
  async function updateFlowSession(s,patch){
   if(busy||!canManageClients||!activeProgram||activeProgram.client_id!==clientId||s.program_id!==activeProgram.id)return
-  await run(async()=>{const {data,error:e}=await supabase.from('pt_program_sessions').update(patch).eq('id',s.id).eq('program_id',activeProgram.id).select('id').single();if(e||!data)throw e||new Error('Økta vart ikkje oppdatert.');setNotice('Økta er oppdatert.')})
+  await run(async()=>{const {data,error:e}=await supabase.from('pt_program_sessions').update(patch).eq('id',s.id).eq('program_id',activeProgram.id).select('id').single();if(e)throw e;if(data?.id!==s.id)throw new Error('Fekk ikkje stadfesting for denne økta. Prøv igjen.');setNotice('Økta er oppdatert.')})
  }
  async function launchFlowSession(s){
   const {data,error:e}=await supabase.rpc('pt_flow_can_start',{p_session_id:s.id});if(e||data!==true){await load();setError('Økta er ikkje tilgjengeleg no. Oppdater planen eller spør PT.');return}onLaunchWorkout?.(s.wod_id||null,s.id,s.title)
