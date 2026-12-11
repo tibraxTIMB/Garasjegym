@@ -5,13 +5,13 @@ import {DNA_NUMBER_KEYS,shouldDismissSheet} from '../lib/designDNA.js'
 import './design-dna.css'
 
 // One visual key matrix for builder and results. Each host retains its domain validation.
-export function DnaKeyMatrix({onKey,onPrevious,onNext,onSame,previousDisabled=false,last=false,decimal=false,time=false,negative=false,pattern=false,feedback,preventFocus=false}){
+export function DnaKeyMatrix({onKey,onPrevious,onNext,onSame,previousDisabled=false,last=false,decimal=false,time=false,negative=false,pattern=false,feedback,preventFocus=false,nextLabel=null,nextAriaLabel=null,wideNext=false}){
  const engine=useUiEngine()
  const Key=engine?.KeyButton||'button'
  const protect=preventFocus?e=>e.preventDefault():undefined
  const keyButton=(key,label,disabled=false)=> <Key type="button" key={key} disabled={disabled} data-feedback={feedback?.key===key?feedback.kind:undefined} aria-label={key==='backspace'?'Slett siste siffer':key==='clear'?'Tøm felt':undefined} onPointerDown={protect} onClick={()=>onKey(key)}>{label}</Key>
  return <div className="gg-dna-keys" role="group" aria-label="Numerisk tastatur">
-  {DNA_NUMBER_KEYS.map(key=>key==='previous'?<Key key={key} type="button" aria-label="Førre felt" disabled={previousDisabled} onPointerDown={protect} onClick={onPrevious}><ArrowLeft size={20}/></Key>:key==='same'?<Key key={key} type="button" aria-label="Neste felt av same type" disabled={!onSame} onPointerDown={protect} onClick={onSame}><ArrowDown size={20}/></Key>:key==='next'?<Key key={key} type="button" className="gg-dna-next" aria-label={last?'Ferdig':'Neste talfelt'} onPointerDown={protect} onClick={onNext}>{last?<Check size={20}/>:<ArrowRight size={20}/>}</Key>:key==='separator'?keyButton(pattern?'-':time?':':',',pattern?'−':time?':':',',!pattern&&!time&&!decimal):key==='reset'?keyButton(negative?'-':'clear',negative?'−':'C'):keyButton(key,key==='backspace'?<Delete size={19}/>:key))}
+  {DNA_NUMBER_KEYS.map(key=>key==='previous'?<Key key={key} type="button" aria-label="Førre felt" disabled={previousDisabled} onPointerDown={protect} onClick={onPrevious}><ArrowLeft size={20}/></Key>:key==='same'?<Key key={key} type="button" aria-label="Neste felt av same type" disabled={!onSame} onPointerDown={protect} onClick={onSame}><ArrowDown size={20}/></Key>:key==='next'?<Key key={key} type="button" className={'gg-dna-next'+(wideNext?' gg-dna-next-wide':'')} aria-label={nextAriaLabel||(last?'Ferdig':'Neste talfelt')} onPointerDown={protect} onClick={onNext}>{nextLabel?<><span>{nextLabel}</span>{last?<Check size={20}/>:<ArrowRight size={20}/>}</>:last?<Check size={20}/>:<ArrowRight size={20}/>}</Key>:key==='separator'?keyButton(pattern?'-':time?':':',',pattern?'−':time?':':',',!pattern&&!time&&!decimal):key==='reset'?keyButton(negative?'-':'clear',negative?'−':'C'):keyButton(key,key==='backspace'?<Delete size={19}/>:key))}
  </div>
 }
 export function DnaWeightSteps({onStep,feedback}){
