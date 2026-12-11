@@ -181,14 +181,15 @@ with sync_playwright() as pw:
             payload=page.evaluate("JSON.parse(localStorage.getItem('gg.audit.frontdienst.writes'))[0].payload")
             assert payload["score_rounds"]==2 and payload["score_reps"]==1,payload
             rows={e["exercise_name"]:e for e in payload["exercises"]}
-            assert rows["Kettlebell Swing"]["sets"][0]["load_kg"]==16
-            assert rows["Box Elevated Mountain Climber"]["sets"][0]["height_cm"]==60
-            assert "Coach-instruksjon" not in payload["note"]
-            assert not payload["result_data"].get("pr_victories")
-            assert page.evaluate("Number(localStorage.getItem('gg.audit.frontdienst.attempts'))")==1
+            assert rows["Kettlebell Swing"]["sets"][0]["load_kg"]==16, ("working weight", rows["Kettlebell Swing"])
+            assert rows["Box Elevated Mountain Climber"]["sets"][0]["height_cm"]==60, ("height", rows["Box Elevated Mountain Climber"])
+            assert "Coach-instruksjon" not in payload["note"], ("note",payload["note"])
+            assert not payload["result_data"].get("pr_victories"), ("unverified PR",payload["result_data"].get("pr_victories"))
+            assert page.evaluate("Number(localStorage.getItem('gg.audit.frontdienst.attempts'))")==1, "duplicate save attempt"
             assert not errors,errors
         except Exception as error:
-            failures.append(f"acta-direct {w}x{h}: {error}")
+            failures.append(f"acta-direct {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
             if page:
                 print("ACTA diagnostic:",page.locator("body").inner_text()[:3000],flush=True)
         finally:

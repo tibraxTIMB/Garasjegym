@@ -2005,7 +2005,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     // Unlock during the save gesture, not after the asynchronous database call.
     const victoryPrefs=readPRVictoryAudio()
     let victoryContext=null
-    const verifiedRows=items.filter(item=>(reviewedResults[item.key]||acceptedPlannedEmom&&item.prescribed_sets_prefilled)&&!isWarmupResultItem(item,flowSchema,format)&&flowItemGroup(item,flowSchema,format).reporting!=='done')
+    // A score-only working weight must not turn prescribed repetitions into a verified lift.
+    const verifiedRows=items.filter(item=>{
+      const reporting=flowItemGroup(item,flowSchema,format).reporting
+      return !isWarmupResultItem(item,flowSchema,format)&&reporting!=='done'&&
+        (reviewedResults[item.key]||reporting!=='score'&&acceptedPlannedEmom&&item.prescribed_sets_prefilled)
+    })
     if(victoryPrefs.enabled&&victoryPrefs.volume>0&&hasVictoryCandidate(verifiedRows)){
       try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){if(!sharedTrainingAudioContext||sharedTrainingAudioContext.state==='closed')sharedTrainingAudioContext=new AudioContextClass();victoryContext=sharedTrainingAudioContext;unlockSoundPack(victoryContext,victoryPrefs.profile).catch(()=>{})}}catch{}
     }
@@ -2113,7 +2118,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       if(userError)throw userError
       if(!user||user.id!==memberId)throw new Error('Innlogginga kunne ikkje stadfestast. Kladden er framleis open.')
       let victories=[]
-      // Only explicitly reviewed standard-lift sets; never infer PRs from timer
+      // Only explicitly verified lift sets; never infer PRs from timer
       // scores, planned weights, estimated 1RM, or combined partner results.
       try{if(!flowCompletionOnly&&!sessionSamspel&&!compositeTeam&&!flowSchema.session_contains_partner&&(!source||activeWodEngine.participation==='individual'))victories=await checkPRVictories(supabase,user.id,verifiedRows)}catch{/* The actual workout remains saveable. */}
       if(victories.length)resultData.pr_victories=victories

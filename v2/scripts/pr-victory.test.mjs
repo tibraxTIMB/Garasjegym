@@ -66,3 +66,5 @@ test('historical records are reconstructed in date order without writes or equal
 })
 
 test('clean variants compete only with their own exact exercise and no unperformed lifts celebrate',()=>{const v=findPRVictories([lift('Power Clean',50),lift('Squat Clean',60),lift('Tall Clean',30,0)],[{workout_exercises:[lift('Power Clean',45),lift('Squat Clean',70)]}]);assert.deepEqual(v.map(p=>[p.name,p.previous_kg,p.load_kg]),[['Power Clean',45,50]]);assert.equal(workoutPRVictories({result_data:{pr_victories:v},workout_exercises:[lift('Power Clean',50)]}).length,1)});
+
+test('score-only working weight is not promoted to a verified PR by final save',()=>{const training=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8');assert.match(training,/reviewedResults\[item.key\]\|\|reporting!=='score'&&acceptedPlannedEmom&&item.prescribed_sets_prefilled/)});
