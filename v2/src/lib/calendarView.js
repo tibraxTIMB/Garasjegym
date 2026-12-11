@@ -32,3 +32,25 @@ export function appointmentEnd(start,minutes){
  const end=new Date(instant.getTime()+minutes*60000)
  return new Date(end.getTime()-end.getTimezoneOffset()*60000).toISOString().slice(0,16)
 }
+
+// The primary key is chosen once by the caller. A dropped response after a
+// committed insert must not let a second click create a second appointment.
+export async function saveCalendarPtAppointment(request,{read,insert,retry=false}){
+ const verify=row=>{
+  if(!row||row.id!==request.id||row.created_by!==request.created_by||row.client_id!==request.client_id||row.title!==request.title||Date.parse(row.starts_at)!==Date.parse(request.starts_at)||row.duration_minutes!==request.duration_minutes||row.status!==request.status)throw Error('Avtalen samsvarar ikkje. Kontroller kalenderen før du lagar ein ny.')
+  return row
+ }
+ const unconfirmed=()=>Error('Lagring er ikkje stadfesta. Kontroller same avtale før du lagar ein ny.')
+ if(retry){
+  const prior=await read(request.id)
+  if(prior.error)throw unconfirmed()
+  if(prior.data)return verify(prior.data)
+ }
+ // A lost insert response is not proof of rejection. Read the exact ID even
+ // if the write returned an error; never upsert or change an existing row.
+ const written=await insert(request)
+ if(!written.error&&written.data)return verify(written.data)
+ const receipt=await read(request.id)
+ if(receipt.error||!receipt.data)throw unconfirmed()
+ return verify(receipt.data)
+}

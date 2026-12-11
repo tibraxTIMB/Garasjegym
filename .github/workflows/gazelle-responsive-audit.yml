@@ -68,6 +68,7 @@ jobs:
             python scripts/wod-compact-browser-test.py
             python scripts/wod-part-copies-browser-test.py
           fi
+          if [ -f scripts/calendar-pt-receipt-browser-test.py ]; then python scripts/calendar-pt-receipt-browser-test.py; fi
           if [ "$AUDIT_BRANCH" = 'fix/klarwerk-direct-edit-20261203' ] || [ "$AUDIT_BRANCH" = 'feat/klarwerk-wod-editor-20261202' ] || [ "$AUDIT_BRANCH" = 'feat/wod-three-step-20261128' ] || [ "$AUDIT_BRANCH" = 'fix/intent-first-20261128' ] || [ "$AUDIT_BRANCH" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/wod-compact-browser-test.py; fi
           if [ "$AUDIT_BRANCH" = 'fix/shared-chipper-mixed-20261128' ]; then python scripts/shared-chipper-browser-test.py; fi
           if [ "$AUDIT_BRANCH" = 'feat/okt-wod-rekkjefolgje-20261128' ]; then python scripts/wod-compact-browser-test.py; python scripts/shared-chipper-browser-test.py; python scripts/session-composer-browser-test.py; fi

@@ -104,8 +104,9 @@ test('staff calendar offers a visible and long-press path to date-specific plann
 
 test('new customer PT appointment hands off its saved identity to a locked assignment dialog',()=>{
  const admin=read('../src/components/CalendarAdmin.jsx'),dialog=read('../src/components/PTSchedule.jsx')
- assert.ok(admin.includes(".select('id,title,client_id,starts_at,status').single()"))
- assert.ok(admin.includes('if(created?.client_id)setHandoff(created)'))
+ assert.ok(admin.includes("saveCalendarPtAppointment(request"))
+ assert.ok(admin.includes(".select(receipt).eq('id',id).maybeSingle()"))
+ assert.ok(admin.includes('if(created.client_id)setHandoff(created)'))
  assert.ok(admin.includes('initialAppointmentId={handoff.id}'))
  assert.ok(admin.includes('appointments={[handoff]}'))
  assert.ok(dialog.includes("initialAppointmentId?'appointment'"))
