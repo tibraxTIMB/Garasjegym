@@ -31,6 +31,9 @@ with sync_playwright() as pw:
                 print(f'{w}×{h}: Timing panel {round(panel_box["height"])}px, build action +{round(next_step.bounding_box()["y"]-panel_box["y"])}px',flush=True)
             button(panel,label).click()
             presets=panel.get_by_role('group',name='Intervall · hurtigval',exact=True)
+            tiles=[tile.bounding_box() for tile in presets.get_by_role('button').all()]
+            assert len(tiles)==5 and all(tile and tile['width']>=44 and tile['height']>=44 for tile in tiles),tiles
+            assert max(tile['y'] for tile in tiles)-min(tile['y'] for tile in tiles)<2,tiles
             rounds=panel.get_by_role('group',name='Tal intervall · hurtigval',exact=True)
             button(presets,'2 min').click()
             button(rounds,'4').click()
