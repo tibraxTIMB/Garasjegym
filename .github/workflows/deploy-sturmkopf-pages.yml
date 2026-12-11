@@ -232,3 +232,24 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: GG-10 · Verify published build identity
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://tibraxtimb.github.io/Garasjegym/release-info.json'
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error --max-time 5 \
+              -H 'Cache-Control: no-cache' \
+              "$url?run=$GITHUB_RUN_ID&attempt=$attempt" -o /tmp/gg-live-release.json &&
+              jq -e --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+                '.commit == $commit and .run_id == $run' /tmp/gg-live-release.json >/dev/null; then
+              echo 'Published release identity verified:'
+              cat /tmp/gg-live-release.json
+              exit 0
+            fi
+            sleep 5
+          done
+          echo '::error::GG-10 failed: published release identity could not be verified'
+          exit 1
