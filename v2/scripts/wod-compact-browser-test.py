@@ -32,12 +32,12 @@ with sync_playwright() as pw:
   except Exception:
    print('PICKER DIAGNOSTICS',errors,page.locator('body').inner_text()[:4000],flush=True)
    raise
-  picker.get_by_placeholder("Søk øving, kroppsdel eller utstyr …").fill('Air Squat')
+  picker.get_by_role("searchbox",name="Finn øving",exact=True).fill('Air Squat')
   try:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
    picker.get_by_role('button',name='Legg til Air Squat på nytt. Vald 1 gonger.',exact=True).click(timeout=10000)
   except Exception:
-   print('CATALOGUE DIAGNOSTICS',errors,picker.inner_text()[:5000],flush=True)
+   print('CATALOGUE DIAGNOSTICS',errors,page.locator('body').inner_text(timeout=2500)[:5000],flush=True)
    raise
   picker.get_by_role('button',name='Ferdig · 2 valde',exact=True).click()
   grid=page.get_by_role('region',name='Snøggdosering')

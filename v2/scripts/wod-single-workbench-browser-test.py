@@ -20,7 +20,12 @@ with sync_playwright() as pw:
   assert max(b['y'] for b in bounds)-min(b['y'] for b in bounds)<4,bounds
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   buttons.first.click()
-  expect(p.get_by_role('region',name='Vel øvingar til WOD')).to_be_visible()
+  picker=p.get_by_role('region',name='Vel øvingar til WOD')
+  expect(picker).to_be_visible()
+  picker.get_by_role('searchbox',name='Finn øving').fill('Air Squat')
+  picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click()
+  picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
+  expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
   assert not errors,errors
   print(f'{w}×{h}: one AMRAP heading, three aligned touch controls, catalogue opens')
   ctx.close()
