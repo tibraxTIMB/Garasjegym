@@ -202,7 +202,10 @@ jobs:
         run: npm run build
       - name: Record build identity
         working-directory: v2
-        run: node -e 'require("node:fs").writeFileSync("dist/release-info.json",JSON.stringify({commit:process.env.GITHUB_SHA,run_id:process.env.GITHUB_RUN_ID})+"\\n")'
+        run: node -e 'require("node:fs").writeFileSync("dist/release-info.json",JSON.stringify({commit:process.env.GITHUB_SHA,run_id:process.env.GITHUB_RUN_ID}))'
+      - name: Verify release identity before upload
+        working-directory: v2
+        run: node -e 'const a=require("node:assert/strict"),v=JSON.parse(require("node:fs").readFileSync("dist/release-info.json","utf8"));a.match(process.env.GITHUB_SHA,/^[0-9a-f]{40}$/);a.match(process.env.GITHUB_RUN_ID,/^[0-9]+$/);a.deepEqual(v,{commit:process.env.GITHUB_SHA,run_id:process.env.GITHUB_RUN_ID})'
       - name: Check built release artifact environment and secrets
         working-directory: v2
         env:
