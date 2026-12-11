@@ -108,13 +108,15 @@ class Bruecke {
         if(!nativeWorkoutReady(p)){return;}
         // Persist a launch INTENT, not proof of a completed Garmin activity.
         // Never overwrite an unresolved receipt. No credentials in the receipt.
+        var previous=null;
         try{
             var now=Time.now().value();
-            var previous=App.Storage.getValue("hgNativeLaunch1");
+            previous=App.Storage.getValue("hgNativeLaunch1");
             var receipts=[];
             if(previous!=null){
                 if(!(previous instanceof L.Array)){status="Garmin: kvitteringsfeil";Ui.requestUpdate();return;}
-                receipts=previous as L.Array;
+                var saved=previous as L.Array;
+                for(var j=0;j<saved.size();j+=1){receipts.add(saved[j]);}
             }
             if(receipts.size()>=12){status="Garmin: synk kvitteringar";Ui.requestUpdate();return;}
             var attempt=p["planId"]+"-"+now.toString();
@@ -122,8 +124,18 @@ class Bruecke {
             receipts.add({"version"=>1,"attemptId"=>attempt,"planId"=>p["planId"],"deviceId"=>deviceId,"url"=>endpoint,"launchEpoch"=>now,"workoutDate"=>day(),"restSeconds"=>60,"workoutName"=>"GG "+p["planId"].substring(0,12),"state"=>"launch-intent"});
             App.Storage.setValue("hgNativeLaunch1",receipts);
         }catch(e){status="Garmin: kvittering feila";Ui.requestUpdate();return;}
-        var item=nativeWorkout;nativeWorkout=null;nativePlanId=null;
-        try{Sys.exitTo(item.toIntent());}catch(e){status="Garmin: startfeil";Ui.requestUpdate();}
+        var item=nativeWorkout;var originalId=nativePlanId;nativeWorkout=null;nativePlanId=null;
+        try{Sys.exitTo(item.toIntent());}catch(e){
+            // Only a synchronous launch error proves no chooser took over.
+            // Retain accepted intents even if the user later cancels in Garmin.
+            try{
+                if(previous==null){App.Storage.deleteValue("hgNativeLaunch1");}
+                else{App.Storage.setValue("hgNativeLaunch1",previous);}
+                nativeWorkout=item;nativePlanId=originalId;
+                status="Garmin: prøv start igjen";
+            }catch(writeError){status="Garmin: kvittering ventar";}
+            Ui.requestUpdate();
+        }
     }
     var nativeReceiptPending=null;var nativeReceiptAt=0;
     function syncNativeReceipt(){
