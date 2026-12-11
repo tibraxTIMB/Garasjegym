@@ -334,7 +334,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const fallbackDuration = Math.max(1, (Number(minutes) || 10) * 60 + (Number(seconds) || 0))
   const defaultTarget = Math.max(1, isCountdown && capDuration ? capDuration : hasTimeCap ? capDuration : savedDuration || fallbackDuration)
   const target = Math.max(1, (pairedEmom||samspelClockedEmom(samspel)||samspelNoncompetitive(samspel))?samspel.duration_seconds:Number(durationOverride) || defaultTarget)
-   const deathByStatus=deathByTimerState(hasTimeCap?Math.min(elapsed,target):elapsed,deathByConfirmedRounds,schema?.ladder,{autoAdvance:true})
+   const deathByStatus=deathByTimerState(hasTimeCap?Math.min(elapsed,target):elapsed,deathByConfirmedRounds,schema?.ladder)
    const deathByCompletedRounds=deathByStatus.completedRounds
   const effectiveWorkSeconds = Math.max(1, Number(workSeconds) || 1)
   const effectiveRestSeconds = Math.max(0, Number(restSeconds) || 0)
@@ -382,7 +382,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const currentPhase = isStationCircuit || isTimedInterval
     ? fixedSlotState.phase
     : isEMOM ? (isEmomWorkPhase ? 'ARBEID' : isEmomRestPhase ? 'KVILE' : 'VENTAR')
-    : isDeathBy ? (deathByStatus.roundConfirmed?'VENTAR PÅ NESTE RUNDE':'ARBEID')
+    : isDeathBy ? (deathByStatus.roundConfirmed?'MÅLET ER NÅDD · VENTAR':'ARBEID')
     : isLadder ? 'ARBEID' : 'PÅGÅR'
   const primaryTime = isCountdown ? remainingTotal
     : (isTimedInterval || isStationCircuit) ? phaseRemaining
@@ -787,7 +787,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
         <div className="gg-live-timer__context">
           {(isAmrap||plannedForTimeRounds>0)&&<div className="gg-live-timer__rounds"><span>{guidedReps?'RUNDE '+(guided.current?.round||plannedForTimeRounds)+' · MANUELL':'FULLFØRTE RUNDER'}</span><strong>{guidedReps?guided.rounds:laps.length}{plannedForTimeRounds?` / ${plannedForTimeRounds}`:''}</strong></div>}
           {isLadder&&<div className="gg-live-timer__rounds"><span>{ladderProgress.finished?'LADDER FULLFØRT':`TRINN ${ladderProgress.currentRound} AV ${ladderProgress.maxRounds}`}</span><strong>{ladderProgress.finished?`${ladderCompletedRounds} trinn`: `${ladderProgress.targetReps} reps`}</strong><small>{ladderCompletedRounds} trinn fullførte</small></div>}
-          {isDeathBy&&<div className="gg-live-timer__rounds"><span>{deathByStatus.failed?`STOPPA I RUNDE ${deathByStatus.failedRound}`:`RUNDE ${deathByStatus.round} · ${deathByStatus.intervalSeconds} SEKUND`}</span><strong>{deathByStatus.targetReps} reps</strong><small>{deathByCompletedRounds} rundar (førebels){deathByStatus.roundConfirmed?' · Klar for neste intervall':' · Neste runde startar automatisk'}</small></div>}
+          {isDeathBy&&<div className="gg-live-timer__rounds"><span>{deathByStatus.failed?`MÅL IKKJE NÅDD · STOPPA I RUNDE ${deathByStatus.failedRound}`:`RUNDE ${deathByStatus.round} · ${deathByStatus.intervalSeconds} SEKUND`}</span><strong>{deathByStatus.targetReps} reps</strong><small>{deathByCompletedRounds} rundar (førebels){deathByStatus.roundConfirmed?' · Klar for neste intervall':' · Stadfest reps før tida går ut'}</small></div>}
           {(isTimedInterval||isStationCircuit||isEMOM)&&<div className="gg-live-timer__rounds"><span>{isStationCircuit?'STASJON · RUNDE':isEMOM?'INTERVALL':'RUNDE'}</span><strong>{isStationCircuit?`${visibleStationIndex+1}/${stationCount} · ${Math.min(currentRound,Number(rounds)||1)}/${rounds}`:isEMOM?`${currentEmomRound}/${Math.ceil(target/emomCycle)}`:`${roundsShown}/${rounds}`}</strong></div>}
           {showPulse&&<HeartRateTrainingPanel compact/>}
           <div className="gg-live-timer__exercise">{liveInstruction&&<div className="gg-live-instruction" aria-label="Instruksjon for øktdelen"><strong>Slik gjer de det</strong><p>{liveInstruction}</p></div>}{guidedChipper?null:samspelDisplay}{ghostDisplay}{pairedDoseSetup}{partnerSetupIssue&&<small role="alert" className="auth-error">{partnerSetupIssue}</small>}<div className="gg-live-timer__exercise-title"><span>{!stageRows.length&&onEditWorkout?'FRI TRENING':isAmrap?'WOD-ØVINGAR':isStationCircuit?'STASJONAR':isEMOM||isDeathBy?'DENNE RUNDA':'AKTUELL ØVING'}</span><button type="button" onClick={()=>setStagePanel('wod')}>Alle øvingar ({stageRows.length})</button></div>

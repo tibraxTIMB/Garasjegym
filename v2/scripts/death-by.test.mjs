@@ -90,14 +90,22 @@ test('timer and builder use one explicit per-round confirmation path',()=>{
  assert.match(builder,/interval_seconds:Number\(deathByIntervalMin\)\*60/)
 })
 
-test('live Death By advances automatically even without confirmation',()=>{
+test('live Death By requires a confirmed round before the next interval',()=>{
  const config={interval_seconds:20,start:2,step:3}
- const auto={autoAdvance:true}
- for(const [elapsed,round,reps,left,completed] of [[0,1,2,20,0],[19,1,2,1,0],[20,2,5,20,1],[40,3,8,20,2],[85,5,14,15,4]]){
-  const s=deathByTimerState(elapsed,0,config,auto)
-  assert.deepEqual([s.round,s.targetReps,s.secondsLeft,s.completedRounds,s.failed],[round,reps,left,completed,false])
- }
- assert.equal(deathByTimerState(19,1,config,auto).roundConfirmed,true)
+ const atStart=deathByTimerState(0,0,config)
+ assert.deepEqual([atStart.round,atStart.targetReps,atStart.secondsLeft,atStart.completedRounds],[1,2,20,0])
+ const successful=deathByTimerState(19,1,config)
+ assert.deepEqual([successful.roundConfirmed,successful.failed,successful.completedRounds],[true,false,1])
+ const next=deathByTimerState(20,1,config)
+ assert.deepEqual([next.round,next.targetReps,next.secondsLeft,next.failed],[2,5,20,false])
+ const missed=deathByTimerState(40,1,config)
+ assert.deepEqual([missed.failed,missed.failedRound,missed.completedRounds,missed.failureAt],[true,2,1,40])
+ const noButton=deathByTimerState(20,0,config)
+ assert.deepEqual([noButton.failed,noButton.failedRound,noButton.completedRounds],[true,1,0])
+ const overdue=deathByTimerState(100,1,config)
+ assert.equal(overdue.failureAt,40,'clamp to the first unconfirmed interval')
  const training=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
- assert.match(training,/deathByTimerState\([^\n]+autoAdvance:true/)
+ assert.ok(training.includes('deathByTimerState(hasTimeCap?Math.min(elapsed,target):elapsed,deathByConfirmedRounds,schema?.ladder)'))
+ assert.ok(!training.includes('deathByTimerState(hasTimeCap?Math.min(elapsed,target):elapsed,deathByConfirmedRounds,schema?.ladder,{autoAdvance:true})'))
+ assert.match(training,/MÅL IKKJE NÅDD/)
 })
