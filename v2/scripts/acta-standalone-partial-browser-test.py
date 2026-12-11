@@ -28,7 +28,7 @@ with sync_playwright() as pw:
       stage.get_by_role('button',name='RUNDE FULLFØRT',exact=True).click()
     if not (target and rounds==target):
       page.clock.fast_forward(46000 if cap else 12000)
-    stage.get_by_role('button',name='Avslutt',exact=True).click()
+    stage.get_by_role('button',name='Før resultat' if (target and rounds==target) or cap else 'Avslutt',exact=True).click()
     confirmation=page.get_by_role('dialog',name='Stadfest avslutning')
     if confirmation.is_visible():
       confirmation.get_by_role('button',name='Avslutt · resultat',exact=True).click()
