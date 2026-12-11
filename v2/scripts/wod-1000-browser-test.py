@@ -52,8 +52,10 @@ def run(page,fmt,n,issues):
             assert field.bounding_box()['height']<=80
         duration.fill(str(5+n))
     if fmt=='EMOM':
+        page.get_by_text('Still nøyaktig tid',exact=True).click()
         page.get_by_label('Start nytt intervall kvart · minutt').fill('1')
-        page.get_by_label(re.compile('Øktlengd · minutt')).fill(str(5+n))
+        page.locator('.gg-emom-precision').get_by_role('button',name='Total tid · minutt · endra tid',exact=True).click()
+        page.locator('.gg-emom-precision').get_by_role('spinbutton',name='Eige tal (min)',exact=True).fill(str(5+n))
     page.get_by_role('button',name='Bygg økta →',exact=True).click()
     issues.extend(geometry(page,'.gg-exercise-actions .wod-open-library',108,44,100))
     page.get_by_role('button',name='Legg til øving',exact=True).first.click()

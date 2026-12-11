@@ -18,6 +18,7 @@ def setup(page,interval,rounds):
 
 def standalone(page):
     setup(page,"1:30",3)
+    page.get_by_text("Still nøyaktig tid",exact=True).click()
     seconds=page.get_by_label("Total tid · ekstra sekund",exact=True)
     seconds.fill("0")
     expect(page.get_by_text(MISMATCH,exact=True)).to_be_visible()

@@ -242,3 +242,29 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-studio-v2 .gg-inline-part-notes>small{justify-self:end;align-self:center;text-align:right;line-height:1.2;font-size:11px;color:#c4d0d4}
 .gg-studio-v2 .gg-inline-part-notes>details[open]{grid-column:1/-1}
 .gg-studio-v2 .gg-inline-part-notes:has(details[open])>small{grid-column:1/-1;padding-block:4px}
+
+/* EMOM: standard timing first, second-level precision only when asked for. */
+.gg-studio-v2 .gg-studio-time .gg-emom-compact{gap:5px!important}
+.gg-studio-v2 .gg-emom-compact .gg-emom-layout{margin:0}
+.gg-studio-v2 .gg-emom-compact .gg-emom-presets{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;margin:0;
+}
+.gg-studio-v2 .gg-emom-compact .gg-emom-presets button{min-width:0;padding:2px}
+.gg-studio-v2 .gg-emom-readout{
+ margin:0;padding:8px 10px;border-left:2px solid var(--studio-accent);
+ background:var(--studio-raised);color:var(--studio-text);font-size:13px;line-height:1.35;
+ font-variant-numeric:tabular-nums;
+}
+.gg-studio-v2 .gg-emom-readout strong{font-size:16px}
+.gg-studio-v2 .gg-emom-readout[role=alert]{border-color:#ffa080}
+.gg-studio-v2 .gg-emom-precision>summary{
+ min-height:44px;align-content:center;padding-inline:8px;cursor:pointer;
+ color:var(--studio-text);border-bottom:1px solid var(--studio-line);
+}
+.gg-studio-v2 .gg-emom-precision-fields{display:grid;gap:8px;padding:8px 0}
+.gg-studio-v2 .gg-studio-time .gg-emom-compact>*
+ {grid-column:1/-1!important;min-width:0;align-self:start}
+html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
+ grid-template-columns:minmax(0,1fr)!important;gap:5px!important;
+}
+.gg-studio-v2 .gg-emom-compact .gg-emom-readout{margin:0!important}

@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench']
+    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench', 'fix/gg-mobile-pick-format']
 permissions:
   contents: read
 jobs:
@@ -65,6 +65,7 @@ jobs:
           python scripts/responsive-audit.py
           if [ -f scripts/wod-single-workbench-browser-test.py ]; then
             python scripts/wod-single-workbench-browser-test.py
+            if [ -f scripts/wod-emom-mobile-browser-test.py ]; then python scripts/wod-emom-mobile-browser-test.py; fi
             python scripts/wod-compact-browser-test.py
             python scripts/wod-part-copies-browser-test.py
           fi
