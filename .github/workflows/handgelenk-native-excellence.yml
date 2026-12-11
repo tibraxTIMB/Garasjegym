@@ -1,14 +1,14 @@
 name: HANDGELENK Native Excellence isolated QA
 on:
   push:
-    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208]
+    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208, qa/handgelenk-native-strength-models]
     paths: ['handgelenk/**', '.github/workflows/handgelenk-native-excellence.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   native-excellence:
-    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208'
+    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/qa/handgelenk-native-strength-models'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -24,7 +24,7 @@ jobs:
         run: npm ci --prefix v2 --ignore-scripts --no-audit --no-fund
       - name: Isolated native FIT and receipt host tests
         run: |
-          node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/formatwerk.test.mjs handgelenk/integration/muskelwerk.test.mjs handgelenk/integration/garmin-native-fit.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/nativwerk/native-excellence/playback-fixtures.test.mjs
+          node --test handgelenk/nativwerk/workout-fit.test.mjs handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs handgelenk/nativwerk/native-launch.test.mjs handgelenk/integration/native-launch-watch.test.mjs handgelenk/nativwerk/native-readback.test.mjs handgelenk/nativwerk/native-receipt.test.mjs handgelenk/nativwerk/native-import.test.mjs handgelenk/nativwerk/native-reconcile.test.mjs handgelenk/integration/formatwerk.test.mjs handgelenk/integration/muskelwerk.test.mjs handgelenk/integration/garmin-native-fit.test.mjs handgelenk/integration/h71-native.test.mjs handgelenk/integration/h40-render.test.mjs handgelenk/integration/h72-design.test.mjs handgelenk/integration/handwerk-navigation.test.mjs handgelenk/integration/input-source.test.mjs handgelenk/integration/timer-source.test.mjs handgelenk/nativwerk/native-excellence/playback-fixtures.test.mjs
       - name: Generate synthetic FIT playback fixtures (no user data)
         run: node handgelenk/nativwerk/native-excellence/playback-fixtures.mjs pruefwerk-playback
       - uses: actions/upload-artifact@v4
