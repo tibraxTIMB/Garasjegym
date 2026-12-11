@@ -1,0 +1,627 @@
+{
+  "date": "2026-12-01",
+  "base": "44bdcce0173bb17b68eb6abf9ffe1d64804df218",
+  "policy": "No branches deleted; all commit ancestry checked individually. Ahead>0 does not prove code differs semantically; never merge old PRs blindly. Recheck SHA before action.",
+  "entries": [
+    {
+      "branch": "audio-studio-ki-probe",
+      "sha": "667e3a5f790002b61a554b34c5da8fa406f545a0",
+      "protected": false,
+      "ahead": 6,
+      "behind": 1457,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "doppeladler-bibliothekar",
+      "sha": "c94469f335bdab37881a37b1e16490b2b8c14b1b",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "exportwerk-fertigstellung",
+      "sha": "382d05f8f009211d4669ff2e6a70c4ca0e88680d",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feat/freiwerk04-android",
+      "sha": "2245ededbca72ce9ca685e67e1035ed702cbf7ed",
+      "protected": false,
+      "ahead": 3,
+      "behind": 39,
+      "openPRs": [
+        44
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "feat/freiwerk-totalreform-20261128",
+      "sha": "9f31dcb0d6e4229ab14bdff189180ddf498cd8e7",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feat/gg-design-dna-20261128",
+      "sha": "53ff6988d58513dd59305b8f62293ae294846ae2",
+      "protected": false,
+      "ahead": 3,
+      "behind": 289,
+      "openPRs": [
+        34
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "feat/leonardo-c-volt-integration",
+      "sha": "5b20308bfe7b82617d7d3f283c73ee7bc8842b6a",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feat/library-training-entry-20261128",
+      "sha": "508ceabcc4bb3e2a6f923b43fe7c91a7e6e49d6b",
+      "protected": false,
+      "ahead": 1,
+      "behind": 289,
+      "openPRs": [
+        33
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "feat/okt-wod-rekkjefolgje-20261128",
+      "sha": "0659ec1d23b110a8aee27906d70fec16ad0725c0",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feat/sturmkopf-leo",
+      "sha": "b806bf050e13801a7c5a453fd68ccacaffd327a2",
+      "protected": false,
+      "ahead": 4,
+      "behind": 80,
+      "openPRs": [
+        41
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "feat/wod-redesign-20261129",
+      "sha": "46f5a767ea55bb3a9dbe3f4dd5af92262af7f280",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feat/wod-three-step-20261128",
+      "sha": "da09cec6b2333c45b95f13aed6483f6675aab52f",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "feature/bewegungswerk-motion-icons",
+      "sha": "02ff3f5e401ecd3fb48c217365da5d9c553c50ca",
+      "protected": false,
+      "ahead": 20,
+      "behind": 289,
+      "openPRs": [
+        36
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "feature/stufenwerk-skill-blocks",
+      "sha": "aaa29b1ecce55ffd77e2bcb70db76ce675f11dec",
+      "protected": false,
+      "ahead": 41,
+      "behind": 289,
+      "openPRs": [
+        37
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/acta-compact-history-20261201",
+      "sha": "f5a8d712cc91d9e0f89b6febf042a05af524bc73",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/chipper-progress-20261128",
+      "sha": "66e69583ce18f70a4f4456c7686aed1dccd0b542",
+      "protected": false,
+      "ahead": 12,
+      "behind": 289,
+      "openPRs": [
+        31
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/compact-results-partner-emom-20261127",
+      "sha": "1734b799a5f3ee61fbd4aeb7f1add4ebbfbd3f18",
+      "protected": false,
+      "ahead": 11,
+      "behind": 954,
+      "openPRs": [
+        19
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/gg-clean-ui-20261128",
+      "sha": "1c9551d304c31e4fa81b141a03f9e5f4de195486",
+      "protected": false,
+      "ahead": 1,
+      "behind": 289,
+      "openPRs": [
+        32
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/intent-first-20261128",
+      "sha": "bab527157713b9b6abbf95897ddf34c84cd55751",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/leonardo-c-visual-coherence",
+      "sha": "b74f3d2f7dbf8ca76a3771a6eee9d7367936e599",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [
+        41
+      ],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/leonardo-flow-20261129",
+      "sha": "913f0916556440b3062025a4dd304957fcfd4228",
+      "protected": false,
+      "ahead": 2,
+      "behind": 97,
+      "openPRs": [
+        38
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/partner-timer-result-flow-20261127",
+      "sha": "b12761f87022cfc36a674369c147ad50dac495fc",
+      "protected": false,
+      "ahead": 26,
+      "behind": 954,
+      "openPRs": [
+        18
+      ],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/practical-training-20261201",
+      "sha": "5d93a6ba1a0e6d7cd0b244931f2aa4425b6b1b9f",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/quality-review-20261129",
+      "sha": "d1ccb483720fd44dbc338e2c1644ff74433f9793",
+      "protected": false,
+      "ahead": 3,
+      "behind": 35,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/shared-chipper-mixed-20261128",
+      "sha": "a7312ac20b48baea9e60449a01b088f6ce2162eb",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/synchron-databunker-coverage",
+      "sha": "b85e932d0577606c986687a0a115ec49d52dfcfa",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/synchron-managed-rpc-20261127",
+      "sha": "e3cd246eb8d60893dc29c19c3a0731bd2d6fedc2",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-child-first-20261128",
+      "sha": "74db0a43a02114444d1e39c1fb95957ee616086f",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-compact-dose-20261127",
+      "sha": "3b81c823b8947a3201d0f5c73594ae58cef91fb8",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-del-zero-20261128",
+      "sha": "219e0ea7c5af68405ed6df6c8a4957c654c06161",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-editor-three-levels-20261127",
+      "sha": "5cdbd781615471e13978853c31d588ee49f7f369",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-natural-composition-20261129",
+      "sha": "91ec889be6992cca8b16e13a74f26f81b49a869d",
+      "protected": false,
+      "ahead": 3,
+      "behind": 39,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "fix/wod-sixstep-release-20261128",
+      "sha": "a29c82fd736f2fe672c8064df52e5dd73cd3a006",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "fix/wod-studio-compact-20261127",
+      "sha": "884d6a113f728881528ee562569b93c46f250a66",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "flow-result-refinement",
+      "sha": "7763516d02bd02340ee3ab1e77b8685ad5f02229",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "garasjegym-2.0-sturm­kopf",
+      "sha": "44bdcce0173bb17b68eb6abf9ffe1d64804df218",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [
+        44,
+        38,
+        37,
+        36,
+        34,
+        33,
+        32,
+        31,
+        19,
+        18
+      ],
+      "decision": "PRODUCTION"
+    },
+    {
+      "branch": "gazelle-acta",
+      "sha": "f0d61aa1f61589bd986094545f9d9d855fb24366",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-alternative-audio",
+      "sha": "5e11651f4b8aeb3dd797e1139325a9764827c7c5",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-architect",
+      "sha": "4aad9392f6af3fee5306eeccd38720003a9b9245",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-flow-compact",
+      "sha": "2b576fc80780e3362c986b37aff76205d044b9bb",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-introkurs-integrity",
+      "sha": "54a449672081ac63176721075cce20b8868a9654",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-librarium",
+      "sha": "4986faa06cc15b8d474bbd735c5482ab17e5ac71",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-librarium-polish",
+      "sha": "ace1db004c41519daa8fefc5a0fe928bf8dc8e7b",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-operational-anatomical",
+      "sha": "264b3720de3c5294768a84819c2c0265e7e9d51f",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-plan-folders",
+      "sha": "9e7b4cb9fa7cfb1ad5493d409d45a7d69e363dcc",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-pt-compact",
+      "sha": "7ca7fd8845d5f83afc89418fbfce1b5e550af71f",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-pt-flow-integration",
+      "sha": "0ab23c55715ce26263967d028f16165c8bea025c",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-pt-flow-repair",
+      "sha": "083cfc9ec06b37b7616a289166f24c47b60700f3",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-pt-flow-unlock",
+      "sha": "82fc039999689c703bdfd8ce69318df5110a5905",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-pt-plan",
+      "sha": "09515100d1998b8ce07d91b85f46facdf3dc0360",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "gazelle-responsive-audit",
+      "sha": "a3fbd9336a15f15b17a3813f3edeb1c3e356d836",
+      "protected": false,
+      "ahead": 1,
+      "behind": 1371,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "gesamtwerk-sicherung-20261127",
+      "sha": "744b14451f3a0c42b51fc5b1f61fdeedca395bf3",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "hotfix-pt-dialog-layout-20261126",
+      "sha": "ea8f9e81a32aafe7f39528b1329dc207e5dec214",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "klarheit-default-dispatch",
+      "sha": "75d9c6f2dfc8a508c570758e010c0ff9b3681d0a",
+      "protected": false,
+      "ahead": 33,
+      "behind": 3855,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "klarheit-release-order",
+      "sha": "d37e8303acb5ae3936391c10ff4eb5f6bb63992a",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "lab/leonardo-ui-20261129",
+      "sha": "cdf41f001430a5e458ca74420e15bed96c572323",
+      "protected": false,
+      "ahead": 2,
+      "behind": 97,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "main",
+      "sha": "a3ddfa5bbac74985b605599869fa726daece5a26",
+      "protected": false,
+      "ahead": 33,
+      "behind": 3855,
+      "openPRs": [],
+      "decision": "LEGACY_DEFAULT_RETAIN"
+    },
+    {
+      "branch": "operation-klarheit",
+      "sha": "41320f7f7e19563aac2b1ea1556bb140f2e9473b",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "ops/stammordnung-ordre006-rehearsal",
+      "sha": "55effd079faf9f90cc994e38f07f635e5b639e69",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "ops/werkstatt-fertigstellung-49",
+      "sha": "64238352e8e0245baf65ea4844fee60ee53c720a",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "rollback-gazelle-20261126-3474dac",
+      "sha": "3474dac343ffb12c5c9daac99d6b4ed256d3ad4e",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ROLLBACK_RETAIN"
+    },
+    {
+      "branch": "test/leo-feldtest-20k",
+      "sha": "956613ce9b0c192cd89878083b64bb252e474bed",
+      "protected": false,
+      "ahead": 14,
+      "behind": 80,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "test/leo-feldtest-42",
+      "sha": "c47f50cd82fdd2b1c02de54af91d33d7273c68e8",
+      "protected": false,
+      "ahead": 6,
+      "behind": 80,
+      "openPRs": [],
+      "decision": "UNIQUE_COMMITS_RETAIN_AND_REVIEW"
+    },
+    {
+      "branch": "volksmaschine-reibungslos",
+      "sha": "9174a8425a4ede5ad31f44ad9ae4d56935cf4aeb",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    },
+    {
+      "branch": "werkstatt-pc-companion",
+      "sha": "e150643f44f867b20944cf3294c6f4421c19b0c4",
+      "protected": false,
+      "ahead": 0,
+      "behind": null,
+      "openPRs": [],
+      "decision": "ANCESTOR_CANDIDATE_ONLY_VERIFY_REFERENCES_BEFORE_ARCHIVING"
+    }
+  ]
+}
