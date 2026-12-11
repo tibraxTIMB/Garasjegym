@@ -12,6 +12,9 @@ W,H = SIZES[SHARD]
 OUT = Path('ui-audit-results') / f'wod1000-{SHARD}'
 OUT.mkdir(parents=True,exist_ok=True)
 report = []
+AMRAP_ONLY = os.environ.get("WOD_AMRAP_ONLY") == "1"
+FORMATS = ["AMRAP"] if AMRAP_ONLY else ["Chipper", "For Time", "AMRAP", "EMOM"]
+TOTAL_CASES = 25 * len(FORMATS)
 def geometry(page, selector, width, height, max_height=None):
     return page.locator(selector).evaluate_all("""(nodes,args)=>nodes.filter(e=>{
       const r=e.getBoundingClientRect();return r.width>0&&r.height>0
@@ -27,19 +30,20 @@ def run(page,fmt,n,issues):
     if fmt in ('Chipper','For Time'):
         page.get_by_role('button',name='Utan tidsgrense' if n%2==0 else 'Med tidsgrense',exact=True).click()
     if fmt=='AMRAP':
-        duration=page.get_by_role('spinbutton',name=re.compile('Kor lenge skal AMRAP-en vara'))
+        field=page.locator('.gg-studio-clock-field').filter(has=page.get_by_role('button',name='AMRAP-tid · endra tid',exact=True))
+        toggle=field.get_by_role('button',name='Still med klokke',exact=True)
         if n==0:
-            # Exercise the actual clock widget at every viewport. The range
-            # must remain fixed when moving from a long duration to a short one.
-            field=duration.locator('xpath=ancestor::div[contains(@class,"gg-studio-clock-field")]')
-            toggle=field.get_by_role('button',name='Still med klokke',exact=True)
             assert not field.locator('.gg-studio-clock-editor').count()
             assert field.bounding_box()['height']<=80, field.bounding_box()
             assert toggle.bounding_box()['width']>=43 and toggle.bounding_box()['height']>=43
-            duration.fill('120')
-            toggle.click()
-            assert field.locator('.gg-studio-clock-editor').bounding_box()['height']<=200
+        toggle.click()
+        duration=field.get_by_role('spinbutton',name='Eige tal (min)',exact=True)
+        if n==0:
+            box=field.locator('.gg-studio-clock-editor').bounding_box()
+            assert box['height']<=200,box
+            assert not geometry(page,'.gg-studio-clock-editor .gg-compact-time-presets > button',44,44)
             assert not field.locator('.gg-studio-clock-face').count()
+            duration.fill('120')
             slider=field.get_by_role('slider',name='Finjuster',exact=True)
             assert slider.get_attribute('max')==duration.get_attribute('max')
             slider.press('Home')
@@ -47,10 +51,11 @@ def run(page,fmt,n,issues):
             assert slider.get_attribute('max')==duration.get_attribute('max')
             slider.press('End')
             assert duration.input_value()==duration.get_attribute('max')
-            field.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+        duration.fill(str(5+n))
+        field.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+        if n==0:
             assert not field.locator('.gg-studio-clock-editor').count()
             assert field.bounding_box()['height']<=80
-        duration.fill(str(5+n))
     if fmt=='EMOM':
         page.get_by_text('Still nøyaktig tid',exact=True).click()
         page.get_by_label('Start nytt intervall kvart · minutt').fill('1')
@@ -96,12 +101,13 @@ def run(page,fmt,n,issues):
     assert len(schema['items'])==count
     assert all(str(i['levels']['rx']['reps'])==reps for i in schema['items']), schema['items']
     assert payload['format']==fmt,(fmt,payload['format'])
+    if fmt=='AMRAP': assert payload['duration_minutes']==5+n and schema['time_cap_seconds']==60*(5+n)
     if fmt in ('Chipper','For Time') and n%2==0: assert schema['time_cap_seconds'] is None
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+3')
     return {'format':payload['format'],'items':count,'reps':reps}
 with sync_playwright() as pw:
     browser=pw.chromium.launch()
-    for fmt in ['Chipper','For Time','AMRAP','EMOM']:
+    for fmt in FORMATS:
         for n in range(25):
             case=f'{SHARD}-{fmt.replace(" ","_")}-{n:02}'
             ctx=browser.new_context(viewport={'width':W,'height':H},has_touch=True,is_mobile=W<600,locale='nn-NO')
@@ -132,7 +138,7 @@ with sync_playwright() as pw:
                 (OUT/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
                 print(json.dumps(result,ensure_ascii=False),flush=True)
     browser.close()
-assert len(report)==100
+assert len(report)==TOTAL_CASES
 passed=sum(r['status']=='pass' for r in report)
-print(f'SHARD {SHARD}: {passed}/100 PASS; {100-passed} FAIL',flush=True)
-assert passed==100
+print(f'SHARD {SHARD}: {passed}/{TOTAL_CASES} PASS; {TOTAL_CASES-passed} FAIL',flush=True)
+assert passed==TOTAL_CASES
