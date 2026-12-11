@@ -106,7 +106,7 @@ test('RX changes only reach unchanged Scaled and Foundation dose fields',()=>{
  assert.equal(updated.scaled.heightCm,'70','same as RX, so inherited')
  assert.equal(updated.foundation.loadKgMen,'20')
  assert.equal(updated.foundation.heightCm,'50')
- const rep=applySharedReps(inheritRxDoseFields(updated,{reps:'12'}),'12')
+ const rep=applySharedReps(updated,'12')
  assert.equal(rep.scaled.reps,'12')
  assert.equal(rep.foundation.reps,'8','explicit Foundation reps never overwritten')
 })
