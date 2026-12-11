@@ -57,7 +57,8 @@ with sync_playwright() as pw:
   pad.get_by_role('button',name='2',exact=True).click()
   pad.get_by_role('button',name='5',exact=True).click()
   assert '25' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
-  # Tapping a filled field selects the old value for replacement, not appending.
+  # Re-enter a filled field with a single tap, including narrow landscape screens.
+  panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   pad.get_by_role('button',name='2',exact=True).click()
   assert rows.first.get_by_role('button',name='Reps',exact=False).inner_text().strip()=='2'
