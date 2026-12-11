@@ -213,7 +213,8 @@ test('an active workout stays mounted across navigation and offers a one-tap ret
   assert.match(timer, /const stageVisible = focused && !stop && visible/)
   assert.match(timer, /const nextElapsed = elapsedSecondsFromTimestamp\(timerRunStartedAt\.current, timerRunBaseElapsed\.current\)/)
   assert.match(timer, /onClick=\{returnToApp\} aria-label="Til oversikt – økta held fram"/)
-  assert.match(timer, /className="gg-live-timer__finish"[^>]*>[^]*?Avslutt<\/button>/)
+  assert.match(timer, /className="gg-live-timer__finish" onClick=\{requestFinish\}/)
+  assert.match(timer, /stageIsComplete\?\x27Før resultat\x27:\x27Avslutt\x27/)
   assert.match(styles, /\.ongoing-workout-return\s*\{/)
 })
 
@@ -324,7 +325,9 @@ test('clock fits a dedicated size container without overlapping labels and confi
  assert.match(timer,/className="gg-clock-digit-slot"/)
  assert.match(styles,/\.gg-clock-digit-slot\{container-type:size/)
  assert.match(styles,/94cqh,33cqw/)
- assert.match(timer,/Fullføra denne delen\?/)
+ assert.match(timer,/Avslutta delen tidleg\?/)
+ assert.match(timer,/Avslutt denne delen tidleg og gå vidare etter WOD-planen\?/)
+ assert.match(timer,/Ja – ta med pågåande intervall/)
  assert.match(styles,/\.gg-live-timer__drawer\.gg-timer-finish-confirm\{top:50%/)
 })
 

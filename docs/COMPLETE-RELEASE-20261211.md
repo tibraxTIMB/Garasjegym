@@ -61,3 +61,10 @@ Base: `61f29b3c9deafbe31e20eb72684149d20ebbaa50`. Existing production workflow 4
 4. Reconcile candidate with latest production head. If code changes after testing, repeat affected gates and full release gate.
 5. Fast-forward production without force, then use separate explicit release order pointing to exact tested code. Confirm deployment job success and actual published version; retain previous known-good revision.
 6. Confirm physical training and device acceptance separately. Any unresolved items remain open, not called complete.
+
+## Reconciliation 11 Dec
+- #109 and #110: all nonempty changed addition lines present in current source/tests (not an independent runtime acceptance claim).
+- #107 / #114: progression helpers and most changes present; integration and exact appointment acceptance still require checking. Do not replace newer UI with older branches.
+- #93: substantial partner runtime and UI changes absent; remain open, not declared complete.
+- New code: shared reps/sets action scoped to active fixed-rep part and current level, with explicit apply; PR long-press and pointer reorder plus existing keyboard-operable arrows. Cross-device PR preferences and other metrics remain open.
+- Fix legacy timer text assertions against actual contextual actions. Preserve the separate explicit release order; no production gate bypass.

@@ -194,3 +194,6 @@ test('interval round count is a direct integer field with the existing 1–30 ra
  assert.doesNotMatch(code,/<label>Tal rundar<select value=\{rounds\}/)
  assert.match(code,/!Number\.isInteger\(Number\(rounds\)\)\|\|Number\(rounds\)<1\|\|Number\(rounds\)>30/)
 })
+
+import {sharedPartDosePatch} from '../src/lib/sharedPartDose.js'
+test('shared dose changes only explicitly entered positive integers and never invents sets',()=>{assert.deepEqual(sharedPartDosePatch({reps:'10',sets:'3'},true),{reps:'10',sets:'3'});assert.deepEqual(sharedPartDosePatch({reps:'',sets:'3'},true),{sets:'3'});assert.deepEqual(sharedPartDosePatch({reps:'8',sets:''},false),{reps:'8'});assert.equal(sharedPartDosePatch({reps:'0',sets:'3'},true),null);assert.equal(sharedPartDosePatch({reps:'21-15-9'},true),null);assert.equal(sharedPartDosePatch({reps:'',sets:'3'},false),null);assert.equal(sharedPartDosePatch({reps:'',sets:''},true),null)})

@@ -85,3 +85,10 @@ export function writePRPins(memberId,pins,storage=globalThis.localStorage){
  if(!memberId||!storage)return false
  try{storage.setItem('gg.pr.pins.v1:'+memberId,JSON.stringify(normalizePRPins(pins)));return true}catch{return false}
 }
+
+export function swapPRPins(pins,from,to){
+ const next=normalizePRPins(pins)
+ if(![from,to].every(i=>Number.isInteger(i)&&i>=0&&i<PR_PIN_COUNT)||from===to)return next
+ ;[next[from],next[to]]=[next[to],next[from]]
+ return next
+}

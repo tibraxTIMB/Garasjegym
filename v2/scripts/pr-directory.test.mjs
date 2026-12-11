@@ -60,3 +60,6 @@ test('eight configurable slots, unique exercise identities, swap, clear and acco
  assert.deepEqual(normalizePRPins(['Power Clean','power clean']).slice(0,2),['power clean',null])
  assert.equal(writePRPins('',pins,storage),false)
 })
+
+import {swapPRPins} from '../src/lib/prDirectory.js'
+test('drag and accessible arrow reorder preserve all eight slots, including empty ones',()=>{const p=normalizePRPins(['Power Clean','Squat Clean']);const moved=swapPRPins(p,0,7);assert.equal(moved[7],'power clean');assert.equal(moved[0],null);assert.equal(moved[1],'squat clean');assert.deepEqual(swapPRPins(p,0,-1),p);assert.deepEqual(swapPRPins(p,1,1),p)})
