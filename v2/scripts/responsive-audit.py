@@ -137,6 +137,45 @@ with sync_playwright() as pw:
         finally:
             if page:page.close()
             ctx.close()
+    # Actual personal PR controls and shared-dose component, with isolated storage.
+    for w,h in [(390,844),(844,390)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-frontdienst&screen=personal-pr")
+            tiles=page.get_by_role("region",name="Mine PR-fliser")
+            expect(tiles.locator("[data-pr-slot]")).to_have_count(8)
+            tiles.get_by_role("button",name="Tilpass",exact=True).click()
+            tiles.get_by_role("button",name="Vel øving for flis 8",exact=True).click()
+            picker=tiles.get_by_role("dialog",name="Vel øving for flis 8")
+            picker.get_by_role("textbox",name="Søk etter øving til flis").fill("Deadlift")
+            picker.get_by_role("button",name="Deadlift",exact=False).first.click()
+            expect(tiles.locator('[data-pr-slot="7"]')).to_contain_text("Markløft")
+            tiles.get_by_role("button",name="Flytt flis 8 opp",exact=True).click()
+            expect(tiles.locator('[data-pr-slot="6"]')).to_contain_text("Markløft")
+            tiles.get_by_role("button",name="Ferdig",exact=True).click()
+            page.reload(wait_until="domcontentloaded")
+            expect(page.locator('[data-pr-slot="6"]')).to_contain_text("Markløft")
+            check(page,"personal-pr",w,h)
+            assert not errors,errors
+            page.close()
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-frontdienst&screen=shared-dose")
+            page.get_by_role("button",name="Felles dosering",exact=False).click()
+            page.get_by_role("button",name="Felles sett",exact=True).click()
+            page.get_by_role("group",name="Numerisk tastatur").get_by_role("button",name="3",exact=True).click()
+            page.get_by_role("button",name="Felles reps",exact=True).click()
+            page.get_by_role("group",name="Numerisk tastatur").get_by_role("button",name="8",exact=True).click()
+            check(page,"shared-dose",w,h)
+            page.get_by_role("button",name="Bruk på 2 øvingar",exact=True).click()
+            assert page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.shared-dose'))")=={"sets":"3","reps":"8"}
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"new-controls {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     # ACTA uses the actual Training component and isolated save RPC, not a visual fixture.
     for w,h in [(390,844),(844,390)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")

@@ -39,7 +39,9 @@ with sync_playwright() as pw:
   launch=frame.get_by_role('button',name='Tren no',exact=True)
   # A normal pointer click on the scaled viewport, not a forced/JS click.
   launch.click(timeout=15000)
-  # The real session review is now an explicit step before the timer.
+  # Ready timer is the default, with preparation available on demand.
+  frame.locator('.gg-live-timer').wait_for(state='visible',timeout=15000)
+  frame.get_by_role('button',name='Tilpass økta før start',exact=True).click(timeout=15000)
   review=frame.get_by_role('region',name='Gjennomgang før start',exact=True)
   review.wait_for(timeout=20000)
   review.get_by_text('Air squat',exact=True).wait_for(timeout=10000)
@@ -125,6 +127,8 @@ with sync_playwright() as pw:
  page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",composite)
  try:
   frame.get_by_role('button',name='Tren no',exact=True).click(timeout=30000)
+  frame.locator('.gg-live-timer').wait_for(state='visible',timeout=15000)
+  frame.get_by_role('button',name='Tilpass økta før start',exact=True).click(timeout=15000)
   review=frame.get_by_role('region',name='Gjennomgang før start',exact=True)
   review.get_by_role('button',name='Scaled',exact=True).click(timeout=10000)
   review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=10000)
