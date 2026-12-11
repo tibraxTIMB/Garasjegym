@@ -161,6 +161,10 @@ test('watch addition is opt-in per account and manual entry bypasses discovery',
  const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
  assert.equal(watchAddonEnabled('a',storage),false);assert.equal(saveWatchAddon('a',true,storage),true);assert.equal(watchAddonEnabled('a',storage),true);assert.equal(watchAddonEnabled('b',storage),false);assert.equal(saveWatchAddon('a',false,storage),true);assert.equal(watchAddonEnabled('a',storage),false);assert.equal(saveWatchAddon('',true,storage),false);
  assert.equal(watchAddonEligible({enabled:true,manual:true}),false);assert.equal(watchAddonEligible({enabled:true,manual:false}),true);assert.equal(watchAddonEligible({enabled:false,manual:false}),false);
- const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/manual:quickManualEntry\|\|launchClassResult\|\|timerSnapshot.manualEntryOpen/);
+ for(const flag of ['manual','retrospective','groupResult','resultEntryOpen'])assert.equal(watchAddonEligible({enabled:true,[flag]:true}),false,flag)
+ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8')
+ const call=app.match(/watchAddonEligible\(\{([^}]*)\}\)/)?.[1]
+ assert.ok(call,'App uses the tested watch opt-in gate')
+ for(const binding of ['enabled:watchAddon','manual:quickManualEntry','retrospective:launchRetrospective','groupResult:launchClassResult','resultEntryOpen:timerSnapshot.manualEntryOpen'])assert.ok(call.split(',').map(x=>x.trim()).includes(binding),binding)
  const training=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8');assert.match(training,/manualEntryOpen:manualEntry\|\|mode==='retro-choose'/);
 })
