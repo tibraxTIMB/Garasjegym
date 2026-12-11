@@ -124,5 +124,9 @@ test('FLOW keypad replaces selection, handles decimals and preserves empty resul
  assert.match(keypad,/decimal\?\'decimal\':\'numeric\'/)
  assert.match(keypad,/<DnaKeyMatrix\b[^\n]*onNext=\{\(\)=>\{respond\('next','next'\);ctx\.move\(1\)\}\}/)
  const matrix=read('../src/components/DesignDNA.jsx')
- assert.match(matrix,/aria-label=\{last\?'Ferdig':'Neste talfelt'\}/)
+ // Shared result editor retains the original default; mobile WOD can expose
+ // a larger contextual action without changing its keyboard contract.
+ assert.match(matrix,/aria-label=\\{nextAriaLabel\\|\\|\\(last\\?'Ferdig':'Neste talfelt'\\)\\}/)
+ assert.match(matrix,/nextLabel\\?<><span>\\{nextLabel\\}<\\/span>/)
+ assert.match(matrix,/gg-dna-next-wide/)
 })
