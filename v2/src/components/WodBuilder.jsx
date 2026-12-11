@@ -805,7 +805,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  function updateLevel(key,level,patch){if(patch.loadMode==='rir')patch={...patch,loadKgMen:'',loadKgWomen:'',loadKg:'',percent1rm:''};setSelected(rows=>rows.map(x=>{
   if(x.key!==key)return x
   const originalLevels=x.levels||makeLevels(x.reps,x.prescription_profiles||{})
-  const levels=level==='rx'?inheritRxDoseFields(originalLevels,patch):originalLevels
+  const levels=level==='rx'?inheritRxDoseFields(originalLevels,Object.fromEntries(Object.entries(patch).filter(([k])=>k!=='reps'))):originalLevels
   if(level==='rx'&&Object.hasOwn(patch,'reps')){
    const shared=applySharedReps(levels,patch.reps)
    return {...x,reps:String(patch.reps),levels:{...shared,rx:{...shared.rx,...patch}}}
