@@ -12,6 +12,8 @@ with sync_playwright() as pw:
   else:external.append(route.request.url);route.abort()
  context.route('**/*',route_request)
  page=context.new_page()
+ # Use Playwright's browser clock to cross a real three-minute boundary without a wall-clock wait.
+ page.clock.install()
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:errors.append(m.type+': '+m.text) if m.type=='error' else None)
@@ -156,14 +158,30 @@ with sync_playwright() as pw:
   assert start_next.evaluate('button=>button.getBoundingClientRect().height')>=42
   page.screenshot(path='ui-audit-results/tablet-lab-warmup-handoff.png')
   start_next.click(timeout=15000)
-  timer.get_by_text('AUTO · intervallskifte',exact=True).wait_for(timeout=10000)
+  timer.get_by_text('E3MOM',exact=True).wait_for(timeout=10000)
+  timer.get_by_text('ARBEID ATT',exact=True).wait_for(timeout=10000)
+  interval=timer.locator('.gg-live-timer__rounds')
+  interval.get_by_text('INTERVALL',exact=True).wait_for(timeout=10000)
+  interval.get_by_text('1/3',exact=True).wait_for(timeout=10000)
   assert_same_timer_shell()
   timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
-  assert frame.get_by_role('button',name='Avslutt heile økta',exact=True).count()==1
+  assert timer.get_by_role('button',name='Avslutt heile økta',exact=True).count()==0
   draft_key='garasjegym.workout-draft.v1.werkstatt-isolated-tablet-member-v1'
   child.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.block_results?.[1]?.elapsed>=1",arg=draft_key,timeout=10000)
+  # E3MOM must advance automatically, without any manual round action.
+  page.clock.fast_forward(180000)
+  interval.get_by_text('2/3',exact=True).wait_for(timeout=10000)
+  child.wait_for_function("key=>{const b=JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.block_results?.[1];return b?.elapsed>=180&&b?.elapsed<360&&b?.roundsCompleted===1&&b?.running===true}",arg=draft_key,timeout=10000)
+  assert_same_timer_shell()
+  timer.get_by_role('button',name='Pause',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Avslutt heile økta',exact=True).wait_for(timeout=10000)
+  timer.get_by_role('button',name='Hald fram',exact=True).click(timeout=10000)
+  timer.get_by_role('button',name='Pause',exact=True).wait_for(timeout=10000)
+  assert timer.get_by_role('button',name='Avslutt heile økta',exact=True).count()==0
   timer.get_by_role('button',name='Forkorta · neste del',exact=True).click(timeout=10000)
-  frame.get_by_role('dialog',name='Stadfest avslutning').get_by_role('button',name='Ja · ta med pågåande sett',exact=True).click(timeout=10000)
+  finish=frame.get_by_role('dialog',name='Stadfest avslutning')
+  finish.get_by_text('Heile intervall: 1 av 3.',exact=False).wait_for(timeout=10000)
+  finish.get_by_role('button',name='Nei – berre tidlegare intervall',exact=True).click(timeout=10000)
   timer.get_by_role('timer',name='Pause mellom øktdelar').wait_for(timeout=10000)
   assert_same_timer_shell()
   child.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'{}').timerSnapshot?.composite_transition?.mode==='timed'",arg=draft_key)
