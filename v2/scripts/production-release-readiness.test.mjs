@@ -55,3 +55,32 @@ test('ordinary candidate commits cannot authorize production publication',()=>{
  assert.throws(()=>validateReleaseOrder({...base,ref:PRODUCTION_REF,paths:[RELEASE_FILE]}));
  assert.throws(()=>validateReleaseOrder({...base,event:{...base.event,ref:PRODUCTION_REF},paths:[RELEASE_FILE]}));
 })
+
+import {execSync} from 'node:child_process'
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+
+test('actual release workflow emits parseable JSON and rejects invalid or stale identity before upload',async()=>{
+ const workflow=await readFile(new URL('../../.github/workflows/deploy-sturmkopf-pages.yml',import.meta.url),'utf8')
+ const command=name=>workflow.split('      - name: '+name+'\n')[1]?.match(/^        run: (.+)$/m)?.[1]
+ const generate=command('Record build identity'),verify=command('Verify release identity before upload')
+ assert.ok(generate&&verify)
+ assert.ok(workflow.indexOf('Verify release identity before upload')<workflow.indexOf('Upload Pages artifact'))
+ const cwd=mkdtempSync(join(tmpdir(),'gg-release-identity-'))
+ try{
+  mkdirSync(join(cwd,'dist'))
+  const env={...process.env,GITHUB_SHA:'a'.repeat(40),GITHUB_RUN_ID:'123456'}
+  const run=cmd=>execSync(cmd,{cwd,env,stdio:'pipe'})
+  const file=join(cwd,'dist','release-info.json')
+  run(generate)
+  assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),{commit:env.GITHUB_SHA,run_id:env.GITHUB_RUN_ID})
+  run(verify)
+  writeFileSync(file,readFileSync(file,'utf8')+String.fromCharCode(92)+'n')
+  assert.throws(()=>run(verify))
+  writeFileSync(file,JSON.stringify({commit:'b'.repeat(40),run_id:env.GITHUB_RUN_ID}))
+  assert.throws(()=>run(verify))
+  writeFileSync(file,JSON.stringify({commit:env.GITHUB_SHA,run_id:'123457'}))
+  assert.throws(()=>run(verify))
+ }finally{rmSync(cwd,{recursive:true,force:true})}
+})
