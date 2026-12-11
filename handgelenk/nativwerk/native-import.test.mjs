@@ -36,3 +36,46 @@ test('missing or unsupported original FIT fails closed instead of crashing or im
   assert.deepEqual(r,{status:'review-required',reason:'original-fit-unavailable-or-unsupported',writes:0})
  }
 })
+
+test('native SET arrays accept one aligned exercise code pair, never a multi-exercise guess',()=>{
+ const coded=(a,b,le=true)=>{
+  const result=set(10,4,22.5)
+  // The outer SET definition specifies byte order for scalar fields as well.
+  if(!le){for(const [id,bytes] of result.fields)result.fields.set(id,Buffer.from(bytes).reverse());result.le=false}
+  for(const [id,values] of [[7,a],[8,b]]){
+   const bytes=Buffer.alloc(values.length*2)
+   values.forEach((v,i)=>le?bytes.writeUInt16LE(v,i*2):bytes.writeUInt16BE(v,i*2))
+   result.fields.set(id,bytes)
+  }
+  return result
+ }
+ const c=mapping.categoryCode,s=mapping.subtypeCode,invalid=0xffff
+ const read=first=>previewNativeImport({binding,watchPlan,rows:[session,first,...rows.slice(3)]})
+ for(const first of [coded([c,invalid],[s,invalid]),coded([invalid,c],[invalid,s],false)]){
+  const result=read(first)
+  assert.equal(result.status,'native-import-preview')
+  assert.deepEqual(result.performed[0],{exerciseId,reps:4,loadKg:22.5,offsetSeconds:10,durationSeconds:20})
+ }
+ for(const first of [coded([c,invalid],[invalid,s]),coded([c,c],[s,s]),coded([c,invalid],[s]),coded([invalid,invalid],[invalid,invalid]),coded([c,invalid],[s,99])]){
+  assert.equal(read(first).reason,'exercise-sequence-or-timing-mismatch')
+ }
+})
+
+test('official SDK encoded strength FIT with padded exercise codes preserves performed data in read-only import',async()=>{
+ const {createRequire}=await import('node:module')
+ const require=createRequire(new URL('../../v2/package.json',import.meta.url))
+ const {Encoder,Decoder,Stream,Profile}=await import(require.resolve('@garmin/fitsdk'))
+ const enc=new Encoder(),n=Profile.MesgNum
+ enc.onMesg(n.FILE_ID,{type:4,timeCreated:start})
+ enc.onMesg(n.SESSION,{startTime:start,sport:10,subSport:20,totalElapsedTime:210,totalTimerTime:200})
+ const actual=[[10,4,22.5],[90,5,25],[170,6,20]]
+ for(const [offset,repetitions,weight] of actual)enc.onMesg(n.SET,{startTime:start+offset,duration:20,repetitions,weight,setType:1,category:[mapping.categoryCode,0xffff],categorySubtype:[mapping.subtypeCode,0xffff]})
+ const bytes=Buffer.from(enc.close())
+ const decoder=new Decoder(Stream.fromByteArray(Array.from(bytes)))
+ assert.equal(decoder.checkIntegrity(),true)
+ assert.deepEqual(decoder.read({convertTypesToStrings:false,convertDateTimesToDates:false}).errors,[])
+ const result=await prepareNativeImport({reader:{get:async()=>({activityId:123}),downloadOriginal:async()=>bytes},binding,watchPlan,existing:[]})
+ assert.equal(result.status,'native-import-preview')
+ assert.equal(result.writes,0)
+ assert.deepEqual(result.performed.map(s=>[s.offsetSeconds,s.reps,s.loadKg]),actual)
+})

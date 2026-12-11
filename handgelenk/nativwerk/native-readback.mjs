@@ -8,6 +8,22 @@ const read=(row,field,size)=>{
  const value=row.le?bytes.readUIntLE(0,size):bytes.readUIntBE(0,size)
  return value===2**(size*8)-1?null:value
 }
+// FIT SET category/subtype are parallel uint16 arrays. Accept only one
+// unambiguous matching slot; 0xffff is FIT padding, not an exercise code.
+const singleExercisePair=row=>{
+ const categories=row.fields.get(7),subtypes=row.fields.get(8)
+ const size=categories?.length
+ if(!size||size%2||size!==subtypes?.length)return [null,null]
+ let pair=null
+ for(let i=0;i<size;i+=2){
+  const category=row.le?categories.readUInt16LE(i):categories.readUInt16BE(i)
+  const subtype=row.le?subtypes.readUInt16LE(i):subtypes.readUInt16BE(i)
+  if(category===0xffff&&subtype===0xffff)continue
+  if(category===0xffff||subtype===0xffff||pair)return [null,null]
+  pair=[category,subtype]
+ }
+ return pair??[null,null]
+}
 export function inspectNativeRows(rows,plan,exerciseCatalogue=catalogue){
  if(!Array.isArray(rows)||plan?.format!=='strength'||plan.individual!==true||!Array.isArray(plan.steps))throw Error('Invalid native audit input')
  const expected=plan.steps.filter(s=>s.kind==='set').map(s=>{
@@ -25,7 +41,8 @@ export function inspectNativeRows(rows,plan,exerciseCatalogue=catalogue){
   if(type===0){rests.push({durationSeconds:duration===null?null:duration/1000});continue}
   if(type!==1){unknown.push(type);continue}
   const weight=read(r,4,2),displayUnit=read(r,9,2)
-  active.push({category:read(r,7,2),subtype:read(r,8,2),reps:read(r,3,2),kg:weight===null?null:weight/16,displayUnit,start,durationSeconds:duration===null?null:duration/1000})
+  const [category,subtype]=singleExercisePair(r)
+  active.push({category,subtype,reps:read(r,3,2),kg:weight===null?null:weight/16,displayUnit,start,durationSeconds:duration===null?null:duration/1000})
  }
  const differences=[]
  if(active.length!==expected.length)differences.push('set-count')
