@@ -4,7 +4,7 @@ import {Plus,Search} from 'lucide-react'
 import {cardParts,cardDose,formatCardTime} from '../lib/wodCard.js'
 import {editableWarmupParts} from '../lib/sessionWarmupEdit.js'
 import {prepAlternativeOptions} from '../lib/prepAlternatives.js'
-export default function SessionStartReview({wod,exercises,level,levels,onLevel,onAdd,onChooseAlternative,onStart,onStartYgig,onStartSynkron,doseVariant}){
+export default function SessionStartReview({wod,exercises,level,levels,onLevel,onAdd,onChooseAlternative,onStart,onStartYgig,onStartSynkron,onStartFreeSplit,doseVariant}){
  const [part,setPart]=useState(null),[query,setQuery]=useState(''),[selected,setSelected]=useState(null),[unit,setUnit]=useState('reps'),[dose,setDose]=useState('8')
  const editable=editableWarmupParts(wod)
  const valid=selected&&Number.isInteger(Number(dose))&&Number(dose)>=1&&Number(dose)<=600
@@ -17,6 +17,7 @@ export default function SessionStartReview({wod,exercises,level,levels,onLevel,o
  </section>)}
  <button type="button" className="primary-button" disabled={part!==null} onClick={onStart}>Opne treningstimer</button>
  {onStartSynkron&&<button type="button" className="secondary-button" disabled={part!==null} onClick={onStartSynkron}>Tren med partnar · Synkron</button>}
+ {onStartFreeSplit&&<button type="button" className="secondary-button" disabled={part!==null} onClick={onStartFreeSplit}>Tren med partnar · Del arbeidet fritt</button>}
  {onStartYgig&&<button type="button" className="secondary-button" disabled={part!==null} onClick={onStartYgig}>Tren med partnar · YGIG</button>}
  </section>
 }

@@ -3,7 +3,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench', 'fix/gg-group-wod-receipt', 'fix/gg-mobile-pick-format', 'fix/gg-wod-validated-round']
+    branches: [gazelle-responsive-audit, gazelle-librarium, gazelle-librarium-polish, gazelle-plan-folders, gazelle-acta, gazelle-pt-plan, gazelle-pt-compact, gazelle-architect, gazelle-pt-flow-repair, gazelle-operational-anatomical, volksmaschine-reibungslos, hotfix-pt-dialog-layout-20261126, werkstatt-pc-companion, 'ops/werkstatt-fertigstellung-49', exportwerk-fertigstelling, 'fix/wod-sixstep-release-20261128', 'fix/wod-del-zero-20261128', 'fix/wod-child-first-20261128', 'feat/wod-three-step-20261128', 'fix/intent-first-20261128', 'fix/shared-chipper-mixed-20261128', 'feat/okt-wod-rekkjefolgje-20261128', 'fix/chipper-progress-20261128', 'fix/gg-builder-single-workbench', 'fix/gg-group-wod-receipt', 'fix/gg-mobile-pick-format', 'fix/gg-wod-validated-round', 'fix/gg-personal-free-split', 'fix/gg-wod-partner-joint']
 permissions:
   contents: read
 jobs:
@@ -91,7 +91,7 @@ jobs:
           done
           exit "$failed"
       - name: Partner release journeys (isolated)
-        if: ${{ (success() || failure()) && env.AUDIT_BRANCH == 'fix/gg-partner-release-20261211' }}
+        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'fix/gg-partner-release-20261211' || env.AUDIT_BRANCH == 'fix/gg-personal-free-split' || env.AUDIT_BRANCH == 'fix/gg-wod-partner-joint') }}
         run: |
           npm run help:demo > /tmp/gg-partner-demo.log 2>&1 &
           PID=$!
@@ -99,7 +99,8 @@ jobs:
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
           failed=0
-          for suite in personal-synkron-browser-test double-emom-partial-browser-test paired-emom-browser-test session-composer-browser-test acta-standalone-partial-browser-test retrospective-wod-browser-test; do
+          if [ -f scripts/personal-free-split-browser-test.py ]; then python scripts/personal-free-split-browser-test.py || failed=1; fi
+          for suite in personal-synkron-browser-test double-emom-partial-browser-test paired-emom-browser-test shared-chipper-browser-test session-composer-browser-test acta-standalone-partial-browser-test retrospective-wod-browser-test; do
             ACTA_PORT=4173 python "scripts/$suite.py" || failed=1
           done
           exit "$failed"
