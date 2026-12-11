@@ -12,7 +12,7 @@ HOST="formwerk-audit.supabase.test"
 def uid(n):return f"00000000-0000-4000-8000-{n:012}"
 def encode(x):return base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip("=")
 
-def test(browser,size,role="admin",failed=False):
+def test(browser,size,role="admin",failed=False,receipt_faults=False):
     ctx=browser.new_context(viewport=dict(width=size[0],height=size[1]),service_workers="block")
     actor=uid(100)
     user={"id":actor,"aud":"authenticated","role":"authenticated","email":"roster@example.test","created_at":"2026-01-01T00:00:00Z","app_metadata":{"provider":"email"},"user_metadata":{},"identities":[]}
@@ -26,6 +26,7 @@ def test(browser,size,role="admin",failed=False):
     program={"id":uid(50),"client_id":uid(14),"status":"active","title":"Syntetisk plan","flow_unlock_mode":"sequence","start_date":"2026-12-01","weeks":2}
     session={"id":uid(60),"program_id":uid(50),"status":"completed","title":"Knebøysteg","session_kind":"training","week_no":1,"day_no":1,"flow_requires_approval":True,"flow_approved":False}
     off, errors, coach_reads, approvals=[],[],[],[]
+    receipt_attempts=[]
     def route(r):
         req=r.request; url=urlparse(req.url); name=url.path.rsplit("/",1)[-1]; q=parse_qs(url.query)
         if req.url.startswith(BASE+"/"):return r.continue_()
@@ -37,6 +38,9 @@ def test(browser,size,role="admin",failed=False):
         single="object" in req.headers.get("accept","")
         if req.method=="POST" and name in ("get_member_workout_leaderboard","get_pt_intake_request_state"):return reply([] if name=="get_member_workout_leaderboard" else "not_requested")
         if req.method=="PATCH" and name=="pt_program_sessions" and q.get("id")==["eq."+uid(60)] and q.get("program_id")==["eq."+uid(50)] and req.post_data_json=={"flow_approved":True}:
+            receipt_attempts.append(uid(60))
+            if receipt_faults and len(receipt_attempts)==1:return reply({"id":uid(61)})
+            if receipt_faults and len(receipt_attempts)==2:return reply(None)
             session["flow_approved"]=True
             approvals.append(uid(60))
             return reply({"id":uid(60)})
@@ -97,9 +101,18 @@ def test(browser,size,role="admin",failed=False):
     expect(review).to_contain_text("Knebøysteg")
     review.get_by_role("button",name="Opna økta").click()
     sheet=page.get_by_role("dialog",name="Øktmeny: Knebøysteg")
-    sheet.get_by_role("button",name="Godkjenn og gå vidare").click()
+    approve=sheet.get_by_role("button",name="Godkjenn og gå vidare")
+    if receipt_faults:
+        for _ in range(2):
+            approve.click()
+            expect(sheet.get_by_role("alert")).to_contain_text("Fekk ikkje stadfesting for denne økta",timeout=3000)
+            expect(approve).to_be_enabled()
+            expect(review).to_contain_text("Knebøysteg")
+            expect(page.get_by_text("Økta er oppdatert.",exact=True)).to_have_count(0)
+            assert not approvals and not session["flow_approved"]
+    approve.click()
     expect(sheet.get_by_role("button",name="Godkjenn og gå vidare")).to_have_count(0)
-    assert approvals==[uid(60)]
+    assert approvals==[uid(60)] and len(receipt_attempts)==(3 if receipt_faults else 1)
     sheet.get_by_role("button",name="Lukk").click()
     page.get_by_role("button",name="Kundearbeidsliste").click()
     expect(plan).to_contain_text("0")
@@ -110,6 +123,8 @@ def test(browser,size,role="admin",failed=False):
 if __name__=="__main__":
     with sync_playwright() as p:
         b=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
-        for size in [(320,568),(390,844),(1280,900)]:test(b,size)
-        test(b,(390,844),role="coach")
-        test(b,(390,844),failed=True)
+        if os.getenv("GG_PT_RECEIPT_ONLY")=="1":test(b,(320,568),receipt_faults=True)
+        else:
+            for size in [(320,568),(390,844),(1280,900)]:test(b,size,receipt_faults=size==(320,568))
+            test(b,(390,844),role="coach")
+            test(b,(390,844),failed=True)
