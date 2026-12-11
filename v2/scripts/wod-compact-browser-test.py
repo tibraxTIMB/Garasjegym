@@ -35,6 +35,11 @@ with sync_playwright() as pw:
   picker.get_by_role("searchbox",name="Finn øving",exact=True).fill('Air Squat')
   try:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
+   picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
+   assert page.locator('.gg-sixstep-header small').inner_text()=='Steg 2/3'
+   assert page.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').count()==1
+   page.get_by_role('button',name='Legg til øving',exact=True).first.click()
+   picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Air Squat')
    picker.get_by_role('button',name='Legg til Air Squat på nytt. Vald 1 gonger.',exact=True).click(timeout=10000)
   except Exception:
    print('CATALOGUE DIAGNOSTICS',errors,page.locator('body').inner_text(timeout=2500)[:5000],flush=True)
@@ -83,6 +88,7 @@ with sync_playwright() as pw:
    print('SAVE DIAGNOSTICS',errors,page.locator('body').inner_text()[:5000],flush=True)
    raise
   payload=json.loads(page.get_by_test_id('builder-payload').text_content())
+  assert payload['is_published'] is False,payload
   s=payload['timer_settings']['workout_schema'];assert payload['format']=='Chipper'
   assert s['time_cap_seconds'] is None
   assert [i['levels']['rx']['reps'] for i in s['items']]==['25','15']
