@@ -145,6 +145,23 @@ function query(table) {
       }
       return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
     }
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='pt_sessions'){
+      const key='gg.audit.admin-calendar.pt',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const lost=new URLSearchParams(location.search).get('lostPtReceipt')==='1'
+      const readFailure=key+'.read-failure',attempts=key+'.inserts'
+      if(operation==='select'){
+        if(sessionStorage.getItem(readFailure)==='1'){sessionStorage.removeItem(readFailure);return {data:null,error:{message:'Isolert kvitteringsfeil'}}}
+        return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      }
+      if(operation==='insert'){
+        sessionStorage.setItem(attempts,String(Number(sessionStorage.getItem(attempts)||0)+1))
+        const row={...input,id:input.id||crypto.randomUUID()}
+        if(rows.some(x=>x.id===row.id))return {data:null,error:{message:'ID finst frå før'}}
+        sessionStorage.setItem(key,JSON.stringify([...rows,row]))
+        if(lost){sessionStorage.setItem(readFailure,'1');return {data:null,error:{message:'Kvittering mista'}}}
+        return {data:row,error:null}
+      }
+    }
     if(scenario()==='audit-library-entry'&&table==='pt_sessions'){
       const key='gg.audit.library.appointments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select'){
