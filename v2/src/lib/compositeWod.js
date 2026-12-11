@@ -1,7 +1,7 @@
 import {blockInstruction,instructionTimerSettings} from './partInstruction.js'
 import {sharedRoundReps} from './roundReps.js'
 import {chipperConfirmedTotals} from './chipperProgress.js'
-import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEmomComplete,samspelDouble,samspelClockedEmom,doubleEmomComplete,samspelStrength,samspelStrengthComplete,samspelRelay,relayTotal,samspelChipper,teamChipperComplete,teamChipperProgress,teamChipperTotals,samspelIssue,samspelParticipantResults,samspelResultIssue,normalizeSamspelSwaps} from './samspel.js'
+import {samspelConfig,samspelNoncompetitive,samspelQuality,samspelEmom,samspelEmomComplete,samspelDouble,samspelClockedEmom,doubleEmomComplete,doubleEmomOpportunity,samspelStrength,samspelStrengthComplete,samspelRelay,relayTotal,samspelChipper,teamChipperComplete,teamChipperProgress,teamChipperTotals,samspelIssue,samspelParticipantResults,samspelResultIssue,normalizeSamspelSwaps} from './samspel.js'
 import {complexResultSummary} from './wodComplexes.js'
 // Multi-part workouts reuse the existing WOD engine and Timer for each part.
 // No separate timer is introduced. Blocks, pauses and outcomes live in the WOD schema.
@@ -347,7 +347,8 @@ export function compositeSamspelResults(blocks=[],scores={},timerResults={},manu
    if(result.issue)return {rows:[],issue:title+' · '+result.issue,field:'samspel-block-'+block.id+'-'+result.slot+'-'+result.field}
    for(const slot of [1,2]){
     const r=result.rows.find(row=>row.slot===slot)
-    for(const [field,value] of [['trackA',r?.track_a_intervals],['trackB',r?.track_b_intervals]])if(value==null)return {rows:[],issue:title+' · Utøvar '+slot+': registrer faktisk fullførte intervall på spor '+(field==='trackA'?'A':'B')+' (0 dersom ingen).',field:'samspel-block-'+block.id+'-'+slot+'-'+field}
+    const [a,b]=doubleEmomOpportunity(s,slot,elapsed)
+    for(const [field,value,opportunities] of [['trackA',r?.track_a_intervals,a],['trackB',r?.track_b_intervals,b]])if(opportunities>0&&value==null)return {rows:[],issue:title+' · Utøvar '+slot+': registrer faktisk fullførte intervall på spor '+(field==='trackA'?'A':'B')+' (0 dersom ingen).',field:'samspel-block-'+block.id+'-'+slot+'-'+field}
    }
    rows.push({block_id:block.id,title,samspel:{...s,team_score:true,participant_results:result.rows,manual_swaps:[]},distance:null,calories:null,elapsed:manual?null:elapsed,completed:doubleEmomComplete(s,result.rows,{elapsed})})
    continue

@@ -78,3 +78,19 @@ test('structured partner mode readback never restores a deleted name or rewrites
  assert.match(detail,/partnerReadbackMode=personalPartnerReadbackMode\(data,note\.personal\)/)
  assert.match(detail,/Partnarformat: \{partnerReadbackMode\}/)
 })
+
+test('same-screen Synkron is opt-in for a compatible unassigned AMRAP',async()=>{
+ const {personalSynkronEligible,personalSynkronSelected}=await import('../src/lib/personalYgig.js')
+ const base={id:'library-amrap',format:'AMRAP',duration_minutes:4,timer_settings:{workout_schema:{format:'AMRAP',items:[{exercise_name:'Air Squat',reps:8}]}}}
+ assert.equal(personalSynkronEligible(base,{}),true)
+ assert.equal(personalSynkronSelected(base,{}),false)
+ const selected={...base,personal_synkron:true}
+ assert.equal(personalSynkronSelected(selected,{}),true)
+ assert.equal(personalSynkronSelected({...selected,personal_ygig:true},{}),false)
+ for(const context of [{assignmentId:'assignment'},{programSessionId:'plan'},{classSessionId:'group'},{format:'EMOM'}])assert.equal(personalSynkronSelected(selected,context),false)
+ const schema=base.timer_settings.workout_schema
+ for(const extra of [{row_amrap_max_distance:true},{samspel:{}},{wod_engine:{participation:'team'}},{session_composed:true}])assert.equal(personalSynkronEligible({...base,timer_settings:{workout_schema:{...schema,...extra}}},{}),false)
+ const record=personalPartnerResult('Synkron','')
+ assert.equal(personalPartnerReadbackMode(record,''),'Synkron')
+ assert.equal(isIndividualPerformance({result_data:record}),false)
+})

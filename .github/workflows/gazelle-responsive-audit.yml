@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   audit:
-    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203' || github.head_ref == 'fix/lean-wod-complex' || github.head_ref == 'fix/gesamtwerk-meisterklasse-20261208' || github.head_ref == 'fix/gesamtwerk-customer-progression-20261208' || github.head_ref == 'fix/ordnungswerk-settings-20261208' || github.head_ref == 'fix/meisterwerk-pt-restructure-20261208' || github.head_ref == 'fix/kleinwerk-01-08-20261208' || github.head_ref == 'fix/gg-tablet-lab-emom-20261211' || github.head_ref == 'fix/gg11-14-reconcile-20261211') && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203' || github.head_ref == 'fix/lean-wod-complex' || github.head_ref == 'fix/gesamtwerk-meisterklasse-20261208' || github.head_ref == 'fix/gesamtwerk-customer-progression-20261208' || github.head_ref == 'fix/ordnungswerk-settings-20261208' || github.head_ref == 'fix/meisterwerk-pt-restructure-20261208' || github.head_ref == 'fix/kleinwerk-01-08-20261208' || github.head_ref == 'fix/gg-tablet-lab-emom-20261211' || github.head_ref == 'fix/gg11-14-reconcile-20261211' || github.head_ref == 'fix/gg-partner-release-20261211') && github.event.pull_request.head.repo.full_name == github.repository) }}
     env:
       AUDIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     runs-on: ubuntu-24.04
@@ -79,6 +79,19 @@ jobs:
             echo "::group::$suite"
             ACTA_PORT=4173 python "scripts/$suite.py" || failed=1
             echo "::endgroup::"
+          done
+          exit "$failed"
+      - name: Partner release journeys (isolated)
+        if: ${{ (success() || failure()) && env.AUDIT_BRANCH == 'fix/gg-partner-release-20261211' }}
+        run: |
+          npm run help:demo > /tmp/gg-partner-demo.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null
+          failed=0
+          for suite in personal-synkron-browser-test double-emom-partial-browser-test paired-emom-browser-test session-composer-browser-test acta-standalone-partial-browser-test; do
+            ACTA_PORT=4173 python "scripts/$suite.py" || failed=1
           done
           exit "$failed"
       - name: GG-14 exact PT customer and appointment browser scenarios
