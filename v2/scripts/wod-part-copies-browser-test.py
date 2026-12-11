@@ -137,26 +137,27 @@ def four_amrap(page):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 
 
-with sync_playwright() as pw:
-    chrome=os.environ.get("CHROMIUM_PATH")
-    browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-    for width,height,journey in [(390,844,run),(768,1024,run),(320,640,four_amrap),(390,844,four_amrap),(768,1024,four_amrap)]:
-        context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
-        external=[]; errors=[]
-        def local_only(route):
-            if route.request.url.startswith(BASE+"/"):
-                return route.continue_()
-            external.append(route.request.url)
-            route.abort()
-        context.route("**/*",local_only)
-        page=context.new_page()
-        page.on("pageerror",lambda error:errors.append(str(error)))
-        page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder",wait_until="domcontentloaded")
-        page.set_default_timeout(7000)
-        try: journey(page)
-        except Exception:
-            print(page.locator("body").aria_snapshot(),flush=True)
-            raise
-        assert not errors and not external,(errors,external)
-        print(width,journey.__name__,"PASS blank builder → private copies with their own clocks, exact timer/dose and unchanged parent")
-        context.close()
+if __name__ == "__main__":
+    with sync_playwright() as pw:
+        chrome=os.environ.get("CHROMIUM_PATH")
+        browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
+        for width,height,journey in [(390,844,run),(768,1024,run),(320,640,four_amrap),(390,844,four_amrap),(768,1024,four_amrap)]:
+            context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
+            external=[]; errors=[]
+            def local_only(route):
+                if route.request.url.startswith(BASE+"/"):
+                    return route.continue_()
+                external.append(route.request.url)
+                route.abort()
+            context.route("**/*",local_only)
+            page=context.new_page()
+            page.on("pageerror",lambda error:errors.append(str(error)))
+            page.goto(BASE+"/ui-audit.html?scenario=audit-builder-warmup&screen=builder",wait_until="domcontentloaded")
+            page.set_default_timeout(7000)
+            try: journey(page)
+            except Exception:
+                print(page.locator("body").aria_snapshot(),flush=True)
+                raise
+            assert not errors and not external,(errors,external)
+            print(width,journey.__name__,"PASS blank builder → private copies with their own clocks, exact timer/dose and unchanged parent")
+            context.close()

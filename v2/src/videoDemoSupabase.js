@@ -249,6 +249,20 @@ function query(table) {
 export const supabase = {
   from: query,
   rpc: async (name,args) => {
+    if(scenario()==='audit-builder-warmup'&&name==='add_wod_to_class'){
+      const saves=JSON.parse(sessionStorage.getItem('gg.audit.wod-copies')||'[]').flat()
+      const key='gg.audit.copy-class', row=JSON.parse(sessionStorage.getItem(key)||'null')||{calls:[],ids:['original-class-wod']}
+      const phase=sessionStorage.getItem(key+'.phase')||'unknown'
+      row.calls.push(args)
+      if(args.p_class_id!=='demo-class'||!saves.some(w=>w.id===args.p_wod_id))return {data:null,error:{message:'Feil klasse eller økt i isolert test'}}
+      if(phase==='rejected'){
+        sessionStorage.setItem(key,JSON.stringify(row))
+        return {data:null,error:{message:'Gruppetimen er avlyst.'}}
+      }
+      if(!row.ids.includes(args.p_wod_id))row.ids.push(args.p_wod_id)
+      sessionStorage.setItem(key,JSON.stringify(row))
+      return {data:phase==='unknown'?null:phase==='wrong'?['original-class-wod']:row.ids,error:null}
+    }
     if(groupAmrapAudit()&&name==='publish_class_session_results'){sessionStorage.setItem('gg.audit.group-amrap.publish',args.p_session_id);return {data:1,error:null}}
     if(memberCalendarAudit()&&name==='pt_flow_can_start'){
       const id=args?.p_session_id
