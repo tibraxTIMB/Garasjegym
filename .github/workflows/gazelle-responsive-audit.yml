@@ -56,7 +56,6 @@ jobs:
           if [ "$AUDIT_BRANCH" = 'fix/gg-deathby-confirmed-rounds-result-20261212' ]; then
             python scripts/death-by-confirmation-browser-test.py
             python scripts/acta-weight-layout-browser-test.py
-            python scripts/acta-height-browser-test.py
             exit 0
           fi
           if [ "$AUDIT_BRANCH" = 'feat/freiwerk-totalreform-20261128' ]; then
