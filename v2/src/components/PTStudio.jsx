@@ -198,6 +198,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const archivedClientSessions = sessions.filter(s=>s.program_id===activeProgram?.id&&s.archived_at)
  const clientProgramIds=new Set(programs.filter(p=>p.client_id===clientId).map(p=>p.id))
  const clientProgramWods=sessions.filter(s=>clientProgramIds.has(s.program_id)&&s.wod_id&&!s.archived_at).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))
+ const clientGoals = goals.filter(goal=>goal.member_id===clientId)
  const pendingClientCheckin = checkins.some(c=>c.member_id===clientId&&c.status==='pending')
  const clientSessions = sessions.filter(s=>s.program_id===activeProgram?.id&&!s.archived_at).sort((a,b)=>(Number(a.week_no)||1)-(Number(b.week_no)||1)||(Number(a.day_no)||1)-(Number(b.day_no)||1)||(Number(a.sequence_no)||0)-(Number(b.sequence_no)||0))
  const flowClientRows=ptFlowRows(activeProgram,clientSessions)
@@ -411,7 +412,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  }
  function openCoachAction(section,id){
   if(!authorizedClient||!selectedMember||busy||mutationLock.current||planSaveLock.current)return
-  if(section==='mål'){followupTab('mål');setShowGoal(true);return}
+  if(section==='mål'){followupTab('mål');setError('');setShowGoal(clientId);return}
   if(section==='plan'&&!clientSessions.some(row=>row.id===id))return
   if(section==='status'&&id&&!checkins.some(row=>row.member_id===clientId&&row.id===id))return
   followupTab(section)

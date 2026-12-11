@@ -1202,7 +1202,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, launchRetrospective = false, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -1500,7 +1500,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const interval=setInterval(retry,15000)
     return()=>{window.removeEventListener('online',retry);clearInterval(interval)}
   },[])
-  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose',resultReviewOpen:finishOpen,resultReviewMemberId:memberId})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,finishOpen,memberId,onTimerSnapshot])
+  useEffect(()=>{onTimerSnapshot?.({...timerSnapshot,title,format,sessionOpen:mode==='active',sessionPrepared,manualEntryOpen:manualEntry||mode==='retro-choose'||mode==='retro-library',resultReviewOpen:finishOpen,resultReviewMemberId:memberId})},[timerSnapshot,title,format,mode,sessionPrepared,manualEntry,finishOpen,memberId,onTimerSnapshot])
   useEffect(()=>()=>onTimerSnapshot?.({
     elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false,
     remaining:0,displayTime:0,countdown:false,currentRound:1,title:'',format:''
@@ -1598,13 +1598,18 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   }, [timerSnapshot.roundsCompleted, format, source, manualEntry,personalYgig])
 
   useEffect(() => {
-    if (!launchWodId || loading) return
+    if (!launchWodId || loading || !visible) return
     const wod = wods.find(item => item.id === launchWodId)
-    if(!wod){if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
+    if(!wod){if(launchRetrospective){setNotice('WOD-en er ikkje tilgjengeleg for etterregistrering. Opna biblioteket på nytt.');onLaunchConsumed?.()}else if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
     if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
     let live=true
     async function launch(){
       try{
+        if(launchRetrospective){
+          if(launchPTAppointmentId||launchProgramSessionId||launchAssignmentId||launchClassSessionId||launchClassResult||wod.is_archived)throw Error('Vel ein tilgjengeleg WOD utan aktiv tildeling for etterregistrering.')
+          startWorkout(wod,{autoStart:false,forResult:true,retrospective:true})
+          onLaunchConsumed?.();return
+        }
         let planned=wod
         if(launchPTAppointmentId){
           if(launchProgramSessionId||launchAssignmentId||launchClassSessionId||launchClassResult)throw Error('PT-timen kan ikkje startast med ein annan plan eller tildeling.')
@@ -1621,7 +1626,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     }
     launch()
     return()=>{live=false}
-  }, [launchWodId, launchPTAppointmentId, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
+  }, [launchWodId, launchPTAppointmentId, launchRetrospective, visible, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
 
   useEffect(() => {
     if (!launchProgramSessionId || launchWodId || loading) return
@@ -1640,11 +1645,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   }, [quickStart, loading, mode])
 
   useEffect(() => {
-    if (!quickManualEntry || loading) return
-    if (mode === 'home') {setRetroQuery('');setMode('retro-choose')}
+    if (!quickManualEntry || loading || !visible) return
+    if (mode === 'home'||mode==='choose'||mode==='retro-choose'||mode==='retro-library') {setRetroQuery('');setMode('retro-choose')}
     else setNotice('Du har allereie ei økt open. Fullfør eller forkast henne før du etterregistrerer.')
     onQuickManualEntryConsumed?.()
-  }, [quickManualEntry, loading, mode])
+  }, [quickManualEntry, loading, mode, visible])
 
   useEffect(()=>{
     if(!skillLaunch||loading||!visible)return
@@ -2252,7 +2257,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       </>}
       {finishOpen&&<div className="workout-finish-backdrop" role="presentation">
         <section className={"workout-finish-dialog gg-result-wizard gg-acta-result"+(directResultSave?" gg-acta-direct":"")} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title">
-          <div className="workout-finish-head gg-result-header"><div><span className="section-kicker">RESULTAT</span><h3 id="finish-workout-title">{dedicatedSamspel?samspelTemplateName(sessionSamspel):directResultSave?title:resultSummary?'Oppsummering':((flowGrid||flowCompact)?resultGroup?.title:resultItem?.exercise_name)||title||'Treningsøkt'}</h3><small>{timerSnapshot.session_ended_early?'Avslutta undervegs · før berre utført arbeid':timerSnapshot.standalone_for_time_partial&&!manualEntry?format+' · '+clock(timerSnapshot.elapsed)+' · Ikkje fullført':directResultSave?format+' · '+clock(timerSnapshot.elapsed)+' · '+resultEligibleIndices.filter(i=>!items[i].is_rest).length+' øvingar':dedicatedSamspel||resultSummary?title:source&&resultPages.length?'Del '+(resultPageIndex+1)+' av '+resultPages.length+' · '+title:(items.length?'Øving '+(activeExerciseIndex+1)+' av '+items.length:'Resultat')}</small></div><button type="button" className="gg-result-close" aria-label="Tilbake til økta utan å lagra" onClick={()=>setFinishOpen(false)} title="Tilbake til økta" disabled={saving}><X size={20}/></button></div>
+          <div className="workout-finish-head gg-result-header"><div><span className="section-kicker">RESULTAT</span><h3 id="finish-workout-title">{dedicatedSamspel?samspelTemplateName(sessionSamspel):directResultSave?title:resultSummary?'Oppsummering':((flowGrid||flowCompact)?resultGroup?.title:resultItem?.exercise_name)||title||'Treningsøkt'}</h3><small>{timerSnapshot.session_ended_early?'Avslutta undervegs · før berre utført arbeid':timerSnapshot.standalone_for_time_partial&&!manualEntry?format+' · '+clock(timerSnapshot.elapsed)+' · Ikkje fullført':directResultSave?format+' · '+clock(timerSnapshot.elapsed)+' · '+resultEligibleIndices.filter(i=>!items[i].is_rest).length+' øvingar':dedicatedSamspel||resultSummary?title:source&&resultPages.length?'Del '+(resultPageIndex+1)+' av '+resultPages.length+' · '+title:(items.length?'Øving '+(activeExerciseIndex+1)+' av '+items.length:'Resultat')}</small></div><button type="button" className="gg-result-close" aria-label={manualEntry?'Tilbake til registrering utan å lagra':'Tilbake til økta utan å lagra'} onClick={()=>setFinishOpen(false)} title={manualEntry?'Tilbake til registrering':'Tilbake til økta'} disabled={saving}><X size={20}/></button></div>
           {personalYgig&&<small role="status">YGIG · registrer berre dine eigne rundar, reps og vekter.</small>}
           <div className="gg-result-progress" aria-label="Framdrift" hidden={dedicatedSamspel||singleScoreReview}>{source&&resultPages.length?resultPages.map((page,index)=><button type="button" key={page.id} className={(!resultSummary&&resultPageIndex===index?'current ':'')+(page.indices.every(i=>reviewedResults[items[i].key]||items[i].is_rest)?'reviewed ':'')+'gg-wod-tone-'+cardTone(resultCardParts.find(p=>p.id===page.id)||{format,warm:page.purpose==='prep'})} aria-label={'Del '+String.fromCharCode(65+index)+': '+page.title} aria-current={!resultSummary&&resultPageIndex===index?'step':undefined} onClick={()=>selectResult(page.indices[0])}><span>{page.title||'Del '+String.fromCharCode(65+index)}</span></button>):items.map((item,index)=><button type="button" key={item.key} className={(!resultSummary&&activeExerciseIndex===index?'current ': '')+(reviewedResults[item.key]?'reviewed':'')} aria-label={'Øving '+(index+1)+': '+item.exercise_name} aria-current={!resultSummary&&activeExerciseIndex===index?'step':undefined} onClick={()=>selectResult(index)}><span>{index+1}</span></button>)}</div>
           {error&&<div ref={resultAlertRef} tabIndex={-1} className="auth-error gg-result-error" role="alert"><strong>{resultSummary?'Kontroller registreringa':'Rett dette før du går vidare'}</strong><span>{error}</span></div>}

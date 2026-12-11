@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     assert hit['inViewport'] and hit['hit'] and hit['height']>=44,hit
     page.touchscreen.tap(hit['x'],hit['y'])
    # Cancel must keep the running session and allow the same confirmation again.
-   tap_visible(dialog.get_by_role("button",name="Avbryt · tilbake til klokka",exact=True))
+   tap_visible(dialog.get_by_role("button",name="Fortset treninga",exact=True))
    expect(dialog).to_have_count(0)
    page.wait_for_function("(k)=>JSON.parse(localStorage.getItem(k)||'{}').timerSnapshot?.running===true",arg=DRAFT)
    live.get_by_role("button",name="Avslutt",exact=True).click()

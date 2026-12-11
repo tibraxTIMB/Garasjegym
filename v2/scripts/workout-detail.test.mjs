@@ -546,3 +546,13 @@ test('compact load readback distinguishes recorded and derived volume',()=>{
  assert.deepEqual(compactExerciseLoad(row('Box step-up',{reps:20,height_cm:50})),[{value:10,unit:'m nominell oppstiging',calculated:false}])
  assert.deepEqual(compactExerciseLoad(row('Box jump over',{reps:20,height_cm:50})),[])
 })
+
+import {exerciseDisplayLabel} from '../src/lib/exerciseDisplayName.js'
+test('legacy barbell lunge labels preserve rack and direction without changing movement identity',()=>{
+ assert.equal(exerciseDisplayLabel('BR Reverse Lunge'),'Barbell Lunges · Bakre rack · steg bakover')
+ assert.equal(exerciseDisplayLabel('Front Rack Reverse Lunges'),'Barbell Lunges · Fremre rack · steg bakover')
+ assert.equal(exerciseDisplayLabel('Barbell Reverse Lunge'),'Barbell Lunges · Steg bakover')
+ assert.equal(exerciseDisplayLabel('Barbell Lunge'),'Barbell Lunges')
+ for(const name of ['Walking lunge','Dumbbell Reverse Lunge','Reverse Lunge','Deadlift'])assert.equal(exerciseDisplayLabel(name),name)
+ assert.notEqual(exerciseDisplayLabel('Back Rack Lunge'),exerciseDisplayLabel('Front Rack Lunge'))
+})

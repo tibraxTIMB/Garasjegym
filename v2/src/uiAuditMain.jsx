@@ -72,7 +72,7 @@ function PickerJourney(){
 }
 function LibraryEntryFixture(){
  const [launched,setLaunched]=useState('')
- return <><WodLibrary staff isAdmin onLaunchWod={setLaunched}/><output hidden data-testid="library-launch">{launched}</output></>
+ return <><WodLibrary staff isAdmin onLaunchWod={setLaunched} onPrepareSynchron={()=>{throw Error('The unsupported fixture must never prepare a shared session.')}}/><output hidden data-testid="library-launch">{launched}</output></>
 }
 function PreparationMatrixFixture(){
  const [members]=useState(()=>Array.from({length:8},(_,i)=>({id:'audit-customer-'+(i+1),display_name:'Testkunde '+(i+1)})))
