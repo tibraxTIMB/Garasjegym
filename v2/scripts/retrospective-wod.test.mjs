@@ -13,3 +13,19 @@ test('manual cancel clears retry and draft before returning to retrospective cho
 test('completion-only set protects manual draft on cancellation',()=>{
  assert.equal(hasManualEntryChanges({source:{name:'WOD'},title:'WOD',items:[{sets:[{flow_status:'done'}]}]}),true)
 })
+
+test('WOD-card retrospective action uses a separate explicit launch intent without a watch or timer',()=>{
+ const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
+ const app=read('../src/App.jsx'),training=read('../src/components/Training.jsx'),hub=read('../src/components/WodHub.jsx'),library=read('../src/components/WodLibrary.jsx'),card=read('../src/components/WodCard.jsx')
+ assert.ok(app.includes('setLaunchWodId(wodId?{wodId,retrospective:true}:null)'))
+ assert.ok(app.includes('manual:quickManualEntry||launchRetrospective||launchClassResult||timerSnapshot.manualEntryOpen'))
+ assert.ok(app.includes('onRegisterWod={openRetrospective}'))
+ assert.ok(hub.includes('onRegisterWod={!officeMode&&!launchAssignmentId&&!launchClassSessionId?onRegisterWod:undefined}'))
+ assert.ok(library.includes('onRegisterWod(id)'))
+ assert.ok(card.includes('onClick={onRegister}><History size={18}/> Etterregistrer resultat'))
+ assert.ok(training.includes("manualEntryOpen:manualEntry||mode==='retro-choose'||mode==='retro-library'"))
+ const entry=training.slice(training.indexOf('if(launchRetrospective){\n'),training.indexOf('let planned=wod'))
+ assert.ok(entry.includes('startWorkout(wod,{autoStart:false,forResult:true,retrospective:true})'))
+ assert.ok(entry.includes('onLaunchConsumed?.();return'))
+ assert.ok(entry.includes('wod.is_archived'))
+})
