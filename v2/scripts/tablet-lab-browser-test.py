@@ -107,6 +107,36 @@ with sync_playwright() as pw:
   print('LAB TIMER DIAGNOSTICS',json.dumps({'body':child.locator('body').inner_text()[:6000],'errors':errors,'dataset':child.evaluate('({...document.documentElement.dataset})')},ensure_ascii=False),flush=True)
   page.screenshot(path='ui-audit-results/tablet-lab-timer-failure.png')
   raise
+ # Retrospective entry: actual WOD card in built App, without a timer or watch.
+ page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=retrospective'")
+ page.wait_for_function('window.labReady===true',timeout=30000)
+ child=page.frames[-1]
+ page.evaluate("""wod=>document.getElementById('lab').contentWindow.postMessage({channel:'gg-werkstatt-tablet-v1',type:'wod',wod},location.origin)""",WOD)
+ frame.get_by_role('button',name='Etterregistrer resultat',exact=True).click(timeout=30000)
+ result=frame.locator('.gg-acta-result')
+ result.wait_for(state='visible',timeout=15000)
+ assert frame.locator('.gg-live-timer').count()==0
+ assert frame.get_by_role('region',name='Gjennomgang før start',exact=True).count()==0
+ assert frame.get_by_role('button',name='Start no',exact=True).count()==0
+ draft_key='garasjegym.workout-draft.v1.werkstatt-isolated-tablet-member-v1'
+ child.wait_for_function("key=>{const d=JSON.parse(localStorage.getItem(key)||'{}');return d.manualEntry===true&&d.manualLibraryEntry===true&&d.finishOpen===true&&d.sessionPrepared===false&&d.timerSnapshot?.elapsed===0&&d.timerSnapshot?.running===false}",arg=draft_key,timeout=10000)
+ result.get_by_role('button',name='Samla oversikt',exact=True).click(timeout=10000)
+ rounds=result.locator('input[data-result-field="scoreRounds"]:visible')
+ reps=result.locator('input[data-result-field="scoreReps"]:visible')
+ assert rounds.input_value()=='' and reps.input_value()==''
+ rounds.fill('2')
+ reps.fill('3')
+ frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
+ result.get_by_label('Treningsstad (valfritt)').fill('Hardingboksen')
+ result.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
+ after=frame.get_by_role('region',name='Etter økta')
+ after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
+ after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
+ history=frame.locator('.history-log-main').filter(has_text='Ingeniørprøve AMRAP')
+ history.wait_for(timeout=20000)
+ assert history.count()==1
+ assert '2 rundar + 3 reps' in history.inner_text()
+ print('Retrospective WOD card: direct manual entry, no timer, actual score and saved history passed')
  # H08: real composite runtime, including the timed and manual portions of prep.
  page.evaluate("window.labReady=false;document.getElementById('lab').src='/Garasjegym/tablet-lab.html?reset=composite'")
  page.wait_for_function('window.labReady===true',timeout=30000)
