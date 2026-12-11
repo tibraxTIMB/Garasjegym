@@ -197,6 +197,11 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             expect(published_frame.locator("html")).to_have_attribute("data-gg-lab-content","wod",timeout=20000)
             expect(published_frame.get_by_role("dialog").get_by_text("Bruprøve i app",exact=True)).to_be_visible(timeout=20000)
             published_frame.get_by_role("button",name="Tren no",exact=True).click(timeout=15000)
+            # Normal launch now opens the ready timer directly. Verify optional
+            # preparation still shows the exact transferred exercise and returns to the timer.
+            expect(published_frame.locator(".gg-live-timer")).to_be_visible(timeout=20000)
+            expect(published_frame.get_by_role("button",name="Opne treningstimer",exact=True)).to_have_count(0)
+            published_frame.get_by_role("button",name="Tilpass økta før start",exact=True).click()
             review=published_frame.get_by_role("region",name="Gjennomgang før start",exact=True)
             expect(review).to_be_visible(timeout=20000)
             expect(review.get_by_text("Deadlift",exact=True)).to_be_visible()
