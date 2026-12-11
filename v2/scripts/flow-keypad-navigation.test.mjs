@@ -71,3 +71,15 @@ assert.equal(flowAcceptValue(Array(61).fill('1').join('-'),pattern),null)
 assert.deepEqual(parseRoundReps('21-15-'),[])
 assert.deepEqual(parseRoundReps('21-0-9'),[])
 console.log('GG InputPad rep pattern checks passed')
+
+// One contextual forward action: next field, next exercise, then close.
+import {doseNextAction} from '../src/lib/compactDoseRows.js'
+const doseFields=[
+ {key:'first-reps',row:{key:'first'}},
+ {key:'first-kg',row:{key:'first'}},
+ {key:'second-reps',row:{key:'second'}},
+]
+assert.deepEqual(doseNextAction(doseFields,'first-reps'),{label:'Neste felt',ariaLabel:'Neste talfelt',last:false})
+assert.deepEqual(doseNextAction(doseFields,'first-kg'),{label:'Neste øving',ariaLabel:'Neste øving',last:false})
+assert.deepEqual(doseNextAction(doseFields,'second-reps'),{label:'Ferdig',ariaLabel:'Ferdig',last:true})
+assert.deepEqual(doseNextAction(doseFields,'missing'),{label:'Ferdig',ariaLabel:'Ferdig',last:true})
