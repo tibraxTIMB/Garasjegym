@@ -667,6 +667,7 @@ with sync_playwright() as pw:
                     emom,emom_errors=open_page(context,"/ui-audit.html?scenario=audit-builder-warmup&screen=builder")
                     try:
                         emom.get_by_role("button",name="EMOM",exact=True).tap()
+                        emom.get_by_text("Still nøyaktig tid",exact=True).click()
                         emom.get_by_label("Start nytt intervall kvart · minutt",exact=True).fill("1")
                         emom.get_by_label("Sekund",exact=True).fill("30")
                         presets=emom.get_by_role("group",name="Tal intervall · hurtigval",exact=True)

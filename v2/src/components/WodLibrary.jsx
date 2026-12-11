@@ -59,6 +59,7 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
  const [wods,setWods]=useState([]),[query,setQuery]=useState(()=>restored?.query??''),[filter,setFilter]=useState(()=>restored?.filter??'all'),[quickFilter,setQuickFilter]=useState(()=>restored?.quickFilter??'all'),[formatFilter,setFormatFilter]=useState(()=>restored?.formatFilter??'all'),[durationFilter,setDurationFilter]=useState(()=>restored?.durationFilter??'all'),[intensityFilter,setIntensityFilter]=useState(()=>restored?.intensityFilter??'all'),[currentUserId,setCurrentUserId]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [customers,setCustomers]=useState([]),[customersLoading,setCustomersLoading]=useState(true)
  const [sessionWods,setSessionWods]=useState([]),[sessionName,setSessionName]=useState(''),[sessionDate,setSessionDate]=useState(localDateISO()),[showSession,setShowSession]=useState(false),[favorites,setFavorites]=useState([]),[dailyWodId,setDailyWodId]=useState(null),[dailyDate,setDailyDate]=useState(null),[classes,setClasses]=useState([]),[classWod,setClassWod]=useState(null),[classId,setClassId]=useState(''),[expanded,setExpanded]=useState(()=>restored?.expanded??null),[categoryFilter,setCategoryFilter]=useState(()=>restored?.categoryFilter??'all')
+ const classLinkLock=useRef(false),[classLinkError,setClassLinkError]=useState('')
  const [showAdvancedFilters,setShowAdvancedFilters]=useState(false),[miniKeys,setMiniKeys]=useState(false)
  const filtersDialog=useRef(null),searchRef=useRef(null)
  const favoriteLock=useRef(false),[favoriteBusy,setFavoriteBusy]=useState(null),[favoriteError,setFavoriteError]=useState('')
@@ -157,19 +158,23 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
   finally{favoriteLock.current=false;setFavoriteBusy(null)}
  }
  async function addToClass(){
-  if(!classWod||!classId||busy==='class')return
-  setBusy('class');setError('');setNotice('')
+  if(!classWod||!classId||classLinkLock.current)return
+  classLinkLock.current=true
+  setBusy('class');setError('');setClassLinkError('');setNotice('')
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser()
    if(authError||!user)throw authError||new Error('Logg inn på nytt.')
    const {data:wodIds,error:addError}=await supabase.rpc('add_wod_to_class',{p_class_id:classId,p_wod_id:classWod.id})
    if(addError)throw addError
-   const next=Array.isArray(wodIds)?wodIds:[]
-   setClasses(rows=>rows.map(x=>x.id===classId?{...x,wod_ids:next}:x))
+   if(!Array.isArray(wodIds)||!wodIds.includes(classWod.id)){
+    setClassLinkError('Ikkje stadfesta at WOD-en er lagt til. Prøv att i same gruppetime.')
+    return
+   }
+   setClasses(rows=>rows.map(x=>x.id===classId?{...x,wod_ids:wodIds}:x))
    setNotice(classWod.name+' er lagt til i gruppetimen.')
    setClassWod(null);setClassId('')
-  }catch(e){setError('Kunne ikkje leggja WOD til gruppetimen: '+(e?.message||'Ukjend feil'))}
-  finally{setBusy('')}
+  }catch(e){setClassLinkError('Kunne ikkje leggja WOD til gruppetimen: '+(e?.message||'Ukjend feil'))}
+  finally{classLinkLock.current=false;setBusy('')}
  }
  async function createSession(){
   if(!sessionWods.length||busy==='session')return
@@ -279,7 +284,7 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
      {directTraining&&!protectedMode&&<button type="button" onClick={()=>{setOpenCardMenu(null);setExpanded(w.id)}}><Play size={17}/> Opna WOD-kort</button>}
      <button type="button" onClick={()=>{setOpenCardMenu(null);toggleSession(w.id);setShowSession(true)}}><Layers size={17}/>{sessionWods.includes(w.id)?'Fjern frå økt':'Legg til i økt'}</button>
      <button type="button" disabled={busy==='assign'} onClick={()=>{setOpenCardMenu(null);setError('');setNotice('');setWeekPlanner({wod:w,mode:'assign'})}}><UserPlus size={17}/> Tildel til kunde</button>
-     <button type="button" onClick={()=>{setOpenCardMenu(null);setClassWod(w);setClassId('')}}><CalendarDays size={17}/> Gruppetime</button>
+     <button type="button" onClick={()=>{setOpenCardMenu(null);setClassWod(w);setClassId('');setClassLinkError('')}}><CalendarDays size={17}/> Gruppetime</button>
      <button type="button" disabled={busy==='daily'} onClick={()=>{setOpenCardMenu(null);setWeekPlanner({wod:w,mode:'daily'})}}><CalendarDays size={17}/> Planlegg dagens WOD</button>
     </div>}
    
@@ -293,6 +298,6 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
   </section></div>})()}
   {weekPlanner&&<WodWeekPlanner key={weekPlanner.wod.id+':'+weekPlanner.mode} initialWod={weekPlanner.wod} initialMode={weekPlanner.mode} onClose={()=>setWeekPlanner(null)} onSaved={()=>load(true)}/>}
   {trainingEntry&&<LibraryTrainingEntry key={trainingEntry.wod.id+':'+trainingEntry.mode} wod={trainingEntry.wod} mode={trainingEntry.mode} members={customers} actorId={currentUserId} onPrepareSynchron={onPrepareSynchron} onClose={()=>setTrainingEntry(null)} onLaunch={()=>{const id=trainingEntry.wod.id;setTrainingEntry(null);onLaunchWod?.(id)}} onSaved={message=>{setTrainingEntry(null);setNotice(message)}}/>}
-  {classWod&&<div className="modal-backdrop" role="presentation" onClick={()=>busy!=='class'&&setClassWod(null)}><form className="booking-create wod-link-modal" role="dialog" aria-modal="true" aria-labelledby="class-wod-title" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();addToClass()}}><div className="assign-wod-modal-head"><div><span className="section-kicker">WOD · GRUPPETIME</span><h4 id="class-wod-title">Legg «{classWod.name}» til gruppetime</h4></div><button type="button" className="icon-button" disabled={busy==='class'} onClick={()=>setClassWod(null)} aria-label="Lukk">×</button></div><label>Vel gruppetime<select required value={classId} onChange={e=>setClassId(e.target.value)} disabled={busy==='class'}><option value="">Vel komande gruppetime …</option>{classes.map(x=><option key={x.id} value={x.id}>{x.title} · {new Date(x.starts_at).toLocaleString('nn-NO',{dateStyle:'medium',timeStyle:'short'})}</option>)}</select></label>{!classes.length&&<p>Ingen publiserte komande gruppetimar funne.</p>}<div className="wizard-stage-actions"><button type="button" className="secondary-button" disabled={busy==='class'} onClick={()=>setClassWod(null)}>Avbryt</button><button type="submit" className="primary-button" disabled={!classId||busy==='class'}>{busy==='class'?'Lagrar …':'Legg til i gruppetime'}</button></div></form></div>}
+  {classWod&&<div className="modal-backdrop" role="presentation" onClick={()=>busy!=='class'&&setClassWod(null)}><form className="booking-create wod-link-modal" role="dialog" aria-modal="true" aria-labelledby="class-wod-title" onClick={e=>e.stopPropagation()} onSubmit={e=>{e.preventDefault();addToClass()}}><div className="assign-wod-modal-head"><div><span className="section-kicker">WOD · GRUPPETIME</span><h4 id="class-wod-title">Legg «{classWod.name}» til gruppetime</h4></div><button type="button" className="icon-button" disabled={busy==='class'} onClick={()=>setClassWod(null)} aria-label="Lukk">×</button></div><label>Vel gruppetime<select required value={classId} onChange={e=>{setClassId(e.target.value);setClassLinkError('')}} disabled={busy==='class'}><option value="">Vel komande gruppetime …</option>{classes.map(x=><option key={x.id} value={x.id}>{x.title} · {new Date(x.starts_at).toLocaleString('nn-NO',{dateStyle:'medium',timeStyle:'short'})}</option>)}</select></label>{classLinkError&&<p className="auth-error" role="alert">{classLinkError}</p>}{!classes.length&&<p>Ingen publiserte komande gruppetimar funne.</p>}<div className="wizard-stage-actions"><button type="button" className="secondary-button" disabled={busy==='class'} onClick={()=>setClassWod(null)}>Avbryt</button><button type="submit" className="primary-button" disabled={!classId||busy==='class'}>{busy==='class'?'Lagrar …':'Legg til i gruppetime'}</button></div></form></div>}
  </div>
 }

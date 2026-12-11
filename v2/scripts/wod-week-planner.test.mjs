@@ -42,3 +42,31 @@ test('KLEINWERK preserves duration and handles midnight without a second date en
  const garage=Number(read('garage-select.css').match(/\.gg-select-backdrop\{[^}]*z-index:(\d+)/)[1]);
  assert.ok(planner>=2147483000);assert.ok(planner<native);assert.ok(planner<garage);
  });
+
+import {savePlannedAssignment,plannedWodOption} from '../src/lib/wodWeekPlanner.js'
+import {osloDay} from '../src/lib/ptSchedule.js'
+test('an unrelated save receipt does not confirm a private WOD; exact retry reads one stored row',async()=>{
+ const spec={wod:{...wod,is_published:false},memberId:'client',date:osloDay(),time:'15:20',note:'  Same økt  ',requestId:'exact'}
+ let row=null,inserts=0
+ const db={auth:{getUser:async()=>({data:{user:{id:'coach'}}})},from(table){
+  assert.equal(table,'pt_wod_assignments')
+  return {select(){return this},eq(){return this},in(){return this},
+   maybeSingle:async()=>({data:row}),
+   insert(input){inserts++;row=input;return this},
+   single:async()=>({data:{id:'unrelated'}})}
+ }}
+ await assert.rejects(()=>savePlannedAssignment(db,{...spec,requestId:undefined}),/lagrings-ID/)
+ await assert.rejects(()=>savePlannedAssignment(db,spec),/vart ikkje stadfesta/)
+ assert.equal(inserts,1)
+ assert.equal(row.id,'exact')
+ assert.equal((await savePlannedAssignment(db,spec)).wod_id,'w')
+ assert.equal(inserts,1)
+ await assert.rejects(()=>savePlannedAssignment(db,{...spec,time:'16:00'}),/allereie aktivt/)
+ assert.equal(inserts,1)
+})
+
+test('WOD options show format once without hiding distinct names or private state',()=>{
+ assert.equal(plannedWodOption({name:'Fire økter · Del C · AMRAP',format:'AMRAP',is_published:false}),'Fire økter · Del C · AMRAP · Utkast')
+ assert.equal(plannedWodOption({name:'Stålsnakke · 12 min',format:'AMRAP',is_published:true}),'Stålsnakke · 12 min · AMRAP')
+ assert.equal(plannedWodOption({name:'AMRAP-stemning',format:'AMRAP',is_published:true}),'AMRAP-stemning · AMRAP')
+})
