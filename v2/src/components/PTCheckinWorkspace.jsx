@@ -20,13 +20,13 @@ export default function PTCheckinWorkspace({clientId,checkins,onCompose,onReview
   </header>
   {!!submitted.length&&<section className="gg-pt-checkin-review" aria-label="Til vurdering">
    <h4><MessageSquareText size={17} aria-hidden="true"/> Til vurdering</h4>
-   {submitted.map(row=><details key={row.id} className="gg-pt-checkin-row"><summary><strong>{row.title}</strong><small>{dateLabel(row.submitted_at||row.created_at)}</small></summary>
+   {submitted.map(row=><details key={row.id} id={'pt-coach-focus-'+row.id} tabIndex={-1} className="gg-pt-checkin-row"><summary><strong>{row.title}</strong><small>{dateLabel(row.submitted_at||row.created_at)}</small></summary>
     <Answers row={row}/><button type="button" className="secondary-button" disabled={busy} onClick={()=>onReview(row)}>Marker som gjennomgått</button>
    </details>)}
   </section>}
   {!!pending.length&&<div className="gg-pt-checkin-pending"><Clock size={17} aria-hidden="true"/><span><strong>Ventar på svar</strong><small>{pending.map(row=>row.title).join(' · ')}</small></span></div>}
   {!!reviewed.length&&<details className="gg-pt-checkin-review"><summary><CheckCircle2 size={17} aria-hidden="true"/> Gjennomgåtte svar ({reviewed.length})</summary>
-   {reviewed.map(row=><details key={row.id} className="gg-pt-checkin-row"><summary><strong>{row.title}</strong><small>{dateLabel(row.submitted_at||row.created_at)}</small></summary><Answers row={row}/></details>)}
+   {reviewed.map(row=><details key={row.id} id={'pt-coach-focus-'+row.id} tabIndex={-1} className="gg-pt-checkin-row"><summary><strong>{row.title}</strong><small>{dateLabel(row.submitted_at||row.created_at)}</small></summary><Answers row={row}/></details>)}
   </details>}
  </section>
 }

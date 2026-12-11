@@ -1,0 +1,12 @@
+.gg-pt-coach-brief{min-width:0;display:grid;gap:6px;border:1px solid #496762;border-inline-start:3px solid #83b794;border-radius:10px;background:linear-gradient(135deg,#23362f,#182831);padding:8px 10px;margin-block:2px 7px;color:#edf1eb}
+.gg-pt-coach-brief-head{display:flex;align-items:center;gap:7px;min-width:0}
+.gg-pt-coach-brief-head svg{color:#a6d4ae;flex:0 0 auto}
+.gg-pt-coach-brief h4,.gg-pt-coach-brief p{margin:0;overflow-wrap:anywhere}
+.gg-pt-coach-brief h4{font-size:.98rem}
+.gg-pt-coach-brief p{font-size:.82rem;line-height:1.35}
+.gg-pt-coach-brief small{font-size:.73rem;color:#c9d6cf}
+.gg-pt-coach-brief blockquote{margin:0;border-inline-start:2px solid #dca967;padding:3px 7px;background:#262e2a;min-width:0}
+.gg-pt-coach-goal{display:flex;flex-wrap:wrap;gap:3px 8px;align-items:baseline;min-width:0;overflow-wrap:anywhere;font-size:.8rem}
+.gg-pt-coach-load-note{border-top:1px solid #436058;padding-top:5px}
+.gg-pt-coach-brief>.secondary-button{justify-self:start;min-height:44px;white-space:normal}
+.pt2 [id^=pt-coach-focus-]{scroll-margin-top:67px}
