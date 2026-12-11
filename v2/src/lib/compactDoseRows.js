@@ -44,3 +44,13 @@ export function doseKeyAllowed(value,field,{partial=false}={}){
  if(!(field.decimal?/^\d+(?:\.\d*)?$/:/^\d+$/).test(value))return false
  return Number.isFinite(Number(value))&&Number(value)>=0&&Number(value)<=field.max
 }
+
+// The only forward action in mobile dose editing follows the prescription order.
+// On the final field it closes the keypad; it never jumps back to an earlier row.
+export function doseNextAction(fields,activeKey){
+ const index=fields.findIndex(cell=>cell.key===activeKey)
+ const current=fields[index],next=fields[index+1]
+ if(!current||!next)return {label:'Ferdig',ariaLabel:'Ferdig',last:true}
+ if(current.row?.key!==next.row?.key)return {label:'Neste øving',ariaLabel:'Neste øving',last:false}
+ return {label:'Neste felt',ariaLabel:'Neste talfelt',last:false}
+}
