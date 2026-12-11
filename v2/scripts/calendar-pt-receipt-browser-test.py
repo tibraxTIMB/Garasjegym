@@ -38,11 +38,34 @@ with sync_playwright() as pw:
    expect(page.get_by_text("PT-time oppretta og knytt til kunden.",exact=True)).to_be_visible()
    assign=page.get_by_role("dialog",name="Tildel WOD til Demomedlem med eit langt visningsnamn")
    expect(assign).to_be_visible()
-   assign.get_by_role("button",name="Lukk tildeling",exact=True).click()
+   assign.get_by_role("button",name="Stålsnakke",exact=False).click()
+   assign.get_by_role("button",name="Bruk val (1)",exact=True).click()
+   linked=assign.get_by_role("combobox",name="PT-avtale")
+   expect(linked).to_be_disabled()
+   expect(linked).to_have_value(prior["id"])
+   assign.get_by_label("PT-notat (valfritt)").fill("Førebu romaskina")
+   confirm=assign.get_by_role("button",name="Stadfest tildeling",exact=True)
+   expect(confirm).to_be_disabled()
+   assign.get_by_role("checkbox",name="Dette er ei planlagd gjentaking").check()
+   expect(confirm).to_be_enabled()
+   if w==320:
+    # An intervening cancellation must not silently degrade to a free WOD.
+    page.evaluate("""k=>{const rows=JSON.parse(sessionStorage.getItem(k));rows[0].status='cancelled';sessionStorage.setItem(k,JSON.stringify(rows))}""",KEY)
+    assign.get_by_role("button",name="Stadfest tildeling",exact=True).click()
+    expect(assign.get_by_role("alert")).to_contain_text("PT-avtalen er ikkje lenger tilgjengeleg")
+    assert page.evaluate("()=>sessionStorage.getItem('gg.audit.admin-calendar.assignments')") is None
+    page.evaluate("(k)=>{const rows=JSON.parse(sessionStorage.getItem(k));rows[0].status='planned';sessionStorage.setItem(k,JSON.stringify(rows))}",KEY)
+   assign.get_by_role("button",name="Stadfest tildeling",exact=True).click()
+   expect(assign).to_have_count(0)
+   expect(page.get_by_text("PT-time og WOD-tildeling er lagra.",exact=True)).to_be_visible()
+   [assigned]=page.evaluate("()=>JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.assignments'))")
+   assert assigned["linked_session_id"]==prior["id"] and assigned["member_id"]==prior["client_id"]
+   assert assigned["wod_id"]=="demo-wod" and assigned["coach_note"]=="Førebu romaskina"
+   assert "scheduled_date" not in assigned and assigned["due_date"] is None
    assert page.evaluate("k=>JSON.parse(sessionStorage.getItem(k))",KEY)==[prior]
    assert page.evaluate("k=>sessionStorage.getItem(k+'.inserts')",KEY)=="1"
    assert not off and not errors,(off,errors)
-   print(f"{w}×{h}: 45 min, lost response, exactly one appointment, visible confirmation, correct customer")
+   print(f"{w}×{h}: 45 min, lost response, exactly one appointment, correct customer and exact linked WOD; cancellation gate checked on 320")
   except Exception:
    print(page.locator("body").inner_text(timeout=2500)[:5000],errors,off,flush=True);raise
   finally:ctx.close()

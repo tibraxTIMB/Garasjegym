@@ -162,6 +162,18 @@ function query(table) {
         return {data:row,error:null}
       }
     }
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('screen')==='admin-calendar'&&table==='pt_wod_assignments'){
+      const key='gg.audit.admin-calendar.assignments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      if(operation==='select')return {data:rows.filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'){
+        const appointments=JSON.parse(sessionStorage.getItem('gg.audit.admin-calendar.pt')||'[]')
+        const next=(Array.isArray(input)?input:[input]).map(row=>({...row,id:crypto.randomUUID()}))
+        if(next.some(row=>row.assigned_by!=='demo-admin'||!demoWods.some(w=>w.id===row.wod_id)||!appointments.some(a=>a.id===row.linked_session_id&&a.client_id===row.member_id&&['planned','published'].includes(a.status))))return {data:null,error:{message:'Ugyldig isolert PT-tildeling'}}
+        sessionStorage.setItem(key,JSON.stringify([...rows,...next]))
+        return {data:next,error:null}
+      }
+      return {data:null,error:{message:'Ikkje støtta testoperasjon'}}
+    }
     if(scenario()==='audit-library-entry'&&table==='pt_sessions'){
       const key='gg.audit.library.appointments',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select'){
