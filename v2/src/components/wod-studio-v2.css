@@ -37,6 +37,8 @@
 .gg-studio-v2 .gg-studio-clock-editor{display:grid;gap:4px;min-width:0;padding:2px 0 4px}
 .gg-studio-v2 .gg-studio-clock-editor .gg-compact-time-presets{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))!important;gap:4px}
 .gg-studio-v2 .gg-studio-clock-editor .gg-compact-time-presets>button{min-width:44px!important;min-height:44px!important;padding:2px!important}
+.gg-studio-v2 .gg-studio-clock-number{display:grid!important;grid-template-columns:minmax(0,1fr) 74px;align-items:center;gap:8px;min-width:0;width:100%;margin:0;font-size:12px}
+.gg-studio-v2 .gg-studio-clock-number input{width:100%!important;min-width:0!important;min-height:44px;margin:0;text-align:center;font-variant-numeric:tabular-nums}
 .gg-studio-v2 .gg-studio-clock-slider{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;width:100%;margin:0;font-size:12px}
 .gg-studio-v2 .gg-studio-clock-slider input{width:100%!important;min-width:0!important;min-height:44px;accent-color:var(--studio-accent);margin:0}
 .gg-studio-v2 .gg-sixstep-header,.gg-studio-v2 .gg-compact-dose-row{touch-action:pan-y}
@@ -242,3 +244,40 @@ html .wod-library-portal.gg-sixstep-library .wod-exercise-card>.wod-add-button{m
 .gg-studio-v2 .gg-inline-part-notes>small{justify-self:end;align-self:center;text-align:right;line-height:1.2;font-size:11px;color:#c4d0d4}
 .gg-studio-v2 .gg-inline-part-notes>details[open]{grid-column:1/-1}
 .gg-studio-v2 .gg-inline-part-notes:has(details[open])>small{grid-column:1/-1;padding-block:4px}
+
+/* EMOM: standard timing first, second-level precision only when asked for. */
+.gg-studio-v2 .gg-studio-time .gg-emom-compact{gap:5px!important}
+.gg-studio-v2 .gg-emom-compact .gg-emom-layout{margin:0}
+.gg-studio-v2 .gg-emom-compact .gg-emom-presets{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;margin:0;
+}
+.gg-studio-v2 .gg-emom-readout{
+ margin:0;padding:8px 10px;border-left:2px solid var(--studio-accent);
+ background:var(--studio-raised);color:var(--studio-text);font-size:13px;line-height:1.35;
+ font-variant-numeric:tabular-nums;
+}
+.gg-studio-v2 .gg-emom-readout strong{font-size:16px}
+.gg-studio-v2 .gg-emom-readout[role=alert]{border-color:#ffa080}
+.gg-studio-v2 .gg-emom-precision>summary{
+ min-height:44px;align-content:center;padding-inline:8px;cursor:pointer;
+ color:var(--studio-text);border-bottom:1px solid var(--studio-line);
+}
+.gg-studio-v2 .gg-emom-precision-fields{display:grid;gap:8px;padding:8px 0}
+.gg-studio-v2 .gg-studio-time .gg-emom-compact>*
+ {grid-column:1/-1!important;min-width:0;align-self:start}
+html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
+ grid-template-columns:minmax(0,1fr)!important;gap:5px!important;
+}
+.gg-studio-v2 .gg-emom-compact .gg-emom-readout{margin:0!important}
+
+/* At phone widths the nested step gutters would put one common interval on
+   a second row. Reclaim a little of that gutter without shrinking hit areas. */
+@media (max-width:360px){
+ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
+  width:calc(100% + 16px);max-width:none!important;margin-inline:-8px;
+ }
+}
+.gg-studio-v2 .gg-emom-compact .gg-emom-presets button{
+ min-width:44px;min-height:44px;padding:2px;white-space:nowrap;
+ font-size:13px;line-height:1.15;
+}

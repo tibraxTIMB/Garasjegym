@@ -1,5 +1,10 @@
 import {addDays,weekStart,validDate,validTime,osloDay,makeDirectRows} from './ptSchedule.js'
 export function weekDates(day){const start=weekStart(day);if(!start)throw Error('Vel gyldig dato.');return Array.from({length:7},(_,i)=>addDays(start,i))}
+export function plannedWodOption(wod){
+ const name=String(wod?.name||'').trim(),format=String(wod?.format||'').trim()
+ const tail=name.split('·').at(-1)?.trim()
+ return [name,format&&tail?.toLocaleLowerCase('nn-NO')!==format.toLocaleLowerCase('nn-NO')?format:'',wod?.is_published?'':'Utkast'].filter(Boolean).join(' · ')
+}
 export function validatePlan({wod,date,time='',deadline='',mode='daily',today=osloDay()}){
  if(!wod?.id||wod.is_archived)throw Error('Vel ein aktiv WOD.')
  if(!validDate(date)||date<today)throw Error('Vel i dag eller ein dato fram i tid.')
@@ -30,6 +35,7 @@ export async function savePlannedDaily(db,{wod,date,targetClassId=null,published
 }
 export async function savePlannedAssignment(db,{wod,memberId,date,time='',deadline='',note='',requestId}){
  validatePlan({wod,date,time,deadline,mode:'assign'})
+ if(typeof requestId!=='string'||!requestId)throw Error('Tildelinga manglar ein gyldig lagrings-ID.')
  const {data:{user},error:authError}=await db.auth.getUser()
  if(authError||!user)throw Error('Logg inn på nytt.')
  const [row]=makeDirectRows({memberId,actorId:user.id,wods:[wod],scheduleDate:date,scheduleTime:time,deadline,note})
@@ -40,7 +46,7 @@ export async function savePlannedAssignment(db,{wod,memberId,date,time='',deadli
   throw Error('WOD-en er allereie aktivt tildelt kunden. Flytt den eksisterande tildelinga i PT-planen i staden.')
  }
  const result=await db.from('pt_wod_assignments').insert({...row,id:requestId}).select('id').single()
- if(result.error||!result.data?.id)throw result.error||Error('Tildelinga vart ikkje stadfesta.')
+ if(result.error||result.data?.id!==requestId)throw result.error||Error('Tildelinga vart ikkje stadfesta. Prøv att med dei same vala.')
  return result.data
 }
 export function visibleWeekAssignments(rows,days){return rows.filter(r=>days.includes(r.scheduled_date)&&['assigned','in_progress','completed'].includes(r.status))}
