@@ -36,3 +36,12 @@ export function personalPartnerReadbackMode(data,note){
  })
  return alreadyShown?'':mode
 }
+
+// One clock, with work performed simultaneously and only the signed-in
+// athlete's result saved. This does not connect two devices.
+export function personalSynkronEligible(wod,context){
+ return personalYgigEligible(wod,context)&&wod.timer_settings.workout_schema.row_amrap_max_distance!==true
+}
+export function personalSynkronSelected(wod,context){
+ return wod?.personal_synkron===true&&wod?.personal_ygig!==true&&personalSynkronEligible(wod,context)
+}
