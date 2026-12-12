@@ -368,7 +368,7 @@ with sync_playwright() as pw:
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
                     extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
-                    extras.locator("summary").tap()
+                    extras.locator("summary").first.tap()
                     extras.get_by_role("button",name="Legg til kompleks",exact=True).tap()
                     composer=page.get_by_role("dialog",name="Lag eige kompleks",exact=True)
                     choices=composer.locator(".gg-lean-complex-results button")
