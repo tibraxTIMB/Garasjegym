@@ -482,14 +482,16 @@ with sync_playwright() as pw:
                         assert warm.get_by_text("BENCHMARK COLLECTION",exact=True).count()==0
                         warm.get_by_role("button",name="Chipper",exact=True).tap()
                         warm.get_by_role("button",name="Bygg økta →",exact=True).tap()
-                        warm.get_by_role("button",name="Legg til oppvarming",exact=True).tap()
+                        warm.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
+                        warm.get_by_role("button",name="Hent oppvarming",exact=True).tap()
                         lib=warm.get_by_role("dialog",name="Vel lagra oppvarming")
                         lib.get_by_role("button",name="Info om Blitz Herz").tap()
                         assert lib.locator("li").count()==9
                         lib.get_by_role("button",name="Blitz Herz",exact=True).tap()
                         parts=warm.get_by_role("navigation",name="Delar i WOD-en")
                         assert parts.locator(".gg-part-chip").count()==2
-                        parts.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
+                        parts.get_by_role("button",name="Del A · Chipper",exact=True).tap()
+                        warm.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
                         expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("Chipper")
                         settings.get_by_role("button",name="Still med klokke",exact=True).tap()
