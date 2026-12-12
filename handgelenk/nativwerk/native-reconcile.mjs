@@ -1,6 +1,6 @@
 // N11C: orchestrate an owner-scoped, read-only reconciliation.
 import {findNativeCandidates} from './native-launch.mjs'
-import {prepareNativeImport} from './native-import.mjs'
+import {nativeActivityId,prepareNativeImport} from './native-import.mjs'
 const validId=id=>typeof id==='string'&&/^[1-9][0-9]{0,19}$/.test(id)
 const stop=(status,reason)=>({status,reason,writes:0,autoImport:false})
 const stamp=a=>{
@@ -9,7 +9,6 @@ const stamp=a=>{
 }
 const type=a=>a?.activityType?.typeKey??a?.activityTypeDTO?.typeKey
 const name=a=>a?.activityName??a?.summaryDTO?.activityName
-const safeId=v=>typeof v==='string'?v:Number.isSafeInteger(v)?String(v):''
 /** All dependencies are trusted server adapters, never request-body data.
  * loadReceipt must enforce owner scoping; readerForOwner must use only that owner's
  * verified Garmin account binding, not a shared Personal API key.
@@ -33,10 +32,10 @@ export function createNativeReconciler({loadReceipt,readerForOwner,getExistingLi
   try{activities=await reader.list({startedAtEpoch:receipt.launchEpoch})}
   catch{return stop('review-required','garmin-activity-list-unavailable')}
   if(!Array.isArray(activities)||activities.length>500)return stop('review-required','invalid-activity-list')
-  const linked=new Set(existing.map(x=>x.activityId))
+  const linked=new Set(existing.map(x=>nativeActivityId(x.activityId)))
   const plausible=new Map()
   for(const a of activities){
-   const id=safeId(a?.activityId),start=stamp(a)
+   const id=nativeActivityId(a?.activityId),start=stamp(a)
    if(!validId(id)||linked.has(id)||type(a)!=='strength_training'||start<receipt.launchEpoch-5||start>receipt.launchEpoch+600||!Number.isFinite(start))continue
    const candidate={activityId:id,name:typeof name(a)==='string'?name(a).slice(0,120):'',startedAtEpoch:start,exactWorkoutName:name(a)===receipt.workoutName}
    // Conflicting duplicate upstream metadata is not a unique candidate.

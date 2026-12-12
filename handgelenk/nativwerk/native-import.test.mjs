@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {fitCRC} from '../integration/eisenbruecke/b19-fit.mjs'
-import {previewNativeImport,prepareNativeImport} from './native-import.mjs'
+import {nativeActivityId,previewNativeImport,prepareNativeImport} from './native-import.mjs'
 import pilot from './pilot.json' with {type:'json'}
 import catalogue from '../integration/eisenbruecke/e01-catalogue.json' with {type:'json'}
 const start=1165320000,exerciseId=pilot.steps[0].exerciseId
@@ -24,7 +24,7 @@ test('never guesses missing sets, mappings or activity identity',()=>{
 })
 test('existing activity or attempt is blocked before another download',async()=>{
  let reads=0;const reader={get:async()=>{reads++;return {activityId:123}}}
- for(const existing of [[{ownerId:'owner-a',activityId:'123'}],[{ownerId:'owner-a',attemptId:'launch-a'}]]){
+ for(const existing of [[{ownerId:'owner-a',activityId:'123'}],[{ownerId:'owner-a',activityId:123}],[{ownerId:'owner-a',attemptId:'launch-a'}]]){
   const r=await prepareNativeImport({reader,binding,watchPlan,existing});assert.equal(r.status,'already-linked-or-conflict')
  }
  assert.equal(reads,0)
@@ -85,4 +85,17 @@ test('official SDK encoded strength FIT with padded exercise codes preserves per
   assert.equal(result.writes,0)
   assert.deepEqual(result.performed.map(s=>[s.offsetSeconds,s.reps,s.loadKg]),actual)
  }
+})
+
+test('activity details cannot match by coercing an unsupported identity type',async()=>{
+ let downloads=0
+ const reader={get:async()=>({activityId:['123']}),downloadOriginal:async()=>{downloads++;throw Error('unexpected')}}
+ const r=await prepareNativeImport({reader,binding,watchPlan,existing:[]})
+ assert.equal(r.reason,'activity-identity-mismatch')
+ assert.equal(downloads,0)
+})
+test('canonical Garmin identity preserves long decimal strings but refuses rounded numbers',()=>{
+ assert.equal(nativeActivityId(123),'123')
+ assert.equal(nativeActivityId('9007199254740993'),'9007199254740993')
+ for(const id of [9007199254740992,'001','1e2',['123'],{},null,0,-1,1.5])assert.equal(nativeActivityId(id),null)
 })

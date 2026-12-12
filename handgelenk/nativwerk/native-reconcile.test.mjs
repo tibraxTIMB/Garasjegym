@@ -64,3 +64,13 @@ test('a new explicit request recovers after Garmin comes back without persisting
  assert.deepEqual(r.performed.map(s=>[s.reps,s.loadKg]),[[4,22.5],[6,25]])
  assert.deepEqual(calls,{list:2,get:2,download:1})
 })
+
+test('a linked legacy integer Garmin ID is not shown as a new candidate',async()=>{
+ const {run,calls}=setup({existing:[{ownerId:owner,activityId:123}]})
+ const list=await run(args)
+ assert.deepEqual(list.candidates,[])
+ const r=await run({...args,selectedActivityId:'123',selectionConfirmed:true})
+ assert.equal(r.reason,'selection-no-longer-eligible')
+ assert.equal(calls.get,0)
+ assert.equal(calls.download,0)
+})

@@ -5,6 +5,14 @@ import {inspectNativeRows} from './native-readback.mjs'
 import {prepareNativeWatchPlan} from './watch-plan-fit.mjs'
 const epoch=631065600
 const validId=id=>typeof id==='string'&&/^[1-9][0-9]{0,19}$/.test(id)
+// Some trusted Garmin/legacy adapters return safe integers; never coerce
+// arrays, objects or unsafe numbers that may represent a different activity.
+export function nativeActivityId(value){
+ if(validId(value))return value
+ return Number.isSafeInteger(value)&&value>0?String(value):null
+}
+const matchesExisting=(entry,binding)=>entry?.ownerId===binding.ownerId&&
+ (nativeActivityId(entry.activityId)===binding.activityId||entry.attemptId===binding.attemptId)
 const whole=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
 const read=(row,id,size)=>{
  const b=row.fields.get(id);if(!b||b.length!==size)return null
@@ -21,7 +29,7 @@ export function previewNativeImport({binding,watchPlan,rows,existing=[]}){
   !/^[a-f0-9]{32}$/.test(binding.planId??'')||binding.planId!==watchPlan?.planId||
   !whole(binding.launchEpoch,946684800,4102444800)||!/^\d{4}-\d{2}-\d{2}$/.test(binding.workoutDate??''))return stop('trusted-selection-required')
  if(!Array.isArray(existing))return stop('invalid-reconciliation-history')
- if(existing.some(x=>x.ownerId===binding.ownerId&&(x.activityId===binding.activityId||x.attemptId===binding.attemptId)))return {status:'already-linked-or-conflict',writes:0}
+ if(existing.some(x=>matchesExisting(x,binding)))return {status:'already-linked-or-conflict',writes:0}
  const prepared=prepareNativeWatchPlan(watchPlan,{createdFit:binding.launchEpoch-epoch,restSeconds:binding.restSeconds})
  if(prepared.status!=='native-preview-ready')return stop('unsupported-plan')
  const sessions=rows.filter(r=>!r.definition&&r.global===18)
@@ -47,10 +55,10 @@ export function previewNativeImport({binding,watchPlan,rows,existing=[]}){
 }
 export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  if(!validId(binding?.activityId)||binding.selectionConfirmed!==true)return stop('trusted-selection-required')
- if(Array.isArray(existing)&&existing.some(x=>x.ownerId===binding.ownerId&&(x.activityId===binding.activityId||x.attemptId===binding.attemptId)))return {status:'already-linked-or-conflict',writes:0}
+ if(Array.isArray(existing)&&existing.some(x=>matchesExisting(x,binding)))return {status:'already-linked-or-conflict',writes:0}
  let detail
  try{detail=await reader.get(binding.activityId)}catch{return stop('garmin-activity-detail-unavailable')}
- if(String(detail?.activityId)!==binding.activityId)return stop('activity-identity-mismatch')
+ if(nativeActivityId(detail?.activityId)!==binding.activityId)return stop('activity-identity-mismatch')
  let bytes,rows
  try{
   bytes=await reader.downloadOriginal(binding.activityId)
