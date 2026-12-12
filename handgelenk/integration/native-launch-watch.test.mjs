@@ -6,6 +6,7 @@ import vm from 'node:vm'
 const code=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
 const method=code.slice(code.indexOf('    function launchNativeWorkout('),code.indexOf('    var nativeReceiptPending='))
  .replaceAll(' as L.Array','').replaceAll(' as L.Dictionary','').replaceAll('=>',':')
+const hintMethod=code.slice(code.indexOf('    function nativeWorkoutHint('),code.indexOf('    function nativeWorkoutEligible('))
 const id='a'.repeat(32),device='device-one',now=1796385600
 const prior={attemptId:'older-intent',deviceId:device,state:'launch-intent'}
 function fixture({mode,failRollback=false,existing=[prior]}={}){
@@ -23,12 +24,15 @@ function fixture({mode,failRollback=false,existing=[prior]}={}){
   },deleteValue:key=>{assert.equal(key,'hgNativeLaunch1');writes++;storage=null}}},
   Ui:{requestUpdate(){updates++}},Sys:{exitTo(x){assert.equal(x,'native-strength');calls++;if(mode==='exit')throw Error('exit unavailable')}},
  })
- vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v}',ctx)
+ vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(v){this.push(v)};String.prototype.equals=function(v){return this==v};String.prototype.find=String.prototype.indexOf',ctx)
  // Monkey C Array instanceof is per runtime; use this VM's constructor.
  ctx.L.Array=vm.runInContext('Array',ctx)
  const f=vm.runInContext('(function(p){with(this){'+method.slice(method.indexOf('{')+1,method.lastIndexOf('}'))+'}})',ctx)
- const view={nativeWorkoutReady:()=>true,nativeWorkout:fit,nativePlanId:id,deviceId:device,endpoint:'https://example.invalid',day:()=>'2026-12-04',status:''}
- return {run:()=>f.call(view,vm.runInContext('({planId:'+JSON.stringify(id)+'})',ctx)),view,fit,result:()=>({calls,writes,storage,updates})}
+ const hint=vm.runInContext('(function(p){with(this){'+hintMethod.slice(hintMethod.indexOf('{')+1,hintMethod.lastIndexOf('}'))+'}})',ctx)
+ const view={busy:false,nativeResponseCurrent:()=>true,nativeRequestedId:{equals:x=>x===id},
+  nativeWorkoutReady:p=>p?.planId===id&&view.nativeWorkout!==null&&view.nativePlanId===id,
+  nativeWorkoutEligible:()=>true,nativeWorkout:fit,nativePlanId:id,deviceId:device,endpoint:'https://example.invalid',day:()=>'2026-12-04',status:''}
+ return {run:()=>f.call(view,vm.runInContext('({planId:'+JSON.stringify(id)+'})',ctx)),hint:(planId=id)=>hint.call(view,{planId}),view,fit,result:()=>({calls,writes,storage,updates})}
 }
 test('synchronous native launch failures restore the same workout and leave older receipts intact',()=>{
  for(const mode of ['intent','exit']){
@@ -69,4 +73,23 @@ test('failed Garmin open rolls back without discarding an older unreadable row',
  assert.equal(t.result().writes,2)
  assert.equal(t.view.status,'Garmin: prøv start igjen')
  assert.deepEqual(t.result().storage,previous)
+})
+
+
+test('strength preview shows an explicit retry only while the restored workout can be opened again',()=>{
+ for(const mode of ['intent','exit']){
+  const t=fixture({mode})
+  assert.equal(t.hint(),'Garmin klar · meny')
+  t.run()
+  assert.equal(t.view.nativeWorkout,t.fit)
+  assert.equal(t.hint(),'Prøv Garmin igjen · meny')
+  assert.equal(t.hint('another-plan'),'Garmin styrke · meny')
+  assert.deepEqual(t.result().storage,[prior])
+ }
+ const blocked=fixture({mode:'exit',failRollback:true})
+ blocked.run()
+ assert.notEqual(blocked.hint(),'Prøv Garmin igjen · meny')
+ const accepted=fixture()
+ accepted.run()
+ assert.notEqual(accepted.hint(),'Prøv Garmin igjen · meny')
 })

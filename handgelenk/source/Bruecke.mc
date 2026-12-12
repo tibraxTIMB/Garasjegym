@@ -44,7 +44,7 @@ class Bruecke {
         if(p==null){return null;}
         var same=nativeRequestedId!=null&&p["planId"]!=null&&nativeRequestedId.equals(p["planId"])&&nativeResponseCurrent();
         if(same&&busy&&status.equals("Garmin: hentar styrke")){return "Hentar Garmin-økt";}
-        if(nativeWorkoutReady(p)){return "Garmin klar · meny";}
+        if(nativeWorkoutReady(p)){return status.equals("Garmin: prøv start igjen")?"Prøv Garmin igjen · meny":"Garmin klar · meny";}
         if(same&&status.equals("Garmin: økta er ikkje på sida")){return "Hent økter på nytt";}
         if(same&&status.find("Garmin:")==0){return "Bruk Start økt";}
         // Make the supported native route discoverable before the first download.
