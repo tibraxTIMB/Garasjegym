@@ -22,22 +22,18 @@ with sync_playwright() as pw:
   assert 0<=b0['y']-(a0['y']+a0['height'])<=20,(a0,b0)
   assert c0['y']>=b0['y']+b0['height']-1,(b0,c0)
   p.screenshot(path=str(OUT/f'lean-wod-setup-{w}x{h}.png'),full_page=True)
-  p.get_by_role('button',name='Bygg økta →',exact=True).click()
   a=p.locator('.gg-exercise-actions')
   expect(a).to_be_visible()
   expect(p.locator('.gg-compact-dose-tabs')).to_have_count(0)
   assert not p.get_by_text('Kladd lagra i denne fana.',exact=True).is_visible()
-  bar=p.locator('.gg-active-part-bar').bounding_box()
-  hb=header.bounding_box()
-  assert 0<=bar['y']-(hb['y']+hb['height'])<=100,(hb,bar)
-  p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
+  rail=p.get_by_role('navigation',name='Delar i WOD-en')
+  expect(rail).to_be_visible()
+  expect(rail.get_by_role('button',name='Del A · AMRAP',exact=True)).to_be_visible()
+  assert rail.evaluate('(el)=>getComputedStyle(el).flexDirection')=='row'
+  expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_disabled()
   expect(p.get_by_role('button',name='Gjennomgang →',exact=True)).to_be_disabled()
-  expect(p.locator('.gg-active-part-bar')).to_be_visible()
-  assert not p.locator('.gg-part-workbench .gg-logical-parts').is_visible(),'Single-part timeline duplicates the active format'
-  assert p.locator('.gg-active-part-bar strong').evaluate('(el)=>parseFloat(getComputedStyle(el).fontSize)')>=21
-  assert p.locator('.gg-active-part-bar').evaluate('(el)=>getComputedStyle(el).borderTopWidth')=='0px'
-  assert not p.locator('.gg-active-part-context').is_visible(),'Duplicate AMRAP title below timeline'
+  p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
   buttons=a.get_by_role('button')
   assert buttons.count()==1, 'Only Add exercise is a primary exercise action'
   bounds=[b.bounding_box() for b in buttons.all()]
@@ -55,7 +51,7 @@ with sync_playwright() as pw:
   assert not errors,errors
   expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_enabled()
   part_actions=p.get_by_role('region',name='Neste WOD-del')
-  expect(part_actions.get_by_role('button',name='Ny del',exact=True)).to_be_visible()
+  expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(part_actions.get_by_role('button',name='Gjenta førre del',exact=True)).to_be_enabled()
   assert not p.get_by_role('button',name='Legg til treningsdel',exact=True).is_visible()
   part_actions.get_by_role('button',name='Gjenta førre del',exact=True).click()
@@ -63,7 +59,7 @@ with sync_playwright() as pw:
   expect(timeline.get_by_role('button',name='Del A · AMRAP',exact=True)).to_be_visible()
   expect(timeline.get_by_role('button',name='Del B · AMRAP',exact=True)).to_be_visible()
   assert p.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').count()==1
-  part_actions.get_by_role('button',name='Ny del',exact=True).click()
+  p.get_by_role('button',name='Ny øktdel',exact=True).click()
   setup=p.get_by_role('region',name='Oppsett for aktiv del')
   expect(setup.get_by_label('Format for delen')).to_be_visible()
   setup.get_by_label('Format for delen').select_option('AMRAP')
@@ -81,7 +77,7 @@ with sync_playwright() as pw:
   rir.click()
   pop=sheet.get_by_role('group',name='Hurtigval RIR',exact=True)
   expect(pop).to_be_visible()
-  expect(sheet.locator('.gg-architect-error')).not_to_contain_text('RIR må') if sheet.locator('.gg-architect-error').count() else None
+  assert 'RIR må' not in sheet.inner_text()
   pop.get_by_role('button',name='2–4',exact=True).click()
   expect(pop).not_to_be_visible()
   expect(rir).to_have_attribute('data-filled','true')
