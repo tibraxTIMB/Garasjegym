@@ -1,5 +1,7 @@
 """Ordinary new mobile WOD: compact controls without losing the exercise picker."""
+from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
+OUT=Path('ui-audit-results'); OUT.mkdir(exist_ok=True)
 BASE='http://127.0.0.1:4173'
 with sync_playwright() as pw:
  browser=pw.chromium.launch()
@@ -9,9 +11,26 @@ with sync_playwright() as pw:
   p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
   p.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder')
   p.locator('.gg-format-wizard').get_by_role('button',name='AMRAP',exact=True).click()
+  header=p.locator('.gg-sixstep-header')
+  nav=header.get_by_role('navigation')
+  expect(nav).to_be_visible()
+  assert header.bounding_box()['height']<=100,header.bounding_box()
+  formats=p.locator('.gg-format-wizard')
+  timing=p.locator('.gg-studio-time')
+  name=p.get_by_placeholder('Namn på WOD',exact=True)
+  a0,b0,c0=formats.bounding_box(),timing.bounding_box(),name.bounding_box()
+  assert 0<=b0['y']-(a0['y']+a0['height'])<=20,(a0,b0)
+  assert c0['y']>=b0['y']+b0['height']-1,(b0,c0)
+  p.screenshot(path=str(OUT/f'lean-wod-setup-{w}x{h}.png'),full_page=True)
   p.get_by_role('button',name='Bygg økta →',exact=True).click()
   a=p.locator('.gg-exercise-actions')
   expect(a).to_be_visible()
+  expect(p.locator('.gg-compact-dose-tabs')).to_have_count(0)
+  assert not p.get_by_text('Kladd lagra i denne fana.',exact=True).is_visible()
+  bar=p.locator('.gg-active-part-bar').bounding_box()
+  hb=header.bounding_box()
+  assert 0<=bar['y']-(hb['y']+hb['height'])<=100,(hb,bar)
+  p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
   expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_disabled()
   expect(p.get_by_role('button',name='Gjennomgang →',exact=True)).to_be_disabled()
   expect(p.locator('.gg-active-part-bar')).to_be_visible()
@@ -32,6 +51,7 @@ with sync_playwright() as pw:
   picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click()
   picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
   expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
+  p.screenshot(path=str(OUT/f'lean-wod-dosed-{w}x{h}.png'),full_page=True)
   assert not errors,errors
   expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_enabled()
   part_actions=p.get_by_role('region',name='Neste WOD-del')
