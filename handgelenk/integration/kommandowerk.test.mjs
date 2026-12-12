@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('    function commandOptions()'),source.indexOf('    function acceptGesture()'));
-const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b)});
+const Ui={KEY_START:1,KEY_ENTER:2,KEY_ESC:3,KEY_LAP:4,KEY_MENU:5,KEY_UP:6,KEY_DOWN:7,requestUpdate(){}};
+const ctx=vm.createContext({Ui,Sys:{getTimer:()=>123},hgMeasuredStrengthProfile:()=>true,maxValue:Math.max,minValue:Math.min,idiv:(a,b)=>Math.trunc(a/b)});
 vm.runInContext('Array.prototype.size=function(){return this.length};Array.prototype.add=function(x){this.push(x)};String.prototype.equals=function(x){return this==x};',ctx);
 const methods={};
 // Extract actual Monkey C methods with balanced braces.
@@ -17,7 +18,7 @@ for(const name of ['nativeCommandEligible','commandOptions','closeCommand','comm
  methods[name]=vm.runInContext('(function('+args+'){with(this){'+body.slice(begin+1,end-1)+'}})',ctx);
 }
 function view(screen=22,state=0){
- const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},programIndex:0,bridge:{busy:false,nativePilot:null,planAt:()=>null,nativeWorkoutEligible:()=>false,nativeWorkoutReady:()=>false},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,canDeleteHistory:()=>false,dataPageProfile:()=>"local"};
+ const v={...methods,tryNativeCommand:()=>false,sessionId:null,fit:{needsSave:()=>false},programIndex:0,journal:{pendingCount:()=>0},canCorrectLastSet:()=>false,bridge:{busy:false,dualEnabled:()=>false,planAt:()=>null,nativeWorkoutEligible:()=>false,nativeWorkoutReady:()=>false},pageChoice:0,screen,pulseZones:false,engine:{state,prep:false,mode:1,lapCount:()=>0},program:{active:false},commandOpen:false,commandChoice:0,commandFrom:0,commandState:0,commandPrep:false,discarding:false,archiveFault:false,homeChoice:0,helpFrom:0,prefRow:0,field:0,editField:0,resultField:0,lapScroll:0,pauseChoice:0,connectionChoice:0,acceptGesture:()=>true,canDeleteHistory:()=>false,dataPageProfile:()=>"local"};
  // Monkey C implicit self calls require bound JS methods.
  for(const key of Object.keys(methods))v[key]=methods[key].bind(v);
  return v;
@@ -47,10 +48,25 @@ test('field navigation wraps without saving a set or starting a workout',()=>{
  const v=view(17,1);v.editField=2;v.openCommand();v.commandAdjust(1);v.commandSelect();assert.equal(v.editField,0);
  v.openCommand();v.commandAdjust(-1);v.commandSelect();assert.equal(v.editField,2);
 });
-test('input routes overlay before underlying START and LAP',()=>{
- const d=source.slice(source.indexOf('class HandgelenkDelegate'));
- assert.match(d,/if\(view.commandOpen\)[\s\S]*?view.closeCommand\(\)[\s\S]*?view.commandSelect\(\)[\s\S]*?view.select\(\)/);
- assert.match(d,/if\(key==Ui.KEY_MENU\) \{view.openCommand\(\);return true;\}/);
+test('physical input goes to the overlay before the underlying START, LAP or directional actions',()=>{
+ const delegate=source.slice(source.indexOf('class HandgelenkDelegate'));
+ const onKey=delegate.slice(delegate.indexOf('function onKey('),delegate.indexOf('    function onTap('));
+ const input=vm.runInContext('(function(view,event){'+onKey.slice(onKey.indexOf('{')+1,onKey.lastIndexOf('}'))+'})',ctx);
+ const trace=[], make=commandOpen=>({commandOpen,closeCommand(){trace.push('close')},
+  commandSelect(){trace.push('choose')},commandAdjust(v){trace.push('menu:'+v)},
+  primaryPress(tick){trace.push('primary:'+tick)},cancelPrimary(){},primaryEligible(){return false;},
+  openCommand(){trace.push('open')},adjust(v){trace.push('adjust:'+v)},back(){trace.push('back');return true;}});
+ const cases=[
+  [true,Ui.KEY_START,'choose'],[true,Ui.KEY_ENTER,'choose'],[true,Ui.KEY_LAP,'close'],
+  [true,Ui.KEY_ESC,'close'],[true,Ui.KEY_MENU,'close'],[true,Ui.KEY_UP,'menu:-1'],[true,Ui.KEY_DOWN,'menu:1'],
+  [false,Ui.KEY_START,'primary:123'],[false,Ui.KEY_LAP,'back'],[false,Ui.KEY_MENU,'open'],
+  [false,Ui.KEY_UP,'adjust:-1'],[false,Ui.KEY_DOWN,'adjust:1']
+ ];
+ for(const [open,key,action] of cases){
+  trace.length=0;
+  assert.equal(input(make(open),{getKey:()=>key}),true);
+  assert.deepEqual(trace,[action]);
+ }
 });
 
 test('disabled training touch cannot execute a live command',()=>{
@@ -61,12 +77,14 @@ test('disabled training touch cannot execute a live command',()=>{
 
 test('centrally managed pages cannot be edited from the local settings shortcut',()=>{const v=view(6);v.dataPageProfile=()=> 'focus';assert.ok(!Array.from(v.commandOptions()).includes('Datasider'));v.dataPageProfile=()=> 'local';assert.ok(Array.from(v.commandOptions()).includes('Datasider'));});
 
- test('native test entries are restricted to idle and safe bridge state',()=>{
- const v=view(24,0);assert.ok(Array.from(v.commandOptions()).includes('Native: hent test'));
- assert.ok(!Array.from(v.commandOptions()).includes('Native: start test'));
- v.bridge.nativePilot={};assert.ok(Array.from(v.commandOptions()).includes('Native: start test'));
- for(const mutate of [x=>x.engine.state=1,x=>x.sessionId='session',x=>x.fit.needsSave=()=>true,x=>x.bridge.busy=true,x=>x.program.active=true]){
-  const w=view(24,0);w.bridge.nativePilot={};mutate(w);assert.ok(!Array.from(w.commandOptions()).some(x=>x.startsWith('Native:')));
+test('the separate native pilot never appears in the production connection menu',()=>{
+ for(const busy of [true,false])for(const cachedPilot of [null,{}]){
+  const v=view(24,0);
+  v.bridge.busy=busy;v.bridge.nativePilot=cachedPilot;
+  v.journal.pendingCount=()=>1;
+  const entries=Array.from(v.commandOptions());
+  assert.ok(!entries.some(x=>x.startsWith('Native:')||x.startsWith('Garmin:')));
+  assert.ok(entries.includes('Hent økter')&&entries.includes('Sjekk kontakt')&&entries.includes('Send resultat'));
  }
 });
 
