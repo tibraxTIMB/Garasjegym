@@ -142,8 +142,10 @@ test('an explicit reset to RX resumes automatic inheritance', () => {
 })
 
 
-test('mobile wizard has three stages, one exercise list and preserved engine',()=>{
- assert.match(code,/const MOBILE_WOD_STEPS=\[0,2,4\]/)
+test('mobile workspace has one exercise list and optional preview with preserved engine',()=>{
+ assert.doesNotMatch(code,/const MOBILE_WOD_STEPS=/)
+ assert.match(code,/const mobileSetup=mobileFlow&&mobileStage!==4&&\(!selected.length\|\|mobileTimeOpen\)/)
+ assert.doesNotMatch(code,/mobileStepNav|Bygg økta →/)
  assert.match(code,/onFormat=\{f=>isComposite\?changePartFormat\(compositeBlocks.find\(b=>!b.warmup_group\),f\):chooseFormat\(f,false\)\}/)
  assert.match(code,/Legg til treningsdel/)
  assert.match(code,/Legg til oppvarming/)
@@ -152,10 +154,10 @@ test('mobile wizard has three stages, one exercise list and preserved engine',()
  assert.match(studio,/onClick=\{\(\)=>onFormat\(f\)\}/)
  assert.match(code,/if\(mobileFlow\)\{setMobileTimeOpen\(true\);setWizardStep\(0\);return\}/)
  assert.match(code,/onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
- assert.match(code,/disabled=\{busy\|\|\(step===4&&!selected.length\)\} className=\{i<=mobileStageIndex/)
+ assert.match(code,/mobileFlow\?"Sjå WOD":"Lagringsval"/)
  assert.match(code,/if\(step===4&&!selected.length\)\{setError\(/)
  assert.match(code,/disabled=\{mobileFlow&&!selected.length\} onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
- assert.match(code,/onClick=\{\(\)=>navigateMobileStage\(step\)\}/)
+ assert.match(code,/if\(mobileStage===4\)\{navigateMobileStage\(2\)\}/)
  assert.match(code,/gg-preview-empty/)
  assert.match(code,/if\(!selected.length\)\{setError\('Legg minst ei øving til WOD-en\.'\);return\}/)
  assert.match(code,/!mobileFlow&&wizardStep===2&&<div className="wod-selected-list"/)
