@@ -61,8 +61,8 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
  },[open])
  useEffect(()=>{if(open)requestAnimationFrame(position)},[custom,open])
  return <div className="gg-floating-dose-option">
-  <button ref={trigger} type="button" className="gg-floating-dose-trigger" aria-label={label} aria-pressed={selected} aria-expanded={open} aria-controls={id} data-filled={selected&&normalized!==''} onClick={show}>
-   <span>{label}</span>{selected&&normalized!==''&&<strong>{formatDoseValue(normalized)}</strong>}
+  <button ref={trigger} type="button" className="gg-floating-dose-trigger" aria-label={label} aria-pressed={selected} aria-expanded={open} aria-controls={id} data-filled={selected&&normalized!==''} data-editing={open} onClick={show}>
+   <span>{label}</span>{(open||selected&&normalized!=='')&&<strong>{formatDoseValue(open?draft:normalized)||'–'}</strong>}
   </button>
   <div ref={panel} id={id} popover="manual" className="gg-floating-dose-popover" role="group" aria-label={'Hurtigval '+label} hidden={!open&&typeof HTMLElement!=='undefined'&&!('showPopover' in HTMLElement.prototype)}>
    <header><strong>{label}</strong><button type="button" aria-label={'Lukk '+label} onClick={dismiss}>×</button></header>
