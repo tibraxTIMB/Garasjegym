@@ -260,3 +260,12 @@ html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>.gg-part-
 html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
 html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions>button{flex:1 1 120px!important;width:auto!important;min-width:0!important}
 html .gg-studio-v2.gg-three-stage .gg-workspace-header>div:first-child{flex:1 1 auto!important;width:100%!important;min-width:0!important}
+
+/* Portrait keeps format/time → add exercise → name. In short landscape, place
+   the shared metadata above both workspace columns so controls and dosing
+   occupy the same grid row, without inserting a full-width row between them. */
+@media(orientation:landscape) and (min-width:700px) and (max-height:500px){
+ html .gg-studio-v2.gg-three-stage-2 .admin-create-form>.wizard-selected-stage,
+ html .gg-studio-v2.gg-three-stage-2 .admin-create-form>.wizard-selected-stage~*{order:1}
+ html .gg-studio-v2.gg-three-stage-2 .admin-create-form>.wizard-selected-stage~:is(.gg-lean-setup-secondary,.gg-compact-participation,.gg-warmup-compact){order:0}
+}

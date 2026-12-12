@@ -92,10 +92,15 @@ def four_amrap(page):
         button(settings,"4 min").tap()
         exercise(name)
     timeline=page.get_by_role("navigation",name="Delar i WOD-en")
-    expect(page.get_by_role("button",name="Endra format og tid for Del B",exact=True)).to_have_count(1)
+    expect(button(timeline,"Del D · AMRAP")).to_have_attribute("aria-pressed","true")
+    expect(button(timeline,"Endra format og tid for Del D")).to_have_count(1)
+    expect(button(timeline,"Endra format og tid for Del B")).to_have_count(0)
     for letter in "ABCD":
         expect(button(timeline,"Del "+letter+" · AMRAP")).to_have_count(1)
     button(timeline,"Del B · AMRAP").tap()
+    expect(button(timeline,"Del B · AMRAP")).to_have_attribute("aria-pressed","true")
+    expect(button(timeline,"Endra format og tid for Del B")).to_have_count(1)
+    expect(button(timeline,"Endra format og tid for Del D")).to_have_count(0)
     if page.viewport_size["width"] <= 390:
         geometry=page.locator(".admin-create-form").evaluate("""box => {
           const bounds = node => node.getBoundingClientRect();
