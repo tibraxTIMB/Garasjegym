@@ -36,3 +36,13 @@ test('native strength keeps the documented Garmin weight limit',()=>{
  assert.equal(prepareNativeWatchPlan(p(453.5),opts).status,'native-preview-ready')
  assert.equal(prepareNativeWatchPlan(p(454),opts).status,'use-handgelenk')
 })
+
+test('native strength conversion accepts exact hundredths and fails closed on finer doses',()=>{
+ const withWeight=kg=>({...plan,parts:[{...plan.parts[0],items:[{...row,kg}]}]})
+ for(const kg of [1.1,20.06,35.16]){
+   const r=prepareNativeWatchPlan(withWeight(kg),opts)
+   assert.equal(r.status,'native-preview-ready')
+   assert.deepEqual(r.plan.steps.filter(s=>s.kind==='set').map(s=>s.kg),[kg,kg,kg])
+ }
+ assert.equal(prepareNativeWatchPlan(withWeight(20.001),opts).reason,'native-encoding-or-mapping-unsupported')
+})

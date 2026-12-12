@@ -22,3 +22,14 @@ test('N02 workout FIT is not an activity and matches every planned set/rest',()=
 test('N02 refuses unsupported modes, ambiguous exercises, fractional-cent weights, bad rests and team plans',()=>{
  for(const p of [{...plan,format:'amrap'},{...plan,individual:false},{...plan,steps:[{...plan.steps[0],exerciseId:'unknown'}]},{...plan,steps:[{...plan.steps[0],kg:20.001}]},{...plan,steps:[plan.steps[1]]}])assert.throws(()=>encodeWorkout(p))
 })
+
+test('prescribed hundredths survive Garmin FIT without floating-point truncation',()=>{
+ const weights=[0,1.1,4.1,20.01,20.06,35.16,453.5]
+ const bytes=encodeWorkout({...plan,steps:weights.map(kg=>({...plan.steps[0],kg}))})
+ const d=new Decoder(Stream.fromByteArray(Array.from(bytes)));assert.equal(d.checkIntegrity(),true)
+ const r=d.read({convertTypesToStrings:false,convertDateTimesToDates:false});assert.deepEqual(r.errors,[])
+ assert.deepEqual(r.messages.workoutStepMesgs.map(s=>s.exerciseWeight),weights)
+ for(const kg of [-0.01,20.001,20.010001,655.35,Infinity,NaN,'20.01']){
+   assert.throws(()=>encodeWorkout({...plan,steps:[{...plan.steps[0],kg}]}))
+ }
+})
