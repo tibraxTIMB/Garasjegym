@@ -53,7 +53,7 @@ test('native strength hint is discoverable, but does not promise Garmin readines
  v.nativeRequestedId={equals:id=>id==='p'};v.status={equals:s=>s==='Garmin: hentar styrke',find:()=>0};v.busy=true;
  assert.equal(hint.call(v,p),'Hentar Garmin-økt');
  v.busy=false;ready=true;assert.equal(hint.call(v,p),'Garmin klar · meny');
- ready=false;assert.equal(hint.call(v,p),'Bruk vanleg start');
+ ready=false;assert.equal(hint.call(v,p),'Bruk Start økt');
  current=false;assert.equal(hint.call(v,p),null);
  assert.equal(hint.call(v,null),null);
  assert.match(app,/if\(nativeCommandEligible\(\)&&bridge.nativeWorkoutEligible\(program.plan\)\)/);
