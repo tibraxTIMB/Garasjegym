@@ -12,7 +12,12 @@ function fixture({mode,failRollback=false,existing=[prior]}={}){
  let calls=0,writes=0,storage=structuredClone(existing),updates=0
  const fit={toIntent(){if(mode==='intent')throw Error('intent unavailable');return 'native-strength'}}
  const ctx=vm.createContext({
-  L:{Array},Time:{now:()=>({value:()=>now})},
+  L:{
+   Array,
+   // A Monkey C String has value semantics; JS instanceof String omits primitives.
+   Dictionary:{[Symbol.hasInstance]:v=>Object.prototype.toString.call(v)==='[object Object]'},
+   String:{[Symbol.hasInstance]:v=>typeof v==='string'},
+  },Time:{now:()=>({value:()=>now})},
   App:{Storage:{getValue:key=>{assert.equal(key,'hgNativeLaunch1');return storage===null?null:vm.runInContext(JSON.stringify(storage),ctx)},setValue:(key,value)=>{
    assert.equal(key,'hgNativeLaunch1');writes++;if(failRollback&&writes===2)throw Error('storage unavailable');storage=structuredClone(value)
   },deleteValue:key=>{assert.equal(key,'hgNativeLaunch1');writes++;storage=null}}},
@@ -47,4 +52,21 @@ test('failed receipt rollback does not report a safe retry',()=>{
  assert.equal(t.view.nativeWorkout,null)
  assert.equal(t.view.status,'Garmin: kvittering ventar')
  assert.equal(t.result().storage.length,2)
+})
+
+test('same-instant launch never opens Garmin twice or overwrites the pending receipts',()=>{
+ const duplicate={...prior,attemptId:id+'-'+now}
+ const t=fixture({existing:[null,prior,duplicate]});t.run()
+ assert.equal(t.result().calls,0)
+ assert.equal(t.result().writes,0)
+ assert.equal(t.view.status,'Garmin: start registrert')
+ assert.deepEqual(t.result().storage,[null,prior,duplicate])
+})
+test('failed Garmin open rolls back without discarding an older unreadable row',()=>{
+ const previous=[null,{state:'unknown-future-format'},prior]
+ const t=fixture({mode:'exit',existing:previous});t.run()
+ assert.equal(t.result().calls,1)
+ assert.equal(t.result().writes,2)
+ assert.equal(t.view.status,'Garmin: prøv start igjen')
+ assert.deepEqual(t.result().storage,previous)
 })
