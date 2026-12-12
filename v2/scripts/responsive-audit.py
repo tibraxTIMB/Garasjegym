@@ -1,3 +1,4 @@
+import re
 """Browser audit using only local synthetic data. Block all other network requests."""
 import json,sys,traceback
 from pathlib import Path
@@ -354,19 +355,19 @@ with sync_playwright() as pw:
                 if screen=="builder":
                     assert page.get_by_role("button",name="Samansett økt",exact=True).count()==0
                     page.get_by_role("button",name="Chipper",exact=True).tap()
-                    assert page.locator(".gg-sixstep-header small").inner_text()=="Steg 1/3"
+                    assert page.locator(".gg-sixstep-header small").inner_text()=="Arbeidsflate"
                     page.get_by_role("button",name="Still med klokke",exact=True).tap()
                     page.get_by_role("button",name="15",exact=True).tap()
                     expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
                     page.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
-                    page.get_by_role("button",name="Bygg økta →",exact=True).tap()
-                    assert page.locator(".gg-sixstep-header small").inner_text()=="Steg 2/3"
-                    active_part=page.get_by_role("region",name="Aktiv WOD-del")
+                    rail=page.get_by_role("navigation",name="Delar i WOD-en")
+                    active_part=rail.get_by_role("button",name="Del A · Chipper",exact=True)
                     expect(active_part).to_be_visible()
-                    expect(active_part).to_contain_text("Chipper")
-                    expect(active_part.locator(".gg-hierarchy-time")).to_have_text("15:00")
-                    expect(page.get_by_role("navigation",name="Delar i WOD-en")).to_have_count(0)
-                    assert page.get_by_role("navigation",name="Framdrift i WOD-byggjaren").get_by_role("button",name="Gjennomgang",exact=True).is_disabled()
+                    expect(active_part).to_contain_text("15:00")
+                    expect(active_part).to_have_attribute("aria-pressed","true")
+                    assert rail.evaluate("(el)=>getComputedStyle(el).flexDirection")=="row"
+                    expect(page.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
+                    assert page.get_by_role("button",name="Sjå WOD",exact=True).is_disabled()
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
                     extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
@@ -386,9 +387,9 @@ with sync_playwright() as pw:
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
                     expect(active_part).to_contain_text("Chipper")
 
-                    page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
-                    page.get_by_role("button",name="AMRAP",exact=False).first.tap()
-                    page.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                    if not page.get_by_role("button",name="AMRAP",exact=True).is_visible():
+                        page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
+                    page.get_by_role("button",name="AMRAP",exact=True).tap()
                     page.get_by_role("button",name="WOD-handlingar",exact=True).tap()
                     page.get_by_role("button",name="Samspel",exact=True).tap()
                     panel=page.get_by_role("region",name="Samspel")
@@ -483,7 +484,7 @@ with sync_playwright() as pw:
                     try:
                         assert warm.get_by_text("BENCHMARK COLLECTION",exact=True).count()==0
                         warm.get_by_role("button",name="Chipper",exact=True).tap()
-                        warm.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                        expect(warm.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
                         warm.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
                         warm.get_by_role("button",name="Hent oppvarming",exact=True).tap()
                         lib=warm.get_by_role("dialog",name="Vel lagra oppvarming")
@@ -493,7 +494,7 @@ with sync_playwright() as pw:
                         parts=warm.get_by_role("navigation",name="Delar i WOD-en")
                         assert parts.locator(".gg-part-chip").count()==2
                         parts.get_by_role("button",name="Del A · Chipper",exact=True).tap()
-                        warm.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
+                        warm.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
                         expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("Chipper")
                         settings.get_by_role("button",name="Still med klokke",exact=True).tap()
@@ -511,13 +512,13 @@ with sync_playwright() as pw:
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         assert "Saman · same øvingar" in parts.inner_text(), parts.inner_text()
                         assert "Saman · same øvingar" not in parts.locator(".gg-part-chip").first.inner_text()
-                        warm.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
+                        warm.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
                         expect(settings.get_by_role("combobox",name="Treningsform",exact=True)).to_have_value("together")
                         expect(settings.get_by_role("textbox",name="Instruksjon (valfri)")).to_have_value("Byt etter avtale. Air squat og push-ups i pausa.")
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         # Real regression: warmup label cannot collapse into a one-character column.
                         for chip in parts.locator(".gg-part-chip").all():
-                            name=chip.locator("button").first.locator("span")
+                            name=chip.locator("button").first.locator(":scope > span")
                             assert name.bounding_box()["width"]>=75, (w,h,chip.inner_text(),name.bounding_box())
                             assert chip.bounding_box()["height"]<=120, (w,h,chip.inner_text(),chip.bounding_box())
                         first,second=parts.locator(".gg-part-chip").all()[:2]
@@ -591,26 +592,26 @@ with sync_playwright() as pw:
                             assert row.bounding_box()["y"]+row.bounding_box()["height"]<=h+1, "First dose row must fit initial portrait workspace"
                             assert warm.locator(".gg-wod-next-part").bounding_box()["y"]>=row.bounding_box()["y"], "Secondary settings must follow dosage"
 
-                        assert warm.locator(".gg-active-part-context strong").inner_text()=="Del A"
+                        expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del A · "))
                         assert warm.get_by_role("button",name="Legg til øving",exact=True).count()==1
                         assert warm.get_by_text("Legg til øving i del 4",exact=True).count()==0
                         assert warm.locator(".gg-composite-block").get_attribute("open") is None
                         warm.get_by_role("button",name="Del 0 · Blitz Herz",exact=True).tap()
-                        assert warm.locator(".gg-active-part-context strong").inner_text()=="Del 0"
+                        expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del 0 · "))
                         assert warm.locator(".gg-compact-dose-row").count()==9
                         assert warm.locator(".wod-selected-list").count()==0
                         assert warm.locator(".gg-compact-dose-row").count()==9
                         assert parts.is_visible(), "Delveljar must remain visible in dosage"
                         warm.get_by_role("button",name="Del A · Chipper",exact=True).tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
-                        warm.get_by_role("button",name="Ny del",exact=True).tap()
+                        warm.get_by_role("button",name="Ny øktdel",exact=True).tap()
                         warm.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
                         assert warm.get_by_role("dialog",name="Format og tid for øktdelen").count()==0
                         active_setup=warm.get_by_role("region",name="Oppsett for aktiv del")
                         active_setup.get_by_label("Øktlengd (min)",exact=True).fill("5")
-                        assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
+                        assert [s.split()[0] for s in parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()]==["0","A","B"]
                         assert "AMRAP" in parts.locator(".gg-part-chip").last.inner_text() and "5:00" in parts.locator(".gg-part-chip").last.inner_text(), parts.inner_text()
-                        assert warm.locator(".gg-active-part-context strong").inner_text()=="Del B"
+                        expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del B · "))
                         warm.get_by_role("button",name="Legg til øving",exact=True).tap()
                         assert "Del B" in picker.locator(".gg-picker-part-context").inner_text()
                         picker.locator(".gg-picker-name").first.tap()
@@ -663,7 +664,7 @@ with sync_playwright() as pw:
                         expect(warm.locator(".gg-compact-dose-row")).to_have_count(2)
                         warm.get_by_role("button",name="Del A · Chipper",exact=True).tap()
                         assert warm.locator(".gg-compact-dose-row").count()==6
-                        assert warm.locator(".gg-active-part-context strong").inner_text()=="Del A"
+                        expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del A · "))
                         check(warm,"builder-del-zero-chipper",w,h)
                         assert not warm_errors,warm_errors
                     finally:
@@ -686,15 +687,15 @@ with sync_playwright() as pw:
                         emom.get_by_role("button",name="Total tid · minutt · endra tid",exact=True).tap()
                         emom.get_by_role("group",name="Total tid · minutt · klokke",exact=True).get_by_role("button",name="12",exact=True).tap()
                         emom.get_by_role("button",name="Total tid · minutt · endra tid",exact=True).tap()
-                        emom.get_by_role("button",name="Bygg økta →",exact=True).tap()
+                        expect(emom.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
                         emom.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
                         emom.get_by_role("button",name="Hent oppvarming",exact=True).tap()
                         emom.get_by_role("dialog",name="Vel lagra oppvarming").get_by_role("button",name="Blitz Herz",exact=True).tap()
                         parts=emom.get_by_role("navigation",name="Delar i WOD-en")
                         expect(parts.locator(".gg-part-chip")).to_have_count(2)
-                        assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A"]
+                        assert [s.split()[0] for s in parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()]==["0","A"]
                         parts.get_by_role("button",name="Del A · EMOM",exact=True).tap()
-                        emom.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
+                        emom.get_by_role("button",name="Endra format og tid for Del A",exact=True).tap()
                         settings=emom.get_by_role("dialog",name="Format og tid for øktdelen")
                         expect(settings.get_by_role("combobox",name="Format",exact=True)).to_have_value("EMOM")
                         expect(settings.get_by_label("Minutt",exact=True)).to_have_value("1")
@@ -720,11 +721,11 @@ with sync_playwright() as pw:
                         settings.get_by_role("button",name="1:30",exact=True).tap()
                         expect(settings.get_by_role("button",name="Øktlengd · endra tid",exact=True)).to_have_text("12")
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
-                        emom.get_by_role("button",name="Ny del",exact=True).tap()
+                        emom.get_by_role("button",name="Ny øktdel",exact=True).tap()
                         emom.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
                         assert emom.get_by_role("dialog",name="Format og tid for øktdelen").count()==0
                         emom.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Øktlengd (min)",exact=True).fill("8")
-                        assert parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()==["0","A","B"]
+                        assert [s.split()[0] for s in parts.locator(".gg-part-chip > button:first-child > b").all_text_contents()]==["0","A","B"]
                         assert "12:00" in parts.locator(".gg-part-chip").nth(1).inner_text()
                         assert "8:00" in parts.locator(".gg-part-chip").last.inner_text()
                         check(emom,"builder-emom-auto-composite",w,h)

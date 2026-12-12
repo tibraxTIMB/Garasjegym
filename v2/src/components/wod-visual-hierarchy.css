@@ -152,3 +152,111 @@ html .gg-focus-dose-sheet[open]{
  max-height:min(calc(100dvh - 24px),640px)!important;
 }
 html .gg-focus-dose-sheet .gg-focus-dose-body{min-width:0!important;max-width:100%!important;overflow:auto!important}
+
+/* Lean work surface: preserve touch targets, remove empty layout tracks.
+   Applied only to the mobile/tablet WOD studio, never the desktop Werkstatt. */
+html .wod-builder.gg-studio-v2.gg-three-stage{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;align-content:start!important;gap:6px!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:0!important;position:static!important;
+ height:auto!important;min-height:0!important;padding:0!important;margin:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:5px!important;height:44px!important;min-height:44px!important;margin:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child>strong{font-size:18px!important}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child>button{
+ width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+ padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{
+ height:auto!important;min-height:0!important;align-items:start!important;grid-auto-rows:minmax(0,44px)!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav>button{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ height:44px!important;min-height:44px!important;max-height:44px!important;gap:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-step-label{font-size:12px!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage .gg-architect-meta:empty{display:none!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-architect-meta:not(:has(button,small)){display:none!important}
+html .gg-studio-v2.gg-three-stage .gg-architect-overview{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:0!important;min-height:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-architect-overview:not(:has(> :not(.gg-architect-meta):not(.gg-architect-heading):not([hidden]))):not(:has(.gg-architect-meta button,.gg-architect-meta small)){display:none!important}
+html .gg-studio-v2.gg-three-stage-0 .admin-create-form{
+ display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:8px!important;
+}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-setup{gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-setup>h3{font-size:16px!important;margin:0 0 2px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-formats>button{height:auto!important;min-height:44px!important;padding:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-more{min-height:44px!important;margin:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time{padding:0!important;margin:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .wizard-format-panel{display:flex!important;flex-direction:column!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .wod-advanced-fields{margin:0!important;padding:0!important;min-height:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .gg-studio-category{order:10!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-lean-setup-secondary{margin:2px 0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-compact-participation{padding:0!important;margin:2px 0!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-warmup-compact{margin:0!important;padding:0!important;min-height:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-warmup-compact>button{min-height:44px!important;font-size:13px!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-active-part-bar{padding:6px 0!important;margin:0 0 4px!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-wod-next-part{margin-top:8px!important;padding-top:6px!important}
+html .gg-studio-v2.gg-three-stage-2 .wizard-stage-actions{
+ display:flex!important;justify-content:stretch!important;margin-top:6px!important;padding-block:6px!important;
+}
+html .gg-studio-v2.gg-three-stage-2 .wizard-stage-actions>.primary-button{flex:1!important;width:100%!important}
+html .gg-studio-v2.gg-three-stage-2:has(.gg-compact-dose-row) .gg-exercise-actions>.wod-open-library{
+ background:transparent!important;color:var(--wod-focus)!important;border:1px dashed var(--wod-focus)!important;
+}
+@media (max-height:450px) and (orientation:landscape){
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header{flex-direction:row!important;gap:6px!important}
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child{flex:0 0 auto!important}
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{flex:1!important}
+}
+
+/* The part rail belongs to the workspace, not a wizard stage. Its overflow
+   stays inside the rail, with the Add control always visible. */
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline{
+ display:flex!important;align-items:stretch;gap:6px;width:100%;min-width:0;max-width:100%;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline>.gg-logical-parts{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;
+ flex:1 1 0;min-width:0;width:auto!important;gap:6px!important;scrollbar-width:thin;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip{
+ flex:0 0 auto!important;width:auto!important;min-width:84px!important;max-width:180px!important;
+ border:0!important;padding:0!important;align-items:stretch!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center;
+ min-width:84px!important;min-height:64px!important;padding:5px 8px!important;gap:2px!important;
+ border:1px solid var(--wod-hairline)!important;border-radius:8px!important;background:transparent!important;
+ box-shadow:none!important;color:inherit!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child[data-complete=true]:not(.active){border-color:#659c78!important;color:#b6e6c4!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child.active{
+ border-color:var(--wod-focus)!important;background:rgba(255,147,64,.12)!important;color:#ffbb87!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child b{font-size:16px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child span{font-size:12px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child small{font-size:10px!important;white-space:normal!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-new-part{
+ flex:0 0 44px;width:44px;min-height:44px;background:transparent;border:1px dashed var(--wod-focus);border-radius:8px;color:var(--wod-focus)
+}
+html .gg-studio-v2.gg-three-stage-0 .wizard-selected-stage,
+html .gg-studio-v2.gg-three-stage-0 .wizard-dose-stage{display:block!important;min-height:0!important;max-width:100%;padding:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-exercise-actions>button.wod-open-library{width:100%;min-height:48px!important}
+html .gg-studio-v2.gg-three-stage .gg-lean-setup-secondary{min-width:0}
+
+/* Preserve label legibility, full touch targets and explicit save hierarchy in the horizontal rail. */
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{min-width:93px!important;flex:0 0 auto!important;box-sizing:border-box}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child>span{min-width:75px!important;align-self:stretch;white-space:normal!important;overflow-wrap:normal!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>.gg-part-settings-button{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important;width:44px!important;min-height:44px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions>button{flex:1 1 120px!important;width:auto!important;min-width:0!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-header>div:first-child{flex:1 1 auto!important;width:100%!important;min-width:0!important}

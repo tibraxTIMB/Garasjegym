@@ -66,7 +66,7 @@ test('RIR is edited in the same keypad cell; incomplete or reversed ranges never
  assert.equal(cell.pattern,true);assert.equal(cell.value,'2–4');assert.equal(r.special,'')
  const first=flowKeyValue(cell.value,'2',{pattern:true,fresh:true}),separator=flowKeyValue(first,'-',{pattern:true}),end=flowKeyValue(separator,'4',{pattern:true})
  assert.equal(end,'2-4');assert.equal(doseKeyAllowed(separator,cell,{partial:true}),true);assert.equal(doseKeyAllowed(separator,cell),false)
- for(const value of ['4-2','3-','-2','2-4-6','1.5','31'])assert.equal(doseKeyAllowed(value,cell),false)
+ for(const value of ['4-2','3-','-2','2-4-6','1.5','11','2-11','01','31'])assert.equal(doseKeyAllowed(value,cell),false)
  for(const value of ['','0','2','2–4','3-10','-1'])assert.equal(doseKeyAllowed(value,cell),true)
  assert.equal(doseKeyAllowed('8-1',cell,{partial:true}),true);assert.equal(doseKeyAllowed('8-1',cell),false)
  assert.equal(doseKeyAllowed('-',cell,{partial:true}),true);assert.equal(doseKeyAllowed('-',cell),false)
