@@ -1695,7 +1695,7 @@ class HandgelenkView extends Ui.View {
         } else if(screen==17){
             if(!editTouch(x,y,1,true)){
                 if(y>=190&&y<225&&x>=50&&x<210){confirmPlanSet();}
-                else if(y>=229&&x>=65&&x<195){back();}
+                else if(!hgSimpleProfile()&&y>=229&&x>=65&&x<195){back();}
             }
         } else if(screen==10) {
             if(y>=125 && y<163 && x>=48 && x<212) {deleteChoice=1;select();}

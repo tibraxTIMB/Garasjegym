@@ -454,3 +454,34 @@ test('Native strength readiness is readable in the existing overview without rep
  });
 
 test('cached GG history shows transport failure, with local history still reachable',()=>{const v=fixture(25),dc=makeDc();v.bridge.ggHistoryFailed=()=>true;v.bridge.ggHistoryStatus='GG nettfeil';painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==='GG nettfeil'));assert.ok(dc.records.some(x=>x.t==='Klokkelogg'));});
+
+test('Venu live set footer cannot cancel by tap; visible save and right swipe remain distinct',()=>{
+ const delegate=app.slice(app.indexOf('class HandgelenkDelegate'));
+ const bind=(src,name)=>{
+  const from=src.indexOf('    function '+name+'('),a=src.indexOf('(',from),b=src.indexOf(')',a),begin=src.indexOf('{',b);assert.ok(from>=0);
+  let d=1,end=begin+1;while(d){if(src[end]==='{')d++;else if(src[end]==='}')d--;end++;}
+  return vm.runInContext('(function('+src.slice(a+1,b)+'){with(this){'+src.slice(begin+1,end-1)+'}})',context);
+ };
+ const ownUi=context.Ui,ownSys=context.Sys;
+ context.Ui={requestUpdate(){},SWIPE_RIGHT:1};context.Sys={getTimer:()=>10000};simpleProfile=true;
+ try{
+  const v=fixture(17),dc=makeDc();v.touchTraining=true;v.displaySide=390;v.displayX=0;v.displayY=0;
+  let cancelled=0,saved=null,cleared=0;
+  v.program.cancelEdit=()=>{cancelled++;v.program.reps=6};
+  v.program.reps=7;v.acceptGesture=()=>true;v.cancelPrimary=()=>{};
+  v.clearSetTiming=()=>{cleared++};v.confirmPlanSet=()=>{saved=v.program.reps;v.screen=2};
+  v.editTouch=()=>false;
+  for(const n of ['tap','swipe','back','logicalTouch','trainingTouchBlocked'])v[n]=bind(app,n).bind(v);
+  const d={view:v,suppressHoldTap:()=>false};
+  const tap=(x,y)=>bind(delegate,'onTap').call(d,{getCoordinates:()=>[x,y]});
+  const right=()=>bind(delegate,'onSwipe').call(d,{getDirection:()=>context.Ui.SWIPE_RIGHT});
+  painter.render(dc,v,1000);
+  assert.ok(dc.records.some(x=>x.t==='Lagre sett'));
+  tap(195,351); // 390 px watch, footer at normalized (130,234).
+  assert.deepEqual({screen:v.screen,cancelled,cleared,reps:v.program.reps},{screen:17,cancelled:0,cleared:0,reps:7});
+  assert.ok(dc.records.some(x=>x.t==='Sveip høgre'));
+  tap(195,300);assert.equal(saved,7);assert.equal(v.screen,2);
+  v.screen=17;v.program.reps=8;right();
+  assert.deepEqual({screen:v.screen,cancelled,cleared,reps:v.program.reps,saved},{screen:2,cancelled:1,cleared:1,reps:6,saved:7});
+ }finally{simpleProfile=false;context.Ui=ownUi;context.Sys=ownSys}
+});

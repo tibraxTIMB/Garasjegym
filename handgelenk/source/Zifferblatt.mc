@@ -1043,7 +1043,7 @@ class Zifferblatt {
                 fieldValue(dc,y+17,values[k],v.editField==k);
             }
             button(dc,50,190,160,35,screen==21?"Bruk dosering":"Lagre sett",true);
-            foot(dc,234,st.doseEdited?"Justert · "+(v.editField==2?"Stadfest":"Neste felt"):v.editField==2?"START · Stadfest":"START · Neste");
+            foot(dc,234,screen==17&&hgSimpleProfile()?"Sveip høgre":st.doseEdited?"Justert · "+(v.editField==2?"Stadfest":"Neste felt"):v.editField==2?"START · Stadfest":"START · Neste");
         } else if(screen==18){
             heading(dc,48,"Avslutt heile økta?",accent);
             label(dc,85,"Behald stadfesta arbeid",dim);
