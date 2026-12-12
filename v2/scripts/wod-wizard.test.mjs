@@ -24,17 +24,18 @@ test('only formats requiring a timing decision get the time screen', () => {
   for (const format of ['Strength', 'Superset', 'Complex', 'Eigen økt']) assert.equal(wodFormatNeedsTime(format), false)
 })
 
-test('mobile setup combines format, participation and time with an explicit build action', () => {
+test('mobile workspace exposes format, time and exercise selection without requiring a build transition', () => {
   assert.match(code, /setWizardStep\(wodFormatNeedsTime\(item\)&&item!==COMPOSITE_FORMAT\?1:2\)/)
-  assert.match(code, /mobileSetup&&<section className="gg-format-wizard"/)
-  const setup=code.indexOf('{mobileSetup&&<section className="gg-format-wizard"')
+  assert.match(code, /mobileSetup&&!isComposite&&<section className="gg-format-wizard"/)
+  const setup=code.indexOf('{mobileSetup&&!isComposite&&<section className="gg-format-wizard"')
   const timing=code.indexOf('<TimeSurface className=',setup)
+  const add=code.indexOf('onClick={openExercisePicker}',timing)
   const name=code.indexOf('<StudioNameField',timing)
-  assert.ok(setup>=0&&timing>setup&&name>timing,'Format and time precede secondary metadata')
-  assert.match(code, /\(mobileSetup\|\|!mobileFlow&&wizardStep===1\)&&<div className="wizard-stage-actions gg-time-next"/)
-  assert.match(code, /onClick=\{\(\)=>goToStep\(2\)\}>\{mobileFlow\?"Bygg økta →"/)
-  assert.match(code, /\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
-  assert.match(code, /wizardStep===4&&<section className="gg-review-before"/)
+  assert.ok(setup>=0&&timing>setup&&add>timing&&name>add,'Format and time precede exercise selection and secondary metadata')
+  assert.match(code,/const mobileBuild=mobileFlow&&mobileStage!==4/)
+  assert.match(code,/mobileBuild&&<div className="gg-workspace-partline">\{partNavigation\}/)
+  assert.match(code,/\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
+  assert.match(code,/wizardStep===4&&<section className="gg-review-before"/)
 })
 
 test('dosage and review both reorder by stable exercise occurrence keys', () => {
