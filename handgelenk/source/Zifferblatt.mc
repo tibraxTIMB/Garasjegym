@@ -973,7 +973,8 @@ class Zifferblatt {
             if(screen==13&&hgSimpleProfile()){
                 heading(dc,35,"Trening",G.COLOR_WHITE);
                 boundedText(dc,130,79,G.FONT_MEDIUM,v.program.plan["title"],G.COLOR_WHITE,206,38);
-                boundedText(dc,130,104,G.FONT_XTINY,v.program.part()["format"],dim,200,18);
+                var simpleNative=v.bridge.nativeWorkoutHint(v.program.plan);
+                boundedText(dc,130,104,G.FONT_XTINY,simpleNative!=null?simpleNative:v.program.part()["format"],simpleNative!=null?G.COLOR_WHITE:dim,200,18);
                 button(dc,42,120,176,45,v.bridge.busy?"Vent litt":"Start økt",!v.bridge.busy);
                 button(dc,65,180,130,36,"Tilbake",false);
                 return;
@@ -993,7 +994,8 @@ class Zifferblatt {
             boundedText(dc,130,151,G.FONT_XTINY,v.program.detailLine(v.itemIndex,v.dosePage),accent,212,19);
             pager(dc,168,v.dosePage,v.program.detailPages(v.itemIndex));
             arrow(dc,130,181,false,dim);
-            button(dc,57,199,146,32,screen==13?"Start økt":"Timer",true);
+            var waitingForBridge=screen==13&&v.bridge.busy;
+            button(dc,57,199,146,32,screen==13?(waitingForBridge?"Vent litt":"Start økt"):"Timer",!waitingForBridge);
             if(screen==13){
                 label(dc,239,"BACK · Økter",dim);
             }else{livePager(dc,v);}
