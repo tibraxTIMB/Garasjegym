@@ -361,10 +361,12 @@ with sync_playwright() as pw:
                     page.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
                     page.get_by_role("button",name="Bygg økta →",exact=True).tap()
                     assert page.locator(".gg-sixstep-header small").inner_text()=="Steg 2/3"
-                    parts=page.get_by_role("navigation",name="Delar i WOD-en")
-                    parts.wait_for()
-                    assert parts.locator(".gg-part-chip").count()==1
-                    assert "Chipper" in parts.inner_text() and "15:00" in parts.inner_text(), parts.inner_text()
+                    active_part=page.get_by_role("region",name="Aktiv WOD-del")
+                    expect(active_part).to_be_visible()
+                    expect(active_part).to_contain_text("Chipper")
+                    expect(active_part.locator(".gg-hierarchy-time")).to_have_text("15:00")
+                    expect(page.get_by_role("navigation",name="Delar i WOD-en")).to_have_count(0)
+                    assert page.get_by_role("navigation",name="Framdrift i WOD-byggjaren").get_by_role("button",name="Gjennomgang",exact=True).is_disabled()
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
                     extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
@@ -382,7 +384,7 @@ with sync_playwright() as pw:
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(1)
                     page.get_by_role("button",name="Angra",exact=True).tap()
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
-                    assert "Chipper" in parts.inner_text()
+                    expect(active_part).to_contain_text("Chipper")
 
                     page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
                     page.get_by_role("button",name="AMRAP",exact=False).first.tap()
