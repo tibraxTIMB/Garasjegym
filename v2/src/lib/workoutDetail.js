@@ -1,4 +1,5 @@
 import {recordedSetsWithStatus} from './performanceEvidence.js'
+import {historicalPlan} from './memberWodHistory.js'
 export function normalizeWorkoutNote(value){
  return String(value||'').replace(/\\n/g,'\n').replace(/\r\n?/g,'\n')
 }
@@ -46,8 +47,26 @@ export function reportRepTotals(part,score,level){
  let extra=score.extra_reps
  return items.map((i,index)=>{const n=counts[index],add=Math.min(extra,n);extra-=add;return {name:i.exercise_name||i.name,reps:score.roundsCompleted*n+add}})
 }
+// Only derive confirmed Death By repetitions from the historical ladder and saved
+// round score. No elapsed-time inference, default ladder, or failed-round reps.
+export function deathByConfirmedTotals(part,score,ladder){
+ if(part?.format!=='Death By'||!score||!ladder)return null
+ const n=score.roundsCompleted??score.death_by_completed_rounds
+ const rawStart=ladder.start,rawStep=ladder.step
+ if([n,rawStart,rawStep].some(v=>v==null||String(v).trim()===''))return null
+ const rounds=Number(n),start=Number(rawStart),step=Number(rawStep)
+ if(!Number.isSafeInteger(rounds)||rounds<0||!Number.isSafeInteger(start)||start<1||!Number.isSafeInteger(step)||step<1)return null
+ const items=part.items||[]
+ if(items.length!==1)return null
+ const item=items[0],name=item.exercise_name||item.name
+ if(!name||item.is_rest||item.is_complex||item.side_mode&&!['none','both'].includes(item.side_mode)||item.reps_mode&&item.reps_mode!=='fixed')return null
+ const reps=rounds*start+step*rounds*(rounds-1)/2
+ if(!Number.isSafeInteger(reps))return null
+ return [{name,reps}]
+}
 export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  const data=workout.result_data||{},summary=Array.isArray(data.block_summary)?data.block_summary:[],primary=Array.isArray(data.block_primary_results)?data.block_primary_results:[],flow=Array.isArray(data.flow_completion)?data.flow_completion:[],complex=Array.isArray(data.complex_results)?data.complex_results:[],snap=Array.isArray(data.exercise_results)?data.exercise_results:[],exercises=workout.exercises||[]
+ const saved=historicalPlan(workout)
  const parts=partsFromSnapshot.map(p=>({...p,items:p.items||[]}))
  for(const row of [...summary,...primary,...flow]){
   const id=row.id||row.block_id
@@ -61,7 +80,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  const aligned=snap.length===exercises.length&&snap.every((x,i)=>norm(x.exercise_name)===norm(exercises[i].exercise_name))
  const used=new Set(),usedComplex=new Set()
  const sections=parts.map((part,index)=>{
-  const score=summary.find(x=>x.id===part.id)||null
+  const score=summary.find(x=>x.id===part.id)||(part.format==='Death By'&&parts.length===1&&workout.format==='Death By'&&(data.death_by?.completed_rounds!=null||workout.score_rounds!=null)?{roundsCompleted:data.death_by?.completed_rounds??workout.score_rounds,elapsed:data.elapsed_seconds,completed:data.completed}:null)
   const main=primary.find(x=>x.block_id===part.id||x.id===part.id)||null
   const status=flow.find(x=>x.id===part.id)||null
   const rows=exercises.flatMap((ex,i)=>{
@@ -72,7 +91,10 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
   })
   const names=new Set([...part.items.map(i=>norm(i.exercise_name||i.name)),...rows.map(x=>norm(x.exercise_name))])
   const complexes=complex.filter((x,i)=>{const matches=x.block_id?x.block_id===part.id: names.has(norm(x.name))&&parts.filter(p=>p.items.some(y=>norm(y.exercise_name||y.name)===norm(x.name))).length===1;if(matches)usedComplex.add(i);return matches})
-  return {...part,index,score,main,status,rows,complexes}
+  const savedPart=saved.parts.find(p=>p.id===part.id)
+  const ladder=savedPart?.ladder??(savedPart?.ladderStart!=null&&savedPart?.ladderStep!=null?{start:savedPart.ladderStart,step:savedPart.ladderStep}:null)??(part.id==='main'?saved.frame?.ladder:null)
+  const deathByTotals=savedPart?deathByConfirmedTotals({...part,items:savedPart.items},score,ladder):null
+  return {...part,index,score,main,status,rows,complexes,deathByTotals}
  })
  const amrap=sections.filter(p=>/amrap/i.test(p.format||'')||p.score?.combination_mode==='AMRAP')
  // Top-level score is only assigned when the original part is unambiguous.
@@ -133,6 +155,7 @@ export function compactPartResult(part){
  if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
  const s=part.score,m=part.main
  if(m&&m.type!=='none'&&m.value!=null&&m.type!=='completion')return m.value+' '+(m.unit||'')
+ if(part.deathByTotals?.length)return (s.roundsCompleted??s.death_by_completed_rounds)+' rundar · '+part.deathByTotals[0].reps+' reps'
  if(reportUsesRoundScore(part))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
  if(m&&m.type!=='none'&&m.type!=='completion'&&m.value==null)return 'Ikkje registrert'
  const rows=(part.rows||[]).map(compactExerciseResult).filter(r=>r.text!=='Ikkje registrert')
@@ -168,7 +191,8 @@ export function wodHistoryResults(log){
    if(measured(b.distance))values.push(Number(b.distance)+' m')
    if(measured(b.relay_rounds))values.push(Number(b.relay_rounds)+' lagrundar')
    result=values.join(' · ')||(b.completed===true?'Utført':'Sjå lagresultat')
-  }else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+  }else if(p.deathByTotals?.length)result=(s.roundsCompleted??s.death_by_completed_rounds)+' rundar · '+p.deathByTotals[0].reps+' reps'
+  else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
   else if(s?.scoreMode==='none')return []
   else if(/death by|ladder/i.test(p.format||'')&&measured(s?.roundsCompleted))result=s.roundsCompleted+' rundar'
   else if(s&&/for time|chipper/i.test(p.format||'')&&measured(s.elapsed))result=formatWorkoutSeconds(s.elapsed)+(s.completed===false?' · delvis':'')
