@@ -3,7 +3,7 @@
 .gg-floating-dose-option{min-width:0;position:relative}
 .gg-floating-dose-trigger{box-sizing:border-box;width:100%;height:52px;min-height:52px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:3px!important;border:1px solid #63766f;border-radius:8px;background:transparent;color:inherit;font:inherit;line-height:1.1}
 .gg-floating-dose-trigger>span{font-size:14px;font-weight:650}
-.gg-floating-dose-trigger[data-filled=true]>span{font-size:10px;opacity:.8}
+.gg-floating-dose-trigger:is([data-filled=true],[data-editing=true])>span{font-size:10px;opacity:.8}
 .gg-floating-dose-trigger>strong{font-size:20px;font-variant-numeric:tabular-nums;line-height:1.2}
 .gg-floating-dose-trigger[aria-pressed=true],.gg-floating-dose-trigger[aria-expanded=true]{border-color:#ff9340;color:#ffbe89;background:#493724}
 .gg-floating-dose-trigger:focus-visible,.gg-floating-dose-popover button:focus-visible{outline:2px solid #ffd1a0;outline-offset:2px}
