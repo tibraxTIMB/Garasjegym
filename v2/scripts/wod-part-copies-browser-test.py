@@ -7,7 +7,10 @@ def button(scope,name):
     return scope.get_by_role("button",name=name,exact=True)
 
 def add_complex(page):
-    button(page,"Legg til kompleks").tap()
+    extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
+    if not extras.evaluate("(el) => el.open"):
+        extras.locator("summary").first.tap()
+    button(extras,"Legg til kompleks").tap()
     picker=page.get_by_role("dialog",name="Lag eige kompleks")
     for name in ("Power Clean","Dumbbell Hang Clean","Clean and Jerk"):
         picker.get_by_role("searchbox").fill(name)
@@ -22,8 +25,8 @@ def run(page):
     button(page.get_by_role("group",name="Tal intervall · hurtigval"),"4").tap()
     button(page,"Bygg økta →").tap()
     add_complex(page)
-    button(page,"Legg til treningsdel").tap()
-    button(page.get_by_role("dialog",name="Legg til treningsdel"),"AMRAP").tap()
+    button(page,"Ny del").tap()
+    page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
     expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
     settings=page.get_by_role("region",name="Oppsett for aktiv del")
     button(settings,"4 min").tap()
@@ -82,16 +85,16 @@ def four_amrap(page):
     movements=("Power Clean","Dumbbell Hang Clean","Clean and Jerk","Front Squat")
     exercise(movements[0])
     for name in movements[1:]:
-        button(page,"Legg til treningsdel").tap()
-        button(page.get_by_role("dialog",name="Legg til treningsdel"),"AMRAP").tap()
+        button(page,"Ny del").tap()
+        page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
         expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
         settings=page.get_by_role("region",name="Oppsett for aktiv del")
         button(settings,"4 min").tap()
         exercise(name)
     timeline=page.get_by_role("navigation",name="Delar i WOD-en")
-    expect(page.get_by_role("button",name="Endra tid og format for aktiv del",exact=True)).to_have_count(0)
+    expect(page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True)).to_have_count(1)
     for letter in "ABCD":
-        expect(button(timeline,"Endra format og tid for Del "+letter)).to_have_count(1)
+        expect(button(timeline,"Del "+letter+" · AMRAP")).to_have_count(1)
     button(timeline,"Del B · AMRAP").tap()
     if page.viewport_size["width"] <= 390:
         geometry=page.locator(".gg-part-workbench").evaluate("""box => {
@@ -106,7 +109,7 @@ def four_amrap(page):
         assert geometry["rail"] <= 100 and geometry["rows"] == 1, geometry
         assert all(w >= 44 and h >= 44 for w,h in geometry["controls"]), geometry
         assert geometry["doseAt"] < 680, geometry
-    button(timeline,"Endra format og tid for Del B").tap()
+    button(page,"Endra format og tid for aktiv del").tap()
     advanced=page.get_by_role("dialog",name="Format og tid for øktdelen")
     expect(advanced.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
     expect(button(advanced,"Øktlengd · endra tid")).to_have_text("4")
