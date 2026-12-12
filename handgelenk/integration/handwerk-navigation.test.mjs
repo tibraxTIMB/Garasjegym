@@ -209,3 +209,23 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
  assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
  assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
 })
+
+test('a finished timed strength prescription cannot append a fourth live set through the editor',()=>{
+ const open=method('openPlanSet','','confirmPlanSet'),confirm=method('confirmPlanSet','','captureActivityTotals');
+ const raw=source.slice(source.indexOf('function commandOptions(){')+'function commandOptions(){'.length,source.indexOf('function closeCommand(){')).trim().slice(0,-1);
+ const menu=vm.runInNewContext('(function(){with(this){'+raw.replaceAll('.add(','.push(')+'}})');
+ const planMode={warm:false,items:Object.assign([{sets:3}],{size(){return this.length}})};
+ let saved=2,editorOpens=0,laps=0,cues=0;
+ const v={engine:{state:1,prep:false,mode:6,registerLap(){laps++;return true;}},
+  program:{active:true,partRecorded:false,repsKnown:true,part:()=>planMode,totalSets:()=>saved,remainingSets:()=>3-saved,beginEdit(){editorOpens++},confirmSet(){saved++},advanceSet(){},lapText:()=>''},
+  screen:2,editField:0,discarding:false,setTiming:null,storageOk:true,
+  timedStrength:()=>true,hgMeasuredStrengthProfile:()=>true,canCorrectLastSet:()=>true,vibrate(){cues++},clearSetTiming(){},fit:{lapWithDetail(){}},checkpoint(){}};
+ open.call(v);assert.equal(editorOpens,1);assert.equal(v.screen,17);
+ confirm.call(v);assert.equal(saved,3);assert.equal(laps,1);assert.equal(v.screen,2);
+ const choices=Array.from(menu.call(v));
+ open.call(v);
+ const screenAfterEdit=v.screen;
+ confirm.call(v);
+ assert.deepEqual({saved,laps,editorOpens,screenAfterEdit,canCorrect:choices.includes('Endre siste sett'),offersAppend:choices.includes('Endre sett')},
+  {saved:3,laps:1,editorOpens:1,screenAfterEdit:2,canCorrect:true,offersAppend:false});
+});

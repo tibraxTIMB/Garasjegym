@@ -957,7 +957,7 @@ class HandgelenkView extends Ui.View {
         confirmPlanSet();
     }
     function openPlanSet(){
-        if(program.part()["warm"]||program.totalSets()>=60){vibrate(3);return;}
+        if(program.part()["warm"]||program.totalSets()>=60||(engine.mode==6&&timedStrength()&&program.remainingSets()==0)){vibrate(3);return;}
         program.beginEdit();
         if(engine.mode==1||engine.mode==2||engine.mode==3){
             var index=face.plannedIndex(program.part(),engine,Sys.getTimer());if(index>=0&&index!=program.ex){program.ex=index;program.prefill();}
@@ -967,7 +967,7 @@ class HandgelenkView extends Ui.View {
     function confirmPlanSet(){
         if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown){vibrate(3);return;}
         var boundedMulti=engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()!=null;
-        if(boundedMulti&&program.remainingSets()==0){vibrate(3);return;}
+        if((boundedMulti||engine.mode==6&&timedStrength())&&program.remainingSets()==0){vibrate(3);return;}
         if(!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
         program.confirmSet();
         if(setTiming!=null&&timedStrength()){program.rows[program.rows.size()-1]["timing"]=setTiming;}
@@ -1355,7 +1355,7 @@ class HandgelenkView extends Ui.View {
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
                 if(engine.mode==6&&hgMeasuredStrengthProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
-                if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
+                if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==2||engine.mode==3||engine.mode==6&&(!timedStrength()||program.remainingSets()!=0))){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
                 opts.add("Pause");
             }else if(engine.state==2){opts.add("Pausemeny");}
