@@ -110,3 +110,29 @@ test('RX changes only reach unchanged Scaled and Foundation dose fields',()=>{
  assert.equal(rep.scaled.reps,'12')
  assert.equal(rep.foundation.reps,'8','explicit Foundation reps never overwritten')
 })
+
+import {rowingDosePatch,syncRowPrescription} from '../src/lib/rowingPrescription.js'
+test('500 m becomes a single 4-minute rowing target with no ghost distance at any level',()=>{
+ const old={name:'Row',equipment:'Romaskin',rowUnit:'m',rowValue:'500',meters:'500',reps:'',levels:{rx:{reps:'',distanceMeters:'500',durationSeconds:'',calories:''},scaled:{reps:'',distanceMeters:'350',durationSeconds:'',calories:''},foundation:{reps:'',distanceMeters:'500',durationSeconds:'',calories:''}}}
+ const updated=syncRowPrescription({...old,rowUnit:'min',rowValue:'4'},old)
+ assert.equal(old.levels.rx.distanceMeters,'500','do not mutate old WOD')
+ assert.deepEqual(rowingDosePatch('min','4'),{reps:'',distanceMeters:'',calories:'',durationSeconds:'240'})
+ assert.equal(updated.meters,'')
+ assert.deepEqual(['rx','scaled','foundation'].map(l=>updated.levels[l].distanceMeters),['','',''])
+ assert.deepEqual(['rx','scaled','foundation'].map(l=>updated.levels[l].durationSeconds),['240','240','240'])
+ for(const level of ['rx','scaled','foundation']){
+  assert.equal(architectDose(updated,level),'4:00',level)
+  assert.ok(!architectDose(updated,level).includes('500 m'),level)
+ }
+ const modified=syncRowPrescription({...updated,rowValue:'5'},updated)
+ assert.equal(modified.levels.rx.durationSeconds,'300')
+ assert.equal(modified.levels.scaled.durationSeconds,'300','inherited dose follows RX')
+ assert.equal(modified.levels.foundation.durationSeconds,'300','inherited dose follows RX')
+ const alternative={...modified,levels:{...modified.levels,scaled:{...modified.levels.scaled,durationSeconds:'180'}}}
+ const changed=syncRowPrescription({...alternative,rowValue:'6'},alternative)
+ assert.equal(changed.levels.scaled.durationSeconds,'180','explicit Scaled override is retained in same unit')
+ assert.equal(changed.levels.foundation.durationSeconds,'360')
+ const persisted=architectCardItem({...updated,levels:{...updated.levels,rx:{...updated.levels.rx,distanceMeters:'500'}}})
+ assert.equal(persisted.levels.rx.distanceMeters,'','repair older cached metric while previewing')
+ assert.equal(cardDose(persisted,'rx',true),'4:00')
+})
