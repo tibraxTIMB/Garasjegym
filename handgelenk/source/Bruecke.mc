@@ -98,7 +98,8 @@ class Bruecke {
         try{
             if(code==200&&data instanceof Pc.Iterator&&nativeResponseCurrent()){
                 var item=data.next();var expected="GG "+nativeRequestedId.substring(0,12);
-                if(item instanceof Pc.Workout&&item.getName().equals(expected)){nativeWorkout=item;nativePlanId=nativeRequestedId;status="Garmin: styrke klar";}
+                // The bridge returns one workout. Never arm a partial or ambiguous batch.
+                if(item instanceof Pc.Workout&&item.getName().equals(expected)&&data.next()==null){nativeWorkout=item;nativePlanId=nativeRequestedId;status="Garmin: styrke klar";}
                 else{status="Garmin: feil innhald";}
             }else{status=code==422?"Garmin: økta passar ikkje":code==503?"Garmin: ikkje tilgjengeleg":"Garmin: kunne ikkje hente";}
         }catch(e){status="Garmin: importfeil";}
