@@ -26,7 +26,11 @@ test('only formats requiring a timing decision get the time screen', () => {
 
 test('mobile setup combines format, participation and time with an explicit build action', () => {
   assert.match(code, /setWizardStep\(wodFormatNeedsTime\(item\)&&item!==COMPOSITE_FORMAT\?1:2\)/)
-  assert.match(code, /\(wizardStep===0\|\|mobileSetup\)&&<section className="gg-format-wizard"/)
+  assert.match(code, /mobileSetup&&<section className="gg-format-wizard"/)
+  const setup=code.indexOf('{mobileSetup&&<section className="gg-format-wizard"')
+  const timing=code.indexOf('<TimeSurface className=',setup)
+  const name=code.indexOf('<StudioNameField',timing)
+  assert.ok(setup>=0&&timing>setup&&name>timing,'Format and time precede secondary metadata')
   assert.match(code, /\(mobileSetup\|\|!mobileFlow&&wizardStep===1\)&&<div className="wizard-stage-actions gg-time-next"/)
   assert.match(code, /onClick=\{\(\)=>goToStep\(2\)\}>\{mobileFlow\?"Bygg økta →"/)
   assert.match(code, /\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
