@@ -113,3 +113,32 @@ test('start reaches the native Garmin player despite an older unreadable receipt
  assert.deepEqual(saved.slice(0,2),old)
  assert.equal(saved[2].attemptId,'a'.repeat(32)+'-1796385600')
 })
+
+test('a rejected old intent does not starve a valid later receipt, and neither is silently discarded',()=>{
+ for(const code of [400,409]){
+  const old={attemptId:'old-native-attempt',deviceId:'watch',url:'fixture'}
+  const valid={attemptId:'new-native-attempt',deviceId:'watch',url:'fixture'}
+  const c=clockFixture({rows:[old,valid]})
+  c.syncNativeReceipt()
+  assert.deepEqual(c.fake.submissions,[['nativeReceipt',old.attemptId]])
+  c.nativeReceiptDone(code,null)
+  assert.deepEqual(c.stored(),[old,valid])
+  c.fake.tick=59999;c.syncNativeReceipt()
+  assert.equal(c.fake.submissions.length,1,'uses existing retry spacing')
+  c.fake.tick=60000;c.syncNativeReceipt()
+  assert.deepEqual(c.fake.submissions.at(-1),['nativeReceipt',valid.attemptId])
+  c.nativeReceiptDone(200,{received:true,attemptId:valid.attemptId,deviceId:'watch'})
+  assert.deepEqual(c.stored(),[old])
+  c.fake.tick=120000;c.syncNativeReceipt()
+  assert.deepEqual(c.fake.submissions.at(-1),['nativeReceipt',old.attemptId])
+ }
+})
+test('a bridge outage leaves the original receipt first for retry',()=>{
+ const old={attemptId:'old-native-attempt',deviceId:'watch',url:'fixture'}
+ const next={attemptId:'new-native-attempt',deviceId:'watch',url:'fixture'}
+ const c=clockFixture({rows:[old,next]})
+ c.syncNativeReceipt();c.nativeReceiptDone(503,null)
+ c.fake.tick=60000;c.syncNativeReceipt()
+ assert.deepEqual(c.fake.submissions,[['nativeReceipt',old.attemptId],['nativeReceipt',old.attemptId]])
+ assert.deepEqual(c.stored(),[old,next])
+})

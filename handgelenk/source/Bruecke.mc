@@ -138,7 +138,7 @@ class Bruecke {
             Ui.requestUpdate();
         }
     }
-    var nativeReceiptPending=null;var nativeReceiptAt=null;
+    var nativeReceiptPending=null;var nativeReceiptAt=null;var nativeReceiptCursor=0;
     function syncNativeReceipt(){
         if(busy){return;}
         if(token==null){return;}
@@ -154,14 +154,14 @@ class Bruecke {
         nativeReceiptAt=now;
         try{
             var rows=App.Storage.getValue("hgNativeLaunch1");
-            if(!(rows instanceof L.Array)){return;}
-            for(var i=0;i<rows.size();i+=1){
-                var r=rows[i];
+            if(!(rows instanceof L.Array)||rows.size()==0){return;}
+            for(var n=0;n<rows.size();n+=1){
+                var i=(nativeReceiptCursor+n)%rows.size();var r=rows[i];
                 // Keep unknown rows intact, but do not let one block the rest of the queue.
                 if(!(r instanceof L.Dictionary)||!(r["deviceId"] instanceof L.String)||!(r["url"] instanceof L.String)||!(r["attemptId"] instanceof L.String)||r["attemptId"].length()==0){continue;}
                 if(!r["deviceId"].equals(deviceId)){continue;}
                 if(!r["url"].equals(endpoint)){continue;}
-                nativeReceiptPending=r["attemptId"];
+                nativeReceiptCursor=i;nativeReceiptPending=r["attemptId"];
                 if(!request("nativeReceipt",r,method(:nativeReceiptDone))){nativeReceiptPending=null;}
                 return;
             }
@@ -170,7 +170,12 @@ class Bruecke {
     function nativeReceiptDone(code,data){
         busy=false;
         var pending=nativeReceiptPending;nativeReceiptPending=null;
-        if(code!=200){status="Garmin: kvittering ventar";Ui.requestUpdate();return;}
+        if(code!=200){
+            // A rejected row can age out or have no matching server plan.
+            // Keep it, but let newer rows sync before cycling back to it.
+            if(pending!=null&&(code==400||code==409)){nativeReceiptCursor+=1;}
+            status="Garmin: kvittering ventar";Ui.requestUpdate();return;
+        }
         if(!(data instanceof L.Dictionary)){return;}
         if(data["received"]!=true){return;}
         if(pending==null){return;}
@@ -185,7 +190,7 @@ class Bruecke {
                 if(r instanceof L.Dictionary&&pending.equals(r["attemptId"])&&deviceId.equals(r["deviceId"])&&endpoint.equals(r["url"])){continue;}
                 keep.add(r);
             }
-            App.Storage.setValue("hgNativeLaunch1",keep);status="Garmin: kvittering sendt";
+            App.Storage.setValue("hgNativeLaunch1",keep);nativeReceiptCursor=0;status="Garmin: kvittering sendt";
         }catch(e){status="Garmin: kvittering ventar";}
         Ui.requestUpdate();
     }
