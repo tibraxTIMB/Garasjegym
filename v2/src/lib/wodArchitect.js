@@ -1,4 +1,5 @@
 import {cardDose,cardTone,formatCardTime} from './wodCard.js'
+import {syncRowPrescription} from './rowingPrescription.js'
 import {flowPurpose,flowReporting} from './workoutFlow.js'
 import {compositeBlockDuration,COMPOSITE_INTERVAL_FORMATS,isValidRirTarget} from './compositeWod.js'
 import {isEmomFormat,emomDisplayLabel} from './wodEngine.js'
@@ -6,11 +7,12 @@ import {compositePartLabel} from './zuendung.js'
 
 // Adapt editable rows to the same presentation contract as persisted WOD cards.
 export function architectCardItem(item){
- const levels=item.levels||{}
- const rx=levels.rx||{}
- const erg=item.equipment==='Romaskin'||/^(row|rowing|rowerg|row erg|roing|romaskin)$/i.test(String(item.name||'').trim());
- return {...item,...(erg?{meters:'',calories:'',work_seconds:''}:{}),exercise_name:item.name,block_id:item.blockId,is_complex:!!item.is_complex&&!!item.complex_steps?.length,rest_duration_seconds:item.is_rest?Number(item.pauseSeconds):null,side_mode:item.sideMode||'none',reps_mode:item.repsMode,coach_note:item.coachNote,levels:{...levels,rx:{...rx,...(erg&&Number(item.rowValue)>0?{reps:'',...(item.rowUnit==='m'?{distanceMeters:item.rowValue}:item.rowUnit==='cal'?{calories:item.rowValue}:{durationSeconds:Number(item.rowValue)*(item.rowUnit==='min'?60:1)})}:{})}}}
+ const erg=item.equipment==='Romaskin'||/^(row|rowing|rowerg|row erg|roing|romaskin)$/i.test(String(item.name||'').trim())
+ const row=erg?syncRowPrescription(item):item
+ const levels=row.levels||{}
+ return {...row,...(erg?{meters:'',calories:'',work_seconds:''}:{}),exercise_name:row.name,block_id:row.blockId,is_complex:!!row.is_complex&&!!row.complex_steps?.length,rest_duration_seconds:row.is_rest?Number(row.pauseSeconds):null,side_mode:row.sideMode||'none',reps_mode:row.repsMode,coach_note:row.coachNote,levels:{...levels,rx:{...(levels.rx||{})}}}
 }
+
 export function architectDose(item,level='rx'){
  return cardDose(architectCardItem(item),level,true)
 }
