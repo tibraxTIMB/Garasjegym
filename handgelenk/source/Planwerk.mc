@@ -93,6 +93,21 @@ class Planwerk {
         var all=[];for(var i=0;i<results.size();i+=1){for(var j=0;j<results[i]["sets"].size();j+=1){all.add(results[i]["sets"][j]);}}
         if(!partRecorded){for(var k=0;k<rows.size();k+=1){all.add(rows[k]);}}return all;
     }
+    // The set is real even if its wall-clock timing cannot be aligned.
+    // Keep earlier measurements and omit only contradictory optional timing.
+    function consistentSetTiming(timing){
+        if(!(timing instanceof L.Dictionary)){return null;}
+        var offset=timing["offsetSeconds"];var duration=timing["durationSeconds"];
+        if(!(offset instanceof L.Number)||!(duration instanceof L.Number)||offset<0||duration<1||duration>3600||offset+duration>86400){return null;}
+        var prior=allSets();
+        for(var i=0;i<prior.size();i+=1){
+            var row=prior[i];var t=row["timing"];
+            if(row["confirmed"]!=true||!(t instanceof L.Dictionary)){continue;}
+            var o=t["offsetSeconds"];var d=t["durationSeconds"];
+            if(o instanceof L.Number&&d instanceof L.Number&&o>=0&&d>0&&d<=3600&&o+d<=86400&&offset<o+d){return null;}
+        }
+        return timing;
+    }
     // A round score is the primary AMRAP result. Never request a second set-by-set record for it.
     // Explicit strength/interval measurements remain editable, including unplanned doses.
     function usesRoundScore(p){

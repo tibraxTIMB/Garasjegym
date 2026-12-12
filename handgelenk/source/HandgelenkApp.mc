@@ -974,8 +974,9 @@ class HandgelenkView extends Ui.View {
         // Timed strength already required a distinct start and one measured second.
         // Ordinary laps keep their two-second accidental-press protection.
         if(!(measured?engine.registerLapWithTiming(now,true):engine.registerLap(now))){if(measured){setTiming=null;}vibrate(3);return;}
+        var timing=measured?program.consistentSetTiming(setTiming):null;
         program.confirmSet();
-        if(measured){program.rows[program.rows.size()-1]["timing"]=setTiming;}
+        if(timing!=null){program.rows[program.rows.size()-1]["timing"]=timing;}
         clearSetTiming();fit.lapWithDetail(program.lapText());program.advanceSet();
         if(boundedMulti&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         checkpoint();screen=2;vibrate(storageOk?8:3);
