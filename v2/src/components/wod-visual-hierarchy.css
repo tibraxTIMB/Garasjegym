@@ -252,3 +252,11 @@ html .gg-studio-v2.gg-three-stage-0 .wizard-selected-stage,
 html .gg-studio-v2.gg-three-stage-0 .wizard-dose-stage{display:block!important;min-height:0!important;max-width:100%;padding:0!important}
 html .gg-studio-v2.gg-three-stage-0 .gg-exercise-actions>button.wod-open-library{width:100%;min-height:48px!important}
 html .gg-studio-v2.gg-three-stage .gg-lean-setup-secondary{min-width:0}
+
+/* Preserve label legibility, full touch targets and explicit save hierarchy in the horizontal rail. */
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{min-width:93px!important;flex:0 0 auto!important;box-sizing:border-box}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child>span{min-width:75px!important;align-self:stretch;white-space:normal!important;overflow-wrap:normal!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>.gg-part-settings-button{flex:0 0 44px!important;min-width:44px!important;max-width:44px!important;width:44px!important;min-height:44px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions>button{flex:1 1 120px!important;width:auto!important;min-width:0!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-header>div:first-child{flex:1 1 auto!important;width:100%!important;min-width:0!important}

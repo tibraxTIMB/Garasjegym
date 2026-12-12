@@ -3,7 +3,7 @@ import {doseKeyAllowed} from '../lib/compactDoseRows.js'
 import './floating-dose-field.css'
 
 export const DOSE_QUICK_VALUES={
- rir:['0','1','2','3','4','5','1-2','2-3','2-4','3-4','-1'],
+ rir:['0','1','2','3','4','5','6','7','8','9','10','1-2','2-3','2-4','3-4','-1'],
  percent:['40','50','60','65','70','75','80','85','90','95','100'],
  reps:['1','3','5','8','10','12','15','20','21','30'],
  sets:['1','2','3','4','5','6','8','10'],
@@ -36,7 +36,7 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
  }
  function show(){
   if(open){dismiss();return}
-  setDraft(normalized);setCustom(false)
+  setDraft(selected?normalized:'');setCustom(false)
   const p=panel.current
   if(p?.showPopover)p.showPopover()
   else if(p)p.hidden=false
