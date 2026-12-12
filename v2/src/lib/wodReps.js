@@ -22,3 +22,19 @@ export function applySharedReps(levels, reps) {
   }
   return result
 }
+
+/** Forward an RX dose change only to Scaled/Foundation fields still matching RX.
+ * Explicitly different dose values are never overwritten. Reps use applySharedReps.
+ */
+export function inheritRxDoseFields(levels,patch){
+ const source=levels||{},rx=source.rx||{},next={...source,rx:{...rx,...patch}}
+ const keys=Object.keys(patch).filter(k=>!['reps','repsOverride','variant','instruction'].includes(k))
+ for(const id of ['scaled','foundation']){
+  const dose=source[id]
+  if(!dose)continue
+  const inherited={}
+  for(const key of keys)if(String(dose[key]??'')===String(rx[key]??''))inherited[key]=patch[key]
+  if(Object.keys(inherited).length)next[id]={...dose,...inherited}
+ }
+ return next
+}

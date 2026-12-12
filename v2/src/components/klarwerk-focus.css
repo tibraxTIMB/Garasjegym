@@ -48,3 +48,26 @@
 .gg-focus-dose-sheet .gg-focus-details>summary{min-height:44px!important;display:flex;align-items:center;font-size:12px!important}
 .gg-focus-dose-sheet footer{padding:6px 10px!important;flex:none}
 .gg-focus-dose-sheet footer button{min-height:44px!important;height:auto!important;padding:5px!important}
+
+/* WOD Single Flow: strong hierarchy, one prominent New part and one repeat action. */
+.gg-three-stage .gg-active-part-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:5px 0;border:1px solid #405466;border-radius:12px;background:#192936;min-width:0}
+.gg-three-stage .gg-active-part-bar>div{min-width:0;display:grid;gap:3px}
+.gg-three-stage .gg-active-part-bar small{font-size:11px;color:#b5c9d8;font-weight:700;letter-spacing:.045em}
+.gg-three-stage .gg-active-part-bar strong{color:#f5f7f8;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.gg-three-stage .gg-active-part-bar>button{flex:0 0 auto;min-height:44px;max-width:47%;padding:7px 10px;font-size:12px;white-space:normal;line-height:1.25}
+.gg-three-stage .gg-wod-next-part{display:grid;gap:8px;margin:13px 0 4px;min-width:0}
+.gg-three-stage .gg-wod-next-actions{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;min-width:0}
+.gg-three-stage .gg-wod-next-actions>button{width:100%;min-width:0;min-height:58px!important;display:flex;justify-content:center;align-items:center;gap:8px;border-radius:12px;font-size:15px;font-weight:800;white-space:normal;text-align:center;line-height:1.15;padding:10px}
+.gg-three-stage .gg-wod-new-part{background:#f2a742!important;color:#14202a!important;border:2px solid #f2a742!important;box-shadow:0 3px 0 #7a5528}
+.gg-three-stage .gg-wod-repeat-part{background:#1d303d!important;color:#eaf2f7!important;border:1px solid #6c8696!important}
+.gg-three-stage .gg-wod-next-actions>button:disabled{opacity:.45;box-shadow:none}
+.gg-three-stage .gg-wod-extra-actions{border-top:1px solid #455b69;padding-top:5px;font-size:13px}
+.gg-three-stage .gg-wod-extra-actions>summary{display:flex;min-height:44px;align-items:center;cursor:pointer;color:#c8d8e2;font-weight:650}
+.gg-three-stage .gg-wod-extra-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:5px 0 10px}
+.gg-three-stage .gg-wod-extra-buttons>button{min-width:0;min-height:44px;padding:7px 9px;background:#1d303d;color:#edf3f8;border:1px solid #516978;border-radius:9px;font:inherit;font-size:12px;text-align:left}
+.gg-three-stage .gg-wod-expert-settings{margin-top:5px;padding:8px;border:1px solid #405466;border-radius:8px}
+.gg-three-stage .gg-wod-expert-settings>summary{min-height:44px;align-content:center;cursor:pointer;font-weight:600}
+.gg-three-stage .gg-part-workbench .gg-exercise-actions>.wod-open-library{min-height:50px!important;width:100%;font-size:15px}
+.gg-three-stage .gg-part-workbench .gg-logical-parts{gap:5px}
+@media(max-width:355px){.gg-three-stage .gg-wod-next-actions{grid-template-columns:1fr 1fr}.gg-three-stage .gg-wod-next-actions>button{font-size:13px;padding:6px}.gg-three-stage .gg-active-part-bar{padding:8px}.gg-three-stage .gg-active-part-bar>button{font-size:11px}}
+@media(orientation:landscape) and (max-height:550px){.gg-three-stage .gg-wod-next-actions>button{min-height:46px!important}.gg-three-stage .gg-active-part-bar{padding:5px 8px}}
