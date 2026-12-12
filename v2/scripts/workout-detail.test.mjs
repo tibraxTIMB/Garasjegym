@@ -556,3 +556,28 @@ test('legacy barbell lunge labels preserve rack and direction without changing m
  for(const name of ['Walking lunge','Dumbbell Reverse Lunge','Reverse Lunge','Deadlift'])assert.equal(exerciseDisplayLabel(name),name)
  assert.notEqual(exerciseDisplayLabel('Back Rack Lunge'),exerciseDisplayLabel('Front Rack Lunge'))
 })
+
+import {deathByConfirmedTotals} from '../src/lib/workoutDetail.js'
+test('Death By sums the arithmetic progression of saved confirmed rounds only',()=>{
+ const item={exercise_name:'Wall Ball Shot'},part={id:'b',format:'Death By',items:[item]}
+ const score={roundsCompleted:3,death_by_failed_round:4,extra_reps:5,elapsed:180}
+ assert.deepEqual(deathByConfirmedTotals(part,score,{start:6,step:6}),[{name:'Wall Ball Shot',reps:36}])
+ assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:0},{start:6,step:6}),[{name:'Wall Ball Shot',reps:0}])
+ assert.equal(deathByConfirmedTotals(part,score,null),null)
+ assert.equal(deathByConfirmedTotals(part,{elapsed:180},{start:6,step:6}),null)
+ assert.equal(deathByConfirmedTotals({...part,items:[item,item]},score,{start:6,step:6}),null)
+ const log={format:'Samansett økt',result_data:{report_parts:[part],block_summary:[{id:'b',...score}],wod_program_snapshot:{version:1,blocks:[{...part,ladderStart:6,ladderStep:6}]}},exercises:[{exercise_name:'Wall Ball Shot',workout_sets:[{load_kg:9}]}]}
+ const r=buildWorkoutReport(log,[part]);assert.deepEqual(r.sections[0].deathByTotals,[{name:'Wall Ball Shot',reps:36}]);assert.equal(compactPartResult(r.sections[0]),'3 rundar · 36 reps');assert.equal(r.showOverall,false)
+ assert.deepEqual(compactExerciseLoad(log.exercises[0],36),[{value:324,unit:'kg volum',calculated:true}])
+ assert.equal(wodHistoryResults(log)[0].result,'3 rundar · 36 reps')
+ assert.equal(buildWorkoutReport({...log,result_data:{...log.result_data,wod_program_snapshot:null}},[part]).sections[0].deathByTotals,null)
+})
+
+test('mixed format report never promotes unrelated round and extra-rep placeholders',()=>{
+ const ui=read('../src/components/WorkoutDetail.jsx')
+ assert.match(ui,/const relevantRoundScore=workout\.format!=='Samansett økt'&&/)
+ assert.match(ui,/report\.sections\.filter\(p=>!p\.warm&&p\.purpose!=='prep'\)\.length<=1/)
+ const parts=[{id:'a',format:'EMOM',items:[]},{id:'b',format:'Death By',items:[{exercise_name:'Wall Ball Shot'}]}]
+ const log={format:'Samansett økt',score_rounds:0,score_reps:0,result_data:{report_parts:parts,block_summary:[{id:'a',roundsCompleted:8},{id:'b',roundsCompleted:3}]}}
+ assert.equal(buildWorkoutReport(log,parts).showOverall,false)
+})
