@@ -1433,7 +1433,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const count=planCount(item)
     if(personalFreeSplit||count<=0||isErgExercise(item))return
     setReviewedResults(old=>({...old,[item.key]:false}));setConfirmedPlannedEmom(false)
-    setItems(rows=>rows.map(row=>{if(row.key!==item.key)return row;const expanded=Number.isFinite(count)&&count>row.sets.length?{...row,sets:[...row.sets,...Array.from({length:count-row.sets.length},()=>emptyFlowSet())]}:row;return fillResultPlan(expanded,wodLevel,choice,{count})}))
+    setItems(rows=>rows.map(row=>{if(row.key!==item.key)return row;const plannedCount=Number.isFinite(count)?count:Math.max(1,row.sets.length);const expanded=plannedCount>row.sets.length?{...row,sets:[...row.sets,...Array.from({length:plannedCount-row.sets.length},()=>emptyFlowSet())]}:row;return fillResultPlan(expanded,wodLevel,choice,{count:plannedCount})}))
   }
   const reviewedCount=resultEligibleIndices.filter(index=>reviewedResults[items[index].key]||items[index].is_rest).length
   const resultReviews=items.map(item=>exerciseResultReview(item,Boolean(reviewedResults[item.key]),confirmedPlannedEmom,flowRecorded.find(part=>part.id===flowItemGroup(item,flowSchema,format).id)?.status))
