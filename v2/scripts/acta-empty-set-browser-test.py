@@ -106,6 +106,19 @@ with sync_playwright() as pw:
     print('PASS Strength: open empty first set in detail editor and type actual 75 cm')
     ctx.close()
 
+    # The explicit 'Hent plan' action should populate the FIRST set even if none exist.
+    # Without that button the planned eight repetitions must never appear as performed.
+    ctx, page, result, errors = open_training(browser)
+    grid = result.locator('.gg-flow-grid')
+    reps = grid.get_by_label('Box Jump · sett 1 · Reps', exact=True)
+    expect(reps).to_have_value('')
+    result.get_by_role('button', name='Hent plan', exact=True).first.click()
+    expect(reps).to_have_value('8')
+    expect(grid.get_by_label('Kettlebell Swing · sett 1 · Reps', exact=True)).to_have_value('')
+    assert not errors, errors
+    print('PASS Strength: explicit Hent plan opens first set without autofilling other exercises')
+    ctx.close()
+
     # A time-based interval should expose the quick weight editor even without prior sets.
     ctx, page, result, errors = open_training(browser, fmt='Intervall')
     weight = result.get_by_label('Kettlebell Swing arbeidsvekt kg', exact=True)
