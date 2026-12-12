@@ -367,7 +367,7 @@ with sync_playwright() as pw:
                     expect(active_part).to_have_attribute("aria-pressed","true")
                     assert rail.evaluate("(el)=>getComputedStyle(el).flexDirection")=="row"
                     expect(page.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
-                    assert page.get_by_role("button",name="Gjennomgang →",exact=True).is_disabled()
+                    assert page.get_by_role("button",name="Sjå WOD",exact=True).is_disabled()
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
                     extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
