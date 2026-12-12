@@ -12,6 +12,12 @@ with sync_playwright() as pw:
   p.get_by_role('button',name='Bygg økta →',exact=True).click()
   a=p.locator('.gg-exercise-actions')
   expect(a).to_be_visible()
+  expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_disabled()
+  expect(p.get_by_role('button',name='Gjennomgang →',exact=True)).to_be_disabled()
+  expect(p.locator('.gg-active-part-bar')).to_be_visible()
+  assert not p.locator('.gg-part-workbench .gg-logical-parts').is_visible(),'Single-part timeline duplicates the active format'
+  assert p.locator('.gg-active-part-bar strong').evaluate('(el)=>parseFloat(getComputedStyle(el).fontSize)')>=21
+  assert p.locator('.gg-active-part-bar').evaluate('(el)=>getComputedStyle(el).borderTopWidth')=='0px'
   assert not p.locator('.gg-active-part-context').is_visible(),'Duplicate AMRAP title below timeline'
   buttons=a.get_by_role('button')
   assert buttons.count()==1, 'Only Add exercise is a primary exercise action'
@@ -27,6 +33,7 @@ with sync_playwright() as pw:
   picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
   expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
   assert not errors,errors
+  expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_enabled()
   part_actions=p.get_by_role('region',name='Neste WOD-del')
   expect(part_actions.get_by_role('button',name='Ny del',exact=True)).to_be_visible()
   expect(part_actions.get_by_role('button',name='Gjenta førre del',exact=True)).to_be_enabled()
