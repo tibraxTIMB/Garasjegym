@@ -518,7 +518,7 @@ with sync_playwright() as pw:
                         settings.get_by_role("button",name="Ferdig",exact=True).tap()
                         # Real regression: warmup label cannot collapse into a one-character column.
                         for chip in parts.locator(".gg-part-chip").all():
-                            name=chip.locator("button").first.locator("span")
+                            name=chip.locator("button").first.locator(":scope > span")
                             assert name.bounding_box()["width"]>=75, (w,h,chip.inner_text(),name.bounding_box())
                             assert chip.bounding_box()["height"]<=120, (w,h,chip.inner_text(),chip.bounding_box())
                         first,second=parts.locator(".gg-part-chip").all()[:2]
