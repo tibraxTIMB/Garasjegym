@@ -18,10 +18,10 @@ function fixture(){
  const h=Buffer.alloc(14);h[0]=14;h[1]=32;h.writeUInt32LE(body.length,4);h.write('.FIT',8);h.writeUInt16LE(fitCRC(h.subarray(0,12)),12);const b=Buffer.concat([h,body]);return Buffer.concat([b,le(fitCRC(b),2)])
 }
 const args={verifiedOwnerId:owner,attemptId:receipt.attemptId}
-function setup({activities=[activity],existing=[],bound=true}={}){
+function setup({activities=[activity],existing=[],bound=true,outage=null}={}){
  const calls={list:0,get:0,download:0}
- const run=createNativeReconciler({enabled:true,loadReceipt:async(o,a)=>o===owner&&a===receipt.attemptId?receipt:null,getExistingLinks:async()=>existing,readerForOwner:async o=>bound&&o===owner?{list:async()=>{calls.list++;return activities},get:async id=>{calls.get++;return {activityId:id}},downloadOriginal:async()=>{calls.download++;return fixture()}}:null})
- return {run,calls}
+ const run=createNativeReconciler({enabled:true,loadReceipt:async(o,a)=>o===owner&&a===receipt.attemptId?receipt:null,getExistingLinks:async()=>existing,readerForOwner:async o=>bound&&o===owner?{list:async()=>{calls.list++;if(outage==='list')throw Error('unstable external service');return activities},get:async id=>{calls.get++;if(outage==='get')throw Error('unstable external service');return {activityId:id}},downloadOriginal:async()=>{calls.download++;return fixture()}}:null})
+ return {run,calls,restore:()=>{outage=null}}
 }
 test('automatic read-only discovery waits, handles renamed or ambiguous activities, never auto-imports',async()=>{
  for(const [activities,status] of [[[],'awaiting-garmin-sync'],[[activity],'candidate-review'],[[{...activity,activityName:'Strength'}],'renamed-candidate-review'],[[activity,{...activity,activityId:124}],'ambiguous']]){
@@ -37,4 +37,30 @@ test('wrong owner, unbound account, linked attempt, unconfirmed or stale selecti
  for(const [opts,input] of [[{}, {...args,verifiedOwnerId:'other'}],[{bound:false},args],[{existing:[{ownerId:owner,attemptId:receipt.attemptId,activityId:'123'}]},args],[{}, {...args,selectedActivityId:'123'}],[{}, {...args,selectedActivityId:'124',selectionConfirmed:true}],[{existing:[{ownerId:owner,activityId:'123'}]}, {...args,selectedActivityId:'123',selectionConfirmed:true}]]){
   const {run,calls}=setup(opts);const r=await run(input);assert.notEqual(r.status,'native-import-preview');assert.equal(calls.download,0)
  }
+})
+
+test('Garmin list outage is retryable but never presented as awaiting sync',async()=>{
+ const {run,calls}=setup({outage:'list'})
+ const r=await run(args)
+ assert.deepEqual(r,{status:'review-required',reason:'garmin-activity-list-unavailable',writes:0,autoImport:false})
+ assert.deepEqual(calls,{list:1,get:0,download:0})
+})
+test('Garmin detail outage never falls through to downloading or importing',async()=>{
+ const {run,calls}=setup({outage:'get'})
+ const r=await run({...args,selectedActivityId:'123',selectionConfirmed:true})
+ assert.deepEqual(r,{status:'review-required',reason:'garmin-activity-detail-unavailable',writes:0,autoImport:false})
+ assert.deepEqual(calls,{list:1,get:1,download:0})
+})
+
+test('a new explicit request recovers after Garmin comes back without persisting a false link',async()=>{
+ const {run,calls,restore}=setup({outage:'get'})
+ const choice={...args,selectedActivityId:'123',selectionConfirmed:true}
+ assert.equal((await run(choice)).writes,0)
+ restore()
+ const r=await run(choice)
+ assert.equal(r.status,'native-import-preview')
+ assert.equal(r.writes,0)
+ assert.equal(r.autoImport,false)
+ assert.deepEqual(r.performed.map(s=>[s.reps,s.loadKg]),[[4,22.5],[6,25]])
+ assert.deepEqual(calls,{list:2,get:2,download:1})
 })

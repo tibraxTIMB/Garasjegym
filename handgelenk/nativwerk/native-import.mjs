@@ -48,7 +48,8 @@ export function previewNativeImport({binding,watchPlan,rows,existing=[]}){
 export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  if(!validId(binding?.activityId)||binding.selectionConfirmed!==true)return stop('trusted-selection-required')
  if(Array.isArray(existing)&&existing.some(x=>x.ownerId===binding.ownerId&&(x.activityId===binding.activityId||x.attemptId===binding.attemptId)))return {status:'already-linked-or-conflict',writes:0}
- const detail=await reader.get(binding.activityId)
+ let detail
+ try{detail=await reader.get(binding.activityId)}catch{return stop('garmin-activity-detail-unavailable')}
  if(String(detail?.activityId)!==binding.activityId)return stop('activity-identity-mismatch')
  let bytes,rows
  try{

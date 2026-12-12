@@ -29,7 +29,9 @@ export function createNativeReconciler({loadReceipt,readerForOwner,getExistingLi
   if(existing.some(x=>x.attemptId===attemptId))return stop('already-linked','existing-attempt')
   const reader=await readerForOwner(verifiedOwnerId)
   if(!reader)return stop('review-required','garmin-account-not-bound')
-  const activities=await reader.list({startedAtEpoch:receipt.launchEpoch})
+  let activities
+  try{activities=await reader.list({startedAtEpoch:receipt.launchEpoch})}
+  catch{return stop('review-required','garmin-activity-list-unavailable')}
   if(!Array.isArray(activities)||activities.length>500)return stop('review-required','invalid-activity-list')
   const linked=new Set(existing.map(x=>x.activityId))
   const plausible=new Map()
