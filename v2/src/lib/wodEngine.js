@@ -44,6 +44,14 @@ export function scoreForWodFormat(format, combinationMode = 'For Time') {
   return { type: 'reps', fields: ['reps'] };
 }
 
+// Explicit valid score overrides survive format changes; the automatic score
+// always comes from the current part's format, never a previous AMRAP default.
+export function scoreForWodPart(format,combinationMode='For Time',mode='auto'){
+ const standard=scoreForWodFormat(format,combinationMode)
+ if(!SCORE_TYPES.some(option=>option.value===mode))return standard
+ return {type:mode,fields:[mode]}
+}
+
 /** A single EMOM format with second-precision intervals; older E3MOM labels stay readable. */
 export function isEmomFormat(format) {
  return /^(?:E\d+(?:\.\d+)?MOM|EMOM(?: [1-7])?)$/i.test(String(format||'').trim())
