@@ -152,3 +152,68 @@ html .gg-focus-dose-sheet[open]{
  max-height:min(calc(100dvh - 24px),640px)!important;
 }
 html .gg-focus-dose-sheet .gg-focus-dose-body{min-width:0!important;max-width:100%!important;overflow:auto!important}
+
+/* Lean work surface: preserve touch targets, remove empty layout tracks.
+   Applied only to the mobile/tablet WOD studio, never the desktop Werkstatt. */
+html .wod-builder.gg-studio-v2.gg-three-stage{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;align-content:start!important;gap:6px!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:0!important;position:static!important;
+ height:auto!important;min-height:0!important;padding:0!important;margin:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ gap:5px!important;height:44px!important;min-height:44px!important;margin:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child>strong{font-size:18px!important}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child>button{
+ width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;
+ padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{
+ height:auto!important;min-height:0!important;align-items:start!important;grid-auto-rows:minmax(0,44px)!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav>button{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ height:44px!important;min-height:44px!important;max-height:44px!important;gap:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-step-label{font-size:12px!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage .gg-architect-meta:empty{display:none!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-architect-meta:not(:has(button,small)){display:none!important}
+html .gg-studio-v2.gg-three-stage .gg-architect-overview{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:0!important;min-height:0!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-architect-overview:not(:has(> :not(.gg-architect-meta):not(.gg-architect-heading):not([hidden]))):not(:has(.gg-architect-meta button,.gg-architect-meta small)){display:none!important}
+html .gg-studio-v2.gg-three-stage-0 .admin-create-form{
+ display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:8px!important;
+}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-setup{gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-setup>h3{font-size:16px!important;margin:0 0 2px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-formats>button{height:auto!important;min-height:44px!important;padding:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-more{min-height:44px!important;margin:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time{padding:0!important;margin:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .wizard-format-panel{display:flex!important;flex-direction:column!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .wod-advanced-fields{margin:0!important;padding:0!important;min-height:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-studio-time .gg-studio-category{order:10!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-lean-setup-secondary{margin:2px 0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-compact-participation{padding:0!important;margin:2px 0!important;gap:4px!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-warmup-compact{margin:0!important;padding:0!important;min-height:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-warmup-compact>button{min-height:44px!important;font-size:13px!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-active-part-bar{padding:6px 0!important;margin:0 0 4px!important}
+html .gg-studio-v2.gg-three-stage-2 .gg-wod-next-part{margin-top:8px!important;padding-top:6px!important}
+html .gg-studio-v2.gg-three-stage-2 .wizard-stage-actions{
+ display:flex!important;justify-content:stretch!important;margin-top:6px!important;padding-block:6px!important;
+}
+html .gg-studio-v2.gg-three-stage-2 .wizard-stage-actions>.primary-button{flex:1!important;width:100%!important}
+html .gg-studio-v2.gg-three-stage-2:has(.gg-compact-dose-row) .gg-exercise-actions>.wod-open-library{
+ background:transparent!important;color:var(--wod-focus)!important;border:1px dashed var(--wod-focus)!important;
+}
+@media (max-height:450px) and (orientation:landscape){
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header{flex-direction:row!important;gap:6px!important}
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child{flex:0 0 auto!important}
+ html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{flex:1!important}
+}
