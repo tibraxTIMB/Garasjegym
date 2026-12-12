@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -8,6 +9,7 @@ import {
   normalizeWodEngine,
   parseIntervalNotation,
   scoreForWodFormat,
+  scoreForWodPart,
 } from '../src/lib/wodEngine.js';
 
 test('WOD format automatically selects the matching result type', () => {
@@ -103,3 +105,16 @@ test('E2MOM complex runs all three movements in every 120-second interval',()=>{
  assert.equal(compositeBlockForTimer(restored).duration_seconds,240,'A planned five rounds must not replace actual timer duration');
  assert.deepEqual(compositeBlockForTimer(restored).items.map(i=>i.minute_slot),['1,2','1,2','1,2']);
 });
+
+
+test('For Time keeps time as default and a rowing AMRAP may explicitly score distance',()=>{
+ assert.deepEqual(scoreForWodPart('For Time','For Time','auto'),{type:'time',fields:['time']})
+ assert.deepEqual(scoreForWodPart('AMRAP','For Time','auto'),{type:'rounds_reps',fields:['rounds_reps']})
+ assert.deepEqual(scoreForWodPart('AMRAP','For Time','distance'),{type:'distance',fields:['distance']})
+ assert.deepEqual(scoreForWodPart('For Time','For Time','calories'),{type:'calories',fields:['calories']})
+ assert.deepEqual(scoreForWodPart('For Time','For Time','none'),{type:'time',fields:['time']})
+ const builder=readFileSync(new URL('../src/components/WodBuilder.jsx',import.meta.url),'utf8')
+ assert.match(builder,/const previousDefault=scoreForWodFormat/)
+ assert.match(builder,/scoreForWodPart\\(block\\.format,block\\.combinationMode/)
+ assert.match(builder,/syncRowPrescription\\(raw\\)/)
+})
