@@ -12,8 +12,7 @@ with sync_playwright() as pw:
   p.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder')
   p.locator('.gg-format-wizard').get_by_role('button',name='AMRAP',exact=True).click()
   header=p.locator('.gg-sixstep-header')
-  nav=header.get_by_role('navigation')
-  expect(nav).to_be_visible()
+  expect(header.get_by_role('navigation')).to_have_count(0)
   assert header.bounding_box()['height']<=100,header.bounding_box()
   formats=p.locator('.gg-format-wizard')
   timing=p.locator('.gg-studio-time')
@@ -31,8 +30,7 @@ with sync_playwright() as pw:
   expect(rail.get_by_role('button',name='Del A · AMRAP',exact=True)).to_be_visible()
   assert rail.evaluate('(el)=>getComputedStyle(el).flexDirection')=='row'
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
-  expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_disabled()
-  expect(p.get_by_role('button',name='Gjennomgang →',exact=True)).to_be_disabled()
+  expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_disabled()
   p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
   buttons=a.get_by_role('button')
   assert buttons.count()==1, 'Only Add exercise is a primary exercise action'
@@ -49,7 +47,7 @@ with sync_playwright() as pw:
   expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
   p.screenshot(path=str(OUT/f'lean-wod-dosed-{w}x{h}.png'),full_page=True)
   assert not errors,errors
-  expect(p.get_by_role('button',name='Gjennomgang',exact=True)).to_be_enabled()
+  expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
   part_actions=p.get_by_role('region',name='Neste WOD-del')
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(part_actions.get_by_role('button',name='Gjenta førre del',exact=True)).to_be_enabled()
