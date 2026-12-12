@@ -138,14 +138,19 @@ class Bruecke {
             Ui.requestUpdate();
         }
     }
-    var nativeReceiptPending=null;var nativeReceiptAt=0;
+    var nativeReceiptPending=null;var nativeReceiptAt=null;
     function syncNativeReceipt(){
         if(busy){return;}
         if(token==null){return;}
         if(deviceId==null){return;}
         if(authDenied){return;}
-        var now=Time.now().value();
-        if(now-nativeReceiptAt<60){return;}
+        // Receipt timestamps are wall-clock UTC; retry spacing is elapsed time.
+        var now=Sys.getTimer();
+        if(nativeReceiptAt!=null){
+            var elapsed=now.toLong()-nativeReceiptAt.toLong();
+            if(elapsed<0){elapsed+=4294967296l;} // signed system timer rollover
+            if(elapsed<60000){return;}
+        }
         nativeReceiptAt=now;
         try{
             var rows=App.Storage.getValue("hgNativeLaunch1");

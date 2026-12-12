@@ -30,3 +30,42 @@ test('watch retains receipt until matching acknowledgement, not just HTTP succes
  assert.match(f,/if\(code!=200\)/);assert.match(f,/pending\.equals\(data\["attemptId"\]\)/);assert.match(f,/deviceId\.equals\(data\["deviceId"\]\)/)
  assert.ok(f.indexOf('pending.equals(data["attemptId"])')<f.indexOf('App.Storage.setValue("hgNativeLaunch1",keep)'))
 })
+
+function clockFixture({wall=1796385600,tick=0}={}){
+ const source=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
+ const block=source.slice(source.indexOf('var nativeReceiptPending'),source.indexOf('function nativeReceiptDone('))
+ // Execute the actual watch callback with only Monkey C's collection/method syntax adapted.
+ const js=block.replace(/\.toLong\(\)/g,'').replace(/(\d+)[lL]\b/g,'$1')
+  .replace(/L\.Array/g,'Array').replace(/\s+as L\.Dictionary/g,'').replace(/\.size\(\)/g,'.length')
+  .replace(/r\["(deviceId|url)"\]\.equals\((\w+)\)/g,'(r["$1"]===$2)')
+  .replace('method(:nativeReceiptDone)','null')
+ const fake={wall,tick,submissions:[]}
+ const newClock=new Function('App','Time','Sys','request',`
+  var busy=false,token='fake-paired',deviceId='watch',endpoint='fixture',authDenied=false,status='';
+  ${js}
+  return {syncNativeReceipt,block(v){busy=v;}};
+ `)
+ const execution=newClock({Storage:{getValue(key){assert.equal(key,'hgNativeLaunch1');return [{attemptId:'native-attempt',deviceId:'watch',url:'fixture'}]}}},
+   {now(){return {value(){return fake.wall}}}}, {getTimer(){return fake.tick}},
+   (action,value)=>{fake.submissions.push([action,value.attemptId]);return true})
+ return {...execution,fake}
+}
+test('wall-clock corrections cannot delay or accelerate native strength receipt retry',()=>{
+ const c=clockFixture()
+ c.syncNativeReceipt()
+ assert.deepEqual(c.fake.submissions,[['nativeReceipt','native-attempt']])
+ c.fake.wall+=86400;c.fake.tick=59999;c.syncNativeReceipt()
+ assert.equal(c.fake.submissions.length,1,'no extra transmission after a forward wall jump')
+ c.fake.wall-=172800;c.fake.tick=60000;c.syncNativeReceipt()
+ assert.equal(c.fake.submissions.length,2,'receipt retry continues after wall clock moves backwards')
+ c.fake.tick=120000;c.block(true);c.syncNativeReceipt()
+ assert.equal(c.fake.submissions.length,2,'existing busy gate still prevents transmission')
+})
+test('periodic signed system-timer wrap preserves the one-minute receipt interval',()=>{
+ const c=clockFixture({tick:2147483600})
+ c.syncNativeReceipt()
+ c.fake.tick=-2147483600;c.syncNativeReceipt()
+ assert.equal(c.fake.submissions.length,1)
+ c.fake.tick=-2147423696;c.syncNativeReceipt()
+ assert.equal(c.fake.submissions.length,2)
+})
