@@ -1,0 +1,42 @@
+name: Isolated Garmin Strength Pilot (compile only)
+on:
+  push:
+    branches: [qa/handgelenk-isolated-strength-pilot]
+    paths: ['handgelenk/nativwerk/strength-pilot-app/**', '.github/workflows/handgelenk-strength-pilot-isolated.yml']
+permissions:
+  contents: read
+jobs:
+  compile:
+    if: github.ref == 'refs/heads/qa/handgelenk-isolated-strength-pilot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify download, painted confirmation and no main-app writes
+        run: node --test handgelenk/nativwerk/strength-pilot-app/strength-pilot.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: DuckSoft/setup-connectiq-actions@3bf05012f67c01a983f6f81cc1823d7afc5dd28c
+        with:
+          sdk-version: '9.2.0'
+      - name: Compile isolated app for Fēnix 7 Pro and Venu 3S
+        working-directory: handgelenk/nativwerk/strength-pilot-app
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d "$RUNNER_TEMP/gg-strength-pilot.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$tmp/key.pem"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in "$tmp/key.pem" -out "$tmp/key.der" -nocrypt
+          for device in fenix7pro venu3s; do
+            mkdir -p "$tmp/$device"
+            monkeyc -f monkey.jungle -d "$device" -y "$tmp/key.der" -o "$tmp/$device/GG-Pilot.prg"
+            test -s "$tmp/$device/GG-Pilot.prg"
+          done
+          echo "Compile only. No simulator, device launch or Garmin Connect test. Nothing distributed."
