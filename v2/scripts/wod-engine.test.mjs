@@ -115,6 +115,6 @@ test('For Time keeps time as default and a rowing AMRAP may explicitly score dis
  assert.deepEqual(scoreForWodPart('For Time','For Time','none'),{type:'time',fields:['time']})
  const builder=readFileSync(new URL('../src/components/WodBuilder.jsx',import.meta.url),'utf8')
  assert.match(builder,/const previousDefault=scoreForWodFormat/)
- assert.match(builder,/scoreForWodPart\\(block\\.format,block\\.combinationMode/)
- assert.match(builder,/syncRowPrescription\\(raw\\)/)
+ assert.ok(builder.includes("scoreForWodPart(block.format,block.combinationMode||'For Time',block.scoreMode)"))
+ assert.ok(builder.includes('syncRowPrescription(raw)'))
 })
