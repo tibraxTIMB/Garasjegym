@@ -367,7 +367,9 @@ with sync_playwright() as pw:
                     assert "Chipper" in parts.inner_text() and "15:00" in parts.inner_text(), parts.inner_text()
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
-                    page.get_by_role("button",name="Legg til kompleks",exact=True).tap()
+                    extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
+                    extras.locator("summary").first.tap()
+                    extras.get_by_role("button",name="Legg til kompleks",exact=True).tap()
                     composer=page.get_by_role("dialog",name="Lag eige kompleks",exact=True)
                     choices=composer.locator(".gg-lean-complex-results button")
                     expect(choices.first).to_be_visible()
@@ -382,8 +384,7 @@ with sync_playwright() as pw:
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
                     assert "Chipper" in parts.inner_text()
 
-                    page.get_by_role("button",name="WOD-handlingar",exact=True).tap()
-                    page.get_by_role("button",name="Endra format",exact=True).tap()
+                    page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
                     page.get_by_role("button",name="AMRAP",exact=False).first.tap()
                     page.get_by_role("button",name="Bygg økta →",exact=True).tap()
                     page.get_by_role("button",name="WOD-handlingar",exact=True).tap()
