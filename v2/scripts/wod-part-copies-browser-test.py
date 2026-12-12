@@ -23,14 +23,14 @@ def run(page):
     button(page,"Alle i same intervall").tap()
     button(page.get_by_role("group",name="Intervall · hurtigval"),"4 min").tap()
     button(page.get_by_role("group",name="Tal intervall · hurtigval"),"4").tap()
-    button(page,"Bygg økta →").tap()
+    expect(button(page,"Legg til øving")).to_be_visible()
     add_complex(page)
-    button(page,"Ny del").tap()
+    button(page,"Ny øktdel").tap()
     page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
     expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
     settings=page.get_by_role("region",name="Oppsett for aktiv del")
     button(settings,"4 min").tap()
-    button(page,"Gjennomgang →").tap()
+    button(page,"Sjå WOD").tap()
 
     panel=page.locator("details").filter(has=page.get_by_text("Lagra øktdelar som eigne WOD-ar",exact=True))
     panel.locator("summary").tap()
@@ -45,9 +45,9 @@ def run(page):
     button(panel,"Vel alle").tap()
     save.tap()
     expect(panel.get_by_role("alert")).to_contain_text("legg til minst éi øving")
-    button(page.get_by_role("navigation",name="Framdrift i WOD-byggjaren"),"Bygg økta").tap()
+    button(page.locator(".gg-workspace-header"),"Tilbake").tap()
     add_complex(page)
-    button(page,"Gjennomgang →").tap()
+    button(page,"Sjå WOD").tap()
     if not panel.evaluate("(el) => el.open"):
         panel.locator("summary").tap()
     button(panel,"Vel alle").tap()
@@ -81,23 +81,23 @@ def four_amrap(page):
     button(page,"AMRAP").tap()
     button(page,"AMRAP-tid · endra tid").tap()
     button(page.get_by_role("group",name="Hurtigval i min"),"4").tap()
-    button(page,"Bygg økta →").tap()
+    expect(button(page,"Legg til øving")).to_be_visible()
     movements=("Power Clean","Dumbbell Hang Clean","Clean and Jerk","Front Squat")
     exercise(movements[0])
     for name in movements[1:]:
-        button(page,"Ny del").tap()
+        button(page,"Ny øktdel").tap()
         page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
         expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
         settings=page.get_by_role("region",name="Oppsett for aktiv del")
         button(settings,"4 min").tap()
         exercise(name)
     timeline=page.get_by_role("navigation",name="Delar i WOD-en")
-    expect(page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True)).to_have_count(1)
+    expect(page.get_by_role("button",name="Endra format og tid for Del B",exact=True)).to_have_count(1)
     for letter in "ABCD":
         expect(button(timeline,"Del "+letter+" · AMRAP")).to_have_count(1)
     button(timeline,"Del B · AMRAP").tap()
     if page.viewport_size["width"] <= 390:
-        geometry=page.locator(".gg-part-workbench").evaluate("""box => {
+        geometry=page.locator(".admin-create-form").evaluate("""box => {
           const bounds = node => node.getBoundingClientRect();
           const actions = [...box.querySelectorAll('.gg-exercise-actions > button')].map(bounds);
           const parts = [...box.querySelectorAll('.gg-part-chip > button')].map(bounds);
@@ -109,13 +109,13 @@ def four_amrap(page):
         assert geometry["rail"] <= 100 and geometry["rows"] == 1, geometry
         assert all(w >= 44 and h >= 44 for w,h in geometry["controls"]), geometry
         assert geometry["doseAt"] < 680, geometry
-    button(page,"Endra format og tid for aktiv del").tap()
+    button(page,"Endra format og tid for Del B").tap()
     advanced=page.get_by_role("dialog",name="Format og tid for øktdelen")
     expect(advanced.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
     expect(button(advanced,"Øktlengd · endra tid")).to_have_text("4")
     button(advanced,"Ferdig").tap()
     expect(button(timeline,"Del B · AMRAP")).to_have_attribute("aria-pressed","true")
-    button(page,"Gjennomgang →").tap()
+    button(page,"Sjå WOD").tap()
     panel=page.locator("details").filter(has=page.get_by_text("Lagra øktdelar som eigne WOD-ar",exact=True))
     panel.locator("summary").tap()
     for letter in "ABCD":
