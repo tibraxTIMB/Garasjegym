@@ -31,24 +31,28 @@ test('watch retains receipt until matching acknowledgement, not just HTTP succes
  assert.ok(f.indexOf('pending.equals(data["attemptId"])')<f.indexOf('App.Storage.setValue("hgNativeLaunch1",keep)'))
 })
 
-function clockFixture({wall=1796385600,tick=0}={}){
+function clockFixture({wall=1796385600,tick=0,rows=[{attemptId:"native-attempt",deviceId:"watch",url:"fixture"}]}={}){
  const source=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
- const block=source.slice(source.indexOf('var nativeReceiptPending'),source.indexOf('function nativeReceiptDone('))
+ const block=source.slice(source.indexOf('var nativeReceiptPending'),source.indexOf('function downloadNativePilot('))
  // Execute the actual watch callback with only Monkey C's collection/method syntax adapted.
  const js=block.replace(/\.toLong\(\)/g,'').replace(/(\d+)[lL]\b/g,'$1')
   .replace(/L\.Array/g,'Array').replace(/\s+as L\.Dictionary/g,'').replace(/\.size\(\)/g,'.length')
-  .replace(/r\["(deviceId|url)"\]\.equals\((\w+)\)/g,'(r["$1"]===$2)')
+  .replace(/L\.Dictionary/g,'Object')
+  .replace(/(r\["\w+"\]) instanceof L\.String/g,'typeof $1==="string"').replace(/\.length\(\)/g,'.length')
+  .replace(/(r\["\w+"\]|pending|deviceId|endpoint)\.equals\(([^)]+)\)/g,'eq($1,$2)')
+  .replace(/\.add\(/g,'.push(')
   .replace('method(:nativeReceiptDone)','null')
  const fake={wall,tick,submissions:[]}
- const newClock=new Function('App','Time','Sys','request',`
+ const newClock=new Function('App','Time','Sys','request','Ui','eq',`
   var busy=false,token='fake-paired',deviceId='watch',endpoint='fixture',authDenied=false,status='';
   ${js}
-  return {syncNativeReceipt,block(v){busy=v;}};
+  return {syncNativeReceipt,nativeReceiptDone,block(v){busy=v;}};
  `)
- const execution=newClock({Storage:{getValue(key){assert.equal(key,'hgNativeLaunch1');return [{attemptId:'native-attempt',deviceId:'watch',url:'fixture'}]}}},
+ let saved=rows
+ const execution=newClock({Storage:{getValue(key){assert.equal(key,'hgNativeLaunch1');return saved},setValue(key,value){assert.equal(key,'hgNativeLaunch1');saved=value}}},
    {now(){return {value(){return fake.wall}}}}, {getTimer(){return fake.tick}},
-   (action,value)=>{fake.submissions.push([action,value.attemptId]);return true})
- return {...execution,fake}
+   (action,value)=>{fake.submissions.push([action,value.attemptId]);return true},{requestUpdate(){}},(a,b)=>{assert.notEqual(a,null);assert.notEqual(a,undefined);return a===b})
+ return {...execution,fake,stored:()=>saved}
 }
 test('wall-clock corrections cannot delay or accelerate native strength receipt retry',()=>{
  const c=clockFixture()
@@ -68,4 +72,44 @@ test('periodic signed system-timer wrap preserves the one-minute receipt interva
  assert.equal(c.fake.submissions.length,1)
  c.fake.tick=-2147423696;c.syncNativeReceipt()
  assert.equal(c.fake.submissions.length,2)
+})
+
+test('an unreadable receipt cannot block a later actual strength receipt or its acknowledgement',()=>{
+ const foreign={attemptId:'other',deviceId:'different-watch',url:'fixture'}
+ const malformed={deviceId:'watch',url:'fixture'}
+ const valid={attemptId:'native-attempt',deviceId:'watch',url:'fixture'}
+ const recovery=clockFixture({rows:[null,malformed,foreign,valid,27]})
+ recovery.syncNativeReceipt()
+ assert.deepEqual(recovery.fake.submissions,[['nativeReceipt','native-attempt']])
+ recovery.nativeReceiptDone(200,{received:true,attemptId:'mismatch',deviceId:'watch'})
+ assert.deepEqual(recovery.stored(),[null,malformed,foreign,valid,27])
+ recovery.fake.tick=60000;recovery.syncNativeReceipt()
+ recovery.nativeReceiptDone(200,{received:true,attemptId:'native-attempt',deviceId:'watch'})
+ assert.deepEqual(recovery.stored(),[null,malformed,foreign,27])
+ recovery.fake.tick=120000;recovery.syncNativeReceipt()
+ assert.equal(recovery.fake.submissions.length,2)
+})
+
+test('start reaches the native Garmin player despite an older unreadable receipt',()=>{
+ const source=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
+ const launch=source.slice(source.indexOf('function launchNativeWorkout('),source.indexOf('var nativeReceiptPending'))
+  .replace(/L\.Array/g,'Array').replace(/L\.Dictionary/g,'Object')
+  .replace(/(old\["attemptId"\]) instanceof L\.String/g,'typeof $1==="string"')
+  .replace(/ as (Array|Object)/g,'').replace(/\.size\(\)/g,'.length')
+  .replace(/\.add\(/g,'.push(').replace(/old\["attemptId"\]\.equals\(attempt\)/g,'(old["attemptId"]===attempt)')
+  .replace(/\{("version"=>.*?)\}\);/s,(_,fields)=>'{'+fields.replaceAll('=>',':')+'});')
+ const old=[null,{attemptType:'unreadable'}],attempts=[]
+ let saved=old
+ const run=new Function('App','Time','Sys','Ui',`
+  var nativeWorkout={toIntent(){return "native-strength"}};var nativePlanId="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  var endpoint="fixture",deviceId="watch",status="";
+  var day=()=>"2026-12-04",nativeWorkoutReady=()=>true;
+  ${launch}
+  return launchNativeWorkout;
+ `)({Storage:{getValue(){return saved},setValue(k,v){saved=v}}},{now(){return{value:()=>1796385600}}},
+  {exitTo(v){attempts.push(v)}},{requestUpdate(){}})
+ run({planId:'a'.repeat(32)})
+ assert.deepEqual(attempts,['native-strength'])
+ assert.deepEqual(saved.slice(0,2),old)
+ assert.equal(saved[2].attemptId,'a'.repeat(32)+'-1796385600')
 })

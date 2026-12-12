@@ -121,7 +121,7 @@ class Bruecke {
             }
             if(receipts.size()>=12){status="Garmin: synk kvitteringar";Ui.requestUpdate();return;}
             var attempt=p["planId"]+"-"+now.toString();
-            for(var i=0;i<receipts.size();i+=1){var old=receipts[i] as L.Dictionary;if(old["attemptId"].equals(attempt)){status="Garmin: start registrert";Ui.requestUpdate();return;}}
+            for(var i=0;i<receipts.size();i+=1){var old=receipts[i];if(old instanceof L.Dictionary&&old["attemptId"] instanceof L.String&&old["attemptId"].equals(attempt)){status="Garmin: start registrert";Ui.requestUpdate();return;}}
             receipts.add({"version"=>1,"attemptId"=>attempt,"planId"=>p["planId"],"deviceId"=>deviceId,"url"=>endpoint,"launchEpoch"=>now,"workoutDate"=>day(),"restSeconds"=>60,"workoutName"=>"GG "+p["planId"].substring(0,12),"state"=>"launch-intent"});
             App.Storage.setValue("hgNativeLaunch1",receipts);
         }catch(e){status="Garmin: kvittering feila";Ui.requestUpdate();return;}
@@ -156,7 +156,9 @@ class Bruecke {
             var rows=App.Storage.getValue("hgNativeLaunch1");
             if(!(rows instanceof L.Array)){return;}
             for(var i=0;i<rows.size();i+=1){
-                var r=rows[i] as L.Dictionary;
+                var r=rows[i];
+                // Keep unknown rows intact, but do not let one block the rest of the queue.
+                if(!(r instanceof L.Dictionary)||!(r["deviceId"] instanceof L.String)||!(r["url"] instanceof L.String)||!(r["attemptId"] instanceof L.String)||r["attemptId"].length()==0){continue;}
                 if(!r["deviceId"].equals(deviceId)){continue;}
                 if(!r["url"].equals(endpoint)){continue;}
                 nativeReceiptPending=r["attemptId"];
@@ -179,8 +181,8 @@ class Bruecke {
             var rows=App.Storage.getValue("hgNativeLaunch1");var keep=[];
             if(!(rows instanceof L.Array)){return;}
             for(var i=0;i<rows.size();i+=1){
-                var r=rows[i] as L.Dictionary;
-                if(pending.equals(r["attemptId"])&&deviceId.equals(r["deviceId"])&&endpoint.equals(r["url"])){continue;}
+                var r=rows[i];
+                if(r instanceof L.Dictionary&&pending.equals(r["attemptId"])&&deviceId.equals(r["deviceId"])&&endpoint.equals(r["url"])){continue;}
                 keep.add(r);
             }
             App.Storage.setValue("hgNativeLaunch1",keep);status="Garmin: kvittering sendt";
