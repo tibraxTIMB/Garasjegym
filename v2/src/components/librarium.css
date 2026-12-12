@@ -102,3 +102,29 @@
 .wod-library-page .librarium-list .librarium-tile{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-items:center}
 .wod-library-page .librarium-list .gg-wod-tile-actions{border-top:0;border-left:1px solid #394452;gap:0;padding:0}
 .wod-library-page .librarium-list .librarium-tile .librarium-open{padding-right:8px!important}
+
+/* LIBRARIUM KOMPAKT: fixed slots, word-safe clipping and independent touch targets. */
+.wod-library-page .librarium-grid:not(.librarium-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(min-width:800px){.wod-library-page .librarium-grid:not(.librarium-list){grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wod-library-page .librarium-tile.gg-micro-card{container-type:inline-size;position:relative;height:150px;min-height:150px;max-height:150px;display:block;box-sizing:border-box;border-radius:9px;background:#192433}
+.wod-library-page .gg-micro-card .librarium-open{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:14px 30px 26px 14px minmax(0,1fr)!important;align-content:start!important;gap:2px!important;height:100%!important;min-height:0!important;max-height:100%!important;min-width:0!important;padding:6px 7px 0!important;text-align:left!important;overflow:hidden}
+.gg-micro-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;font-size:10px;line-height:14px;white-space:nowrap}
+.gg-micro-format{color:var(--tone);font-weight:750;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gg-micro-time{flex:none;color:#edf2f8;font-weight:700;font-variant-numeric:tabular-nums}
+.wod-library-page .gg-micro-card .librarium-name{font-size:14px!important;line-height:15px!important;max-height:30px!important;word-break:normal!important;overflow-wrap:normal!important;white-space:normal!important;align-self:start;overflow:hidden!important}
+.gg-micro-ex{font-size:11px;line-height:13px;color:#dce5f1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:normal;overflow-wrap:normal;min-width:0}
+.gg-micro-focus{font-size:10px;line-height:14px;color:#f0b778;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gg-micro-bottom{align-self:end;display:flex;align-items:center;min-height:44px;height:44px;padding-right:88px;box-sizing:border-box;border-top:1px solid #394452;gap:2px;min-width:0;overflow:hidden}
+.gg-micro-gear{color:#c5d2df;min-width:0;flex:1;overflow:hidden}
+.gg-gear-cap{display:none;gap:2px;align-items:center;white-space:nowrap}
+.gg-gear-cap-1{display:flex}
+.gg-gear-cap svg{flex:none;width:17px;height:17px}
+.gg-gear-extra,.gg-gear-empty{font-size:10px;font-weight:700;color:#c5d2df}
+.gg-micro-flags{display:flex;align-items:center;gap:1px;flex:none;color:#e0c47b;font-size:9px}
+@container (min-width:145px){.gg-gear-cap-1{display:none}.gg-gear-cap-2{display:flex}}
+@container (min-width:174px){.gg-gear-cap-2{display:none}.gg-gear-cap-3{display:flex}}
+@container (min-width:203px){.gg-gear-cap-3{display:none}.gg-gear-cap-4{display:flex}}
+.wod-library-page .gg-micro-card .gg-wod-tile-actions{position:absolute;bottom:0;right:0;display:flex;gap:0;padding:0;border:0;background:#202c3b;height:44px}
+.wod-library-page .gg-micro-card .gg-wod-tile-actions button{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+.wod-library-page .gg-micro-card .gg-favorite-toggle{color:#d2ae72}
+.wod-library-page .gg-micro-card .gg-wod-tile-actions button:focus-visible{outline:2px solid #f1c46d;outline-offset:-3px}
