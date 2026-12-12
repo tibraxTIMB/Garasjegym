@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+import {createNativeDownloadHandler} from './native-download.mjs'
+import pilot from './pilot.json' with {type:'json'}
 const s=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf8')
 const from=s.indexOf('        } else if(screen==13||screen==16){')
 const to=s.indexOf('        } else if(screen==14){',from)
@@ -71,4 +74,44 @@ test('Bridge fallback is scoped to the current workout and download state',()=>{
   assert.equal(hint('bench','Garmin: '+reason,false,false,false),'Garmin styrke · meny')
  }
  assert.equal(hint('bench','Garmin: styrke klar',false,true,true),'Garmin klar · meny')
+})
+
+
+test('a stale strength download asks to update the library, not switch training mode',async()=>{
+ const planId='a'.repeat(32),shadow='b'.repeat(32)
+ const date='2026-12-04'
+ const plan={planId,version:1,title:'Bench',format:'Strength',parts:[{format:'Strength',mode:6,warm:false,transition:0,items:[{id:pilot.steps[0].exerciseId,reps:5,sets:3,kg:20}]}]}
+ let page=[plan],error=null
+ const bridge={plans:async()=>{if(error)throw Object.assign(Error('fixture'),{status:error});return {plans:page}}}
+ const get=createNativeDownloadHandler({bridge,enabled:true,clock:()=>Date.parse(date+'T12:00:00Z')})
+ const request=()=>get(new Request('https://example.invalid/native-fit?planId='+planId+'&day='+date+'&level=rx&variant=common&offset=0&restSeconds=60',{headers:{Authorization:'Bearer '+'A'.repeat(43)}}))
+ assert.equal((await request()).status,200)
+ page=[{...plan,planId:shadow}]
+ const old=await request()
+ assert.equal(old.status,404);assert.equal((await old.arrayBuffer()).byteLength,0)
+ const source=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
+ const hint=source.slice(source.indexOf('    function nativeWorkoutHint('),source.indexOf('    function nativeWorkoutEligible('))
+ const done=source.slice(source.indexOf('    function nativeWorkoutDone('),source.indexOf('    function launchNativeWorkout('))
+  .replace('code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void','code,data)')
+ const context=vm.createContext({
+  nativeRequestedId:{equals:x=>x===planId},nativeResponseCurrent:()=>true,
+  nativeWorkoutReady:()=>false,nativeWorkoutEligible:()=>true,
+  Ui:{requestUpdate(){}},Pc:{Iterator:class {}},nativeWorkout:null,nativePlanId:null,busy:true,status:'',planId,shadow,
+ })
+ vm.runInContext('String.prototype.equals=function(x){return this==x};String.prototype.find=String.prototype.indexOf;'+hint+done,context)
+ vm.runInContext('nativeWorkoutDone(404,null)',context)
+ assert.equal(context.busy,false)
+ assert.equal(context.nativePlanId,null)
+ assert.equal(vm.runInContext('nativeWorkoutHint({planId})',context),'Hent økter på nytt')
+ assert.equal(vm.runInContext('nativeWorkoutHint({planId:shadow})',context),'Garmin styrke · meny')
+ assert.ok(visible(frame({hint:'Hent økter på nytt'}),'Hent økter på nytt'))
+ for(const code of [409,422,503]){
+  error=code===422?null:code
+  page=[{...plan,format:'AMRAP'}]
+  assert.equal((await request()).status,code)
+  vm.runInContext('nativeWorkoutDone('+code+',null)',context)
+  assert.equal(vm.runInContext('nativeWorkoutHint({planId})',context),'Bruk Start økt')
+ }
+ page=[plan];error=null
+ assert.equal((await request()).status,200)
 })
