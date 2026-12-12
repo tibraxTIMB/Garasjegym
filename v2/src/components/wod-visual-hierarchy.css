@@ -217,3 +217,38 @@ html .gg-studio-v2.gg-three-stage-2:has(.gg-compact-dose-row) .gg-exercise-actio
  html .gg-studio-v2.gg-three-stage .gg-sixstep-header>div:first-child{flex:0 0 auto!important}
  html .gg-studio-v2.gg-three-stage .gg-sixstep-header .gg-mobile-step-nav{flex:1!important}
 }
+
+/* The part rail belongs to the workspace, not a wizard stage. Its overflow
+   stays inside the rail, with the Add control always visible. */
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline{
+ display:flex!important;align-items:stretch;gap:6px;width:100%;min-width:0;max-width:100%;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline>.gg-logical-parts{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;
+ flex:1 1 0;min-width:0;width:auto!important;gap:6px!important;scrollbar-width:thin;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip{
+ flex:0 0 auto!important;width:auto!important;min-width:84px!important;max-width:180px!important;
+ border:0!important;padding:0!important;align-items:stretch!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center;
+ min-width:84px!important;min-height:64px!important;padding:5px 8px!important;gap:2px!important;
+ border:1px solid var(--wod-hairline)!important;border-radius:8px!important;background:transparent!important;
+ box-shadow:none!important;color:inherit!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child[data-complete=true]:not(.active){border-color:#659c78!important;color:#b6e6c4!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child.active{
+ border-color:var(--wod-focus)!important;background:rgba(255,147,64,.12)!important;color:#ffbb87!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child b{font-size:16px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child span{font-size:12px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child small{font-size:10px!important;white-space:normal!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-new-part{
+ flex:0 0 44px;width:44px;min-height:44px;background:transparent;border:1px dashed var(--wod-focus);border-radius:8px;color:var(--wod-focus)
+}
+html .gg-studio-v2.gg-three-stage-0 .wizard-selected-stage,
+html .gg-studio-v2.gg-three-stage-0 .wizard-dose-stage{display:block!important;min-height:0!important;max-width:100%;padding:0!important}
+html .gg-studio-v2.gg-three-stage-0 .gg-exercise-actions>button.wod-open-library{width:100%;min-height:48px!important}
+html .gg-studio-v2.gg-three-stage .gg-lean-setup-secondary{min-width:0}
