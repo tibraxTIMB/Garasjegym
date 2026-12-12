@@ -101,7 +101,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  if(amrap.length===1&&!amrap[0].score&&workout.score_rounds!=null&&workout.score_reps!=null){
   amrap[0].score={roundsCompleted:Number(workout.score_rounds),extra_reps:Number(workout.score_reps),legacy:true}
  }
- return {sections,unassigned:exercises.filter((_,i)=>!used.has(i)),unassignedComplex:complex.filter((_,i)=>!usedComplex.has(i)),showOverall:!amrap.some(p=>p.score&&p.score.roundsCompleted!=null&&p.score.extra_reps!=null),level:data.prescription_level||null}
+ return {sections,unassigned:exercises.filter((_,i)=>!used.has(i)),unassignedComplex:complex.filter((_,i)=>!usedComplex.has(i)),showOverall:!sections.some(p=>p.deathByTotals||p.format==='Death By'&&p.score?.roundsCompleted!=null)&&!amrap.some(p=>p.score&&p.score.roundsCompleted!=null&&p.score.extra_reps!=null),level:data.prescription_level||null}
 }
 
 const measured=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0
