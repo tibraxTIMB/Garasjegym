@@ -1,5 +1,6 @@
 // N05: inspect a real native strength recording, without writing to Garmin.
 import {scanOriginalFit} from '../integration/eisenbruecke/b19-fit.mjs'
+import {nativeActivityId} from './native-activity-id.mjs'
 import catalogue from '../integration/eisenbruecke/e01-catalogue.json' with {type:'json'}
 
 const read=(row,field,size)=>{
@@ -58,10 +59,10 @@ export function inspectNativeRows(rows,plan,exerciseCatalogue=catalogue){
  return {status:!active.length?'no-native-active-sets':differences.length?'native-sets-present-review':'native-sets-match-plan',writes:0,plannedSets:expected.length,activeSets:active.length,restSets:rests.length,heartRateRecords,differences,active,rests}
 }
 export async function readNativeActivity({reader,activityId,plan}){
- const id=String(activityId)
- if(!/^[1-9][0-9]{0,19}$/.test(id))throw Error('Invalid activity ID')
+ const id=nativeActivityId(activityId)
+ if(id===null)throw Error('Invalid activity ID')
  const detail=await reader.get(id)
- if(String(detail?.activityId)!==id)throw Error('Activity identity mismatch')
+ if(nativeActivityId(detail?.activityId)!==id)throw Error('Activity identity mismatch')
  const original=await reader.downloadOriginal(id)
  return inspectNativeRows(scanOriginalFit(original),plan)
 }

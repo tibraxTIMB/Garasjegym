@@ -23,3 +23,25 @@ test('absent SET data and incorrect activity classification are not successful',
 test('readback refuses mismatched ID without downloading',async()=>{
  let called=0;await assert.rejects(readNativeActivity({activityId:'123',plan,reader:{get:async()=>({activityId:124}),downloadOriginal:async()=>{called++}}}),/identity mismatch/);assert.equal(called,0)
 })
+
+test('readback rejects coercible and unsafe request IDs before consulting Garmin',async()=>{
+ let lookups=0
+ const reader={get:async()=>{lookups++;return {activityId:'123'}},downloadOriginal:async()=>{throw Error('unexpected download')}}
+ for(const activityId of [['123'],{toString:()=> '123'},9007199254740992,123n,'001']){
+  await assert.rejects(readNativeActivity({activityId,plan,reader}),/Invalid activity ID/)
+ }
+ assert.equal(lookups,0)
+})
+test('readback requires an exact detail ID and preserves long decimal IDs',async()=>{
+ let downloads=0
+ const read=(activityId,detailId)=>readNativeActivity({activityId,plan,reader:{
+  get:async id=>{assert.equal(id,String(activityId));return {activityId:detailId}},
+  downloadOriginal:async id=>{assert.equal(id,String(activityId));downloads++;throw Error('fixture download reached')},
+ }})
+ await assert.rejects(read('123',['123']),/identity mismatch/)
+ await assert.rejects(read('9007199254740992',9007199254740992),/identity mismatch/)
+ assert.equal(downloads,0)
+ await assert.rejects(read(123,'123'),/fixture download reached/)
+ await assert.rejects(read('9007199254740993','9007199254740993'),/fixture download reached/)
+ assert.equal(downloads,2)
+})

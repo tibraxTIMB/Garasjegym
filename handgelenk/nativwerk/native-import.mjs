@@ -1,16 +1,12 @@
 // N10: read-only native result reconciliation. No database or Garmin mutation.
 import {createHash} from 'node:crypto'
+import {nativeActivityId} from './native-activity-id.mjs'
 import {scanOriginalFit} from '../integration/eisenbruecke/b19-fit.mjs'
 import {inspectNativeRows} from './native-readback.mjs'
 import {prepareNativeWatchPlan} from './watch-plan-fit.mjs'
 const epoch=631065600
 const validId=id=>typeof id==='string'&&/^[1-9][0-9]{0,19}$/.test(id)
-// Some trusted Garmin/legacy adapters return safe integers; never coerce
-// arrays, objects or unsafe numbers that may represent a different activity.
-export function nativeActivityId(value){
- if(validId(value))return value
- return Number.isSafeInteger(value)&&value>0?String(value):null
-}
+export {nativeActivityId} from './native-activity-id.mjs'
 const matchesExisting=(entry,binding)=>entry?.ownerId===binding.ownerId&&
  (nativeActivityId(entry.activityId)===binding.activityId||entry.attemptId===binding.attemptId)
 const whole=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max
