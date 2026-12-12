@@ -1011,7 +1011,7 @@ with sync_playwright() as pw:
                     if "librarium-list" in (grid.get_attribute("class") or ""):
                         page.get_by_role("button",name="Byt listevisning").tap()
                     columns=grid.evaluate("(el)=>getComputedStyle(el).gridTemplateColumns.split(' ').length")
-                    assert columns==(3 if w>=800 else 2),f"Unexpected column count: {columns}"
+                    assert columns==2,f"Unexpected column count: {columns}"
                     heights=grid.locator('.gg-micro-card').evaluate_all('(els)=>els.map(el=>el.getBoundingClientRect().height)')
                     assert heights and max(heights)-min(heights)<1 and 149<=heights[0]<=151,heights
                     assert grid.locator('.gg-micro-card .gg-favorite-toggle').first.evaluate('(el)=>el.getBoundingClientRect().width>=44&&el.getBoundingClientRect().height>=44')

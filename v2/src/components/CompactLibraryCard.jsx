@@ -35,15 +35,18 @@ function GearStrip({gear}){
 export default function CompactLibraryCard({wod,color,daily,favorite,favoriteBusy,onOpen,onFavorite,onActions,privateWod,benchmark,planned}){
  const info=compactWodInfo(wod)
  const focus=info.primary.length?info.primary.join(' · '):info.mobility?'Mobilitet':info.unknown.length?'Muskelprofil manglar':'Ikkje spesifisert'
+ const upper=info.primary.filter(x=>['Bryst','Skuldrer','Rygg','Armar'].includes(x))
+ const lower=info.primary.filter(x=>['Hofte','Bein'].includes(x))
+ const compactFocus=info.primary.length>3?[upper.length>1?'Overkropp':upper[0],info.primary.includes('Kjerne')?'Kjerne':null,lower.length>1?'Hofte/bein':lower[0]].filter(Boolean).join(' · '):focus
  const fullFocus=focus+(info.secondary.length?' | Sekundært: '+info.secondary.join(', '):'')+(info.unknown.length?' | Ufullstendig profil: '+info.unknown.join(', '):'')
  const ex=info.names.slice(0,2).join(' · ')+(info.names.length>2?' +'+(info.names.length-2):'')
  return <article className={'librarium-tile gg-micro-card tone-'+color}>
   <button type="button" className="librarium-open" onClick={onOpen} aria-label={'Opna WOD-kort: '+wod.name} title={wod.name}>
-   <span className="gg-micro-top"><span className="gg-micro-format" title={info.formats}>{info.formats}</span><span className="gg-micro-time">{info.minutes===null?'–':info.minutes+' min'}</span></span>
+   <span className="gg-micro-top"><span className="gg-micro-format" title={info.formats}>{info.formats}</span><span className="gg-micro-flags">{daily&&<CalendarDays size={12} aria-label="Dagens WOD"/>}{privateWod&&<EyeOff size={12} aria-label="Upublisert"/>}{planned&&<BookOpen size={12} aria-label="Treningsplan"/>}{benchmark&&<span title="Benchmark">PR</span>}</span><span className="gg-micro-time">{info.minutes===null?'–':info.minutes+' min'}</span></span>
    <strong className="librarium-name">{wod.name}</strong>
    <span className="gg-micro-ex" title={info.names.join(' · ')}>{ex||'Øvingar ikkje spesifiserte'}</span>
-   <span className="gg-micro-focus" title={fullFocus}>{focus}</span>
-   <span className="gg-micro-bottom"><GearStrip gear={info.gear}/><span className="gg-micro-flags">{daily&&<CalendarDays size={12} aria-label="Dagens WOD"/>}{privateWod&&<EyeOff size={12} aria-label="Upublisert"/>}{planned&&<BookOpen size={12} aria-label="Treningsplan"/>}{benchmark&&<span title="Benchmark">PR</span>}</span></span>
+   <span className="gg-micro-focus" title={fullFocus}>{compactFocus}</span>
+   <span className="gg-micro-bottom"><GearStrip gear={info.gear}/></span>
   </button>
   <div className="gg-wod-tile-actions"><button type="button" className="gg-favorite-toggle" aria-label={(favorite?'Fjern favoritt: ':'Merk som favoritt: ')+wod.name} aria-pressed={favorite} disabled={favoriteBusy} onClick={onFavorite}><Star size={21} fill={favorite?'currentColor':'none'}/></button><button type="button" className="librarium-more" aria-label={'Handlingar: '+wod.name} onClick={onActions}><MoreHorizontal size={19}/></button></div>
  </article>
