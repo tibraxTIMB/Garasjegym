@@ -10,6 +10,11 @@ INVALID="Intervall må vera frå 0:05 til 60:00, i heile sekund."
 def button(page,text):
     return page.get_by_role("button",name=text,exact=True)
 
+def open_extras(page):
+    extras=page.get_by_role('region',name='Neste WOD-del').locator('details.gg-wod-extra-actions')
+    if not extras.evaluate('(el) => el.open'): extras.locator('summary').first.tap()
+    return extras
+
 def setup(page,interval,rounds):
     button(page,"EMOM").tap()
     button(page,"Alle i same intervall").tap()
@@ -33,15 +38,16 @@ def standalone(page):
 def composite(page):
     setup(page,"2 min",8)
     button(page,"Bygg økta →").tap()
-    button(page,"Legg til kompleks").tap()
+    button(open_extras(page),"Legg til kompleks").tap()
     picker=page.get_by_role("dialog",name="Lag eige kompleks")
     for name in ("Power Clean","Dumbbell Hang Clean","Clean and Jerk"):
         picker.get_by_role("searchbox").fill(name)
         button(picker,"+ "+name).tap()
     button(picker,"Legg til kompleks · 3 øvingar").tap()
-    button(page,"Legg til oppvarming").tap()
+    button(open_extras(page),"Hent oppvarming").tap()
     button(page.get_by_role("dialog",name="Vel lagra oppvarming"),"Blitz Herz").tap()
-    button(page,"Endra format og tid for Del A").tap()
+    page.get_by_role("navigation",name="Delar i WOD-en").get_by_role("button",name="Del A · EMOM",exact=True).tap()
+    button(page,"Endra format og tid for aktiv del").tap()
     dialog=page.get_by_role("dialog",name="Format og tid for øktdelen")
     expect(button(dialog,"Alle i same intervall")).to_have_attribute("aria-pressed","true")
     dialog.get_by_label("Minutt",exact=True).fill("0")
