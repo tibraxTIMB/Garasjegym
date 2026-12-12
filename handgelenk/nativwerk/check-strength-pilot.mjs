@@ -2,7 +2,7 @@
 import {readFileSync,statSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {scanFit} from '../integration/eisenbruecke/b19-fit.mjs'
+import {scanOriginalFit} from '../integration/eisenbruecke/b19-fit.mjs'
 import {inspectNativeRows} from './native-readback.mjs'
 import pilot from './pilot.json' with {type:'json'}
 
@@ -18,7 +18,7 @@ export function checkStrengthPilot(bytes,secondReps,secondKg){
   !Number.isFinite(secondKg)||secondKg<0||secondKg>453.5||!Number.isInteger(secondKg*16)||
   secondReps===5&&secondKg===22.5)return stop('record-a-deliberately-edited-second-set')
  let rows
- try{rows=scanFit(bytes).filter(r=>!r.definition)}catch{return stop('invalid-or-unsupported-original-fit')}
+ try{rows=scanOriginalFit(bytes).filter(r=>!r.definition)}catch{return stop('invalid-or-unsupported-original-fit')}
  const ids=rows.filter(r=>r.global===0)
  if(ids.length!==1||uint(ids[0],0,1)!==4)return stop('original-must-be-an-activity-fit-not-the-workout-file')
  const sessions=rows.filter(r=>r.global===18)

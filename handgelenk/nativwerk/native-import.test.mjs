@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {fitCRC} from '../integration/eisenbruecke/b19-fit.mjs'
 import {previewNativeImport,prepareNativeImport} from './native-import.mjs'
 import pilot from './pilot.json' with {type:'json'}
 import catalogue from '../integration/eisenbruecke/e01-catalogue.json' with {type:'json'}
@@ -74,8 +75,14 @@ test('official SDK encoded strength FIT with padded exercise codes preserves per
  const decoder=new Decoder(Stream.fromByteArray(Array.from(bytes)))
  assert.equal(decoder.checkIntegrity(),true)
  assert.deepEqual(decoder.read({convertTypesToStrings:false,convertDateTimesToDates:false}).errors,[])
- const result=await prepareNativeImport({reader:{get:async()=>({activityId:123}),downloadOriginal:async()=>bytes},binding,watchPlan,existing:[]})
- assert.equal(result.status,'native-import-preview')
- assert.equal(result.writes,0)
- assert.deepEqual(result.performed.map(s=>[s.offsetSeconds,s.reps,s.loadKg]),actual)
+ const header=Buffer.from(bytes.subarray(0,12));header[0]=12
+ const legacy=Buffer.concat([header,bytes.subarray(14,-2),Buffer.alloc(2)])
+ legacy.writeUInt16LE(fitCRC(legacy.subarray(0,-2)),legacy.length-2)
+ for(const file of [bytes,legacy]){
+  assert.equal(new Decoder(Stream.fromByteArray(file)).checkIntegrity(),true)
+  const result=await prepareNativeImport({reader:{get:async()=>({activityId:123}),downloadOriginal:async()=>file},binding,watchPlan,existing:[]})
+  assert.equal(result.status,'native-import-preview')
+  assert.equal(result.writes,0)
+  assert.deepEqual(result.performed.map(s=>[s.offsetSeconds,s.reps,s.loadKg]),actual)
+ }
 })

@@ -1,5 +1,5 @@
 // N05: inspect a real native strength recording, without writing to Garmin.
-import {scanFit} from '../integration/eisenbruecke/b19-fit.mjs'
+import {scanOriginalFit} from '../integration/eisenbruecke/b19-fit.mjs'
 import catalogue from '../integration/eisenbruecke/e01-catalogue.json' with {type:'json'}
 
 const read=(row,field,size)=>{
@@ -63,5 +63,5 @@ export async function readNativeActivity({reader,activityId,plan}){
  const detail=await reader.get(id)
  if(String(detail?.activityId)!==id)throw Error('Activity identity mismatch')
  const original=await reader.downloadOriginal(id)
- return inspectNativeRows(scanFit(original),plan)
+ return inspectNativeRows(scanOriginalFit(original),plan)
 }

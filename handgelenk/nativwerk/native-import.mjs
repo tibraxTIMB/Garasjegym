@@ -1,6 +1,6 @@
 // N10: read-only native result reconciliation. No database or Garmin mutation.
 import {createHash} from 'node:crypto'
-import {scanFit} from '../integration/eisenbruecke/b19-fit.mjs'
+import {scanOriginalFit} from '../integration/eisenbruecke/b19-fit.mjs'
 import {inspectNativeRows} from './native-readback.mjs'
 import {prepareNativeWatchPlan} from './watch-plan-fit.mjs'
 const epoch=631065600
@@ -53,7 +53,7 @@ export async function prepareNativeImport({reader,binding,watchPlan,existing}){
  let bytes,rows
  try{
   bytes=await reader.downloadOriginal(binding.activityId)
-  rows=scanFit(bytes)
+  rows=scanOriginalFit(bytes)
  }catch{return stop('original-fit-unavailable-or-unsupported')}
  const ids=rows.filter(r=>!r.definition&&r.global===0)
  if(ids.length!==1||read(ids[0],0,1)!==4)return stop('original-not-activity-fit')
