@@ -164,8 +164,9 @@ class Uhrwerk {
         state=0; accumulated=0; anchor=0; laps=[]; exactCap=-1; finalRest=true;
         lastLap=-5000; lastSlot=-1; lastPhase=-1; prep=false;
     }
-    function registerLap(now) {
-        if (state!=1 || prep || tickDelta(now,lastLap)<2000 || (limit()>0 && elapsed(now)>=limit())) { return false; }
+    function registerLap(now) { return registerLapAfter(now,2000); }
+    function registerLapAfter(now,minimumGap) {
+        if (state!=1 || prep || tickDelta(now,lastLap)<minimumGap || (limit()>0 && elapsed(now)>=limit())) { return false; }
         if (laps.size()>=120) { return false; }
         var sec=idiv(elapsed(now),1000);if(laps.size()>0&&sec<=laps[laps.size()-1]){return false;}
         laps.add(sec); lastLap=now; return true;
@@ -968,9 +969,13 @@ class HandgelenkView extends Ui.View {
         if(engine.state!=1||program.totalSets()>=60||program.part()["warm"]||!program.repsKnown){vibrate(3);return;}
         var boundedMulti=engine.mode==6&&program.part()["items"].size()>1&&program.plannedStrengthRemaining()!=null;
         if((boundedMulti||engine.mode==6&&timedStrength())&&program.remainingSets()==0){vibrate(3);return;}
-        if(!engine.registerLap(Sys.getTimer())){vibrate(3);return;}
+        var measured=setTiming!=null&&timedStrength();
+        var now=Sys.getTimer();
+        // Timed strength already required a distinct start and one measured second.
+        // Ordinary laps keep their two-second accidental-press protection.
+        if(!(measured?engine.registerLapAfter(now,1000):engine.registerLap(now))){if(measured){setTiming=null;}vibrate(3);return;}
         program.confirmSet();
-        if(setTiming!=null&&timedStrength()){program.rows[program.rows.size()-1]["timing"]=setTiming;}
+        if(measured){program.rows[program.rows.size()-1]["timing"]=setTiming;}
         clearSetTiming();fit.lapWithDetail(program.lapText());program.advanceSet();
         if(boundedMulti&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         checkpoint();screen=2;vibrate(storageOk?8:3);
