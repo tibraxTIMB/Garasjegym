@@ -89,7 +89,10 @@ with sync_playwright() as pw:
   page.get_by_role('button',name='Sjå WOD',exact=True).click()
   assert page.locator('.gg-sixstep-header small').inner_text()=='Førehandsvising'
   assert page.get_by_role('button',name='Lagra privat og start økta →',exact=True).count()==0
-  page.get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
+  page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
+  assert not page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
+  assert rows.count()==2
+  page.locator('.gg-workspace-save-actions').get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
   try:
    page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0",timeout=10000)
   except Exception:
