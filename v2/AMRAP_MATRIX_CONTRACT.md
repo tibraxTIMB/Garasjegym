@@ -8,3 +8,5 @@ AMRAP er framleis AMRAP. Vanleg AMRAP har ingen matrix-verdi. Ingen ny tidsmodus
 - Resultat: bruk amrapMatrixScore for total og per øving, med faktisk registrerte rundar + ekstra reps. Aldri fast rundesum for varierande plan. Dosert vekt er ikkje bevis for faktisk brukt vekt; ikkje automatisk PR.
 - Test minst éi ulik rundelengd, ein runderepetisjon, delvis siste runde, angre, sluttid, opning av historikk, kopi og eksisterande AMRAP utan Matrix.
 Denne pakken inneheld berre rundemotor og einingstest. UI, schema/hydrering, timer og historikk er medvite ikkje kopla til før ende-til-ende-integrasjon.
+
+Persistence: `amrap_rounds` is stored per schema item, with a common count and explicit round/position cells. This avoids dangling editor keys on copy/hydration. The builder preserves it and validates structural consistency, and historical snapshots retain it. The authoring control and runtime remain disabled until complete integration.

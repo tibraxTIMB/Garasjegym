@@ -49,3 +49,42 @@ export function amrapMatrixPattern(keys,kind){
  else rows=[keys]
  return {version:1,rounds:rows.map(row=>row.map(key=>({key})))}
 }
+
+// Persist the plan with its exercise rows rather than ephemeral editor keys.
+// A copied part or rehydrated editor can generate entirely new row keys.
+export function encodeAmrapMatrix(plan,items){
+ if(plan==null)return items.map(({amrap_rounds,...item})=>item)
+ for(const level of levels)normalizeAmrapMatrix(plan,items,level)
+ const count=plan.rounds.length
+ return items.map(item=>{
+  const cells=plan.rounds.flatMap((round,index)=>round.flatMap((row,order)=>row.key===item.key?[{index,order,...(row.levels?{levels:row.levels}:{})}]:[]))
+  if(!cells.length)throw Error('Alle øvingane må vera med i minst éin runde.')
+  return {...item,amrap_rounds:{version:1,count,cells}}
+ })
+}
+export function decodeAmrapMatrix(items){
+ if(!items.some(x=>x.amrap_rounds!=null))return null
+ const count=items.find(x=>x.amrap_rounds)?.amrap_rounds.count
+ if(!integer(count,1,100))throw Error('Ugyldig lagra rundeplan.')
+ const rows=Array.from({length:count},()=>[])
+ const keyed=items.map((item,index)=>({...item,key:item.key||'matrix-row-'+index}))
+ for(const item of keyed){
+  const p=item.amrap_rounds
+  if(p?.version!==1||p.count!==count||!Array.isArray(p.cells)||!p.cells.length||p.cells.length>count)throw Error('Rundeplanen stemmer ikkje med øvingslista.')
+  for(const cell of p.cells){
+   if(!integer(cell.index,0,count-1)||!integer(cell.order,0,99))throw Error('Ugyldig plass i rundeplanen.')
+   rows[cell.index].push({key:item.key,order:cell.order,...(cell.levels?{levels:cell.levels}:{})})
+  }
+ }
+ const plan={version:1,rounds:rows.map(row=>{
+  row.sort((a,b)=>a.order-b.order)
+  if(row.some((x,i)=>x.order!==i))throw Error('Ugyldig øvingsrekkjefølgje i runden.')
+  return row.map(({order,...x})=>x)
+ })}
+ for(const level of levels)normalizeAmrapMatrix(plan,keyed,level)
+ return {plan,items:keyed}
+}
+export function amrapMatrixForLevel(items,level){
+ const decoded=decodeAmrapMatrix(items)
+ return decoded?normalizeAmrapMatrix(decoded.plan,decoded.items,level):null
+}

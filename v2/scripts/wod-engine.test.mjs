@@ -136,3 +136,19 @@ test('AMRAP variation cycles round tasks and scores unequal rounds and partial w
  assert.equal(normalizeAmrapMatrix(null,items),null)
  assert.deepEqual(amrapMatrixPattern(['a','b','c'],'anchor').rounds,[[{key:'a'},{key:'b'}],[{key:'a'},{key:'c'}]])
 })
+
+import {encodeAmrapMatrix,decodeAmrapMatrix,amrapMatrixForLevel} from '../src/lib/amrapMatrix.js'
+test('AMRAP round plan survives save, new editor keys, part copy and row reorder',()=>{
+ const items=[{key:'a',name:'Deadlift',reps:'5'},{key:'b',name:'Burpee',reps:'7'}]
+ const plan={version:1,rounds:[[{key:'b'},{key:'a',levels:{rx:{reps:'3'}}}],[{key:'b'}]]}
+ const encoded=encodeAmrapMatrix(plan,items)
+ const saved=JSON.parse(JSON.stringify(encoded.map(({key,...item})=>item)))
+ const recovered=saved.reverse().map((x,i)=>({...x,key:'new-'+i}))
+ const decoded=decodeAmrapMatrix(recovered)
+ assert.deepEqual(decoded.plan.rounds.map(r=>r.map(x=>x.key)),[['new-0','new-1'],['new-0']])
+ const rounds=amrapMatrixForLevel(recovered,'rx')
+ assert.equal(amrapMatrixScore(rounds,2,2).total,19)
+ assert.equal(amrapMatrixForLevel(recovered,'scaled')[0][1].reps,5)
+ assert.throws(()=>decodeAmrapMatrix(recovered.slice(1)))
+ assert.equal(decodeAmrapMatrix(encodeAmrapMatrix(null,recovered)),null)
+})
