@@ -80,3 +80,5 @@ test('warmup legacy dual dose displays prescribed reps without altering stored t
  assert.deepEqual(compactDoseRows([{...item,dose:{reps:'',durationSeconds:'45'}}],'rx')[0].cells.map(c=>[c.id,c.value]),[['time','45']]);
  assert.deepEqual(compactDoseRows([{...item,prep:false}],'rx')[0].cells.map(c=>c.id),['time']);
 });
+
+test('editing one warmup quantity clears conflicting quantities identically for all dose views',()=>{const item={...row({name:'Shoulder pass-through'},{reps:'6',durationSeconds:'45'},'time'),prep:true};const reps=compactDoseRows([item],'rx')[0].cells[0];assert.deepEqual(reps.patch('8'),{reps:'8',durationSeconds:'',distanceMeters:'',calories:''});const timed=compactDoseRows([{...item,dose:{reps:'',durationSeconds:'45'}}],'scaled')[0].cells[0];assert.deepEqual(timed.patch('60'),{reps:'',durationSeconds:'60',distanceMeters:'',calories:''});assert.equal(item.dose.durationSeconds,'45');});
