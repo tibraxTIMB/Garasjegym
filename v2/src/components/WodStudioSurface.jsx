@@ -1,3 +1,4 @@
+import FloatingLabelInput from './FloatingLabelInput.jsx'
 import {useState,useRef} from 'react'
 import {Clock,ChevronDown,RefreshCw} from 'lucide-react'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
@@ -15,7 +16,7 @@ export function StudioFormatPicker({format,onFormat,formats,primary,renderIcon,l
  </section>
 }
 export function StudioNameField({name,onName,onSuggest}){
- return <div className="gg-studio-name"><label>WOD-namn<input aria-label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholder="Namn på WOD"/></label><button type="button" aria-label="Foreslå namn" onClick={onSuggest}><RefreshCw size={18}/></button></div>
+ return <div className="gg-studio-name"><FloatingLabelInput label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholderText="Namn på WOD"/><button type="button" aria-label="Foreslå namn" onClick={onSuggest}><RefreshCw size={18}/></button></div>
 }
 export function StudioClockField({label,value,onChange,unit='min',maximum=600,includeFourMinutes=false}){
  const [open,setOpen]=useState(false)

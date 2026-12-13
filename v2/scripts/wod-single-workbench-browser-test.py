@@ -110,6 +110,39 @@ with sync_playwright() as pw:
   expect(p.locator('.gg-part-number-presets[open]')).to_have_count(0)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
+  # Exact reported Death By scenario, separate clean builder.
+  p.goto(BASE+'/ui-audit.html?scenario=audit-builder-warmup&screen=builder')
+  formats=p.locator('.gg-format-wizard')
+  formats.get_by_role('button',name='Fleire format',exact=False).click()
+  formats.get_by_role('button',name='Death By',exact=True).click()
+  for label,value in [('Startreps','5'),('Auking per runde','5'),('Intervall · minutt','0'),('Intervall · sekund','45')]:
+   p.get_by_role('textbox',name=label,exact=True).fill(value)
+  expect(p.get_by_text('Rundemål: 5 → 10 → 15 → 20 → 25 … · 45 sek / runde',exact=True)).to_be_visible()
+  pairs=p.locator('.gg-death-by-input-pair')
+  expect(pairs).to_have_count(2)
+  for pair in pairs.all():
+   fields=pair.locator('.gg-floating-label-field').all()
+   assert len(fields)==2
+   assert abs(fields[0].bounding_box()['y']-fields[1].bounding_box()['y'])<=1
+  p.get_by_role('button',name='Legg til øving',exact=True).click()
+  picker=p.get_by_role('region',name='Vel øvingar til WOD')
+  picker.get_by_role('searchbox',name='Finn øving').fill('Wall Ball')
+  picker.get_by_role('button',name='Legg til Wall Ball Shot i WOD',exact=True).click()
+  picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
+  row=p.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').first
+  expect(row).to_contain_text('Wall Ball Shot')
+  expect(row.locator('input[data-inline-dose]')).to_have_count(2)
+  expect(row.get_by_role('textbox',name='Wall Ball Shot · RX · Reps',exact=True)).to_have_count(0)
+  row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True).fill('9')
+  row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True).press('Enter')
+  expect(row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True)).to_have_value('9')
+  row.get_by_role('button',name='Detaljar for Wall Ball Shot',exact=True).click()
+  detail=p.get_by_role('dialog',name='Dosering · Wall Ball Shot')
+  expect(detail.get_by_role('textbox',name='Reps',exact=True)).to_have_count(0)
+  detail.get_by_role('button',name='Ferdig',exact=True).click()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  assert not errors,errors
+  p.screenshot(path=str(OUT/f'death-by-5-5-45-{w}x{h}.png'),full_page=True)
   print(f'{w}×{h}: one exercise action; Repeat copies a part and New part opens inline format')
   ctx.close()
  browser.close()
