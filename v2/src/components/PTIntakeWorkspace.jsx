@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ClipboardList, Flag, RefreshCw, Target, X } from 'lucide-react'
 import {DnaChoice} from './DesignDNA.jsx'
+import FloatingLabelInput from './FloatingLabelInput.jsx'
 import './pt-intake-workspace.css'
 
 const GOALS=['Bli sterkare','Betre kondisjon og uthald','Auka muskelmasse','Gå ned i vekt','Meir energi og overskot','Betre mobilitet','Betre teknikk','Koma i gang med trening','Førebyggja plager','Prestera betre i idrett']
@@ -37,7 +38,7 @@ export function PTIntakeForm({intake,setIntake,busy,error,onSubmit,onClose,reque
   onSubmit(e)
  }
  const choice=(key,values,label=FIELDS[key])=><DnaChoice label={label} disabled={busy} value={intake[key]} onChange={value=>patch(key,value)} options={values.map(value=>({value,label:value||'Ikkje valt'}))}/>
- const textField=(key,hint,required=false)=><label key={key} className="gg-intake-field"><span>{FIELDS[key]}{required?'':' (valfritt)'}</span><textarea rows="2" value={intake[key]} onChange={e=>patch(key,e.target.value)} placeholder={hint} disabled={busy} required={required}/></label>
+ const textField=(key,hint,required=false)=><FloatingLabelInput key={key} className="gg-intake-field" multiline label={FIELDS[key]+(required?'':' (valfritt)')} rows={2} value={intake[key]} onChange={e=>patch(key,e.target.value)} hint={hint} disabled={busy} required={required}/>
  return <form className="pt2-panel pt2-form gg-intake-form" aria-labelledby={uid} onSubmit={submit}>
   <div className="pt2-panel-head">
    <div><span className="section-kicker">{requested?'OPPSTARTSKARTLEGGING FRÅ PT':'KOM I GANG'}</span><h3 id={uid}>Kartlegging</h3></div>
@@ -57,7 +58,7 @@ export function PTIntakeForm({intake,setIntake,busy,error,onSubmit,onClose,reque
     {textField('reason','Til dømes: Eg treng ein plan eg klarer å følgja.',true)}
     {textField('expectations','Til dømes: Vis meg teknikken og hjelp meg å velja belastning.',true)}
     <details className="gg-intake-disclosure"><summary>Meir PT bør vita (valfritt)</summary>
-     <label className="gg-intake-field"><span>{FIELDS.preferred_training} (valfritt)</span><input defaultValue={intake.preferred_training.join(', ')} onChange={e=>patch('preferred_training',e.target.value.split(',').map(x=>x.trim()).filter(Boolean))} placeholder="Styrke, roing, sykling …" disabled={busy}/></label>
+     <FloatingLabelInput className="gg-intake-field" label={FIELDS.preferred_training+' (valfritt)'} defaultValue={intake.preferred_training.join(', ')} onChange={e=>patch('preferred_training',e.target.value.split(',').map(x=>x.trim()).filter(Boolean))} hint="Styrke, roing, sykling …" disabled={busy}/>
      {OPTIONAL.slice(1).map(key=>textField(key))}
     </details>
     <small>Berre du og autorisert PT-personell har tilgang til svara.</small>
