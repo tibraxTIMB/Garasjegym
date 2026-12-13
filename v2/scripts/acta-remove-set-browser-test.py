@@ -54,8 +54,11 @@ with sync_playwright() as pw:
     for w, h in ((320, 640), (390, 844), (844, 390), (1280, 800)):
         ctx, page, result, errors = open_training(browser, width=w, height=h)
         grid = result.locator('.gg-flow-grid')
-        grid.get_by_label('Box Jump · sett 1 · cm', exact=True).fill('60')
-        dismiss_pad(page)
+        height_field=grid.get_by_label('Box Jump · sett 1 · cm', exact=True)
+        height_field.fill('60')
+        expect(height_field).to_have_value('60')
+        expect(height_field.locator('..').locator('.gg-floating-label')).to_be_visible()
+        expect(page.get_by_role('complementary', name='Garasjegym taltastatur')).to_have_count(0)
         kb = grid.locator('.gg-flow-grid-exercise').filter(has_text='Kettlebell Swing')
         kb.get_by_label('Kettlebell Swing · sett 1 · Reps', exact=True).fill('6')
         kb.get_by_label('Kettlebell Swing · sett 1 · kg', exact=True).fill('19')

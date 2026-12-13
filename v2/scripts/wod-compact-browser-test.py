@@ -49,6 +49,14 @@ with sync_playwright() as pw:
   assert rows.count()==2
   assert page.locator('.wod-selected-list').count()==0
   assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
+  # Direct typing is the default: no second panel. Enter moves to the next field.
+  first=rows.first.get_by_role('textbox',name='Air Squat · RX · Reps',exact=True)
+  first.fill('23')
+  first.press('Enter')
+  assert rows.nth(1).get_by_role('textbox',name='Air Squat · RX · Reps',exact=True).evaluate('(el)=>el===document.activeElement')
+  assert first.input_value()=='23'
+  assert grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True).count()==0
+  grid.get_by_role('button',name='Bruk eige tastatur',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   panel=grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True)
   pad=panel.get_by_role('group',name='Numerisk tastatur',exact=True)
@@ -77,6 +85,7 @@ with sync_playwright() as pw:
   page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
   assert rows.count()==2
   assert grid.get_by_role('button',name='Scaled',exact=True).get_attribute('aria-pressed')=='true'
+  if grid.get_by_role('button',name='Bruk eige tastatur',exact=True).count(): grid.get_by_role('button',name='Bruk eige tastatur',exact=True).click()
   assert '8' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
   grid.get_by_role('button',name='Alle nivå',exact=True).click()
   matrix=grid.locator('.gg-leonardo-dose-level')

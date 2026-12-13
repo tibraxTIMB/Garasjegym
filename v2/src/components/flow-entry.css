@@ -115,3 +115,5 @@
 .gg-flow-keypad .gg-keypad-value{flex:none;max-width:32%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.12rem;font-weight:800;font-variant-numeric:tabular-nums;color:#ffc36f;padding:0 4px}
 @media(min-height:551px){.gg-flow-keypad .gg-flow-keys button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.gg-flow-keypad button{transition:none}}
+
+.gg-flow-entry-host .gg-flow-keypad-mode{display:block;margin:0 0 4px auto;min-height:44px;padding:4px 8px;border:0;background:transparent;color:#b9c6d6;font-size:12px}.gg-result-wizard .gg-flow-grid-row .gg-floating-label-field{height:52px;min-height:52px}.gg-result-wizard .gg-flow-grid-row .gg-floating-label-field>input[data-flow-number]{position:absolute;inset:0;height:100%;min-height:0;width:100%;padding:17px 6px 3px;border:0!important;border-radius:0;background:transparent!important;text-align:left;box-shadow:none;font-size:18px}.gg-result-wizard .gg-flow-grid-row .gg-floating-label-field>.gg-floating-label{inset-inline:6px}

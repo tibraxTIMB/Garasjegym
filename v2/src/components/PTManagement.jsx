@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase.js'
 import { isStaff } from '../lib/auth.js'
 import { ArrowRight, CheckCircle2, Plus } from 'lucide-react'
 import GarageSelect from './GarageSelect.jsx'
+import {FloatingFormField} from './FloatingLabelInput.jsx'
 import './pt-management-ux.css'
 
 const SPECIALTIES = ['Styrke','Funksjonell trening','Kondisjon','Mobilitet','Seniortrening','Rehabiliteringsretta trening','Teknikk']
@@ -196,6 +197,6 @@ export default function PTManagement({ profile,focusServiceRequest=null,onOpenCl
   </div>
 }
 
-function Field({label,children}) { return <label className="pt2-field"><span>{label}</span>{children}</label> }
+function Field({label,children}) { return <FloatingFormField label={label} className="pt2-field">{children}</FloatingFormField> }
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function Pill({children}) { return <span className="pt2-pill">{children}</span> }

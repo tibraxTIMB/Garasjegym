@@ -1,10 +1,11 @@
 import {createContext,useContext,useEffect,useRef,useState} from 'react'
 import {DnaKeyMatrix} from './DesignDNA.jsx'
+import FloatingLabelInput from './FloatingLabelInput.jsx'
 import {flowAcceptValue,flowKeyValue,flowNavigationIndex,flowHaptic} from '../lib/flowKeypad.js'
 
 export const ResultInputContext=createContext(null)
 export function useResultInputPad(editing){
- const [active,setActive]=useState(null),fresh=useRef(true),activeRef=useRef(null)
+ const [active,setActive]=useState(null),[custom,setCustom]=useState(false),fresh=useRef(true),activeRef=useRef(null)
  function close(){const element=activeRef.current?.element;activeRef.current=null;setActive(null);if(element===document.activeElement)element.blur()}
  function activate(target){
   if(activeRef.current?.element===target.element){activeRef.current=target;return}
@@ -24,14 +25,16 @@ export function useResultInputPad(editing){
   fresh.current=false;target.onValueChange(value);flowHaptic('tap')
  }
  useEffect(()=>{if(!editing&&activeRef.current)close()},[editing])
- useEffect(()=>{if(active?.element.isConnected)active.element.scrollIntoView({block:'nearest',inline:'nearest'})},[active])
+ useEffect(()=>{if(custom&&active?.element.isConnected)active.element.scrollIntoView({block:'nearest',inline:'nearest'})},[active,custom])
  useEffect(()=>{if(activeRef.current&&!activeRef.current.element.isConnected)close()})
- return {active,activate,close,move,key,preset,fields,onFormFocus:e=>{if(activeRef.current&&!e.target.matches('[data-gg-result-number]'))close()},hardwareEdit:()=>{fresh.current=false}}
+ return {active,custom,toggleCustom:()=>{close();setCustom(v=>!v)},activate,close,move,key,preset,fields,onFormFocus:e=>{if(activeRef.current&&!e.target.matches('[data-gg-result-number]'))close()},hardwareEdit:()=>{fresh.current=false}}
 }
-export function ResultNumberInput({value,onValueChange,decimal=false,negative=false,pattern=false,field,...props}){
+export function ResultNumberInput({value,onValueChange,decimal=false,negative=false,pattern=false,field,floatingLabel,...props}){
  const pad=useContext(ResultInputContext)
  const activate=element=>pad?.activate({element,onValueChange,decimal,negative,pattern,label:props['aria-label']||'Tal'})
- return <input {...props} type="text" inputMode="none" autoComplete="off" data-gg-result-number="" data-flow-field={field||undefined} value={value??''} onFocus={e=>activate(e.currentTarget)} onClick={e=>activate(e.currentTarget)} onChange={e=>{const next=flowAcceptValue(e.target.value,{decimal,negative,pattern});if(next!==null){pad?.hardwareEdit();onValueChange(next)}}} onKeyDown={e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.key==='Enter'?pad?.move(e.shiftKey?-1:1):pad?.close()}}}/>
+ const Input=floatingLabel?FloatingLabelInput:'input'
+ const labelProps=floatingLabel?{label:floatingLabel,accessibleLabel:props['aria-label']||floatingLabel}:{}
+ return <Input {...props} {...labelProps} type="text" inputMode={pad?.custom?'none':pattern||negative?'text':decimal?'decimal':'numeric'} autoComplete="off" data-gg-result-number="" data-flow-field={field||undefined} value={value??''} onFocus={e=>activate(e.currentTarget)} onClick={e=>activate(e.currentTarget)} onChange={e=>{const next=flowAcceptValue(e.target.value,{decimal,negative,pattern});if(next!==null){pad?.hardwareEdit();onValueChange(next)}}} onKeyDown={e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.key==='Enter'?pad?.move(e.shiftKey?-1:1):pad?.close()}}}/>
 }
 export function ResultInputPad({pad}){
  const a=pad.active,list=pad.fields(),index=list.indexOf(a.element)
