@@ -131,3 +131,7 @@
 
 .gg-micro-top .gg-micro-flags{margin-left:auto;max-width:24px;overflow:hidden}.gg-micro-top .gg-micro-flags:empty{display:none}.gg-micro-top .gg-micro-flags svg{flex:none}
 .gg-micro-top .gg-micro-format{flex:1}
+
+.gg-lib-daily-status{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:4px 8px 4px 10px;border-left:2px solid var(--orange,#edaa53)}
+.gg-lib-daily-status small{color:var(--muted,#c4cec9)}
+.gg-lib-daily-status .text-button{min-height:44px;margin:0}

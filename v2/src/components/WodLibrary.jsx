@@ -62,6 +62,7 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
  const [wods,setWods]=useState([]),[query,setQuery]=useState(()=>restored?.query??''),[filter,setFilter]=useState(()=>restored?.filter??'all'),[quickFilter,setQuickFilter]=useState(()=>restored?.quickFilter??'all'),[formatFilter,setFormatFilter]=useState(()=>restored?.formatFilter??'all'),[durationFilter,setDurationFilter]=useState(()=>restored?.durationFilter??'all'),[intensityFilter,setIntensityFilter]=useState(()=>restored?.intensityFilter??'all'),[currentUserId,setCurrentUserId]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const [customers,setCustomers]=useState([]),[customersLoading,setCustomersLoading]=useState(true)
  const [sessionWods,setSessionWods]=useState([]),[sessionName,setSessionName]=useState(''),[sessionDate,setSessionDate]=useState(localDateISO()),[showSession,setShowSession]=useState(false),[favorites,setFavorites]=useState([]),[dailyWodId,setDailyWodId]=useState(null),[dailyDate,setDailyDate]=useState(null),[classes,setClasses]=useState([]),[classWod,setClassWod]=useState(null),[classId,setClassId]=useState(''),[expanded,setExpanded]=useState(()=>restored?.expanded??null),[categoryFilter,setCategoryFilter]=useState(()=>restored?.categoryFilter??'all')
+ const [dailyUnavailable,setDailyUnavailable]=useState(false),[dailyRetrying,setDailyRetrying]=useState(false),dailyRetryLock=useRef(false)
  const classLinkLock=useRef(false),[classLinkError,setClassLinkError]=useState('')
  const [showAdvancedFilters,setShowAdvancedFilters]=useState(false),[miniKeys,setMiniKeys]=useState(false)
  const filtersDialog=useRef(null),searchRef=useRef(null)
@@ -97,24 +98,30 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
    const [w,fav,daily,cls]=await Promise.all([
     request,
     user?supabase.from('wod_favorites').select('wod_id').eq('user_id',user.id):Promise.resolve({data:[],error:null}),
-    supabase.from('wod_daily_schedules').select('wod_id,scheduled_date').eq('scheduled_date',localDateISO()).is('target_class_id',null).eq('is_published',true).maybeSingle(),
+    supabase.from('wod_daily_schedules').select('wod_id,scheduled_date').eq('scheduled_date',localDateISO()).is('target_class_id',null).eq('is_published',true).maybeSingle().then(data=>data,error=>({error})),
     staff?supabase.from('classes').select('id,title,starts_at,wod_ids,published').eq('published',true).gte('starts_at',new Date().toISOString()).order('starts_at').limit(50):Promise.resolve({data:[],error:null})
    ])
    if(requestId!==loadSequence.current)return
    if(w.error)throw w.error
    if(fav.error)throw fav.error
-   if(daily.error)throw daily.error
    if(cls.error)throw cls.error
    setCurrentUserId(user?.id||'')
    setWods(w.data||[])
    setFavorites((fav.data||[]).map(x=>x.wod_id))
-   setDailyWodId(daily.data?.wod_id||null);setDailyDate(daily.data?.scheduled_date||null)
+   setDailyUnavailable(Boolean(daily.error))
+   // Do not display a stale Dagens WOD when only the schedule request failed.
+   setDailyWodId(daily.error?null:daily.data?.wod_id||null);setDailyDate(daily.error?null:daily.data?.scheduled_date||null)
    setClasses(cls.data||[])
   }catch(e){
    if(requestId===loadSequence.current)setError('WOD-biblioteket kunne ikkje hentast: '+(e?.message||'Ukjend feil'))
   }finally{
    if(requestId===loadSequence.current)setLoading(false)
   }
+ }
+ async function retryDaily(){
+  if(dailyRetryLock.current)return
+  dailyRetryLock.current=true;setDailyRetrying(true)
+  try{await load(true)}finally{dailyRetryLock.current=false;setDailyRetrying(false)}
  }
  useVisibleRefresh(()=>load(true),!staff&&!protectedMode&&!loading&&!busy,{interval:30000})
  useEffect(()=>{let active=true;load();async function loadCustomers(){if(!staff){if(active)setCustomersLoading(false);return}if(active)setCustomersLoading(true);try{const {data,error:customerError}=await supabase.from('profiles').select('id,display_name').eq('active',true).order('display_name');if(!active)return;if(customerError)setError('Kundelista kunne ikkje hentast: '+customerError.message);else setCustomers((data||[]).filter(c=>c.id))}catch(e){if(active)setError('Kundelista kunne ikkje hentast: '+(e?.message||'Ukjend feil'))}finally{if(active)setCustomersLoading(false)}}loadCustomers();return()=>{active=false;loadSequence.current++}},[])
@@ -247,6 +254,10 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
  function toggleSession(id){setSessionWods(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])}
  return <div ref={rootRef} className={protectedMode?"wk-wod-library":simpleMode?"wod-library-page simple-wod-library":"wod-library-page"}><div className="wod-library-compact-heading"><strong role="heading" aria-level={3}>WOD-bibliotek</strong><span aria-live="polite">{folderMode?visibleFolders.length+' planar':filtered.length+' WOD-ar'}</span></div>
  {error&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-message">{notice}</div>}
+ {dailyUnavailable&&<div className="gg-lib-daily-status">
+  <small role="status">Dagens WOD kunne ikkje hentast. Resten av biblioteket er tilgjengeleg.</small>
+  <button type="button" className="text-button" aria-label="Prøv å henta Dagens WOD på nytt" disabled={dailyRetrying} onClick={retryDaily}>{dailyRetrying?'Hentar …':'Prøv på nytt'}</button>
+ </div>}
  {showFeaturedDaily&&!loading&&<DailyWodStrip wod={featuredDaily} date={dailyDate} onOpen={id=>{setExpanded(id);setOpenCardMenu(null)}}/>}
  {protectedMode?<section className="wk-panel wk-library-toolbar" aria-label="Bibliotekfilter på PC"><label>Søk WOD<input aria-label="Søk WOD" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Namn eller øving"/></label><label>Samling<select value={quickFilter} onChange={e=>{changeCollection(e.target.value);setQuery('')}}>{[['all','Alle WOD-ar'],['favorites','Favorittar'],['recent','Nylege'],['warmup','Oppvarming'],['benchmark','Benchmark-WOD'],...(planStatus==='ready'?[['plans','Treningsplanar']]:[]),...categoryOptions.filter(id=>!['warmup','benchmark','daily'].includes(id)).map(id=>[customCollectionPrefix+id,categoryLabel(id)])].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Format<select value={formatFilter} onChange={e=>setFormatFilter(e.target.value)}>{['all',...formatOptions].map(v=><option key={v} value={v}>{v==='all'?'Alle':v}</option>)}</select></label><label>Utstyr<select value={equipmentFilter} onChange={e=>setEquipmentFilter(e.target.value)}>{['all',...equipmentOptions].map(v=><option key={v} value={v}>{v==='all'?'Alt utstyr':v}</option>)}</select></label><label>Synlegheit<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Alle</option><option value="private">Berre PT/admin</option><option value="published">Publisert</option></select></label><label>Varigheit<select value={durationFilter} onChange={e=>setDurationFilter(e.target.value)}>{[['all','Alle'],['short','Under 15 min'],['medium','15–30 min'],['long','Over 30 min']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Intensitet<select value={intensityFilter} onChange={e=>setIntensityFilter(e.target.value)}>{[['all','Alle'],['1','Kontrollert'],['2','Utfordrande'],['3','Høg']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Treningsform<select value={catalogCat} onChange={e=>setCatalogCat(e.target.value)}><option value="all">Alle</option>{Object.entries(catalogCategories).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><label>Eigarskap<select value={scope} onChange={e=>setScope(e.target.value)}><option value="all">Alle WOD-ar</option><option value="mine">Mine WOD-ar</option>{planStatus==='ready'&&<option value="standalone">Utan treningsplan</option>}</select></label><label>Sorter<select value={planFilter!=='all'?'sequence':sortBy} disabled={planFilter!=='all'} onChange={e=>changeSort(e.target.value)}>{[...(quickFilter==='plans'?[['sequence','Øktrekkje']]:[]),...(quickFilter==='recent'?[['used','Sist brukt']]:[]),['newest','Nyaste'],['oldest','Eldste'],['name','A–Å'],['name-desc','Å–A'],['format','Format'],['category','Kategori'],['short','Kortaste'],['long','Lengste']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label><button type="button" className="wk-secondary" onClick={()=>{changeCollection('all');setQuery('')}}>Nullstill filter</button></section>:<div className={simpleMode?"wod-library-toolbar simple-wod-toolbar":"wod-library-toolbar wod-library-compact-toolbar"}>
   <div className="gg-lib-searchbar"><div className="wod-search"><Search size={18}/><input ref={searchRef} aria-label="Søk WOD" value={query} inputMode={miniKeys?'none':'search'} onChange={e=>setQuery(e.target.value)} placeholder={folderMode?"Søk etter treningsplan …":"Finn WOD, namn eller øving …"}/>{query&&<button type="button" aria-label="Tøm søk" onClick={()=>setQuery('')}><X size={17}/></button>}<button type="button" aria-label="Lite WOD-søkjetastatur" aria-pressed={miniKeys} onClick={()=>{searchRef.current?.blur();setMiniKeys(v=>!v)}}><Keyboard size={18}/></button></div><button type="button" className="gg-lib-filter-trigger" aria-label="Vis fleire filter" aria-expanded={showAdvancedFilters} onClick={()=>{setMiniKeys(false);setShowAdvancedFilters(true)}}><SlidersHorizontal size={20}/>{activeAdvancedCount+(quickFilter!=='all'&&!['favorites','recent'].includes(quickFilter)?1:0)>0&&<span className="gg-lib-filter-dot" aria-hidden="true"/>}</button></div>
