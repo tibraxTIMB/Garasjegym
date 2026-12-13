@@ -9,6 +9,7 @@ import {ArrowLeft,MoreHorizontal,Plus,Settings2,Keyboard,Delete,Check} from 'luc
 import ExerciseMark from './ExerciseMark.jsx'
 import RoundRepControl from './RoundRepControl.jsx'
 import {sharedRoundReps} from '../lib/roundReps.js'
+import FloatingDoseField from './FloatingDoseField.jsx'
 import './klarwerk-direct.css'
 
 const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -29,13 +30,13 @@ function MiniExerciseSearch({query,onQuery}){
 function Step({label,value,onChange,min=1,max=600,step=1}){
  return <label className="gg-direct-step"><span>{label}</span><div><button type="button" aria-label={label+' mindre'} onClick={()=>onChange(String(Math.max(min,Number(value||min)-step)))}>−</button><input aria-label={label} type="number" inputMode={step===1?'numeric':'decimal'} min={min} max={max} step={step} value={value??''} onChange={e=>onChange(e.target.value)}/><button type="button" aria-label={label+' meir'} onClick={()=>onChange(String(Math.min(max,Number(value||0)+step)))}>+</button></div></label>
 }
-export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComplex,name,parts,canRoundPattern,onRoundPattern,blocks,selected,format,level,initialKey,initialPart,exercises,summary,metricFor,fieldsFor,isRow,allowSets,isPrep,canAlternative,alternativeIdentity,cardio,updateLevel,sideOptions,canSelectSide,updateItem,updateRow,updatePart,changePartFormat,EmomLayoutChoice,formats,onAdd,onReplace,onDuplicate,onRemove,onMove,canReplace,canDuplicate,onAdvanced,onSave,onCancel,onNotes,onAddPart,onPartMove,onWarmup,error,busy,undo,onUndo,issues,notes,stimulus,intensity,setNotes,setStimulus,setIntensity,setName}){
+export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComplex,name,parts,rowsForPart,onLevel,canRoundPattern,onRoundPattern,blocks,selected,format,level,initialKey,initialPart,exercises,summary,metricFor,fieldsFor,isRow,allowSets,isPrep,canAlternative,alternativeIdentity,cardio,updateLevel,sideOptions,canSelectSide,updateItem,updateRow,updatePart,changePartFormat,EmomLayoutChoice,formats,onAdd,onReplace,onDuplicate,onRemove,onMove,canReplace,canDuplicate,onAdvanced,onSave,onCancel,onNotes,onAddPart,onPartMove,onWarmup,error,busy,undo,onUndo,issues,notes,stimulus,intensity,setNotes,setStimulus,setIntensity,setName}){
  const [panel,setPanel]=useState(()=>initialKey?{kind:'dose',key:initialKey}:initialPart?{kind:'part',id:initialPart}:null)
  const [prepMetric,setPrepMetric]=useState(null)
  const [doseLevel,setDoseLevel]=useState(level||'rx'),[showLevels,setShowLevels]=useState(false),[query,setQuery]=useState('')
  const dialog=useRef(null)
  useEffect(()=>{const el=dialog.current;if(panel&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[!!panel])
- function open(value){setPrepMetric(null);setShowLevels(false);setDoseLevel('rx');setQuery('');setPanel(value)}
+ function open(value){setPrepMetric(null);setShowLevels(false);setDoseLevel(level||'rx');setQuery('');setPanel(value)}
  function close(){setPanel(null)}
  function addPart(anchor,where){const id=onAddPart?.(anchor,where);if(id)open({kind:'part',id})}
  const item=panel?.key?selected.find(x=>x.key===panel.key):null
@@ -57,10 +58,17 @@ export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComple
   {planScope&&<p className="gg-direct-scope">PT · {planScope.clientName} · Berre denne planøkta</p>}
   {error&&<p role="alert" className="gg-direct-error">{error}</p>}
   {undo&&<div className="gg-direct-undo"><span>{undo}</span><button type="button" onClick={onUndo}>Angra</button></div>}
+  <div className="gg-direct-levels" role="group" aria-label="Doseringsnivå for WOD">{Object.entries(levelNames).map(([id,label])=><button key={id} type="button" aria-pressed={level===id} onClick={()=>onLevel(id)}>{label}</button>)}</div>
   {parts.map((p,index)=><section key={p.id} className="gg-direct-part"><header><div><strong>{parts.length>1?'Del '+p.partLabel+' · ':''}{p.purpose==='prep'||p.warmup_group?'Oppvarming':p.format||(blocks.length?'Vel format':format)}</strong><small>{p.label!==p.format&&p.purpose!=='prep'&&!p.warmup_group?p.label+' · ':''}{p.group.length} øvingar</small></div><button type="button" className="gg-direct-value" aria-label={'Tid og format · Del '+p.partLabel} onClick={()=>open({kind:'part',id:p.id})}>{p.time||'Tid'} <Settings2 size={15}/></button></header>
    <div className="gg-direct-extra" aria-label={'Rekkjefølgje for Del '+p.partLabel}><button type="button" disabled={index===0} aria-label={'Flytt Del '+p.partLabel+' opp'} onClick={()=>onPartMove?.(p,-1)}>↑</button><button type="button" disabled={index===parts.length-1} aria-label={'Flytt Del '+p.partLabel+' ned'} onClick={()=>onPartMove?.(p,1)}>↓</button>{index===0&&<button type="button" disabled={blocks.length>=8} onClick={()=>addPart(p.id,'before')}>+ Før</button>}<button type="button" disabled={blocks.length>=8} onClick={()=>addPart(p.id,'after')}>+ Del etter</button></div>
    {canRoundPattern?.(p)&&<RoundRepControl sequence={sharedRoundReps(p.group)} onApply={sequence=>onRoundPattern(p,sequence)}/>}
-   {p.group.map(x=><div className={"gg-direct-exercise"+(x.is_complex?" gg-direct-complex-row":"")} key={x.key}><button type="button" className="gg-direct-name" onClick={()=>open({kind:'actions',key:x.key})}><ExerciseMark exercise={x} size={29}/><span>{x.name}{x.prepAlternatives?.length?' / '+x.prepAlternatives.map(a=>a.exercise_name).join(' / '):''}</span></button><button type="button" className="gg-direct-value" aria-label={'Dosering · '+x.name} onClick={()=>open({kind:'dose',key:x.key,quickReps:!x.is_rest&&!isRow(x)&&!['time','distance','calories'].includes(metricFor(x))})}>{x.is_complex?<><span className="gg-direct-complex-dose">{[!summary(x).includes('syklusar')?'1 syklus':null,summary(x).split(' · ').slice(1).join(' · ')].filter(Boolean).join(' · ')}</span></>:summary(x)}{issues?.(x)?' !':''}</button><button type="button" className="gg-direct-more" aria-label={'Handlingar · '+x.name} onClick={()=>open({kind:'actions',key:x.key})}><MoreHorizontal size={19}/></button></div>)}
+   {rowsForPart(p.group,level).map(row=>{const x=p.group.find(item=>item.key===row.key);if(!x)return null;const d=x.levels?.[level]||{};return <article className="gg-direct-dose-row" key={x.key}>
+    <div className="gg-direct-dose-row-head"><div className="gg-direct-name"><ExerciseMark exercise={x} size={29}/><span>{x.name}{x.prepAlternatives?.length?' / '+x.prepAlternatives.map(a=>a.exercise_name).join(' / '):''}</span></div><button type="button" className="gg-direct-more" aria-label={'Handlingar · '+x.name} onClick={()=>open({kind:'actions',key:x.key})}><MoreHorizontal size={19}/></button></div>
+    {row.special&&<small>{row.special}</small>}{row.amrap&&<small>Maks reps i intervallet</small>}
+    {row.cells.length>0&&<div className="gg-direct-dose-cells">{row.cells.map(cell=><FloatingDoseField key={level+':'+cell.id} cellMode allowEmpty selected label={cell.label} context={x.name+' · '+(levelNames[level]||'RX')} field={cell} value={cell.value} onCommit={value=>{if(cell.kind==='item')updateItem(x.key,cell.patch(value));else if(cell.kind==='row')updateRow(x,x.rowUnit||'m',value);else{const patch=cell.patch(value);if(isPrep(x)&&['reps','time','distance','cal'].includes(cell.id)){for(const metric of ['reps','durationSeconds','distanceMeters','calories'])if(!Object.hasOwn(patch,metric))patch[metric]=''}updateLevel(x.key,level,patch)}}}/>)}</div>}
+    {issues?.(x)&&<small className="gg-direct-dose-issue" role="status">{issues(x)}</small>}
+    {!x.is_rest&&<div className="gg-direct-row-extras"><button type="button" className="gg-direct-minor" onClick={()=>open({kind:'dose',key:x.key})}>Øvingsval · {levelNames[level]||'RX'}</button>{d.tempo&&<small>Tempo: {d.tempo}</small>}{d.variant&&<small>Variant: {d.variant}</small>}{d.instruction&&<small>Instruksjon: {d.instruction}</small>}</div>}
+   </article>})}
    <button type="button" className="gg-direct-add" onClick={()=>open({kind:'add',id:p.id})}><Plus size={17}/> Legg til øving</button>{onAddComplex&&canAddComplex(p.format||format)&&!p.warmup_group&&<button type="button" className="gg-direct-add" onClick={()=>onAddComplex(p.id)}>+ Legg til kompleks</button>}
   </section>)}
   <div className="gg-direct-extra">{onWarmup&&<button type="button" onClick={onWarmup}>+ Oppvarming</button>}<button type="button" disabled={blocks.length>=8} onClick={()=>addPart()}>+ Treningsdel</button><button type="button" onClick={()=>open({kind:'notes'})}>Mål og instruksjon</button></div>
