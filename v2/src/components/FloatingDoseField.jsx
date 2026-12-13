@@ -1,4 +1,6 @@
-import {useEffect,useId,useRef,useState} from 'react'
+import {createContext,useContext,useEffect,useId,useRef,useState} from 'react'
+import FloatingLabelInput from './FloatingLabelInput.jsx'
+import {parseRoundReps} from '../lib/wodReps.js'
 import {doseKeyAllowed} from '../lib/compactDoseRows.js'
 import './floating-dose-field.css'
 
@@ -15,7 +17,7 @@ export const DOSE_QUICK_VALUES={
 }
 export const formatDoseValue=value=>String(value??'').replace(/(\d)-(\d)/g,'$1–$2').replace('.',',')
 
-export default function FloatingDoseField({label,field,value='',selected=false,onCommit,cellMode=false,context='',allowEmpty=false,presetValues=null}){
+function PresetDoseField({label,field,value='',selected=false,onCommit,cellMode=false,context='',allowEmpty=false,presetValues=null}){
  const id=useId(),trigger=useRef(null),panel=useRef(null),fresh=useRef(true)
  const [open,setOpen]=useState(false),[custom,setCustom]=useState(false),[draft,setDraft]=useState('')
  const normalized=String(value??'')
@@ -76,4 +78,22 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
    </>}{allowEmpty&&normalized!==''&&<button type="button" className="gg-floating-dose-clear" onClick={()=>commit('')}>Tøm felt</button>}
   </div>
  </div>
+}
+
+export const FloatingDoseModeContext=createContext(false)
+
+function DirectDoseField({label,field,value='',onCommit,context='',allowEmpty=false}){
+ const normalized=String(value??''),[draft,setDraft]=useState(normalized),[invalid,setInvalid]=useState(false)
+ const original=useRef(normalized),editing=useRef(false),skipBlur=useRef(false)
+ useEffect(()=>{if(!editing.current){original.current=normalized;setDraft(normalized);setInvalid(false)}},[normalized])
+ const normalize=v=>String(v).trim().replace(',','.').replace(/[–—]/g,'-')
+ const valid=v=>v===''?allowEmpty:field.id==='reps'&&v.includes('-')?parseRoundReps(v).length>0:doseKeyAllowed(v,field)&&(field.min==null||field.id==='rir'||Number(v)>=field.min)
+ function commit(){const v=normalize(draft);if(!valid(v)){setInvalid(true);return false}if(v!==original.current){onCommit(v);original.current=v}setDraft(v);setInvalid(false);return true}
+ function blur(){editing.current=false;if(skipBlur.current){skipBlur.current=false;return}if(!commit()){setDraft(original.current);setInvalid(false)}}
+ function keys(e){if(e.key==='Escape'){e.preventDefault();setDraft(original.current);setInvalid(false);skipBlur.current=true;e.currentTarget.blur();return}if(e.key!=='Enter'||e.nativeEvent.isComposing)return;e.preventDefault();if(!commit())return;const current=e.currentTarget,scope=current.closest('.gg-direct-dialog')||current.closest('.gg-direct-editor')||current.closest('.gg-part-timing-grid');const fields=[...scope?.querySelectorAll('input[data-direct-dose]:not(:disabled)')||[]].filter(el=>el.getClientRects().length);const next=fields[fields.indexOf(current)+(e.shiftKey?-1:1)];skipBlur.current=true;if(next)next.focus();else current.blur()}
+ return <FloatingLabelInput className="gg-floating-dose-option gg-direct-inline-dose" label={label} accessibleLabel={context?context+' · '+label:label} type="text" inputMode={field.pattern||field.id==='rir'?'text':field.decimal?'decimal':'numeric'} data-direct-dose="true" aria-invalid={invalid} value={draft.replace('.',',')} autoComplete="off" spellCheck={false} enterKeyHint="next" onFocus={e=>{editing.current=true;original.current=normalized;e.currentTarget.select()}} onChange={e=>{setDraft(normalize(e.target.value));setInvalid(false)}} onBlur={blur} onKeyDown={keys}/>
+}
+export default function FloatingDoseField(props){
+ const quickMode=useContext(FloatingDoseModeContext)
+ return props.cellMode&&!quickMode?<DirectDoseField {...props}/>:<PresetDoseField {...props}/>
 }
