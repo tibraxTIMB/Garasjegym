@@ -72,7 +72,8 @@ test('RX, Scaled and Foundation are directly editable; legacy intermediate is no
   }
   assert.match(quick, /<InlineDoseInput label="RIR"[^\n]*onCommit=\{v=>update\(\{loadMode:'rir',rirRange:v,rir:''\}\)\}/)
   assert.match(quick, /<InlineDoseInput label="% av 1RM"[^\n]*onCommit=\{v=>update\(\{loadMode:'percent',percent1rm:v\}\)\}/)
-  assert.match(quick, /!compact&&fields.load&&dose.loadMode==='rir'&&<label>/)
+  assert.match(quick, /!compact&&fields.load&&dose.loadMode==='rir'&&<FloatingLabelInput label="RIR"[^\n]*onChange=\{e=>update\(\{rirRange:e\.target\.value,rir:''\}\)\}/)
+  assert.match(quick, /!compact&&fields.load&&dose.loadMode==='percent'&&<FloatingLabelInput label="% av 1RM"[^\n]*onChange=\{e=>update\(\{percent1rm:e\.target\.value\}\)\}/)
   const dna=readFileSync(new URL('../src/components/DesignDNA.jsx', import.meta.url),'utf8')
   const choice=dna.slice(dna.indexOf('export function DnaChoice'),dna.indexOf('export function DnaSheetHandle'))
   assert.match(choice,/role="group" aria-label=\{label\}/)
