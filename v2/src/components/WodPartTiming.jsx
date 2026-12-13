@@ -6,11 +6,11 @@ import {isEmomFormat,emomIntervalSeconds} from '../lib/wodEngine.js'
 import {compositeAuthoringEmomIssue} from '../lib/builderEmomTiming.js'
 import './wod-exercise-notes.css'
 
-export function PartNumberField({label,value,min=0,max=600,presets,decimal=false,onChange}){
+export function PartNumberField({label,value,min=0,max=600,presets,decimal=false,allowEmpty=false,onChange}){
  const [draft,setDraft]=useState(null)
  const shown=draft??String(value??'')
  const normalize=v=>String(v).replace(',','.')
- const valid=v=>v!==''&&doseKeyAllowed(v,{id:'part-number',max,decimal})&&Number(v)>=min
+ const valid=v=>v===''?allowEmpty:doseKeyAllowed(v,{id:'part-number',max,decimal})&&Number(v)>=min
  const commit=v=>{const normalized=normalize(v);if(valid(normalized))onChange(normalized);setDraft(null)}
  return <div className="gg-part-number-field">
   <FloatingLabelInput label={label} type="text" inputMode={decimal?'decimal':'numeric'} value={shown} aria-invalid={draft!==null&&shown!==''&&!valid(normalize(shown))?true:undefined} onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(draft!==null)commit(draft)}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/>
