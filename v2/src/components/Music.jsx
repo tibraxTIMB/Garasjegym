@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Music2, Headphones, Disc3, Play, Pause, SkipBack, SkipForward, LogIn, LogOut,
   ExternalLink, RefreshCw, Search, ListMusic, Zap, Radio, Waves, Leaf, X,
@@ -85,34 +85,55 @@ export function MusicProvider({ children, memberId = null }) {
   const [genrePlaylists, setGenrePlaylists] = useState({})
   const [activeGenre, setActiveGenre] = useState('')
 
-  const refreshAccessToken = useCallback(async token => {
-    if (!token?.refresh_token) throw new Error('Spotify-økta er utløpt. Kople til på nytt.')
-    const response = await fetch('https://accounts.spotify.com/api/token', {
-      method:'POST',
-      headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body:new URLSearchParams({
-        grant_type:'refresh_token',
-        refresh_token:token.refresh_token,
-        client_id:getClientId(),
-      }),
-    })
-    const refreshed = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      if (shouldDiscardSpotifyRefreshToken(response.status, refreshed)) {
-        clearToken(memberId)
-        setSpotifyToken(null)
+  const refreshJobs = useRef(new Map())
+  const currentScope = useRef(memberId)
+  currentScope.current = memberId
+
+  const refreshAccessToken = useCallback(token => {
+    if (!token?.refresh_token) return Promise.reject(new Error('Spotify-økta er utløpt. Kople til på nytt.'))
+    const key = getTokenKey(memberId)
+    const pending = refreshJobs.current.get(key)
+    if (pending?.token === token.refresh_token) return pending.promise
+    const job = {token:token.refresh_token,promise:null}
+    job.promise = (async () => {
+      const response = await fetch('https://accounts.spotify.com/api/token', {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams({
+          grant_type:'refresh_token',
+          refresh_token:token.refresh_token,
+          client_id:getClientId(),
+        }),
+      })
+      const refreshed = await response.json().catch(() => ({}))
+      if (currentScope.current !== memberId) throw new Error('Spotify-økta er ikkje lenger aktiv.')
+      const current = readToken(memberId)
+      if (!current?.access_token) throw new Error('Spotify-kontoen er ikkje lenger kopla til.')
+      if (current.access_token !== token.access_token || current.refresh_token !== token.refresh_token) return current
+      if (!response.ok) {
+        if (shouldDiscardSpotifyRefreshToken(response.status, refreshed)) {
+          clearToken(memberId)
+          setSpotifyToken(null)
+        }
+        throw new Error(spotifyRefreshErrorMessage(response.status, refreshed))
       }
-      throw new Error(spotifyRefreshErrorMessage(response.status, refreshed))
-    }
-    const next = {
-      ...token,
-      ...refreshed,
-      refresh_token:refreshed.refresh_token || token.refresh_token,
-      expires_at:Date.now() + Number(refreshed.expires_in || 3600) * 1000,
-    }
-    saveToken(memberId,next)
-    setSpotifyToken(next)
-    return next
+      if (typeof refreshed.access_token !== 'string' || !refreshed.access_token) {
+        throw new Error('Spotify returnerte ikkje ny tilgang. Prøv igjen om litt.')
+      }
+      const next = {
+        ...token,
+        ...refreshed,
+        refresh_token:refreshed.refresh_token || token.refresh_token,
+        expires_at:Date.now() + Number(refreshed.expires_in || 3600) * 1000,
+      }
+      saveToken(memberId,next)
+      setSpotifyToken(next)
+      return next
+    })().finally(() => {
+      if (refreshJobs.current.get(key) === job) refreshJobs.current.delete(key)
+    })
+    refreshJobs.current.set(key,job)
+    return job.promise
   },[memberId])
 
   const spotifyRequest = useCallback(async (path, options = {}, retry = true) => {
@@ -130,9 +151,9 @@ export function MusicProvider({ children, memberId = null }) {
       },
     })
     if (response.status === 401 && retry && token.refresh_token) {
-      const expired = {...token,expires_at:0}
-      saveToken(memberId,expired)
-      await refreshAccessToken(expired)
+      const current = readToken(memberId)
+      if (!current?.access_token) throw new Error('Spotify-kontoen er ikkje lenger kopla til.')
+      if (current.access_token === token.access_token) await refreshAccessToken(current)
       return spotifyRequest(path,options,false)
     }
     if (response.status === 204) return null
