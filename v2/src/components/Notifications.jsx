@@ -191,21 +191,33 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
   </Root>
  }
  if(compact){
-  const rows=allItems.filter(x=>notificationPending(x)).filter(x=>context==='pt-studio'?x.category==='pt'||x.href?.startsWith('pt-'):context==='group'?x.category==='booking'||x.category==='group'||x.href?.startsWith('group-class:'):true).slice(0,4)
-  if(!rows.length&&hideWhenEmpty&&!loading&&!error)return null
-  if(!rows.length)return <section className="notification-context"><div className="notification-context-head"><Bell size={16}/><strong>{context==='pt-studio'?'PT-varslingar':context==='group'?'Gruppetime-varslingar':'Varslingar'}</strong><span>0</span></div><p>{loading?'Hentar varsel …':error?'Varslingane er ikkje tilgjengelege akkurat no.':'Ingen oppfølging ventar her.'}</p></section>
-  return <section className="notification-context"><div className="notification-context-head"><Bell size={16}/><strong>{context==='pt-studio'?'PT-varslingar':context==='group'?'Gruppetime-varslingar':'Varslingar'}</strong><span>{rows.length}</span></div>{rows.map(renderItem)}</section>
+  const pending=allItems.filter(x=>notificationPending(x)).filter(x=>context==='pt-studio'?x.category==='pt'||x.href?.startsWith('pt-'):context==='group'?x.category==='booking'||x.category==='group'||x.href?.startsWith('group-class:'):true)
+  const rows=pending.slice(0,4)
+  if(!rows.length&&hideWhenEmpty&&!loading&&!error&&!hasMore)return null
+  const title=context==='pt-studio'?'PT-varslingar':context==='group'?'Gruppetime-varslingar':'Varslingar'
+  const countUnknown=loading||!!error||(hasMore&&!pending.length)
+  const count=countUnknown?'–':hasMore?pending.length+'+':pending.length
+  function retry(){
+   if(loading)return
+   setLoading(true)
+   void load()
+  }
+  return <section className="notification-context" aria-label={title} aria-busy={loading}>
+   <div className="notification-context-head"><Bell size={16} aria-hidden="true"/><strong>{title}</strong><span aria-hidden={countUnknown}>{count}</span></div>
+   {loading?<p>Hentar varsel …</p>:error?<div className="notification-context-recovery"><p role="status">{rows.length?'Viser dei sist henta varsla. Nye varsel er ikkje tilgjengelege.':'Varslingane er ikkje tilgjengelege akkurat no.'}</p><button type="button" className="text-button" onClick={retry}>Oppdater varsel</button></div>:!rows.length?<p>{hasMore?'Ingen oppfølging blant dei sist henta varsla.':'Ingen oppfølging ventar her.'}</p>:null}
+   {rows.map(renderItem)}
+  </section>
  }
  return <div className="notification-wrap">
   <button type="button" className="icon-button notification-trigger" aria-label={urgent?urgent+' hastar-varsel':attention?attention+' varsel ventar':'Varslingssenter'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
    <Bell size={21}/>{attention>0&&<span className={'notification-badge '+(urgent?'urgent':'')}>{Math.min(99,attention)}</span>}
   </button>
   {open&&createPortal(<><button type="button" className="notification-dismiss" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}/><section ref={panelRef} className="notification-panel notification-panel-v2" role="dialog" aria-modal="true" aria-labelledby="gg-notification-title">
-   <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>
+   <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{loading?'Hentar varsel …':error?'Talet på varsel er ikkje stadfesta.':<>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</>}</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>
    {error&&<div className="auth-error" role="alert">{error}</div>}
    <nav className="notification-tabs" aria-label="Filtrer varsel">{[['active','Aktive'],['action','Handling'],['ack','Kvittering'],['info','Info'],['history','Historikk']].map(([id,label])=><button type="button" key={id} className={tab===id?'selected':''} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='action'&&actionItems.length>0?' '+actionItems.length:id==='ack'&&ackItems.length>0?' '+ackItems.length:''}</button>)}</nav>
-   <div className="notification-list">{loading?<div className="empty-state">Hentar varsel …</div>:visible.length?visible.map(renderItem):<div className="empty-state"><CheckCheck size={22}/><strong>Alt er ryddig</strong><span>Ingen varsel i denne kategorien.</span></div>}</div>
-   <footer><span>{visible.length} viste · {unread} uleste</span><button type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Vis færre':'Vis fleire'}</button>{showAll&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>load(true)}>{loadingMore?'Hentar …':'Hent eldre varsel'}</button>}<button type="button" onClick={()=>load(false)}><RefreshCw size={12}/> Oppdater</button></footer>
+   <div className="notification-list">{loading?<div className="empty-state">Hentar varsel …</div>:visible.length?visible.map(renderItem):error?<div className="empty-state">Prøv å oppdatera varslingssenteret.</div>:<div className="empty-state"><CheckCheck size={22}/><strong>Alt er ryddig</strong><span>Ingen varsel i denne kategorien.</span></div>}</div>
+   <footer><span>{loading||error?'Tal ikkje stadfesta':<>{visible.length} viste · {unread} uleste</>}</span><button type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Vis færre':'Vis fleire'}</button>{showAll&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>load(true)}>{loadingMore?'Hentar …':'Hent eldre varsel'}</button>}<button type="button" onClick={()=>load(false)}><RefreshCw size={12}/> Oppdater</button></footer>
   </section></>,document.body)}
  </div>
 }
