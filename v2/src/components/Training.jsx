@@ -994,8 +994,8 @@ function TimerInterlude({timerWindow,wodName,stage,originLabel,onBackground,visi
 
 /** Keep both stages inside the original Del 0, so plan/result identities do not change. */
 function WarmupAwareTimer({warmupBlock,warmupSchema,...props}){
- const plan=warmupBlock?warmupRuntimePlan(warmupBlock,warmupSchema||{},props.prescriptionLevel):null
- return plan&&props.resumeState?.warmup_stage?<MixedWarmupTimer {...props} plan={plan}/>:<Timer {...props}/>
+ const plan=warmupBlock?warmupRuntimePlan(warmupBlock,warmupSchema||{},props.prescriptionLevel,props.resumeState?.warmup_stage):null
+ return plan?<MixedWarmupTimer {...props} plan={plan}/>:<Timer {...props}/>
 }
 function MixedWarmupTimer({plan, resumeState, onSnapshot, onFinish, onEndSession, stop=false, ...props}){
  const finishConfirm=useFlowConfirm()
