@@ -24,6 +24,9 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
     event={"id":uid(3),"title":"Trening, liten test av kapasitet.","type":"Gruppetime","capacity":12,"starts_at":"2026-12-11T09:00:00Z","duration_minutes":60,"description":"Time for å gjennomføra ein liten test av kapasitet. 4 × 4 min AMRAP.","wod_ids":[uid(4)],"published":True,"instructor_id":None,"cancelled_at":None,"prep_text":None,"main_text":None,"finish_text":None,"coach_notes":"Internt prøvenotat"}
     wod={"id":uid(4),"name":"Wilde Koloss","format":"AMRAP","duration_minutes":4,"movements":"5 burpees","timer_settings":{},"is_published":True,"is_archived":False}
     booking={"id":uid(5),"class_id":uid(3),"member_id":actor,"status":"confirmed","attendance_status":None}
+    counts_broken=cancel_mode=="count-unavailable"
+    mine_broken=cancel_mode=="own-unavailable"
+    if counts_broken:booking["status"]="cancelled"
     off,errors,writes,attempts,reads=[],[],[],[],[]
     def route(r):
         req=r.request;url=urlparse(req.url);name=url.path.rsplit("/",1)[-1];q=parse_qs(url.query)
@@ -33,11 +36,14 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
         if req.method=="OPTIONS":return reply({})
         if req.method=="HEAD":return reply([])
         if req.method=="POST" and name=="get_class_attendance_counts":
+            if counts_broken:return reply({"message":"Kapasitetsoppslag feila"},503)
+            if cancel_mode=="count-unavailable":return reply([{"class_id":uid(3),"confirmed_count":12}])
             return reply([{"class_id":uid(3),"confirmed_count":int(booking["status"]=="confirmed")}])
         if req.method=="POST" and name=="get_member_workout_leaderboard":return reply([])
         if req.method=="POST" and name=="book_class":
             assert not staff and req.post_data_json=={"p_class_id":uid(3)}
-            booking["status"]="confirmed";writes.append("book");return reply([{"booking_status":"confirmed"}])
+            status="waitlist" if cancel_mode=="count-unavailable" else "confirmed"
+            booking["status"]=status;writes.append("book");return reply([{"booking_status":status}])
         if req.method=="POST" and name=="cancel_class" and cancel_mode=="staff-rejected":
             assert staff and req.post_data_json["p_class_id"]==uid(3)
             attempts.append("cancel-class");return reply({"message":"Prøveavslag: kan ikkje avlysa timen."},403)
@@ -57,7 +63,9 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
         if name=="profiles":return reply(person if single else [person])
         if name=="classes":return reply(event if single else [event])
         if name=="class_bookings":
-            if q.get("member_id")==["eq."+actor]:reads.append(booking["status"])
+            if q.get("member_id")==["eq."+actor]:
+                reads.append(booking["status"])
+                if mine_broken:return reply({"message":"Påmeldingsoppslag feila"},503)
             return reply([booking] if q.get("member_id")==["eq."+actor] or staff else [])
         if name=="wods":return reply(wod if single else [wod])
         if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
@@ -74,6 +82,33 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
     card=page.get_by_role("button",name="Opne detaljar for Trening, liten test av kapasitet.")
     card.click()
     sheet=page.get_by_role("dialog",name="Detaljar om gruppetime")
+    if cancel_mode in ("count-unavailable","own-unavailable"):
+        if counts_broken:
+            expect(sheet.get_by_text("Tal på påmelde ukjent")).to_be_visible()
+            expect(sheet.get_by_text("0/12 påmelde")).to_have_count(0)
+            expect(sheet.get_by_role("button",name="Meld på denne timen")).to_be_enabled()
+        else:
+            expect(sheet.get_by_text("1/12 påmelde")).to_be_visible()
+            expect(sheet.get_by_text("Påmeldingsstatus ukjend")).to_be_visible()
+            expect(sheet.get_by_role("button",name=re.compile("Meld på|Meld deg av"))).to_have_count(0)
+        assert not writes,writes
+        counts_broken=False
+        mine_broken=False
+        sheet.get_by_role("button",name="Prøv igjen",exact=True).click()
+        expect(sheet.get_by_role("button",name="Prøv igjen",exact=True)).to_have_count(0)
+        if cancel_mode=="count-unavailable":
+            expect(sheet.get_by_text("12/12 påmelde")).to_be_visible()
+            sheet.get_by_role("button",name="Meld på venteliste").click()
+            expect(sheet.get_by_text("Du står på venteliste",exact=True)).to_be_visible()
+            assert writes==["book"],writes
+        else:
+            expect(sheet.get_by_text("Du er påmeld",exact=True)).to_be_visible()
+            expect(sheet.get_by_role("button",name="Meld deg av")).to_be_enabled()
+            assert not writes,writes
+        assert not errors and not off,(errors,off)
+        print(size,cancel_mode,"PASS truthful state and retry; no unintended writes",flush=True)
+        cx.close()
+        return
     expect(sheet.get_by_text("1/12 påmelde")).to_be_visible()
     geom=sheet.evaluate("(el)=>({height:Math.round(el.getBoundingClientRect().height),scroll:el.scrollHeight-el.clientHeight, horizontal:el.scrollWidth-el.clientWidth})")
     print(f"{size} {'PT' if staff else 'medlem'} baseline={baseline}: {geom}",flush=True)
@@ -137,3 +172,6 @@ if __name__=="__main__":
         if os.getenv("GROUP_BASELINE"):test(b,(320,568),True,baseline=True)
         else:
             for size,staff,mode in [((320,568),True,"success"),((390,844),True,"staff-rejected"),((390,844),False,"success"),((390,844),False,"zero"),((390,844),False,"rejected"),((1280,900),True,"success")]:test(b,size,staff,cancel_mode=mode)
+            for mode in ("count-unavailable","own-unavailable"):
+                for size in ((390,844),(1280,900)):
+                    test(b,size,False,cancel_mode=mode)
