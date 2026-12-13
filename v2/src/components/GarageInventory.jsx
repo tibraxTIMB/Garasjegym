@@ -32,7 +32,7 @@ export default function GarageInventory({profile,protectedMode=false,officeMode=
   finally{lock.current=false;setBusy(false)}
  }
  const start=row=>{setEditing(row||null);setDraft(row?{equipment_label:row.equipment_label,group_key:row.group_key,available:row.available??'',weight_kg:row.weight_kg??'',notes:row.notes||''}:blank());setError('');setImporting(false)}
- const save=e=>{e.preventDefault();let checked;try{checked=inventoryDraft(draft)}catch(e){setError(e.message);return}if(protectedMode){const before=editing?Object.fromEntries(Object.keys(checked).map(k=>[k,editing[k]])):null;if(!window.confirm('STACHELDRAHT · Erstprüfung\n'+JSON.stringify({før:before,etter:checked},null,2)))return;if(!window.confirm('Freigabe · send denne utstyrsendringa til appen?'))return}write(async actor=>{
+ const save=e=>{e.preventDefault();let checked;try{checked=inventoryDraft(draft)}catch(e){setError(e.message);return}if(protectedMode){const before=editing?Object.fromEntries(Object.keys(checked).map(k=>[k,editing[k]])):null;if(!window.confirm('Kontroller endring\n'+JSON.stringify({før:before,etter:checked},null,2)))return;if(!window.confirm('Stadfest endring av inventaret?'))return}write(async actor=>{
   const payload={...checked,updated_by:actor,updated_at:new Date().toISOString()}
   let query
   if(editing){query=supabase.from('garage_equipment_inventory').update(payload).eq('equipment_key',editing.equipment_key).eq('updated_at',editing.updated_at).select('equipment_key,equipment_label,inventory_kind,group_key,available,weight_kg,notes').maybeSingle()}
@@ -44,7 +44,7 @@ export default function GarageInventory({profile,protectedMode=false,officeMode=
  const importInitial=()=>write(async actor=>{
   const payload=missing.map(row=>({...row,updated_by:actor}))
   if(!payload.length){setImporting(false);return}
-  if(protectedMode&&!window.confirm('STACHELDRAHT · Freigabe: importer berre desse manglande utstyrslinjene?\n'+payload.map(r=>r.equipment_label+' · '+(r.available??'ukjend')).join('\n')))return
+  if(protectedMode&&!window.confirm('Importer berre desse manglande utstyrslinjene?\n'+payload.map(r=>r.equipment_label+' · '+(r.available??'ukjend')).join('\n')))return
   const {error:e}=await supabase.from('garage_equipment_inventory').upsert(payload,{onConflict:'equipment_key',ignoreDuplicates:true})
   if(e)throw e
   setImporting(false);setMessage('Startlista er importert. Eksisterande oppføringar er ikkje overskrivne.')
