@@ -102,6 +102,8 @@ with sync_playwright() as pw:
     detail.fill('75')
     dismiss_pad(page)
     expect(detail).to_have_value('75')
+    assert detail.locator('..').evaluate("el=>el.classList.contains('gg-floating-label-field')")
+    expect(result.get_by_role('alertdialog')).to_have_count(0)
     assert not errors, errors
     print('PASS Strength: open empty first set in detail editor and type actual 75 cm')
     ctx.close()
@@ -127,6 +129,13 @@ with sync_playwright() as pw:
     weight.fill('35')
     dismiss_pad(page)
     expect(weight).to_have_value('35')
+    assert weight.locator('..').evaluate("el=>el.classList.contains('gg-floating-label-field')")
+    weight.fill('40')
+    expect(weight).to_have_value('40')
+    expect(result.get_by_role('alertdialog')).to_have_count(0)
+    assert weight.bounding_box()['height']>=48
+    page.reload(wait_until='domcontentloaded')
+    expect(page.locator('.gg-acta-result').get_by_label('Kettlebell Swing arbeidsvekt kg', exact=True)).to_have_value('40')
     assert not errors, errors
     print('PASS Intervall: quick kg input available with no existing sets')
     ctx.close()
