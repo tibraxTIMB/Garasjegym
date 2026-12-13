@@ -50,3 +50,8 @@
 .gg-optional-prep{min-height:44px}
 
 .gg-acta-result .gg-result-progress button{color:#101820!important;font-size:12px!important;font-weight:800!important;line-height:1.2!important;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:4px!important}.gg-acta-result .gg-result-progress button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit!important;font-size:inherit!important}.gg-acta-result .gg-result-progress button:not(.reviewed):not(.current){color:#eff4f8!important;background:#29394a!important}.gg-acta-result .gg-result-progress button.reviewed{background:#83cfa0!important}.gg-acta-result .gg-result-progress button.current{background:#f4ac59!important}
+
+.gg-acta-outcome{display:grid;gap:6px;padding:0 0 8px}
+.gg-acta-outcome-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.gg-acta-result .gg-acta-outcome-options > .secondary-button{min-height:44px;margin:0;min-width:0;padding:5px 6px;white-space:normal}
+.gg-acta-result .gg-acta-outcome-options > .secondary-button[aria-pressed=true]{border-color:#f9bc60;color:#f9bc60;background:#513c20}
