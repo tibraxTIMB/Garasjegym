@@ -11,6 +11,7 @@ import RoundRepControl from './RoundRepControl.jsx'
 import {sharedRoundReps} from '../lib/roundReps.js'
 import FloatingDoseField from './FloatingDoseField.jsx'
 import WodExerciseNotes from './WodExerciseNotes.jsx'
+import WodExerciseChoices from './WodExerciseChoices.jsx'
 import './klarwerk-direct.css'
 
 const clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
@@ -68,7 +69,7 @@ export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComple
     {row.special&&<small>{row.special}</small>}{row.amrap&&<small>Maks reps i intervallet</small>}
     {row.cells.length>0&&<div className="gg-direct-dose-cells">{row.cells.map(cell=><FloatingDoseField key={level+':'+cell.id} cellMode allowEmpty selected label={cell.label} context={x.name+' · '+(levelNames[level]||'RX')} field={cell} value={cell.value} onCommit={value=>{if(cell.kind==='item')updateItem(x.key,cell.patch(value));else if(cell.kind==='row')updateRow(x,x.rowUnit||'m',value);else{const patch=cell.patch(value);if(isPrep(x)&&['reps','time','distance','cal'].includes(cell.id)){for(const metric of ['reps','durationSeconds','distanceMeters','calories'])if(!Object.hasOwn(patch,metric))patch[metric]=''}updateLevel(x.key,level,patch)}}}/>)}</div>}
     {issues?.(x)&&<small className="gg-direct-dose-issue" role="status">{issues(x)}</small>}
-    {!x.is_rest&&<div className="gg-direct-row-extras"><button type="button" className="gg-direct-minor" aria-label={'Øvingsval · '+x.name} onClick={()=>open({kind:'dose',key:x.key})}>Øvingsval · {levelNames[level]||'RX'}</button><WodExerciseNotes name={x.name} level={level} dose={d} tempo={fieldsFor(x).tempo} onChange={patch=>updateLevel(x.key,level,patch)}/></div>}
+    {!x.is_rest&&<div className="gg-direct-row-extras"><button type="button" className="gg-direct-minor" aria-label={'Øvingsval · '+x.name} onClick={()=>open({kind:'dose',key:x.key})}>Øvingsval · {levelNames[level]||'RX'}</button><WodExerciseChoices name={x.name} dose={d} hasLoad={fieldsFor(x).load} rowUnit={isRow(x)?x.rowUnit||'m':null} sideOptions={canSelectSide(x)?sideOptions:[]} sideMode={x.sideMode||''} timed={row.timedReps} repsMode={x.repsMode||'fixed'} onDose={patch=>updateLevel(x.key,level,patch)} onUnit={unit=>updateRow(x,unit,'')} onItem={patch=>updateItem(x.key,patch)}/><WodExerciseNotes name={x.name} level={level} dose={d} tempo={fieldsFor(x).tempo} onChange={patch=>updateLevel(x.key,level,patch)}/></div>}
    </article>})}
    <button type="button" className="gg-direct-add" onClick={()=>open({kind:'add',id:p.id})}><Plus size={17}/> Legg til øving</button>{onAddComplex&&canAddComplex(p.format||format)&&!p.warmup_group&&<button type="button" className="gg-direct-add gg-direct-secondary-add" onClick={()=>onAddComplex(p.id)}>+ Legg til kompleks</button>}
   </section>)}
