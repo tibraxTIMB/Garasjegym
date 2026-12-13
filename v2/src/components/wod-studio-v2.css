@@ -281,3 +281,5 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
  min-width:44px;min-height:44px;padding:2px;white-space:nowrap;
  font-size:13px;line-height:1.15;
 }
+
+.gg-death-by-input-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}.gg-death-by-input-pair>.gg-floating-label-field{height:52px;min-width:0}.gg-death-by-input-pair .gg-floating-label-control{padding:17px 8px 3px!important;border:0!important;background:transparent!important;min-height:0!important}.gg-death-by-input-pair .gg-floating-label{display:block!important;white-space:nowrap!important}

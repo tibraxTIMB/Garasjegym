@@ -3,7 +3,7 @@
 import {isValidRirTarget} from './compositeWod.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 export function compactDoseRows(items,level){
- return items.map(({ex,dose:d={},metric:defaultMetric,fields={},timed,strength,prep=false})=>{
+ return items.map(({ex,dose:d={},metric:defaultMetric,fields={},timed,strength,prep=false,format=''})=>{
   // Saved warmup items can contain both a suggested time and prescribed reps.
   // Match direct editor precedence, without mutating the saved prescription.
   const metric=prep&&defaultMetric==='time'&&Number(d.reps)>0?null:defaultMetric
@@ -13,7 +13,7 @@ export function compactDoseRows(items,level){
   if(ex.is_rest)add('pause','Pause (sek)',ex.pauseSeconds||'30',v=>({pauseSeconds:v}),{kind:'item',max:3600})
   else{
    if(strength)add('sets','Sett',d.sets,v=>({sets:v}),{max:30})
-   if(!['rowing','distance','calories','time'].includes(metric)&&!(timed&&ex.repsMode==='amrap'))add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>quantityPatch('reps',v))
+   if(format!=='Death By'&&!['rowing','distance','calories','time'].includes(metric)&&!(timed&&ex.repsMode==='amrap'))add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>quantityPatch('reps',v))
    if(metric==='rowing'){
     const unit=ex.rowUnit||'m',field=unit==='m'?'distanceMeters':unit==='cal'?'calories':'durationSeconds'
     const value=level==='rx'?ex.rowValue:d[field]!==''&&d[field]!=null&&unit==='min'?String(Number(d[field])/60):d[field]
