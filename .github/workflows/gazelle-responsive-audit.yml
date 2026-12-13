@@ -59,7 +59,7 @@ jobs:
           if [ "$AUDIT_BRANCH" = 'fix/gg-acta-empty-measured-set-20261212' ]; then
             python scripts/acta-empty-set-browser-test.py
           fi
-          if [ "$AUDIT_BRANCH" = 'fix/amrap-matrix-core-20261213' ]; then
+          if [ "$AUDIT_BRANCH" = 'fix/amrap-matrix-core-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/amrap-matrix-compact-dose-20261213' ]; then
             python scripts/amrap-matrix-browser-test.py
           fi
           if [ "$AUDIT_BRANCH" = 'fix/death-by-partial-score-20261213' ]; then
