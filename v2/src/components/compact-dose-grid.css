@@ -53,3 +53,5 @@
 .gg-compact-dose-grid .gg-floating-cell .gg-inline-dose-input{position:absolute;inset:0;height:100%;min-height:0;padding:17px 6px 3px;cursor:text}
 .gg-compact-dose-grid .gg-inline-dose-input::placeholder{color:transparent}
 @media(prefers-reduced-motion:reduce){.gg-compact-dose-grid .gg-floating-cell:has(.gg-inline-dose-input) .gg-floating-label{transition:none}}
+
+.gg-dose-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;gap:4px;min-width:0}.gg-dose-toolbar>.gg-compact-dose-tabs{min-width:0;align-items:stretch}.gg-compact-dose-grid .gg-dose-toolbar>.gg-dose-keypad-mode{height:44px;min-width:44px;display:grid;place-items:center;padding:0;border:1px solid #52646d;border-radius:8px;align-self:center;justify-self:stretch;background:#202c41}.gg-dose-toolbar>.gg-dose-keypad-mode[aria-pressed=true]{color:#ffb15b;border-color:#ffb15b;background:#403027}.gg-dose-toolbar .gg-compact-dose-tabs button{padding-inline:3px;font-size:11px;white-space:normal;overflow-wrap:normal}.gg-dose-single:has(.gg-compact-dose-values:empty){display:none}
