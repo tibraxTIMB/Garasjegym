@@ -331,6 +331,7 @@ function boxItem(name,block,sourceLine,catalog,extra={}){
  return {name:exercise?.name||name,rawName:name,sourceLine,exercise,reps:'',quantity:null,loadKg:null,block_id:block.id,matched:!!exercise,suggestions:exercise?[]:candidates.map(x=>x.exercise),...extra}
 }
 function parseBoxCards(rawLines,catalog,source){
+ if(rawLines.some(line=>/^(?:del|part|blokk?|block)\s*[A-H]\b/i.test(line)))return null
  const ignored=[],lines=[]
  for(const line of rawLines){
   if(boxUiNoise(line)){ignored.push(line);continue}
