@@ -7,11 +7,15 @@ const face=readFileSync(new URL('../source/Zifferblatt.mc',import.meta.url),'utf
 const ctx=vm.createContext({Ui:{requestUpdate(){}},maxValue:Math.max,minValue:Math.min,Sys:{getTimer:()=>10000}});
 function method(src,name){const from=src.indexOf('    function '+name+'('),begin=src.indexOf('{',from);assert.ok(from>=0,name);let depth=1,end=begin+1;while(depth){if(src[end]==='{')depth++;else if(src[end]==='}')depth--;end++;}
 const args=src.slice(src.indexOf('(',from)+1,src.indexOf(')',from));return vm.runInContext('(function('+args+'){with(this){'+src.slice(begin+1,end-1)+'}})',ctx);}
-test('home opens library directly; empty unpaired recommendation goes to connection',()=>{
+test('home routes unpaired, playable and unsupported daily plans independently; command opens separately',()=>{
  const home=method(app,'homeAction');const actions=[];
- const v={homeChoice:0,screen:22,engine:{mode:0},prefs:{favorite:0},bridge:{busy:false,count:()=>0,restoreFirst(){},validUrl:()=>false,token:null},openWods:()=>actions.push('library'),openHistory:()=>actions.push('history'),connectionFrom:6,connectionChoice:2};
+ const v={homeChoice:0,screen:22,bridge:{busy:false,count:()=>0,restoreFirst(){},validUrl:()=>false,token:null,homeDailyUnavailable:()=>false,recommendedIndex:()=>1},selectPlan:()=>actions.push('select'),openWods:()=>actions.push('library'),openCommand:()=>actions.push('command'),connectionFrom:6,connectionChoice:2};
  home.call(v);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);assert.equal(v.connectionChoice,0);
- v.homeChoice=1;home.call(v);assert.deepEqual(actions,['library']);v.homeChoice=2;home.call(v);assert.equal(v.screen,0);v.homeChoice=3;home.call(v);assert.deepEqual(actions,['library','history']);
+ v.bridge.token='paired';v.bridge.validUrl=()=>true;v.bridge.count=()=>2;
+ home.call(v);assert.equal(v.programIndex,1);assert.deepEqual(actions,['select']);
+ v.bridge.homeDailyUnavailable=()=>true;home.call(v);assert.deepEqual(actions,['select','library']);
+ v.bridge.busy=true;home.call(v);assert.deepEqual(actions,['select','library']);
+ v.bridge.busy=false;v.homeChoice=1;home.call(v);assert.deepEqual(actions,['select','library','command']);
 });
 test('preview explicitly starts countdown once, never on archive failure or already active countdown',()=>{
  const start=method(app,'startPreview');let calls=0;const v={screen:13,program:{active:false},engine:{state:0,prep:false},beginPlan(){v.screen=2;v.program.active=true;},select(){calls++;v.engine.prep=true;}};
