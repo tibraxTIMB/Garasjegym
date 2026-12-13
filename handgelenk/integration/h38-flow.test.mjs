@@ -25,24 +25,26 @@ test('preview explicitly starts countdown once, never on archive failure or alre
 test('library lists all plans, refresh and next page without wrapping or phantom entry',()=>{
  const max=method(app,'libraryMax'),label=method(app,'libraryLabel');const plans=[{title:'A'},{title:'B'}];
  const v={bridge:{count:()=>plans.length,morePlans:true,planAt:i=>plans[i]??null}};v.libraryMax=max.bind(v);
- assert.equal(v.libraryMax(),3);assert.deepEqual([-1,0,1,2,3,4].map(i=>label.call(v,i)),['','A','B','Oppdater frå GG','Neste side','']);
+ assert.equal(v.libraryMax(),3);assert.deepEqual([-1,0,1,2,3,4].map(i=>label.call(v,i)),['','A','B','Hent økter','Neste side','']);
  v.bridge.morePlans=false;assert.equal(v.libraryMax(),2);assert.equal(label.call(v,3),'');
 });
-test('home touch and physical navigation use the same five choices and reject gaps',()=>{
+test('two-choice home shares touch and physical navigation and rejects all gaps',()=>{
  const tap=method(app,'tap'),adjust=method(app,'adjust');
  ctx.idiv=(a,b)=>Math.trunc(a/b);
  vm.runInContext(app.slice(app.indexOf('function hgRect(id)'),app.indexOf('class Uhrwerk {')),ctx);
  const opened=[];
  const v={screen:22,homeChoice:0,connectionFrom:6,connectionChoice:2,engine:{state:0},acceptGesture:()=>true,homeAction(){opened.push(this.homeChoice)}};
- for(let i=0;i<5;i++){assert.equal(v.homeChoice,i);adjust.call(v,1);}
- assert.equal(v.homeChoice,0);
- tap.call(v,130,83);
- for(const [x,y] of [[85,153],[175,153],[85,190],[175,190]])tap.call(v,x,y);
- assert.deepEqual(opened,[0,1,2,3,4]);
- for(const [x,y] of [[130,55],[130,128],[130,135],[130,162],[130,189],[130,216],[25,123],[235,150],[130,235]])tap.call(v,x,y);
- assert.deepEqual(opened,[0,1,2,3,4]);
- tap.call(v,130,28);assert.equal(v.screen,24);assert.equal(v.connectionFrom,22);
- assert.match(face,/homeTile\(dc,i\+1,options\[i\]/);
+ for(let i=0;i<2;i++){assert.equal(v.homeChoice,i);adjust.call(v,1);}
+ assert.equal(v.homeChoice,0);adjust.call(v,-1);assert.equal(v.homeChoice,1);
+ for(const [x,y] of [[130,125],[130,190]])tap.call(v,x,y);
+ assert.deepEqual(opened,[0,1]);
+ for(const [x,y] of [[130,28],[130,55],[130,83],[130,160],[130,169],[130,210],[25,123],[235,150],[130,235]])tap.call(v,x,y);
+ assert.deepEqual(opened,[0,1]);
+ for(let y=0;y<260;y++)for(let x=0;x<260;x++){
+  const expected=x>=40&&x<220&&y>=91&&y<159?0:x>=56&&x<204&&y>=170&&y<210?1:-1;
+  assert.equal(ctx.hgHomeHit(x,y),expected);
+ }
+ assert.match(face,/homeTile\(dc,1,"Økter og logg"/);
 });
 
 test('page loop returns to timer when remote profile removes the active page',()=>{const step=method(app,'livePage');const v={screen:11,engine:{prep:false},dataPages:()=>{const a=[2,26];a.size=()=>a.length;return a},lapScroll:2,pulseZones:true};step.call(v,1);assert.equal(v.screen,2);assert.equal(v.lapScroll,0);assert.equal(v.pulseZones,false);step.call(v,1);assert.equal(v.screen,26);step.call(v,-1);assert.equal(v.screen,2);v.engine.prep=true;step.call(v,1);assert.equal(v.screen,2)});
