@@ -9,7 +9,7 @@ import {ArrowLeft,MoreHorizontal,Plus,Settings2,Keyboard,Delete,Check} from 'luc
 import ExerciseMark from './ExerciseMark.jsx'
 import RoundRepControl from './RoundRepControl.jsx'
 import {sharedRoundReps} from '../lib/roundReps.js'
-import FloatingDoseField from './FloatingDoseField.jsx'
+import FloatingDoseField,{FloatingDoseModeContext} from './FloatingDoseField.jsx'
 import WodExerciseNotes from './WodExerciseNotes.jsx'
 import WodExerciseChoices from './WodExerciseChoices.jsx'
 import WodPartTiming from './WodPartTiming.jsx'
@@ -38,7 +38,7 @@ function Step({label,value,onChange,min=1,max=600,step=1}){
 }
 export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComplex,name,parts,rowsForPart,onLevel,renderExerciseStructure,canRoundPattern,onRoundPattern,blocks,selected,format,level,initialKey,initialPart,exercises,summary,metricFor,fieldsFor,isRow,allowSets,isPrep,canAlternative,alternativeIdentity,cardio,updateLevel,sideOptions,canSelectSide,updateItem,updateRow,updatePart,changePartFormat,EmomLayoutChoice,formats,onAdd,onReplace,onDuplicate,onRemove,onMove,canReplace,canDuplicate,canMove,exerciseCatalogue,pickerFavorites,pickerRecent,onAdvanced,onSave,onCancel,onNotes,onAddPart,onPartMove,onWarmup,error,busy,undo,onUndo,issues,notes,stimulus,intensity,setNotes,setStimulus,setIntensity,setName}){
  const [panel,setPanel]=useState(()=>initialKey?{kind:'dose',key:initialKey}:initialPart?{kind:'part',id:initialPart}:null)
- const [prepMetric,setPrepMetric]=useState(null)
+ const [prepMetric,setPrepMetric]=useState(null),[quickMode,setQuickMode]=useState(false)
  const [doseLevel,setDoseLevel]=useState(level||'rx'),[showLevels,setShowLevels]=useState(false),[query,setQuery]=useState('')
  const dialog=useRef(null)
  useEffect(()=>{const el=dialog.current;if(panel&&el&&!el.open)el.showModal();return()=>{if(el?.open)el.close()}},[!!panel])
@@ -61,8 +61,9 @@ export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComple
  function choosePrepMetric(key){setPrepMetric(key)}
  const quantity=activeMetric==='durationSeconds'?dose.durationSeconds:activeMetric==='distanceMeters'?dose.distanceMeters:activeMetric==='calories'?dose.calories:dose.reps
  const panelTitle=panel?.kind==='dose'?item?.name:panel?.kind==='actions'?item?.name:panel?.kind==='part'?'Treningsdel':panel?.kind==='add'?'Legg til øving':panel?.kind==='replace'?'Byt øving':panel?.kind==='notes'?'Mål og instruksjon':'WOD-innstillingar'
- return <section className="gg-direct-editor" aria-label="Direkte WOD-redigering">
+ return <FloatingDoseModeContext.Provider value={quickMode}><section className="gg-direct-editor" aria-label="Direkte WOD-redigering">
   <header className="gg-direct-head"><button type="button" aria-label="Avbryt redigering" onClick={onCancel}><ArrowLeft size={22}/></button><div><small>{planScope?'TILPASS PLANØKT':'REDIGER WOD'}</small>{planScope?<FloatingLabelInput label="WOD-namn" value={name} maxLength={120} onChange={e=>setName(e.target.value)}/>:<h2>{name}</h2>}</div><button type="button" aria-label="WOD-innstillingar" onClick={()=>open({kind:'notes'})}><Settings2 size={21}/></button></header>
+  <button type="button" className="gg-direct-quick-mode" aria-pressed={quickMode} onClick={()=>setQuickMode(v=>!v)}>{quickMode?'Skriv direkte':'Bruk hurtigval'}</button>
   {planScope&&<p className="gg-direct-scope">PT · {planScope.clientName} · Berre denne planøkta</p>}
   {error&&<p role="alert" className="gg-direct-error">{error}</p>}
   {undo&&<div className="gg-direct-undo"><span>{undo}</span><button type="button" onClick={onUndo}>Angra</button></div>}
@@ -103,5 +104,5 @@ export default function KlarwerkEditSurface({rowGoalAction,planScope,onAddComple
    {(panel.kind==='add'||panel.kind==='replace')&&<><MiniExerciseSearch key={panel.kind+":"+(panel.id||panel.key)} query={query} onQuery={value=>{setQuery(value);setPickerLimit(12)}}/><div className="gg-direct-picker-filters"><div className="gg-direct-options" role="group" aria-label="Vis øvingar">{[['all','Alle'],['favorites','Favorittar'],['recent','Nyleg']].map(([id,label])=><button type="button" key={id} aria-pressed={pickerView===id} onClick={()=>{setPickerView(id);setPickerLimit(12)}}>{label}</button>)}</div><label>Utstyr<select aria-label="Filtrer øvingar etter utstyr" value={pickerEquipment} onChange={e=>{setPickerEquipment(e.target.value);setPickerLimit(12)}}>{PICKER_EQUIPMENT.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div><small role="status">{pickerResults.length} treff</small><div className="gg-direct-picker-results">{pickerResults.slice(0,pickerLimit).map(x=><button type="button" key={x.id??x.name} aria-label={x.name} onClick={()=>{if(panel.kind==='replace')onReplace(item,x);else onAdd(panel.id,x);close()}}><ExerciseMark exercise={x} size={24}/><span><strong>{x.name}</strong>{x.equipment&&<small>{x.equipment}</small>}</span><Plus size={17}/></button>)}</div>{!pickerResults.length&&<p>Ingen øvingar passar. Endra søket eller filteret.</p>}{pickerResults.length>pickerLimit&&<button type="button" className="secondary-button" onClick={()=>setPickerLimit(n=>n+12)}>Vis fleire · {pickerResults.length-pickerLimit} att</button>}</>}
    {panel.kind==='notes'&&<><FloatingLabelInput label="Namn" value={name} onChange={e=>setName(e.target.value)}/><label>Intensitet<select value={intensity} onChange={e=>setIntensity(e.target.value)}><option value="1">Kontrollert / teknikk</option><option value="2">Utfordrande</option><option value="3">Høg intensitet</option></select></label><small>Mål og instruksjon kan redigerast direkte nedst i WOD-en.</small><button type="button" className="gg-direct-minor" onClick={()=>onAdvanced()}>Avansert øktoppsett</button></>}
   </div><footer><button type="button" className="primary-button" onClick={close}>Ferdig</button></footer></dialog>,document.body)}
- </section>
+ </section></FloatingDoseModeContext.Provider>
 }
