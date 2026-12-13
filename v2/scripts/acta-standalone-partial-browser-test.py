@@ -13,7 +13,8 @@ with sync_playwright() as pw:
       ('one of three before cap',3,1,True,45,'time_cap')):
     custom=os.environ.get('CHROMIUM_PATH')
     browser=pw.chromium.launch(**({'executable_path':custom,'args':['--no-sandbox','--disable-dev-shm-usage','--single-process']} if custom else {}))
-    ctx=browser.new_context(viewport={'width':390,'height':844},has_touch=True,locale='nn-NO')
+    width,height=(1280,900) if label=='all three' else (390,844)
+    ctx=browser.new_context(viewport={'width':width,'height':height},has_touch=width<600,locale='nn-NO')
     ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE+'/') else r.abort())
     page=ctx.new_page(); page.clock.install();page.goto(BASE+'/ui-audit.html')
     schema['planned_for_time_rounds']=target
@@ -38,13 +39,44 @@ with sync_playwright() as pw:
     before=page.evaluate('(k)=>JSON.parse(localStorage.getItem(k)).timerSnapshot',KEY)
     assert len(before['laps'])==rounds,before
     assert before.get('standalone_for_time_partial',False)==(status=='incomplete'),before
-    if reload: page.reload();expect(result).to_be_visible()
+    expect(result.locator('#finish-workout-title')).to_be_focused()
+    if reload:
+      page.reload()
+      expect(result).to_be_visible()
+      expect(result.locator('#finish-workout-title')).to_be_focused()
+    if label in ('one of three','all three'):
+      for key in ('Tab','Shift+Tab'):
+        for _ in range(36):
+          page.keyboard.press(key)
+          assert result.evaluate('(dialog)=>dialog.contains(document.activeElement)'),(label,key)
+      keypad=result.get_by_role('complementary',name='Garasjegym taltastatur')
+      if keypad.is_visible():
+        keypad.get_by_role('button',name='Lukk taltastatur').click()
+      discard=result.locator('button.gg-result-discard')
+      expect(discard).to_be_visible()
+      discard.focus()
+      expect(discard).to_be_focused()
+      page.keyboard.press('Enter')
+      confirm=page.get_by_role('alertdialog')
+      expect(confirm).to_be_visible()
+      for key in ('Tab','Shift+Tab'):
+        page.keyboard.press(key)
+        assert confirm.evaluate('(dialog)=>dialog.contains(document.activeElement)'),(label,key)
+      page.keyboard.press('Escape')
+      expect(confirm).to_have_count(0)
+      expect(discard).to_be_focused()
     if status=='incomplete': expect(result.get_by_text('Ikkje fullført',exact=False)).to_be_visible()
     state=page.evaluate('(k)=>JSON.parse(localStorage.getItem(k)).timerSnapshot',KEY)
     result.get_by_role('button',name='Lagre økt',exact=True).click()
     try: page.wait_for_function("(k)=>JSON.parse(localStorage.getItem(k)||'[]').length===1",arg=WRITE,timeout=5000)
     except Exception:
       print(result.inner_text(),flush=True);raise
+    if label in ('one of three','all three'):
+      expect(result).to_have_count(0)
+      page.wait_for_function("""() => {
+        const active=document.activeElement;
+        return active!==document.body&&active.closest('.training-module')!==null;
+      }""")
     data=page.evaluate("(k)=>JSON.parse(localStorage.getItem(k))[0].payload",WRITE)['result_data']
     assert data['completion_status']==status and data['completed']==(status!='incomplete'),data
     assert data['elapsed_seconds']==before['elapsed']==state['elapsed'],(before,state,data)
