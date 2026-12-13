@@ -34,7 +34,7 @@ const GEAR=[
  ['landmine','Landmine',/^landmine$/i],['body','Kroppsvekt',/^kroppsvekt$/i]
 ]
 function token(raw){const s=String(raw||'').trim();if(!s||/^(ingen|valfritt)$/i.test(s))return null;const hit=GEAR.find(([, , re])=>re.test(s));return hit?{key:hit[0],label:hit[1]}:{key:'other:'+s.toLowerCase(),label:s}}
-export function compactGear(items=[]){
+export function compactGear(items=[],{expandAlternatives=false,includeBodyweight=false}={}){
  const result=new Map()
  const add=x=>{if(x&&!result.has(x.key))result.set(x.key,x)}
  for(const item of items){
@@ -45,7 +45,7 @@ export function compactGear(items=[]){
     const s=group.trim()
     const both=/^(?:stong|stang|vektstong|vektstang)\s*(?:\/|og)\s*(?:benk|rack)$/i.test(s)||/^medisinball\s*\/\s*veggmål$/i.test(s)||/^(?:vektstong|stong)\s*\/\s*strikk$/i.test(s)
     const pieces=s.split(/\s*(?:\/|\bog\b)\s*/i).map(token).filter(Boolean)
-    if(!both&&s.includes('/')&&pieces.length>1){
+    if(!expandAlternatives&&!both&&s.includes('/')&&pieces.length>1){
      const keys=unique(pieces.map(x=>x.key))
      if(keys.length>1)add({key:'alt:'+keys.slice().sort().join('|'),label:pieces.map(x=>x.label).join(' / '),alternatives:keys})
      else add(pieces[0])
@@ -55,7 +55,10 @@ export function compactGear(items=[]){
  }
  const values=[...result.values()]
  // Bodyweight is only a gear indicator when no physical equipment is listed.
- return values.length>1?values.filter(x=>x.key!=='body'):values
+ return !includeBodyweight&&values.length>1?values.filter(x=>x.key!=='body'):values
+}
+export function libraryEquipmentLabels(items){
+ return compactGear(items,{expandAlternatives:true,includeBodyweight:true}).map(item=>item.label)
 }
 export function compactWodInfo(wod){
  const parts=cardParts(wod),all=parts.flatMap(p=>p.items||[]).filter(i=>!i.is_rest)
