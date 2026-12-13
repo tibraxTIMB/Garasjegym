@@ -47,3 +47,10 @@ assert w['Øvingar og belastning']['M2'].value==630
 assert w['Øvingar og belastning']['N3'].value==500
 assert w['Øvingar og belastning'].freeze_panes=='A2'
 print('Readable two-sheet training history workbook verified')
+
+w=load_workbook('/tmp/member-status-full.xlsx')
+assert w['Økter']['G2'].value=='Tidsgrense' and w['Økter']['K2'].value==180
+assert w['Delresultat']['I1'].value=='Status' and w['Delresultat']['I2'].value=='Tidsgrense'
+w=load_workbook('/tmp/member-status-readable.xlsx')
+assert w['Treningshistorikk']['J2'].value.split(' · ')[0]=='Tidsgrense'
+print('Time-cap status preserved in saved Excel cells without changing elapsed time')

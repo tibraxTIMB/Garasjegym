@@ -60,3 +60,11 @@ test('SQL gate returns only the linked member/WOD log, guards both access paths 
  assert.doesNotMatch(sql,/drop table public\.workout_logs/i)
  assert.doesNotMatch(sql,/truncate/i)
 })
+
+test('ACTA: PT distinguishes goal completion from a genuine time cap',()=>{
+ const base={format:'For Time',score_time_seconds:180,result_data:{completed:true,completion_status:'time_cap',time_cap_reached:true}}
+ for(const result_data of [base.result_data,{...base.result_data,participation_verified:'team'}]){
+  const status=ptResultSummary({...base,result_data}).find(m=>m.label==='Status')
+  assert.equal(status?.value,'Tidsgrense')
+ }
+})

@@ -59,3 +59,23 @@ test('readable export retains skipped status in sparse exercise history',()=>{
  assert.equal(other[12],330)
  assert.doesNotMatch(other[7],/skipped/)
 })
+
+test('ACTA: capped legacy flags are not reported as completed in either Excel view',()=>{
+ const cap={completed:true,completion_status:'time_cap',time_cap_reached:true}
+ const logs=[
+  {id:'a',member_id:'m',workout_date:'2026-12-07',title:'Tidsgrense',format:'For Time',score_time_seconds:180,result_data:{...cap,block_summary:[{id:'b',title:'Del A',format:'For Time',...cap,elapsed:180}]}},
+  {id:'b',member_id:'m',workout_date:'2026-12-06',title:'Vanleg',format:'For Time',score_time_seconds:144,result_data:{completed:true,completion_status:'completed'}},
+  {id:'c',member_id:'m',workout_date:'2026-12-05',title:'Delvis',format:'Samansett økt',result_data:{completed:true,completion_status:'incomplete',time_cap_reached:true}}
+ ]
+ const report=makeMemberExport([{id:'m',display_name:'Prøvemedlem'}],logs,[],[])
+ const index=Object.fromEntries(report.sheets[1][1].slice(1).map(r=>[r[4],r[6]]))
+ assert.deepEqual(index,{'Tidsgrense':'Tidsgrense','Vanleg':'Fullført','Delvis':'Delvis gjennomført'})
+ assert.equal(report.readableSheets[0][1][1][9].split(' · ')[0],'Tidsgrense')
+ assert.match(report.readableSheets[0][1][1][7], /Del A .*Tidsgrense/)
+ assert.doesNotMatch(report.readableSheets[0][1][1][7], /Fullført/)
+ const parts=report.sheets[4][1]
+ assert.equal(parts[0][8],'Status')
+ assert.equal(parts[1][8],'Tidsgrense')
+ assert.equal(parts[1][9],180)
+ assert.ok(tabularXlsx(report.sheets).length>1000)
+})

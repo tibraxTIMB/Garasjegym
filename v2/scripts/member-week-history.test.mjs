@@ -29,3 +29,11 @@ test('unknown coverage is not empty certainty; duplicate or foreign results fail
  await assert.rejects(load({data:[raw,raw],count:2}))
  await assert.rejects(load({data:[{...raw,workout_date:'2026-12-08'}],count:1}))
 })
+
+test('legacy capped entries retain the same status in the weekly history',async()=>{
+ const exact={id:'old',member_id:'A',title:'Tidsgrense',workout_date:'2026-12-07',completed:true,time_cap_reached:true}
+ const f=fixture({data:[exact,{...exact,id:'partial',completion_status:'incomplete'}],count:2})
+ const {logs}=await loadMemberWeekHistory({client:f.client,memberId:'A',week})
+ assert.deepEqual(logs.map(row=>row.status),['Tidsgrense','Delvis gjennomført'])
+ assert.match(f.operations[1][1],/time_cap_reached:result_data->time_cap_reached/)
+})

@@ -19,7 +19,7 @@ def payload(value):
     return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
 
-def test(browser, viewport, empty, check_feedback=False):
+def test(browser, viewport, empty, check_feedback=False, outcome='incomplete'):
     width, height = viewport
     context=browser.new_context(viewport=dict(width=width,height=height),has_touch=True,locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block")
     user=dict(id=ACTOR,aud="authenticated",role="authenticated",email="fixture@example.test",created_at="2026-01-01T00:00:00Z",app_metadata={"provider":"email"},user_metadata={},identities=[])
@@ -54,6 +54,8 @@ def test(browser, viewport, empty, check_feedback=False):
         if req.method=="POST" and name=="get_pt_wod_result":
             body=req.post_data_json;reads.append(body)
             if body!={"p_assignment_id":DONE,"p_program_session_id":None}:return reply({"message":"Wrong synthetic reference"},403)
+            if outcome!='incomplete':
+                return reply(dict(id=LOG,title=done_wod["name"],format="For Time",workout_date="2026-12-10",score_time_seconds=180,result_data={"completion_status":"time_cap" if outcome=="cap" else "incomplete","completed":True,"time_cap_reached":True,"participation_verified":"individual"}))
             return reply(dict(id=LOG,title=done_wod["name"],format="AMRAP",workout_date="2026-12-10",score_rounds=3,result_data={"completion_status":"incomplete","completed":False,"participation_verified":"individual","split_seconds":[40,44]}))
         if check_feedback and req.method=="POST" and name=="send_pt_wod_feedback":
             feedback_sends.append(req.post_data_json)
@@ -119,6 +121,11 @@ def test(browser, viewport, empty, check_feedback=False):
         result_lane.get_by_role("button",name="Sjå resultat").tap()
         expect(page.get_by_role("heading",name=done_wod["name"])).to_be_visible()
         expect(page.get_by_role("button",name="Lukk resultat")).to_be_visible()
+        if outcome!='incomplete':
+            view=page.locator(".ptreview")
+            expect(view.locator('[aria-label="Gjennomføringsstatus"]')).to_have_text("Tidsgrense nådd" if outcome=="cap" else "Delvis gjennomført")
+            expect(view.get_by_text("Medgått tid",exact=True)).to_be_visible()
+            expect(view.get_by_text("Fullført",exact=True)).to_have_count(0)
         if check_feedback:
             view=page.locator(".ptreview")
             expect(view.locator('[aria-label="Gjennomføringsstatus"]')).to_have_text("Delvis gjennomført")
@@ -169,4 +176,6 @@ if __name__=="__main__":
         browser=p.chromium.launch(executable_path=os.getenv("FORM_CHROME"),args=["--no-sandbox","--disable-dev-shm-usage"])
         for viewport,empty in [((320,568),False),((390,844),False),((390,844),True),((1280,900),False)]:
             test(browser,viewport,empty,check_feedback=viewport in ((390,844),(1280,900)) and not empty)
+        test(browser,(390,844),False,outcome="cap")
+        test(browser,(1280,900),False,outcome="partial_after_cap")
         browser.close()
