@@ -1,3 +1,4 @@
+import {useModalKeyboardFocus} from '../lib/useModalKeyboardFocus.js'
 import {exerciseDisplayLabel} from '../lib/exerciseDisplayName.js'
 import {workoutCompletionLabel} from '../lib/workoutFlow.js'
 import {parseRoundReps} from '../lib/roundReps.js'
@@ -15,7 +16,7 @@ import {workoutAnatomyExercises} from '../lib/anatomicalIntelligence.js'
 import SamspelParticipantResults from './SamspelParticipantResults.jsx'
 import {personalPartnerReadbackMode} from '../lib/personalYgig.js'
 import {synchronHistoryRows} from '../lib/synchronLog.js'
-import {useEffect,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,CalendarDays,Check,ChevronDown,Clock3,Activity,FileText,Dumbbell,Edit3,LoaderCircle,MoreHorizontal,Save,Trash2,Trophy,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
@@ -107,6 +108,9 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const [deleting,setDeleting]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ const dialogRef=useRef(null),titleRef=useRef(null),menuButtonRef=useRef(null)
+ useModalKeyboardFocus(true,dialogRef,titleRef)
+ useLayoutEffect(()=>{titleRef.current?.focus({preventScroll:true})},[editing])
  useEffect(()=>{setEditing(false);setEditMode(null);setMenuOpen(false);setForm(initialForm(workout));setSetDrafts({});setAddedSets({});setAfterEntry(false);setVariantDraft({});setConfirmedParts({});setBatchDraft({});setSourceSchema(null);setReportSource(null);setSourceStatus('');setError('');setNotice('')},[workout.id])
  useEffect(()=>{
   if(!workout.exercises)return
@@ -168,6 +172,14 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  }
  const setField=(id,field,value)=>setSetDrafts(previous=>({...previous,[id]:{...previous[id],[field]:value}}))
  useEffect(()=>{const handle=e=>{e.preventDefault();if(menuOpen){setMenuOpen(false);return}requestBack()};window.addEventListener('gg:workout-back',handle);return()=>window.removeEventListener('gg:workout-back',handle)},[editing,menuOpen,onBack,saving,deleting])
+ function onDetailKey(event){
+  if(event.key!=='Escape'||event.defaultPrevented)return
+  event.preventDefault()
+  event.stopPropagation()
+  if(inputPad.active){inputPad.close();return}
+  if(menuOpen){setMenuOpen(false);menuButtonRef.current?.focus({preventScroll:true});return}
+  requestBack()
+ }
  function requestBack(){if(saving||deleting)return;if(editing&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;onBack()}
  function cancelEdit(){setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setError('')}
  function beginEdit(nextMode,completeEntry=false){
@@ -338,16 +350,16 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  }
 
  return <div className="modal-backdrop workout-detail-backdrop" role="presentation" onClick={requestBack}>
-  <ResultInputContext.Provider value={inputPad}><section className={'workout-detail-dialog'+(inputPad.active?' gg-result-pad-open':'')} role="dialog" aria-modal="true" aria-label="Detaljar om treningsøkt" onClick={event=>event.stopPropagation()}>
+  <ResultInputContext.Provider value={inputPad}><section ref={dialogRef} onKeyDown={onDetailKey} className={'workout-detail-dialog'+(inputPad.active?' gg-result-pad-open':'')} role="dialog" aria-modal="true" aria-label="Detaljar om treningsøkt" onClick={event=>event.stopPropagation()}>
    <header className="workout-detail-header">
     <button type="button" className="workout-detail-back" onClick={requestBack}><ArrowLeft size={19}/> Tilbake</button>
     <span className="workout-detail-header-tag"><CompletionMark size={14} aria-hidden="true"/> {completion==='Fullført'&&adapted?'Fullført med tilpassing':completion||'Gjennomføring ikkje stadfesta'}</span>{victories.length>0&&<span className="gg-pr-marker" title={victories.map(p=>p.label+' '+p.load_kg+' kg').join(' · ')}><Trophy size={14}/> PR</span>}
-    {!editing&&<div className="workout-detail-options"><button type="button" className="workout-detail-more" aria-expanded={menuOpen} aria-label="Fleire val for økta" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={()=>setMenuOpen(value=>!value)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="workout-detail-menu"><button type="button" onClick={()=>beginEdit('note')}><Edit3 size={15}/> Rediger notat</button>{(canAfterEntry||isSynchron)&&<button type="button" onClick={()=>beginEdit('correction')}><Trophy size={15}/> Rett resultat</button>}{!!performedParts.length&&!complexResults.length&&!primaryResults.length&&<button type="button" onClick={beginPerformed}><Edit3 size={15}/> Rett utført kompleks</button>}<button type="button" className="workout-detail-menu-delete" onClick={deleteWorkout}><Trash2 size={15}/> Slett økt og tilknytte PR</button></div>}</div>}
+    {!editing&&<div className="workout-detail-options"><button type="button" ref={menuButtonRef} className="workout-detail-more" aria-expanded={menuOpen} aria-label="Fleire val for økta" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={()=>setMenuOpen(value=>!value)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="workout-detail-menu"><button type="button" onClick={()=>beginEdit('note')}><Edit3 size={15}/> Rediger notat</button>{(canAfterEntry||isSynchron)&&<button type="button" onClick={()=>beginEdit('correction')}><Trophy size={15}/> Rett resultat</button>}{!!performedParts.length&&!complexResults.length&&!primaryResults.length&&<button type="button" onClick={beginPerformed}><Edit3 size={15}/> Rett utført kompleks</button>}<button type="button" className="workout-detail-menu-delete" onClick={deleteWorkout}><Trash2 size={15}/> Slett økt og tilknytte PR</button></div>}</div>}
    </header>
    <div className="workout-detail-scroll">
     <div className="workout-detail-intro">
      <span className="section-kicker">DI TRENINGSLOGG</span>
-     <h2>{editing?(editMode==='note'?'Rediger notat':editMode==='performed'?'Rett utført kompleks':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
+     <h2 ref={titleRef} tabIndex={-1}>{editing?(editMode==='note'?'Rediger notat':editMode==='performed'?'Rett utført kompleks':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
      <div className="workout-detail-subtitle"><CalendarDays size={15}/>{dateLabel(workout.workout_date)}<span>·</span>{workout.format||'Trening'}</div>
     </div>
     {error&&<div className="auth-error" role="alert">{error}</div>}

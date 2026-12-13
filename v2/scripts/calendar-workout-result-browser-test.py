@@ -115,7 +115,42 @@ def test(browser, mode, w=390, h=844, unavailable=False):
         expect(detail.get_by_text("Syntetiske knebøy",exact=True)).to_have_count(0)
     else:
         expect(detail.get_by_text("Syntetiske knebøy",exact=True)).to_be_visible()
-    detail.get_by_role("button",name="Tilbake",exact=True).click()
+    expect(detail.get_by_role("heading",name="Syntetisk fullført økt")).to_be_focused()
+    for key in ("Tab","Shift+Tab"):
+        for _ in range(18):
+            page.keyboard.press(key)
+            assert detail.evaluate("(dialog)=>dialog.contains(document.activeElement)"),(w,key)
+    if not unavailable:
+        disclosure=detail.locator("summary").first
+        disclosure.focus()
+        page.keyboard.press("Enter")
+        expect(disclosure.locator("..")).to_have_attribute("open","")
+        for _ in range(35):
+            page.keyboard.press("Tab")
+            assert detail.evaluate("(dialog)=>dialog.contains(document.activeElement)"),(w,"open disclosure")
+        disclosure.focus()
+        page.keyboard.press("Enter")
+        menu=detail.get_by_role("button",name="Fleire val for økta")
+        menu.click()
+        expect(menu).to_have_attribute("aria-expanded","true")
+        detail.get_by_role("button",name="Rediger notat").focus()
+        page.keyboard.press("Escape")
+        expect(menu).to_have_attribute("aria-expanded","false")
+        expect(menu).to_be_focused()
+        menu.click()
+        detail.get_by_role("button",name="Rediger notat").click()
+        expect(detail.get_by_role("heading",name="Rediger notat")).to_be_focused()
+        confirmations=[]
+        def keep_editing(prompt):
+            confirmations.append(prompt.message)
+            prompt.dismiss()
+        page.once("dialog",keep_editing)
+        page.keyboard.press("Escape")
+        assert confirmations==["Gå tilbake utan å lagra endringane?"]
+        expect(detail.get_by_role("heading",name="Rediger notat")).to_be_visible()
+        detail.get_by_role("button",name="Avbryt",exact=True).click()
+        expect(detail.get_by_role("heading",name="Syntetisk fullført økt")).to_be_focused()
+    page.keyboard.press("Escape")
     expect(detail).to_have_count(0)
     expect(calendar.locator(".gg-cal-period strong")).to_have_text(period)
     expect(button).to_be_focused()
