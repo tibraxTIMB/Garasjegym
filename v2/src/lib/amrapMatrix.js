@@ -88,3 +88,18 @@ export function amrapMatrixForLevel(items,level){
  const decoded=decodeAmrapMatrix(items)
  return decoded?normalizeAmrapMatrix(decoded.plan,decoded.items,level):null
 }
+
+export function scoreAmrapMatrixItems(items,level,completed,extra){
+ const rounds=amrapMatrixForLevel(items,level)
+ return rounds?amrapMatrixScore(rounds,completed,extra):null
+}
+// All active movement doses are known; never silently treat a malformed plan
+// as ordinary AMRAP. The timer must stay stopped in that case.
+export function amrapMatrixRuntime(items,level,completed,{format='AMRAP',partner=false}={}){
+ if(!items.some(item=>item.amrap_rounds!=null))return {current:null,next:null,issue:null}
+ try{
+  if(format!=='AMRAP'||partner)throw Error('Varier rundane krev individuell AMRAP.')
+  const rounds=amrapMatrixForLevel(items,level)
+  return {current:amrapMatrixRound(rounds,completed),next:amrapMatrixRound(rounds,completed+1),issue:null}
+ }catch(e){return {current:null,next:null,issue:e.message||'Kontroller rundeplanen.'}}
+}

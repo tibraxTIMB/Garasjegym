@@ -152,3 +152,17 @@ test('AMRAP round plan survives save, new editor keys, part copy and row reorder
  assert.throws(()=>decodeAmrapMatrix(recovered.slice(1)))
  assert.equal(decodeAmrapMatrix(encodeAmrapMatrix(null,recovered)),null)
 })
+
+import {amrapMatrixRuntime,scoreAmrapMatrixItems} from '../src/lib/amrapMatrix.js'
+test('AMRAP timer uses confirmed rounds, including undo, and rejects incompatible modes',()=>{
+ const items=[{key:'a',name:'Squat',reps:'5'},{key:'b',name:'Burpee',reps:'7'}]
+ const saved=encodeAmrapMatrix(amrapMatrixPattern(['a','b'],'rotate'),items)
+ assert.equal(amrapMatrixRuntime(saved,'rx',0).current.items[0].name,'Squat')
+ assert.equal(amrapMatrixRuntime(saved,'rx',1).current.items[0].name,'Burpee')
+ assert.equal(amrapMatrixRuntime(saved,'rx',2).current.items[0].name,'Squat')
+ assert.equal(amrapMatrixRuntime(saved,'rx',1).next.items[0].name,'Squat')
+ assert.ok(amrapMatrixRuntime(saved,'rx',0,{partner:true}).issue)
+ assert.equal(amrapMatrixRuntime(items,'rx',0).current,null)
+ assert.equal(scoreAmrapMatrixItems(saved,'rx',3,2).total,19)
+ assert.throws(()=>scoreAmrapMatrixItems(saved,'rx',3,7))
+})

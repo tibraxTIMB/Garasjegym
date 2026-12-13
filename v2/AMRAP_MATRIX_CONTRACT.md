@@ -10,3 +10,5 @@ AMRAP er framleis AMRAP. Vanleg AMRAP har ingen matrix-verdi. Ingen ny tidsmodus
 Denne pakken inneheld berre rundemotor og einingstest. UI, schema/hydrering, timer og historikk er medvite ikkje kopla til før ende-til-ende-integrasjon.
 
 Persistence: `amrap_rounds` is stored per schema item, with a common count and explicit round/position cells. This avoids dangling editor keys on copy/hydration. The builder preserves it and validates structural consistency, and historical snapshots retain it. The authoring control and runtime remain disabled until complete integration.
+
+Runtime candidate: timer reads per-row round cells, shows current and next tasks based on confirmed laps, and blocks unsupported/malformed plans before start. Score save validates the next-round maximum; history uses the stored plan to calculate repetitions. Authoring remains disabled pending real browser tests and complete result verification.
