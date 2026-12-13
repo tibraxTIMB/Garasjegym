@@ -82,8 +82,38 @@ def four_amrap(page):
     button(page,"AMRAP-tid · endra tid").tap()
     button(page.get_by_role("group",name="Hurtigval i min"),"4").tap()
     expect(button(page,"Legg til øving")).to_be_visible()
+    exercise("Power Clean")
+    actions=page.get_by_role("dialog",name="Øvingshandlingar")
+    grid=page.get_by_role("region",name="Snøggdosering")
+    def open_actions(name):
+        button(grid,"Handlingar for "+name).tap()
+        expect(actions).to_be_visible()
+    def order(*names):
+        expect(grid.locator(".gg-exercise-title")).to_have_text([f"{i} · {n}" for i,n in enumerate(names,1)])
+    open_actions("Power Clean")
+    expect(button(actions,"Flytt opp")).to_have_count(0)
+    expect(button(actions,"Flytt ned")).to_have_count(0)
+    button(actions,"Lukk").tap()
+    exercise("Dumbbell Hang Clean")
+    order("Power Clean","Dumbbell Hang Clean")
+    open_actions("Power Clean")
+    expect(button(actions,"Flytt opp")).to_have_count(0)
+    button(actions,"Flytt ned").tap()
+    order("Dumbbell Hang Clean","Power Clean")
+    open_actions("Power Clean")
+    expect(button(actions,"Flytt ned")).to_have_count(0)
+    button(actions,"Flytt opp").tap()
+    order("Power Clean","Dumbbell Hang Clean")
+    open_actions("Dumbbell Hang Clean")
+    confirmations=[]
+    def accept_removal(dialog):
+        confirmations.append(dialog.message)
+        dialog.accept()
+    page.once("dialog",accept_removal)
+    button(actions,"Fjern øving").tap()
+    assert confirmations==["Fjerna Dumbbell Hang Clean frå kladden?"]
+    order("Power Clean")
     movements=("Power Clean","Dumbbell Hang Clean","Clean and Jerk","Front Squat")
-    exercise(movements[0])
     for name in movements[1:]:
         button(page,"Ny øktdel").tap()
         page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
@@ -142,6 +172,22 @@ def four_amrap(page):
         assert [item["exercise_name"] for item in schema["items"]]==[name]
         assert schema["items"][0]["levels"]["rx"]["reps"]
     expect(page.get_by_placeholder("Gi økta eit namn",exact=True)).to_have_value("Fire AMRAP på fire minutt")
+    button(page.locator(".gg-workspace-header"),"Tilbake").tap()
+    button(timeline,"Del B · AMRAP").tap()
+    open_actions("Dumbbell Hang Clean")
+    expect(button(actions,"Flytt opp")).to_have_count(0)
+    expect(button(actions,"Flytt ned")).to_have_count(0)
+    button(actions,"Flytt til annan øktdel").tap()
+    for letter in "ACD":
+        expect(button(actions,"Del "+letter)).to_be_visible()
+    expect(button(actions,"Del B")).to_have_count(0)
+    button(actions,"Del C").tap()
+    expect(actions).to_have_count(0)
+    expect(button(timeline,"Del C · AMRAP")).to_have_attribute("aria-pressed","true")
+    for name in ("Clean and Jerk","Dumbbell Hang Clean"):
+        expect(button(grid,"Handlingar for "+name)).to_be_visible()
+    button(timeline,"Del B · AMRAP").tap()
+    expect(grid.locator(".gg-exercise-title")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 
 
