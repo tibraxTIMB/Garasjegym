@@ -74,12 +74,19 @@ test('Fenix and Venu share one start action and the same small home menu',()=>{
  }finally{simple=false;touchFirst=false}
 });
 
-test('data page order is fixed, relevant to format and independent of remote customisation',()=>{
- const pages=method('dataPages');
- for(const active of [false,true])for(const mode of [0,1,2,3,4,5,6]){
-  const expected=[2,...(active?[16]:[]),11,...([0,1,4,6].includes(mode)?[3]:[])];
-  assert.deepEqual(Array.from(pages.call({program:{active},engine:{mode}})),expected);
+test('data pages honour the selected profile while preserving timer and format-relevant controls',()=>{
+ const pages=method('dataPages'),profileMethod=method('dataPageProfile');
+ const local=vm.runInContext('[16,11,3,26,27]',ctx);
+ for(const profile of ['local','focus','performance','complete'])for(const active of [false,true])for(const mode of [0,1,2,3,4,5,6]){
+  const v={program:{active},engine:{mode},prefs:{pageOrder:local},bridge:{designValue:(key,fallback)=>key==='pageProfile'?profile:fallback}};
+  v.dataPageProfile=profileMethod.bind(v);
+  const order=profile==='focus'?[16,26]:profile==='performance'?[16,11,26]:[16,11,3,26,27];
+  const expected=[2,...order.filter(id=>(active||![16,27].includes(id))&&(id!==3||[0,1,4,6].includes(mode)))];
+  assert.deepEqual(Array.from(pages.call(v)),expected,[profile,active,mode].join('/'));
  }
+ const v={program:{active:true},engine:{mode:6},prefs:{pageOrder:vm.runInContext('[27,-11,16,-3,26]',ctx)},bridge:{designValue:(key,fallback)=>fallback}};
+ v.dataPageProfile=profileMethod.bind(v);
+ assert.deepEqual(Array.from(pages.call(v)),[2,27,16,26]);
 });
 
 
