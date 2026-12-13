@@ -309,3 +309,5 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 .gg-review-intervals li{display:grid;grid-template-columns:70px 1fr;gap:6px;font-size:12px}
 .gg-review-issue{color:#ffb4a8}
 .gg-studio-v2.gg-three-stage-4 .wod-final-preview{display:none!important}
+
+.gg-review-part header h4{margin:0;font-size:14px;line-height:1.3}

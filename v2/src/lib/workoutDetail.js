@@ -49,6 +49,7 @@ export function reportRepTotals(part,score,level){
 }
 // Only derive confirmed Death By repetitions from the historical ladder and saved
 // round score. No elapsed-time inference, default ladder, or failed-round reps.
+function deathByScoreLabel(part){const s=part.score||{},rounds=s.roundsCompleted??s.death_by_completed_rounds,extra=Number(s.death_by_extra_reps??s.manual_score_correction?.extra_reps??0);return rounds+' rundar'+(extra>0?' + '+extra+' reps · '+part.deathByTotals[0].reps+' totalt':' · '+part.deathByTotals[0].reps+' reps')}
 export function deathByConfirmedTotals(part,score,ladder){
  if(part?.format!=='Death By'||!score||!ladder)return null
  const n=score.roundsCompleted??score.death_by_completed_rounds
@@ -60,7 +61,10 @@ export function deathByConfirmedTotals(part,score,ladder){
  if(items.length!==1)return null
  const item=items[0],name=item.exercise_name||item.name
  if(!name||item.is_rest||item.is_complex||item.side_mode&&!['none','both'].includes(item.side_mode)||item.reps_mode&&item.reps_mode!=='fixed')return null
- const reps=rounds*start+step*rounds*(rounds-1)/2
+ const rawExtra=score.death_by_extra_reps??score.manual_score_correction?.extra_reps??0
+ const extra=Number(rawExtra)
+ if(!Number.isSafeInteger(extra)||extra<0||extra>=start+rounds*step)return null
+ const reps=rounds*start+step*rounds*(rounds-1)/2+extra
  if(!Number.isSafeInteger(reps))return null
  return [{name,reps}]
 }
@@ -80,7 +84,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  const aligned=snap.length===exercises.length&&snap.every((x,i)=>norm(x.exercise_name)===norm(exercises[i].exercise_name))
  const used=new Set(),usedComplex=new Set()
  const sections=parts.map((part,index)=>{
-  const score=summary.find(x=>x.id===part.id)||(part.format==='Death By'&&parts.length===1&&workout.format==='Death By'&&(data.death_by?.completed_rounds!=null||workout.score_rounds!=null)?{roundsCompleted:data.death_by?.completed_rounds??workout.score_rounds,elapsed:data.elapsed_seconds,completed:data.completed}:null)
+  const score=summary.find(x=>x.id===part.id)||(part.format==='Death By'&&parts.length===1&&workout.format==='Death By'&&(data.death_by?.completed_rounds!=null||workout.score_rounds!=null)?{roundsCompleted:data.death_by?.completed_rounds??workout.score_rounds,death_by_extra_reps:data.extra_reps??workout.score_reps??0,death_by_failed_round:data.death_by?.failed_round??null,elapsed:data.elapsed_seconds,completed:data.completed}:null)
   const main=primary.find(x=>x.block_id===part.id||x.id===part.id)||null
   const status=flow.find(x=>x.id===part.id)||null
   const rows=exercises.flatMap((ex,i)=>{
@@ -155,7 +159,7 @@ export function compactPartResult(part){
  if(part.warm||part.purpose==='prep'){const n=(part.items||[]).filter(i=>!i.is_rest).length||(part.rows||[]).length;return n?n+' øvingar':'Oppvarming'}
  const s=part.score,m=part.main
  if(m&&m.type!=='none'&&m.value!=null&&m.type!=='completion')return m.value+' '+(m.unit||'')
- if(part.deathByTotals?.length)return (s.roundsCompleted??s.death_by_completed_rounds)+' rundar · '+part.deathByTotals[0].reps+' reps'
+ if(part.deathByTotals?.length)return deathByScoreLabel(part)
  if(reportUsesRoundScore(part))return s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
  if(m&&m.type!=='none'&&m.type!=='completion'&&m.value==null)return 'Ikkje registrert'
  const rows=(part.rows||[]).map(compactExerciseResult).filter(r=>r.text!=='Ikkje registrert')
@@ -191,7 +195,7 @@ export function wodHistoryResults(log){
    if(measured(b.distance))values.push(Number(b.distance)+' m')
    if(measured(b.relay_rounds))values.push(Number(b.relay_rounds)+' lagrundar')
    result=values.join(' · ')||(b.completed===true?'Utført':'Sjå lagresultat')
-  }else if(p.deathByTotals?.length)result=(s.roundsCompleted??s.death_by_completed_rounds)+' rundar · '+p.deathByTotals[0].reps+' reps'
+  }else if(p.deathByTotals?.length)result=deathByScoreLabel(p)
   else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
   else if(s?.scoreMode==='none')return []
   else if(/death by|ladder/i.test(p.format||'')&&measured(s?.roundsCompleted))result=s.roundsCompleted+' rundar'
