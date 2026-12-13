@@ -125,7 +125,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,d
        if(bytes(wire)>12000)throw Error('Plan too large for watch cache');
        if(bytes([...available,wire])>24000){scanned--;break;}
        await store.putPlan(d.id,plan.planId,plan);available.push(wire);
-     }catch(e){unsupported.push({title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
+     }catch(e){unsupported.push({kind:row.kind,title:String(row.wod?.name||'WOD').slice(0,120),reason:e.message});}
    }
    return {plans:available,unsupported,hasMore:scanned<ordered.length,nextOffset:scanned<ordered.length?scanned:null,offset,revision:catalogueRevision};
  }
