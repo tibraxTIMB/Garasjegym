@@ -150,6 +150,23 @@ def test(browser,role,width,mode):
             page.get_by_role("button",name="Lukk innstillingar",exact=True).click()
         library.locator("summary").click()
         expect(library.get_by_text("Syntetisk basismal")).to_be_visible()
+        if mode=="plan_empty":
+            card=library.locator(".pt2-template-card").filter(has_text="Syntetisk basismal")
+            card.get_by_role("button",name="Tildel til Syntetisk kunde",exact=True).click()
+            assignment=page.get_by_role("dialog",name="Tildel kurs eller plan")
+            expect(assignment.get_by_role("heading",name="Kontroller og tilpass")).to_be_visible()
+            expect(assignment).to_contain_text("Mal: Syntetisk basismal")
+            expect(assignment).to_contain_text("Syntetisk kunde")
+            expect(assignment.get_by_label("Startdato")).to_have_value("2026-12-09")
+            expect(assignment.get_by_role("button",name="Opprett og tildel plan")).to_be_visible()
+            expect(assignment.get_by_role("button",name=re.compile("Neste steg"))).to_have_count(0)
+            assignment.get_by_role("button",name="← Tilbake").click()
+            expect(assignment.get_by_role("combobox")).to_have_value("mal-1")
+            assignment.get_by_role("button",name=re.compile("Neste steg")).click()
+            expect(assignment).to_contain_text("Mal: Syntetisk basismal")
+            assignment.get_by_role("button",name="Avbryt").click()
+            expect(assignment).to_have_count(0)
+
         if mode=="plan_workspace":
             expect(library.get_by_role("button",name="Aktiv plan finst")).to_be_disabled()
         library.get_by_role("textbox",name="Søk i kurs- og planmalar").fill("finst ikkje")
@@ -304,7 +321,8 @@ if __name__=="__main__":
         elif os.getenv("PT_PLAN_WORKSPACE_ONLY")=="1":
             for width in [320,390,1280]:
                 test(b,"admin",width,"plan_workspace")
-            test(b,"admin",390,"plan_empty")
+            for width in [320,390,1280]:
+                test(b,"admin",width,"plan_empty")
         else:
             test(b,"coach",320,"fixed")
             test(b,"admin",320,"fixed")
@@ -313,4 +331,5 @@ if __name__=="__main__":
             test(b,"admin",390,"plan_first")
             for width in [320,390,1280]:
                 test(b,"admin",width,"plan_workspace")
-            test(b,"admin",390,"plan_empty")
+            for width in [320,390,1280]:
+                test(b,"admin",width,"plan_empty")
