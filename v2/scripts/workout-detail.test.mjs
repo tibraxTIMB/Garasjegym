@@ -581,3 +581,20 @@ test('mixed format report never promotes unrelated round and extra-rep placehold
  const log={format:'Samansett økt',score_rounds:0,score_reps:0,result_data:{report_parts:parts,block_summary:[{id:'a',roundsCompleted:8},{id:'b',roundsCompleted:3}]}}
  assert.equal(buildWorkoutReport(log,parts).showOverall,false)
 })
+
+
+test('ACTA offers performed complex correction for eligible composite logs with primary or complex results',()=>{
+ const ui=read('../src/components/WorkoutDetail.jsx')
+ assert.match(ui,/\{!!performedParts\.length&&<button type="button" onClick=\{beginPerformed\}/)
+ assert.match(ui,/const performedParts=performedRevision\?performedEmomCorrectionParts\(workout\):\[\]/)
+ for(const custom of [false,true]){
+  const log=savedEmomCorrectionFixture(custom)
+  assert.ok(log.result_data.block_primary_results.length)
+  const [part]=performedEmomCorrectionParts(log)
+  assert.equal(part.id,'a')
+  const correction=performedEmomCorrectionPatch(log,{blockId:part.id,steps:part.choices.map(c=>({choice:c.id,reps:1})),confirmed:true})
+  assert.deepEqual(correction.patch.result_data.block_primary_results,log.result_data.block_primary_results)
+  assert.deepEqual(correction.patch.result_data.complex_results,log.result_data.complex_results)
+  assert.deepEqual(correction.patch.result_data.block_summary,log.result_data.block_summary)
+ }
+})
