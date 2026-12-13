@@ -36,7 +36,7 @@ export function wodPartCopies({parts,blocks,items,name,userId,prescription,inten
   }
   const format=grouped?COMPOSITE_FORMAT:isEmomFormat(first.format)?'EMOM':first.format
   const minutes=Math.ceil(timer_settings.duration_seconds/60)||null
-  const suffix=' · Del '+part.partLabel+' · '+(part.warmup_group?part.title:format)
+  const suffix=' · Del '+part.partLabel+' · '+(part.warmup_group?part.title:first.technique_practice===true?'Teknikkøving':format)
   const schema={...timer_settings.workout_schema,version:6,format,duration_minutes:minutes,prescription,intensity,library_category:'standard'}
   return {name:(name.slice(0,Math.max(1,120-suffix.length))+suffix).slice(0,120),format,category:'main',duration_minutes:minutes,
    movements,notes:chosen.map(blockInstruction).filter(Boolean).join('\n\n'),is_published:false,created_by:userId,timer_settings:{...timer_settings,workout_schema:schema}}
