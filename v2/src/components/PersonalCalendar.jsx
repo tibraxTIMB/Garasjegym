@@ -10,7 +10,7 @@ const eventTypes={daily:'Dagens WOD',class:'Gruppetime',pt:'PT-time',assigned:'T
 const dateFromKey=key=>new Date(key+'T12:00:00')
 const timeOf=value=>value?new Date(value).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}):''
 
-export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},canOpenPT=()=>true,onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,contextRef}) {
+export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()=>{},canOpenPT=()=>true,onOpenAssignment=()=>{},onOpenProgramSession,onOpenClasses=()=>{},onPlanDay,onOpenDaily,onOpenWorkout,workoutRevision,contextRef}) {
  const saved=useRef(contextRef?.current?.owner===profile.id?contextRef.current:null).current
  const [cursor,setCursor]=useState(()=>saved?.cursor?new Date(saved.cursor):new Date(new Date().getFullYear(),new Date().getMonth(),1))
  const [selectedDay,setSelectedDay]=useState(()=>saved?.selectedDay||localCalendarDay(new Date()))
@@ -96,8 +96,8 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
      items.push({id:entry.key,type:'assigned',title:entry.title,date:entry.date,time:entry.time,detail:[program.title,entry.reason,entry.minutes?entry.minutes+' min':''].filter(Boolean).join(' · '),programSession:session,canStart:entry.canStart})
     }
     for(const workout of workouts.data||[]) {
-     if(!workout.workout_date)continue
-     items.push({id:'completed-'+workout.id,type:'completed',title:workout.title||'Treningsøkt',date:localCalendarDay(workout.workout_date),time:'',detail:workout.format||'Gjennomført trening'})
+     if(!workout.id||!workout.workout_date)continue
+     items.push({id:'completed-'+workout.id,type:'completed',title:workout.title||'Treningsøkt',date:localCalendarDay(workout.workout_date),time:'',detail:workout.format||'Gjennomført trening',workout})
     }
     for(const appointment of appointments.data||[]) {
      if(!appointment.starts_at)continue
@@ -109,7 +109,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
   }
   load()
   return()=>{live=false;sequence.current++}
- },[cursor.getFullYear(),cursor.getMonth(),profile?.role,reload])
+ },[cursor.getFullYear(),cursor.getMonth(),profile.id,profile?.role,workoutRevision,reload])
 
  const grouped=useMemo(()=>events.reduce((acc,event)=>{(acc[event.date]||=[]).push(event);return acc},{}),[events])
  const currentDate=dateFromKey(selectedDay)
@@ -134,7 +134,11 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
  }
  function jumpToday() {const date=new Date();setSelectedDay(localCalendarDay(date));setCursor(new Date(date.getFullYear(),date.getMonth(),1))}
  function chooseDay(date) {setSelectedDay(localCalendarDay(date));setCursor(new Date(date.getFullYear(),date.getMonth(),1))}
- async function openEvent(event) {
+ async function openEvent(event,trigger) {
+  if(event.type==='completed'){
+   if(event.workout?.id)onOpenWorkout?.(event.workout,()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true})})
+   return
+  }
   if(event.programSession){
    if(launchLock.current||!event.canStart||!onOpenProgramSession)return
    launchLock.current=true;setLaunching(true);setError('')
@@ -150,7 +154,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
   if(event.type==='class')onOpenClass(event.classId);else if(event.type==='pt')onOpenPT(event.clientId,event.sessionId);else if(event.type==='assigned'&&event.wodId)onOpenAssignment(event.wodId,event.assignmentId)
  }
 
- const agendaRow=event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||(inTimeview?'Heile dagen':<CalendarDays size={16} aria-hidden="true"/>)}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{((event.type==='daily'&&onOpenDaily)||event.type==='class'||(event.type==='pt'&&canOpenPT(event))||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession))&&<button type="button" disabled={launching} onClick={()=>openEvent(event)}>{event.programSession?'Start økt':['assigned','daily'].includes(event.type)?'Opne WOD':'Opne'}</button>}</article>
+ const agendaRow=event=><article className={'gg-cal-agenda-item '+event.type} key={event.id}><span className="gg-cal-agenda-time">{event.time||(inTimeview?'Heile dagen':<CalendarDays size={16} aria-hidden="true"/>)}</span><div><strong>{event.title}</strong><small>{event.programSession?'Programøkt':eventTypes[event.type]} · {event.detail}</small></div>{((event.type==='daily'&&onOpenDaily)||event.type==='class'||(event.type==='pt'&&canOpenPT(event))||(event.type==='assigned'&&event.wodId&&event.assignmentId)||(event.programSession&&event.canStart&&onOpenProgramSession)||(event.type==='completed'&&event.workout?.id&&onOpenWorkout))&&<button type="button" disabled={launching} aria-label={event.type==='completed'?'Opne resultat for '+event.title:undefined} onClick={e=>openEvent(event,e.currentTarget)}>{event.type==='completed'?'Opne resultat':event.programSession?'Start økt':['assigned','daily'].includes(event.type)?'Opne WOD':'Opne'}</button>}</article>
 
  return <section className={'gg-personal-calendar'+(inTimeview?' gg-calendar--timeview':'')} aria-label="Min timeplan">
   <header className="gg-cal-intro"><div><span className="section-kicker">MI TIMEPLAN</span><h3>Kalender</h3><p>PT-timar, påmeldingar og trening samla på éin stad.</p></div><div><CalendarDays size={25} aria-hidden="true"/><button type="button" className="secondary-button" onClick={onOpenClasses}>Sjå og meld deg på gruppetimar</button></div></header>
