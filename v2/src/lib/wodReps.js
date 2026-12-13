@@ -38,3 +38,12 @@ export function inheritRxDoseFields(levels,patch){
  }
  return next
 }
+
+/** The direct warmup editor may keep identical legacy levels in sync, but
+ * must not copy explicitly level-specific notes or overwrite distinct doses. */
+export function matchingPrepDoseLevels(levels,patch){
+ const source=levels||{},rx=source.rx||{}
+ if(Object.hasOwn(patch,'variant')||Object.hasOwn(patch,'instruction'))return []
+ const fields=new Set(['sets','reps','durationSeconds','distanceMeters','calories','loadMode','loadKg','loadKgMen','loadKgWomen','percent1rm','rir','rirRange','heightCm','heightCmMen','heightCmWomen',...Object.keys(patch).filter(k=>k!=='repsOverride')])
+ return Object.entries(source).filter(([key,d])=>key!=='rx'&&d&&!d.repsOverride&&[...fields].every(field=>String(d[field]??'')===String(rx[field]??''))).map(([key])=>key)
+}
