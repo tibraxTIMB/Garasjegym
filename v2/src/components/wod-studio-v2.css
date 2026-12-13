@@ -288,3 +288,24 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 
 /* The mobile workbench has one primary forward action; save actions live in review. */
 .gg-studio-v2 .gg-workspace-save-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}.gg-studio-v2 .gg-workspace-save-actions>.primary-button{width:100%;min-height:48px;justify-content:center}.gg-studio-v2 .gg-lean-setup-secondary{margin-block:4px 0}.gg-studio-v2 .gg-warmup-compact{margin-bottom:6px!important}
+
+/* Compact persistent navigation and a single, detailed review surface. */
+.gg-review-step-nav{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;gap:4px;position:sticky;top:0;z-index:8;background:var(--studio-surface,#182735);padding:5px 0;min-width:0}
+.gg-review-step-nav button{min-width:0;min-height:44px;border:1px solid var(--studio-line,#52616c);background:transparent;color:inherit;border-radius:7px;font-size:12px;line-height:1.15;display:flex;gap:5px;align-items:center;justify-content:center;padding:4px}
+.gg-review-step-nav button b{font-size:11px;border-radius:50%;padding:4px 6px;background:#35495b;color:white}
+.gg-review-step-nav button[aria-current=step]{border-color:#ffb45e;background:#51391d;color:#fff}
+.gg-review-step-nav button:disabled{opacity:.45}
+.gg-review-part{display:grid;gap:8px;border:1px solid var(--studio-line,#52616c);border-radius:9px;padding:9px;min-width:0;margin-block:8px}
+.gg-review-part header,.gg-review-health{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.gg-review-part header>div{display:grid;gap:2px;min-width:0}
+.gg-review-part header button{min-height:44px}
+.gg-review-dose-card{display:grid;gap:5px;min-width:0;padding:3px 0;border-top:1px solid var(--studio-line,#52616c)}
+.gg-review-levels{display:grid;gap:3px}
+.gg-review-levels>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:5px;font-size:12px;align-items:start}
+.gg-review-levels b{font-size:11px;color:#adbed0}
+.gg-review-levels span{overflow-wrap:anywhere;line-height:1.35}
+.gg-review-intervals summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.gg-review-intervals ol{max-height:260px;overflow:auto;display:grid;gap:4px;padding:0;list-style:none}
+.gg-review-intervals li{display:grid;grid-template-columns:70px 1fr;gap:6px;font-size:12px}
+.gg-review-issue{color:#ffb4a8}
+.gg-studio-v2.gg-three-stage-4 .wod-final-preview{display:none!important}
