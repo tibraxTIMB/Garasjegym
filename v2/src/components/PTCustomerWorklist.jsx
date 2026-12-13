@@ -12,6 +12,27 @@ const messages={
  checkins:'Ingen statussvar ventar på vurdering.',
  plans:'Ingen plansteg ventar på godkjenning.',
 }
+// Use only already verified roster counts. Missing reads must not look like zero cases.
+export function PTCustomerQueue({rows, checkinsReady, plansReady, busy, onOpen}) {
+ const ready={checkins:checkinsReady,plans:plansReady}
+ const count={checkins:0,plans:0}
+ for(const row of rows){
+  if(row.checkins>0)count.checkins++
+  if(row.plans>0)count.plans++
+ }
+ return <section className="gg-pt-customer-queue" aria-label="Oppfølging på tvers av PT-kundar">
+  <h3>Ventande oppfølging</h3>
+  <div className="gg-pt-customer-queue-grid">
+   {FILTERS.slice(1).map(([id,label,Icon])=>{
+    const status=ready[id]?(count[id]===1?'1 kunde':count[id]+' kundar'):'Utilgjengeleg'
+    return <button key={id} className="gg-pt-customer-queue-item" type="button" aria-label={label+": "+status} disabled={busy||!ready[id]||!count[id]} onClick={()=>onOpen(id)}>
+     <Icon size={17} aria-hidden="true"/><span><strong>{id==='plans'?'Plansteg':label}</strong><small>{status}</small></span><ChevronRight size={14} aria-hidden="true"/>
+    </button>
+   })}
+  </div>
+ </section>
+}
+
 export default function PTCustomerWorklist({rows, clientId, busy, search, setSearch, filter, setFilter, checkinsReady, plansReady, onClose, onOpen, rankLabel}) {
  const panel=useRef(null)
  useEffect(()=>{

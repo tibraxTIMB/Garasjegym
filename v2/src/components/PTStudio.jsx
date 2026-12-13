@@ -31,7 +31,7 @@ import PTClientWods from './PTClientWods.jsx'
 import PTCheckinWorkspace from './PTCheckinWorkspace.jsx'
 import PTGoalWorkspace from './PTGoalWorkspace.jsx'
 import {goalStatusChanges} from '../lib/ptGoalWorkspace.js'
-import PTCustomerWorklist from './PTCustomerWorklist.jsx'
+import PTCustomerWorklist, { PTCustomerQueue } from './PTCustomerWorklist.jsx'
 import {buildPtCustomerWorklist} from '../lib/ptCustomerWorklist.js'
 import { isStaff } from '../lib/auth.js'
 import { rankForCount } from './Overview.jsx'
@@ -190,7 +190,9 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const rosterVerified=canManageClients&&verifiedRosterScope===rosterScope
  const worklistCheckinsReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.checkins
  const worklistPlansReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.plans
- const worklistRows=useMemo(()=>showCustomerPicker&&rosterVerified?buildPtCustomerWorklist(members,{checkins,programs,sessions,checkinsReady:worklistCheckinsReady,plansReady:worklistPlansReady}):[],[showCustomerPicker,rosterVerified,members,checkins,programs,sessions,worklistCheckinsReady,worklistPlansReady])
+ const showCustomerQueue=rosterVerified&&tab==='oversikt'&&members.length>1
+ const worklistRows=useMemo(()=>(showCustomerPicker||showCustomerQueue)&&rosterVerified?buildPtCustomerWorklist(members,{checkins,programs,sessions,checkinsReady:worklistCheckinsReady,plansReady:worklistPlansReady}):[],[showCustomerPicker,showCustomerQueue,rosterVerified,members,checkins,programs,sessions,worklistCheckinsReady,worklistPlansReady])
+ const openCustomerQueue=filter=>{setWorklistFilter(filter);setCustomerSearch('');setShowCustomerPicker(true)}
  const activeProgram = programs.filter(p=>p.client_id===clientId&&p.status==='active'&&!p.archived_at).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))[0]
  const templateHandoffRef=useRef(null)
  useEffect(()=>{if(!officeMode||!staff||!initialTemplateId||loading||!authorizedClient)return;const key=initialTemplateId+':'+clientId;if(templateHandoffRef.current===key)return;templateHandoffRef.current=key;const template=templates.find(t=>t.id===initialTemplateId);if(!template){setError('Planmalen er ikkje tilgjengeleg. Oppdater biblioteket.');return}setTab('plan');if(activeProgram){setNotice('Kunden har allereie ein aktiv plan. Arkiver den aktive planen før du tildeler ein ny. Øvingsprogresjon kan følgjast ved sida av planen.');return}setProgramTargetClientId(clientId);setProgramDraft({template_id:template.id,title:'',start_date:osloDate(),notes:'',flow_unlock_mode:template.template_type==='progression'?'sequence':'open',flow_require_all:template.template_type==='progression'});setProgramStep(1);setShowCustomerPicker(false);setShowProgram(true)},[officeMode,staff,initialTemplateId,loading,authorizedClient,clientId,members,templates,activeProgram])
@@ -766,6 +768,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {officeMode?<label className="wk-customer-select">Aktiv kunde<select aria-label="Vel aktiv PT-kunde" value={clientId||''} disabled={busy} onChange={e=>switchClient(e.target.value)}><option value="">Vel kunde</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||'Utan namn'}</option>)}</select></label>:null}
   {(!officeMode||members.length>1)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>setShowCustomerPicker(true)}><Search size={15}/>{members.length>1?'Kundearbeidsliste':clientId?'Byt kunde':'Vel kunde'}</button>}
  </div>
+ {showCustomerQueue&&<PTCustomerQueue rows={worklistRows} checkinsReady={worklistCheckinsReady} plansReady={worklistPlansReady} busy={busy} onOpen={openCustomerQueue}/>}
 </section>}
   {coachMode&&!loading&&members.length===0&&<section className="pt2-panel"><span className="section-kicker">PT STUDIO</span><h3>Ingen kundar er tildelte deg enno</h3><p>Du får tilgang til kundar når administrator har registrert deg som PT og tildelt deg eit aktivt kundeforhold. Når tildelinga er på plass, kjem kundane automatisk opp her.</p></section>}
   {canManageClients&&selectedMember&&tab!=='administrasjon'&&<nav className={'pt2-tabs pt2-coach-primary-tabs'+(!officeMode?' gg-pt-step-nav':'')} aria-label={'Oppfølging for '+selectedMember.display_name}>
