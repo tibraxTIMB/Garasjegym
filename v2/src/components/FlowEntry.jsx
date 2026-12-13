@@ -1,11 +1,12 @@
 import {createContext,useContext,useEffect,useId,useRef,useState} from 'react'
 import {Check} from 'lucide-react'
+import FloatingLabelInput from './FloatingLabelInput.jsx'
 import {flowKeyValue,flowStepValue,flowAcceptValue,flowNavigationIndex,flowHaptic} from '../lib/flowKeypad.js'
 import './flow-entry.css'
 import {DnaKeyMatrix,DnaWeightSteps} from './DesignDNA.jsx'
 const FlowContext=createContext(null)
 export function FlowEntryProvider({children}){
- const [active,setActive]=useState(null)
+ const [active,setActive]=useState(null),[custom,setCustom]=useState(false)
  const registry=useRef(new WeakMap()),fresh=useRef(false),panel=useRef(null)
  function open(node){if(!node||node.disabled||!node.isConnected)return;fresh.current=true;setActive(node);requestAnimationFrame(()=>{if(node.isConnected&&document.activeElement===node)node.select()})}
  function close(){if(active===document.activeElement)active.blur();setActive(null)}
@@ -17,16 +18,18 @@ export function FlowEntryProvider({children}){
   if(!sameField&&delta>0)close()
  }
  useEffect(()=>{if(active&&(!active.isConnected||active.disabled))setActive(null)})
- useEffect(()=>{if(!active)return;const frame=requestAnimationFrame(()=>{if(active.isConnected)active.scrollIntoView({block:'nearest',inline:'nearest'})});return()=>cancelAnimationFrame(frame)},[active])
- return <FlowContext.Provider value={{active,registry,fresh,open,close,move,fields}}><div className="gg-flow-entry-host" ref={panel}>{children}</div></FlowContext.Provider>
+ useEffect(()=>{if(!active||!custom)return;const frame=requestAnimationFrame(()=>{if(active.isConnected)active.scrollIntoView({block:'nearest',inline:'nearest'})});return()=>cancelAnimationFrame(frame)},[active,custom])
+ return <FlowContext.Provider value={{active,registry,fresh,open,close,move,fields,custom}}><div className="gg-flow-entry-host" ref={panel}><button type="button" className="gg-flow-keypad-mode" aria-pressed={custom} onClick={()=>{close();setCustom(v=>!v)}}>{custom?'Skriv direkte':'Bruk eige taltastatur'}</button>{children}</div></FlowContext.Provider>
 }
-export function FlowNumberInput({type,inputMode,min,max,step,value,onChange,kind,field,...props}){
+export function FlowNumberInput({type,inputMode,min,max,step,value,onChange,kind,field,floatingLabel,...props}){
  const ctx=useContext(FlowContext),node=useRef(null),meta=useRef(null)
  const time=kind==='time',decimal=!time&&(inputMode==='decimal'||step==='any'||(step!=null&&Number(step)%1!==0)),negative=Number(min)<0
  const key=field||props['data-result-field']||''
  meta.current={decimal,negative,time,min:min??0,max:max??Infinity,key,change:v=>onChange?.({target:{value:v}})}
  useEffect(()=>{const el=node.current;if(el&&ctx)ctx.registry.current.set(el,meta);return()=>{if(el&&ctx)ctx.registry.current.delete(el)}},[ctx?.registry])
- return <input {...props} ref={node} type="text" inputMode={ctx?'none':time?'text':decimal?'decimal':'numeric'} autoComplete="off" spellCheck={false} data-flow-number="" data-flow-field={key} data-flow-active={ctx?.active===node.current&&node.current?'true':undefined} value={value??''} onFocus={e=>ctx?.open(e.currentTarget)} onClick={e=>{if(ctx?.active!==e.currentTarget)ctx?.open(e.currentTarget)}} onChange={e=>{const v=flowAcceptValue(e.target.value,meta.current);if(v!==null){if(ctx)ctx.fresh.current=false;onChange?.({target:{value:v}})}}} onKeyDown={e=>{if(ctx&&e.key==='Enter'){e.preventDefault();ctx.move(1)}else if(ctx&&e.key==='Escape'){e.preventDefault();ctx.close()}}}/>
+ const Input=floatingLabel?FloatingLabelInput:'input'
+ const refProps=floatingLabel?{inputRef:node,label:floatingLabel,accessibleLabel:props['aria-label']||floatingLabel}:{ref:node}
+ return <Input {...props} {...refProps} type="text" inputMode={ctx?.custom?'none':time||negative?'text':decimal?'decimal':'numeric'} autoComplete="off" spellCheck={false} data-flow-number="" data-flow-field={key} data-flow-active={ctx?.active===node.current&&node.current?'true':undefined} value={value??''} onFocus={e=>ctx?.open(e.currentTarget)} onClick={e=>{if(ctx?.active!==e.currentTarget)ctx?.open(e.currentTarget)}} onChange={e=>{const v=flowAcceptValue(e.target.value,meta.current);if(v!==null){if(ctx)ctx.fresh.current=false;onChange?.({target:{value:v}})}}} onKeyDown={e=>{if(ctx&&e.key==='Enter'){e.preventDefault();ctx.move(1)}else if(ctx&&e.key==='Escape'){e.preventDefault();ctx.close()}}}/>
 }
 export function FlowKeypad(){
  const ctx=useContext(FlowContext),active=ctx?.active
@@ -35,7 +38,7 @@ export function FlowKeypad(){
  useEffect(()=>{setFeedback(null)},[active])
  function respond(key,kind='tap'){flowHaptic(kind);clearTimeout(flash.current);setFeedback({key,kind});flash.current=setTimeout(()=>setFeedback(null),170)}
  const meta=active&&ctx.registry.current.get(active)?.current
- if(!active||!meta||!active.isConnected)return null
+ if(!ctx?.custom||!active||!meta||!active.isConnected)return null
  const available=ctx.fields()
  const previous=flowNavigationIndex(available,active,-1),same=flowNavigationIndex(available,active,1,true)
  const label=active.getAttribute('aria-label')||active.closest('label')?.textContent?.trim()||'Resultat'
