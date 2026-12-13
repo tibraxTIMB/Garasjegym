@@ -51,6 +51,15 @@ with sync_playwright() as pw:
   picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click()
   picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
   expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
+  toolbar=p.locator('.gg-dose-toolbar')
+  keypad=toolbar.get_by_role('button',name='Bruk eige tastatur',exact=True)
+  expect(keypad).to_be_visible()
+  assert keypad.bounding_box()['height']>=44
+  assert abs(keypad.bounding_box()['y']-toolbar.get_by_role('group',name='Doseringsnivå').bounding_box()['y'])<=4
+  keypad.click()
+  expect(toolbar.get_by_role('button',name='Skriv direkte',exact=True)).to_have_attribute('aria-pressed','true')
+  toolbar.get_by_role('button',name='Skriv direkte',exact=True).click()
+  expect(toolbar.get_by_role('button',name='Bruk eige tastatur',exact=True)).to_have_attribute('aria-pressed','false')
   p.screenshot(path=str(OUT/f'lean-wod-dosed-{w}x{h}.png'),full_page=True)
   assert not errors,errors
   expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
@@ -97,6 +106,11 @@ with sync_playwright() as pw:
   picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
   p.get_by_role('button',name='Detaljar for Back Squat',exact=True).click()
   sheet=p.get_by_role('dialog',name='Dosering · Back Squat')
+  weight=sheet.get_by_role('spinbutton',name='Vekt M (kg)',exact=True)
+  expect(weight).to_be_visible()
+  assert weight.locator('..').evaluate("el=>el.classList.contains('gg-floating-label-field')")
+  weight.fill('37.5')
+  expect(weight).to_have_value('37.5')
   rir=sheet.get_by_role('textbox',name='RIR',exact=True)
   expect(rir).to_be_visible()
   before=rir.bounding_box()
