@@ -31,10 +31,14 @@ with sync_playwright() as pw:
    page.clock.fast_forward(22000)
   expect(timer).to_contain_text(f'STOPPA I RUNDE {failed}')
   expect(timer.get_by_role('button',name='Før resultat',exact=True)).to_be_visible()
+  expect(timer.get_by_text(f'TIMEOUT I RUNDE {failed}',exact=True)).to_be_visible()
+  timer.get_by_role('spinbutton',name='Reps i ufullført runde').fill('1')
+  expect(timer).to_contain_text(f'{expected} rundar + 1 reps')
   snapshot=page.evaluate('k=>JSON.parse(localStorage.getItem(k)).timerSnapshot',[KEY][0])
   assert snapshot['death_by_completed_rounds']==expected,snapshot
   assert snapshot['death_by_failed_round']==failed,snapshot
   assert snapshot['roundsCompleted']==expected,snapshot
+  assert snapshot['death_by_extra_reps']==1,snapshot
   assert not snapshot['running'],snapshot
   assert not errors,errors
   print(f'PASS Death By: confirmed={confirmed}, completed={expected}, failure={failed}')
