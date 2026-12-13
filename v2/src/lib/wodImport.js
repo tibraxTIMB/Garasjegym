@@ -356,13 +356,14 @@ function parseBoxCards(rawLines,catalog,source){
  }
  if(rftIndex>=0){
   if(hasStrength&&rftIndex<=backIndex)throw Error('Rekkjefølgja på øktdelane er utydeleg.')
-  const start=hasStrength?backIndex+1:0,header=lines.slice(start,rftIndex),cap=header.map(boxCap).find(Boolean)
+  const start=hasStrength?backIndex+1:0,header=lines.slice(start,rftIndex),cap=[...header,...lines.slice(rftIndex+1)].map(boxCap).find(Boolean)
   const title=boxHeading(header.find(line=>!boxCap(line)&&!boxReference(line)&&!boxUiNoise(line))||'For Time')
-  if(!cap)throw Error('RFT er funne, men tidsgrensa er ikkje tydeleg. Legg inn TC før import.')
-  const block={id:hasStrength?'b':'a',title,format:'For Time',minutes:Number(cap[1]),rounds:Number(boxRft(lines[rftIndex])[1]),transitionMode:'manual',source_instructions:[]}
+  if(!cap&&hasStrength)throw Error('RFT er funne, men tidsgrensa er ikkje tydeleg. Legg inn TC før import.')
+  const block={id:hasStrength?'b':'a',title,format:'For Time',minutes:cap?Number(cap[1]):null,rounds:Number(boxRft(lines[rftIndex])[1]),transitionMode:'manual',source_instructions:[]}
   notes.push(...header.filter(boxReference))
   const levels={},scaling=[],unknown=[];let scalingOpen=false
   for(const line of lines.slice(rftIndex+1)){
+   if(boxCap(line))continue
    if(/^(?:scaling|skalering)\s*:/i.test(line)){scalingOpen=true;const rest=line.replace(/^[^:]+:\s*/,'');if(rest)scaling.push(rest);continue}
    if(boxReference(line)){notes.push(line);continue}
    const pair=boxLevel(line)
@@ -385,7 +386,7 @@ function parseBoxCards(rawLines,catalog,source){
   blocks.push(block)
  }
  const composite=blocks.length>1,block=blocks[0]
- return {name:blocks.map(b=>b.title).join(' + '),format:composite?COMPOSITE_FORMAT:block.format,minutes:blocks.reduce((n,b)=>n+b.minutes,0),rounds:composite?1:block.rounds||1,...(composite?{blocks}:{}),items,ignored,warnings,notes:notes.join('\n\n'),sourceText:String(source),workGroups:[],unmatched:items.filter(x=>!x.matched).map(x=>x.name)}
+ return {name:blocks.map(b=>b.title).join(' + '),format:composite?COMPOSITE_FORMAT:block.format,minutes:composite?blocks.reduce((n,b)=>n+Number(b.minutes||0),0):block.minutes,rounds:composite?1:block.rounds||1,...(composite?{blocks}:{}),items,ignored,warnings,notes:notes.join('\n\n'),sourceText:String(source),workGroups:[],unmatched:items.filter(x=>!x.matched).map(x=>x.name)}
 }
 
 export function parseWodImport(source,exerciseCatalog=[]){
