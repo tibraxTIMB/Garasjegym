@@ -64,3 +64,16 @@ test('six formerly missing catalogue names now have explicit qualitative muscle 
   assert.ok(profile?.primary?.length,name)
  }
 })
+
+
+import {directPickerResults} from '../src/lib/exercisePicker.js'
+test('direct picker searches beyond the initial page and uses existing inventory semantics',()=>{
+ const row={id:'r',name:'Row',equipment:'Romaskin'},golf={id:'g',name:'Golf – Open Book',equipment:'Matte'},inactive={id:'x',name:'Inactive',is_active:false},complex={id:'c',name:'Complex',is_complex:true},catalogue=[...Array.from({length:25},(_,i)=>({id:'n'+i,name:'Exercise '+i})),row,golf,inactive,complex,row];
+ assert.equal(directPickerResults(catalogue).length,28);
+ assert.deepEqual(directPickerResults(catalogue,{query:'romaskin',equipment:'romaskin'}),[row]);
+ assert.deepEqual(directPickerResults(catalogue,{query:'open book'}),[golf]);
+ assert.deepEqual(directPickerResults(catalogue,{view:'favorites',favorites:[golf.name]}),[golf]);
+ assert.deepEqual(directPickerResults(catalogue,{view:'recent',recent:[golf.name,row.name]}),[golf,row]);
+ assert.equal(directPickerResults(catalogue,{replacement:true}).some(ex=>ex.is_complex),false);
+ assert.deepEqual(directPickerResults(catalogue,{query:'zzzz_no_match'}),[]);
+});
