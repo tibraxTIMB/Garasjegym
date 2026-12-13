@@ -17,9 +17,10 @@ export default function PTPreparation({session,references=[],onReview,expanded=f
  const schema=session?.workout_snapshot?.timer_settings?.workout_schema||{}
  const samspelParts=(schema.wod_engine?.blocks||[]).flatMap(block=>{const config=compositeSamspelConfig(block);return config?[{id:block.id,title:block.title,config}]:[]})
  if(!p.format&&!p.minutes&&!p.focus&&!p.note&&!p.preparation&&!p.materials&&!preparationItems(session?.workout_snapshot||{}).length&&!referenceKey&&!coachLoad)return null
- return <details className="customer-plan-details gg-preparation-action" open={expanded||opened||undefined} onToggle={e=>setOpened(e.currentTarget.open)}>
+ if(expanded)return <section className="gg-preparation-action" aria-label="Førebu økta"><PreparationDetails coachLoad={coachLoad} session={session} references={references} onReview={onReview} p={p} schema={schema} samspel={samspel} samspelParts={samspelParts}/></section>
+ return <details className="customer-plan-details gg-preparation-action" open={opened||undefined} onToggle={e=>setOpened(e.currentTarget.open)}>
   <summary><span>Førebu økta</span><small>{referenceKey?'Oppvarming og tidlegare resultat':'Oppvarming og øktinfo'}</small></summary>
-  {(opened||expanded)&&<PreparationDetails coachLoad={coachLoad} session={session} references={references} onReview={onReview} p={p} schema={schema} samspel={samspel} samspelParts={samspelParts}/>}
+  {opened&&<PreparationDetails coachLoad={coachLoad} session={session} references={references} onReview={onReview} p={p} schema={schema} samspel={samspel} samspelParts={samspelParts}/>}
  </details>
 }
 function PreparationDetails({coachLoad,session,references,onReview,p,schema,samspel,samspelParts}){
