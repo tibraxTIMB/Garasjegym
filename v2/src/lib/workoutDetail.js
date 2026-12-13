@@ -84,7 +84,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  const aligned=snap.length===exercises.length&&snap.every((x,i)=>norm(x.exercise_name)===norm(exercises[i].exercise_name))
  const used=new Set(),usedComplex=new Set()
  const sections=parts.map((part,index)=>{
-  const score=summary.find(x=>x.id===part.id)||(part.format==='Death By'&&parts.length===1&&workout.format==='Death By'&&(data.death_by?.completed_rounds!=null||workout.score_rounds!=null)?{roundsCompleted:data.death_by?.completed_rounds??workout.score_rounds,death_by_extra_reps:data.extra_reps??workout.score_reps??0,elapsed:data.elapsed_seconds,completed:data.completed}:null)
+  const score=summary.find(x=>x.id===part.id)||(part.format==='Death By'&&parts.length===1&&workout.format==='Death By'&&(data.death_by?.completed_rounds!=null||workout.score_rounds!=null)?{roundsCompleted:data.death_by?.completed_rounds??workout.score_rounds,death_by_extra_reps:data.extra_reps??workout.score_reps??0,death_by_failed_round:data.death_by?.failed_round??null,elapsed:data.elapsed_seconds,completed:data.completed}:null)
   const main=primary.find(x=>x.block_id===part.id||x.id===part.id)||null
   const status=flow.find(x=>x.id===part.id)||null
   const rows=exercises.flatMap((ex,i)=>{
