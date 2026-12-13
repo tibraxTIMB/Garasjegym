@@ -18,7 +18,7 @@ export function prepareLibraryWodPart(wod,oldBlock){
  const seconds=samspelClockedEmom(samspel)?samspel.duration_seconds:Math.max(60,Number(schema.duration_seconds)||Number(schema.time_cap_seconds)||Number(wod.duration_minutes)*60||1200)
  const block={
   ...oldBlock,format,samspel:samspel?JSON.parse(JSON.stringify(samspel)):null,...(samspel?{scoreMode:'none'}:{}),
-  flowPurpose:schema.flowPurpose||flowPurpose({title:wod.name},schema),flowReporting:schema.flowReporting||'auto',...(schema.technique_practice===true?{technique_practice:true,scoreMode:'none'}:{}),
+  flowPurpose:schema.flowPurpose||flowPurpose({title:wod.name},schema),flowReporting:schema.flowReporting||'auto',...(schema.technique_practice===true?{technique_practice:true,free_flow_kind:schema.free_flow_kind,scoreMode:'none'}:{}),
   title:oldBlock.title||wod.name,
   minutes:seconds/60,
   source_wod_id:wod.id,source_wod_name:wod.name,

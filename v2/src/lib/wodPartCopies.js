@@ -1,5 +1,6 @@
 import {COMPOSITE_FORMAT,compositeTimerConfig,compositeTotalSeconds} from './compositeWod.js'
 import {buildLegacyCompatibleBlock,isEmomFormat,scoreForWodFormat} from './wodEngine.js'
+import {partFormatValue} from './techniquePart.js'
 import {blockInstruction} from './partInstruction.js'
 
 /** Turn already-validated builder blocks and serialized prescriptions into new, private library rows. */
@@ -26,6 +27,7 @@ export function wodPartCopies({parts,blocks,items,name,userId,prescription,inten
    const schema=timer_settings.workout_schema
    schema.items=schema.items.map((item,index)=>({...item,block_id:null,sort_order:index+1}))
    schema.custom_instructions=blockInstruction(first)||schema.custom_instructions||''
+   if(first.technique_practice===true)schema.free_flow_kind=partFormatValue(first)
    const format=isEmomFormat(first.format)?'EMOM':first.format
    const row=ownItems[0]
    const maxDistance=format==='AMRAP'&&first.scoreMode==='distance'&&!first.samspel&&ownItems.length===1&&row?.row_unit==='s'&&Number(row.row_value)===Number(timer_settings.duration_seconds)&&Number(row.row_value)>0
@@ -36,7 +38,7 @@ export function wodPartCopies({parts,blocks,items,name,userId,prescription,inten
   }
   const format=grouped?COMPOSITE_FORMAT:isEmomFormat(first.format)?'EMOM':first.format
   const minutes=Math.ceil(timer_settings.duration_seconds/60)||null
-  const suffix=' · Del '+part.partLabel+' · '+(part.warmup_group?part.title:first.technique_practice===true?'Teknikkøving':format)
+  const suffix=' · Del '+part.partLabel+' · '+(part.warmup_group?part.title:first.technique_practice===true?partFormatValue(first):format)
   const schema={...timer_settings.workout_schema,version:6,format,duration_minutes:minutes,prescription,intensity,library_category:'standard'}
   return {name:(name.slice(0,Math.max(1,120-suffix.length))+suffix).slice(0,120),format,category:'main',duration_minutes:minutes,
    movements,notes:chosen.map(blockInstruction).filter(Boolean).join('\n\n'),is_published:false,created_by:userId,timer_settings:{...timer_settings,workout_schema:schema}}

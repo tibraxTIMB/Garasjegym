@@ -24,5 +24,6 @@ export function orderMainParts(blocks,items,partId,delta){
 }
 export function insertMainPart(blocks,block,beforeId=null){
  const index=beforeId?blocks.findIndex(b=>b.id===beforeId&&!b.warmup_group):-1
- return index<0?[...blocks,block]:[...blocks.slice(0,index),block,...blocks.slice(index)]
+ const rows=index<0?[...blocks,block]:[...blocks.slice(0,index),block,...blocks.slice(index)]
+ let n=0;return rows.map(b=>b.warmup_group?b:({...b,title:/^Del [A-H]$/.test(b.title||'')?'Del '+String.fromCharCode(65+n++):(n++,b.title)}))
 }
