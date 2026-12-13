@@ -31,3 +31,20 @@ test('WOD-card retrospective action uses a separate explicit launch intent witho
  assert.ok(entry.includes('onLaunchConsumed?.();return'))
  assert.ok(entry.includes('wod.is_archived'))
 })
+
+test('individual retrospective strength asks for actual completion intent without changing timed formats',async()=>{
+ const {retrospectiveStrengthOutcome,normalizeRetrospectiveOutcome}=await import('../src/lib/retrospectiveWod.js')
+ for(const format of ['Strength','Pyramid','Superset','Complex']){
+  assert.equal(retrospectiveStrengthOutcome(format,true,null),true)
+  assert.equal(retrospectiveStrengthOutcome(format,false,null),false)
+  assert.equal(retrospectiveStrengthOutcome(format,true,{type:'team'}),false)
+ }
+ for(const format of ['AMRAP','EMOM','For Time','Ladder','Chipper','Fri trening','Intervall'])assert.equal(retrospectiveStrengthOutcome(format,true,null),false)
+ for(const valid of ['completed','incomplete'])assert.equal(normalizeRetrospectiveOutcome(valid),valid)
+ for(const invalid of [null,undefined,true,'partial','unknown'])assert.equal(normalizeRetrospectiveOutcome(invalid),'')
+ const draft={source:{name:'WOD'},title:'WOD',items:[]}
+ assert.equal(hasManualEntryChanges({...draft,manualStrengthResult:'incomplete'}),true)
+ assert.equal(hasManualEntryChanges(draft),false)
+ const {workoutSaveFingerprint}=await import('../src/lib/workoutDraft.js')
+ assert.notEqual(workoutSaveFingerprint({...draft,manualStrengthResult:'incomplete'}),workoutSaveFingerprint({...draft,manualStrengthResult:'completed'}))
+})
