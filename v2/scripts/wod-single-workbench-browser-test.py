@@ -75,6 +75,17 @@ with sync_playwright() as pw:
   expect(review).to_contain_text('RX')
   expect(review).to_contain_text('Scaled')
   expect(review).to_contain_text('Foundation')
+  doses=review.locator('.gg-review-levels-grouped > div')
+  assert 1<=doses.count()<=3
+  assert len(set(doses.locator('span').all_text_contents()))==doses.count()
+  levels=' / '.join(doses.locator('b').all_text_contents()).split(' / ')
+  assert sorted(levels)==['Foundation','RX','Scaled']
+  notes=p.locator('.gg-review-notes').filter(has_text='Treningsmål og instruksjon')
+  notes.locator('summary').first.click()
+  instruction=notes.get_by_role('textbox',name='Instruksjon til økta',exact=True)
+  instruction.fill('Kontrollert tempo')
+  assert instruction.locator('..').evaluate("el=>el.classList.contains('gg-floating-label-field')")
+  expect(instruction).to_have_value('Kontrollert tempo')
   nav=p.get_by_role('navigation',name='Trinn i WOD-byggaren')
   expect(nav.get_by_role('button',name='3 Gjennomgang')).to_have_attribute('aria-current','step')
   nav.get_by_role('button',name='2 Øvingar og dosering').click()
