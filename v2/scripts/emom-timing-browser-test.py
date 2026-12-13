@@ -91,10 +91,47 @@ def composite(page):
     expect(page.get_by_role("status").filter(has_text="WOD lagra i det interne biblioteket som utkast.")).to_be_visible()
 
 
+def matrix(page):
+    setup(page,"1 min",4)
+    button(page,"Legg til øving").tap()
+    picker=page.get_by_role("region",name="Vel øvingar til WOD")
+    for name in ("Air Squat","Burpee"):
+        picker.get_by_role("searchbox",name="Finn øving").fill(name)
+        button(picker,"Legg til "+name+" i WOD").tap()
+    button(picker,"Ferdig · 2 valde").tap()
+    button(page,"Varier intervalla").tap()
+    matrix=page.get_by_role("region",name="EMOM MATRIX")
+    expect(matrix).to_be_visible()
+    matrix.get_by_text("Ferdige mønster",exact=True).click()
+    matrix.get_by_label("Programmeringsmønster").select_option("rotate")
+    button(matrix,"Bruk mønster").tap()
+    matrix.get_by_role("textbox",name="Intervall (sek)",exact=True).fill("45")
+    matrix.get_by_role("textbox",name="Gjenta sekvens",exact=True).fill("2")
+    expect(matrix.get_by_role("status")).to_contain_text("3:00 totalt")
+    button(matrix,"Kopier intervall 1").tap()
+    expect(matrix.get_by_role("status")).to_contain_text("4:30 totalt")
+    button(matrix,"Fjern intervall 2").tap()
+    expect(matrix.get_by_role("status")).to_contain_text("3:00 totalt")
+    button(matrix,"Bruk intervallplan").tap()
+    button(page,"Varier intervalla").tap()
+    expect(matrix.get_by_role("textbox",name="Gjenta sekvens",exact=True)).to_have_value("2")
+    expect(matrix.get_by_role("status")).to_contain_text("3:00 totalt")
+    button(matrix,"Avbryt").tap()
+    button(page,"Sjå WOD").tap()
+    review=page.get_by_role("region",name="Gjennomgang av WOD")
+    expect(review).to_contain_text("4 intervall à 0:45")
+    review.get_by_text("Sjå intervallplan (4)",exact=True).click()
+    rows=review.locator(".gg-review-intervals li")
+    expect(rows).to_have_count(4)
+    expect(rows.nth(0)).to_contain_text("Air Squat")
+    expect(rows.nth(1)).to_contain_text("Burpee")
+    expect(rows.nth(2)).to_contain_text("Air Squat")
+    expect(rows.nth(3)).to_contain_text("Burpee")
+
 with sync_playwright() as pw:
     chrome=os.environ.get("CHROMIUM_PATH")
     browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-    for width,height,run in [(320,568,standalone),(390,844,standalone),(390,844,composite),(768,1024,standalone)]:
+    for width,height,run in [(320,568,standalone),(390,844,standalone),(390,844,composite),(768,1024,standalone),(390,844,matrix)]:
         ctx=browser.new_context(viewport={"width":width,"height":height},has_touch=True,locale="nn-NO",service_workers="block")
         rejected=[]; errors=[]
         def deny_external(route):
