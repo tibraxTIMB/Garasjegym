@@ -29,3 +29,5 @@
 .gg-floating-dose-cell-panel header small{font-size:11px;color:#c6d2dd;font-weight:500}
 .gg-floating-dose-clear{margin-top:6px;width:100%;background:transparent!important;color:#cbd5df!important;border-color:#728397!important}
 @media(max-height:480px){.gg-floating-dose-cell-panel{max-height:calc(100dvh - 16px)}}
+
+.gg-direct-editor .gg-direct-quick-mode{display:block;margin:0 0 4px auto;min-height:44px;padding:4px 8px;border:0;background:transparent;color:#c5d1de;font-size:12px}.gg-direct-inline-dose{height:52px;min-height:52px}.gg-direct-inline-dose>.gg-floating-label-control{min-height:0!important;height:100%!important;border:0!important;padding:17px 6px 3px!important;background:transparent!important;box-shadow:none!important}.gg-direct-inline-dose>.gg-floating-label{inset-inline:6px}
