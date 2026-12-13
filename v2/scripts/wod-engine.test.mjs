@@ -118,3 +118,6 @@ test('For Time keeps time as default and a rowing AMRAP may explicitly score dis
  assert.ok(builder.includes("scoreForWodPart(block.format,block.combinationMode||'For Time',block.scoreMode)"))
  assert.ok(builder.includes('syncRowPrescription(x):x'))
 })
+
+import {matrixFromSlots,matrixPattern,compileMatrix} from '../src/lib/emomMatrix.js'
+test('Matrix repeats absolute slots and derives time on add/remove, preserving grouped exercises and rests',()=>{const keys=['a','b','c','d'];let seq=[['a'],['b'],['c','d'],['a']];let p=compileMatrix(seq,2,60,keys);assert.equal(p.total,480);assert.deepEqual(p.slots,{a:'1,4,5,8',b:'2,6',c:'3,7',d:'3,7'});assert.deepEqual(matrixFromSlots(keys.map(key=>({key,minuteSlot:p.slots[key]})),8,'legacy'),{sequence:seq,repeat:2});seq=[...seq,[]];assert.equal(compileMatrix(seq,2,45,keys).total,450);assert.equal(compileMatrix(seq.slice(0,-1),2,45,keys).total,360);assert.ok(compileMatrix([['a']],1,60,keys).issue);assert.ok(compileMatrix(seq,2,0,keys).issue);assert.deepEqual(matrixPattern(keys,'anchor'),[['a'],['b'],['a'],['c'],['a'],['d']]);assert.deepEqual(matrixPattern(keys,'odd-even'),[['a'],['b','c','d']])})
