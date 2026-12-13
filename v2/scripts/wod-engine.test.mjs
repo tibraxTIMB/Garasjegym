@@ -118,3 +118,21 @@ test('For Time keeps time as default and a rowing AMRAP may explicitly score dis
  assert.ok(builder.includes("scoreForWodPart(block.format,block.combinationMode||'For Time',block.scoreMode)"))
  assert.ok(builder.includes('syncRowPrescription(x):x'))
 })
+
+import {normalizeAmrapMatrix,amrapMatrixRound,amrapMatrixScore,amrapMatrixPattern} from '../src/lib/amrapMatrix.js'
+test('AMRAP variation cycles round tasks and scores unequal rounds and partial work exactly',()=>{
+ const items=[{key:'a',name:'Deadlift',levels:{rx:{reps:'5',loadKgMen:'45'}}},{key:'b',name:'Front squat',reps:'3'},{key:'c',name:'Burpees',reps:'5'}]
+ const plan={version:1,rounds:[[{key:'a'},{key:'c'}],[{key:'b',levels:{rx:{reps:'7'}}},{key:'c'}],[{key:'a',levels:{rx:{reps:'2',loadKgMen:'35'}}}]]}
+ const rounds=normalizeAmrapMatrix(plan,items)
+ assert.equal(rounds[2][0].dose.loadKgMen,'35')
+ assert.equal(amrapMatrixRound(rounds,3).items[0].key,'a')
+ const score=amrapMatrixScore(rounds,4,8)
+ assert.deepEqual(score.perExercise,{a:12,b:14,c:16})
+ assert.equal(score.total,42)
+ assert.equal(score.nextRoundTarget,12)
+ assert.throws(()=>amrapMatrixScore(rounds,4,12))
+ assert.throws(()=>normalizeAmrapMatrix({version:1,rounds:[[]]},items))
+ assert.throws(()=>normalizeAmrapMatrix({version:1,rounds:[[{key:'missing'}]]},items))
+ assert.equal(normalizeAmrapMatrix(null,items),null)
+ assert.deepEqual(amrapMatrixPattern(['a','b','c'],'anchor').rounds,[[{key:'a'},{key:'b'}],[{key:'a'},{key:'c'}]])
+})
