@@ -121,3 +121,51 @@ test('For Time keeps time as default and a rowing AMRAP may explicitly score dis
 
 import {matrixFromSlots,matrixPattern,compileMatrix} from '../src/lib/emomMatrix.js'
 test('Matrix repeats absolute slots and derives time on add/remove, preserving grouped exercises and rests',()=>{const keys=['a','b','c','d'];let seq=[['a'],['b'],['c','d'],['a']];let p=compileMatrix(seq,2,60,keys);assert.equal(p.total,480);assert.deepEqual(p.slots,{a:'1,4,5,8',b:'2,6',c:'3,7',d:'3,7'});assert.deepEqual(matrixFromSlots(keys.map(key=>({key,minuteSlot:p.slots[key]})),8,'legacy'),{sequence:seq,repeat:2});seq=[...seq,[]];assert.equal(compileMatrix(seq,2,45,keys).total,450);assert.equal(compileMatrix(seq.slice(0,-1),2,45,keys).total,360);assert.ok(compileMatrix([['a']],1,60,keys).issue);assert.ok(compileMatrix(seq,2,0,keys).issue);assert.deepEqual(matrixPattern(keys,'anchor'),[['a'],['b'],['a'],['c'],['a'],['d']]);assert.deepEqual(matrixPattern(keys,'odd-even'),[['a'],['b','c','d']])})
+
+import {normalizeAmrapMatrix,amrapMatrixRound,amrapMatrixScore,amrapMatrixPattern} from '../src/lib/amrapMatrix.js'
+test('AMRAP variation cycles round tasks and scores unequal rounds and partial work exactly',()=>{
+ const items=[{key:'a',name:'Deadlift',levels:{rx:{reps:'5',loadKgMen:'45'}}},{key:'b',name:'Front squat',reps:'3'},{key:'c',name:'Burpees',reps:'5'}]
+ const plan={version:1,rounds:[[{key:'a'},{key:'c'}],[{key:'b',levels:{rx:{reps:'7'}}},{key:'c'}],[{key:'a',levels:{rx:{reps:'2',loadKgMen:'35'}}}]]}
+ const rounds=normalizeAmrapMatrix(plan,items)
+ assert.equal(rounds[2][0].dose.loadKgMen,'35')
+ assert.equal(amrapMatrixRound(rounds,3).items[0].key,'a')
+ const score=amrapMatrixScore(rounds,4,8)
+ assert.deepEqual(score.perExercise,{a:12,b:14,c:16})
+ assert.equal(score.total,42)
+ assert.equal(score.nextRoundTarget,12)
+ assert.throws(()=>amrapMatrixScore(rounds,4,12))
+ assert.throws(()=>normalizeAmrapMatrix({version:1,rounds:[[]]},items))
+ assert.throws(()=>normalizeAmrapMatrix({version:1,rounds:[[{key:'missing'}]]},items))
+ assert.equal(normalizeAmrapMatrix(null,items),null)
+ assert.deepEqual(amrapMatrixPattern(['a','b','c'],'anchor').rounds,[[{key:'a'},{key:'b'}],[{key:'a'},{key:'c'}]])
+})
+
+import {encodeAmrapMatrix,decodeAmrapMatrix,amrapMatrixForLevel} from '../src/lib/amrapMatrix.js'
+test('AMRAP round plan survives save, new editor keys, part copy and row reorder',()=>{
+ const items=[{key:'a',name:'Deadlift',reps:'5'},{key:'b',name:'Burpee',reps:'7'}]
+ const plan={version:1,rounds:[[{key:'b'},{key:'a',levels:{rx:{reps:'3'}}}],[{key:'b'}]]}
+ const encoded=encodeAmrapMatrix(plan,items)
+ const saved=JSON.parse(JSON.stringify(encoded.map(({key,...item})=>item)))
+ const recovered=saved.reverse().map((x,i)=>({...x,key:'new-'+i}))
+ const decoded=decodeAmrapMatrix(recovered)
+ assert.deepEqual(decoded.plan.rounds.map(r=>r.map(x=>x.key)),[['new-0','new-1'],['new-0']])
+ const rounds=amrapMatrixForLevel(recovered,'rx')
+ assert.equal(amrapMatrixScore(rounds,2,2).total,19)
+ assert.equal(amrapMatrixForLevel(recovered,'scaled')[0][1].reps,5)
+ assert.throws(()=>decodeAmrapMatrix(recovered.slice(1)))
+ assert.equal(decodeAmrapMatrix(encodeAmrapMatrix(null,recovered)),null)
+})
+
+import {amrapMatrixRuntime,scoreAmrapMatrixItems} from '../src/lib/amrapMatrix.js'
+test('AMRAP timer uses confirmed rounds, including undo, and rejects incompatible modes',()=>{
+ const items=[{key:'a',name:'Squat',reps:'5'},{key:'b',name:'Burpee',reps:'7'}]
+ const saved=encodeAmrapMatrix(amrapMatrixPattern(['a','b'],'rotate'),items)
+ assert.equal(amrapMatrixRuntime(saved,'rx',0).current.items[0].name,'Squat')
+ assert.equal(amrapMatrixRuntime(saved,'rx',1).current.items[0].name,'Burpee')
+ assert.equal(amrapMatrixRuntime(saved,'rx',2).current.items[0].name,'Squat')
+ assert.equal(amrapMatrixRuntime(saved,'rx',1).next.items[0].name,'Squat')
+ assert.ok(amrapMatrixRuntime(saved,'rx',0,{partner:true}).issue)
+ assert.equal(amrapMatrixRuntime(items,'rx',0).current,null)
+ assert.equal(scoreAmrapMatrixItems(saved,'rx',3,2).total,19)
+ assert.throws(()=>scoreAmrapMatrixItems(saved,'rx',3,7))
+})

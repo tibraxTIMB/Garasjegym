@@ -63,7 +63,7 @@ function CompactReportRows({part,totals}){
   const total=unique(rows,name,r=>r.exercise_name||r.name)&&unique(calculated,name,r=>r.name)?calculated.find(t=>norm(t.name)===norm(name)):null
   if(total)matched.add(total)
   const derived=total&&result.reps==null
-  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived?total.reps:null)}
+  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived&&!part.items?.some(x=>x.amrap_rounds)?total.reps:null)}
  })
  calculated.filter(t=>!matched.has(t)).forEach((t,index)=>entries.push({key:'calc-'+index,name:t.name,value:t.reps+' reps',derived:true}))
  if(!entries.length)return null

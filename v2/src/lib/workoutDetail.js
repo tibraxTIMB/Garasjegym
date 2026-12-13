@@ -1,5 +1,6 @@
 import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
+import {decodeAmrapMatrix,normalizeAmrapMatrix,amrapMatrixScore} from './amrapMatrix.js'
 export function normalizeWorkoutNote(value){
  return String(value||'').replace(/\\n/g,'\n').replace(/\r\n?/g,'\n')
 }
@@ -41,6 +42,7 @@ export function optionalNumber(value){
 export function reportRepTotals(part,score,level){
  if(!level||!score||!Number.isInteger(score.roundsCompleted)||score.roundsCompleted<0||!Number.isInteger(score.extra_reps)||score.extra_reps<0)return null
  const items=part.items||[]
+ if(items.some(i=>i.amrap_rounds!=null)){try{const {plan,items:keyed}=decodeAmrapMatrix(items);const total=amrapMatrixScore(normalizeAmrapMatrix(plan,keyed,level),score.roundsCompleted,score.extra_reps);return keyed.map(i=>({name:i.exercise_name||i.name,reps:total.perExercise[i.key]??0}))}catch{return null}}
  if(!items.length||items.some(i=>i.is_rest||i.is_complex||(i.side_mode&&i.side_mode!=='none')||i.reps_mode==='amrap'||i.reps_mode==='max'))return null
  const counts=items.map(i=>{const d=i.levels?.[level];if(i.levels&&!d)return NaN;if(d?.durationSeconds||d?.distanceMeters||d?.calories||i.work_seconds||i.meters||i.calories)return NaN;return Number(d?.reps??i.reps)})
  if(counts.some(n=>!Number.isInteger(n)||n<=0)||score.extra_reps>=counts.reduce((a,b)=>a+b,0))return null
