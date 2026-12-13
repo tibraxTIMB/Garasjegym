@@ -1,3 +1,4 @@
+import {workoutCompletionLabel} from './workoutFlow.js'
 // Readable member history: historical plan separately from measured results.
 import {historicalPlan} from './memberWodHistory.js'
 import {cardDose} from './wodCard.js'
@@ -19,7 +20,7 @@ function dose(item,level,variant){
 }
 function result(log){
  const d=log.result_data||{},parts=arr(d.block_summary),primary=arr(d.block_primary_results)
- const lines=parts.map(b=>{const p=primary.find(x=>x.block_id===b.id||x.id===b.id);return [b.title||b.format||'Del',p?.value!=null?String(p.value)+' '+(p.unit||''):'',!p?[line(b.roundsCompleted,'rundar'),line(b.extra_reps,'ekstra reps'),line(b.calories,'cal'),line(b.distance,'m'),seconds(b.elapsed)].filter(Boolean).join(' · '):'',b.completed===false?'Delvis':b.completed===true?'Fullført':''].filter(Boolean).join(' · ')})
+ const lines=parts.map(b=>{const p=primary.find(x=>x.block_id===b.id||x.id===b.id);return [b.title||b.format||'Del',p?.value!=null?String(p.value)+' '+(p.unit||''):'',!p?[line(b.roundsCompleted,'rundar'),line(b.extra_reps,'ekstra reps'),line(b.calories,'cal'),line(b.distance,'m'),seconds(b.elapsed)].filter(Boolean).join(' · '):'',workoutCompletionLabel(b)].filter(Boolean).join(' · ')})
  for(const p of primary.filter(p=>!parts.some(b=>b.id===(p.block_id||p.id))))lines.push([p.title||'Delresultat',p.value,p.unit].filter(x=>x!=null&&x!=='').join(' '))
  if(lines.length)return lines.join('\n')
  return [line(log.score_rounds,'rundar'),line(log.score_reps,'ekstra reps'),seconds(log.score_time_seconds),line(log.score_load_kg,'kg'),line(log.score_calories,'cal'),line(log.score_distance,log.score_unit||'m')].filter(Boolean).join(' · ')||'Ikkje registrert'
@@ -60,7 +61,7 @@ export function readableMemberTables(members,logs,exercises,sets){
    const a=actualSummary(e,snap,ss.get(e.id)||[],individual,statusSnap),p=plan.parts.find(p=>p.id===snap?.block_id);detail.push([...prefix,p?.title||'Utan sikker delkopling',name(e),'–',a.text,a.count,a.reps,a.kg,a.weightText,a.volume,a.meters,a.cal,a.sec,a.status])}
   if(!program.length)program.push('Historisk WOD-program manglar.',...group.map(e=>'Registrert øving: '+name(e)))
   if(!group.length&&!plan.parts.some(p=>p.items.length))detail.push([...prefix,'–','–','–','Ingen øvingar registrerte',null,null,null,null,null,null,null,null,'Sjå øktresultat'])
-  overview.push([...prefix,l.format,plan.level?.toUpperCase()||'–',program.join('\n'),result(l),!d.manual_entry&&num(d.elapsed_seconds)!=null?Math.round(num(d.elapsed_seconds)/6)/10:null,[d.completed===true?'Fullført':d.completed===false?'Delvis':d.completion_status||'Status ikkje lagra',!individual?'Lag / ikkje stadfesta individuelt':'',!plan.parts.length?'Program manglar':''].filter(Boolean).join(' · ')])
+  overview.push([...prefix,l.format,plan.level?.toUpperCase()||'–',program.join('\n'),result(l),!d.manual_entry&&num(d.elapsed_seconds)!=null?Math.round(num(d.elapsed_seconds)/6)/10:null,[workoutCompletionLabel(d)||'Status ikkje lagra',!individual?'Lag / ikkje stadfesta individuelt':'',!plan.parts.length?'Program manglar':''].filter(Boolean).join(' · ')])
  }
  return [['Treningshistorikk',overview,[23,13,10,31,20,12,62,40,18,28],{readable:true,wrap:[6,7,9],group:2}],['Øvingar og belastning',detail,[23,13,10,31,24,26,42,48,9,12,13,16,14,12,12,16,28],{readable:true,wrap:[4,6,7,16],group:2}]]
 }

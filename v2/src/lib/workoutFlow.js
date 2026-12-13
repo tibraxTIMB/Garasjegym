@@ -49,6 +49,17 @@ export function workoutCompletionFields(snapshot={}, {incomplete=false,manualEnt
  return {completion_status:endedEarly?'incomplete':snapshot.phase==='TIDSGRENSE'?'time_cap':incomplete?'incomplete':'completed',completed:!endedEarly&&!incomplete}
 }
 
+// Older timer records can say completed=true to mean the attempt was saved.
+// Prefer a recorded partial outcome or cap when displaying goal completion.
+export function workoutCompletionLabel(result={}){
+ const status=result?.completion_status
+ if(['incomplete','partial','aborted'].includes(status))return 'Delvis gjennomført'
+ if(status==='time_cap'||result?.time_cap_reached===true)return 'Tidsgrense'
+ if(result?.completed===false)return 'Delvis gjennomført'
+ if(status==='completed'||result?.completed===true)return 'Fullført'
+ return null
+}
+
 // Only copy an explicitly entered, valid weight from a measured or editable
 // set. Never write values into skipped, completion-only or failed rows.
 const enteredWeight=v=>v!=null&&String(v).trim()!==''

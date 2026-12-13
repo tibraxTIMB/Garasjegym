@@ -1,4 +1,5 @@
 import {exerciseDisplayLabel} from '../lib/exerciseDisplayName.js'
+import {workoutCompletionLabel} from '../lib/workoutFlow.js'
 import {parseRoundReps} from '../lib/roundReps.js'
 import {watchAfterEntryComplete} from '../lib/watchAfterEntry.js'
 import {substitutionOptions,actualExerciseSnapshot} from '../lib/benchmarkVariants.js'
@@ -126,6 +127,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const victories=workoutPRVictories({...workout,workout_exercises:workout.exercises||workout.workout_exercises,result_data:{...data,pr_victories:data.pr_victories?.length?data.pr_victories:workout.historicalPRDisplay||[]}})
  const plannedSeconds=report?.sections.reduce((sum,p)=>sum+(Number(p.seconds)||Number(p.score?.duration_seconds)||0),0)||0
  const adapted=data.session_adapted===true||Array.isArray(data.block_summary)&&data.block_summary.some(p=>p.shortened===true)
+ const completion=workoutCompletionLabel(data)
+ const CompletionMark=completion==='Fullført'?Check:completion==='Tidsgrense'?Clock3:Activity
  const relevantRoundScore=workout.format!=='Samansett økt'&&(!report||report.sections.filter(p=>!p.warm&&p.purpose!=='prep').length<=1)&&((!report&&(/amrap|for time|death by|ladder|couplet|triplet/i.test(workout.format||'')||isSamspel))||report?.sections.some(p=>isAmrap(p)||/death by|ladder/i.test(p.format||'')||p.format==='For Time'&&Number(p.score?.roundsCompleted)>0))
  const topStats=report?[...(hasNumber(data.elapsed_seconds)?[{label:'Registrert tid',value:formatWorkoutSeconds(data.elapsed_seconds)}]:[]),...(plannedSeconds>0&&historical?[{label:'Planlagt · øktdelar',value:formatCardTime(plannedSeconds)}]:[]),...(victories.length?[{label:'Personlege rekordar',value:victories.length}]:[])]:[]
  const exercises=workout.exercises||[]
@@ -338,7 +341,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   <ResultInputContext.Provider value={inputPad}><section className={'workout-detail-dialog'+(inputPad.active?' gg-result-pad-open':'')} role="dialog" aria-modal="true" aria-label="Detaljar om treningsøkt" onClick={event=>event.stopPropagation()}>
    <header className="workout-detail-header">
     <button type="button" className="workout-detail-back" onClick={requestBack}><ArrowLeft size={19}/> Tilbake</button>
-    <span className="workout-detail-header-tag"><Check size={14}/> {data.time_cap_reached?'Tidsgrense':data.completed===false||data.completion_status==='incomplete'?'Delvis fullført':adapted?'Fullført med tilpassing':'Fullført'}</span>{victories.length>0&&<span className="gg-pr-marker" title={victories.map(p=>p.label+' '+p.load_kg+' kg').join(' · ')}><Trophy size={14}/> PR</span>}
+    <span className="workout-detail-header-tag"><CompletionMark size={14} aria-hidden="true"/> {completion==='Fullført'&&adapted?'Fullført med tilpassing':completion||'Gjennomføring ikkje stadfesta'}</span>{victories.length>0&&<span className="gg-pr-marker" title={victories.map(p=>p.label+' '+p.load_kg+' kg').join(' · ')}><Trophy size={14}/> PR</span>}
     {!editing&&<div className="workout-detail-options"><button type="button" className="workout-detail-more" aria-expanded={menuOpen} aria-label="Fleire val for økta" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={()=>setMenuOpen(value=>!value)}><MoreHorizontal size={22}/></button>{menuOpen&&<div className="workout-detail-menu"><button type="button" onClick={()=>beginEdit('note')}><Edit3 size={15}/> Rediger notat</button>{(canAfterEntry||isSynchron)&&<button type="button" onClick={()=>beginEdit('correction')}><Trophy size={15}/> Rett resultat</button>}{!!performedParts.length&&!complexResults.length&&!primaryResults.length&&<button type="button" onClick={beginPerformed}><Edit3 size={15}/> Rett utført kompleks</button>}<button type="button" className="workout-detail-menu-delete" onClick={deleteWorkout}><Trash2 size={15}/> Slett økt og tilknytte PR</button></div>}</div>}
    </header>
    <div className="workout-detail-scroll">

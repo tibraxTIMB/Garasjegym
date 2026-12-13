@@ -1,3 +1,4 @@
+import {workoutCompletionLabel} from './workoutFlow.js'
 import {samspelConfig,teamChipperProgress,chipperUnit} from './samspel.js'
 import {synchronHistoryRows} from './synchronLog.js'
 /** PT follow-up metrics derived solely from a workout explicitly linked to a PT assignment. */
@@ -35,8 +36,8 @@ export function recordedTeamChipperProgress(s){
 export function ptTeamSummary(result){
  const d=result?.result_data||{},s=d.samspel,rows=Array.isArray(s?.participant_results)?s.participant_results:[]
  const metrics=[{label:'Resultattype',value:'Lagøkt'}]
- if(d.completed===false||d.completion_status==='incomplete')metrics.push({label:'Status',value:'Delvis / ikkje stadfesta'})
- else if(d.completed===true)metrics.push({label:'Status',value:'Registrert fullført'})
+ const completion=workoutCompletionLabel(d)
+ if(completion)metrics.push({label:'Status',value:completion==='Fullført'?'Registrert fullført':completion==='Delvis gjennomført'?'Delvis / ikkje stadfesta':completion})
  const time=Number(d.elapsed_seconds||result?.score_time_seconds)
  if(Number.isFinite(time)&&time>0)metrics.push({label:'Medgått tid',value:formatDuration(time)})
  if(s?.main_track==='chipper'&&samspelConfig({samspel:s})){
@@ -54,13 +55,15 @@ export function ptResultSummary(result) {
  const d=result.result_data||{}
  const f=String(result.format||'').toLowerCase()
  const metrics=[]
+ const completion=workoutCompletionLabel(d)
+ if(completion&&completion!=='Fullført')metrics.push({label:'Status',value:completion})
  const put=(label,value)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))metrics.push({label,value})}
  const number=(value)=>Number.isFinite(Number(value))?Number(value):null
  const hasRounds=f==='amrap'||f==='death by'||f==='ladder'||(f==='couplet'||f==='triplet')&&d.combination_mode==='AMRAP'
  if(hasRounds)put('Rundar',result.score_rounds)
  if((f==='amrap'||(f==='couplet'||f==='triplet')&&d.combination_mode==='AMRAP')&&result.score_reps!=null)put('Ekstra reps',result.score_reps)
  if(f==='death by'&&d.death_by?.failed_round!=null)put('Stoppa i runde',d.death_by.failed_round)
- if(result.score_time_seconds!=null)metrics.push({label:d.time_cap_reached?'Tidsgrense':'Sluttid',value:formatDuration(result.score_time_seconds)})
+ if(result.score_time_seconds!=null)metrics.push({label:completion&&completion!=='Fullført'?'Medgått tid':'Sluttid',value:formatDuration(result.score_time_seconds)})
  else if(d.elapsed_seconds!=null&&number(d.elapsed_seconds)>0)metrics.push({label:'Medgått tid',value:formatDuration(d.elapsed_seconds)})
  if(result.score_load_kg!=null)metrics.push({label:'Tungaste løft',value:`${result.score_load_kg} kg`})
  if(result.score_distance!=null)metrics.push({label:'Distanse',value:`${result.score_distance} ${result.score_unit||'m'}`})

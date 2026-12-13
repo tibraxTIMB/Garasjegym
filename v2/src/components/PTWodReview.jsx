@@ -1,4 +1,5 @@
 import {useRef} from 'react'
+import {workoutCompletionLabel} from '../lib/workoutFlow.js'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import IndividualCalibrationReview from './IndividualCalibrationReview.jsx'
 import SamspelParticipantResults from './SamspelParticipantResults.jsx'
@@ -50,18 +51,15 @@ export default function PTWodReview({assignmentId=null,programSessionId=null,cli
   return()=>{active=false}
  },[assignmentId,programSessionId])
  const laps=useMemo(()=>validRoundSplits(result),[result])
- const metrics=useMemo(()=>ptReviewHighlights(result),[result])
+ const metrics=useMemo(()=>ptReviewHighlights(result).filter(metric=>metric.label!=='Status'),[result])
  const isAmrap=String(result?.format||'').toLowerCase()==='amrap'||['couplet','triplet'].includes(String(result?.format||'').toLowerCase())&&result?.result_data?.combination_mode==='AMRAP'
  const teamResult=ptTeamResult(result)
  const exerciseResults=array(result?.result_data?.exercise_results)
  const sessionMuscleItems=ptSessionMuscleItems(result,prescriptionSchema)
  const individualMuscle=!teamResult&&result?.result_data?.participation_verified==='individual'
  const blockResults=array(result?.result_data?.block_summary)
- const outcome=result?.result_data
- const resultStatus=outcome?.time_cap_reached===true||outcome?.completion_status==='time_cap'
-  ?'Tidsgrense nådd':outcome?.completed===false||outcome?.completion_status==='incomplete'
-   ?'Delvis gjennomført':outcome?.completed===true||outcome?.completion_status==='completed'
-    ?'Fullført':'Gjennomføring ikkje stadfesta'
+ const outcome=workoutCompletionLabel(result?.result_data)
+ const resultStatus=outcome==='Tidsgrense'?'Tidsgrense nådd':outcome||'Gjennomføring ikkje stadfesta'
  const hasDraft=note.trim().length>0||dosing!=='discuss'
  const send=async event=>{
   event.preventDefault()

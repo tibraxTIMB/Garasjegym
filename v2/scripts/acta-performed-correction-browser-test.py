@@ -43,7 +43,7 @@ def fixture(custom):
     rows.append({"id": "box", "exercise_name": "Box jump", "sort_order": len(rows) + 1, "workout_sets": [{"id": "box-set", "set_number": 1, "reps": 5, "height_cm": 60}]})
     snapshot.append({"block_id": "c", "exercise_name": "Box jump", "sets": [{"reps": 5, "height_cm": 60}]})
     data = {
-        "elapsed_seconds": 341, "split_seconds": [240], "completed": False, "completion_status": "incomplete",
+        "elapsed_seconds": 341, "split_seconds": [240], "completed": False, "completion_status": "incomplete", "time_cap_reached": True,
         "block_primary_results": [{"block_id": "c", "type": "time", "value": 101, "unit": "s"}],
         "block_summary": [{"id": "a", "format": "EMOM", "elapsed": 240, "roundsCompleted": 2, "completed": False}, {"id": "c", "format": "For Time", "elapsed": 101, "completed": False}],
         "report_parts": [
@@ -141,6 +141,8 @@ def run(browser, width, height, *, custom, stale=False, red=False, bad_revision=
     try:
         page.goto(ORIGIN + "/Garasjegym/", wait_until="domcontentloaded")
         dialog = open_log()
+        if not red:
+            expect(dialog.locator(".workout-detail-header-tag")).to_have_text("Delvis gjennomført")
         expect(dialog).to_contain_text("04:00")
         dialog.get_by_role("button", name="Fleire val for økta").click()
         dialog.get_by_role("button", name="Rett resultat", exact=True).click()
@@ -175,12 +177,14 @@ def run(browser, width, height, *, custom, stale=False, red=False, bad_revision=
             assert log["result_data"] == original
         else:
             expect(dialog.get_by_role("status")).to_contain_text("Utført rekkje er lagra")
-            dialog.locator(".acta-part").filter(has_text="DEL A").locator("summary").click()
+            dialog.locator(".acta-part").filter(has_text="DEL A").locator(":scope > summary.acta-summary").click()
             expect(dialog.get_by_text(SEQ, exact=True)).to_be_visible()
-            expect(dialog.get_by_text("PLANLAGD", exact=True).first).to_be_visible()
+            planned=dialog.locator(".acta-part").filter(has_text="DEL A").locator(".acta-prescription")
+            planned.get_by_text("Planlagd dosering",exact=True).click()
+            expect(planned.get_by_text("Power Clean",exact=True)).to_be_visible()
             page.reload(wait_until="domcontentloaded")
             dialog = open_log()
-            dialog.locator(".acta-part").filter(has_text="DEL A").locator("summary").click()
+            dialog.locator(".acta-part").filter(has_text="DEL A").locator(":scope > summary.acta-summary").click()
             expect(dialog.get_by_text(SEQ, exact=True)).to_be_visible()
             expect(dialog).to_contain_text("04:00")
             if os.getenv("ACTA_SCREEN_PREFIX") and not custom:
