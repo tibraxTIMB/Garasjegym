@@ -169,3 +169,18 @@ test('AMRAP timer uses confirmed rounds, including undo, and rejects incompatibl
  assert.equal(scoreAmrapMatrixItems(saved,'rx',3,2).total,19)
  assert.throws(()=>scoreAmrapMatrixItems(saved,'rx',3,7))
 })
+
+import {amrapMatrixLoadValues,amrapMatrixDosePatch} from '../src/lib/amrapMatrix.js'
+test('AMRAP dose entry retains shared weight, accepts decimal comma and preserves zero',()=>{
+ const dose={reps:'5',loadMode:'kg',loadKg:'45',loadKgMen:'',loadKgWomen:''}
+ assert.deepEqual(amrapMatrixLoadValues(dose),{men:'45',women:'45',shared:true})
+ const patch=amrapMatrixDosePatch(dose,'loadKgMen','22,5')
+ assert.deepEqual(patch,{loadMode:'kg',loadKg:'',loadKgMen:'22.5',loadKgWomen:'45'})
+ assert.deepEqual(amrapMatrixLoadValues({...dose,...patch}),{men:'22.5',women:'45',shared:false})
+ assert.equal(amrapMatrixLoadValues({...dose,loadKgMen:0}).men,0)
+ assert.equal(amrapMatrixLoadValues({...dose,loadKgMen:0}).women,'')
+ const items=[{key:'a',reps:'5',levels:{rx:dose}}]
+ const plan={version:1,rounds:[[{key:'a',levels:{rx:patch}}]]}
+ assert.equal(normalizeAmrapMatrix(plan,items)[0][0].dose.loadKgMen,'22.5')
+ for(const v of ['1e2','0x10',' ','-1','NaN'])assert.throws(()=>normalizeAmrapMatrix({version:1,rounds:[[{key:'a',levels:{rx:{loadKgMen:v}}}]]},items))
+})
