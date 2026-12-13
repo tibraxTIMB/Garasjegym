@@ -251,8 +251,10 @@ test('MEISTERWERK: one contextual action, explicit client switch and guarded mut
  assert.ok(source('../src/components/PTCustomerWorklist.jsx').includes('onClick={()=>onOpen(m.id,'))
  assert.ok(studio.includes('if(id&&(verifiedRosterScope!==rosterScope||!members.some(m=>m.id===id)))return'))
  assert.match(studio,/await action\(\); await load\(true\)/)
- assert.match(prep,/\(opened\|\|expanded\)&&<PreparationDetails/)
- assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf('useInventoryCapacity(items'))
+ assert.match(prep,/opened&&<PreparationDetails/)
+ assert.match(prep,/if\(expanded\)return <section/)
+ assert.doesNotMatch(prep,/useInventoryCapacity|InventoryNotes|Lastmeister/)
+ assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf("supabase.rpc('get_pt_wod_result'"))
 })
 
 test('member plan list uses only their active unarchived plan and keeps skill progress separate', () => {
