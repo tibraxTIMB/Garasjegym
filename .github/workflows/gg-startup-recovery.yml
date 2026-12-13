@@ -22,6 +22,10 @@ jobs:
           GG_BOOT_URL: https://tibraxtimb.github.io/Garasjegym/
         run: python v2/scripts/production-startup-browser-test.py
   candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [native, leonardo-c]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -37,11 +41,13 @@ jobs:
           python -m playwright install --with-deps chromium
       - working-directory: v2
         env:
+          GG_UI_ENGINE: ${{ matrix.engine }}
           VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
           VITE_GG_SYNCHRON_ENABLED: 'false'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
+          npm run install:renderer
           npx vite build
           mkdir -p /tmp/gg-boot
           ln -s "$PWD/dist" /tmp/gg-boot/Garasjegym

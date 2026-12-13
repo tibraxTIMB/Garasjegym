@@ -7,7 +7,10 @@ with sync_playwright() as pw:
  for w,h in [(390,844),(800,1280)]:
   ctx=browser.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=w<600)
   page=ctx.new_page()
-  errors=[]; assets=[]
+  errors=[]; assets=[]; console=[]; failed=[]; scripts=[]
+  page.on('console',lambda m:console.append((m.type,m.text[:500])) if m.type in ['error','warning'] else None)
+  page.on('requestfailed',lambda r:failed.append((r.resource_type,r.url.split('?')[0],r.failure)))
+  page.on('response',lambda r:scripts.append((r.status,r.url.split('?')[0],r.headers.get('content-type',''))) if r.request.resource_type=='script' else None)
   page.on('pageerror',lambda e:errors.append(str(e)[:300]))
   page.on('response',lambda r:assets.append((r.status,r.url.split('?')[0])) if r.status>=400 and '/Garasjegym/assets/' in r.url else None)
   page.goto(url,wait_until='domcontentloaded',timeout=45000)
@@ -18,7 +21,7 @@ with sync_playwright() as pw:
    assert not errors,errors
    assert not assets,assets
   except Exception:
-   print('STARTUP DIAGNOSTICS',w,h,'errors',errors,'assets',assets,'root length',len(page.locator('#root').inner_text()),flush=True)
+   print('STARTUP DIAGNOSTICS',w,h,'errors',errors,'assets',assets,'root length',len(page.locator('#root').inner_text()),'console',console[:15],'failed',failed[:15],'scripts',scripts[:20],'html scripts',page.locator('script[src]').evaluate_all('(els)=>els.map(e=>({src:e.src,type:e.type}))'),flush=True)
    raise
   print('PASS real application startup',w,h,flush=True)
   ctx.close()
