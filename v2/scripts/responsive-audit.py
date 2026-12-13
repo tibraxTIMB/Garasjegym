@@ -303,8 +303,12 @@ with sync_playwright() as pw:
                 check(page,screen,w,h)
                 if screen=="flow":
                     field=page.get_by_role("textbox",name="Arbeidsvekt kg")
-                    field.tap()
+                    field.fill("12.5")
+                    expect(field).to_have_value("12.5")
                     keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
+                    expect(keypad).to_have_count(0)
+                    page.get_by_role("button",name="Bruk eige taltastatur",exact=True).tap()
+                    field.tap()
                     keypad.wait_for()
                     for key in ["1","2",",","5"]: keypad.get_by_role("button",name=key,exact=True).tap()
                     assert field.input_value()=="12.5",field.input_value()
