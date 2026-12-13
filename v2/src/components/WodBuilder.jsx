@@ -56,8 +56,7 @@ import {mainPartFromDraft,singleDraftFromPart} from '../lib/naturalWodCompositio
 import './wod-ordering.css'
 import './wod-builder-contrast.css'
 import './wod-wizard-refine.css'
-import CompactDoseGrid from './CompactDoseGrid.jsx'
-import FloatingDoseField from './FloatingDoseField.jsx'
+import CompactDoseGrid,{InlineDoseInput} from './CompactDoseGrid.jsx'
 import WodExerciseNotes from './WodExerciseNotes.jsx'
 import WodExerciseChoices from './WodExerciseChoices.jsx'
 import WodExerciseStructure from './WodExerciseStructure.jsx'
@@ -237,8 +236,8 @@ function QuickDoseLevels({exercise,isStationCircuit,updateLevel,updateItem,copyR
     {fields.load&&<div className="gg-fw-choice-field" style={{gridColumn:"1 / -1",minWidth:0}}><strong>Belastning</strong>{compact?<div className="gg-dna-choice gg-dose-mode-options" role="group" aria-label="Belastning">
     <button type="button" aria-pressed={(dose.loadMode||'none')==='none'} onClick={()=>update({loadMode:'none'})}>Ikkje oppgitt</button>
     <button type="button" aria-pressed={dose.loadMode==='kg'} onClick={()=>update({loadMode:'kg'})}>Kg</button>
-    <FloatingDoseField label="% av 1RM" field={{id:'percent',decimal:true,max:150}} value={dose.percent1rm??''} selected={dose.loadMode==='percent'} onCommit={v=>update({loadMode:'percent',percent1rm:v})}/>
-    <FloatingDoseField label="RIR" field={{id:'rir',pattern:true,max:10}} value={dose.rirRange||String(dose.rir??'')} selected={dose.loadMode==='rir'} onCommit={v=>update({loadMode:'rir',rirRange:v,rir:''})}/>
+    <div className="gg-direct-load-mode" data-selected={dose.loadMode==='percent'}><InlineDoseInput label="% av 1RM" cell={{id:'percent',label:'% av 1RM',decimal:true,max:150,value:dose.loadMode==='percent'?String(dose.percent1rm??''):''}} onCommit={v=>update({loadMode:'percent',percent1rm:v})}/></div>
+    <div className="gg-direct-load-mode" data-selected={dose.loadMode==='rir'}><InlineDoseInput label="RIR" cell={{id:'rir',label:'RIR',pattern:true,max:10,value:dose.loadMode==='rir'?(dose.rirRange||String(dose.rir??'')):''}} onCommit={v=>update({loadMode:'rir',rirRange:v,rir:''})}/></div>
     <button type="button" aria-pressed={dose.loadMode==='bodyweight'} onClick={()=>update({loadMode:'bodyweight'})}>Kroppsvekt</button>
    </div>:<DnaChoice label="Belastning" value={dose.loadMode||"none"} onChange={value=>update({loadMode:value})} options={[{value:"none",label:"Ikkje oppgitt"},{value:"kg",label:"Kg"},{value:"percent",label:"% av 1RM"},{value:"rir",label:"RIR"},{value:"bodyweight",label:"Kroppsvekt"}]}/>}</div>}
     {fields.load&&!['percent','rir','bodyweight'].includes(dose.loadMode)&&<><label>Vekt M (kg)<input type="number" min="0" step="0.5" value={dose.loadKgMen??''} onChange={e=>update({loadMode:'kg',loadKgMen:e.target.value,loadKg:''})}/></label><label>Vekt K (kg)<input type="number" min="0" step="0.5" value={dose.loadKgWomen??''} onChange={e=>update({loadMode:'kg',loadKgWomen:e.target.value,loadKg:''})}/></label></>}
