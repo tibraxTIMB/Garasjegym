@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dialValueFromPoint, clampWodDuration, wodFormatNeedsTime } from '../src/lib/wodTimeDial.js'
-import { applySharedReps, hasIndependentReps } from '../src/lib/wodReps.js'
+import { applySharedReps, hasIndependentReps , matchingPrepDoseLevels, inheritRxDoseFields as inheritPrepTestFields } from '../src/lib/wodReps.js'
 
 const code = readFileSync(new URL('../src/components/WodBuilder.jsx', import.meta.url), 'utf8')
 const dial = readFileSync(new URL('../src/components/WodTimeDial.jsx', import.meta.url), 'utf8')
@@ -209,3 +209,18 @@ test('interval round count is a direct integer field with the existing 1–30 ra
 
 import {sharedPartDosePatch} from '../src/lib/sharedPartDose.js'
 test('shared dose changes only explicitly entered positive integers and never invents sets',()=>{assert.deepEqual(sharedPartDosePatch({reps:'10',sets:'3'},true),{reps:'10',sets:'3'});assert.deepEqual(sharedPartDosePatch({reps:'',sets:'3'},true),{sets:'3'});assert.deepEqual(sharedPartDosePatch({reps:'8',sets:''},false),{reps:'8'});assert.equal(sharedPartDosePatch({reps:'0',sets:'3'},true),null);assert.equal(sharedPartDosePatch({reps:'21-15-9'},true),null);assert.equal(sharedPartDosePatch({reps:'',sets:'3'},false),null);assert.equal(sharedPartDosePatch({reps:'',sets:''},true),null)})
+
+
+test('direct warmup edits preserve independent scaling notes and loading prescriptions',()=>{
+ const rx={reps:'6',loadMode:'rir',rirRange:'2-3',instruction:'RX note',variant:'Full'};
+ const scaled={...rx,rirRange:'4-5',instruction:'Scaled note',variant:'Light'};
+ const foundation={...rx,instruction:'Foundation note'};
+ const levels={rx,scaled,foundation};
+ assert.deepEqual(matchingPrepDoseLevels(levels,{instruction:'New RX instruction'}),[]);
+ assert.deepEqual(matchingPrepDoseLevels(levels,{variant:'New RX variant'}),[]);
+ assert.deepEqual(matchingPrepDoseLevels(levels,{rirRange:'1-2'}),['foundation']);
+ assert.deepEqual(matchingPrepDoseLevels(levels,{reps:'8'}),['foundation']);
+ const notes=inheritPrepTestFields(levels,{instruction:'New RX instruction',variant:'New RX variant'});
+ assert.equal(notes.rx.instruction,'New RX instruction');assert.equal(notes.scaled.instruction,'Scaled note');assert.equal(notes.foundation.instruction,'Foundation note');assert.equal(notes.scaled.variant,'Light');
+ const loads=inheritPrepTestFields(levels,{rirRange:'1-2'});assert.equal(loads.scaled.rirRange,'4-5');assert.equal(loads.foundation.rirRange,'1-2');
+});

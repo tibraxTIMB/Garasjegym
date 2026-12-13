@@ -72,3 +72,13 @@ test('RIR is edited in the same keypad cell; incomplete or reversed ranges never
  assert.equal(doseKeyAllowed('-',cell,{partial:true}),true);assert.equal(doseKeyAllowed('-',cell),false)
  assert.deepEqual(cell.patch('2–4'),{rirRange:'2-4',rir:''})
 })
+
+test('warmup legacy dual dose displays prescribed reps without altering stored time; timed-only work still uses seconds',()=>{
+ const saved={reps:'6',durationSeconds:'45'},item={...row({name:'Shoulder pass-through'},saved,'time'),prep:true};
+ assert.deepEqual(compactDoseRows([item],'rx')[0].cells.map(c=>[c.id,c.value]),[['reps','6']]);
+ assert.deepEqual(saved,{reps:'6',durationSeconds:'45'});
+ assert.deepEqual(compactDoseRows([{...item,dose:{reps:'',durationSeconds:'45'}}],'rx')[0].cells.map(c=>[c.id,c.value]),[['time','45']]);
+ assert.deepEqual(compactDoseRows([{...item,prep:false}],'rx')[0].cells.map(c=>c.id),['time']);
+});
+
+test('editing one warmup quantity clears conflicting quantities identically for all dose views',()=>{const item={...row({name:'Shoulder pass-through'},{reps:'6',durationSeconds:'45'},'time'),prep:true};const reps=compactDoseRows([item],'rx')[0].cells[0];assert.deepEqual(reps.patch('8'),{reps:'8',durationSeconds:'',distanceMeters:'',calories:''});const timed=compactDoseRows([{...item,dose:{reps:'',durationSeconds:'45'}}],'scaled')[0].cells[0];assert.deepEqual(timed.patch('60'),{reps:'',durationSeconds:'60',distanceMeters:'',calories:''});assert.equal(item.dose.durationSeconds,'45');});

@@ -21,3 +21,11 @@
 .gg-dna-choice.gg-dose-mode-options>.gg-floating-dose-option{width:100%;min-width:0}
 .gg-compact-keypad .gg-dose-quick-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px;margin-bottom:6px}
 .gg-compact-keypad .gg-dose-quick-options button{min-height:44px;font-size:14px}
+
+.gg-floating-dose-cell .gg-floating-dose-trigger{border-color:#63766f;background:#233143;color:#f2e6d7}
+.gg-floating-dose-cell .gg-floating-dose-trigger[aria-expanded=true]{border-color:#ff9340;background:#493724}
+.gg-floating-dose-cell-panel{max-height:min(65dvh,380px);overscroll-behavior:contain}
+.gg-floating-dose-cell-panel header strong{min-width:0;display:grid;gap:2px;overflow-wrap:break-word}
+.gg-floating-dose-cell-panel header small{font-size:11px;color:#c6d2dd;font-weight:500}
+.gg-floating-dose-clear{margin-top:6px;width:100%;background:transparent!important;color:#cbd5df!important;border-color:#728397!important}
+@media(max-height:480px){.gg-floating-dose-cell-panel{max-height:calc(100dvh - 16px)}}
