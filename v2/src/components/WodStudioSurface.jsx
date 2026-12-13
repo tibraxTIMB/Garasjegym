@@ -4,7 +4,7 @@ import {clampWodDuration} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
 // Presentation only: all changes go through the existing builder's controlled state.
-export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,formats,primary,renderIcon,label}){
+export function StudioFormatPicker({format,onFormat,formats,primary,renderIcon,label}){
  const [more,setMore]=useState(false)
  const extra=formats.filter(f=>!primary.includes(f))
  const options=more?formats:[...primary.filter(f=>formats.includes(f)),...extra.filter(f=>f===format)]
@@ -12,8 +12,10 @@ export function StudioFormatPicker({name,onName,onSuggest,format,onFormat,format
   <h3>Format</h3>
   <div className="gg-sixstep-formats gg-studio-formats" role="group" aria-label="Vel format">{options.map(f=><button type="button" key={f} aria-pressed={format===f} onClick={()=>onFormat(f)}><span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span><strong>{label(f)}</strong></button>)}</div>
   {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>setMore(v=>!v)}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
-  <div className="gg-studio-name"><label>WOD-namn<input aria-label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholder="Namn på WOD"/></label><button type="button" aria-label="Foreslå namn" onClick={onSuggest}><RefreshCw size={18}/></button></div>
  </section>
+}
+export function StudioNameField({name,onName,onSuggest}){
+ return <div className="gg-studio-name"><label>WOD-namn<input aria-label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholder="Namn på WOD"/></label><button type="button" aria-label="Foreslå namn" onClick={onSuggest}><RefreshCw size={18}/></button></div>
 }
 export function StudioClockField({label,value,onChange,unit='min',maximum=600,includeFourMinutes=false}){
  const [open,setOpen]=useState(false)

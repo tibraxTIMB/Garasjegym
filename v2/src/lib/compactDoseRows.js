@@ -1,5 +1,6 @@
 // Compact editor for the existing prescription schema. Shared repetitions;
 // male and female weights only where the exercise has external loading.
+import {isValidRirTarget} from './compositeWod.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 export function compactDoseRows(items,level){
  return items.map(({ex,dose:d={},metric,fields={},timed,strength})=>{
@@ -25,7 +26,7 @@ export function compactDoseRows(items,level){
     add('men','♂ kg',men,v=>({loadMode:'kg',loadKgMen:v,loadKg:'',...(shared?{loadKgWomen:String(women)}:{})}),{decimal:true,max:2000})
     add('women','♀ kg',women,v=>({loadMode:'kg',loadKgWomen:v,loadKg:'',...(shared?{loadKgMen:String(men)}:{})}),{decimal:true,max:2000})
    }
-   if(fields.load&&d.loadMode==='rir')add('rir','RIR',d.rirRange||d.rir,v=>({rirRange:v.replace(/[–—]/g,'-'),rir:''}),{pattern:true,max:30})
+   if(fields.load&&d.loadMode==='rir')add('rir','RIR',d.rirRange||d.rir,v=>({rirRange:v.replace(/[–—]/g,'-'),rir:''}),{pattern:true,max:10})
    if(fields.load&&d.loadMode==='percent')add('percent','% 1RM',d.percent1rm,v=>({percent1rm:v}),{decimal:true,max:150})
   }
   return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,amrap:timed&&ex.repsMode==='amrap',equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
@@ -33,11 +34,13 @@ export function compactDoseRows(items,level){
 }
 export function doseKeyAllowed(value,field,{partial=false}={}){
  if(field.id==='rir'&&value!==''){
+  if(!partial)return isValidRirTarget(value)
+  const max=Math.min(field.max??10,10)
   if(value==='-1'||partial&&value==='-')return true
   const match=typeof value==='string'&&value.match(/^(\d{1,2})(?:[-–—](\d{0,2}))?$/)
   if(!match)return false
   const [,low,high]=match
-  return Number(low)<=field.max&&(high===undefined||high===''&&partial||high!==''&&(partial||Number(high)>=Number(low))&&Number(high)<=field.max)
+  return Number(low)<=max&&(high===undefined||high===''&&partial||high!==''&&(partial||Number(high)>=Number(low))&&Number(high)<=max)
  }
  if(value==='')return true
  if(typeof value!=='string'||value.length>10)return false

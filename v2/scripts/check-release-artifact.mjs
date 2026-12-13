@@ -50,7 +50,7 @@ if (!bundle.includes(releaseName)) failures.push(`Release label missing: ${relea
  * The isolated Tablet Lab must not satisfy the production module checks. */
 const productionScripts = files.filter(file => path.relative(dist, file).split(path.sep)[0] === 'assets' && file.endsWith('.js'))
 const productionCode = await Promise.all(productionScripts.map(file => readFile(file, 'utf8')))
-const builderMarkers = ['gg-mobile-step-nav', 'gg-architect-overview', 'WOD prosjektoversikt']
+const builderMarkers = ['gg-workspace-partline', 'gg-workspace-save-actions', 'gg-architect-overview', 'WOD prosjektoversikt', 'Hurtigval']
 if (!productionCode.some(code => builderMarkers.every(marker => code.includes(marker)))) {
   failures.push('Expected WOD builder implementation missing from production assets')
 }

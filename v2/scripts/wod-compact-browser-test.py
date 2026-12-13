@@ -16,14 +16,13 @@ with sync_playwright() as pw:
   page.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder-contract')
   wizard=page.locator('.gg-format-wizard')
   wizard.wait_for(timeout=20000)
-  nav=page.get_by_role('navigation',name='Framdrift i WOD-byggjaren')
-  assert nav.get_by_role('button',name='Gjennomgang',exact=True).is_disabled()
+  assert page.get_by_role('navigation',name='Framdrift i WOD-byggjaren').count()==0
+  assert page.get_by_role('button',name='Sjå WOD',exact=True).is_disabled()
   assert not page.locator('.gg-preview-empty').is_visible()
   assert not page.locator('.wizard-publish-stage').is_visible()
   assert wizard.is_visible()
   wizard.get_by_role('button',name='Chipper',exact=True).click()
   page.get_by_role('button',name='Utan tidsgrense',exact=True).click()
-  page.get_by_role('button',name='Bygg økta →',exact=True).click()
   page.get_by_role('button',name='Legg til øving',exact=True).first.click()
   picker=page.get_by_role('region',name='Vel øvingar til WOD')
   try:
@@ -35,7 +34,7 @@ with sync_playwright() as pw:
   try:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
    picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
-   assert page.locator('.gg-sixstep-header small').inner_text()=='Steg 2/3'
+   assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
    assert page.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').count()==1
    page.get_by_role('button',name='Legg til øving',exact=True).first.click()
    picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Air Squat')
@@ -49,7 +48,7 @@ with sync_playwright() as pw:
   rows=grid.locator('.gg-compact-dose-row')
   assert rows.count()==2
   assert page.locator('.wod-selected-list').count()==0
-  assert page.locator('.gg-sixstep-header small').inner_text()=='Steg 2/3'
+  assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   panel=grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True)
   pad=panel.get_by_role('group',name='Numerisk tastatur',exact=True)
@@ -73,9 +72,9 @@ with sync_playwright() as pw:
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   pad.get_by_role('button',name='8',exact=True).click()
   panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
-  nav.get_by_role('button',name='Gjennomgang',exact=True).click()
+  page.get_by_role('button',name='Sjå WOD',exact=True).click()
   assert page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
-  nav.get_by_role('button',name='Bygg økta',exact=True).click()
+  page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
   assert rows.count()==2
   assert grid.get_by_role('button',name='Scaled',exact=True).get_attribute('aria-pressed')=='true'
   assert '8' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
@@ -87,10 +86,13 @@ with sync_playwright() as pw:
   panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
   assert '6' in matrix.nth(2).get_by_role('button',name='Reps',exact=False).inner_text()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-  nav.get_by_role('button',name='Gjennomgang',exact=True).click()
-  assert page.locator('.gg-sixstep-header small').inner_text()=='Steg 3/3'
+  page.get_by_role('button',name='Sjå WOD',exact=True).click()
+  assert page.locator('.gg-sixstep-header small').inner_text()=='Førehandsvising'
   assert page.get_by_role('button',name='Lagra privat og start økta →',exact=True).count()==0
-  page.get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
+  page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
+  assert not page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
+  assert rows.count()==2
+  page.locator('.gg-workspace-save-actions').get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
   try:
    page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0",timeout=10000)
   except Exception:

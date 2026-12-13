@@ -23,7 +23,7 @@ with sync_playwright() as pw:
             precision=panel.locator('details.gg-emom-precision')
             minute_field=precision.get_by_label('Start nytt intervall kvart · minutt',exact=True)
             expect(minute_field).not_to_be_visible()
-            next_step=button(p,'Bygg økta →')
+            next_step=button(p,'Legg til øving')
             panel_box=panel.bounding_box()
             assert 0<panel_box['height']<=475,panel_box
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -43,7 +43,6 @@ with sync_playwright() as pw:
             expect(button(precision.get_by_role('group',name='Lengre intervall · hurtigval'),'7 min')).to_be_visible()
             precision.get_by_text('Still nøyaktig tid',exact=True).click()
             expect(minute_field).not_to_be_visible()
-            next_step.click()
             button(p,'Legg til øving').first.click()
             picker=p.get_by_role('region',name='Vel øvingar til WOD')
             for name in ['Air Squat','Burpee']:
@@ -56,8 +55,7 @@ with sync_playwright() as pw:
                 panel=grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True)
                 button(panel.get_by_role('group',name='Numerisk tastatur'),num).click()
                 button(panel,'Lukk tastatur').click()
-            nav=p.get_by_role('navigation',name='Framdrift i WOD-byggjaren')
-            button(nav,'Gjennomgang').click()
+            button(p,'Sjå WOD').click()
             button(p,'Lagra for Testmedlem').click()
             out=p.get_by_test_id('builder-payload')
             expect(out).not_to_be_empty()

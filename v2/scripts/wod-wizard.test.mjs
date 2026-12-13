@@ -24,13 +24,18 @@ test('only formats requiring a timing decision get the time screen', () => {
   for (const format of ['Strength', 'Superset', 'Complex', 'Eigen økt']) assert.equal(wodFormatNeedsTime(format), false)
 })
 
-test('mobile setup combines format, participation and time with an explicit build action', () => {
+test('mobile workspace exposes format, time and exercise selection without requiring a build transition', () => {
   assert.match(code, /setWizardStep\(wodFormatNeedsTime\(item\)&&item!==COMPOSITE_FORMAT\?1:2\)/)
-  assert.match(code, /\(wizardStep===0\|\|mobileSetup\)&&<section className="gg-format-wizard"/)
-  assert.match(code, /\(mobileSetup\|\|!mobileFlow&&wizardStep===1\)&&<div className="wizard-stage-actions gg-time-next"/)
-  assert.match(code, /onClick=\{\(\)=>goToStep\(2\)\}>\{mobileFlow\?"Bygg økta →"/)
-  assert.match(code, /\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
-  assert.match(code, /wizardStep===4&&<section className="gg-review-before"/)
+  assert.match(code, /mobileSetup&&!isComposite&&<section className="gg-format-wizard"/)
+  const setup=code.indexOf('{mobileSetup&&!isComposite&&<section className="gg-format-wizard"')
+  const timing=code.indexOf('<TimeSurface className=',setup)
+  const add=code.indexOf('onClick={openExercisePicker}',timing)
+  const name=code.indexOf('<StudioNameField',timing)
+  assert.ok(setup>=0&&timing>setup&&add>timing&&name>add,'Format and time precede exercise selection and secondary metadata')
+  assert.match(code,/const mobileBuild=mobileFlow&&mobileStage!==4/)
+  assert.match(code,/mobileBuild&&<div className="gg-workspace-partline">\{partNavigation\}/)
+  assert.match(code,/\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
+  assert.match(code,/wizardStep===4&&<section className="gg-review-before"/)
 })
 
 test('dosage and review both reorder by stable exercise occurrence keys', () => {
@@ -57,13 +62,16 @@ test('RX, Scaled and Foundation are directly editable; legacy intermediate is no
   assert.doesNotMatch(quick, /Intermediate|renderDose\('intermediate'\)/)
   assert.match(quick, /loadMode:'kg',loadKgMen/)
   assert.match(quick, /loadMode:'kg',loadKgWomen/)
-  const loadChoice = quick.match(/<DnaChoice label="Belastning"[^>]*?\/>/s)?.[0] || quick.slice(quick.indexOf('<DnaChoice label="Belastning"'),quick.indexOf(']}/></div>}',quick.indexOf('<DnaChoice label="Belastning"'))+4)
+  const loadChoice=quick.slice(quick.indexOf('<DnaChoice label="Belastning"'),quick.indexOf('</div>}',quick.indexOf('<DnaChoice label="Belastning"')))
   assert.ok(loadChoice.startsWith('<DnaChoice label="Belastning"'))
   assert.match(loadChoice, /value=\{dose\.loadMode\|\|"none"\}/)
   assert.match(loadChoice, /onChange=\{value=>update\(\{loadMode:value\}\)\}/)
   for (const [value,label] of [['none','Ikkje oppgitt'],['kg','Kg'],['percent','% av 1RM'],['rir','RIR'],['bodyweight','Kroppsvekt']]) {
     assert.ok(loadChoice.includes('{value:"'+value+'",label:"'+label+'"}'),value)
   }
+  assert.match(quick, /<FloatingDoseField label="RIR"[^\n]*onCommit=\{v=>update\(\{loadMode:'rir',rirRange:v,rir:''\}\)\}/)
+  assert.match(quick, /<FloatingDoseField label="% av 1RM"[^\n]*onCommit=\{v=>update\(\{loadMode:'percent',percent1rm:v\}\)\}/)
+  assert.match(quick, /!compact&&fields.load&&dose.loadMode==='rir'&&<label>/)
   const dna=readFileSync(new URL('../src/components/DesignDNA.jsx', import.meta.url),'utf8')
   const choice=dna.slice(dna.indexOf('export function DnaChoice'),dna.indexOf('export function DnaSheetHandle'))
   assert.match(choice,/role="group" aria-label=\{label\}/)
@@ -134,8 +142,10 @@ test('an explicit reset to RX resumes automatic inheritance', () => {
 })
 
 
-test('mobile wizard has three stages, one exercise list and preserved engine',()=>{
- assert.match(code,/const MOBILE_WOD_STEPS=\[0,2,4\]/)
+test('mobile workspace has one exercise list and optional preview with preserved engine',()=>{
+ assert.doesNotMatch(code,/const MOBILE_WOD_STEPS=/)
+ assert.match(code,/const mobileSetup=mobileFlow&&mobileStage!==4&&\(!selected.length\|\|mobileTimeOpen\)/)
+ assert.doesNotMatch(code,/mobileStepNav|Bygg økta →/)
  assert.match(code,/onFormat=\{f=>isComposite\?changePartFormat\(compositeBlocks.find\(b=>!b.warmup_group\),f\):chooseFormat\(f,false\)\}/)
  assert.match(code,/Legg til treningsdel/)
  assert.match(code,/Legg til oppvarming/)
@@ -144,10 +154,10 @@ test('mobile wizard has three stages, one exercise list and preserved engine',()
  assert.match(studio,/onClick=\{\(\)=>onFormat\(f\)\}/)
  assert.match(code,/if\(mobileFlow\)\{setMobileTimeOpen\(true\);setWizardStep\(0\);return\}/)
  assert.match(code,/onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
- assert.match(code,/disabled=\{busy\|\|\(step===4&&!selected.length\)\} className=\{i<=mobileStageIndex/)
+ assert.match(code,/mobileFlow\?"Sjå WOD":"Lagringsval"/)
  assert.match(code,/if\(step===4&&!selected.length\)\{setError\(/)
  assert.match(code,/disabled=\{mobileFlow&&!selected.length\} onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
- assert.match(code,/onClick=\{\(\)=>navigateMobileStage\(step\)\}/)
+ assert.match(code,/if\(mobileStage===4\)\{navigateMobileStage\(2\)\}/)
  assert.match(code,/gg-preview-empty/)
  assert.match(code,/if\(!selected.length\)\{setError\('Legg minst ei øving til WOD-en\.'\);return\}/)
  assert.match(code,/!mobileFlow&&wizardStep===2&&<div className="wod-selected-list"/)
