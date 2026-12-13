@@ -1,3 +1,4 @@
+import {useModalKeyboardFocus} from '../lib/useModalKeyboardFocus.js'
 import PRRestPanel from './PRRestPanel.jsx'
 import PRTestSetup from './PRTestSetup.jsx'
 import ErgRecordFields from './ErgRecordFields.jsx'
@@ -34,7 +35,7 @@ import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletion
 import {blockScoreDefinition,explicitBlockResults,isRoundForTime} from '../lib/compositeWod.js'
 import {retrospectiveBlocks,retrospectiveScoreKind,retrospectiveBlockResults,hasManualEntryChanges,retrospectiveStrengthOutcome,normalizeRetrospectiveOutcome} from '../lib/retrospectiveWod.js'
 import {complexResultSummary,plannedComplexCycles,confirmWeightedComplexSets} from '../lib/wodComplexes.js'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, CalendarDays, CheckCircle2, ChevronDown, Clock3, Dumbbell, History, House, LoaderCircle, Pause, Play, Plus, RotateCcw, Save, Search, Star, Heart, Trash2, Settings2, Settings, ChevronRight, Trophy, Monitor, Timer as TimerIcon, Music2, HeartPulse, Undo2, Hand, List, Volume2, VolumeX, Maximize2, Minimize2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import { RELEASE_NAME } from '../lib/release.js'
@@ -1344,44 +1345,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     }))
   },[finishOpen])
   const resultDialogOpen=mode==='active'&&finishOpen
-  useLayoutEffect(()=>{
-    if(!resultDialogOpen||!resultDialogRef.current)return
-    const dialog=resultDialogRef.current
-    const opener=document.activeElement
-    const setFocus=node=>node?.focus({preventScroll:true})
-    const visible=node=>node?.getClientRects().length>0&&getComputedStyle(node).visibility==='visible'
-    setFocus(resultTitleRef.current)
-    const onTab=event=>{
-      if(event.key!=='Tab'||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return
-      const active=document.activeElement
-      // A separate confirmation dialog owns its own keyboard focus.
-      const front=active?.closest('[aria-modal="true"]')
-      if(front&&front!==dialog&&!dialog.contains(front))return
-      const controls=Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'))
-        .filter(node=>node.tabIndex>=0&&!node.matches(':disabled')&&!node.closest('[inert]')&&visible(node))
-      const first=controls[0],last=controls.at(-1)
-      if(!first||!dialog.contains(active)||active===resultTitleRef.current
-        ||(event.shiftKey&&active===first)||(!event.shiftKey&&active===last)){
-        event.preventDefault()
-        setFocus((event.shiftKey?last:first)||resultTitleRef.current)
-      }
-    }
-    document.addEventListener('keydown',onTab)
-    return ()=>{
-      document.removeEventListener('keydown',onTab)
-      // The close may replace the entire workout view, so wait for its new heading.
-      requestAnimationFrame(()=>{
-        const root=trainingRootRef.current
-        if(!root||resultDialogRef.current||document.activeElement!==document.body)return
-        if(opener instanceof HTMLElement&&opener.isConnected&&opener!==document.body&&visible(opener)&&!opener.matches(':disabled')){
-          setFocus(opener)
-          return
-        }
-        const next=Array.from(root.querySelectorAll('h2,h3')).find(visible)
-        if(next){next.tabIndex=-1;setFocus(next)}
-      })
-    }
-  },[resultDialogOpen])
+  useModalKeyboardFocus(resultDialogOpen,resultDialogRef,resultTitleRef,trainingRootRef)
   useEffect(()=>{if(finishOpen&&resultBodyRef.current)resultBodyRef.current.scrollTop=0},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary])
   useEffect(()=>{if(finishOpen&&error)resultAlertRef.current?.focus()},[finishOpen,error])
   useEffect(()=>{const correction=resultCorrectionRef.current;if(!finishOpen||!correction)return;const field=typeof correction==='string'?correction:correction.field;const scoped=typeof correction==='object'&&correction.itemIndex!=null?resultBodyRef.current?.querySelector('[data-flow-item="'+correction.itemIndex+'"]'):null;const row=scoped&&correction.setIndex!=null&&scoped.dataset.flowSet!==String(correction.setIndex)?scoped.querySelector('[data-flow-set="'+correction.setIndex+'"]'):scoped;const target=(row||resultBodyRef.current)?.querySelector('[data-result-field="'+field+'"]')||resultBodyRef.current?.querySelector('[data-result-field="'+field+'"]');if(target){const details=target.closest('details');if(details)details.open=true;target.focus();target.scrollIntoView({block:'nearest'})}resultCorrectionRef.current=null},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary,flowDetailed,error])
