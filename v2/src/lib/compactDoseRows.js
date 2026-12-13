@@ -8,19 +8,20 @@ export function compactDoseRows(items,level){
   // Match direct editor precedence, without mutating the saved prescription.
   const metric=prep&&defaultMetric==='time'&&Number(d.reps)>0?null:defaultMetric
   const cells=[]
+  const quantityPatch=(key,value)=>prep?{reps:'',durationSeconds:'',distanceMeters:'',calories:'',[key]:value}:{[key]:value}
   const add=(id,label,value,patch,{decimal=false,kind='level',max=100000,pattern=false}={})=>cells.push({id,label,value:String(value??''),patch,decimal,kind,max,...(pattern?{pattern}: {})})
   if(ex.is_rest)add('pause','Pause (sek)',ex.pauseSeconds||'30',v=>({pauseSeconds:v}),{kind:'item',max:3600})
   else{
    if(strength)add('sets','Sett',d.sets,v=>({sets:v}),{max:30})
-   if(!['rowing','distance','calories','time'].includes(metric)&&!(timed&&ex.repsMode==='amrap'))add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>({reps:v}))
+   if(!['rowing','distance','calories','time'].includes(metric)&&!(timed&&ex.repsMode==='amrap'))add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>quantityPatch('reps',v))
    if(metric==='rowing'){
     const unit=ex.rowUnit||'m',field=unit==='m'?'distanceMeters':unit==='cal'?'calories':'durationSeconds'
     const value=level==='rx'?ex.rowValue:d[field]!==''&&d[field]!=null&&unit==='min'?String(Number(d[field])/60):d[field]
     add('row',({m:'Meter',cal:'Kaloriar',s:'Sekund',min:'Minutt'})[unit]||'Meter',value,v=>level==='rx'?{reps:'',distanceMeters:unit==='m'?v:'',calories:unit==='cal'?v:'',durationSeconds:unit==='s'?v:unit==='min'&&v!==''?String(Number(v)*60):''}:{[field]:unit==='min'&&v!==''?String(Number(v)*60):v},{kind:level==='rx'?'row':'level',decimal:unit==='min'})
    }
-   if(metric==='time')add('time','Sekund',d.durationSeconds,v=>({durationSeconds:v}))
-   if(metric==='distance')add('distance','Meter',d.distanceMeters,v=>({distanceMeters:v}))
-   if(metric==='calories')add('cal','Kaloriar',d.calories,v=>({calories:v}))
+   if(metric==='time')add('time','Sekund',d.durationSeconds,v=>quantityPatch('durationSeconds',v))
+   if(metric==='distance')add('distance','Meter',d.distanceMeters,v=>quantityPatch('distanceMeters',v))
+   if(metric==='calories')add('cal','Kaloriar',d.calories,v=>quantityPatch('calories',v))
    if(fields.height){if(Object.hasOwn(d,'heightCmMen')||Object.hasOwn(d,'heightCmWomen')){add('heightMen','M cm',d.heightCmMen,v=>({heightCmMen:v,heightCm:''}),{max:300});add('heightWomen','K cm',d.heightCmWomen,v=>({heightCmWomen:v,heightCm:''}),{max:300})}else add('height','Høgd (cm)',d.heightCm,v=>({heightCm:v}),{max:300})}
    if(fields.load&&!['percent','rir','bodyweight'].includes(d.loadMode)){
     const paired=enteredDose(d.loadKgMen)||enteredDose(d.loadKgWomen)
