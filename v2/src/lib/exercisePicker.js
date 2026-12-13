@@ -23,12 +23,13 @@ export function pickerViewMatch(ex,view,favorites=[],recent=[]){return view==='f
 
 /** Shared compact picker: no hard result ceiling; only eligible records. */
 export function directPickerResults(catalogue,{query='',equipment='all',view='all',favorites=[],recent=[],replacement=false}={}){
- const seen=new Set()
+ const seen=new Set(),names=new Set()
  return (catalogue||[]).filter(ex=>{
   if(!ex||ex.is_active===false||!ex.name||(replacement&&(!ex.id||ex.is_complex||ex.is_rest)))return false
   const id=ex.id??ex.name
-  if(seen.has(id))return false
-  seen.add(id)
+  const name=String(ex.name).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
+  if(seen.has(id)||names.has(name))return false
+  seen.add(id);names.add(name)
   return pickerSearchMatch(ex,query)&&matchesPickerEquipment(ex,equipment)&&pickerViewMatch(ex,view,favorites,recent)
  }).sort((a,b)=>view==='recent'?recent.indexOf(a.name)-recent.indexOf(b.name):a.name.localeCompare(b.name,'nn'))
 }
