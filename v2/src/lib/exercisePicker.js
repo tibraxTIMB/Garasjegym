@@ -20,3 +20,15 @@ export function pickerRecentKey(owner){return owner?'gg:exercise-picker:recent:'
 export function readPickerRecent(owner,storage){try{const key=pickerRecentKey(owner);if(!key)return [];const list=JSON.parse((storage||globalThis.localStorage).getItem(key)||'[]');return Array.isArray(list)?list.filter(x=>typeof x==='string').slice(0,30):[]}catch{return []}}
 export function rememberPickerRecent(owner,name,storage){if(!owner||!name)return [];const next=[name,...readPickerRecent(owner,storage).filter(x=>x!==name)].slice(0,30);try{(storage||globalThis.localStorage).setItem(pickerRecentKey(owner),JSON.stringify(next))}catch{}return next}
 export function pickerViewMatch(ex,view,favorites=[],recent=[]){return view==='favorites'?favorites.includes(ex.name):view==='recent'?recent.includes(ex.name):true}
+
+/** Shared compact picker: no hard result ceiling; only eligible records. */
+export function directPickerResults(catalogue,{query='',equipment='all',view='all',favorites=[],recent=[],replacement=false}={}){
+ const seen=new Set()
+ return (catalogue||[]).filter(ex=>{
+  if(!ex||ex.is_active===false||!ex.name||(replacement&&(!ex.id||ex.is_complex||ex.is_rest)))return false
+  const id=ex.id??ex.name
+  if(seen.has(id))return false
+  seen.add(id)
+  return pickerSearchMatch(ex,query)&&matchesPickerEquipment(ex,equipment)&&pickerViewMatch(ex,view,favorites,recent)
+ }).sort((a,b)=>view==='recent'?recent.indexOf(a.name)-recent.indexOf(b.name):a.name.localeCompare(b.name,'nn'))
+}
