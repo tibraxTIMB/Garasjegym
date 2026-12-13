@@ -45,7 +45,7 @@ import {fixedIntervalSummary,fixedIntervalLabel,intervalAdvice,clockLabel,isFixe
 import { createWodEngineConfig, buildLegacyCompatibleBlock, normalizeWodEngine, scoreForWodFormat, scoreForWodPart, PARTICIPATION_MODES, COLLABORATION_MODES, SCORE_TYPES, isEmomFormat, emomIntervalSeconds, emomDisplayLabel, emomLayoutSlots } from '../lib/wodEngine.js'
 import { getFixedSlotTimerState } from '../lib/timerClock.js'
 import { wodFormatNeedsTime } from '../lib/wodTimeDial.js'
-import { applySharedReps, hasIndependentReps, inheritRxDoseFields } from '../lib/wodReps.js'
+import { applySharedReps, hasIndependentReps, inheritRxDoseFields  ,matchingPrepDoseLevels} from '../lib/wodReps.js'
 import { rowingDosePatch, syncRowPrescription } from '../lib/rowingPrescription.js'
 import { WOD_SIDE_OPTIONS, getWodSideLabel, getWodSideMode, isSideSelectableExercise } from '../lib/wodSides.js'
 import { exerciseBrowseCategory } from '../lib/exerciseCategories.js'
@@ -1224,7 +1224,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  function openFullEditor(blockId,key,part=false){setFullEditor(true);setLibraryOpen(false);setEditingSelectedKey(key||null);setWizardStep(part&&!isComposite?0:2);if(blockId)setActiveBlockId(blockId);if(part&&isComposite&&blockId)setPartSettings(blockId)}
  function updateDirectLevel(key,level,patch){
   const item=selected.find(x=>x.key===key)
-  const shared=level==='rx'&&item&&isPrepItem(item)?Object.entries(item.levels||{}).filter(([k,d])=>k!=='rx'&&!d.repsOverride&&['sets','reps','durationSeconds','distanceMeters','calories','loadMode','loadKgMen','loadKgWomen'].every(field=>String(d[field]||'')===String(item.levels.rx?.[field]||''))).map(([k])=>k):[]
+  const shared=level==='rx'&&item&&isPrepItem(item)?matchingPrepDoseLevels(item.levels,patch):[]
   updateLevel(key,level,patch)
   for(const k of shared)updateLevel(key,k,{...patch,...(Object.hasOwn(patch,'reps')?{repsOverride:false}:{})})
  }
