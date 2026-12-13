@@ -55,3 +55,14 @@
 .gg-acta-outcome-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .gg-acta-result .gg-acta-outcome-options > .secondary-button{min-height:44px;margin:0;min-width:0;padding:5px 6px;white-space:normal}
 .gg-acta-result .gg-acta-outcome-options > .secondary-button[aria-pressed=true]{border-color:#f9bc60;color:#f9bc60;background:#513c20}
+
+/* Direct result inputs: the same floating label contract as the WOD builder. */
+.gg-acta-result :is(.gg-result-set-fields,.gg-flow-score-load-row) .gg-floating-label-field{width:100%;min-width:0;min-height:56px;height:56px;box-sizing:border-box}
+.gg-acta-result :is(.gg-result-set-fields,.gg-flow-score-load-row) .gg-floating-label-field>input[data-flow-number]{position:absolute;inset:0;width:100%!important;height:100%;min-height:0!important;max-width:100%;padding:20px 8px 4px!important;border:0!important;background:transparent!important;text-align:left;font-size:21px;box-shadow:none}
+.gg-acta-result :is(.gg-result-set-fields,.gg-flow-score-load-row) .gg-floating-label-field>.gg-floating-label{position:absolute;width:auto;inset-inline:8px;min-width:0;display:block;font-size:11px;line-height:1.15}
+.gg-acta-result .gg-flow-compact-measure{min-width:0;width:100%;max-width:100%}
+.gg-acta-result .gg-flow-score-load-row:not(:has(.gg-quick-weight))>.gg-flow-compact-measure{width:108px}
+.gg-acta-result .gg-flow-compact-weight{display:grid;gap:4px;min-width:0;width:100%;max-width:100%}
+.gg-acta-result .gg-flow-compact-weight>small{font-size:12px;color:#bfcfcd}
+.gg-acta-result .gg-result-set-fields>.gg-result-weight{min-width:0;display:block}
+.gg-acta-result .gg-floating-label-field:focus-within{outline:2px solid #ffb54c;outline-offset:1px}
