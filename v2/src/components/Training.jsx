@@ -113,24 +113,13 @@ const localDateISO = (date = new Date()) => {
   return local.toISOString().slice(0, 10)
 }
 
-function TimerPanel({id,title,layout,onMove,onResize,onLock,locked,children,deviceProfile,wide=false,designMode=false}){
+function TimerPanel({id,layout,children,deviceProfile}){
  const gridColumn=deviceProfile.device==='mobile'
   ? (deviceProfile.orientation==='landscape'&&id!=='clock'&&id!=='music'?'span 1':'1 / -1')
   : deviceProfile.device==='tablet'&&deviceProfile.orientation==='portrait'
    ? (id==='clock'||id==='music'?'1 / -1':`span ${layout.span>=6?2:1}`)
    : `span ${layout.span}`
- return <section data-timer-panel={id} className={`timer-layout-panel timer-panel-${id} ${locked?'is-locked':''} ${designMode?'is-editable':''}`} style={{'--timer-grid-column':gridColumn,'--timer-panel-height':`${layout.height}px`}} draggable={designMode&&!locked} onDragStart={e=>{if(!designMode||locked)return;e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'}} onDragOver={e=>{if(designMode&&!locked)e.preventDefault()}} onDrop={e=>{if(!designMode)return;e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(from&&from!==id)onMove(from,id)}}>
-  {designMode&&<header className="timer-panel-toolbar">{designMode&&<span className="timer-panel-grip" aria-hidden="true">⠿</span>}<b>{title}</b>{designMode&&<div className="timer-panel-tools">
-   <button type="button" title="Flytt panelet opp" aria-label={`Flytt ${title} opp`} disabled={locked} onClick={()=>onMove(id,'up')}>↑</button>
-   <button type="button" title="Flytt panelet ned" aria-label={`Flytt ${title} ned`} disabled={locked} onClick={()=>onMove(id,'down')}>↓</button>
-   <button type="button" title="Gjer panelet smalare" aria-label="Gjer panelet smalare" disabled={locked||layout.span<=2} onClick={()=>onResize(id,'span',-1)}>−B</button>
-   <button type="button" title="Gjer panelet breiare" aria-label="Gjer panelet breiare" disabled={locked||layout.span>=12} onClick={()=>onResize(id,'span',1)}>+B</button>
-   <button type="button" title="Gjer panelet lågare" aria-label="Gjer panelet lågare" disabled={locked||layout.height<=120} onClick={()=>onResize(id,'height',-40)}>−H</button>
-   <button type="button" title="Gjer panelet høgare" aria-label="Gjer panelet høgare" disabled={locked||layout.height>=900} onClick={()=>onResize(id,'height',40)}>+H</button>
-   <button type="button" className={locked?'is-locked':''} onClick={()=>onLock(id)} title={locked?'Lås opp panelet':'Lås panelet'}>{locked?'Låst':'Lås'}</button>
-  </div>}</header>}
-  <div className="timer-panel-content">{children}</div>
- </section>
+ return <section data-timer-panel={id} className={`timer-layout-panel timer-panel-${id}`} style={{'--timer-grid-column':gridColumn,'--timer-panel-height':`${layout.height}px`}}><div className="timer-panel-content">{children}</div></section>
 }
 // Keep the unlocked audio context through automatic composite WOD transitions.
 let sharedTrainingAudioContext=null
@@ -230,7 +219,6 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const [browserFullscreen, setBrowserFullscreen] = useState(false)
   const fullscreenTarget=()=>timerWindow?.root.current||timerContainerRef.current
   const deviceProfile = useDeviceProfile()
-  const designMode = false
   const defaultPanelLayout={clock:{span:6,height:520},info:{span:3,height:360},laps:{span:3,height:360},music:{span:12,height:90}}
   const panelKey=(kind,layout=deviceProfile.layout)=>`garasjegym.timer.${kind}.${layout}`
   const [panelLayout,setPanelLayout]=useState(()=>{
@@ -271,9 +259,6 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
       localStorage.setItem(panelKey('panelLocks'),JSON.stringify(lockedPanels))
     }catch{}
   },[panelLayout,panelOrder,lockedPanels,deviceProfile.layout])
-  function movePanel(from,to){setPanelOrder(order=>{const next=[...order],a=next.indexOf(from);if(a<0)return order;const b=to==='up'?Math.max(0,a-1):to==='down'?Math.min(next.length-1,a+1):next.indexOf(to);if(b<0||a===b)return order;next.splice(a,1);next.splice(b,0,from);return next})}
-  function resizePanel(id,field,delta){setPanelLayout(layout=>({...layout,[id]:{...layout[id],[field]:field==='span'?Math.max(2,Math.min(12,layout[id].span+delta)):Math.max(120,Math.min(900,layout[id].height+delta))}}))}
-  function togglePanelLock(id){setLockedPanels(v=>({...v,[id]:!v[id]}))}
   function resetPanelLayout(){setPanelLayout({clock:{span:6,height:520},info:{span:3,height:360},laps:{span:3,height:360},music:{span:12,height:90}});setPanelOrder(['clock','info','laps','music']);setLockedPanels({})}
   function applyLayoutPreset(preset){
     const presets={
@@ -907,9 +892,9 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
       <div className="timer-setup-actions"><button type="button" className="text-button" onClick={()=>{resetPanelLayout()}}>Tilbakestill paneloppsett</button><button type="button" className="primary-button" onClick={()=>{setShowTimerSettings(false)}}>Ferdig</button></div>
     </section>}
     <div className="timer-caption"><Clock3 size={15}/> {format.toUpperCase()}</div>
-    <div className={`timer-dashboard timer-dashboard-reflow ${designMode ? "is-designing" : ""}`}>
+    <div className="timer-dashboard timer-dashboard-reflow">
       <div className="timer-panel-canvas">
-       {panelOrder.map(id=>id==='clock'?<TimerPanel key={id} id="clock" title="HOVUDKLOKKE OG WOD" layout={panelLayout.clock} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.clock)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><section className="timer-center">
+       {panelOrder.map(id=>id==='clock'?<TimerPanel key={id} id="clock" layout={panelLayout.clock} deviceProfile={deviceProfile}><section className="timer-center">
         <div className="timer-phase">{phase}</div>
         <TimerClockFace value={primaryTime}/>
         <div className="timer-round-label">{isStationCircuit ? 'ARBEID / STASJONSBYTE' : isDeathBy?'INTERVALL ATT':isCountdown ? 'GJENSTÅANDE TID' : isEMOM ? (isEmomWorkPhase?'ARBEID ATT':isEmomRestPhase?'PAUSE ATT':'NESTE START OM') : isTimedInterval ? 'TID I INTERVALLFASEN' : 'MEDGÅTT TID'}</div>
@@ -937,7 +922,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
           {hasStarted&&onEndSession&&<button type="button" className="secondary-button gg-leonardo-stop" onClick={requestEndSession}>Avslutt heile økta</button>}
           <small>{canExitBeforeStart?'Ingen økt eller resultat blir lagra.':hasStarted ? finishLabel==='Avslutt'?'Kontroller resultat og lagre økta etterpå':'Neste del følgjer overgangsplanen' : 'Start timeren før du avsluttar økta'}</small>
         </div>
-      </section></TimerPanel>:id==='info'?<TimerPanel key={id} id="info" title="ØKTINFORMASJON" layout={panelLayout.info} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.info)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><aside className="timer-side timer-side-left">
+      </section></TimerPanel>:id==='info'?<TimerPanel key={id} id="info" layout={panelLayout.info} deviceProfile={deviceProfile}><aside className="timer-side timer-side-left">
         <div className="timer-bottom-heading">ØKTINFORMASJON</div>
         <div className="timer-side-stat"><span>MEDGÅTT TID</span><b>{clock(elapsed)}</b></div>
         {(isCountdown || isStationCircuit) && <div className="timer-side-stat"><span>GJENVERANDE TID</span><b>{clock(remainingTotal)}</b></div>}
@@ -948,10 +933,10 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
         {isDeathBy&&<><div className="timer-side-stat"><span>INTERVALL ATT</span><b>{clock(deathByStatus.secondsLeft)}</b></div><div className="timer-side-stat"><span>{deathByStatus.failed?'STOPPA I RUNDE':'RUNDE / REPS'}</span><b>{deathByStatus.round} / {deathByStatus.targetReps}</b></div><div className="timer-side-stat"><span>FULLFØRTE RUNDER</span><b>{deathByCompletedRounds}</b></div></>}
         {isLadder&&<><div className="timer-side-stat"><span>FULLFØRTE TRINN</span><b>{ladderCompletedRounds} / {ladderProgress.maxRounds}</b></div><div className="timer-side-stat"><span>REPS I TRINNET</span><b>{ladderProgress.targetReps}</b></div></>}
 
-      </aside></TimerPanel>:id==='laps'?<TimerPanel key={id} id="laps" title="RUNDETIDER" layout={panelLayout.laps} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.laps)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><aside className="timer-side timer-side-right">
+      </aside></TimerPanel>:id==='laps'?<TimerPanel key={id} id="laps" layout={panelLayout.laps} deviceProfile={deviceProfile}><aside className="timer-side timer-side-right">
         <div className="timer-lap-heading">RUNDETIDER <b>{laps.length}</b></div>
         {laps.length ? <ol className="timer-lap-list">{laps.map((lap,index)=><li key={index}><span>Runde {index+1}</span><b>{clock(lap)}</b></li>)}</ol> : <p className="timer-no-laps">Registrer kvar fullførte runde her.</p>}
-      </aside></TimerPanel>:<TimerPanel key={id} id="music" title="MUSIKK" layout={panelLayout.music} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.music)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><MusicMiniPlayer /></TimerPanel>)}
+      </aside></TimerPanel>:<TimerPanel key={id} id="music" layout={panelLayout.music} deviceProfile={deviceProfile}><MusicMiniPlayer /></TimerPanel>)}
       </div>
 
     <small>{isStationCircuit ? 'Stasjonssirkel · roterande stasjonar · fast tal rundar' : isTimedInterval ? 'Arbeid / kvile · samla økttid og tid att' : prepCountdown?'Oppvarming · roleg kvalitetsarbeid til tida er ute':samspelNoncompetitive(samspel)?'Kvalitetsarbeid · avslutt når de er ferdige':isCountdown ? 'AMRAP · registrer kvar fullførte runde' : isEMOM ? `${emomDisplayLabel(emomCycle)} · ${Math.ceil(target/emomCycle)} intervall` : isDeathBy ? `Death By · ${deathByStatus.targetReps} reps på ${deathByStatus.intervalSeconds} sekund · ${deathByCompletedRounds} rundar fullførte` : isLadder ? `Ladder · ${ladderCompletedRounds} av ${ladderProgress.maxRounds} trinn · ${ladderProgress.targetReps} reps neste trinn` : isForTime ? 'Stoppeklokke med eventuell tidsgrense' : 'Stoppeklokke – tel medgått tid'}</small>
