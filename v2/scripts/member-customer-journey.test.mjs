@@ -296,3 +296,11 @@ test('reference deck uses the App lazy compact element and verified history with
  assert.match(home,/Stadfesta fullførte/)
  assert.doesNotMatch(home,/688 kcal|6 veker|2 \/ 4/)
 })
+
+
+test('home exposes rank and retrospective entry before collapsed shortcuts without duplication',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx')
+ const rank=home.indexOf('{rank&&'),manual=home.indexOf('onClick={onManual}'),shortcuts=home.indexOf('<details className="gg-dash-shortcuts"')
+ assert.ok(rank>home.indexOf('{staffSection}')&&rank<manual&&manual<shortcuts)
+ assert.equal(home.split('onClick={onManual}').length,2)
+})
