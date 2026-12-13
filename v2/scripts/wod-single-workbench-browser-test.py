@@ -31,6 +31,12 @@ with sync_playwright() as pw:
   assert rail.evaluate('(el)=>getComputedStyle(el).flexDirection')=='row'
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_disabled()
+  # Setup must precede exercise programming and never expose a save action.
+  add_button=a.get_by_role('button',name='Legg til øving',exact=True)
+  participant=p.get_by_role('group',name='Gjennomføringsform')
+  warmup=p.get_by_role('button',name='Legg til oppvarming',exact=False)
+  assert name.bounding_box()['y'] < participant.bounding_box()['y'] < warmup.bounding_box()['y'] < add_button.bounding_box()['y']
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
   p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
   buttons=a.get_by_role('button')
   assert buttons.count()==1, 'Only Add exercise is a primary exercise action'
@@ -48,6 +54,18 @@ with sync_playwright() as pw:
   p.screenshot(path=str(OUT/f'lean-wod-dosed-{w}x{h}.png'),full_page=True)
   assert not errors,errors
   expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
+  # Enter/implicit form submission cannot persist a workbench draft.
+  p.locator('form.admin-create-form').evaluate('(form)=>form.requestSubmit()')
+  expect(p.get_by_role('region',name='Snøggdosering')).to_be_visible()
+  expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
+  p.get_by_role('button',name='Sjå WOD',exact=True).click()
+  expect(p.get_by_role('region',name='Gjennomgang av WOD')).to_be_visible()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_be_visible()
+  p.get_by_role('button',name='Tilbake',exact=True).last.click()
+  expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
   part_actions=p.get_by_role('region',name='Neste WOD-del')
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(part_actions.get_by_role('button',name='Gjenta førre del',exact=True)).to_be_enabled()
@@ -110,6 +128,48 @@ with sync_playwright() as pw:
   expect(p.locator('.gg-part-number-presets[open]')).to_have_count(0)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
+  # Exact reported Death By scenario: a fresh context, not the persisted composite draft.
+  ctx.close()
+  ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
+  ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE+'/') else r.abort())
+  p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder')
+  formats=p.locator('.gg-format-wizard')
+  formats.get_by_role('button',name='Fleire format',exact=False).click()
+  formats.get_by_role('button',name='Death By',exact=True).click()
+  for label,value in [('Startreps','5'),('Auking per runde','5'),('Intervall · minutt','0'),('Intervall · sekund','45')]:
+   p.get_by_role('textbox',name=label,exact=True).fill(value)
+  expect(p.get_by_text('Rundemål: 5 → 10 → 15 → 20 → 25 … · 45 sek / runde',exact=True)).to_be_visible()
+  pairs=p.locator('.gg-death-by-input-pair')
+  expect(pairs).to_have_count(2)
+  for pair in pairs.all():
+   fields=pair.locator('.gg-floating-label-field').all()
+   assert len(fields)==2
+   assert abs(fields[0].bounding_box()['y']-fields[1].bounding_box()['y'])<=1
+  p.get_by_role('button',name='Legg til øving',exact=True).click()
+  picker=p.get_by_role('region',name='Vel øvingar til WOD')
+  picker.get_by_role('searchbox',name='Finn øving').fill('Wall Ball')
+  picker.get_by_role('button',name='Legg til Wall Ball Shot i WOD',exact=True).click()
+  picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
+  row=p.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').first
+  expect(row).to_contain_text('Wall Ball Shot')
+  expect(row.locator('input[data-inline-dose]')).to_have_count(2)
+  expect(row.get_by_role('textbox',name='Wall Ball Shot · RX · Reps',exact=True)).to_have_count(0)
+  row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True).fill('9')
+  row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True).press('Enter')
+  expect(row.get_by_role('textbox',name='Wall Ball Shot · RX · ♂ kg',exact=True)).to_have_value('9')
+  row.get_by_role('button',name='Detaljar for Wall Ball Shot',exact=True).click()
+  detail=p.get_by_role('dialog',name='Dosering · Wall Ball Shot')
+  expect(detail.get_by_role('textbox',name='Reps',exact=True)).to_have_count(0)
+  detail.get_by_role('button',name='Ferdig',exact=True).click()
+  p.get_by_role('button',name='Sjå WOD',exact=True).click()
+  review=p.get_by_role('region',name='Gjennomgang av WOD')
+  expect(review).to_contain_text('5 → 10 → 15 → 20 → 25')
+  expect(review).not_to_contain_text('10 reps')
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_be_visible()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+  assert not errors,errors
+  p.screenshot(path=str(OUT/f'death-by-5-5-45-{w}x{h}.png'),full_page=True)
   print(f'{w}×{h}: one exercise action; Repeat copies a part and New part opens inline format')
   ctx.close()
  browser.close()

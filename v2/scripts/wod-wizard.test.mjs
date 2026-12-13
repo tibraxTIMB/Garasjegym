@@ -31,7 +31,8 @@ test('mobile workspace exposes format, time and exercise selection without requi
   const timing=code.indexOf('<TimeSurface className=',setup)
   const add=code.indexOf('onClick={openExercisePicker}',timing)
   const name=code.indexOf('<StudioNameField',timing)
-  assert.ok(setup>=0&&timing>setup&&add>timing&&name>add,'Format and time precede exercise selection and secondary metadata')
+  const warmup=code.indexOf('Legg til oppvarming',name)
+  assert.ok(setup>=0&&timing>setup&&name>timing&&warmup>name&&add>warmup,'Format, time, name and warmup precede exercise selection')
   assert.match(code,/const mobileBuild=mobileFlow&&mobileStage!==4/)
   assert.match(code,/mobileBuild&&<div className="gg-workspace-partline">\{partNavigation\}/)
   assert.match(code,/\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
@@ -142,7 +143,7 @@ test('an explicit reset to RX resumes automatic inheritance', () => {
 })
 
 
-test('mobile workspace has one exercise list and optional preview with preserved engine',()=>{
+test('mobile workspace has one exercise list and required review with preserved engine',()=>{
  assert.doesNotMatch(code,/const MOBILE_WOD_STEPS=/)
  assert.match(code,/const mobileSetup=mobileFlow&&mobileStage!==4&&\(!selected.length\|\|mobileTimeOpen\)/)
  assert.doesNotMatch(code,/mobileStepNav|Bygg økta →/)
@@ -156,7 +157,13 @@ test('mobile workspace has one exercise list and optional preview with preserved
  assert.match(code,/onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
  assert.match(code,/mobileFlow\?"Sjå WOD":"Lagringsval"/)
  assert.match(code,/if\(step===4&&!selected.length\)\{setError\(/)
- assert.match(code,/disabled=\{mobileFlow&&!selected.length\} onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
+ assert.match(code,/disabled=\{mobileFlow&&\(busy\|\|loading\|\|!selected.length\)\} onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
+ assert.match(code,/if\(mobileFlow&&!directEdit&&wizardStep!==4&&!previewOnly&&!stageOnly&&!copyParts\)/)
+ const actionsStart=code.indexOf('className="wizard-stage-actions gg-workspace-save-actions"')
+ const actionsEnd=code.indexOf('wizardStep===4&&<div className="wizard-publish-stage ',actionsStart)
+ assert.ok(actionsStart>=0&&actionsEnd>actionsStart,'Locate workbench actions before review')
+ const workbenchActions=code.slice(actionsStart,actionsEnd)
+ assert.doesNotMatch(workbenchActions,/save\(e|Lagra kladd/)
  assert.match(code,/if\(mobileStage===4\)\{navigateMobileStage\(2\)\}/)
  assert.match(code,/gg-preview-empty/)
  assert.match(code,/if\(!selected.length\)\{setError\('Legg minst ei øving til WOD-en\.'\);return\}/)

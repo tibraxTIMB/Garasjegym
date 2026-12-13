@@ -109,3 +109,7 @@ test('live Death By requires a confirmed round before the next interval',()=>{
  assert.ok(!training.includes('deathByTimerState(hasTimeCap?Math.min(elapsed,target):elapsed,deathByConfirmedRounds,schema?.ladder,{autoAdvance:true})'))
  assert.match(training,/MÅL IKKJE NÅDD/)
 })
+
+import {deathByDoseLevels,deathByRepPreview} from '../src/lib/deathBy.js'
+import {compactDoseRows} from '../src/lib/compactDoseRows.js'
+test('Death By 5/5 at 45 seconds has one target and no fixed reps at any level',()=>{const config={start:5,step:5,interval_seconds:45};assert.equal(deathByRepPreview(5,5),'5 → 10 → 15 → 20 → 25 …');assert.deepEqual([0,45,90].map((t,i)=>deathByTimerState(t,i,config).targetReps),[5,10,15]);const levels={rx:{reps:'10',loadMode:'kg',loadKgMen:'9'},scaled:{reps:'8',loadKgMen:'6'}};const saved=deathByDoseLevels(levels);assert.equal(saved.rx.reps,'');assert.equal(saved.scaled.reps,'');assert.equal(saved.rx.loadKgMen,'9');assert.equal(levels.rx.reps,'10');const item={ex:{key:'wall',name:'Wall Ball Shot'},dose:levels.rx,fields:{load:true},format:'Death By'};assert.deepEqual(compactDoseRows([item],'rx')[0].cells.map(c=>c.id),['men','women']);assert.ok(compactDoseRows([{...item,format:'AMRAP'}],'rx')[0].cells.some(c=>c.id==='reps'))})

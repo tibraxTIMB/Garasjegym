@@ -31,3 +31,7 @@ export function deathByTimerState(elapsedSeconds = 0, completedRounds = 0, ladde
   canConfirm:!failed&&completed===round-1,
  }
 }
+
+// Format-level targets are authoritative; do not save misleading fixed reps at any dose level.
+export function deathByDoseLevels(levels={}){return Object.fromEntries(Object.entries(levels).map(([id,d])=>[id,{...d,reps:'',repsOverride:false}]))}
+export function deathByRepPreview(start,step){const c=deathByConfig({start,step});return Array.from({length:5},(_,i)=>c.start+i*c.step).join(' → ')+' …'}
