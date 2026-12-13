@@ -79,3 +79,15 @@ test('ACTA: capped legacy flags are not reported as completed in either Excel vi
  assert.equal(parts[1][9],180)
  assert.ok(tabularXlsx(report.sheets).length>1000)
 })
+
+
+test('Werkstatt preview is scoped to the current administrator and shows historical plan without mapping the full export',async()=>{
+ const {readFileSync}=await import('node:fs')
+ const ui=readFileSync(new URL('../src/components/MemberWorkoutExport.jsx',import.meta.url),'utf8')
+ assert.match(ui,/key=\{JSON\.stringify\(\[profile\.id,profile\.role,profile\.active,profile\.membership_status,initialMember\]\)\}/)
+ assert.match(ui,/rawPreviewRows\.slice\(0,11\)\.map/)
+ assert.match(ui,/rawPreviewRows\.length>11/)
+ assert.match(ui,/'Økt','WOD-program','Resultat','Status'/)
+ assert.match(ui,/\[r\[0\],r\[1\],r\[3\],r\[6\],r\[7\],r\[9\]\]/)
+ assert.match(ui,/await assertMemberExportAdmin\(client,profile\);if\(!alive\.current\)return/)
+})
