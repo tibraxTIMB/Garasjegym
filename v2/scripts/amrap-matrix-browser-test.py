@@ -24,6 +24,10 @@ with sync_playwright() as pw:
  button(plan,'Bruk mønster').click()
  plan.get_by_role('textbox',name='Runde 1 · Air Squat · Reps').fill('5')
  plan.get_by_role('textbox',name='Runde 2 · Burpee · Reps').fill('7')
+ button(plan,'Scaled').click()
+ plan.get_by_role('textbox',name='Runde 1 · Air Squat · Reps').fill('3')
+ button(plan,'RX').click()
+ expect(plan.get_by_role('textbox',name='Runde 1 · Air Squat · Reps')).to_have_value('5')
  button(plan,'Kopier runde 1').click()
  button(plan,'Fjern runde 2').click()
  button(plan,'Bruk rundeplan').click()
@@ -31,6 +35,7 @@ with sync_playwright() as pw:
  review=page.get_by_role('region',name='Gjennomgang av WOD')
  expect(review.get_by_role('region',name='Rundeplan')).to_contain_text('5 reps Air Squat')
  expect(review.get_by_role('region',name='Rundeplan')).to_contain_text('7 reps Burpee')
+ expect(review.get_by_role('region',name='Rundeplan')).to_contain_text('3 reps Air Squat')
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
  assert not errors,errors
  ctx.close()

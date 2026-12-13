@@ -1,6 +1,17 @@
 // Optional repeating AMRAP round plan. No new workout format.
 const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max
 const levels=['rx','scaled','foundation']
+const entered=v=>v!=null&&String(v).trim()!==''
+// Keep legacy shared weights visible and preserve the other profile on edit.
+export function amrapMatrixLoadValues(dose){
+ const shared=!entered(dose.loadKgMen)&&!entered(dose.loadKgWomen)&&entered(dose.loadKg)
+ return {men:shared?dose.loadKg:dose.loadKgMen??'',women:shared?dose.loadKg:dose.loadKgWomen??'',shared}
+}
+export function amrapMatrixDosePatch(dose,field,value){
+ if(field!=='loadKgMen'&&field!=='loadKgWomen')return {[field]:value}
+ const {men,women,shared}=amrapMatrixLoadValues(dose)
+ return {loadMode:'kg',loadKg:'',[field]:String(value).replace(',','.'),...(shared?(field==='loadKgMen'?{loadKgWomen:String(women)}:{loadKgMen:String(men)}):{})}
+}
 export function normalizeAmrapMatrix(plan,items,level='rx'){
  if(plan==null)return null
  if(plan.version!==1||!levels.includes(level)||!Array.isArray(plan.rounds)||!plan.rounds.length||plan.rounds.length>100)throw Error('Ugyldig rundeplan.')
@@ -17,7 +28,7 @@ export function normalizeAmrapMatrix(plan,items,level='rx'){
    const raw=dose.reps??item.reps
    if(!/^\d+$/.test(String(raw??''))||!integer(Number(raw),1,10000))throw Error('Varier rundane krev eit fast repmål per øving.')
    // Preserve the full prescription; do not infer actual load from plan.
-   for(const k of ['loadKgMen','loadKgWomen','loadKg'])if(dose[k]!=null&&dose[k]!==''&&(!Number.isFinite(Number(dose[k]))||Number(dose[k])<0))throw Error('Ugyldig belastning.')
+   for(const k of ['loadKgMen','loadKgWomen','loadKg'])if(dose[k]!=null&&dose[k]!==''&&(!/^\d+(?:\.\d*)?$/.test(String(dose[k]))||!Number.isFinite(Number(dose[k]))||Number(dose[k])<0))throw Error('Ugyldig belastning.')
    return {key:row.key,name:item.exercise_name||item.name||'Øving',reps:Number(raw),dose}
   })
  })
