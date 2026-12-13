@@ -2,10 +2,10 @@ import {isValidElement,useId} from 'react'
 import './floating-label-input.css'
 
 // Shared visual contract. Caller retains value, validation and domain semantics.
-export default function FloatingLabelInput({label,accessibleLabel=label,id:providedId,className='',multiline=false,inputClassName='',hint,...props}){
+export default function FloatingLabelInput({label,accessibleLabel=label,id:providedId,className='',multiline=false,inputClassName='',hint,inputRef,...props}){
  const generatedId=useId(),id=providedId||generatedId
  const Control=multiline?'textarea':'input'
- return <div className={'gg-floating-label-field '+className}><label htmlFor={id} className="gg-floating-label">{label}</label><Control {...props} id={id} aria-label={accessibleLabel} title={hint||props.title} className={'gg-floating-label-control '+inputClassName} placeholder=" "/></div>
+ return <div className={'gg-floating-label-field '+className}><label htmlFor={id} className="gg-floating-label">{label}</label><Control {...props} ref={inputRef} id={id} aria-label={accessibleLabel} title={hint||props.title} className={'gg-floating-label-control '+inputClassName} placeholder=" "/></div>
 }
 
 /** Migrate existing labelled forms without changing handlers, required, limits or control types. */
