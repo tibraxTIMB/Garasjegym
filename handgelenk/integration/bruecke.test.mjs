@@ -75,3 +75,17 @@ test('short pairing requires explicit capability and server opt-in; legacy stays
  const old=await on.handle({action:'pairStart',body:{}});assert.match(old.code,/^[0-9A-F]{12}$/);
  await on.claimCode('valid',old.code);assert.equal(claims.at(-1)[0],'legacy');
 })
+
+
+test('unsupported daily is identified separately from executable library plans',async()=>{
+ const now=1000000,device={id:'device',memberId:'member',expires:now+100000,revoked:false};
+ const invalid={...wod,name:'Unsupported daily',timer_settings:{workout_schema:{...wod.timer_settings.workout_schema,wod_engine:{participation:'partner'}}}};
+ const b=createBridge({clock:()=>now,store:{findDevice:async()=>device,putPlan:async()=>{}},repository:{isActiveMember:async()=>true,listOwnAvailableWods:async()=>[{kind:'daily',wod:invalid},{kind:'library',wod}]}});
+ const response=await b.plans('a'.repeat(43),{day:'2026-12-13'});
+ assert.equal(response.plans.length,1);
+ assert.equal(response.plans[0].kind,'library');
+ assert.equal(response.unsupported.length,1);
+ assert.equal(response.unsupported[0].kind,'daily');
+ assert.equal(response.unsupported[0].title,'Unsupported daily');
+ assert.match(response.unsupported[0].reason,/individual/);
+});
