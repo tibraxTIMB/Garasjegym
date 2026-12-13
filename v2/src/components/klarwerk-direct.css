@@ -43,3 +43,19 @@
 .gg-direct-editor .gg-direct-complex-row>.gg-direct-more{grid-column:2;grid-row:1}
 .gg-direct-editor .gg-direct-complex-row>.gg-direct-value{grid-column:1/-1;grid-row:2;justify-content:flex-start;text-align:left;width:fit-content;max-width:100%;min-height:44px;margin-left:0}
 .gg-direct-complex-dose{min-width:0;white-space:normal;overflow-wrap:break-word}
+
+/* One compact dose row per exercise; numerical inputs never launch the exercise dialog. */
+.gg-direct-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.gg-direct-levels button{border:1px solid #52646d;border-radius:8px;background:#253443;color:#e8edf4;font-size:13px;font-weight:650;padding:5px;min-height:44px}
+.gg-direct-levels button[aria-pressed=true]{border-color:#ffab38;background:#493426;color:#ffd09f}
+.gg-direct-dose-row{display:grid;gap:5px;min-width:0;border-top:1px solid #34404e;padding:8px 0}
+.gg-direct-dose-row-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px;align-items:center}
+.gg-direct-dose-row-head .gg-direct-more{min-width:44px;width:44px}
+.gg-direct-dose-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,64px),1fr));gap:5px;align-items:start}
+.gg-direct-row-extras{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.gg-direct-row-extras .gg-direct-minor{font-size:12px;color:#b7c5cc;padding:4px 5px}
+.gg-direct-row-extras small,.gg-direct-dose-row>small{font-size:12px;color:#c2cbd6;overflow-wrap:break-word;min-width:0}
+.gg-direct-dose-row .gg-direct-dose-issue{color:#ffb6a4}
+.gg-direct-dose-cells .gg-floating-dose-trigger{height:52px!important;min-height:52px!important}
+.gg-direct-dose-cells .gg-floating-dose-trigger>span{font-size:11px;line-height:1.15;white-space:normal}
+.gg-direct-dose-cells .gg-floating-dose-trigger>strong{font-size:18px;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
