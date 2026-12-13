@@ -89,3 +89,20 @@ test('unsupported daily is identified separately from executable library plans',
  assert.equal(response.unsupported[0].title,'Unsupported daily');
  assert.match(response.unsupported[0].reason,/individual/);
 });
+
+
+test('box strength backoff and fixed-dose DT compile without artificial reps or duplicate WOD',()=>{
+ const lift={...item,block_id:'a',side_mode:'both',reps:null,levels:{rx:{reps:'6',sets:'1',loadMode:'rir',rirRange:'1-2'}}};
+ const back={...lift,levels:{rx:{reps:'',sets:'1',maxReps:true,loadMode:'rir',rirRange:'1-2',instruction:'Maks reps, 15 % lettare enn toppsettet'}}};
+ const items=[lift,back,...[12,9,6].map(reps=>({...item,block_id:'b',sets:null,reps,levels:{rx:{reps:String(reps),loadMode:'kg',loadKgMen:'70',loadKgWomen:'48'}}}))];
+ const w={id,name:'Box test',format:'Samansett økt',timer_settings:{workout_schema:{items,composite_blocks:[{id:'a',format:'Strength',minutes:17},{id:'b',format:'For Time',minutes:15,rounds:5}]}}};
+ const before=JSON.stringify(w),p=compileWatchPlan(w,{variant:'men'});p.planId='box';
+ assert.equal(JSON.stringify(w),before);
+ assert.equal(p.parts[0].items[1].reps,null);assert.equal(p.parts[0].items[1].maxReps,true);assert.equal(p.parts[0].items[1].sets,1);
+ assert.equal(p.parts[1].roundGoal,5);assert.equal(p.parts[1].seconds,900);assert.deepEqual(p.parts[1].items.map(x=>x.reps),[12,9,6]);assert.deepEqual(p.parts[1].items.map(x=>x.kg),[70,70,70]);
+ const actual={planId:'box',parts:[{id:'a',elapsed:600,status:'completed',sets:[{key:'0-0',confirmed:true,reps:6,kg:40},{key:'0-1',confirmed:true,reps:11,kg:34}]}]};
+ const result=makeWatchPayload(p,actual,{saveToken:id,workoutDate:'2026-12-14'});
+ assert.deepEqual(result.exercises[1].sets,[{reps:11,load_kg:34}]);
+ const bad=structuredClone(w);delete bad.timer_settings.workout_schema.items[1].levels.rx.maxReps;
+ assert.throws(()=>compileWatchPlan(bad),/Strength requires/);
+});
