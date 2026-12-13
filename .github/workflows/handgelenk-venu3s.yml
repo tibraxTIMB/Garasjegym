@@ -1,7 +1,7 @@
 name: HANDGELENK - GOLD private USB installation candidate
 on:
   push:
-    branches: [fix/handgelenk-review-focus, fix/handgelenk-venu-simple]
+    branches: [fix/handgelenk-review-focus, fix/handgelenk-venu-simple, fix/handgelenk-daily-unsupported-20261213]
   workflow_dispatch:
 permissions:
   contents: read
