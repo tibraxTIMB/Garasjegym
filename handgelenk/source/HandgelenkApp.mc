@@ -868,13 +868,16 @@ class HandgelenkView extends Ui.View {
         lapScroll=0;pulseZones=false;
     }
     function liveScreen(){return screen==2||screen==3||screen==11||screen==16||screen==26||screen==27;}
-    // Fixed, predictable navigation: timer, exercise context, pulse, optional laps.
-    function dataPageProfile(){return "performance";}
+    // Timer is invariant. Honour explicit GG/local page choices without irrelevant lap pages.
+    function dataPageProfile(){return bridge.designValue("pageProfile","local");}
     function dataPages(){
-        var pages=[2];
-        if(program.active){pages.add(16);}
-        pages.add(11);
-        if(engine.mode==0||engine.mode==1||engine.mode==4||engine.mode==6){pages.add(3);}
+        var pages=[2];var profile=dataPageProfile();
+        var order=profile.equals("focus")?[16,26]:profile.equals("performance")?[16,11,26]:profile.equals("complete")?[16,11,3,26,27]:prefs.pageOrder;
+        for(var i=0;i<order.size();i+=1){
+            var id=order[i];
+            if(id==3&&!(engine.mode==0||engine.mode==1||engine.mode==4||engine.mode==6)){continue;}
+            if(id>0&&(program.active||(id!=16&&id!=27))){pages.add(id);}
+        }
         return pages;
     }
     function dataPageIndex(){
