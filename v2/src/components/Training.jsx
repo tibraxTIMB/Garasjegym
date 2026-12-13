@@ -34,7 +34,7 @@ import {flowItemGroup,flowBlockForItem,clearFlowItem,emptyFlowSet,flowCompletion
 import {blockScoreDefinition,explicitBlockResults,isRoundForTime} from '../lib/compositeWod.js'
 import {retrospectiveBlocks,retrospectiveScoreKind,retrospectiveBlockResults,hasManualEntryChanges,retrospectiveStrengthOutcome,normalizeRetrospectiveOutcome} from '../lib/retrospectiveWod.js'
 import {complexResultSummary,plannedComplexCycles,confirmWeightedComplexSets} from '../lib/wodComplexes.js'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Activity, CalendarDays, CheckCircle2, ChevronDown, Clock3, Dumbbell, History, House, LoaderCircle, Pause, Play, Plus, RotateCcw, Save, Search, Star, Heart, Trash2, Settings2, Settings, ChevronRight, Trophy, Monitor, Timer as TimerIcon, Music2, HeartPulse, Undo2, Hand, List, Volume2, VolumeX, Maximize2, Minimize2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import { RELEASE_NAME } from '../lib/release.js'
@@ -1257,6 +1257,9 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [victoryNotice,setVictoryNotice]=useState([])
   const [victoryOverlay,setVictoryOverlay]=useState([])
   const resultBodyRef=useRef(null)
+  const resultDialogRef=useRef(null)
+  const resultTitleRef=useRef(null)
+  const trainingRootRef=useRef(null)
   const resultTouch=useRef(null)
   const [removedSet,setRemovedSet]=useState(null)
   const [resultSetIndex,setResultSetIndex]=useState(()=>Number(savedDraft?.resultSetIndex)||0)
@@ -1340,6 +1343,45 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       return suggestResultWeight(result,wodLevel,resultDoseChoice,{workingWeight:group.reporting==='score',includeHeight:false})
     }))
   },[finishOpen])
+  const resultDialogOpen=mode==='active'&&finishOpen
+  useLayoutEffect(()=>{
+    if(!resultDialogOpen||!resultDialogRef.current)return
+    const dialog=resultDialogRef.current
+    const opener=document.activeElement
+    const setFocus=node=>node?.focus({preventScroll:true})
+    const visible=node=>node?.getClientRects().length>0&&getComputedStyle(node).visibility==='visible'
+    setFocus(resultTitleRef.current)
+    const onTab=event=>{
+      if(event.key!=='Tab'||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return
+      const active=document.activeElement
+      // A separate confirmation dialog owns its own keyboard focus.
+      const front=active?.closest('[aria-modal="true"]')
+      if(front&&front!==dialog&&!dialog.contains(front))return
+      const controls=Array.from(dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'))
+        .filter(node=>node.tabIndex>=0&&!node.matches(':disabled')&&!node.closest('[inert]')&&visible(node))
+      const first=controls[0],last=controls.at(-1)
+      if(!first||!dialog.contains(active)||active===resultTitleRef.current
+        ||(event.shiftKey&&active===first)||(!event.shiftKey&&active===last)){
+        event.preventDefault()
+        setFocus((event.shiftKey?last:first)||resultTitleRef.current)
+      }
+    }
+    document.addEventListener('keydown',onTab)
+    return ()=>{
+      document.removeEventListener('keydown',onTab)
+      // The close may replace the entire workout view, so wait for its new heading.
+      requestAnimationFrame(()=>{
+        const root=trainingRootRef.current
+        if(!root||resultDialogRef.current||document.activeElement!==document.body)return
+        if(opener instanceof HTMLElement&&opener.isConnected&&opener!==document.body&&visible(opener)&&!opener.matches(':disabled')){
+          setFocus(opener)
+          return
+        }
+        const next=Array.from(root.querySelectorAll('h2,h3')).find(visible)
+        if(next){next.tabIndex=-1;setFocus(next)}
+      })
+    }
+  },[resultDialogOpen])
   useEffect(()=>{if(finishOpen&&resultBodyRef.current)resultBodyRef.current.scrollTop=0},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary])
   useEffect(()=>{if(finishOpen&&error)resultAlertRef.current?.focus()},[finishOpen,error])
   useEffect(()=>{const correction=resultCorrectionRef.current;if(!finishOpen||!correction)return;const field=typeof correction==='string'?correction:correction.field;const scoped=typeof correction==='object'&&correction.itemIndex!=null?resultBodyRef.current?.querySelector('[data-flow-item="'+correction.itemIndex+'"]'):null;const row=scoped&&correction.setIndex!=null&&scoped.dataset.flowSet!==String(correction.setIndex)?scoped.querySelector('[data-flow-set="'+correction.setIndex+'"]'):scoped;const target=(row||resultBodyRef.current)?.querySelector('[data-result-field="'+field+'"]')||resultBodyRef.current?.querySelector('[data-result-field="'+field+'"]');if(target){const details=target.closest('details');if(details)details.open=true;target.focus();target.scrollIntoView({block:'nearest'})}resultCorrectionRef.current=null},[finishOpen,activeExerciseIndex,resultSetIndex,resultSummary,flowDetailed,error])
@@ -2234,7 +2276,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   retrySave.current=()=>saveWorkout(null,true)
   if (loading && mode!=='active' && !offline) return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar treningsdata …</div>
 
-  return <div className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>
+  return <div ref={trainingRootRef} className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>
     {offline&&<div className="auth-message" role="status">Nettutfall · {mode==='active'?'Økta held fram.':'Tilkoplinga kjem tilbake automatisk.'}</div>}
     {mode==='active'&&visible&&(wakeStatus==='unsupported'||wakeStatus==='unavailable')&&<div className="auth-message" role="status">Skjermlåsvern ikkje tilgjengeleg. Kontroller skjermtidsavbrot i einingsinnstillingane.</div>}
     {mode==='active'&&!draftProtected&&<div className="auth-error" role="alert">Lokal sikring feila. Hald appen open til økta er lagra på nett.</div>}
@@ -2298,8 +2340,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       </div>
       </>}
       {finishOpen&&<div className="workout-finish-backdrop" role="presentation">
-        <section className={"workout-finish-dialog gg-result-wizard gg-acta-result"+(directResultSave?" gg-acta-direct":"")} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title">
-          <div className="workout-finish-head gg-result-header"><div><span className="section-kicker">RESULTAT</span><h3 id="finish-workout-title">{dedicatedSamspel?samspelTemplateName(sessionSamspel):directResultSave?title:resultSummary?'Oppsummering':((flowGrid||flowCompact)?resultGroup?.title:resultItem?.exercise_name)||title||'Treningsøkt'}</h3><small>{timerSnapshot.session_ended_early?'Avslutta undervegs · før berre utført arbeid':timerSnapshot.standalone_for_time_partial&&!manualEntry?format+' · '+clock(timerSnapshot.elapsed)+' · Ikkje fullført':directResultSave?format+' · '+clock(timerSnapshot.elapsed)+' · '+resultEligibleIndices.filter(i=>!items[i].is_rest).length+' øvingar':dedicatedSamspel||resultSummary?title:source&&resultPages.length?'Del '+(resultPageIndex+1)+' av '+resultPages.length+' · '+title:(items.length?'Øving '+(activeExerciseIndex+1)+' av '+items.length:'Resultat')}</small></div><button type="button" className="gg-result-close" aria-label={manualEntry?'Tilbake til registrering utan å lagra':'Tilbake til økta utan å lagra'} onClick={()=>setFinishOpen(false)} title={manualEntry?'Tilbake til registrering':'Tilbake til økta'} disabled={saving}><X size={20}/></button></div>
+        <section ref={resultDialogRef} className={"workout-finish-dialog gg-result-wizard gg-acta-result"+(directResultSave?" gg-acta-direct":"")} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title">
+          <div className="workout-finish-head gg-result-header"><div><span className="section-kicker">RESULTAT</span><h3 id="finish-workout-title" tabIndex={-1} ref={resultTitleRef}>{dedicatedSamspel?samspelTemplateName(sessionSamspel):directResultSave?title:resultSummary?'Oppsummering':((flowGrid||flowCompact)?resultGroup?.title:resultItem?.exercise_name)||title||'Treningsøkt'}</h3><small>{timerSnapshot.session_ended_early?'Avslutta undervegs · før berre utført arbeid':timerSnapshot.standalone_for_time_partial&&!manualEntry?format+' · '+clock(timerSnapshot.elapsed)+' · Ikkje fullført':directResultSave?format+' · '+clock(timerSnapshot.elapsed)+' · '+resultEligibleIndices.filter(i=>!items[i].is_rest).length+' øvingar':dedicatedSamspel||resultSummary?title:source&&resultPages.length?'Del '+(resultPageIndex+1)+' av '+resultPages.length+' · '+title:(items.length?'Øving '+(activeExerciseIndex+1)+' av '+items.length:'Resultat')}</small></div><button type="button" className="gg-result-close" aria-label={manualEntry?'Tilbake til registrering utan å lagra':'Tilbake til økta utan å lagra'} onClick={()=>setFinishOpen(false)} title={manualEntry?'Tilbake til registrering':'Tilbake til økta'} disabled={saving}><X size={20}/></button></div>
           {personalFreeSplit&&<small role="status">Fellesmål: {confirmedChipperCount(splitTargets,timerSnapshot.chipper_confirmed_count)} av {splitTargets.length} stadfesta. Registrer berre det du sjølv gjorde.</small>}
           {personalSynkron&&<small role="status">Synkron · registrer berre ditt eige resultat. Partnaren lagrar sjølv.</small>}
           {personalYgig&&<small role="status">YGIG · registrer berre dine eigne rundar, reps og vekter.</small>}
