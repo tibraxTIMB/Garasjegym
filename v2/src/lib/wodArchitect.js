@@ -27,11 +27,16 @@ export function architectSections(blocks,items,{composite=false,format='',second
 }
 // Validate the actual prescribed metric; never require load for bodyweight or
 // duplicate time/reps when the interval supplies the work target.
-export function architectDoseIssue(item,{metric,format='',timed=false,level='rx',strength=false}={}){
+export function architectDoseIssue(item,{metric,format='',timed=false,level='rx',strength=false,optionalQuantity=false}={}){
  if(item.is_rest)return Number(item.pauseSeconds)>=1&&Number(item.pauseSeconds)<=3600?null:'Pause må vera 1–3600 sekund.'
  const d=item.levels?.[level]||{}, reps=String(d.reps??item.reps??'').trim()
  for(const [key,value] of Object.entries(item.levels||{})){
   if(value.loadMode==='rir'&&!isValidRirTarget(value.rirRange||value.rir))return key.toUpperCase()+': RIR må vera 0–10, -1 eller eit intervall.'
+ }
+ if(optionalQuantity){
+  if(d.sets!==''&&d.sets!=null&&(!Number.isInteger(Number(d.sets))||Number(d.sets)<1||Number(d.sets)>30))return 'Sett må vera 1–30.'
+  const entered=[reps,...['durationSeconds','distanceMeters','calories'].map(k=>d[k]),...(metric==='rowing'?[item.rowValue]:[])].some(v=>String(v??'').trim()!=='')
+  if(!entered)return null
  }
  const validReps=Number(reps)>0||/^\d+(?:[-–/]\d+)+$/.test(reps)
  const quantity=validReps||['durationSeconds','distanceMeters','calories'].some(k=>Number(d[k])>0)

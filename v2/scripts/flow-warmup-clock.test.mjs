@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {architectDoseIssue} from '../src/lib/wodArchitect.js'
 import {warmupRuntimePlan} from '../src/lib/warmupRuntime.js'
 import {compositeTimerConfig,validateCompositeBlocks} from '../src/lib/compositeWod.js'
 
@@ -34,7 +35,7 @@ test('timed warmup and older mixed and resumed warmup semantics are preserved',(
 
 test('free technique needs an exercise but no reps, sets, load or timed dose',()=>{
  const item={block_id:'tech',exercise_name:'Press med tom stong',coach_note:'Prøv rørsla før arbeidsvekta'}
- const block={id:'tech',format:'Eigen økt',flowPurpose:'build',minutes:10,items:[item]}
+ const block={id:'tech',format:'Eigen økt',flowPurpose:'build',minutes:'',items:[item]}
  const metcon={id:'metcon',format:'AMRAP',minutes:8,items:[{block_id:'metcon',exercise_name:'Air squat',reps:5}]}
  assert.equal(validateCompositeBlocks([block,metcon],[item,...metcon.items]),'')
  const schema=compositeTimerConfig(block).timerSettings.workout_schema
@@ -42,4 +43,13 @@ test('free technique needs an exercise but no reps, sets, load or timed dose',()
  assert.equal(schema.prep_countdown,false)
  assert.equal(schema.time_cap_seconds,null)
  assert.deepEqual(schema.items,[item])
+})
+
+test('open technique leaves dose optional without accepting invalid entries or weakening scored formats',()=>{
+ const blank={reps:'',rowValue:'',levels:{rx:{reps:'',sets:''}}}
+ assert.equal(architectDoseIssue(blank,{optionalQuantity:true}),null)
+ assert.equal(architectDoseIssue(blank,{metric:'rowing',optionalQuantity:true}),null)
+ assert(architectDoseIssue({...blank,rowValue:'-1'},{metric:'rowing',optionalQuantity:true}))
+ assert(architectDoseIssue({...blank,levels:{rx:{sets:'31'}}},{optionalQuantity:true}))
+ assert(architectDoseIssue(blank,{format:'AMRAP'}))
 })
