@@ -72,6 +72,7 @@ with sync_playwright() as pw:
  assert snapshot['death_by_extra_reps']==11,snapshot
  assert snapshot['death_by_interval_seconds']==45,snapshot
  timer.get_by_role('button',name='Før resultat',exact=True).click()
+ page.get_by_role('button',name='Samla oversikt',exact=True).click()
  expect(page.locator('[data-result-field="scoreReps"]')).to_have_value('11')
  assert not errors,errors
  print('PASS Death By Wall Ball: 3 + 11, 41 reps, 180 s, timeout 4, result carry')
