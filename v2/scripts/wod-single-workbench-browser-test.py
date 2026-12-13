@@ -92,6 +92,27 @@ with sync_playwright() as pw:
   sheet.get_by_role('button',name='Ferdig',exact=True).click()
   expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('RIR')
   assert not errors,errors
+  # Direct timing fields must accept typing without opening any popover.
+  p.get_by_role('button',name='Ny øktdel',exact=True).click()
+  setup=p.get_by_role('region',name='Oppsett for aktiv del')
+  setup.get_by_label('Format for delen').select_option('Tabata')
+  work=p.get_by_role('textbox',name='Arbeid (sek)',exact=True)
+  expect(work).to_be_visible()
+  bounds=work.bounding_box()
+  work.fill('35')
+  work.press('Enter')
+  expect(work).to_have_value('35')
+  expect(p.locator('.gg-part-number-presets[open]')).to_have_count(0)
+  assert abs(work.bounding_box()['height']-bounds['height'])<=1
+  work.fill('0')
+  expect(work).to_have_attribute('aria-invalid','true')
+  work.press('Enter')
+  expect(work).to_have_value('35')
+  p.get_by_label('Hurtigval · Arbeid (sek)',exact=True).click()
+  p.get_by_role('group',name='Hurtigval Arbeid (sek)',exact=True).get_by_role('button',name='45',exact=True).click()
+  expect(work).to_have_value('45')
+  expect(p.locator('.gg-part-number-presets[open]')).to_have_count(0)
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
   print(f'{w}×{h}: one exercise action; Repeat copies a part and New part opens inline format')
   ctx.close()
