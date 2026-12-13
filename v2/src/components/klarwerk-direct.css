@@ -72,3 +72,5 @@
 .gg-direct-row-extras>.gg-wod-exercise-notes:has(.gg-wod-exercise-notes-toggle[aria-expanded=true]){grid-column:1/-1;grid-row:3}
 .gg-direct-row-extras>.gg-wod-exercise-structure{grid-column:1/-1}
 .gg-direct-dose-row-head .gg-direct-name{padding:2px 0}
+
+.gg-direct-extra-dose{border:1px solid #526273;border-radius:8px;padding:0 8px;background:#202d3c}.gg-direct-extra-dose>summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;color:#d3dce7}.gg-direct-extra-dose-fields{display:grid;gap:8px;padding-bottom:8px}.gg-direct-dialog:has(.gg-direct-extra-dose){max-height:min(82dvh,620px)}
