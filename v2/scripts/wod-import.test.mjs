@@ -193,3 +193,15 @@ test('box RFT: unknown movement requires review instead of automatic substitutio
 test('box import must not invent missing backoff dose',()=>{
  assert.throws(()=>parseWodImport("FR Reverse Lunges\nI løpet av 17', gjer A + B:\nA. Toppsett: 6 reps (h+v) @ 1–2 RIR\nB. Backoff set: Max reps @ 1–2 RIR"),/utydelig|utydeleg/);
 });
+
+
+test('standalone RFT keeps an unspecified time cap open and recognizes a cap after round heading',()=>{
+ const catalog=[{id:'1',name:'Deadlift'}];
+ const open=parseWodImport('5 RFT:\n12 Deadlifts',catalog);
+ assert.equal(open.minutes,null);
+ assert.equal(open.rounds,5);
+ assert.equal(open.items.length,1);
+ const capped=parseWodImport("DT\n5 RFT:\n(TC: 15')\n12 Deadlifts",catalog);
+ assert.equal(capped.minutes,15);
+ assert.equal(capped.items.length,1);
+});
