@@ -281,3 +281,6 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
  min-width:44px;min-height:44px;padding:2px;white-space:nowrap;
  font-size:13px;line-height:1.15;
 }
+
+/* Complex editor: direct dosage with distinct reorder and remove actions. */
+.gg-lean-complex-step>.gg-complex-step-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.gg-complex-reps,.gg-complex-order{display:flex;align-items:center;gap:4px;min-width:0}.gg-complex-reps>.gg-floating-label-field{width:62px;min-width:0;height:48px;min-height:48px}.gg-complex-reps .gg-floating-label-control{font-size:18px;text-align:center;padding-inline:4px}.gg-complex-reps .gg-floating-label{font-size:11px}.gg-lean-complex-step .gg-complex-step-controls button{width:44px;min-width:44px;min-height:44px}.gg-complex-order .gg-complex-remove{color:#ffc4c4}.gg-lean-complex>.gg-floating-label-field{min-width:0;width:100%}
