@@ -817,12 +817,11 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     <strong>{nextAppointment?'Sjå avtaleoversikta':currentAppointment?coachAppointmentLabel(currentAppointment):calendar.error?'Ikkje henta':calendarData.clientId!==clientId?'Hentar …':'Ingen kommande time'}</strong>
     {laterAppointment&&<small>{laterAppointment.title}</small>}
    </button>
-   <div className={'gg-pt-bento-tile gg-pt-tile-review'+(activeProgram&&!reviewCount&&!pendingClientCheckin?' gg-pt-review-clear':'')}>
+   {(reviewCount>0||pendingClientCheckin)&&<div className="gg-pt-bento-tile gg-pt-tile-review">
     <div className="gg-pt-bento-eyebrow"><CheckCircle2 size={14} aria-hidden="true"/><span>TIL VURDERING</span></div>
     {reviewCount>0&&<button type="button" className="text-button" onClick={()=>followupTab('plan')}>{reviewCount} {reviewCount===1?'økt ventar':'økter ventar'} <ChevronRight size={12} aria-hidden="true"/></button>}
     {pendingClientCheckin&&<button type="button" className="text-button" onClick={()=>followupTab('status')}>Statussjekk ventar <ChevronRight size={12} aria-hidden="true"/></button>}
-    {!reviewCount&&!pendingClientCheckin&&<strong>Ingen planøkter ventar</strong>}
-   </div>
+       </div>}
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
    {[['actions','Fleire handlingar','Handlingar',Plus],['prep','Førebuing og framdrift','Førebuing',ClipboardList],['history','Progresjonar og tidlegare resultat','Progresjon',Activity]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
@@ -838,7 +837,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {overviewTool==='prep'&&<>
    <PTCoachBrief clientId={clientId} goals={clientGoals} checkins={checkins} review={nextAction.review} next={nextClientSession} hasLoadReference={previousPt.length>0} loadContextReady={calendarData.clientId===clientId&&!calendar.error} onAction={openCoachAction} busy={busy}/>
    {activeProgram&&<>
-   {nextClientSession&&<PTPreparation session={nextClientSession} references={previousPt} onReview={openResult} coachLoad/>}
+   {nextClientSession&&<PTPreparation session={nextClientSession} references={previousPt} onReview={openResult} expanded coachLoad/>}
    {hasEquivalent()&&nextAppointment&&<button type="button" className="text-button" onClick={()=>openEvidence(nextClientSession)}>Kontroller tidlegare resultat</button>}
    {!nextClientSession&&nextAction.blocked&&<p>{nextAction.blocked.flowReason}</p>}
    <div className="pt2-acta-progress" aria-label="Framdrift i kundeplan">{clientSessions.filter(s=>!['rest','information'].includes(s.session_kind)).filter(s=>showAllProgress||s.status!=='completed'||flowRow(s.id)?.flowState==='review').slice(0,showAllProgress?undefined:3).map(s=><div className="pt2-acta-progress-row" key={s.id}><span className="pt2-acta-seq">{s.sequence_no}</span><strong>{s.title}</strong><Pill tone={s.status==='completed'?'success':''}>{flowRow(s.id)?.flowState==='review'?'Til vurdering':s.status==='completed'?'Registrert':flowRow(s.id)?.flowState==='ready'?'Klar':'Låst'}</Pill>{evidenceFor(s)&&<small className="pt-plan-evidence">{evidenceFor(s).before_launch?'Før lansering: ':'Tilsvarande: '}{evidenceFor(s).title}</small>}{sessionActions(s)}</div>)}<button type="button" className="text-button" onClick={()=>setShowAllProgress(v=>!v)}>{showAllProgress?'Vis neste økter':'Vis alle økter og framdrift'}</button></div>

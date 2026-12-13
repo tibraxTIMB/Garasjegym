@@ -699,7 +699,8 @@
 .gg-live-timer .gg-live-timer__footer .gg-context-dock{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;width:100%;min-width:0}
 .gg-live-timer .gg-live-timer__footer .gg-context-dock>button{flex:1 1 38%;min-width:0;min-height:68px!important;font-size:clamp(15px,4.3vw,21px)!important;font-weight:850;line-height:1.15;white-space:normal!important;padding:8px 10px!important;justify-content:center;gap:8px}
 .gg-live-timer .gg-context-dock>button>svg{width:25px;height:25px;flex:none}
-.gg-live-timer .gg-context-dock>button.gg-live-timer__finish:not(.gg-leonardo-stop):not(.gg-dock-secondary),
+.gg-live-timer .gg-context-dock[data-state="complete"]>button.gg-live-timer__finish:not(.gg-leonardo-stop):not(.gg-dock-secondary),
+.gg-live-timer .gg-context-dock[data-prep="true"]>button.gg-live-timer__finish:not(.gg-leonardo-stop):not(.gg-dock-secondary),
 .gg-live-timer .gg-context-dock>button.gg-dock-primary,
 .gg-live-timer .gg-context-dock[data-state="paused"]>button.gg-live-timer__pause{background:#a2e7b8!important;color:#113722!important;border:1px solid #a2e7b8!important}
 .gg-live-timer .gg-context-dock>button:is(.gg-dock-secondary,.gg-leonardo-stop){flex:1 1 42%;min-height:48px!important;font-size:14px!important;background:#253138!important;color:#e5edf0!important}
@@ -710,3 +711,9 @@
  .gg-live-timer .gg-live-timer__footer .gg-context-dock>button{min-height:52px!important;font-size:15px!important;padding:5px 8px!important}
  .gg-live-timer .gg-live-timer__footer .gg-context-dock>button:is(.gg-dock-secondary,.gg-leonardo-stop){min-height:44px!important;font-size:13px!important}
 }
+
+/* Early finish is secondary; green signifies actual completion or deliberate unscored prep. */
+.gg-live-timer .gg-context-dock:is([data-state="running"],[data-state="paused"]):not([data-prep="true"])>button.gg-live-timer__finish:not(.gg-leonardo-stop):not(.gg-dock-secondary){background:#253138!important;color:#ffe1ac!important;border:1px solid #a17d46!important}
+.gg-live-timer .gg-context-dock[data-state="complete"]>button.gg-live-timer__finish{min-height:68px!important;font-size:clamp(17px,4vw,23px)!important}
+.gg-live-timer .gg-context-dock>button:focus-visible,.gg-live-timer .gg-timer-work-actions>button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
+@media(orientation:landscape) and (max-height:480px){.gg-live-timer .gg-context-dock[data-state="complete"]>button.gg-live-timer__finish{min-height:52px!important;font-size:18px!important}}

@@ -251,8 +251,10 @@ test('MEISTERWERK: one contextual action, explicit client switch and guarded mut
  assert.ok(source('../src/components/PTCustomerWorklist.jsx').includes('onClick={()=>onOpen(m.id,'))
  assert.ok(studio.includes('if(id&&(verifiedRosterScope!==rosterScope||!members.some(m=>m.id===id)))return'))
  assert.match(studio,/await action\(\); await load\(true\)/)
- assert.match(prep,/\(opened\|\|expanded\)&&<PreparationDetails/)
- assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf('useInventoryCapacity(items'))
+ assert.match(prep,/opened&&<PreparationDetails/)
+ assert.match(prep,/if\(expanded\)return <section/)
+ assert.doesNotMatch(prep,/useInventoryCapacity|InventoryNotes|Lastmeister/)
+ assert.ok(prep.indexOf('function PreparationDetails')<prep.indexOf("supabase.rpc('get_pt_wod_result'"))
 })
 
 test('member plan list uses only their active unarchived plan and keeps skill progress separate', () => {
@@ -286,6 +288,7 @@ test('PT overview keeps pending plan reviews and check-ins independently actiona
  const tile=studio.slice(studio.indexOf('TIL VURDERING</span>'),studio.indexOf('className="gg-pt-bento-tools"'))
  assert.match(tile,/\{reviewCount>0&&<button[^>]*onClick=\{\(\)=>followupTab\('plan'\)\}/)
  assert.match(tile,/\{pendingClientCheckin&&<button[^>]*onClick=\{\(\)=>followupTab\('status'\)\}/)
- assert.match(tile,/\{!reviewCount&&!pendingClientCheckin&&<strong>/)
+ assert.match(studio,/\{\(reviewCount>0\|\|pendingClientCheckin\)&&<div className="gg-pt-bento-tile gg-pt-tile-review"/)
+ assert.doesNotMatch(tile,/Ingen planøkter ventar/)
  assert.doesNotMatch(tile,/reviewCount>0&&nextAppointment/)
 })

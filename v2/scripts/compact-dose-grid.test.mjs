@@ -82,3 +82,11 @@ test('warmup legacy dual dose displays prescribed reps without altering stored t
 });
 
 test('editing one warmup quantity clears conflicting quantities identically for all dose views',()=>{const item={...row({name:'Shoulder pass-through'},{reps:'6',durationSeconds:'45'},'time'),prep:true};const reps=compactDoseRows([item],'rx')[0].cells[0];assert.deepEqual(reps.patch('8'),{reps:'8',durationSeconds:'',distanceMeters:'',calories:''});const timed=compactDoseRows([{...item,dose:{reps:'',durationSeconds:'45'}}],'scaled')[0].cells[0];assert.deepEqual(timed.patch('60'),{reps:'',durationSeconds:'60',distanceMeters:'',calories:''});assert.equal(item.dose.durationSeconds,'45');});
+
+import {dosePresentation} from '../src/lib/compactDoseRows.js'
+test('Format intelligence: fixed/max reps only for repetition-based interval movements',()=>{
+ for(const metric of ['rowing','distance','time','calories']){const item={...row({repsMode:'amrap'},{durationSeconds:'30',distanceMeters:'50',calories:'10'},metric),format:'Tabata',timed:true};const p=dosePresentation(item);assert.equal(p.timedReps,false,metric);assert.equal(p.amrap,false,metric);const result=compactDoseRows([item],'rx')[0];assert.equal(result.timedReps,false);assert.equal(result.amrap,false);assert.equal(result.cells.some(c=>c.id==='reps'),false)}
+ for(const format of ['Tabata','Intervall','Stasjonssirkel']){const item={...row({repsMode:'amrap'},{reps:'10'},'height',{height:true}),format,timed:true};const result=compactDoseRows([item],'rx')[0];assert.equal(result.timedReps,true);assert.equal(result.amrap,true);assert.equal(result.cells.some(c=>c.id==='reps'),false);assert.ok(compactDoseRows([{...item,ex:{...item.ex,repsMode:'fixed'}}],'rx')[0].cells.some(c=>c.id==='reps'))}
+ for(const format of ['AMRAP','For Time','EMOM','Strength','Superset','Chipper','Eigen økt','Death By']){const item={...row({repsMode:'fixed'},{reps:'10'}),format,timed:false};const result=compactDoseRows([item],'rx')[0];assert.equal(result.timedReps,false);assert.equal(result.cells.some(c=>c.id==='reps'),format!=='Death By')}
+ const warmup={...row({}, {reps:'6',durationSeconds:'30'},'time'),prep:true,timed:true};assert.equal(dosePresentation(warmup).timedReps,true)
+})
