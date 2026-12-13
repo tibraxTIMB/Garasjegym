@@ -89,13 +89,13 @@ function DesktopDoseCell({cell,label,onCommit,onCancel,invalid}){
 }
 
 /** A real text field, not a button that opens a separate editor. */
-function InlineDoseInput({cell,label,onCommit}){
+export function InlineDoseInput({cell,label,onCommit}){
  const [draft,setDraft]=useState(cell.value),[invalid,setInvalid]=useState(false),original=useRef(cell.value),cancel=useRef(false),editing=useRef(false)
  useEffect(()=>{if(!editing.current){setDraft(cell.value);original.current=cell.value;setInvalid(false)}},[cell.value])
  const normalize=value=>String(value).trim().replace(',','.').replace(/[–—]/g,'-')
  const valid=value=>cell.id==='reps'&&parseRoundReps(value).length>0||doseKeyAllowed(value,cell)
  function commit(value){const v=normalize(value);if(!valid(v)){setInvalid(true);return false}if(v!==original.current){onCommit(v);original.current=v}setDraft(v);setInvalid(false);return true}
  function finish(){editing.current=false;if(cancel.current){cancel.current=false;return}if(!commit(draft)){setDraft(original.current);setInvalid(false)}}
- function keys(e){if(e.key==='Escape'){e.preventDefault();cancel.current=true;setDraft(original.current);setInvalid(false);e.currentTarget.blur();return}if(e.key!=='Enter'||e.nativeEvent.isComposing)return;e.preventDefault();if(!commit(draft))return;const el=e.currentTarget;const inputs=Array.from(el.closest('.gg-compact-dose-grid')?.querySelectorAll('input[data-inline-dose]')||[]);const next=inputs[inputs.indexOf(el)+(e.shiftKey?-1:1)];if(next){next.focus();next.select()}else el.blur()}
+ function keys(e){if(e.key==='Escape'){e.preventDefault();cancel.current=true;setDraft(original.current);setInvalid(false);e.currentTarget.blur();return}if(e.key!=='Enter'||e.nativeEvent.isComposing)return;e.preventDefault();if(!commit(draft))return;const el=e.currentTarget;const inputs=Array.from(el.closest('.gg-compact-dose-grid,.gg-direct-editor')?.querySelectorAll('input[data-inline-dose]')||[]).filter(node=>node.getClientRects().length&&!node.disabled);const next=inputs[inputs.indexOf(el)+(e.shiftKey?-1:1)];if(next){next.focus();next.select()}else el.blur()}
  return <FloatingLabelInput type="text" className="gg-compact-cell gg-floating-cell" inputClassName="gg-inline-dose-input" label={cell.label} accessibleLabel={label} data-inline-dose="true" aria-invalid={invalid} inputMode={cell.pattern?'text':cell.decimal?'decimal':'numeric'} enterKeyHint="next" autoComplete="off" spellCheck={false} value={draft.replace('.',',')} placeholder="–" onFocus={e=>{editing.current=true;original.current=cell.value;e.currentTarget.select()}} onChange={e=>{const value=normalize(e.target.value);setDraft(value);setInvalid(!doseKeyAllowed(value,cell,{partial:true})&&!(cell.id==='reps'&&/^\d+(?:-\d*)*$/.test(value)))}} onBlur={finish} onKeyDown={keys}/>
 }
