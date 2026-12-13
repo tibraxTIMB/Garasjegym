@@ -1,6 +1,6 @@
 """Actual mobile WOD builder -> catalogue -> keypad -> saved plan payload. Synthetic only."""
 import json,re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 BASE='http://127.0.0.1:4173'
 with sync_playwright() as pw:
  browser=pw.chromium.launch(headless=True)
@@ -101,7 +101,10 @@ with sync_playwright() as pw:
   page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
   assert not page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
   assert rows.count()==2
-  page.locator('.gg-workspace-save-actions').get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
+  expect(page.locator('.gg-workspace-save-actions').get_by_role('button',name='Lagra for Testmedlem',exact=True)).to_have_count(0)
+  page.get_by_role('button',name='Sjå WOD',exact=True).click()
+  expect(page.get_by_role('region',name='Gjennomgang av WOD')).to_be_visible()
+  page.get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
   try:
    page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0",timeout=10000)
   except Exception:

@@ -282,5 +282,13 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
  font-size:13px;line-height:1.15;
 }
 
+.gg-death-by-input-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}.gg-death-by-input-pair>.gg-floating-label-field{height:52px;min-width:0}.gg-death-by-input-pair .gg-floating-label-control{padding:17px 8px 3px!important;border:0!important;background:transparent!important;min-height:0!important}.gg-death-by-input-pair .gg-floating-label{display:block!important;white-space:nowrap!important}
+
+.gg-studio-v2 .gg-studio-name{align-items:center}.gg-studio-v2 .gg-studio-name .gg-floating-label-field>.gg-floating-label{display:block;min-width:0}.gg-studio-v2 .gg-studio-name .gg-floating-label-field>.gg-floating-label-control{padding:17px 8px 3px!important;min-height:0!important;background:transparent!important;border:0!important}.gg-studio-name .gg-floating-label-control::placeholder{color:transparent}
+
+/* The mobile workbench has one primary forward action; save actions live in review. */
+.gg-studio-v2 .gg-workspace-save-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}.gg-studio-v2 .gg-workspace-save-actions>.primary-button{width:100%;min-height:48px;justify-content:center}.gg-studio-v2 .gg-lean-setup-secondary{margin-block:4px 0}.gg-studio-v2 .gg-warmup-compact{margin-bottom:6px!important}
+
+
 /* Complex editor: direct dosage with distinct reorder and remove actions. */
 .gg-lean-complex-step>.gg-complex-step-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.gg-complex-reps,.gg-complex-order{display:flex;align-items:center;gap:4px;min-width:0}.gg-complex-reps>.gg-floating-label-field{width:62px;min-width:0;height:48px;min-height:48px}.gg-complex-reps .gg-floating-label-control{font-size:18px;text-align:center;padding-inline:4px}.gg-complex-reps .gg-floating-label{font-size:11px}.gg-lean-complex-step .gg-complex-step-controls button{width:44px;min-width:44px;min-height:44px}.gg-complex-order .gg-complex-remove{color:#ffc4c4}.gg-lean-complex>.gg-floating-label-field{min-width:0;width:100%}

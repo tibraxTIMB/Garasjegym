@@ -1,11 +1,21 @@
-import FloatingDoseField from './FloatingDoseField.jsx'
+import {useState} from 'react'
+import FloatingLabelInput from './FloatingLabelInput.jsx'
+import {doseKeyAllowed} from '../lib/compactDoseRows.js'
 import {COMPOSITE_INTERVAL_FORMATS} from '../lib/compositeWod.js'
 import {isEmomFormat,emomIntervalSeconds} from '../lib/wodEngine.js'
 import {compositeAuthoringEmomIssue} from '../lib/builderEmomTiming.js'
 import './wod-exercise-notes.css'
 
-export function PartNumberField({label,value,min=0,max=600,presets,decimal=false,onChange}){
- return <FloatingDoseField cellMode selected label={label} field={{id:'part-number',min,max,decimal}} value={value??''} presetValues={presets} onCommit={onChange}/>
+export function PartNumberField({label,value,min=0,max=600,presets,decimal=false,allowEmpty=false,onChange}){
+ const [draft,setDraft]=useState(null)
+ const shown=draft??String(value??'')
+ const normalize=v=>String(v).replace(',','.')
+ const valid=v=>v===''?allowEmpty:doseKeyAllowed(v,{id:'part-number',max,decimal})&&Number(v)>=min
+ const commit=v=>{const normalized=normalize(v);if(valid(normalized))onChange(normalized);setDraft(null)}
+ return <div className="gg-part-number-field">
+  <FloatingLabelInput label={label} type="text" inputMode={decimal?'decimal':'numeric'} value={shown} aria-invalid={draft!==null&&shown!==''&&!valid(normalize(shown))?true:undefined} onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)} onBlur={()=>{if(draft!==null)commit(draft)}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/>
+  {!!presets?.length&&<details className="gg-part-number-presets"><summary aria-label={'Hurtigval · '+label}>Hurtigval</summary><div role="group" aria-label={'Hurtigval '+label}>{presets.map(String).filter(valid).map(v=><button key={v} type="button" onClick={e=>{commit(v);e.currentTarget.closest('details').open=false}}>{v}</button>)}</div></details>}
+ </div>
 }
 
 // Preserve the existing minute-based storage and whole-second EMOM validation.
