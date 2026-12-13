@@ -158,6 +158,11 @@ with sync_playwright() as pw:
   detail=p.get_by_role('dialog',name='Dosering · Wall Ball Shot')
   expect(detail.get_by_role('textbox',name='Reps',exact=True)).to_have_count(0)
   detail.get_by_role('button',name='Ferdig',exact=True).click()
+  p.get_by_role('button',name='Sjå WOD',exact=True).click()
+  review=p.get_by_role('region',name='Gjennomgang av WOD')
+  expect(review).to_contain_text('5 → 10 → 15 → 20 → 25')
+  expect(review).not_to_contain_text('10 reps')
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_be_visible()
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
   p.screenshot(path=str(OUT/f'death-by-5-5-45-{w}x{h}.png'),full_page=True)
