@@ -13,11 +13,11 @@ export const DOSE_QUICK_VALUES={
 }
 export const formatDoseValue=value=>String(value??'').replace(/(\d)-(\d)/g,'$1–$2').replace('.',',')
 
-export default function FloatingDoseField({label,field,value='',selected=false,onCommit}){
+export default function FloatingDoseField({label,field,value='',selected=false,onCommit,cellMode=false,context='',allowEmpty=false}){
  const id=useId(),trigger=useRef(null),panel=useRef(null)
  const [open,setOpen]=useState(false),[custom,setCustom]=useState(false),[draft,setDraft]=useState('')
  const normalized=String(value??'')
- const presets=(DOSE_QUICK_VALUES[field.id]||[]).filter(v=>doseKeyAllowed(v,field))
+ const presets=(DOSE_QUICK_VALUES[field.id]||DOSE_QUICK_VALUES[field.id.startsWith('height')?'height':'']||[]).filter(v=>doseKeyAllowed(v,field))
  function position(){
   const a=trigger.current?.getBoundingClientRect(),p=panel.current
   if(!a||!p)return
@@ -36,14 +36,14 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
  }
  function show(){
   if(open){dismiss();return}
-  setDraft(selected?normalized:'');setCustom(false)
+  setDraft(selected?normalized:'');setCustom(cellMode&&!presets.length)
   const p=panel.current
   if(p?.showPopover)p.showPopover()
   else if(p)p.hidden=false
   setOpen(true);requestAnimationFrame(position)
  }
  function commit(v){
-  if(v===''||!doseKeyAllowed(v,field))return
+  if((v===''&&!allowEmpty)||!doseKeyAllowed(v,field))return
   onCommit(v);dismiss();trigger.current?.focus({preventScroll:true})
  }
  function key(k){
@@ -60,17 +60,17 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
   return()=>{document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position)}
  },[open])
  useEffect(()=>{if(open)requestAnimationFrame(position)},[custom,open])
- return <div className="gg-floating-dose-option">
-  <button ref={trigger} type="button" className="gg-floating-dose-trigger" aria-label={label} aria-pressed={selected} aria-expanded={open} aria-controls={id} data-filled={selected&&normalized!==''} data-editing={open} onClick={show}>
-   <span>{label}</span>{(open||selected&&normalized!=='')&&<strong>{formatDoseValue(open?draft:normalized)||'–'}</strong>}
+ return <div className={'gg-floating-dose-option'+(cellMode?' gg-floating-dose-cell':'')}>
+  <button ref={trigger} type="button" className="gg-floating-dose-trigger" aria-label={context?context+' · '+label:label} aria-pressed={cellMode?undefined:selected} aria-expanded={open} aria-controls={id} data-filled={selected&&normalized!==''} data-editing={open} onClick={show}>
+   <span>{label}</span>{(cellMode||open||selected&&normalized!=='')&&<strong>{formatDoseValue(open?draft:normalized)||'–'}</strong>}
   </button>
-  <div ref={panel} id={id} popover="manual" className="gg-floating-dose-popover" role="group" aria-label={'Hurtigval '+label} hidden={!open&&typeof HTMLElement!=='undefined'&&!('showPopover' in HTMLElement.prototype)}>
-   <header><strong>{label}</strong><button type="button" aria-label={'Lukk '+label} onClick={dismiss}>×</button></header>
+  <div ref={panel} id={id} popover="manual" className={'gg-floating-dose-popover'+(cellMode?' gg-floating-dose-cell-panel':'')} role="group" aria-label={'Hurtigval '+label} hidden={!open&&typeof HTMLElement!=='undefined'&&!('showPopover' in HTMLElement.prototype)}>
+   <header><strong>{label}{context&&<small>{context}</small>}</strong><button type="button" aria-label={'Lukk '+label} onClick={dismiss}>×</button></header>
    {!custom?<div className="gg-floating-dose-quick">{presets.map(v=><button type="button" key={v} aria-pressed={selected&&normalized===v} onClick={()=>commit(v)}>{formatDoseValue(v)}</button>)}<button type="button" onClick={()=>{setDraft('');setCustom(true)}}>Eige</button></div>:<>
     <output aria-label={label+' verdi'}>{formatDoseValue(draft)||'–'}</output>
     <div className="gg-floating-dose-quick">{['1','2','3','4','5','6','7','8','9',field.pattern?'-':field.decimal?'.':'C','0','⌫'].map(k=><button type="button" key={k} onClick={()=>key(k)}>{k}</button>)}</div>
     <button type="button" className="gg-floating-dose-done" disabled={!draft||!doseKeyAllowed(draft,field)} onClick={()=>commit(draft)}>Ferdig</button>
-   </>}
+   </>}{allowEmpty&&normalized!==''&&<button type="button" className="gg-floating-dose-clear" onClick={()=>commit('')}>Tøm felt</button>}
   </div>
  </div>
 }
