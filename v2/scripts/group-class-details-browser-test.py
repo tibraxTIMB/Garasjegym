@@ -26,7 +26,7 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
     booking={"id":uid(5),"class_id":uid(3),"member_id":actor,"status":"confirmed","attendance_status":None}
     counts_broken=cancel_mode=="count-unavailable"
     mine_broken=cancel_mode=="own-unavailable"
-    if counts_broken:booking["status"]="cancelled"
+    if counts_broken or cancel_mode in ("no-receipt","bad-receipt","missing-id"):booking["status"]="cancelled"
     off,errors,writes,attempts,reads=[],[],[],[],[]
     def route(r):
         req=r.request;url=urlparse(req.url);name=url.path.rsplit("/",1)[-1];q=parse_qs(url.query)
@@ -42,8 +42,18 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
         if req.method=="POST" and name=="get_member_workout_leaderboard":return reply([])
         if req.method=="POST" and name=="book_class":
             assert not staff and req.post_data_json=={"p_class_id":uid(3)}
+            if cancel_mode=="no-receipt":
+                attempts.append("book")
+                return reply([])
+            if cancel_mode=="bad-receipt":
+                attempts.append("book")
+                booking["status"]="waitlist"
+                return reply([{"booking_id":booking["id"],"booking_status":"unknown"}])
+            if cancel_mode=="missing-id":
+                attempts.append("book")
+                return reply([{"booking_status":"confirmed"}])
             status="waitlist" if cancel_mode=="count-unavailable" else "confirmed"
-            booking["status"]=status;writes.append("book");return reply([{"booking_status":status}])
+            booking["status"]=status;writes.append("book");return reply([{"booking_id":booking["id"],"booking_status":status}])
         if req.method=="POST" and name=="cancel_class" and cancel_mode=="staff-rejected":
             assert staff and req.post_data_json["p_class_id"]==uid(3)
             attempts.append("cancel-class");return reply({"message":"Prøveavslag: kan ikkje avlysa timen."},403)
@@ -82,6 +92,21 @@ def test(browser,size,staff,baseline=False,cancel_mode="success"):
     card=page.get_by_role("button",name="Opne detaljar for Trening, liten test av kapasitet.")
     card.click()
     sheet=page.get_by_role("dialog",name="Detaljar om gruppetime")
+    if cancel_mode in ("no-receipt","bad-receipt","missing-id"):
+        original_read_count=len(reads)
+        sheet.get_by_role("button",name="Meld på denne timen",exact=True).click()
+        expect(sheet.get_by_role("alert")).to_have_text("Fekk ikkje stadfesting på påmeldinga. Sjekk status før du prøver igjen.")
+        expect(page.get_by_text("Du er påmeld. Påmeldinga er lagra.",exact=True)).to_have_count(0)
+        if cancel_mode=="bad-receipt":
+            expect(sheet.get_by_text("Du står på venteliste",exact=True)).to_be_visible()
+            expect(sheet.get_by_role("button",name="Meld deg av")).to_be_enabled()
+        else:
+            expect(sheet.get_by_role("button",name="Meld på denne timen",exact=True)).to_be_enabled()
+        assert len(reads)>original_read_count and attempts==["book"] and not writes,(reads,attempts,writes)
+        assert not errors and not off,(errors,off)
+        print(size,cancel_mode,"PASS no false receipt, authoritative refresh, one attempt",flush=True)
+        cx.close()
+        return
     if cancel_mode in ("count-unavailable","own-unavailable"):
         if counts_broken:
             expect(sheet.get_by_text("Tal på påmelde ukjent")).to_be_visible()
@@ -173,5 +198,8 @@ if __name__=="__main__":
         else:
             for size,staff,mode in [((320,568),True,"success"),((390,844),True,"staff-rejected"),((390,844),False,"success"),((390,844),False,"zero"),((390,844),False,"rejected"),((1280,900),True,"success")]:test(b,size,staff,cancel_mode=mode)
             for mode in ("count-unavailable","own-unavailable"):
+                for size in ((390,844),(1280,900)):
+                    test(b,size,False,cancel_mode=mode)
+            for mode in ("no-receipt","bad-receipt","missing-id"):
                 for size in ((390,844),(1280,900)):
                     test(b,size,False,cancel_mode=mode)
