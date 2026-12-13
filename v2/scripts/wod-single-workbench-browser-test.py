@@ -128,8 +128,12 @@ with sync_playwright() as pw:
   expect(p.locator('.gg-part-number-presets[open]')).to_have_count(0)
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   assert not errors,errors
-  # Exact reported Death By scenario, separate clean builder.
-  p.goto(BASE+'/ui-audit.html?scenario=audit-builder-warmup&screen=builder')
+  # Exact reported Death By scenario: a fresh context, not the persisted composite draft.
+  ctx.close()
+  ctx=browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True)
+  ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(BASE+'/') else r.abort())
+  p=ctx.new_page();errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
+  p.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder')
   formats=p.locator('.gg-format-wizard')
   formats.get_by_role('button',name='Fleire format',exact=False).click()
   formats.get_by_role('button',name='Death By',exact=True).click()
