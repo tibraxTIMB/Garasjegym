@@ -61,3 +61,14 @@
 .gg-direct-dose-cells .gg-floating-dose-trigger>strong{font-size:18px;line-height:1.2;max-width:100%;overflow-wrap:anywhere}
 
 .gg-direct-part-tools,.gg-direct-wod-notes{border:0;background:transparent;color:#c5d2dc;padding:2px 0}.gg-direct-part-tools>summary,.gg-direct-wod-notes>summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px}.gg-direct-wod-notes label{display:grid;gap:4px;font-size:13px;margin:5px 0}.gg-direct-wod-notes textarea{width:100%;min-height:52px;box-sizing:border-box;background:#233143;border:1px solid #566477;color:inherit;border-radius:8px;padding:8px;font:inherit}.gg-direct-add:not(.gg-direct-secondary-add){border:1px solid #6d8493;background:#233647;color:#f0f5f8;border-radius:8px;justify-content:center;min-height:48px;margin-top:5px}.gg-direct-secondary-add{font-size:12px!important;color:#b9c7d1!important}.gg-direct-dialog footer button{background:#263b49!important;color:#f3f5f7!important;border:1px solid #617484}.gg-dose-row-extras{grid-column:1/-1;min-width:0}
+
+/* Keep optional actions in one secondary row rather than three full-width rows.
+   Expanded notes/structure get their own space only when explicitly opened. */
+.gg-direct-dose-row{gap:4px;padding:6px 0}
+.gg-direct-row-extras{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start}
+.gg-direct-row-extras>.gg-wod-exercise-choices{grid-column:1/-1;grid-row:1}
+.gg-direct-row-extras>.gg-wod-exercise-notes{grid-column:1;grid-row:2;min-width:0}
+.gg-direct-row-extras>.gg-direct-minor{grid-column:2;grid-row:2;min-height:44px;white-space:nowrap}
+.gg-direct-row-extras>.gg-wod-exercise-notes:has(.gg-wod-exercise-notes-toggle[aria-expanded=true]){grid-column:1/-1;grid-row:3}
+.gg-direct-row-extras>.gg-wod-exercise-structure{grid-column:1/-1}
+.gg-direct-dose-row-head .gg-direct-name{padding:2px 0}
