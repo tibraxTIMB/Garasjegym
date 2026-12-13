@@ -69,8 +69,8 @@ test('RX, Scaled and Foundation are directly editable; legacy intermediate is no
   for (const [value,label] of [['none','Ikkje oppgitt'],['kg','Kg'],['percent','% av 1RM'],['rir','RIR'],['bodyweight','Kroppsvekt']]) {
     assert.ok(loadChoice.includes('{value:"'+value+'",label:"'+label+'"}'),value)
   }
-  assert.match(quick, /<FloatingDoseField label="RIR"[^\n]*onCommit=\{v=>update\(\{loadMode:'rir',rirRange:v,rir:''\}\)\}/)
-  assert.match(quick, /<FloatingDoseField label="% av 1RM"[^\n]*onCommit=\{v=>update\(\{loadMode:'percent',percent1rm:v\}\)\}/)
+  assert.match(quick, /<InlineDoseInput label="RIR"[^\n]*onCommit=\{v=>update\(\{loadMode:'rir',rirRange:v,rir:''\}\)\}/)
+  assert.match(quick, /<InlineDoseInput label="% av 1RM"[^\n]*onCommit=\{v=>update\(\{loadMode:'percent',percent1rm:v\}\)\}/)
   assert.match(quick, /!compact&&fields.load&&dose.loadMode==='rir'&&<label>/)
   const dna=readFileSync(new URL('../src/components/DesignDNA.jsx', import.meta.url),'utf8')
   const choice=dna.slice(dna.indexOf('export function DnaChoice'),dna.indexOf('export function DnaSheetHandle'))
