@@ -3,7 +3,10 @@
 import {isValidRirTarget} from './compositeWod.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 export function compactDoseRows(items,level){
- return items.map(({ex,dose:d={},metric,fields={},timed,strength})=>{
+ return items.map(({ex,dose:d={},metric:defaultMetric,fields={},timed,strength,prep=false})=>{
+  // Saved warmup items can contain both a suggested time and prescribed reps.
+  // Match direct editor precedence, without mutating the saved prescription.
+  const metric=prep&&defaultMetric==='time'&&Number(d.reps)>0?null:defaultMetric
   const cells=[]
   const add=(id,label,value,patch,{decimal=false,kind='level',max=100000,pattern=false}={})=>cells.push({id,label,value:String(value??''),patch,decimal,kind,max,...(pattern?{pattern}: {})})
   if(ex.is_rest)add('pause','Pause (sek)',ex.pauseSeconds||'30',v=>({pauseSeconds:v}),{kind:'item',max:3600})
