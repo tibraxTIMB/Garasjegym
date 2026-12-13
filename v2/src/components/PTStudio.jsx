@@ -818,7 +818,9 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    </button>
    <div className={'gg-pt-bento-tile gg-pt-tile-review'+(activeProgram&&!reviewCount&&!pendingClientCheckin?' gg-pt-review-clear':'')}>
     <div className="gg-pt-bento-eyebrow"><CheckCircle2 size={14} aria-hidden="true"/><span>TIL VURDERING</span></div>
-    {reviewCount>0&&nextAppointment?<button type="button" className="text-button" onClick={()=>followupTab('plan')}>{reviewCount} {reviewCount===1?'økt ventar':'økter ventar'} <ChevronRight size={12} aria-hidden="true"/></button>:pendingClientCheckin?<button type="button" className="text-button" onClick={()=>followupTab('status')}>Statussjekk ventar <ChevronRight size={12} aria-hidden="true"/></button>:<strong>{reviewCount?reviewCount+(reviewCount===1?' økt ventar':' økter ventar'):'Ingen planøkter ventar'}</strong>}
+    {reviewCount>0&&<button type="button" className="text-button" onClick={()=>followupTab('plan')}>{reviewCount} {reviewCount===1?'økt ventar':'økter ventar'} <ChevronRight size={12} aria-hidden="true"/></button>}
+    {pendingClientCheckin&&<button type="button" className="text-button" onClick={()=>followupTab('status')}>Statussjekk ventar <ChevronRight size={12} aria-hidden="true"/></button>}
+    {!reviewCount&&!pendingClientCheckin&&<strong>Ingen planøkter ventar</strong>}
    </div>
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
