@@ -145,11 +145,52 @@ def four_amrap(page):
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
 
 
+
+def technique_part(page):
+    def exercise(name):
+        button(page,"Legg til øving").tap()
+        picker=page.get_by_role("region",name="Vel øvingar til WOD")
+        picker.get_by_role("searchbox").fill(name)
+        picker.get_by_role("searchbox").press("Enter")
+        picker.locator(".wod-exercise-card").filter(has=page.get_by_text(name,exact=True)).locator(".wod-add-button").tap()
+        picker.locator(".wod-library-ok-top").tap()
+    page.get_by_placeholder("Namn på WOD",exact=True).fill("Fri teknikk")
+    button(page,"AMRAP").tap()
+    button(page,"AMRAP-tid · endra tid").tap()
+    button(page.get_by_role("group",name="Hurtigval i min"),"4").tap()
+    exercise("Front Squat")
+    button(page,"Ny øktdel").tap()
+    page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("Teknikkøving")
+    exercise("Power Clean")
+    exercise("Dumbbell Hang Clean")
+    timeline=page.get_by_role("navigation",name="Delar i WOD-en")
+    expect(button(timeline,"Del B · Teknikkøving")).to_have_attribute("aria-pressed","true")
+    free=page.get_by_role("region",name="Teknikkøving utan doseringskrav")
+    expect(free).to_contain_text("Power Clean")
+    expect(free).to_contain_text("Dumbbell Hang Clean")
+    expect(page.locator(".gg-compact-dose-grid")).to_have_count(0)
+    button(page,"Sjå WOD").tap()
+    panel=page.locator("details").filter(has=page.get_by_text("Lagra øktdelar som eigne WOD-ar",exact=True))
+    panel.locator("summary").tap()
+    button(panel,"Vel alle").tap()
+    button(panel,"Lagra valde privat").tap()
+    expect(page.get_by_role("status").filter(has_text="2 private WOD-kopiar lagra. Originalen er uendra.")).to_be_visible()
+    rows=page.evaluate("JSON.parse(sessionStorage.getItem('gg.audit.wod-copies'))")[0]
+    assert len(rows)==2,rows
+    normal,technique=rows
+    assert normal["format"]=="AMRAP"
+    schema=technique["timer_settings"]["workout_schema"]
+    assert schema["flowPurpose"]=="build" and schema["flowReporting"]=="done" and schema["technique_practice"]
+    assert [item["exercise_name"] for item in schema["items"]]==["Power Clean","Dumbbell Hang Clean"]
+    assert all(item["reps"] is None and item["load_kg"] is None and item["levels"]["rx"]["reps"]=="" for item in schema["items"])
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         chrome=os.environ.get("CHROMIUM_PATH")
         browser=pw.chromium.launch(headless=True,**({"executable_path":chrome,"args":["--no-sandbox","--disable-dev-shm-usage"]} if chrome else {}))
-        for width,height,journey in [(390,844,run),(768,1024,run),(320,640,four_amrap),(390,844,four_amrap),(768,1024,four_amrap)]:
+        for width,height,journey in [(390,844,run),(768,1024,run),(320,640,four_amrap),(390,844,four_amrap),(768,1024,four_amrap),(390,844,technique_part)]:
             context=browser.new_context(viewport={"width":width,"height":height},locale="nn-NO",has_touch=True,service_workers="block")
             external=[]; errors=[]
             def local_only(route):

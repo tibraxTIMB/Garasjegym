@@ -156,6 +156,7 @@ export function compositeTimerConfig(block) {
   part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
+  ...(current.technique_practice===true?{technique_practice:true,flowPurpose:'build',flowReporting:'done'}:{}),
   format:current.format,
   include_final_rest:interval&&current.includeFinalRest===true,
   planned_for_time_rounds:plannedRounds,
