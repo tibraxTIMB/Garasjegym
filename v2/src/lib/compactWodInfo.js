@@ -1,6 +1,18 @@
 // LIBRARIUM Kompakt: derive card information on read, never duplicate WOD data.
 import {cardParts} from './wodCard.js'
 import {muscleProfile} from './muscleProfile.js'
+import shippedCatalogue from '../../supabase/catalog/exercise_catalogue_manifest_sturmKopf_feuer_1_1.json' with {type:'json'}
+const catalogKey=value=>String(value||'').trim().toLowerCase().replace(/\s+/g,' ')
+const knownGear=new Map()
+for(const row of shippedCatalogue.exercises){
+ const key=catalogKey(row.name)
+ const gear=String(row.equipment||'').trim()
+ if(!key||!gear)continue
+ if(knownGear.has(key)&&knownGear.get(key)!==gear)knownGear.set(key,null)
+ else if(!knownGear.has(key))knownGear.set(key,gear)
+}
+const gearFor=item=>String(item?.equipment||'').trim()||knownGear.get(catalogKey(item?.exercise_name||item?.name))||''
+
 const unique=values=>[...new Set(values)]
 const REGIONS=[['Bryst',['chest']],['Skuldrer',['frontDelts','sideDelts','rearDelts','rotatorCuff']],['Rygg',['lats','upperBack','lowerBack']],['Armar',['biceps','triceps','forearms']],['Kjerne',['abs','obliques']],['Hofte',['glutes','adductors','abductors','hipFlexors']],['Bein',['quads','hamstrings','calves']]]
 const regions=muscles=>REGIONS.filter(([,keys])=>keys.some(k=>muscles.includes(k))).map(([label])=>label)
@@ -27,7 +39,7 @@ export function compactGear(items=[]){
  const add=x=>{if(x&&!result.has(x.key))result.set(x.key,x)}
  for(const item of items){
   if(item.is_rest)continue
-  for(const raw of [item.equipment,...(item.complex_steps||[]).map(x=>x.equipment)]){
+  for(const raw of [gearFor(item),...(item.complex_steps||[]).map(gearFor)]){
    for(const group of String(raw||'').split(/[,;+]/)){
     // Known compound equipment means both. Slash elsewhere is an unresolved alternative.
     const s=group.trim()
@@ -56,4 +68,15 @@ export function compactWodInfo(wod){
  const formats=unique(formatNames).map(f=>{const count=formatNames.filter(x=>x===f).length;return count>1?count+' × '+f:f}).join(' · ')
  const minutes=Number(wod.duration_minutes)
  return {formats:formats||wod.format||'Økt',minutes:Number.isFinite(minutes)&&minutes>0?minutes:null,names,primary:regions(profile.primary),secondary:regions(profile.secondary),unknown:profile.unknown,mobility:profile.mobility>0&&profile.mobility===profile.known,gear:compactGear(all)}
+}
+
+// A card's action label names the WOD. Keep the optional synopsis separate.
+export function compactWodDescription(info,{daily=false,privateWod=false,benchmark=false,planned=false}={}){
+ const statuses=[daily?'Dagens WOD':null,privateWod?'Upublisert':null,planned?'Treningsplan':null,benchmark?'Benchmark':null]
+ const zones=info.primary?.slice(0,3)
+ const gear=info.gear?.slice(0,4).map(x=>x.label)
+ return [...statuses,info.formats,info.minutes!=null?info.minutes+' minutt':null,
+  zones?.length?'Muskelområde: '+zones.join(', '):info.mobility?'Mobilitet':null,
+  gear?.length?'Utstyr: '+gear.join(', ')+(info.gear.length>gear.length?', og '+(info.gear.length-gear.length)+' til':''):null
+ ].filter(Boolean).join('. ') + '.'
 }

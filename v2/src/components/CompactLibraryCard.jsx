@@ -1,4 +1,5 @@
-import {compactWodInfo} from '../lib/compactWodInfo.js'
+import {useId} from 'react'
+import {compactWodDescription,compactWodInfo} from '../lib/compactWodInfo.js'
 import {Star,MoreHorizontal,CalendarDays,EyeOff,BookOpen} from 'lucide-react'
 const paths={
  bar:'M1 14H35 M5 7V21 M9 4V24 M13 8V20 M23 8V20 M27 4V24 M31 7V21',
@@ -33,6 +34,7 @@ function GearStrip({gear}){
  return <span className="gg-micro-gear" title={label} aria-label={label}>{gear.length?([1,2,3,4].map(cap=>{const count=gear.length>cap?Math.max(0,cap-1):gear.length;return <span aria-hidden="true" key={cap} className={'gg-gear-cap gg-gear-cap-'+cap}>{gear.slice(0,count).map(item=><EquipmentGlyph key={item.key} item={item}/>)}{gear.length>count&&<span className="gg-gear-extra">+{gear.length-count}</span>}</span>})):<span className="gg-gear-empty">–</span>}</span>
 }
 export default function CompactLibraryCard({wod,color,daily,favorite,favoriteBusy,onOpen,onFavorite,onActions,privateWod,benchmark,planned}){
+ const synopsis=useId()
  const info=compactWodInfo(wod)
  const focus=info.primary.length?info.primary.join(' · '):info.mobility?'Mobilitet':info.unknown.length?'Muskelprofil manglar':'Ikkje spesifisert'
  const upper=info.primary.filter(x=>['Bryst','Skuldrer','Rygg','Armar'].includes(x))
@@ -41,7 +43,8 @@ export default function CompactLibraryCard({wod,color,daily,favorite,favoriteBus
  const fullFocus=focus+(info.secondary.length?' | Sekundært: '+info.secondary.join(', '):'')+(info.unknown.length?' | Ufullstendig profil: '+info.unknown.join(', '):'')
  const ex=info.names.slice(0,2).join(' · ')+(info.names.length>2?' +'+(info.names.length-2):'')
  return <article className={'librarium-tile gg-micro-card tone-'+color}>
-  <button type="button" className="librarium-open" onClick={onOpen} aria-label={'Opna WOD-kort: '+wod.name} title={wod.name}>
+  <span id={synopsis} hidden>{compactWodDescription(info,{daily,privateWod,benchmark,planned})}</span>
+  <button type="button" className="librarium-open" onClick={onOpen} aria-label={'Opna WOD-kort: '+wod.name} aria-describedby={synopsis} title={wod.name}>
    <span className="gg-micro-top"><span className="gg-micro-format" title={info.formats}>{info.formats}</span><span className="gg-micro-flags">{daily&&<CalendarDays size={12} aria-label="Dagens WOD"/>}{privateWod&&<EyeOff size={12} aria-label="Upublisert"/>}{planned&&<BookOpen size={12} aria-label="Treningsplan"/>}{benchmark&&<span title="Benchmark">PR</span>}</span><span className="gg-micro-time">{info.minutes===null?'–':info.minutes+' min'}</span></span>
    <strong className="librarium-name">{wod.name}</strong>
    <span className="gg-micro-ex" title={info.names.join(' · ')}>{ex||'Øvingar ikkje spesifiserte'}</span>

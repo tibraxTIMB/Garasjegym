@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compactGear,compactWodInfo} from '../src/lib/compactWodInfo.js'
+import {compactGear,compactWodDescription,compactWodInfo} from '../src/lib/compactWodInfo.js'
 test('Kompakt derives truthful equipment, distinguishing barbell, dumbbell, bike and plate',()=>{
  const gear=compactGear([{equipment:'Stong/benk'},{equipment:'Manual'},{equipment:'Manualar'},{equipment:'Ergometersykkel'},{equipment:'Vektskive'},{equipment:'Vektstong'},{equipment:'Stativ/ringar'},{equipment:'Kroppsvekt'},{equipment:'Romaskin',is_rest:true}])
  assert.deepEqual(gear.map(g=>g.key),['bar','bench','db','bike','plate','alt:dip|rings'])
@@ -15,4 +15,15 @@ test('Kompakt uses main exercises, excludes prep muscle roles, keeps prep equipm
 test('Kompakt handles unknown exercise and missing duration without fabricated labels',()=>{
  const x=compactWodInfo({format:'For Time',timer_settings:{workout_schema:{items:[{exercise_name:'Unmapped exercise',equipment:'New gear'}]}}})
  assert.equal(x.minutes,null);assert.deepEqual(x.primary,[]);assert.deepEqual(x.unknown,['Unmapped exercise']);assert.equal(x.gear[0].label,'New gear')
+})
+
+test('legacy WOD equipment uses exact catalogue matches without overriding a saved gear choice',()=>{
+ const list=compactGear([{exercise_name:' Row '},{name:'Wall Ball Shot'},{exercise_name:'Row',equipment:'Sykkel'},{exercise_name:'Front plank with thing not in catalogue'}])
+ assert.deepEqual(list.map(key=>key.key),['row','ball','wall','bike'])
+ assert.deepEqual(compactGear([{exercise_name:'Row',equipment:'Ingen'}]),[])
+})
+test('compact card description reports known doses and fit-for-purpose synopsis only',()=>{
+ const summary=compactWodDescription({formats:'AMRAP',minutes:12,primary:['Bein'],gear:[{label:'Romaskin'}]},{daily:true})
+ assert.equal(summary,'Dagens WOD. AMRAP. 12 minutt. Muskelområde: Bein. Utstyr: Romaskin.')
+ assert.equal(compactWodDescription({formats:'For Time',minutes:null,primary:[],gear:[]}),'For Time.')
 })
