@@ -1,0 +1,58 @@
+name: GG startup recovery and live diagnostics
+on:
+  push:
+    branches: [fix/gg-startup-recovery-20261213]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - name: Read-only live boot diagnostics
+        env:
+          GG_BOOT_URL: https://tibraxtimb.github.io/Garasjegym/
+        run: python v2/scripts/production-startup-browser-test.py
+  candidate:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [native, leonardo-c]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+      - working-directory: v2
+        env:
+          GG_UI_ENGINE: ${{ matrix.engine }}
+          VITE_SUPABASE_URL: https://werkstatt-audit.supabase.test
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
+          VITE_GG_SYNCHRON_ENABLED: 'false'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run install:renderer
+          npx vite build
+          mkdir -p /tmp/gg-boot
+          ln -s "$PWD/dist" /tmp/gg-boot/Garasjegym
+          python -m http.server 4186 --bind 127.0.0.1 --directory /tmp/gg-boot >/tmp/gg-boot.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4186/Garasjegym/ >/dev/null && break; sleep 1; done
+          python scripts/production-startup-browser-test.py
