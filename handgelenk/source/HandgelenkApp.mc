@@ -326,7 +326,8 @@ class HandgelenkView extends Ui.View {
         if(homeChoice==0){
             if(bridge.busy){return;}
             bridge.restoreFirst();
-            if(bridge.count()>0){programIndex=bridge.recommendedIndex();selectPlan();}
+            if(bridge.homeDailyUnavailable()){openWods();}
+            else if(bridge.count()>0){programIndex=bridge.recommendedIndex();selectPlan();}
             else if(!bridge.validUrl()||bridge.token==null){connectionFrom=22;connectionChoice=0;screen=24;}
             else{openWods();}
         }else if(homeChoice==1){openCommand();}
