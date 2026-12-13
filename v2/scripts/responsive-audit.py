@@ -628,8 +628,15 @@ with sync_playwright() as pw:
                         # with six exercises and a constrained portrait viewport.
                         inline=warm.locator(".gg-compact-dose-row .gg-inline-dose-input").first
                         expect(inline).to_be_visible()
+                        cell=inline.locator("..")
+                        height_before=cell.bounding_box()["height"]
+                        inline.fill("")
+                        inline.focus()
+                        expect(inline).to_be_focused()
                         inline.fill("7")
                         inline.press("Enter")
+                        assert abs(cell.bounding_box()["height"]-height_before)<1,(w,h,cell.bounding_box())
+                        assert cell.locator(".gg-floating-label").is_visible()
                         expect(inline).to_have_value("7")
                         expect(warm.get_by_role("group",name="Snøggdosering · tastaturpanel")).to_have_count(0)
                         warm.get_by_role("button",name="Bruk eige tastatur",exact=True).tap()
