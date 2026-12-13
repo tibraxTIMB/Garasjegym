@@ -1,6 +1,7 @@
 import {coachAppointmentOverview,coachAppointmentLabel,readCoachAppointmentWindows} from '../lib/ptAppointmentFollowup.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import PlanExchange from './PlanExchange.jsx'
+import {FloatingFormField} from './FloatingLabelInput.jsx'
 import {PT_FLOW_PRESETS,getPtFlowPreset} from '../lib/ptFlowPresets.js'
 import {ptFlowRows,ptNextAction,flowStatus,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
 import PTPreparation from './PTPreparation.jsx'
@@ -45,7 +46,7 @@ const FOCUS = ['Styrke','Muskelbygging','Kondisjon','Uthald','Vektreduksjon','Ak
 const CHECK_QUESTIONS = ['Korleis opplever du framgangen sidan sist?','Kva fungerer best i treninga no?','Kva har vore mest utfordrande?','Har måla dine endra seg?','Kva ønskjer du å fokusera på vidare?','Er treningsmengda passeleg?']
 const TEMPLATE_TYPE_LABELS = {intro:'Introkurs',course:'Kurs',training_plan:'Treningsplan',progression:'Progresjonskurs'}
 
-function Field({label,children,wide=false}) { return <div className={wide?'pt2-field pt2-wide':'pt2-field'}><span>{label}</span>{children}</div> }
+function Field({label,children,wide=false}) { return <FloatingFormField label={label} className={wide?'pt2-field pt2-wide':'pt2-field'}>{children}</FloatingFormField> }
 function Pill({children,tone=''}) { return <span className={'pt2-pill gg-info-status '+tone}>{children}</span> }
 function Empty({children}) { return <div className="pt2-empty">{children}</div> }
 function dateLabel(value) { return value ? new Date(value).toLocaleDateString('nn-NO',{day:'numeric',month:'short',year:'numeric'}) : 'Ikkje sett' }
