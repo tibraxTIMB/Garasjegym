@@ -8,6 +8,7 @@ import PTWodReview from './PTWodReview.jsx'
 import LibraryTrainingEntry from './LibraryTrainingEntry.jsx'
 import {synchronWodTargets} from '../lib/synchronPreparation.js'
 import {savedPlanPrescription,planWodDisplayName} from '../lib/ptPreparationHistory.js'
+import {orderOpenPtAssignments} from '../lib/ptAssignmentPriority.js'
 import './pt-client-followup.css'
 import './pt-wod-hub.css'
 
@@ -55,7 +56,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  },[clientId,revision,revisionToken])
  useEffect(()=>{if(initialReview&&clientId)setOpenedReview(initialReview)},[initialReview,clientId])
  useEffect(()=>{if(assignRequest?.clientId===clientId&&assignRequest?.id){setOpenedReview(null);setShowAssign(true)}},[assignRequest,clientId])
- const activeAssignments=useMemo(()=>assignments.filter(row=>!completedStatus(row.status)&&row.status!=='cancelled'),[assignments])
+ const activeAssignments=useMemo(()=>orderOpenPtAssignments(assignments.filter(row=>!completedStatus(row.status)&&row.status!=='cancelled')),[assignments])
  const doneAssignments=useMemo(()=>assignments.filter(row=>completedStatus(row.status)),[assignments])
  const programWods=useMemo(()=>planSessions.filter(row=>row.wod_id&&!row.archived_at).map(session=>({
    ...session,wodName:planWodDisplayName(session,wods.find(w=>w.id===session.wod_id))
@@ -136,7 +137,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   </section>
  }
  if(compactHub){
-  const next=activeAssignments.find(row=>row.status==='in_progress')||activeAssignments[0]
+  const next=activeAssignments[0]
   const availableResults=doneAssignments.filter(row=>row.workout_log_id).length
   function toggle(panel){
    if(hubPanel===panel){setHubPanel(null);return}

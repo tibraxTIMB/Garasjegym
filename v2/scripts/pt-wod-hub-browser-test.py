@@ -19,7 +19,7 @@ def payload(value):
     return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
 
-def test(browser, viewport, empty, check_feedback=False, outcome='incomplete'):
+def test(browser, viewport, empty, check_feedback=False, outcome='incomplete', chronology=False):
     width, height = viewport
     context=browser.new_context(viewport=dict(width=width,height=height),has_touch=True,locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block")
     user=dict(id=ACTOR,aud="authenticated",role="authenticated",email="fixture@example.test",created_at="2026-01-01T00:00:00Z",app_metadata={"provider":"email"},user_metadata={},identities=[])
@@ -37,6 +37,19 @@ def test(browser, viewport, empty, check_feedback=False, outcome='incomplete'):
     def assignment(id,name,status,owner=CLIENT,log=None):
         return dict(id=id,member_id=owner,wod_id=name["id"],wods=name,status=status,workout_log_id=log,created_at=NOW.isoformat(),completed_at=NOW.isoformat() if log else None)
     assignments=[assignment(ACTIVE,active_wod,"assigned"),assignment(DONE,done_wod,"completed",log=LOG),assignment(OTHER,foreign_wod,"completed",owner=OTHER,log=OTHER)]
+    if chronology:
+        earliest = wod("earliest-wod", "Økta i dag klokka ni")
+        later_today = wod("later-today-wod", "Økta i dag klokka atten")
+        future = wod("future-wod", "Økta neste veke")
+        overdue = wod("overdue-wod", "Utgått økt frå førre veke")
+        assigned = lambda id_, entry, day, hour: dict(assignment(id_,entry,"assigned"),scheduled_date=day,scheduled_time=hour)
+        assignments = [
+            assigned("recently-created",future,"2026-12-17","08:00"),
+            assigned("old",overdue,"2026-12-05","12:00"),
+            assigned("late-today",later_today,"2026-12-10","18:00"),
+            assigned("early-today",earliest,"2026-12-10","09:00"),
+            *assignments,
+        ]
     program_session=dict(id=TRAINING,program_id=PLAN,title="Programdag",status="planned",wod_id=plan_wod["id"],session_kind="training",week_no=1,day_no=4,sequence_no=1,archived_at=None,workout_snapshot={"wod_title":plan_wod["name"]})
     requests, errors, reads, writes, scoped=[],[],[],[],[]
     feedback_sends=[]
@@ -101,6 +114,17 @@ def test(browser, viewport, empty, check_feedback=False, outcome='incomplete'):
         footer=page.get_by_role("navigation",name="Hovudnavigasjon").bounding_box()
         overflow=hub.evaluate("""e=>{const rows=[];for(let n=e;n;n=n.parentElement)if(n===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(n).overflowY))rows.push(n.scrollHeight-n.clientHeight);return rows}""")
         assert bounds["y"]+bounds["height"]<=footer["y"]+1 and all(v<=2 for v in overflow),(width,empty,bounds,footer,overflow)
+    if chronology:
+        expect(active).to_contain_text(earliest["name"],timeout=2500)
+        active.tap()
+        lane=hub.get_by_role("region",name="Klare og pågåande tildelingar")
+        assert lane.locator(".ptfollow-wod-main strong").all_text_contents() == [
+            earliest["name"],later_today["name"],future["name"],active_wod["name"],overdue["name"]
+        ]
+        assert not errors and not writes and not requests,(errors,writes,requests)
+        print(f"{width}×{height}: active assignments in next actionable order",flush=True)
+        context.close()
+        return
     if os.getenv("PT_HUB_CAPTURE") and not empty:
         page.screenshot(path=os.path.join(os.environ["PT_HUB_CAPTURE"],f"pt-wod-hub-{width}.png"))
     assign.tap()
@@ -178,4 +202,6 @@ if __name__=="__main__":
             test(browser,viewport,empty,check_feedback=viewport in ((390,844),(1280,900)) and not empty)
         test(browser,(390,844),False,outcome="cap")
         test(browser,(1280,900),False,outcome="partial_after_cap")
+        test(browser,(390,844),False,chronology=True)
+        test(browser,(1280,900),False,chronology=True)
         browser.close()
