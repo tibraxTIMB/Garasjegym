@@ -553,7 +553,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(prepared&&!COMPOSITE_BLOCK_FORMATS.includes(prepared.block.format))throw Error('Formatet kan ikkje brukast som øktdel.')
    const block=prepared?{...prepared.block,title:sourceWod.name}:draft
    const rows=selected.map(item=>isComposite?item:{...item,blockId:main[0].id})
-   const ordered=insertFlowPart(main,block,anchorId,where)
+   const ordered=insertFlowPart(main,block,!isComposite&&anchorId?main[0].id:anchorId,where)
     promoteParts(ordered,orderFlowRows(ordered,[...rows,...(prepared?prepared.items.map(item=>hydrateLibraryItem(item,id)):[])]))
    if(!prepared&&nextFormat)changePartFormat(draft,nextFormat)
    setActiveBlockId(id);setEditingSelectedKey(null);setPartSettings(prepared||mobileFlow?null:id);setPartAddPicker(false);setWizardStep(2);setError('')
