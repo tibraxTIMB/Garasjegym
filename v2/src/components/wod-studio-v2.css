@@ -288,3 +288,7 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 
 /* The mobile workbench has one primary forward action; save actions live in review. */
 .gg-studio-v2 .gg-workspace-save-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:6px!important}.gg-studio-v2 .gg-workspace-save-actions>.primary-button{width:100%;min-height:48px;justify-content:center}.gg-studio-v2 .gg-lean-setup-secondary{margin-block:4px 0}.gg-studio-v2 .gg-warmup-compact{margin-bottom:6px!important}
+
+
+/* Complex editor: direct dosage with distinct reorder and remove actions. */
+.gg-lean-complex-step>.gg-complex-step-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.gg-complex-reps,.gg-complex-order{display:flex;align-items:center;gap:4px;min-width:0}.gg-complex-reps>.gg-floating-label-field{width:62px;min-width:0;height:48px;min-height:48px}.gg-complex-reps .gg-floating-label-control{font-size:18px;text-align:center;padding-inline:4px}.gg-complex-reps .gg-floating-label{font-size:11px}.gg-lean-complex-step .gg-complex-step-controls button{width:44px;min-width:44px;min-height:44px}.gg-complex-order .gg-complex-remove{color:#ffc4c4}.gg-lean-complex>.gg-floating-label-field{min-width:0;width:100%}
