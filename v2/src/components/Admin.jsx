@@ -178,11 +178,11 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
   {adminTab==='oversikt'&&<div className="admin-dashboard-grid">
    <article className="admin-dashboard-card"><span className="section-kicker">MEDLEMSSTATUS</span><strong>{members.filter(m=>m.active).length} / {members.length}</strong><p>Aktive medlemmar</p><button className="secondary-button" onClick={()=>setAdminTab('medlemmer')}>Opne medlemsregister</button></article>
    <article className="admin-dashboard-card"><span className="section-kicker">TRENING</span><strong>{Object.values(rankCounts).reduce((a,b)=>a+b,0)}</strong><p>Registrerte treningsøkter</p><button className="secondary-button" onClick={()=>setAdminTab('rang')}>Sjå rang og framgang</button></article>
-   <article className="admin-dashboard-card"><span className="section-kicker">INNHALD</span><strong>{wods.length+wods.filter(w=>w.is_published).length*0} WOD-ar · {exercises.length} øvingar</strong><p>Bibliotek og øvingsbank</p><button className="secondary-button" onClick={()=>setAdminTab('ovingar')}>Administrer øvingar</button></article>
+   <article className="admin-dashboard-card"><span className="section-kicker">INNHALD</span><strong>{wods.length} WOD-ar · {exercises.length} øvingar</strong><p>Bibliotek og øvingsbank</p><button className="secondary-button" onClick={()=>setAdminTab('ovingar')}>Administrer øvingar</button></article>
    <article className="admin-dashboard-card"><span className="section-kicker">DRIFT</span><strong>Kaffi · booking · PT</strong><p>Daglege arbeidsflater ligg i eigne menyar</p><button className="secondary-button" onClick={()=>setAdminTab(isAdmin?'drift':'kaffi')}>{isAdmin?'Opne drift':'Opne kaffebar'}</button></article>
   </div>}
   {isAdmin&&adminTab==='utstyr'&&<><button type="button" className="secondary-button" onClick={()=>setAdminTab('drift')}>← Tilbake til Drift</button><GarageInventory profile={profile}/></>}
-  {isAdmin&&adminTab==='drift'&&<section className="engine-section admin-drift-hub"><div className="training-heading"><div><span className="section-kicker">GARASJEGYM · DAGLEG DRIFT</span><h4>Drift</h4><p>Vel oppgåva du skal gjera. Verktøy og vedlikehald ligg eitt nivå under.</p></div></div>
+  {isAdmin&&adminTab==='drift'&&<section className="engine-section admin-drift-hub"><div className="training-heading"><div><span className="section-kicker">DAGLEG DRIFT</span><h4>Drift</h4><p></p></div></div>
     <div className="admin-drift-actions">
       <button type="button" onClick={()=>setAdminTab('utstyr')}><span>Utstyrsinventar</span><small>Utstyr, mengd, vekt og merknader</small><b>Opna inventar →</b></button>
       <button type="button" onClick={onOpenPTClients}><span>PT-kundar – dagleg oppfølging</span><small>Vel kunde, sjå tildelte WOD-ar, før PT-notat og planlegg vidare</small><b>Opna PT-kundar →</b></button>
@@ -190,7 +190,7 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
       <button type="button" onClick={()=>setAdminTab('medlemmer')}><span>Medlemmer og tilgang</span><small>Godkjen søknader og administrer brukarar</small><b>Opna medlemsregister →</b></button>
       <button type="button" onClick={()=>setAdminTab('kaffi')}><span>Kaffi og bestillingar</span><small>Handter bestillingar og kaffibaren</small><b>Opna kaffibaren →</b></button>
     </div>
-    <details className="admin-advanced-tools admin-drift-details"><summary><strong>DATABUNKER · Sikkerheitskopi</strong><span>Backup på eigen PC · kontroll og gjenoppretting</span></summary><div className="admin-advanced-content"><Safehouse profile={profile}/></div></details>
+    <details className="admin-advanced-tools admin-drift-details"><summary><strong>Sikkerheitskopi</strong><span>Backup på eigen PC · kontroll og gjenoppretting</span></summary><div className="admin-advanced-content"><Safehouse profile={profile}/></div></details>
     <details className="admin-advanced-tools admin-drift-details"><summary><strong>Reinhald og vedlikehald</strong><span>Kvitteringar, plan og påminningar</span></summary><div className="admin-advanced-content"><GarageMaintenance profile={profile}/></div></details>
     <details className="admin-advanced-tools admin-drift-details"><summary><strong>WOD-import</strong><span>Administrer innhald</span></summary><div className="admin-advanced-content"><WodImportPanel exerciseCatalog={exercises.filter(ex=>ex.is_active)} onApply={onOpenWodImport}/></div></details>
   </section>}
