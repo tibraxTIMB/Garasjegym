@@ -1258,6 +1258,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [victoryOverlay,setVictoryOverlay]=useState([])
   const resultBodyRef=useRef(null)
   const resultTouch=useRef(null)
+  const [removedSet,setRemovedSet]=useState(null)
   const [resultSetIndex,setResultSetIndex]=useState(()=>Number(savedDraft?.resultSetIndex)||0)
   const [flowDetailed,setFlowDetailed]=useState(()=>Boolean(savedDraft?.flowDetailed))
   const [manualEntry,setManualEntry]=useState(() => Boolean(savedDraft?.manualEntry))
@@ -1985,6 +1986,20 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       return {...item,sets:sets.map((set,i)=>i===index?editPlannedSet(set,patch):set)}
     }))
   }
+  function editSingleResultSet(item,index,undo=false){
+    if(saving||saveLock.current)return
+    const current=item.sets?.[index]
+    if(!current)return
+    const previous=removedSet
+    if(undo&&(previous?.token!==saveToken||previous?.key!==item.key||previous?.index!==index||previous?.blank!==current))return
+    if(!undo&&!hasMeasuredFlowSet(current)&&current.flow_status!=='done')return
+    // Keep the programmed slot and interval index. Blank rows do not count as a result.
+    const replacement=undo?previous.original:emptyFlowSet(current)
+    setRemovedSet(undo?null:{token:saveToken,key:item.key,index,original:current,blank:replacement})
+    setReviewedResults(old=>({...old,[item.key]:false}))
+    setConfirmedPlannedEmom(false)
+    setItems(rows=>rows.map(row=>row.key===item.key&&row.sets?.[index]===current?{...row,sets:row.sets.map((set,i)=>i===index?replacement:set)}:row))
+  }
   function addSet(key) {
     setReviewedResults(old=>({...old,[key]:false}));setConfirmedPlannedEmom(false)
     setItems(current => current.map(item => item.key === key ? { ...item, sets: [...item.sets, { reps: '', load_kg: '', time_text: '', time_seconds: '', height_cm: '' }] } : item))
@@ -2312,7 +2327,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
               {resultItem.is_rest?<p className="workout-finish-help">Pause · ingen resultat å registrera. Gå vidare.</p>:isErgExercise(resultItem)?<div className="workout-result-erg"><strong>Faktisk resultat</strong><div className="workout-result-erg-fields"><label>Resultat<FlowNumberInput type="number" inputMode="decimal" min="0" step="0.1" data-result-field="rowValue" value={resultItem.rowValue??''} onChange={e=>updateExercise(resultItem.key,{rowValue:e.target.value})} placeholder="Tast tal"/></label><div className="training-choice-field"><span>Eining</span><GarageSelect label="Eining for ro-/ergresultat" value={resultItem.rowUnit||'m'} options={RESULT_UNITS} onChange={value=>updateExercise(resultItem.key,{rowUnit:value})}/></div></div><small>Registrer faktisk resultat dersom du vil logga det.</small><ErgRecordFields item={resultItem} onChange={patch=>updateExercise(resultItem.key,patch)}/></div>:<>
                 <div className="gg-result-instruction"><strong>{resultItem.uses_load?'Kva løfta du faktisk?':'Kva gjorde du faktisk?'}</strong><small>{customComplexResult?'Tast vekt og stadfest gjennomføringa. Registrer avvik berre når dei oppstod. Tomme felt blir ikkje registrerte.':<>{resultItem.uses_load?'Kontroller eller juster vekta. ':''}Rett avvik. Tomme felt blir ikkje registrerte.</>}</small></div>
                 <div className="gg-result-set-list">{(resultItem.sets?.length?resultItem.sets:[emptyFlowSet()]).map((set,setIndex)=>setIndex===resultSetIndex&&<div className="gg-result-set-row" key={setIndex}>
-                  <span className="gg-result-set-number">Sett {setIndex+1} av {Math.max(1,resultItem.sets.length)}</span>
+                  <div className="gg-result-set-heading">
+                    <span className="gg-result-set-number">Sett {setIndex+1} av {Math.max(1,resultItem.sets.length)}</span>
+                    {(removedSet?.token===saveToken&&removedSet?.key===resultItem.key&&removedSet?.index===setIndex&&removedSet?.blank===set)?
+                      <button type="button" className="text-button gg-result-set-remove" aria-label={'Angre fjerning av sett '+(setIndex+1)} disabled={saving} onClick={event=>{if(event.detail<2)editSingleResultSet(resultItem,setIndex,true)}}><Undo2 size={16} aria-hidden="true"/> Angre</button>:
+                      (hasMeasuredFlowSet(set)||set.flow_status==='done')&&<button type="button" className="text-button gg-result-set-remove" aria-label={'Fjern resultat for sett '+(setIndex+1)} disabled={saving} onClick={event=>{if(event.detail<2)editSingleResultSet(resultItem,setIndex)}}><Trash2 size={16} aria-hidden="true"/> Fjern resultat</button>}
+                  </div>
 
                   <div className="gg-result-set-fields" data-load={resultItem.uses_load?'yes':'no'}>
                     {customComplexResult?<label>Gjennomføring<select aria-label={'Sett '+(setIndex+1)+' gjennomføring'} data-result-field="complex_status" value={set.complex_status||''} onChange={e=>{const status=e.target.value;updateSet(resultItem.key,setIndex,{complex_status:status,reps:status==='complete'?(Number(set.reps)>0?set.reps:String(plannedComplexCycles(resultItem,wodLevel))):status?'0':''})}}><option value="">Ikkje registrert</option><option value="complete">Fullført</option><option value="partial">Delvis</option><option value="failed">Mislukka</option></select></label>:<label>{resultItem.is_complex?'Fullførte syklusar':'Reps'}<FlowNumberInput aria-label={'Sett '+(setIndex+1)+' repetisjonar'} type="number" inputMode="numeric" min="0" step="1" data-result-field="reps" value={set.reps} onChange={e=>updateSet(resultItem.key,setIndex,{reps:e.target.value})} placeholder="Tast reps"/></label>}
