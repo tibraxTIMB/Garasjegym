@@ -23,6 +23,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 // requests proceed normally; the intro never delays React startup.
 function StartupIntro() {
   useEffect(()=>{
+    window.dispatchEvent(new Event('gg-app-mounted'))
     const splash=document.getElementById('gg-startup'),root=document.getElementById('root')
     if(!splash){root?.removeAttribute('inert');return}
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false
