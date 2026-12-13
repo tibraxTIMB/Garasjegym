@@ -75,6 +75,10 @@ export function compositeTotalSeconds(blocks) {
   (index<(blocks.length-1)?compositeTransitionSeconds(block):0),0)
 }
 
+export function isOpenTechniquePart(block){
+ return block?.format==='Eigen økt'&&block.flowPurpose==='build'&&block.prep_countdown!==true&&!block.samspel
+}
+
 export function validateCompositeBlocks(blocks,items=[],{minimumParts=2}={}) {
  if (!Array.isArray(blocks) || blocks.length<minimumParts || blocks.length>8) return 'Ei samansett økt må ha '+minimumParts+'–8 delar.'
  const ids=new Set()
@@ -84,8 +88,9 @@ export function validateCompositeBlocks(blocks,items=[],{minimumParts=2}={}) {
   ids.add(block.id)
   if(!COMPOSITE_BLOCK_FORMATS.includes(block.format))return title+': vel eit støtta format.'
   if(block.scoreMode&&!BLOCK_SCORE_OPTIONS.some(option=>option.value===block.scoreMode))return title+': ugyldig resultatformat.'
-  const minute=Number(block.minutes)
-  if(!Number.isFinite(minute)||minute<=0||minute>180||Math.abs(Math.round(minute*60)-minute*60)>0.001)return title+': vel inntil 180 minutt (med sekundpresisjon).'
+  const minute=Number(block.minutes??'')
+  const minimum=isOpenTechniquePart(block)?0:1/60
+  if(!Number.isFinite(minute)||minute<minimum||minute>180||Math.abs(Math.round(minute*60)-minute*60)>0.001)return title+': vel inntil 180 minutt (med sekundpresisjon).'
   const exercises=items.filter(item=>(item.blockId||item.block_id)===block.id&&!item.is_rest)
   if(!exercises.length)return title+': legg til minst éi øving.'
   if(block.samspel){const s=compositeSamspelConfig(block);if(!s){if(samspelChipper(block.samspel))return title+': '+(block.samspel.team_totals_only?'Oppgi eitt gyldig felles mål per øving (reps, meter, kaloriar eller sekund).':'Fordelt arbeid krev faste repetisjonar per øving. Vel «Fordel arbeidet» på nytt for blanda måleeiningar.');if(samspelClockedEmom(block.samspel))return title+': Kontroller tidsintervall, tal øvingar og at alle får like mange turar.';if(samspelStrength(block.samspel))return title+': Vel éi styrkeøving med 1–30 sett.';if(samspelRelay(block.samspel))return title+': Vel 2–8 utøvarar og gyldig tidsramme.';return title+': Kontroller gjennomføringsmåten for denne delen.';}const issue=samspelIssue(s,{format:samspelClockedEmom(s)?'EMOM':block.format,participation:s.participant_count===2?'partner':'team',participantCount:s.participant_count,collaboration:samspelChipper(s)?'free_split':samspelRelay(s)?'you_go_i_go':'parallel',items:(samspelDouble(s)||samspelStrength(s)||samspelChipper(s))?items.filter(item=>(item.blockId||item.block_id)===block.id):exercises});if(issue)return title+': '+issue;if(block.scoreMode&&!['auto','none'].includes(block.scoreMode))return title+': bruk Samspel-resultat, ikkje eit ekstra hovudresultat.'}

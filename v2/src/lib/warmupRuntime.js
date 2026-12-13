@@ -2,7 +2,7 @@ import {flowPurpose} from './workoutFlow.js'
 // The overall minutes of an open prep block are an estimate, not a time cap.
 // Only a leading timed ergometer row (or an explicitly timed warmup stage)
 // gets a clock. Subsequent exercises remain ONE manual activation group.
-export function warmupRuntimePlan(block={},schema={},level='rx'){
+export function warmupRuntimePlan(block={},schema={},level='rx',resumeStage=null){
  if(block.format!=='Eigen økt'||block.prep_countdown===true||schema.prep_countdown===true||block.samspel||schema.samspel)return null
  if(block.participation&&block.participation!=='individual'||schema.wod_engine?.participation&&schema.wod_engine.participation!=='individual')return null
  if(!block.warmup_group&&flowPurpose({...block,flowPurpose:block.flowPurpose||schema.flowPurpose},schema)!=='prep')return null
@@ -10,6 +10,10 @@ export function warmupRuntimePlan(block={},schema={},level='rx'){
  if(items.length<2||items[0].is_rest)return null
  const row=items[0],name=String(row.exercise_name||row.name||'').trim()
  const explicit=row.warmup_stage==='timed'
+ const restoringMixed=resumeStage==='row'||resumeStage==='manual'
+ // An explicitly open warmup treats row time as a dose, not a timer stage.
+ // Preserve deliberate legacy stages, including snapshots already in progress.
+ if((block.prep_countdown===false||schema.prep_countdown===false)&&!explicit&&!restoringMixed)return null
  const rowing=/^(row|rowing|roing|romaskin)$/i.test(name)||String(row.equipment||'').toLowerCase()==='romaskin'&&row.row_unit==='s'
  if(!explicit&&!rowing)return null
  const dose=row.levels?.[level]?.durationSeconds
