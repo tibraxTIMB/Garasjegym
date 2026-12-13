@@ -280,3 +280,12 @@ test('selected coach can program directly for the exact active client plan from 
  assert.match(s,/if\(!authorizedClient\|\|activeProgram.client_id!==clientId\|\|showSession\?\.clientId!==clientId\|\|showSession.programId!==activeProgram.id\)throw/)
  assert.match(s,/showSession\?\.clientId===clientId&&showSession.programId===activeProgram\?\.id&&authorizedClient/)
 })
+
+
+test('PT overview keeps pending plan reviews and check-ins independently actionable',()=>{
+ const tile=studio.slice(studio.indexOf('TIL VURDERING</span>'),studio.indexOf('className="gg-pt-bento-tools"'))
+ assert.match(tile,/\{reviewCount>0&&<button[^>]*onClick=\{\(\)=>followupTab\('plan'\)\}/)
+ assert.match(tile,/\{pendingClientCheckin&&<button[^>]*onClick=\{\(\)=>followupTab\('status'\)\}/)
+ assert.match(tile,/\{!reviewCount&&!pendingClientCheckin&&<strong>/)
+ assert.doesNotMatch(tile,/reviewCount>0&&nextAppointment/)
+})
