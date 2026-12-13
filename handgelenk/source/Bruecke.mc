@@ -218,7 +218,7 @@ class Bruecke {
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
-    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
@@ -254,7 +254,7 @@ class Bruecke {
             }
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
-                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];cachedLevel=cache["level"];cachedVariant=cache["variant"];catalogueRevision=cache["revision"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;fetchedAt=0;}}
+                if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];dailyUnavailable=cache["dailyUnavailable"];cachedLevel=cache["level"];cachedVariant=cache["variant"];catalogueRevision=cache["revision"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;fetchedAt=0;}}
                 loadFavorites();status="GG nøkkel lagra";publishGlance();
             }
         }catch(e){status="GG OPPSETTFEIL";}
@@ -385,7 +385,7 @@ class Bruecke {
         if(busy){return;}
         if(pageOffset==0&&!showingFavorites){return;}
         if(showingFavorites){plans=[];nextOffset=null;morePlans=false;pageOffset=0;showingFavorites=false;catalogueRevision=null;}
-        try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];cachedLevel=cache["level"];cachedVariant=cache["variant"];catalogueRevision=cache["revision"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;fetchedAt=0;}}}catch(e){status="GG cachefeil";}
+        try{var raw=App.Storage.getValue("hgBridgePlans");if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];dailyUnavailable=cache["dailyUnavailable"];cachedLevel=cache["level"];cachedVariant=cache["variant"];catalogueRevision=cache["revision"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;pageOffset=0;fetchedAt=0;}}}catch(e){status="GG cachefeil";}
     }
     function loadFavorites(){
         favorites=[];
@@ -440,11 +440,18 @@ class Bruecke {
         }
         return best;
     }
+    function homeDailyUnavailable(){
+        if(token==null||authDenied||showingFavorites||pageOffset!=0||cachedDay==null||!cachedDay.equals(day())||!(dailyUnavailable instanceof L.String)){return false;}
+        for(var i=0;i<plans.size();i+=1){if(plans[i]["sent"]==true||plans[i]["kind"].equals("daily")){return false;}}
+        return true;
+    }
     function homeTitle(){
+        if(homeDailyUnavailable()){return dailyUnavailable;}
         if(plans.size()==0){return !validUrl()||token==null?"Kople til GG":"Hent økter";}
         return plans[recommendedIndex()]["title"];
     }
     function homeSubtitle(){
+        if(homeDailyUnavailable()){return "DAGENS WOD · IKKJE STØTTA";}
         if(plans.size()==0){return token==null||!validUrl()?"GARASJEGYM":"INGEN LAGRA WOD";}
         var p=plans[recommendedIndex()];if(p["sent"]==true){return "SENDT FRÅ GG";}if(p["kind"].equals("daily")){return cachedDay!=null&&cachedDay.equals(day())?"DAGENS WOD · LAGRA":"ELDRE DAGS-WOD";}
         if(p["kind"].equals("assigned")){return "TILDELT · LAGRA";}
@@ -656,7 +663,7 @@ class Bruecke {
         if(!(response["token"] instanceof L.String)||!(response["deviceId"] instanceof L.String)){status="GG svarfeil";Ui.requestUpdate();return;}
         try{
             App.Storage.setValue("hgBridgeAuth",{"url"=>endpoint,"token"=>response["token"],"deviceId"=>response["deviceId"]});
-            token=response["token"];deviceId=response["deviceId"];saveGate=null;saveGateAt=0;readSaveGate(response);plans=[];showingFavorites=false;catalogueRevision=null;loadFavorites();
+            token=response["token"];deviceId=response["deviceId"];saveGate=null;saveGateAt=0;readSaveGate(response);plans=[];dailyUnavailable=null;showingFavorites=false;catalogueRevision=null;loadFavorites();
             try{App.Properties.setValue("pairCode","");}catch(ignore){}
             refreshPlans();
         }catch(e){status="GG PARING LAGRING";}
@@ -685,7 +692,20 @@ class Bruecke {
             var next=response["nextOffset"];if(next!=null&&(!(next instanceof L.Number)||next<=requestedOffset)){status="GG ugyldig side";Ui.requestUpdate();return;}
             var rev=response["revision"];if(!(rev instanceof L.String)||rev.length()!=32){status="GG ugyldig side";Ui.requestUpdate();return;}
             if(requestedOffset>0&&catalogueRevision!=null&&!rev.equals(catalogueRevision)){nextOffset=null;morePlans=false;status="Bibliotek endra – oppdater";Ui.requestUpdate();return;}
-            if(requestedOffset==0&&!requestedFavorites){App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next,"level"=>requestedLevel,"variant"=>requestedVariant,"revision"=>rev});}
+            if(requestedOffset==0&&!requestedFavorites){
+                dailyUnavailable=null;
+                if(response["unsupported"] instanceof L.Array){
+                    var rejected=response["unsupported"] as L.Array;
+                    for(var u=0;u<rejected.size();u+=1){
+                        var entry=rejected[u];
+                        if(entry instanceof L.Dictionary&&entry["kind"] instanceof L.String&&entry["kind"].equals("daily")&&entry["title"] instanceof L.String){
+                            var title=entry["title"] as L.String;
+                            if(title.length()>0){dailyUnavailable=title.substring(0,minValue(48,title.length()));break;}
+                        }
+                    }
+                }
+                App.Storage.setValue("hgBridgePlans",{"deviceId"=>deviceId,"plans"=>list,"day"=>d,"nextOffset"=>next,"level"=>requestedLevel,"variant"=>requestedVariant,"revision"=>rev,"dailyUnavailable"=>dailyUnavailable});
+            }
             authAt=Time.now().value();authDenied=false;fetchedAt=authAt;showingFavorites=requestedFavorites;catalogueRevision=rev;plans=list;cachedDay=d;cachedLevel=requestedLevel;cachedVariant=requestedVariant;pageOffset=requestedOffset;nextOffset=next;unavailable=response["unsupported"] instanceof L.Array?response["unsupported"].size():0;morePlans=next!=null;status=morePlans?"GG fleire økter":unavailable>0?"GG nokre WOD ikkje støtta":"GG plan lagra";if(pageOffset==0&&!showingFavorites){publishGlance();if(list.size()>0&&list[0]["sent"]==true&&list[0]["deliveryId"] instanceof L.String){request("received",{"deliveryId"=>list[0]["deliveryId"]},method(:deliveryReceived));}}
         }catch(e){authAt=0;status="GG PLANFEIL";}
         Ui.requestUpdate();
