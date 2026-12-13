@@ -148,3 +148,6 @@ assert.equal(ironTwinsPlateAllocation(ironStock,[ironRequests[0],{...ironRequest
 assert.equal(ironTwinsPlateAllocation(ironStock,[ironRequests[0],{...ironRequests[1],targetKg:10}],'sequential').status,'invalid')
 assert.equal(ironTwinsPlateAllocation(ironStock,[ironRequests[0],{...ironRequests[1],targetKg:60}],'sequential').status,'shortage')
 assert.equal(ironStock[1].available,2)
+
+// LEANWERK: stock management is administrative, not part of training preparation.
+{const {readFileSync}=await import('node:fs');const source=name=>readFileSync(new URL('../src/components/'+name+'.jsx',import.meta.url),'utf8');const prep=source('PTPreparation'),builder=source('WodBuilder'),inventory=source('GarageInventory'),admin=source('Admin');assert.doesNotMatch(prep,/Lastmeister|<InventoryNotes|<EquipmentPreparation|useInventoryCapacity/);assert.doesNotMatch(builder,/Lastmeister|<SharedInventory|<EquipmentPreparation|gg-architect-equipment/);assert.doesNotMatch(inventory,/<Lastmeister/);assert.match(admin,/isAdmin&&adminTab==='utstyr'/);assert.match(admin,/setAdminTab\('utstyr'\).*Utstyrsinventar/);assert.match(builder,/schema\.equipment_plan=plannedEquipment/);assert.match(prep,/<WarmupGuide/);assert.match(inventory,/garage_equipment_inventory/);}
