@@ -626,6 +626,13 @@ with sync_playwright() as pw:
                         check_builder_geometry(warm,"warmup-exercises-added-geometry",w,h)
                         # Direct edit must expose the numeric keys immediately, even
                         # with six exercises and a constrained portrait viewport.
+                        inline=warm.locator(".gg-compact-dose-row .gg-inline-dose-input").first
+                        expect(inline).to_be_visible()
+                        inline.fill("7")
+                        inline.press("Enter")
+                        expect(inline).to_have_value("7")
+                        expect(warm.get_by_role("group",name="Snøggdosering · tastaturpanel")).to_have_count(0)
+                        warm.get_by_role("button",name="Bruk eige tastatur",exact=True).tap()
                         rep=warm.locator(".gg-compact-dose-row .gg-compact-cell").filter(has=warm.get_by_text("Reps",exact=True)).first.locator("button")
                         expect(rep).to_be_visible()
                         rep.tap()
