@@ -8,7 +8,8 @@ export function retrospectiveBlocks(schema={},engine={}){
 export function retrospectiveScoreKind(b){
  if(b.scoreMode&&b.scoreMode!=='auto')return 'explicit'
  if(b.format==='AMRAP'||(['Couplet','Triplet'].includes(b.format)&&b.combination_mode==='AMRAP'))return 'rounds'
- if(b.format==='Death By'||b.format==='Ladder')return 'steps'
+ if(b.format==='Death By')return 'rounds'
+ if(b.format==='Ladder')return 'steps'
  if(['For Time','Chipper'].includes(b.format)||(['Couplet','Triplet'].includes(b.format)&&b.combination_mode==='For Time'))return 'time'
  return 'sets'
 }
@@ -19,7 +20,7 @@ export function retrospectiveBlockResults(blocks=[],scores={}){
  const rounds=whole(v.rounds,'tal rundar i '+base.title),reps=kind==='rounds'?whole(v.extraReps,'ekstra reps i '+base.title):null
  if(rounds===null&&reps===null)return []
  if(rounds===null)throw Error('Oppgi også fullførte rundar i '+base.title)
- return [{...base,roundsCompleted:rounds,extra_reps:reps??0,elapsed:0,completed:v.completed===true,...(b.format==='Death By'?{death_by_completed_rounds:rounds}:b.format==='Ladder'?{ladder_completed_rounds:rounds}:{})}]
+ return [{...base,roundsCompleted:rounds,extra_reps:reps??0,elapsed:0,completed:v.completed===true,...(b.format==='Death By'?{death_by_completed_rounds:rounds,death_by_extra_reps:reps??0,death_by_interval_seconds:b.deathByIntervalSeconds??b.ladder?.interval_seconds??null}:b.format==='Ladder'?{ladder_completed_rounds:rounds}:{})}]
  }
  if(kind==='time'){
  if(!present(v.time))return []

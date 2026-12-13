@@ -597,3 +597,5 @@ test('ACTA offers performed complex correction for eligible composite logs with 
   assert.deepEqual(correction.patch.result_data.block_summary,log.result_data.block_summary)
  }
 })
+
+test('Death By manual correction includes explicitly recorded partial round, not legacy placeholder',()=>{const part={id:'b',format:'Death By',items:[{exercise_name:'Wall Ball Shot'}]},ladder={start:5,step:5};assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,death_by_extra_reps:11},ladder),[{name:'Wall Ball Shot',reps:41}]);assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,manual_score_correction:{extra_reps:11}},ladder),[{name:'Wall Ball Shot',reps:41}]);assert.equal(deathByConfirmedTotals(part,{roundsCompleted:3,death_by_extra_reps:20},ladder),null);assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,extra_reps:11},ladder),[{name:'Wall Ball Shot',reps:30}])})

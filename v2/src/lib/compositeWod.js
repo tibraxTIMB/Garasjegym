@@ -215,7 +215,7 @@ export function compositeScoredBlocks(blockSummary=[],overrides={}) {
   if(format==='Death By'||format==='Ladder'){
    const current=Number(format==='Death By'?block.death_by_completed_rounds??block.roundsCompleted:block.ladder_completed_rounds??block.roundsCompleted)
    const value=changed.rounds==null||changed.rounds===''?current:Number(changed.rounds)
-   if(Number.isInteger(value)&&value>=0){next.roundsCompleted=value;if(format==='Death By')next.death_by_completed_rounds=value;else next.ladder_completed_rounds=value}
+   if(Number.isInteger(value)&&value>=0){next.roundsCompleted=value;if(format==='Death By'){next.death_by_completed_rounds=value;const extra=changed.extraReps==null||changed.extraReps===''?Number(block.death_by_extra_reps??0):Number(changed.extraReps);next.death_by_extra_reps=extra;next.extra_reps=extra}else next.ladder_completed_rounds=value}
   }
   if(['For Time','Chipper','Couplet','Triplet','Ladder'].includes(format)){
    if(String(changed.time||'').trim())next.elapsed=parseCompositeScoreTime(changed.time)
