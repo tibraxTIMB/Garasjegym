@@ -182,7 +182,7 @@ export default function Admin({profile,onOpenWodImport,onOpenPTAdmin=()=>{},onOp
    <article className="admin-dashboard-card"><span className="section-kicker">DRIFT</span><strong>Kaffi · booking · PT</strong><p>Daglege arbeidsflater ligg i eigne menyar</p><button className="secondary-button" onClick={()=>setAdminTab(isAdmin?'drift':'kaffi')}>{isAdmin?'Opne drift':'Opne kaffebar'}</button></article>
   </div>}
   {isAdmin&&adminTab==='utstyr'&&<><button type="button" className="secondary-button" onClick={()=>setAdminTab('drift')}>← Tilbake til Drift</button><GarageInventory profile={profile}/></>}
-  {isAdmin&&adminTab==='drift'&&<section className="engine-section admin-drift-hub"><div className="training-heading"><div><span className="section-kicker">DAGLEG DRIFT</span><h4>Drift</h4><p></p></div></div>
+  {isAdmin&&adminTab==='drift'&&<section className="engine-section admin-drift-hub"><div className="training-heading"><div><span className="section-kicker">DAGLEG DRIFT</span><h4>Drift</h4></div></div>
     <div className="admin-drift-actions">
       <button type="button" onClick={()=>setAdminTab('utstyr')}><span>Utstyrsinventar</span><small>Utstyr, mengd, vekt og merknader</small><b>Opna inventar →</b></button>
       <button type="button" onClick={onOpenPTClients}><span>PT-kundar – dagleg oppfølging</span><small>Vel kunde, sjå tildelte WOD-ar, før PT-notat og planlegg vidare</small><b>Opna PT-kundar →</b></button>
