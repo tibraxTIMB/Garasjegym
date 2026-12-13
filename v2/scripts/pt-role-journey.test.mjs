@@ -288,6 +288,7 @@ test('PT overview keeps pending plan reviews and check-ins independently actiona
  const tile=studio.slice(studio.indexOf('TIL VURDERING</span>'),studio.indexOf('className="gg-pt-bento-tools"'))
  assert.match(tile,/\{reviewCount>0&&<button[^>]*onClick=\{\(\)=>followupTab\('plan'\)\}/)
  assert.match(tile,/\{pendingClientCheckin&&<button[^>]*onClick=\{\(\)=>followupTab\('status'\)\}/)
- assert.match(tile,/\{!reviewCount&&!pendingClientCheckin&&<strong>/)
+ assert.match(studio,/\{\(reviewCount>0\|\|pendingClientCheckin\)&&<div className="gg-pt-bento-tile gg-pt-tile-review"/)
+ assert.doesNotMatch(tile,/Ingen planøkter ventar/)
  assert.doesNotMatch(tile,/reviewCount>0&&nextAppointment/)
 })
