@@ -230,7 +230,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
   const [browserFullscreen, setBrowserFullscreen] = useState(false)
   const fullscreenTarget=()=>timerWindow?.root.current||timerContainerRef.current
   const deviceProfile = useDeviceProfile()
-  const [designMode, setDesignMode] = useState(false)
+  const designMode = false
   const defaultPanelLayout={clock:{span:6,height:520},info:{span:3,height:360},laps:{span:3,height:360},music:{span:12,height:90}}
   const panelKey=(kind,layout=deviceProfile.layout)=>`garasjegym.timer.${kind}.${layout}`
   const [panelLayout,setPanelLayout]=useState(()=>{
@@ -286,7 +286,7 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
     setPanelOrder(selected.order)
     setPanelLayout({...defaultPanelLayout,...selected.layout})
     setLockedPanels({})
-    setDesignMode(false)
+    
   }
 
   const [appearance, setAppearance] = useState(() => {
@@ -904,11 +904,10 @@ function Timer({ personalYgig=false, personalSynkron=false, freeSplitTargets=[],
         <label>Farge på klokke og markeringar <input type="color" value={appearance.accent} onChange={e => setAppearance(value => ({ ...value, accent: e.target.value }))}/></label>
         <button type="button" className="text-button" onClick={() => setAppearance({ clockSize:112, accent:'#f0a33a' })}>Tilbakestill klokkevising</button>
       </div>
-      <div className="timer-setup-actions"><button type="button" className="text-button" onClick={()=>{setDesignMode(false);resetPanelLayout()}}>Tilbakestill paneloppsett</button><button type="button" className="primary-button" onClick={()=>{setDesignMode(false);setShowTimerSettings(false)}}>Ferdig</button></div>
+      <div className="timer-setup-actions"><button type="button" className="text-button" onClick={()=>{resetPanelLayout()}}>Tilbakestill paneloppsett</button><button type="button" className="primary-button" onClick={()=>{setShowTimerSettings(false)}}>Ferdig</button></div>
     </section>}
     <div className="timer-caption"><Clock3 size={15}/> {format.toUpperCase()}</div>
     <div className={`timer-dashboard timer-dashboard-reflow ${designMode ? "is-designing" : ""}`}>
-      {designMode&&<div className="timer-layout-toolbar"><strong>Avansert skjermredigering</strong><span>Flytt, endra breidde og høgd, eller lås panel. Oppsettet blir lagra på denne eininga.</span><button type="button" className="secondary-button" onClick={()=>setDesignMode(false)}>Ferdig</button><button type="button" className="text-button" onClick={resetPanelLayout}>Tilbakestill</button></div>}
       <div className="timer-panel-canvas">
        {panelOrder.map(id=>id==='clock'?<TimerPanel key={id} id="clock" title="HOVUDKLOKKE OG WOD" layout={panelLayout.clock} deviceProfile={deviceProfile} locked={Boolean(lockedPanels.clock)} onMove={movePanel} onResize={resizePanel} onLock={togglePanelLock} designMode={designMode}><section className="timer-center">
         <div className="timer-phase">{phase}</div>
