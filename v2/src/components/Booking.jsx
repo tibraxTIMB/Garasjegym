@@ -216,12 +216,17 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     try{
       const {data,error:e}=await supabase.rpc('book_class',{p_class_id:item.id})
       if(e)throw e
-      const booking=Array.isArray(data)?data[0]:data
-      setNotice(booking?.booking_status==='waitlist'
+      const booking=Array.isArray(data)?(data.length===1?data[0]:null):data
+      if(typeof booking?.booking_id!=='string'||!booking.booking_id.trim()||!['confirmed','waitlist'].includes(booking.booking_status)){
+        setBookingFeedback({classId:item.id,error:'Fekk ikkje stadfesting på påmeldinga. Sjekk status før du prøver igjen.'})
+        await load(true)
+        return
+      }
+      setBookingFeedback({classId:item.id,notice:booking.booking_status==='waitlist'
         ? 'Gruppetimen er full. Du står no på venteliste og får automatisk plass dersom nokon melder seg av.'
-        : 'Du er påmeld. Påmeldinga er lagra.')
-      await load()
-    }catch(e){setError(e.message||'Kunne ikkje melda deg på.')}
+        : 'Du er påmeld. Påmeldinga er lagra.'})
+      await load(true)
+    }catch(e){setBookingFeedback({classId:item.id,error:e.message||'Kunne ikkje melda deg på.'})}
     finally{endAction()}
   }
   async function cancel(item){
