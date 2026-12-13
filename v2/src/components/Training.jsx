@@ -1432,6 +1432,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const group=items.filter(item=>item.block_id===block.id)
       const plan=activeWodEngine.blocks.find(b=>b.id===block.id)
       if(!plan||plan.samspel||!isRoundForTime(plan)&&plan.format!=='AMRAP')throw Error('Denne delen krev individuell detaljregistrering.')
+      if(plan.items?.some(x=>x.amrap_rounds))throw Error('Varierande rundar blir rekna frå rundeskåren. Registrer faktisk belastning i detaljane.')
       if(isRoundForTime(plan)&&Number(plan.rounds)>0&&(Number(rounds)>Number(plan.rounds)||Number(rounds)===Number(plan.rounds)&&Number(extra)>0))throw Error('Resultatet er større enn den planlagde økta.')
       const {confirmed:changed,receipt}=verifyFixedRoundDraft(group,wodLevel,Number(rounds),Number(extra),blockScores[block.id]?.fixedRoundDraft)
       setBlockScores(old=>({...old,[block.id]:{...old[block.id],fixedRoundDraft:receipt}}))

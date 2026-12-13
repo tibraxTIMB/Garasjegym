@@ -25,3 +25,13 @@ export default function AmrapMatrixControl({items,level='rx',eligible,onApply}){
  {active&&<button type="button" className="text-button" onClick={()=>{if(onApply(null))setOpen(false)}}>Bruk same øvingar i kvar runde</button>}
  </section>
 }
+
+export function AmrapMatrixReview({items}){
+ if(!items.some(x=>x.amrap_rounds))return null
+ try{
+  const decoded=decodeAmrapMatrix(items),levels=['rx','scaled','foundation']
+  const rounds=levels.map(level=>normalizeAmrapMatrix(decoded.plan,decoded.items,level))
+  const text=x=>x.reps+' reps '+x.name+(x.dose.loadMode==='kg'?[x.dose.loadKgMen?'M '+x.dose.loadKgMen+' kg':'',x.dose.loadKgWomen?'K '+x.dose.loadKgWomen+' kg':''].filter(Boolean).map(v=>' · '+v).join(''):'')
+  return <section aria-label="Rundeplan" className="gg-review-intervals"><strong>Varierande rundar · gjenta til tida går ut</strong><ol>{rounds[0].map((row,i)=><li key={i}><b>Runde {i+1}</b><div>{levels.map((level,j)=><p key={level}><b>{level.toUpperCase()}</b> · {rounds[j][i].map(text).join(' + ')}</p>)}</div></li>)}</ol></section>
+ }catch(e){return <small role="alert">{e.message}</small>}
+}
