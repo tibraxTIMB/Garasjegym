@@ -139,9 +139,9 @@ test('team muscle profile uses saved exercise names without attributing individu
  assert.doesNotMatch(screen,/WOD-lista|Lagresultat · ikkje grunnlag/)
  assert.match(screen,/planned compact/)
  assert.match(screen,/individualMuscle/)
- const notes=read('../src/components/SharedInventory.jsx')
- assert.match(notes,/gg-inventory-notes-compact/)
- assert.match(notes,/\{row.notes\}/)
+ const prep=read('../src/components/PTPreparation.jsx'),inventory=read('../src/components/GarageInventory.jsx')
+ assert.doesNotMatch(prep,/InventoryNotes|EquipmentPreparation|Lastmeister/)
+ assert.match(inventory,/\{row.notes\}/)
 })
 
 import {recordedTeamChipperProgress} from '../src/lib/ptWodReview.js'
