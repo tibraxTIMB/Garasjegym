@@ -30,11 +30,11 @@ jobs:
         run: node --test handgelenk/integration/eisenbruecke/personal-reader.test.mjs handgelenk/integration/eisenbruecke/cloud-dashboard-probe.test.mjs
       - name: Check watch bridge and mixed round ladder regression
         run: node --test handgelenk/integration/bruecke.test.mjs
-      - name: Check native Garmin workout delivery and distinct strength doses
-        run: node --test handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs
       - name: Install existing FIT test dependencies
         working-directory: v2
         run: npm ci --ignore-scripts
+      - name: Check native Garmin workout delivery and distinct strength doses
+        run: node --test handgelenk/nativwerk/watch-plan-fit.test.mjs handgelenk/nativwerk/native-download.test.mjs
       - name: Check FIT integrity and mobile training screen recovery
         run: node --test handgelenk/integration/garmin-native-fit.test.mjs handgelenk/integration/training-wake-lock.test.mjs v2/scripts/exportwerk-fit.test.mjs
       - name: Install pinned Connect IQ SDK
