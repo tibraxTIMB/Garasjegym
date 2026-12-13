@@ -21,7 +21,7 @@ export function cardDose(item,level='rx',compact=false,variant='common'){
  const d=item.levels?.[level];if(item.levels&&!d)return 'Ikkje dosert på dette nivået'
  const p=[],v=d||{};const steps=item.complex_steps||[]
  if(item.is_complex&&steps.length){p.push(steps.map(s=>(s.reps||1)+' × '+(s.name||s.exercise_name)).join(' + '));if(Number(v.reps||item.reps)>1)p.push((v.reps||item.reps)+' syklusar')}
- else if(item.reps_mode==='amrap'&&!v.reps&&!item.reps)p.push('Maks reps')
+ else if((v.maxReps===true||item.reps_mode==='amrap')&&!v.reps&&!item.reps)p.push('Maks reps')
  else if(v.reps||item.reps)p.push((v.sets?v.sets+' × ':'')+(v.reps||item.reps)+(v.sets?'':' reps'))
  if(v.sets&&(item.is_complex&&steps.length||!(v.reps||item.reps)))p.push(v.sets+' sett')
  if(v.durationSeconds||item.work_seconds)p.push(formatCardTime(v.durationSeconds||item.work_seconds))
@@ -35,6 +35,7 @@ export function cardDose(item,level='rx',compact=false,variant='common'){
  else if(!d&&val(item.load_kg))p.push(item.load_kg+' kg')
  if(!['kg','rir','bodyweight'].includes(v.loadMode)&&!v.percentMin&&level==='rx'&&item.percent_1rm_min&&item.percent_1rm_max)p.push(item.percent_1rm_min+'–'+item.percent_1rm_max+' % 1RM '+(item.reference_rm||''))
  if(!compact){if(v.instruction)p.push(v.instruction);if(item.coach_note&&item.coach_note!==v.instruction)p.push(item.coach_note)}else if(!p.length&&v.instruction)p.push(v.instruction)
+ if(v.relativeLoad?.reference==='top_set'&&Number(v.relativeLoad.reductionPercent)>0&&compact)p.push(v.relativeLoad.reductionPercent+' % lettare enn toppsettet')
  const side=getWodSideLabel(item,level);if(side&&!p.includes(side))p.push(side)
  return p.filter(Boolean).join(' · ')||'Dosering ikkje oppgitt'
 }
