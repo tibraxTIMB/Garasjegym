@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compactGear,compactWodDescription,compactWodInfo} from '../src/lib/compactWodInfo.js'
+import {compactGear,compactWodDescription,compactWodInfo,libraryEquipmentLabels} from '../src/lib/compactWodInfo.js'
 test('Kompakt derives truthful equipment, distinguishing barbell, dumbbell, bike and plate',()=>{
  const gear=compactGear([{equipment:'Stong/benk'},{equipment:'Manual'},{equipment:'Manualar'},{equipment:'Ergometersykkel'},{equipment:'Vektskive'},{equipment:'Vektstong'},{equipment:'Stativ/ringar'},{equipment:'Kroppsvekt'},{equipment:'Romaskin',is_rest:true}])
  assert.deepEqual(gear.map(g=>g.key),['bar','bench','db','bike','plate','alt:dip|rings'])
@@ -26,4 +26,12 @@ test('compact card description reports known doses and fit-for-purpose synopsis 
  const summary=compactWodDescription({formats:'AMRAP',minutes:12,primary:['Bein'],gear:[{label:'Romaskin'}]},{daily:true})
  assert.equal(summary,'Dagens WOD. AMRAP. 12 minutt. Muskelområde: Bein. Utstyr: Romaskin.')
  assert.equal(compactWodDescription({formats:'For Time',minutes:null,primary:[],gear:[]}),'For Time.')
+})
+
+
+test('library filters share card gear, expand alternatives, and keep explicit equipment authoritative',()=>{
+ assert.deepEqual(libraryEquipmentLabels([{exercise_name:'Wall Ball Shot'},{exercise_name:'Row'}]),['Medisinball','Vegg / veggmål','Romaskin'])
+ assert.deepEqual(libraryEquipmentLabels([{exercise_name:'Row',equipment:'Sykkel / Hoppetau'},{equipment:'Kroppsvekt'},{equipment:'Romaskin',is_rest:true}]),['Sykkel','Hoppetau','Kroppsvekt'])
+ assert.deepEqual(libraryEquipmentLabels([{name:'Row',equipment:'Ingen'}]),[])
+ assert.deepEqual(libraryEquipmentLabels([{equipment:'Manual'},{equipment:'dumbbell'},{equipment:'Vektstang'},{equipment:'vektstong'}]),['Manualar','Vektstong'])
 })
