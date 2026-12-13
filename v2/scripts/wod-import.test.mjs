@@ -135,3 +135,73 @@ test('bare timed interval movements do not invent ten reps',()=>{
  assert.deepEqual(draft.items.map(x=>x.reps),['','']);
  assert.equal(draft.rounds,3);
 });
+
+
+test('box workout screenshot: strength and DT remain separate; navigation never becomes a movement',()=>{
+ const source=`23:51
+FR Reverse Lunges WEIGHT
+I løpet av 17', gjer A + B:
+A. Toppsett: 6 reps (h+v) @ 1–2 RIR
+B. Backoff set (-15% vekt): Max reps @
+1–2 RIR
+RESULTS (0) Log result
+DT TIME
+HISTORY VIDEOS
+Samanlikne med: 241125
+(TC: 15')
+5 RFT:
+12 Deadlifts
+9 Hang Power Cleans
+6 Push Jerks
+Elite (RX): 70/48 kg
+Master: 43/30 kg (ny)
+Ekspert: 20/15 kg (ny)
+Scaling:
+Gjer Cleans og Jerks med DDB.
+Pushpress i staden for Push Jerks
+RESULTS (0) Log result
+Home Schedule Workouts Social`;
+ const catalog=['Front Rack Reverse Lunge','Deadlift','Hang Power Clean','Push Jerk'].map((name,i)=>({id:String(i+1),name}));
+ const result=parseWodImport(source,catalog);
+ assert.deepEqual(result.blocks.map(b=>[b.format,b.minutes]),[['Strength',17],['For Time',15]]);
+ assert.equal(result.blocks[1].rounds,5);
+ assert.equal(result.minutes,32);
+ assert.equal(result.items.length,5);
+ assert.ok(result.items.every(x=>x.matched));
+ assert.deepEqual(result.items.map(x=>x.reps),['6','','12','9','6']);
+ assert.equal(result.items[0].sideMode,'both');
+ assert.equal(result.items[0].rirTarget,'1–2');
+ assert.equal(result.items[1].maxReps,true);
+ assert.deepEqual(result.items[1].relativeLoad,{reference:'top_set',reductionPercent:15});
+ assert.equal(result.items[1].loadKg,null);
+ for(const row of result.items.slice(2))assert.deepEqual(row.levelLoads,{rx:{loadKgMen:70,loadKgWomen:48},scaled:{loadKgMen:43,loadKgWomen:30},foundation:{loadKgMen:20,loadKgWomen:15}});
+ assert.match(result.items[3].instruction,/DDB/);
+ assert.match(result.items[4].instruction,/Pushpress/);
+ assert.match(result.notes,/241125/);
+ assert.doesNotMatch(result.notes,/Log result|Home Schedule/);
+ assert.ok(result.ignored.includes('Home Schedule Workouts Social'));
+ assert.equal(result.sourceText,source);
+});
+test('box RFT: unknown movement requires review instead of automatic substitution',()=>{
+ const result=parseWodImport("DT\n(TC: 15')\n5 RFT:\n12 Deedlift\n6 Push Jerks\nRX: 70/48 kg\nScaling: Pushpress i staden for Push Jerks",[{id:'1',name:'Deadlift'},{id:'2',name:'Push Jerk'}]);
+ assert.equal(result.format,'For Time');
+ assert.equal(result.rounds,5);
+ assert.equal(result.items[0].matched,false);
+ assert.equal(result.items[1].matched,true);
+ assert.equal(result.items.length,2);
+});
+test('box import must not invent missing backoff dose',()=>{
+ assert.throws(()=>parseWodImport("FR Reverse Lunges\nI løpet av 17', gjer A + B:\nA. Toppsett: 6 reps (h+v) @ 1–2 RIR\nB. Backoff set: Max reps @ 1–2 RIR"),/utydelig|utydeleg/);
+});
+
+
+test('standalone RFT keeps an unspecified time cap open and recognizes a cap after round heading',()=>{
+ const catalog=[{id:'1',name:'Deadlift'}];
+ const open=parseWodImport('5 RFT:\n12 Deadlifts',catalog);
+ assert.equal(open.minutes,null);
+ assert.equal(open.rounds,5);
+ assert.equal(open.items.length,1);
+ const capped=parseWodImport("DT\n5 RFT:\n(TC: 15')\n12 Deadlifts",catalog);
+ assert.equal(capped.minutes,15);
+ assert.equal(capped.items.length,1);
+});

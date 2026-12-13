@@ -14,6 +14,7 @@ const aliases=[
  ['push jerk','push jerks','pj'],
  ['split jerk','split jerks'],
  ['front squat','front squats','fs'],
+ ['front rack reverse lunge','front rack reverse lunges','fr reverse lunge','fr reverse lunges','barbell front rack reverse lunge'],
  ['shoulder to overhead','stoh','s2oh'],
  ['ground to overhead','gtoh','g2oh'],
  ['dumbbell bench press','db bench press'],
@@ -314,6 +315,80 @@ function parseStructuredComposite(lines, catalog) {
  return {name,format:COMPOSITE_FORMAT,minutes:blocks.reduce((sum,x)=>sum+x.minutes,0),rounds:1,blocks,items,ignored:[],notes:'Importert kjeldetekst:\n'+lines.join('\n'),unmatched:items.filter(x=>!x.matched).map(x=>x.name)}
 }
 
+
+// Workout-card OCR: recognize semantic anchors, never turn screen furniture into exercises.
+const boxUiNoise=line=>/^(?:[⌄∨˅v]|(?:\d{1,2}:\d{2})(?:\s+[\d%]+)*|(?:\d{1,3}\s*%?)|(?:results?\s*(?:\(\d+\))?|log result|history|videos|home|schedule|workouts|social|weight|time|calculator)(?:\s+(?:results?\s*(?:\(\d+\))?|log result|history|videos|home|schedule|workouts|social|weight|time|calculator))*|\(?tc\)?)$/i.test(line)
+const boxRft=line=>line.match(/^(\d{1,2})\s*(?:RFT|rounds?\s+for\s+time|rundar\s+for\s+time)\s*:?\s*$/i)
+const boxCap=line=>line.match(/^\(?\s*(?:TC|time\s*cap|tidsgrense)\s*[:=]?\s*(\d{1,3})\s*(?:['’′]|min(?:utt|utes?)?)?\s*\)?\s*$/i)
+const boxStrengthWindow=line=>line.match(/^(?:i\s+l[øo]pet\s+av|within|in)\s*(\d{1,3})\s*(?:['’′]|min(?:utt|utes?)?)\s*[,.:]?\s*(?:gjer|gj[øo]r|do|complete)?\s*(?:A\s*\+\s*B)?\s*[:.]?\s*$/i)
+const boxTop=line=>/^(?:A[.)]\s*)?(?:topp\s*sett|top\s*set)\s*:/i.test(line)
+const boxBack=line=>/^(?:B[.)]\s*)?(?:back\s*off\s*set|backoff\s*sett)\b/i.test(line)
+const boxLevel=line=>line.match(/^(Elite(?:\s*\(RX\))?|RX|Master|Scaled|Ekspert|Expert|Foundation)\s*:\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)\s*kg(?:\s*\([^)]*\))?\s*$/i)
+const boxReference=line=>/^(?:samanlikne med|sammenlikne med|sammenligne med|compare (?:with|to))\s*:/i.test(line)
+const boxHeading=line=>line.replace(/\s+(?:WEIGHT|TIME)\s*$/i,'').replace(/[▦▣□]+$/g,'').trim()
+function boxItem(name,block,sourceLine,catalog,extra={}){
+ const candidates=suggestWodExercises(name,catalog),exercise=uniqueExact(candidates)?.exercise||null
+ return {name:exercise?.name||name,rawName:name,sourceLine,exercise,reps:'',quantity:null,loadKg:null,block_id:block.id,matched:!!exercise,suggestions:exercise?[]:candidates.map(x=>x.exercise),...extra}
+}
+function parseBoxCards(rawLines,catalog,source){
+ if(rawLines.some(line=>/^(?:del|part|blokk?|block)\s*[A-H]\b/i.test(line)))return null
+ const ignored=[],lines=[]
+ for(const line of rawLines){
+  if(boxUiNoise(line)){ignored.push(line);continue}
+  // OCR can wrap the RIR target onto the next line.
+  if(/^\d{1,2}\s*[-–]\s*\d{1,2}\s*RIR$/i.test(line)&&lines.length&&/@\s*$/.test(lines.at(-1))){lines[lines.length-1]+=' '+line;continue}
+  lines.push(line)
+ }
+ const rftIndex=lines.findIndex(boxRft),windowIndex=lines.findIndex(boxStrengthWindow),topIndex=lines.findIndex(boxTop),backIndex=lines.findIndex(boxBack)
+ const hasStrength=windowIndex>0&&topIndex>windowIndex&&backIndex>topIndex
+ if(rftIndex<0&&!hasStrength)return null
+ // A title above the strength window identifies the movement; never infer a missing name.
+ const blocks=[],items=[],warnings=[],notes=[]
+ if(hasStrength){
+  const name=boxHeading(lines[windowIndex-1]),top=lines[topIndex],back=lines[backIndex]
+  const topReps=top.match(/:\s*(\d{1,3})\s*reps?\b/i),topRir=top.match(/(\d{1,2})\s*[-–]\s*(\d{1,2})\s*RIR/i),backRir=back.match(/(\d{1,2})\s*[-–]\s*(\d{1,2})\s*RIR/i),reduction=back.match(/[-−–]\s*(\d{1,2}(?:[.,]\d+)?)\s*%/),max=/\bmax(?:imum)?\s*reps\b|\bmaks\s*reps\b/i.test(back)
+  if(!name||!topReps||!topRir||!backRir||!reduction||!max)throw Error('Toppsett/backoff er funne, men doseringa er utydeleg. Kontroller kjeldeteksten.')
+  const block={id:'a',title:name,format:'Strength',minutes:Number(boxStrengthWindow(lines[windowIndex])[1]),transitionMode:'manual',scoreMode:'auto',source_instructions:[top,back]}
+  const side=/\(\s*h\s*\+\s*v\s*\)|per\s+side|kvar\s+side|each\s+side/i.test(top)?'both':''
+  items.push(boxItem(name,block,top,catalog,{reps:topReps[1],sets:1,sideMode:side,rirTarget:topRir[1]+'–'+topRir[2],instruction:'Toppsett'}))
+  items.push(boxItem(name,block,back,catalog,{reps:'',sets:1,sideMode:side,rirTarget:backRir[1]+'–'+backRir[2],maxReps:true,relativeLoad:{reference:'top_set',reductionPercent:Number(reduction[1].replace(',','.'))},instruction:'Backoff: maks reps · '+reduction[1]+' % lettare enn toppsettet'}))
+  blocks.push(block)
+ }
+ if(rftIndex>=0){
+  if(hasStrength&&rftIndex<=backIndex)throw Error('Rekkjefølgja på øktdelane er utydeleg.')
+  const start=hasStrength?backIndex+1:0,header=lines.slice(start,rftIndex),cap=[...header,...lines.slice(rftIndex+1)].map(boxCap).find(Boolean)
+  const title=boxHeading(header.find(line=>!boxCap(line)&&!boxReference(line)&&!boxUiNoise(line))||'For Time')
+  if(!cap&&hasStrength)throw Error('RFT er funne, men tidsgrensa er ikkje tydeleg. Legg inn TC før import.')
+  const block={id:hasStrength?'b':'a',title,format:'For Time',minutes:cap?Number(cap[1]):null,rounds:Number(boxRft(lines[rftIndex])[1]),transitionMode:'manual',source_instructions:[]}
+  notes.push(...header.filter(boxReference))
+  const levels={},scaling=[],unknown=[];let scalingOpen=false
+  for(const line of lines.slice(rftIndex+1)){
+   if(boxCap(line))continue
+   if(/^(?:scaling|skalering)\s*:/i.test(line)){scalingOpen=true;const rest=line.replace(/^[^:]+:\s*/,'');if(rest)scaling.push(rest);continue}
+   if(boxReference(line)){notes.push(line);continue}
+   const pair=boxLevel(line)
+   if(pair){const key=/^(elite|rx)/i.test(pair[1])?'rx':/^(master|scaled)/i.test(pair[1])?'scaled':'foundation';levels[key]={loadKgMen:Number(pair[2].replace(',','.')),loadKgWomen:Number(pair[3].replace(',','.'))};continue}
+   if(scalingOpen){scaling.push(line);continue}
+   if(/^\d{1,3}\s+[\p{L}]/u.test(line)){
+    const parsed=parseMovementLine(line,null)
+    items.push(boxItem(parsed.text,block,line,catalog,{reps:parsed.reps,quantity:parsed.quantity,loadKg:parsed.loadKg}))
+   }else unknown.push(line)
+  }
+  if(!items.some(x=>x.block_id===block.id))throw Error('RFT manglar tydelege øvingslinjer.')
+  if(unknown.length){warnings.push('Kontroller uklassifiserte linjer i '+title+'.');notes.push(...unknown)}
+  for(const row of items.filter(x=>x.block_id===block.id)){
+   if(Object.keys(levels).length)row.levelLoads=Object.fromEntries(Object.entries(levels).map(([k,v])=>[k,{...v}]))
+   const relevant=scaling.filter(line=>/\bclean/i.test(row.rawName)&&/\bclean/i.test(line)||/\bjerk/i.test(row.rawName)&&/\bjerk/i.test(line))
+   if(relevant.length)row.instruction=relevant.join('\n')
+  }
+  block.source_instructions=scaling
+  if(scaling.length)notes.push('Skalering – '+title+':\n'+scaling.join('\n'))
+  blocks.push(block)
+ }
+ const composite=blocks.length>1,block=blocks[0]
+ return {name:blocks.map(b=>b.title).join(' + '),format:composite?COMPOSITE_FORMAT:block.format,minutes:composite?blocks.reduce((n,b)=>n+Number(b.minutes||0),0):block.minutes,rounds:composite?1:block.rounds||1,...(composite?{blocks}:{}),items,ignored,warnings,notes:notes.join('\n\n'),sourceText:String(source),workGroups:[],unmatched:items.filter(x=>!x.matched).map(x=>x.name)}
+}
+
 export function parseWodImport(source,exerciseCatalog=[]){
  const lines=[]
  for(const line of String(source||'').split(/\r?\n/).map(line=>line.replace(/[•·]/g,' ').trim()).filter(Boolean)){
@@ -321,6 +396,8 @@ export function parseWodImport(source,exerciseCatalog=[]){
   else lines.push(line)
  }
  if(!lines.length)throw new Error('Lim inn WOD-tekst eller last opp ei tekstfil først.')
+ const box=parseBoxCards(lines,exerciseCatalog,source)
+ if(box)return box
  const structured=parseGeneralComposite(lines,exerciseCatalog)
  if(structured)return annotateImportGroups(structured,lines,source)
  const composite=parseStructuredComposite(lines,exerciseCatalog)

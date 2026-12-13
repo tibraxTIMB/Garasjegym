@@ -295,7 +295,7 @@ function WodReviewOrder({ selected, onMove, onEdit }) {
   const rowField=ex.rowUnit==='cal'?'calories':ex.rowUnit==='s'||ex.rowUnit==='min'?'durationSeconds':'distanceMeters'
   const rawRowAmount=level==='rx'?ex.rowValue:(d[rowField]||'')
   const rowAmount=rawRowAmount?level!=='rx'&&ex.rowUnit==='min'?Number(rawRowAmount)/60:rawRowAmount:ex.rowValue
-  return [isRow(ex)?`${rowAmount||'–'} ${ex.rowUnit||'m'}`:d.reps?`${d.reps} reps`:'',d.sets?`${d.sets} sett`:'',prescribedHeightLabel(d),!isRow(ex)&&d.durationSeconds?`${d.durationSeconds} sek`:'',!isRow(ex)&&d.distanceMeters?`${d.distanceMeters} m`:'',!isRow(ex)&&d.calories?`${d.calories} cal`:'',kg,d.loadMode==='percent'?`${d.percent1rm||'–'} % 1RM`:''].filter(Boolean).join(' · ')||'Ikkje dosert'
+  return [isRow(ex)?`${rowAmount||'–'} ${ex.rowUnit||'m'}`:d.reps?`${d.reps} reps`:d.maxReps?'Maks reps':'',d.sets?`${d.sets} sett`:'',prescribedHeightLabel(d),!isRow(ex)&&d.durationSeconds?`${d.durationSeconds} sek`:'',!isRow(ex)&&d.distanceMeters?`${d.distanceMeters} m`:'',!isRow(ex)&&d.calories?`${d.calories} cal`:'',kg,d.loadMode==='percent'?`${d.percent1rm||'–'} % 1RM`:''].filter(Boolean).join(' · ')||'Ikkje dosert'
  }
  return <section className="gg-review-order" aria-label="Rekkjefølgje og dosering">
   <div className="gg-review-order-head"><strong>Øvingar og rekkjefølgje</strong><small>Endra rekkjefølgja her eller gå rett til dosering</small></div>
@@ -672,8 +672,9 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    const quantity=row.quantity
    const metric=quickDoseMetricFor(exercise)
    item.reps=quantity?'':String(row.reps??'10')
+   if(row.sideMode)item.sideMode=row.sideMode
    if(!quantity&&!item.reps&&(isFixedInterval(parsed.format)||isFixedInterval(parsed.blocks?.find(b=>b.id===row.block_id)?.format)))item.repsMode='amrap'
-   if(Number.isInteger(Number(row.sets))&&Number(row.sets)>1&&Number(row.sets)<=30)item.sets=Array.from({length:Number(row.sets)},()=>({...newSet(),reps:item.reps}))
+   if(Number.isInteger(Number(row.sets))&&Number(row.sets)>=1&&Number(row.sets)<=30)item.sets=Array.from({length:Number(row.sets)},()=>({...newSet(),reps:item.reps}))
    const dose={...item.levels.rx,reps:item.reps,...(row.sets?{sets:String(row.sets)}:{}),...(row.rirTarget?{loadMode:'rir',rirRange:row.rirTarget,loadKgMen:'',loadKgWomen:'',loadKg:'',percent1rm:''}:{}),instruction:row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg. Stadfest korrekt RX/Scaled/Foundation-belastning.':''}
    if(quantity){
     if(metric==='rowing'){item.rowValue=String(quantity.value);item.rowUnit=quantity.unit;Object.assign(dose,rowingDosePatch(quantity.unit,String(quantity.value)))}
@@ -683,7 +684,11 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     else if(quantity.unit==='min')dose.durationSeconds=String(quantity.value*60)
    }
    item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,existing])=>[level,level==='rx'?dose:{...existing,reps:item.reps,...(quantity?.unit==='m'?{distanceMeters:String(quantity.value)}:{}),...(quantity?.unit==='s'?{durationSeconds:String(quantity.value)}:{}),...(quantity?.unit==='min'?{durationSeconds:String(quantity.value*60)}:{}),...(quantity?.unit==='cal'?{calories:String(quantity.value)}:{})}]))
-   item.coachNote=row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg – stadfest belastning per nivå.':''
+   item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>{
+    const pair=row.levelLoads?.[level]
+    return [level,{...d,...(row.sets?{sets:String(row.sets)}:{}),...(row.instruction?{instruction:row.instruction}:{}),...(row.instruction&&row.rirTarget?{loadMode:'rir',rirRange:row.rirTarget,loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:''}:{}),...(pair?{loadMode:'kg',loadKg:'',loadKgMen:String(pair.loadKgMen),loadKgWomen:String(pair.loadKgWomen)}:{}),...(row.maxReps?{maxReps:true}:{}),...(row.relativeLoad?{relativeLoad:row.relativeLoad}:{})}]
+   }))
+   item.coachNote=[row.instruction,row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg – stadfest belastning per nivå.':''].filter(Boolean).join(' · ')
    if(parsed.warmupPreset){item.warmup_phase=row.warmup_phase;item.sideMode=row.sideMode||'';item.coachNote=row.coachNote||'';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',instruction:row.coachNote||''}]))}
    return item
   })
@@ -915,7 +920,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    const metric=quickDoseMetricFor(x)
    const measured=metric==='distance'?`${d.distanceMeters||'–'} m`:metric==='calories'?`${d.calories||'–'} cal`:metric==='time'?`${d.durationSeconds||'–'} sek`:(d.reps||'–')+' reps'
    const target=isStationItem(x)&&x.repsMode==='amrap'?'AMRAP · så mange som mogleg på '+(compositeBlocks.find(block=>block.id===x.blockId)?.workSeconds||stationWork)+' sek.':isRow(x)?(x.rowValue?x.rowValue+' '+({s:'sek',min:'min',m:'m',cal:'cal'}[x.rowUnit]||'m'):'ikkje dosert'):measured
-   const dose=usesSetsForItem(x)?[(d.sets?d.sets+' sett':''),(d.reps?d.reps+' reps':''),doseLoadLabel(d)].filter(Boolean).join(' · '):target+(doseLoadLabel(d)?' · '+doseLoadLabel(d):'')
+   const dose=usesSetsForItem(x)?[(d.sets?d.sets+' sett':''),(d.reps?d.reps+' reps':d.maxReps?'Maks reps':''),doseLoadLabel(d)].filter(Boolean).join(' · '):target+(doseLoadLabel(d)?' · '+doseLoadLabel(d):'')
    const side=getWodSideLabel(x,prescription)
    return x.name+(x.prepAlternatives?.length?' eller '+x.prepAlternatives.map(a=>a.exercise_name).join(' eller '):'')+' – '+dose+(side?' · '+side:'')+(d.tempo?' · tempo '+d.tempo:'')+(x.coachNote?' · '+x.coachNote:'')
   }

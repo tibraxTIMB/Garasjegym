@@ -38,6 +38,7 @@ export function architectDoseIssue(item,{metric,format='',timed=false,level='rx'
   const entered=[reps,...['durationSeconds','distanceMeters','calories'].map(k=>d[k]),...(metric==='rowing'?[item.rowValue]:[])].some(v=>String(v??'').trim()!=='')
   if(!entered)return null
  }
+ if(strength&&d.maxReps===true&&!reps){if(!Number.isInteger(Number(d.sets))||Number(d.sets)<1||Number(d.sets)>30)return 'Sett må vera 1–30.';return null}
  const validReps=Number(reps)>0||/^\d+(?:[-–/]\d+)+$/.test(reps)
  const quantity=validReps||['durationSeconds','distanceMeters','calories'].some(k=>Number(d[k])>0)
  if(format==='Death By')return null
