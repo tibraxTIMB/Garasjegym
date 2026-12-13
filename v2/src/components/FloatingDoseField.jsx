@@ -15,11 +15,12 @@ export const DOSE_QUICK_VALUES={
 }
 export const formatDoseValue=value=>String(value??'').replace(/(\d)-(\d)/g,'$1–$2').replace('.',',')
 
-export default function FloatingDoseField({label,field,value='',selected=false,onCommit,cellMode=false,context='',allowEmpty=false}){
+export default function FloatingDoseField({label,field,value='',selected=false,onCommit,cellMode=false,context='',allowEmpty=false,presetValues=null}){
  const id=useId(),trigger=useRef(null),panel=useRef(null),fresh=useRef(true)
  const [open,setOpen]=useState(false),[custom,setCustom]=useState(false),[draft,setDraft]=useState('')
  const normalized=String(value??'')
- const presets=(DOSE_QUICK_VALUES[field.id]||DOSE_QUICK_VALUES[field.id.startsWith('height')?'height':'']||[]).filter(v=>doseKeyAllowed(v,field))
+ const valid=v=>doseKeyAllowed(v,field)&&(v===''?allowEmpty:field.min==null||Number(v)>=field.min)
+ const presets=(presetValues||DOSE_QUICK_VALUES[field.id]||DOSE_QUICK_VALUES[field.id.startsWith('height')?'height':'']||[]).map(String).filter(valid)
  function position(){
   const a=trigger.current?.getBoundingClientRect(),p=panel.current
   if(!a||!p)return
@@ -45,7 +46,7 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
   setOpen(true);requestAnimationFrame(position)
  }
  function commit(v){
-  if((v===''&&!allowEmpty)||!doseKeyAllowed(v,field))return
+  if(!valid(v))return
   onCommit(v);dismiss();trigger.current?.focus({preventScroll:true})
  }
  function key(k){
@@ -71,7 +72,7 @@ export default function FloatingDoseField({label,field,value='',selected=false,o
    {!custom?<div className="gg-floating-dose-quick">{presets.map(v=><button type="button" key={v} aria-pressed={selected&&normalized===v} onClick={()=>commit(v)}>{formatDoseValue(v)}</button>)}<button type="button" onClick={()=>{fresh.current=true;setDraft('');setCustom(true)}}>Eige</button></div>:<>
     <output aria-label={label+' verdi'}>{formatDoseValue(draft)||'–'}</output>
     <div className="gg-floating-dose-quick">{['1','2','3','4','5','6','7','8','9',field.pattern?'-':field.decimal?'.':'C','0','⌫'].map(k=><button type="button" key={k} onClick={()=>key(k)}>{k}</button>)}</div>
-    <button type="button" className="gg-floating-dose-done" disabled={!draft||!doseKeyAllowed(draft,field)} onClick={()=>commit(draft)}>Ferdig</button>
+    <button type="button" className="gg-floating-dose-done" disabled={!draft||!valid(draft)} onClick={()=>commit(draft)}>Ferdig</button>
    </>}{allowEmpty&&normalized!==''&&<button type="button" className="gg-floating-dose-clear" onClick={()=>commit('')}>Tøm felt</button>}
   </div>
  </div>
