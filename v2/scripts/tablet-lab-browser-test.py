@@ -82,7 +82,8 @@ with sync_playwright() as pw:
   assert rounds.count()==1 and reps.count()==1
   rounds.fill('1')
   reps.fill('3')
-  frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
+  assert frame.get_by_role('complementary',name='Garasjegym taltastatur').count()==0
+  reps.press('Tab')
   assert rounds.input_value()=='1' and reps.input_value()=='3'
   page.screenshot(path='ui-audit-results/tablet-lab-result.png')
   # H09: real offline state, not a mocked application event. No RPC until online.
@@ -126,7 +127,8 @@ with sync_playwright() as pw:
  assert rounds.input_value()=='' and reps.input_value()==''
  rounds.fill('2')
  reps.fill('3')
- frame.get_by_role('button',name='Lukk taltastatur',exact=True).click(timeout=10000)
+ assert frame.get_by_role('complementary',name='Garasjegym taltastatur').count()==0
+ assert rounds.input_value()=='2' and reps.input_value()=='3'
  result.get_by_label('Treningsstad (valfritt)').fill('Hardingboksen')
  result.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
  after=frame.get_by_role('region',name='Etter økta')
