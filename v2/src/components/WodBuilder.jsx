@@ -280,8 +280,9 @@ function ReviewDoseLevels({exercise,describe}){
  const rows=[]
  for(const [id,label] of [['rx','RX'],['scaled','Scaled'],['foundation','Foundation']]){
   const d=exercise.levels?.[id]||{}
-  const extra=[d.tempo?'Tempo '+d.tempo:'',d.variant?'Variant: '+d.variant:'',d.instruction||''].filter(Boolean)
-  const value=[describe(id),...extra].filter(Boolean).join(' · ')||'Ikkje dosert'
+  const base=describe(id),shown=String(base||'').split(' · ')
+  const extra=[d.loadMode==='bodyweight'?'Kroppsvekt':'',d.tempo?'Tempo '+d.tempo:'',d.variant?'Variant: '+d.variant:'',d.instruction||''].filter(x=>x&&!shown.includes(x))
+  const value=[base,...extra].filter(Boolean).join(' · ')||'Ikkje dosert'
   const same=rows.find(row=>row.value===value)
   if(same)same.labels.push(label);else rows.push({value,labels:[label]})
  }
