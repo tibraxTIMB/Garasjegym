@@ -2,18 +2,26 @@
 // male and female weights only where the exercise has external loading.
 import {isValidRirTarget} from './compositeWod.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
+// One presentation rule for rep-capable exercises, independent of the editor surface.
+export function dosePresentation({ex={},dose={},metric:defaultMetric,format='',timed=false,prep=false}={}){
+ const metric=prep&&defaultMetric==='time'&&Number(dose.reps)>0?null:defaultMetric
+ const repQuantity=!ex.is_rest&&format!=='Death By'&&!['rowing','distance','calories','time'].includes(metric)
+ const timedReps=repQuantity&&timed
+ const amrap=timedReps&&ex.repsMode==='amrap'
+ return {metric,repQuantity,timedReps,amrap}
+}
 export function compactDoseRows(items,level){
  return items.map(({ex,dose:d={},metric:defaultMetric,fields={},timed,strength,prep=false,format=''})=>{
   // Saved warmup items can contain both a suggested time and prescribed reps.
   // Match direct editor precedence, without mutating the saved prescription.
-  const metric=prep&&defaultMetric==='time'&&Number(d.reps)>0?null:defaultMetric
+  const {metric,repQuantity,timedReps,amrap}=dosePresentation({ex,dose:d,metric:defaultMetric,format,timed,prep})
   const cells=[]
   const quantityPatch=(key,value)=>prep?{reps:'',durationSeconds:'',distanceMeters:'',calories:'',[key]:value}:{[key]:value}
   const add=(id,label,value,patch,{decimal=false,kind='level',max=100000,pattern=false}={})=>cells.push({id,label,value:String(value??''),patch,decimal,kind,max,...(pattern?{pattern}: {})})
   if(ex.is_rest)add('pause','Pause (sek)',ex.pauseSeconds||'30',v=>({pauseSeconds:v}),{kind:'item',max:3600})
   else{
    if(strength)add('sets','Sett',d.sets,v=>({sets:v}),{max:30})
-   if(format!=='Death By'&&!['rowing','distance','calories','time'].includes(metric)&&!(timed&&ex.repsMode==='amrap'))add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>quantityPatch('reps',v))
+   if(repQuantity&&!amrap)add('reps',ex.is_complex?'Syklusar':'Reps',d.reps,v=>quantityPatch('reps',v))
    if(metric==='rowing'){
     const unit=ex.rowUnit||'m',field=unit==='m'?'distanceMeters':unit==='cal'?'calories':'durationSeconds'
     const value=level==='rx'?ex.rowValue:d[field]!==''&&d[field]!=null&&unit==='min'?String(Number(d[field])/60):d[field]
@@ -33,7 +41,7 @@ export function compactDoseRows(items,level){
    if(fields.load&&d.loadMode==='rir')add('rir','RIR',d.rirRange||d.rir,v=>({rirRange:v.replace(/[–—]/g,'-'),rir:''}),{pattern:true,max:10})
    if(fields.load&&d.loadMode==='percent')add('percent','% 1RM',d.percent1rm,v=>({percent1rm:v}),{decimal:true,max:150})
   }
-  return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,amrap:timed&&ex.repsMode==='amrap',equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
+  return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,timedReps,amrap,equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
  })
 }
 export function doseKeyAllowed(value,field,{partial=false}={}){
