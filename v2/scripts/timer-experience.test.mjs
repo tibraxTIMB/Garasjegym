@@ -122,3 +122,13 @@ test('preparation belongs to the ready timer and is guarded against active sessi
  assert.match(timer,/function openPreparedWorkoutReview\(\)\{[\s\S]*?setRestoredTimerSnapshot\(null\);setSessionPrepared\(false\);setTimerLaunchId\(0\)/)
  assert.doesNotMatch(timer,/source&&sessionPrepared&&!manualEntry&&!finishOpen&&!timerSnapshot.countdownDeadline&&canLeavePreparedWod/)
 })
+
+ test('completed timers remove manual work controls and reserve green for completion or unscored prep',()=>{
+ const timer=source('../src/components/Training.jsx'),css=source('../src/components/timer-viewport.css')
+ assert.match(timer,/const manualButtonVisible=[^\n]+!openPrep&&!stageIsComplete/)
+ assert.match(timer,/stageIsComplete\?finishLabel: isEMOM/)
+ assert.match(timer,/finishLabel==='Neste del'&&!manualWarmupFinish\?'Avslutt del tidleg'/)
+ assert.match(timer,/data-prep=\{manualWarmupFinish\|\|undefined\}/)
+ assert.match(css,/gg-context-dock\[data-state="complete"\]>button\.gg-live-timer__finish/)
+ assert.match(css,/gg-context-dock\[data-prep="true"\]>button\.gg-live-timer__finish/)
+ })
