@@ -31,6 +31,12 @@ with sync_playwright() as pw:
   assert rail.evaluate('(el)=>getComputedStyle(el).flexDirection')=='row'
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_disabled()
+  # Setup must precede exercise programming and never expose a save action.
+  add_button=a.get_by_role('button',name='Legg til øving',exact=True)
+  participant=p.get_by_role('group',name='Gjennomføringsform')
+  warmup=p.get_by_role('button',name='Legg til oppvarming',exact=False)
+  assert name.bounding_box()['y'] < participant.bounding_box()['y'] < warmup.bounding_box()['y'] < add_button.bounding_box()['y']
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
   p.screenshot(path=str(OUT/f'lean-wod-empty-{w}x{h}.png'),full_page=True)
   buttons=a.get_by_role('button')
   assert buttons.count()==1, 'Only Add exercise is a primary exercise action'
@@ -48,6 +54,18 @@ with sync_playwright() as pw:
   p.screenshot(path=str(OUT/f'lean-wod-dosed-{w}x{h}.png'),full_page=True)
   assert not errors,errors
   expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
+  # Enter/implicit form submission cannot persist a workbench draft.
+  p.locator('form.admin-create-form').evaluate('(form)=>form.requestSubmit()')
+  expect(p.get_by_role('region',name='Snøggdosering')).to_be_visible()
+  expect(p.get_by_role('button',name='Sjå WOD',exact=True)).to_be_enabled()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
+  p.get_by_role('button',name='Sjå WOD',exact=True).click()
+  expect(p.get_by_role('region',name='Gjennomgang av WOD')).to_be_visible()
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_be_visible()
+  p.get_by_role('button',name='Tilbake',exact=True).last.click()
+  expect(p.get_by_role('region',name='Snøggdosering')).to_contain_text('Air Squat')
+  expect(p.get_by_role('button',name='Lagra kladd',exact=True)).to_have_count(0)
   part_actions=p.get_by_role('region',name='Neste WOD-del')
   expect(p.get_by_role('button',name='Ny øktdel',exact=True)).to_be_visible()
   expect(part_actions.get_by_role('button',name='Gjenta førre del',exact=True)).to_be_enabled()
