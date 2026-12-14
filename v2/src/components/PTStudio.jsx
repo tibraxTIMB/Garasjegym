@@ -61,7 +61,7 @@ function PTPlanSteps({rows,progress,next,showNext=true}){
   <div className="gg-pt-step-meter" role="progressbar" aria-label="Registrerte økter i planen" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.completed} aria-valuetext={progress.completed+' av '+progress.total+' økter registrerte'}>
     {milestones.map(row=><span key={row.id} aria-hidden="true" data-step={row.flowState==='review'?'review':row.status==='completed'?'registered':row.id===next?.id?'next':'remaining'} />)}
   </div>
-  <small>{progress.completed} av {progress.total} økter registrerte</small>
+  <div className="gg-pt-plan-percent"><small>{progress.completed} av {progress.total} økter registrerte</small><b>{Math.round(progress.completed/Math.max(1,progress.total)*100)} %</b></div>
   {next&&showNext&&<small className="gg-pt-plan-next">Neste · veke {next.week_no||1}</small>}
  </div>
 }
@@ -113,7 +113,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
  const [intakePreview,setIntakePreview] = useState(null)
  const [rankCounts,setRankCounts] = useState(null)
  useEffect(()=>{if(!initialClientMounted.current){initialClientMounted.current=true;if(restoredContext)return}if(initialClientId)setClientId(initialClientId)},[initialClientId])
- useEffect(()=>{if(focusRequestId)setTab('pt-timar')},[focusRequestId])
+ useEffect(()=>{if(focusRequestId)setTab('forespurnader')},[focusRequestId])
  const [intakes,setIntakes] = useState([])
  const [intakeReadError,setIntakeReadError]=useState(false)
  const [goals,setGoals] = useState([])
@@ -782,7 +782,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {canManageClients&&selectedMember&&tab==='meir'&&<section className="pt2-panel"><p>Vel ei oppgåve direkte i kundemenyen.</p><button type="button" className="secondary-button" onClick={()=>followupTab('oversikt')}>Til oversikt</button></section>}
 {!canManageClients&&(simpleMode? <><nav className="pt2-tabs pt2-member-primary-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['meldingar','Meldingar']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav><details className="pt2-member-extra"><summary>Meir frå PT</summary><nav className="pt2-tabs">{[['mål','Mine mål'],['status','Statussjekk']].map(([id,label])=><button key={id} className={tab===id?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav></details></> : <nav className="pt2-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['mål','Mine mål'],['status','Statussjekk'],['meldingar','Frå PT']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav>)}
   {!canManageClients&&(tab==='tenester'||tab==='forespurnader')&&<PTInquiry profile={profile} onGroupSchedule={onGroupSchedule} initialTab={tab==='forespurnader'?'mine':'start'}/>}
-  {canManageClients&&selectedMember&&['pt-timar','dialog','notat','forespurnader'].includes(tab)&&<PT key={clientId+'-'+tab} profile={profile} coachMode={coachMode} controlledClientId={clientId} onClientChange={switchClient} hideCustomerPicker focusSessionId={tab==='pt-timar'?(localAppointmentId||focusSessionId):null} focusRequestId={focusRequestId} embeddedWorkspace onEmbeddedPanelChange={panel=>{const target=({oversikt:'oversikt',plan:'pt-timar',dialog:'dialog',notat:'notat',forespurnader:'forespurnader'})[panel];if(target&&target!==tab)followupTab(target)}} focusPanel={tab==='dialog'?'dialog':tab==='notat'?'notat':tab==='forespurnader'?'forespurnader':focusPanel||'plan'} onFocusPanelConsumed={onFocusPanelConsumed} onFocusConsumed={onFocusRequestConsumed} onLaunchWorkout={onLaunchWorkout} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAppointmentChanged={refreshCalendar} onClientFollowup={()=>setTab('oversikt')}/>}{!canManageClients&&tab==='meldingar'&&<PTInfo/>}
+  {canManageClients&&selectedMember&&['pt-timar','dialog','notat','forespurnader'].includes(tab)&&<PT key={clientId+'-'+tab} profile={profile} coachMode={coachMode} controlledClientId={clientId} onClientChange={id=>{if(id!==clientId)switchClient(id,focusRequestId?'forespurnader':tab)}} hideCustomerPicker focusSessionId={tab==='pt-timar'?(localAppointmentId||focusSessionId):null} focusRequestId={focusRequestId} embeddedWorkspace onEmbeddedPanelChange={panel=>{const target=({oversikt:'oversikt',plan:'pt-timar',dialog:'dialog',notat:'notat',forespurnader:'forespurnader'})[panel];if(target&&target!==tab)followupTab(target)}} focusPanel={tab==='dialog'?'dialog':tab==='notat'?'notat':tab==='forespurnader'?'forespurnader':focusPanel||'plan'} onFocusPanelConsumed={onFocusPanelConsumed} onFocusConsumed={onFocusRequestConsumed} onLaunchWorkout={onLaunchWorkout} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAppointmentChanged={refreshCalendar} onClientFollowup={()=>setTab('oversikt')}/>}{!canManageClients&&tab==='meldingar'&&<PTInfo/>}
   {canManageClients&&selectedMember&&tab==='oversikt'&&<div className="pt2-client-overview" key={clientId}>
   <section className="pt2-panel gg-pt-intent gg-pt-bento-hero" aria-label="Neste handling">
     <svg className="gg-pt-tile-graphic" viewBox="0 0 92 64" aria-hidden="true"><path d="M5 52h17V39h16V25h16V11h26m-16 0h16v16"/><path d="M38 57h45m-30-9h30m-15-9h15" className="gg-pt-tile-traces"/></svg><span className="section-kicker">NESTE HANDLING</span>
@@ -807,11 +807,11 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
        </div>}
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
-   {[['actions','Fleire handlingar','Handlingar',Plus],['prep','Førebuing og framdrift','Førebuing',ClipboardList]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
+   {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" disabled={busy} onClick={()=>openClientAssignment()}><Dumbbell size={16} aria-hidden="true"/>Tildel WOD</button>}
+   {[['prep','Førebuing og framdrift','Førebu',ClipboardList],['actions','Fellesøkt og dagens WOD','Snarvegar',Plus]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
   </div>
   <div id={dashboardToolsId} className="gg-pt-bento-reveal" hidden={!overviewTool}>
   {overviewTool==='actions'&&<><div className="gg-pt-intent-actions">
-   {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>openClientAssignment()}>Tildel WOD</button>}
    {!officeMode&&typeof onPrepareSynchron==='function'&&<button type="button" className="secondary-button" disabled={busy} aria-expanded={syncOpen} onClick={()=>setSyncOpen(v=>!v)}>Fellesøkt</button>}
    {dailyWod?.id&&wods.some(w=>w.id===dailyWod.id)&&<button type="button" className="secondary-button gg-assign-today" disabled={busy} onClick={()=>openClientAssignment('','free',dailyWod.id)}>Tildel dagens WOD</button>}
   </div>
