@@ -732,7 +732,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  function changePartFormat(block,nextFormat){
   if(nextFormat===block.format)return
   const previousDefault=scoreForWodFormat(block.format,block.combinationMode||'For Time').type
-   const patch={format:nextFormat,...(!block.scoreMode||block.scoreMode==='auto'||block.scoreMode===previousDefault?{scoreMode:'auto'}:{}),samspel:nextFormat==='Eigen økt'&&samspelNoncompetitive(block.samspel)||nextFormat==='EMOM'&&samspelClockedEmom(block.samspel)||nextFormat==='Strength'&&samspelStrength(block.samspel)||nextFormat==='AMRAP'&&samspelRelay(block.samspel)||nextFormat==='Chipper'&&samspelChipper(block.samspel)?block.samspel:null,workSeconds:nextFormat==='Tabata'?20:45,restSeconds:nextFormat==='Tabata'?10:15,rounds:nextFormat==='For Time'?'':nextFormat==='Tabata'?8:3,includeFinalRest:false,...(nextFormat==='Death By'?{ladderStart:1,ladderStep:1,ladderDirection:'up',deathByIntervalSeconds:60}:{}),...(nextFormat==='EMOM'?{emomIntervalSeconds:60,emomLayout:'legacy'}:{emomLayout:null})}
+   const patch={format:nextFormat,...(!block.scoreMode||block.scoreMode==='auto'||block.scoreMode===previousDefault?{scoreMode:'auto'}:{}),samspel:nextFormat==='Eigen økt'&&samspelNoncompetitive(block.samspel)||nextFormat==='EMOM'&&samspelClockedEmom(block.samspel)||nextFormat==='Strength'&&samspelStrength(block.samspel)||nextFormat==='AMRAP'&&samspelRelay(block.samspel)||nextFormat==='Chipper'&&samspelChipper(block.samspel)?block.samspel:null,workSeconds:nextFormat==='Tabata'?20:45,restSeconds:nextFormat==='Tabata'?10:15,rounds:nextFormat==='For Time'?'':nextFormat==='Tabata'?8:3,includeFinalRest:false,...(nextFormat==='Death By'?{ladderStart:1,ladderStep:1,ladderDirection:'up',deathByIntervalSeconds:60}:{}),...(nextFormat==='EMOM'?{emomIntervalSeconds:60,emomLayout:selected.some(x=>x.blockId===block.id&&x.minuteSlot)?'legacy':'rotate'}:{emomLayout:null})}
   if(block.samspel&&!patch.samspel&&!window.confirm('Byta format og fjerna den Samspel-malen som ikkje passar det nye formatet? Øvingane blir bevarte.'))return
   if(!block.format||!partWorkOptions({...block,format:nextFormat}).some(([id])=>id===partWorkIntent(block))){Object.assign(patch,{participation:'individual',participant_count:1,collaboration:'solo',samspel:null,scoreMode:'auto',flowReporting:'auto'})}
   setCompositeBlocks(rows=>rows.map(row=>row.id===block.id?{...row,...patch}:row))
@@ -1134,7 +1134,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    if(changed&&isComposite&&item!==COMPOSITE_FORMAT&&selected.length){setError('Samansett kladd har øktdelar. Endra format på den aktive delen for å bevara dei, eller start ein ny kladd.');return}
    setFormat(item);setError('');setNotice('');if(item===COMPOSITE_FORMAT&&changed){setSamspel(null);setParticipation('individual');setCollaboration('solo');setPartnerCount('2')}
    if(changed){
-    setEmomLayout('legacy');setCopiedRowMax(false);
+    setEmomLayout(isEmomFormat(item)&&!selected.some(x=>x.minuteSlot)?'rotate':'legacy');setCopiedRowMax(false);
     if(mobileFlow&&isEmomFormat(item)&&participation!=='individual')setCollaboration('synchronized')
     if(['Strength','Superset','Complex','Eigen økt','Ladder','Death By'].includes(item)){setTimeCap('');setTimeCapSeconds('0')}
     else if(['For Time','Chipper','Couplet','Triplet'].includes(item)&&!timeCap){setTimeCap('20')}
