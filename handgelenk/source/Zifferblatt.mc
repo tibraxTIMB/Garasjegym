@@ -860,11 +860,11 @@ class Zifferblatt {
             heading(dc,26,"Tilkopling",G.COLOR_WHITE);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
-            label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
-            label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
-            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter","Send resultat","Tilbake"];
-            for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
-            label(dc,235,"Ikkje sendt: "+v.journal.pendingCount().toString(),dim);
+            boundedText(dc,130,76,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:accent,190,19);
+            boundedText(dc,130,94,G.FONT_XTINY,v.bridge.operationLabel(),v.bridge.busy?accent:!v.bridge.authDenied?G.COLOR_WHITE:red,205,19);
+            var waiting=v.journal.pendingCount();
+            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter",waiting>0?"Send resultat ("+waiting.toString()+")":"Send resultat","Tilbake"];
+            for(var k=0;k<4;k+=1){var target=hgConnectionRect(k);button(dc,target[0],target[1],target[2],target[3],opts[k],v.connectionChoice==k);}
         } else if(screen==7) {
             heading(dc,32,"Sett "+(v.strength.rows.size()+1).toString(),accent);
             var st=v.strength;
@@ -964,10 +964,10 @@ class Zifferblatt {
                 button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
             }
             var notice=v.bridge.libraryNotice();
-            if(v.bridge.busy){label(dc,239,"Vent på GG",dim);}
+            if(v.bridge.busy){label(dc,239,v.bridge.operationLabel(),accent);}
             else if(notice.length()>0){label(dc,239,notice,accent);}
             else if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}
-            else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
+            else{label(dc,239,v.bridge.operationLabel(),dim);}
         } else if(screen==13||screen==16){
             if(screen==13&&hgMeasuredStrengthProfile()){workoutPreview(dc,v);return;}
             if(screen==13&&hgSimpleProfile()){
