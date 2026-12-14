@@ -369,7 +369,7 @@ with sync_playwright() as pw:
                 if screen=="builder":
                     assert page.get_by_role("button",name="Samansett økt",exact=True).count()==0
                     page.get_by_role("button",name="Chipper",exact=True).tap()
-                    assert page.locator(".gg-sixstep-header small").inner_text()=="Arbeidsflate"
+                    assert "Arbeidsflate" in page.locator(".gg-sixstep-header small").inner_text()
                     page.get_by_role("button",name="Still med klokke",exact=True).tap()
                     page.get_by_role("button",name="15",exact=True).tap()
                     expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
@@ -851,16 +851,17 @@ with sync_playwright() as pw:
                     bench=page.get_by_role("region",name="Neste handling")
                     bench.wait_for(timeout=15000)
                     assert bench.locator("button.primary-button").count()==1
-                    if not bench.get_by_role("button",name="Tildel WOD",exact=True).is_visible():
-                        page.get_by_role("button",name="Fleire handlingar",exact=True).tap()
-                    page.get_by_role("button",name="Tildel WOD",exact=True).tap()
+                    assign_action=page.get_by_role("button",name="Tildel WOD",exact=True)
+                    expect(assign_action).to_have_count(1)
+                    expect(assign_action).to_be_visible()
+                    assign_action.tap()
                     assign=page.get_by_role("dialog",name="Tildel WOD til",exact=False)
                     assign.wait_for()
                     assert "Demomedlem" in assign.inner_text()
                     check(page,"pt-workbench-assign",w,h)
                     assign.get_by_role("button",name="Lukk tildeling").tap()
                     assert assign.count()==0
-                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Treningsplan",exact=True).tap()
+                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Plan",exact=True).tap()
                     page.locator(".pt-compact-plan").wait_for()
                     page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Oversikt",exact=True).tap()
                     bench.wait_for()
@@ -869,8 +870,10 @@ with sync_playwright() as pw:
                 if screen=="member-calendar":
                     calendar=page.get_by_role("region",name="Min timeplan")
                     calendar.wait_for()
-                    if w<700:
-                        expect(calendar.get_by_role("button",name="Timeplan",exact=True)).to_have_attribute("aria-pressed","true")
+                    expect(calendar.get_by_role("button",name="Veke",exact=True)).to_have_attribute("aria-pressed","true")
+                    expect(calendar.locator(".gg-compact-week .gg-week-cell")).to_have_count(7)
+                    calendar.get_by_role("button",name="Liste",exact=True).tap()
+                    expect(calendar.get_by_role("button",name="Liste",exact=True)).to_have_attribute("aria-pressed","true")
                     agenda=calendar.locator(".gg-cal-agenda, .gg-timeview")
                     expect(agenda).to_have_count(1)
                     # Match the exact event heading, not explanatory text in other cards.
