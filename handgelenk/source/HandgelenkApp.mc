@@ -204,7 +204,7 @@ class Uhrwerk {
             var remain=phase<work*1000?work*1000-phase:(work+rest)*1000-phase;
             return idiv(remain+999,1000);
         }
-        if (mode==0||mode==4&&limit()>0) { return maxValue(0,idiv(limit()-e+999,1000)); }
+        if (mode==0||(mode==4||mode==5)&&limit()>0) { return maxValue(0,idiv(limit()-e+999,1000)); }
         return idiv(e,1000);
     }
     function undoLap() {
@@ -948,8 +948,17 @@ class HandgelenkView extends Ui.View {
         var last=engine.laps[engine.lapCount()-1];
         return idiv(last,engine.every)==slot?2:0;
     }
+    function metricOnlySlot(now){
+        if(!program.active||(engine.mode!=2&&engine.mode!=3)){return false;}
+        var p=program.part();if(!p["format"].equals("Row Intervals")&&!p["format"].equals("Stasjonssirkel")){return false;}
+        var index=face.plannedIndex(p,engine,now);if(index<0){return false;}
+        var item=p["items"][index];return item["reps"]==null&&item["maxReps"]!=true;
+    }
     function fastSet(){
         var now=Sys.getTimer();
+        // A timed row or distance/calorie station has no confirmed rep prescription.
+        // LAP records an observed split only; it never invents reps or machine data.
+        if(metricOnlySlot(now)){if(engine.registerLap(now)){fit.lap();checkpoint();vibrate(storageOk?8:3);}return;}
         if(emomQuickState(now)!=0){vibrate(2);return;}
         var scheduled=scheduledEmomQuickIndex(now);
         if(scheduled>=0){
@@ -963,7 +972,7 @@ class HandgelenkView extends Ui.View {
         confirmPlanSet();
     }
     function openPlanSet(){
-        if(program.part()["warm"]||program.totalSets()>=60){vibrate(3);return;}
+        if(program.part()["warm"]||program.totalSets()>=60||metricOnlySlot(Sys.getTimer())){vibrate(3);return;}
         program.beginEdit();
         if(engine.mode==1||engine.mode==2||engine.mode==3){
             var index=face.plannedIndex(program.part(),engine,Sys.getTimer());if(index>=0&&index!=program.ex){program.ex=index;program.prefill();}
@@ -1022,6 +1031,7 @@ class HandgelenkView extends Ui.View {
             else if(reviewField==1){if(reviewKg<0&&delta>0){reviewKg=0;}else if(reviewKg==0&&delta<0){reviewKg=-1;}else{reviewKg=maxValue(0,minValue(4000,reviewKg+delta*program.weightStep));}}
             else{
                 var outstanding=program.reviewOutstanding(reviewPartNo(),reviewItem);
+                if(reviewMovement()["maxReps"]==true){reviewCount=1;Ui.requestUpdate();return;}
                 if(delta<0&&reviewCount==1&&outstanding>1){reviewCount=outstanding;}
                 else{reviewCount=maxValue(1,minValue(60-program.totalSets(),reviewCount+delta));}
             }
@@ -1115,7 +1125,7 @@ class HandgelenkView extends Ui.View {
         if(engine.undoLap()){if(program.active&&engine.mode==4){roundMovement=0;program.rounds=engine.lapCount();}correctionCount+=1;fit.noteCorrection();checkpoint();vibrate(2);}
     }
     function manualPartStatus(now){
-        if(engine.mode<=3&&engine.limit()>0&&engine.elapsed(now)<engine.limit()){return "incomplete";}
+        if((engine.mode<=3||engine.mode==5)&&engine.limit()>0&&engine.elapsed(now)<engine.limit()){return "incomplete";}
         if(engine.mode==4&&program.part()["roundGoal"]!=null&&program.part()["roundGoal"]>0&&engine.lapCount()<program.part()["roundGoal"]){return "incomplete";}
         if(timedStrength()&&program.remainingSets()>0){return "incomplete";}
         if(engine.mode==6&&!timedStrength()){
