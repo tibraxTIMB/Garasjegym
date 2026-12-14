@@ -1058,7 +1058,7 @@ with sync_playwright() as pw:
                     expect(amrap.locator(":scope > summary").get_by_text("4 rundar + 3 reps",exact=True)).to_be_visible()
                     expect(page.locator("details.acta-aux[open]")).to_have_count(0)
                     check(page,"acta-collapsed",w,h)
-                    muscle=page.locator("details.acta-aux").filter(has=page.locator("summary").get_by_text("Muskelkart",exact=True))
+                    muscle=page.locator('details[data-gg-muscle-panel="true"]')
                     expect(muscle).to_have_count(1)
                     muscle.locator(":scope > summary").tap()
                     expect(muscle).to_have_attribute("open","")
