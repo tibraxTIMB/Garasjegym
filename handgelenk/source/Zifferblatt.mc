@@ -413,6 +413,7 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
+                    if(part["format"]!=null&&(part["format"].equals("Row Intervals")||part["format"].equals("Stasjonssirkel"))&&v.metricOnlySlot(now)){return "Mellomtid";}
                     if(e.mode==1){var state=v.emomQuickState(now);if(state==1){return "Kvile";}if(state==2){return "Registrert";}}
                     return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
@@ -501,9 +502,12 @@ class Zifferblatt {
             return onlyResult["rounds"].toString()+" rundar"+(extra!=null&&extra>0?" + "+extra.toString()+" reps":"");
         }
         if(work==1&&onlyMode==4){
-            return onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap")?"Tidsgrense nådd":"For Time · resultat";
+            var capped=onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap");
+            var rounds=onlyResult["rounds"];if(rounds!=null&&rounds>0){return rounds.toString()+" rundar"+(capped?" · tidsgrense":"");}
+            return capped?"Tidsgrense nådd":"For Time · resultat";
         }
         if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
+        if(work==1&&onlyMode==3&&sets==0){return "Tid logga · inga sett";}
         if(work>1&&amrapCount==1&&amrapResult["rounds"]!=null){
             var extra=amrapResult["extra"];
             return "AMRAP "+amrapResult["rounds"].toString()+(extra!=null&&extra>0?" + "+extra.toString():"")+" · "+work.toString()+" delar";
@@ -795,10 +799,10 @@ class Zifferblatt {
             heading(dc,34,"Framdrift",accent);
             var elapsed=e.elapsed(now);var limit=e.limit();
             var count=e.mode==1?e.emomSets:e.mode==2||e.mode==3?e.slots:0;
-            var completed=e.mode==1?minValue(count,idiv(elapsed,e.every*1000)):e.mode==2||e.mode==3?minValue(count,idiv(elapsed,(e.work+e.rest)*1000)):e.lapCount();
+            var completed=e.mode==1?minValue(count,idiv(elapsed,e.every*1000)):e.mode==2||e.mode==3?minValue(count,idiv(elapsed+e.rest*1000,(e.work+e.rest)*1000)):e.lapCount();
             if((e.mode==2||e.mode==3)&&!e.finalRest&&limit>0&&elapsed>=limit){completed=count;}
             fittedClock(dc,84,completed.toString()+(count>0?"/"+count.toString():""),G.COLOR_WHITE,48);
-            label(dc,118,count>0?"HEILE INTERVALL":e.mode==6?"REGISTRERTE SETT":"REGISTRERTE RUNDAR",accent);
+            label(dc,118,count>0?"TIDSINTERVALL":e.mode==6?"REGISTRERTE SETT":e.mode==5?"MELLOMTIDER":"REGISTRERTE RUNDAR",accent);
             if(count>0){progressBar(dc,132,completed/(count*1.0),accent);}
             meta(dc,151,"Medgått "+v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE);
             label(dc,176,e.mode==6&&e.lapCount()>0?"Sidan sett "+v.mmss(maxValue(0,idiv(elapsed,1000)-e.laps[e.lapCount()-1])):limit>0?"Del att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000))):"Utan tidsgrense",dim);
