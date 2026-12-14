@@ -218,7 +218,7 @@ class Bruecke {
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
-    var busy=false;var requestAction="";var manualJournal=null;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var busy=false;var requestAction="";var manualJournal=null;var manualDrain=false;var saveFailures=0;var saveFailedAt=0;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
@@ -775,26 +775,33 @@ class Bruecke {
         if(journal.pending(deviceId)==null){status="Ingen resultat for denne koplinga";Ui.requestUpdate();return;}
         if(saveGate==false){status="GG lagring er sperra";Ui.requestUpdate();return;}
         if(saveGate==null){status="Sjekkar GG tilgang";manualJournal=journal;if(!checkAuth()){manualJournal=null;}return;}
-        sendPending(journal);
+        manualDrain=true;sendPending(journal);
     }
+    function retryWait(){return minValue(300,30*maxValue(1,saveFailures));}
+    function noteSaveFailure(){saveFailures=minValue(10,saveFailures+1);saveFailedAt=Time.now().value();manualDrain=false;}
     function sendPending(journal){
         if(busy||token==null||!validUrl()){return;}
         var row=journal.pending(deviceId);
-        if(row==null){return;}
+        if(row==null){manualDrain=false;return;}
+        var age=Time.now().value()-saveFailedAt;
+        if(!manualDrain&&saveFailures>0&&age>=0&&age<retryWait()){return;}
         // A pilot never retries writes while saving is disabled. Recheck the server
         // gate periodically; no pending local result is acknowledged or deleted.
         if(saveGate==false){var age=Time.now().value()-saveGateAt;if(age<0||age>=300){checkAuth();}return;}
         if(saveGate==null){checkAuth();return;}
         pendingJournal=journal;pendingId=row["id"];
-        if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;}
+        if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;noteSaveFailure();}
     }
     function saved(code,data){
-        busy=false;
+        busy=false;var acknowledged=false;var queue=pendingJournal;
         if(code==200&&data instanceof L.Dictionary){
             var r=data as L.Dictionary;
-            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
-            else{status="GG SVARFEIL";}
-        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";if(code==503){saveGate=null;saveGateAt=0;}}
-        pendingJournal=null;pendingId=null;Ui.requestUpdate();
+            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";acknowledged=true;saveFailures=0;saveFailedAt=0;}
+            else{status="GG SVARFEIL";noteSaveFailure();}
+        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":code==409?"Resultatkonflikt – lokalt lagra":code==422?"Resultat avvist – lokalt lagra":"GG ventar på nett";if(code==503){saveGate=null;saveGateAt=0;}noteSaveFailure();}
+        pendingJournal=null;pendingId=null;
+        // A manual Send action drains only acknowledged, owner-matching entries. Stop on any ambiguous receipt.
+        if(acknowledged&&manualDrain&&queue!=null&&saveGate==true&&queue.pending(deviceId)!=null){sendPending(queue);return;}
+        manualDrain=false;Ui.requestUpdate();
     }
 }
