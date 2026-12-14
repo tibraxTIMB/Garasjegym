@@ -232,3 +232,8 @@ test('direct warmup edits preserve independent scaling notes and loading prescri
  assert.equal(notes.rx.instruction,'New RX instruction');assert.equal(notes.scaled.instruction,'Scaled note');assert.equal(notes.foundation.instruction,'Foundation note');assert.equal(notes.scaled.variant,'Light');
  const loads=inheritPrepTestFields(levels,{rirRange:'1-2'});assert.equal(loads.scaled.rirRange,'4-5');assert.equal(loads.foundation.rirRange,'1-2');
 });
+
+test('RX kg inheritance respects independent load modes and values',()=>{
+ const rx={reps:'6',loadMode:'kg',loadKg:'40',rirRange:''};const levels={rx,scaled:{...rx,loadMode:'rir',loadKg:'',rirRange:'2-3'},foundation:{...rx}}
+ const next=inheritPrepTestFields(levels,{loadKg:'45'});assert.equal(next.rx.loadKg,'45');assert.equal(next.foundation.loadKg,'45');assert.deepEqual(next.scaled,levels.scaled)
+})

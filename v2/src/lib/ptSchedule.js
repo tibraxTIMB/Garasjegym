@@ -96,3 +96,11 @@ export function resolvePlanSlot(program,{week,day,date='',time=''}={}){
  if(!scheduledDate&&(time||program.flow_unlock_mode==='date'))throw Error('Vel dato før klokkeslett eller datostyrt trening.')
  return {week,day,date:scheduledDate,time:time||''}
 }
+
+// Inherit WOD metadata while preserving deliberate coach edits on a changed selection.
+export function selectPtSessionWod(draft,wod,previousWod=null){
+ const inheritedTitle=!String(draft.title||'').trim()||draft.title===previousWod?.name
+ const inheritedTime=!String(draft.estimated_minutes||'').trim()||String(draft.estimated_minutes)===String(previousWod?.duration_minutes??'')
+ const duration=Number(wod?.duration_minutes)
+ return {...draft,wod_id:wod?.id||'',title:inheritedTitle?wod?.name||'':draft.title,estimated_minutes:inheritedTime&&Number.isInteger(duration)&&duration>0&&duration<=360?String(duration):inheritedTime?'':draft.estimated_minutes}
+}

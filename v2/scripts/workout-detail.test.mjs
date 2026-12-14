@@ -599,3 +599,11 @@ test('ACTA offers performed complex correction for eligible composite logs with 
 })
 
 test('Death By manual correction includes explicitly recorded partial round, not legacy placeholder',()=>{const part={id:'b',format:'Death By',items:[{exercise_name:'Wall Ball Shot'}]},ladder={start:5,step:5};assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,death_by_extra_reps:11},ladder),[{name:'Wall Ball Shot',reps:41}]);assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,manual_score_correction:{extra_reps:11}},ladder),[{name:'Wall Ball Shot',reps:41}]);assert.equal(deathByConfirmedTotals(part,{roundsCompleted:3,death_by_extra_reps:20},ladder),null);assert.deepEqual(deathByConfirmedTotals(part,{roundsCompleted:3,extra_reps:11},ladder),[{name:'Wall Ball Shot',reps:30}])})
+
+import {suggestedCompletedRoundSets} from '../src/lib/workoutCorrections.js'
+test('clock DT round evidence recovers a missing ordinal without replacing weight or reading current WOD',()=>{
+ const exercise={id:'e',exercise_id:'clean',exercise_name:'Hang Power Clean',sort_order:1,workout_sets:[2,3,4,5].map(set_number=>({set_number,reps:9,load_kg:30}))}
+ const workout={format:'Samansett økt',result_data:{source:'handgelenk',participation_verified:'individual',prescription_level:'rx',exercise_results:[{block_id:'b',exercise_name:exercise.exercise_name,sets:exercise.workout_sets}],block_summary:[{id:'b',completed:true,roundsCompleted:5}],wod_engine:{participation:'individual',blocks:[{id:'b',format:'For Time',rounds:'5',items:[{exercise_id:'clean',exercise_name:exercise.exercise_name,levels:{rx:{reps:'9-9-9-9-9'}},side_mode:'none'}]}]}}}
+ assert.deepEqual(suggestedCompletedRoundSets(workout,[exercise],exercise),[{set_number:1,reps:9}]);assert.equal(exercise.workout_sets.length,4)
+ const incomplete={...workout,result_data:{...workout.result_data,block_summary:[{id:'b',completed:false,roundsCompleted:4}]}};assert.equal(suggestedCompletedRoundSets(incomplete,[exercise],exercise),null)
+})

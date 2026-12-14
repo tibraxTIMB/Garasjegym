@@ -23,7 +23,7 @@ import {supabase} from '../lib/supabase.js'
 import {deleteWorkoutAndLinkedRecords} from '../lib/deleteWorkout.js'
 import {workoutPRVictories} from '../lib/prVictory.js'
 import {formatWorkoutSeconds,formatWorkoutSet,optionalNumber,splitWorkoutNote,buildWorkoutReport,reportRepTotals,reportPartLabels,compactPartResult,compactExerciseResult,compactExerciseLoad,reportUsesRoundScore} from '../lib/workoutDetail.js'
-import {suggestedEmomSets,savedCorrectionSnapshotIndex,mergeSavedExerciseCorrections,performedCorrectionRevision,isLaterCorrectionRevision,performedEmomCorrectionParts,performedEmomCorrectionPatch,performedEmomCorrectionReadback,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
+import {suggestedEmomSets,suggestedCompletedRoundSets,savedCorrectionSnapshotIndex,mergeSavedExerciseCorrections,performedCorrectionRevision,isLaterCorrectionRevision,performedEmomCorrectionParts,performedEmomCorrectionPatch,performedEmomCorrectionReadback,samspelCorrectionFields,samspelCorrectionDraft,samspelCorrectionPatch} from '../lib/workoutCorrections.js'
 import {cardParts,cardDose,cardTone,formatCardTime} from '../lib/wodCard.js'
 import './workout-detail.css'
 import './wod-card.css'
@@ -212,6 +212,23 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   if(draft.load!==undefined&&String(draft.load).trim()!==''&&(!Number.isFinite(Number(draft.load))||Number(draft.load)<0)){setError('Oppgi ei gyldig vekt.');return}
   setError('');setAddedSets(prev=>({...prev,[ex.id]:Array.from({length:count},(_,i)=>({...blankSet(),localId:crypto.randomUUID(),set_number:i+1,reps:String(sequence.length?sequence[i]:reps),load_kg:draft.load??''}))}))
  }
+ function fillMissingRoundSets(){
+  const drafts={...setDrafts},fresh={...addedSets};let count=0
+  for(const exercise of exercises){
+   const rows=suggestedCompletedRoundSets(workout,exercises,exercise)
+   if(!rows?.length)continue
+   const existing=exercise.workout_sets||[],newRows=[...(fresh[exercise.id]||[])]
+   for(const row of rows){
+    const old=existing.find(s=>Number(s.set_number)===row.set_number)
+    if(old){const value=drafts[old.id]||initialSetValues(old);if(String(value.reps??'').trim()!=='')continue;drafts[old.id]={...value,reps:String(row.reps)};count++;continue}
+    if(newRows.some(s=>s.set_number===row.set_number))continue
+    newRows.push({...blankSet(),localId:crypto.randomUUID(),set_number:row.set_number,reps:String(row.reps)});count++
+   }
+   fresh[exercise.id]=newRows.sort((a,b)=>a.set_number-b.set_number)
+  }
+  setSetDrafts(drafts);setAddedSets(fresh)
+  setNotice(count?count+' manglande sett/reps er lagde i kladden. Kontroller faktisk belastning før lagring.':'Ingen manglande sett å fylla.')
+ }
  function fillPlannedEmom(){
   if(!sourceSchema||!window.confirm('Leggja inn planlagde sett og repetisjonar frå WOD-en? Stadfest berre dersom du faktisk fullførte desse setta. Eksisterande vekter blir ikkje endra.'))return
   const drafts={...setDrafts},newRows={...addedSets};let changed=0
@@ -389,6 +406,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {afterEntry&&recordedParts.map(b=><section className="workout-detail-edit-card" key={b.id}><strong>{b.title||b.format} · {formatWorkoutSeconds(b.elapsed||0)}</strong>{b.completed!==true&&<label><input type="checkbox" checked={!!confirmedParts[b.id]} onChange={e=>setConfirmedParts(v=>({...v,[b.id]:e.target.checked}))}/> Eg stadfestar at denne delen vart fullført</label>}</section>)}
      <div className="workout-detail-exercises-head"><h3><Dumbbell size={18}/> Øvingar og sett</h3><span>{exercises.length} øvingar</span></div>
      {sourceStatus&&<p className="workout-finish-help">{sourceStatus}</p>}
+     {exercises.some(ex=>suggestedCompletedRoundSets(workout,exercises,ex)?.length>0)&&<section className="workout-detail-edit-card"><small>Klokka har registrert fullførte rundar. Stadfest berre dersom alle dei planlagde repetisjonane faktisk vart utførte.</small><button type="button" className="secondary-button" onClick={fillMissingRoundSets}>Fyll manglande sett frå fullførte rundar</button></section>}
      {sourceSchema&&<button type="button" className="secondary-button" onClick={fillPlannedEmom}><Dumbbell size={16}/> Hent planlagde EMOM-sett og reps</button>}
      <p className="workout-finish-help">Kontroller kvar øving. Legg til sett der resultat manglar; inga vekt blir gjetta.</p>
      <div className="workout-detail-exercise-list">

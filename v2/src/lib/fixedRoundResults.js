@@ -72,3 +72,20 @@ export function staleFixedRoundDraft(blocks,scores){
   return draft&&(b.roundsCompleted!==draft.rounds||b.extra_reps!==draft.extra)
  })||null
 }
+
+// One explicitly entered actual barbell weight, only for homogeneous fixed-rep blocks.
+export function canUseCommonRoundWeight(items,level){
+ return !!fixedRoundDose(items,level)&&items.length>1&&items.every(item=>item.uses_load&&/^(?:vektstong|stong|barbell)(?:\s+og\s+rack)?$/i.test(String(item.equipment||'').trim())&&!item.load_per_implement&&!item.uses_height)
+}
+export function applyCommonRoundWeight(items,level,value){
+ if(!entered(value))return items
+ const kg=Number(value)
+ if(!canUseCommonRoundWeight(items,level)||!Number.isFinite(kg)||kg<0||kg>1000)throw Error('Oppgi gyldig felles stongvekt.')
+ return items.map(item=>{
+  const sets=item.sets||[],first=sets[0]||{}
+  if(sets.some(s=>entered(s.reps)||s.flow_status==='done'||['time_seconds','time_text','rir','complex_status'].some(k=>entered(s[k]))))throw Error('Det finst allereie detaljresultat. Bruk Detaljar.')
+  if(sets.slice(1).some(s=>entered(s.load_kg)&&!s.planned_fields?.includes('load_kg')))throw Error('Det finst allereie eigne settvekter. Bruk Detaljar.')
+  if(entered(first.load_kg)&&!first.planned_fields?.includes('load_kg')&&Number(first.load_kg)!==kg)throw Error('Ei øving har anna registrert vekt. Bruk Detaljar.')
+  return {...item,sets:[editPlannedSet(first,{load_kg:String(kg)}),...sets.slice(1).map(s=>s.planned_fields?.includes('load_kg')?{...s,load_kg:'',planned_fields:s.planned_fields.filter(f=>f!=='load_kg')}:s)]}
+ })
+}
