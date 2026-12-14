@@ -51,7 +51,7 @@ test('native numeric picker exposes exact timer ranges and updates only the sele
 
 test('design updates run automatically while idle, with validation and bounded backoff',()=>{
  const bridge=read('Bruecke')
- assert.match(app,/\(screen==22\|\|screen==24\|\|screen==28\)&&engine.state==0/)
+ assert.match(app,/\(screen==22\|\|screen==28\)&&engine.state==0/)
  const menu=app.slice(app.indexOf('    function commandOptions(){'),app.indexOf('    function closeCommand(){'))
  assert.doesNotMatch(menu,/opts.add\("Oppdater design"\)/)
  assert.match(app,/journal.pendingCount\(\)==0\)\{bridge.designTick\(\);\}/)
