@@ -29,3 +29,6 @@ export function compileMatrix(sequence,repeat,period,keys,maxSeconds=10800){
  for(let r=0;r<n;r++)sequence.forEach((row,i)=>[...new Set(row)].forEach(k=>slots[k].push(r*sequence.length+i+1)))
  return {issue:'',total,period:sec,count:sequence.length*n,slots:Object.fromEntries(keys.map(k=>[k,slots[k].join(',')]))}
 }
+
+// Preserve count when the new pattern divides it; otherwise show the nearest complete cycle before applying.
+export function repeatForPattern(previousLength,previousRepeat,nextLength){const count=Number(previousLength)*Number(previousRepeat);return positive(nextLength)&&positive(count)?Math.max(1,Math.round(count/nextLength)):1}

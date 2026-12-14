@@ -109,6 +109,7 @@ def matrix(page):
     matrix.get_by_role("textbox",name="Intervall (sek)",exact=True).fill("45")
     matrix.get_by_role("textbox",name="Gjenta sekvens",exact=True).fill("2")
     expect(matrix.get_by_role("status")).to_contain_text("3:00 totalt")
+    matrix.get_by_text("Rediger enkeltintervall",exact=True).click()
     button(matrix,"Kopier intervall 1").tap()
     expect(matrix.get_by_role("status")).to_contain_text("4:30 totalt")
     button(matrix,"Fjern intervall 2").tap()

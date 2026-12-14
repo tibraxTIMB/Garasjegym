@@ -13,6 +13,7 @@ import GroupClassResults from './GroupClassResults.jsx'
 import HelpCenter from './HelpCenter.jsx'
 import ExercisePRCenter from './ExercisePRCenter.jsx'
 import {workoutCompletionLabel} from '../lib/workoutFlow.js'
+import {readAllHistory} from '../lib/readAllHistory.js'
 import './formwerk-results.css'
 
 const historyDateKey=value=>{if(!value)return '';if(/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return value;const d=new Date(value);return Number.isNaN(d.getTime())?'':[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -88,23 +89,24 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
    try{
     const {data:{user},error:authError}=await supabase.auth.getUser()
     if(authError)throw authError
-    if(!user){if(live)setLoading(false);return}
+    if(!user||user.id!==profile.id){if(live){setLogs([]);setPrs([]);setLoading(false)}return}
+    const historyOptions={isCurrent:()=>live&&requestId===loadSequence.current}
     const [l,initialPRs,favs,b,a]=await Promise.all([
-     supabase.from('workout_logs').select('id,title,source_wod_id,workout_date,created_at,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,result_data,note,workout_exercises(id,exercise_id,exercise_name,sort_order,workout_sets(id,reps,load_kg,height_cm,time_seconds))').eq('member_id',user.id).order('created_at',{ascending:false}).limit(200),
-     supabase.from('personal_records').select('id,exercise_name,result,unit,record_date,note,workout_log_id').eq('member_id',user.id).order('record_date',{ascending:false}).limit(200),
+     readAllHistory(()=>supabase.from('workout_logs').select('id,title,source_wod_id,workout_date,created_at,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,result_data,note,workout_exercises(id,exercise_id,exercise_name,sort_order,workout_sets(id,set_number,reps,load_kg,height_cm,time_seconds))').eq('member_id',user.id),historyOptions),
+     readAllHistory(()=>supabase.from('personal_records').select('id,exercise_name,result,unit,record_date,note,workout_log_id').eq('member_id',user.id),historyOptions),
      supabase.from('wod_favorites').select('wod_id,created_at,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('user_id',user.id).order('created_at',{ascending:false}),
      supabase.from('class_bookings').select('id,status,classes(id,title,starts_at,duration_minutes,cancelled_at,cancellation_note)').eq('member_id',user.id).in('status',['confirmed','waitlist','cancelled']).limit(200),
      supabase.from('pt_wod_assignments').select('*,wods(name,format,duration_minutes,movements,timer_settings)').eq('member_id',user.id).in('status',['assigned','in_progress','completed']).limit(200)
     ])
     let p=initialPRs
     if(p.error&&/workout_log_id|schema cache/i.test(p.error.message||'')){
-     p=await supabase.from('personal_records').select('id,exercise_name,result,unit,record_date,note').eq('member_id',user.id).order('record_date',{ascending:false}).limit(200)
+     p=await readAllHistory(()=>supabase.from('personal_records').select('id,exercise_name,result,unit,record_date,note').eq('member_id',user.id),historyOptions)
      if(!p.error)p.data=(p.data||[]).map(row=>({...row,workout_log_id:null}))
     }
     if(!live||requestId!==loadSequence.current)return
     const failures=[]
-    if(l.error)failures.push('Treningshistorikk: '+l.error.message);else setLogs(l.data||[])
-    if(p.error)failures.push('Personlege rekordar: '+p.error.message);else setPrs(p.data||[])
+    if(l.error){failures.push('Treningshistorikk: '+l.error.message);setLogs([])}else setLogs((l.data||[]).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))))
+    if(p.error){failures.push('Personlege rekordar: '+p.error.message);setPrs([])}else setPrs((p.data||[]).sort((a,b)=>String(b.record_date||'').localeCompare(String(a.record_date||''))))
     if(favs.error)failures.push('WOD-favorittar: '+favs.error.message);else setFavoriteWods((favs.data||[]).filter(x=>x.wods).map(x=>x.wods))
     if(b.error)failures.push('Gruppetimekalender: '+b.error.message);else setBookings((b.data||[]).filter(x=>x.classes&&(x.status!=='cancelled'||x.classes.cancelled_at)))
     if(a.error)failures.push('PT-tildelingar: '+a.error.message);else setAssignments((a.data||[]).filter(x=>x.wods))
@@ -117,7 +119,7 @@ export default function MyPage({profile,email,watchAddon=false,onWatchAddonChang
   }
   load()
   return()=>{live=false;loadSequence.current++}
- },[refreshToken,settingsRoute])
+ },[refreshToken,settingsRoute,profile.id])
 
  const sourceLog=selectedPR?.workout_log_id?logs.find(x=>x.id===selectedPR.workout_log_id):null
  const deleteWorkout=async log=>{
