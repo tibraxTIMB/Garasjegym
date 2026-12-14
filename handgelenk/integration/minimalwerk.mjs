@@ -37,22 +37,30 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
    if(f==='AMRAP'){mode=0;seconds=duration;if(!whole(seconds,1,10800))fail('AMRAP duration required');}
    else if(isEmomFormat(f)){mode=1;every=emomIntervalSeconds(f,bs.interval||{});seconds=duration;
      if(!whole(seconds,1,10800)||!whole(every,5,3600)||seconds%every!==0)fail('Exact EMOM duration required');slots=seconds/every;}
-   else if(f==='Tabata'||f==='Intervall'){
-     mode=f==='Tabata'?2:3;work=number(bs.interval?.work_seconds??settings.work_seconds);rest=number(bs.interval?.rest_seconds??settings.rest_seconds);
-     const rounds=number(bs.rounds??settings.rounds);includeFinalRest=bs.include_final_rest===true;
+   else if(['Tabata','Intervall','Row Intervals','Stasjonssirkel'].includes(f)){
+     const station=f==='Stasjonssirkel';
+     const circuit=bs.station_circuit;
+     if(station&&(!circuit||circuit.rotation!=='all_rotate_together'||number(circuit.station_count)!==items.length||!whole(items.length,2,8)))fail('Station circuit requires explicit individual rotation');
+     mode=f==='Tabata'?2:3;
+     work=number(station?circuit.work_seconds:bs.interval?.work_seconds??settings.work_seconds);
+     rest=number(station?circuit.transition_seconds:bs.interval?.rest_seconds??settings.rest_seconds);
+     const rounds=number(station?circuit.rounds:bs.rounds??settings.rounds);
+     includeFinalRest=!station&&bs.include_final_rest===true;
      if(!whole(work,1,600)||!whole(rest,0,600)||!whole(rounds,1,60))fail('Explicit interval timing required');
      slots=rounds*items.length;if(slots>180)fail('Too many intervals');
      seconds=work*slots+rest*(slots-(includeFinalRest?0:1));if(duration!=null&&duration!==seconds)fail('Ambiguous interval duration');
    }else if(f==='For Time'||f==='Chipper'){mode=4;seconds=number(bs.time_cap_seconds)??0;if(!whole(seconds,0,10800))fail('Invalid cap');}
    else if(f==='Strength'){mode=6;seconds=0;}
-   else if(warm&&f==='Eigen økt'){mode=5;seconds=0;}
+   else if(warm&&f==='Eigen økt'){mode=5;seconds=duration??0;if(!whole(seconds,0,10800))fail('Invalid preparation duration');}
    else fail('Unsupported watch format: '+f);
    const rows=items.map((x,i)=>{
-     if(x.is_complex||x.side_mode&&x.side_mode!=='both'&&x.side_mode!=='none'||x.load_per_implement||x.reps_mode&&x.reps_mode!=='fixed')fail('Complex, side-specific or variable dosage not yet supported');
+     const stationOpen=f==='Stasjonssirkel'&&x.reps_mode==='amrap';
+     if(x.is_complex||x.side_mode&&x.side_mode!=='both'&&x.side_mode!=='none'||x.load_per_implement||x.reps_mode&&x.reps_mode!=='fixed'&&!stationOpen)fail('Complex, side-specific or variable dosage not yet supported');
      const d=x.levels?.[level];if(x.levels&&!d)fail('Missing chosen level');
      const reps=number(d?.reps??x.reps);
      const openStrengthReps=mode===6&&!warm&&d?.maxReps===true&&reps===null;
-     if(d?.maxReps===true&&reps===null&&!openStrengthReps)fail('Open reps require a strength set');
+     const openStationReps=stationOpen&&!warm;
+     if(d?.maxReps===true&&reps===null&&!openStrengthReps&&!openStationReps)fail('Open reps require an explicit strength set or station');
      const seq=mode===4&&f==='For Time'?roundReps(d?.reps??x.reps):[];
      const sets=number(d?.sets??x.sets);
      const durationSeconds=number(d?.durationSeconds??x.work_seconds);
@@ -64,7 +72,7 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const load=d?.loadMode==='kg'?number(prescribedKg(d,variant)):!d?number(x.load_kg):null;
      const previous=previousExerciseResult(previousLogs,x);
      return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
-       reps:whole(reps,1,2000)?reps:null,...(openStrengthReps?{maxReps:true}:{}),...(seq.length?{roundReps:seq}:{}),sets:whole(sets,1,60)?sets:null,
+       reps:!openStationReps&&whole(reps,1,2000)?reps:null,...(openStrengthReps||openStationReps?{maxReps:true}:{}),...(seq.length?{roundReps:seq}:{}),sets:whole(sets,1,60)?sets:null,
        durationSeconds:whole(durationSeconds,1,86400)?durationSeconds:null,
        distanceMeters:distanceMeters>0&&Number.isFinite(distanceMeters)?distanceMeters:null,
        calories:calories>0&&Number.isFinite(calories)?calories:null,
@@ -134,6 +142,9 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
      if(!whole(r.rounds,0,10000)||!whole(r.extra,0,perRound-1))fail('AMRAP score must be confirmed');rounds=r.rounds;extra=r.extra;measured=true;
    }
    if(part.mode===4&&!part.warm&&r.status==='completed'&&r.elapsed>0)measured=true;
+   // Row intervals and stations can preserve measured timer duration even when no
+   // distance, calories, weight or reps were entered. Never infer performance.
+   if(!part.warm&&['Row Intervals','Stasjonssirkel'].includes(part.format)&&r.elapsed>0)measured=true;
    if(part.mode===4&&whole(part.roundGoal,1,60)){
      // Count only athlete-confirmed complete rounds, never scheduled work.
      if(!whole(r.rounds,0,part.roundGoal)||r.rounds>(r.splits??[]).length)fail('Unconfirmed For Time rounds');
