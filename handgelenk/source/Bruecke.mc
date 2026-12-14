@@ -218,7 +218,7 @@ class Bruecke {
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
-    var busy=false;var requestAction="";var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var busy=false;var requestAction="";var manualJournal=null;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
@@ -331,15 +331,20 @@ class Bruecke {
         return ggLabel();
     }
     function checkAuth(){
-        if(busy){return;}
-        if(token==null){status="GG ikkje para";Ui.requestUpdate();return;}
-        if(!request("status",{"physicalId"=>physicalIdentity()},method(:authDone))){Ui.requestUpdate();}
+        if(busy){return false;}
+        if(token==null){status="GG ikkje para";Ui.requestUpdate();return false;}
+        return request("status",{"physicalId"=>physicalIdentity()},method(:authDone));
     }
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
         if(code==200&&data instanceof L.Dictionary&&data["authenticated"]==true&&data["deviceId"] instanceof L.String&&data["deviceId"].equals(deviceId)){
             authAt=Time.now().value();authDenied=false;readSaveGate(data);status=saveGate==false?"GG pilot – lokal logg":"GG verifisert";
         }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG statusfeil";}
+        var queued=manualJournal;manualJournal=null;
+        if(queued!=null&&code==200&&authFresh()){
+            if(saveGate==true){sendPendingManual(queued);return;}
+            status=saveGate==false?"GG lagring er sperra":"GG lagring ikkje avklart";
+        }
         Ui.requestUpdate();
     }
     function readSaveGate(data){
@@ -769,7 +774,7 @@ class Bruecke {
         if(journal.pendingCount()==0){status="Ingen resultat å senda";Ui.requestUpdate();return;}
         if(journal.pending(deviceId)==null){status="Ingen resultat for denne koplinga";Ui.requestUpdate();return;}
         if(saveGate==false){status="GG lagring er sperra";Ui.requestUpdate();return;}
-        if(saveGate==null){status="Sjekkar GG tilgang";checkAuth();return;}
+        if(saveGate==null){status="Sjekkar GG tilgang";manualJournal=journal;if(!checkAuth()){manualJournal=null;}return;}
         sendPending(journal);
     }
     function sendPending(journal){
