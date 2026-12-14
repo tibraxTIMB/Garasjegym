@@ -24,12 +24,12 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
  const launchLock=useRef(false)
  const [launching,setLaunching]=useState(false)
  const [quickDay,setQuickDay]=useState(null)
- const press=useRef(null)
+ const press=useRef(null),pressConsumed=useRef(false)
  const canPlan=isStaff(profile)&&typeof onPlanDay==='function'
  function cancelPress(){if(press.current)clearTimeout(press.current.timer);press.current=null}
  useEffect(()=>()=>cancelPress(),[])
  function dayLongPress(date){chooseDay(date);if(canPlan)setQuickDay(localCalendarDay(date));else setView('day')}
- function beginPress(e,date){if(e.button!==0)return;cancelPress();press.current={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press.current=null;dayLongPress(date)},550)}}
+ function beginPress(e,date){if(e.button!==0)return;cancelPress();pressConsumed.current=false;press.current={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press.current=null;pressConsumed.current=true;dayLongPress(date)},550)}}
  function movePress(e){if(press.current&&Math.hypot(e.clientX-press.current.x,e.clientY-press.current.y)>10)cancelPress()}
  const today=localCalendarDay(new Date())
 
@@ -171,7 +171,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
    <div className="gg-cal-days">{visibleDays.map((date,index)=>{
     if(!date)return <div className="gg-cal-blank" key={'blank-'+index}/>
     const key=localCalendarDay(date),dayEvents=grouped[key]||[]
-    return <button type="button" key={key} className={'gg-cal-date'+(key===today?' is-today':'')+(key===selectedDay?' is-selected':'')} aria-current={key===today?'date':undefined} aria-pressed={key===selectedDay} aria-label={`${date.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})}, ${dayEvents.length} aktivitetar`} onPointerDown={e=>beginPress(e,date)} onPointerMove={movePress} onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress} onContextMenu={e=>{e.preventDefault();cancelPress();dayLongPress(date)}} onClick={()=>chooseDay(date)}><strong>{date.getDate()}</strong><span className="gg-cal-markers">{dayEvents.slice(0,4).map(event=><i key={event.id} className={'gg-cal-dot '+event.type}/>)}{dayEvents.length>4&&<small>+{dayEvents.length-4}</small>}</span><span className="gg-cal-day-preview">{dayEvents.slice(0,2).map(event=><span className={'gg-cal-preview '+event.type} key={event.id}>{event.time&&event.time+' '}{event.title}</span>)}</span></button>
+    return <button type="button" key={key} className={'gg-cal-date'+(key===today?' is-today':'')+(key===selectedDay?' is-selected':'')} aria-current={key===today?'date':undefined} aria-pressed={key===selectedDay} aria-label={`${date.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})}, ${dayEvents.length} aktivitetar`} onPointerDown={e=>beginPress(e,date)} onPointerMove={movePress} onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress} onContextMenu={e=>{e.preventDefault();cancelPress();if(!pressConsumed.current){pressConsumed.current=true;dayLongPress(date)}}} onClick={e=>{if(pressConsumed.current&&e.detail!==0){pressConsumed.current=false;return}pressConsumed.current=false;chooseDay(date)}}><strong>{date.getDate()}</strong><span className="gg-cal-markers">{dayEvents.slice(0,4).map(event=><i key={event.id} className={'gg-cal-dot '+event.type}/>)}{dayEvents.length>4&&<small>+{dayEvents.length-4}</small>}</span><span className="gg-cal-day-preview">{dayEvents.slice(0,2).map(event=><span className={'gg-cal-preview '+event.type} key={event.id}>{event.time&&event.time+' '}{event.title}</span>)}</span></button>
    })}</div>
   </div>}
   {error&&<div className="gg-cal-error auth-error" role="alert"><span>{error}</span><button type="button" className="secondary-button" onClick={()=>setReload(value=>value+1)}>Prøv igjen</button></div>}
