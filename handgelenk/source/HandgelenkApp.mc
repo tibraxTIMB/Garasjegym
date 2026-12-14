@@ -1006,7 +1006,7 @@ class HandgelenkView extends Ui.View {
     }
     function openReviewSets(){
         if(!canReviewSets()){return;}
-        reviewParts=program.reviewPartIndices();reviewPartPos=0;reviewItem=0;reviewField=0;reviewNotice=null;reviewPrefill();screen=30;Ui.requestUpdate();
+        reviewParts=program.reviewPartIndices();reviewPartPos=0;reviewItem=0;reviewField=reviewParts.size()==1?1:0;reviewNotice=null;reviewPrefill();screen=30;Ui.requestUpdate();
     }
     function reviewAdjust(delta){
         if(screen==30){
@@ -1014,9 +1014,13 @@ class HandgelenkView extends Ui.View {
             else{reviewItem=maxValue(0,minValue(reviewPart()["items"].size()-1,reviewItem+delta));}
             reviewPrefill();
         }else if(screen==31){
-            if(reviewField==0){reviewReps=maxValue(1,minValue(2000,reviewReps+delta));reviewRepsKnown=true;}
+            if(reviewField==0){reviewReps=maxValue(1,minValue(2000,reviewRepsKnown?reviewReps+delta:maxValue(1,delta)));reviewRepsKnown=true;}
             else if(reviewField==1){if(reviewKg<0&&delta>0){reviewKg=0;}else if(reviewKg==0&&delta<0){reviewKg=-1;}else{reviewKg=maxValue(0,minValue(4000,reviewKg+delta*program.weightStep));}}
-            else{reviewCount=maxValue(1,minValue(60-program.totalSets(),reviewCount+delta));}
+            else{
+                var outstanding=program.reviewOutstanding(reviewPartNo(),reviewItem);
+                if(delta<0&&reviewCount==1&&outstanding>1){reviewCount=outstanding;}
+                else{reviewCount=maxValue(1,minValue(60-program.totalSets(),reviewCount+delta));}
+            }
         }
         reviewNotice=null;Ui.requestUpdate();
     }
@@ -1032,7 +1036,12 @@ class HandgelenkView extends Ui.View {
         var r=program.results[reviewPartNo()];var old=r["sets"];
         if(!program.addReviewSets(reviewPartNo(),reviewItem,reviewReps,reviewKg,reviewCount)){reviewNotice="Setta kunne ikkje leggjast til";Ui.requestUpdate();return;}
         if(!checkpoint()){r["sets"]=old;reviewNotice="Lagring feila";Ui.requestUpdate();return;}
-        reviewNotice="Sett lagra";reviewCount=1;reviewField=1;screen=30;Ui.requestUpdate();
+        var savedCount=reviewCount;
+        if(program.reviewOutstanding(reviewPartNo(),reviewItem)==0){
+            var next=program.nextReviewRow(reviewPartNo(),reviewItem);
+            if(next!=null){reviewPartPos=next[0];reviewItem=next[1];}
+        }
+        reviewPrefill();reviewNotice=savedCount.toString()+" sett lagra";reviewField=1;screen=30;Ui.requestUpdate();
     }
     function reviewSetTouch(x,y,multiplier){
         var f=hgEditorField(x,y,screen==30);
