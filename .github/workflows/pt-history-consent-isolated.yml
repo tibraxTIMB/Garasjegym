@@ -1,0 +1,33 @@
+name: PT history consent isolated PostgreSQL QA (no deploy)
+on:
+  push:
+    branches: ['feat/gg-pt-history-consent-20261214']
+permissions:
+  contents: read
+jobs:
+  policy-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated SQL consent and access assertions
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          pg() { docker exec -i "$PG_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"; }
+          pg < v2/supabase/preflight/pt_history_consent_fixture.sql
+          pg < v2/supabase/candidates/pt_history_consent_candidate.sql
+          pg < v2/supabase/preflight/pt_history_consent_assertions.sql
