@@ -717,3 +717,6 @@
 .gg-live-timer .gg-context-dock[data-state="complete"]>button.gg-live-timer__finish{min-height:68px!important;font-size:clamp(17px,4vw,23px)!important}
 .gg-live-timer .gg-context-dock>button:focus-visible,.gg-live-timer .gg-timer-work-actions>button:focus-visible{outline:3px solid #fff;outline-offset:-4px}
 @media(orientation:landscape) and (max-height:480px){.gg-live-timer .gg-context-dock[data-state="complete"]>button.gg-live-timer__finish{min-height:52px!important;font-size:18px!important}}
+
+/* EINFACHWERK: keep primary timer actions readable even on landscape tablets. */
+.gg-live-timer .gg-context-dock>button.gg-live-timer__finish:not(.gg-dock-secondary):not(.gg-leonardo-stop),.gg-live-timer .gg-context-dock>button.gg-live-timer__pause{font-size:clamp(16px,3vw,22px)!important;font-weight:850}
