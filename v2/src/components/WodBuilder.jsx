@@ -898,7 +898,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  }
   function priorProgrammedReps(ex,level){
   const current=itemPart(ex)?.format,normal=value=>isEmomFormat(value)?'EMOM':value
-  if(!ex.id||ex.is_complex||ex.is_rest||ex.amrap_rounds||isPrepItem(ex)||ex.repsMode!=='fixed'||quickDoseMetricFor(ex)!=='reps'||!['AMRAP','EMOM','For Time','Strength','Styrke','Chipper'].includes(normal(current)))return null
+  if(!ex.id||ex.is_complex||ex.is_rest||ex.amrap_rounds||isPrepItem(ex)||ex.repsMode!=='fixed'||quickDoseMetricFor(ex)!=null||!['AMRAP','EMOM','For Time','Strength','Styrke','Chipper'].includes(normal(current)))return null
   for(const w of libraryWods){
    if(w.id===editingWodId||w.id===editWodId||w.is_archived||normal(w.format)!==normal(current))continue
    const schema=w.timer_settings?.workout_schema
