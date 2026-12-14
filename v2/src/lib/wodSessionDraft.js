@@ -3,8 +3,38 @@ const PREFIX='gg:new-wod-session:v1:'
 const LIMIT=512*1024
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)
 
-export function wodSessionDraftKey(owner,scope){
- return typeof owner==='string'&&owner&&scope==='fresh-wod'?PREFIX+encodeURIComponent(owner):null
+export function wodSessionDraftKey(owner,scope,draftId=null){
+ if(typeof owner!=='string'||!owner||scope!=='fresh-wod')return null
+ const base=PREFIX+encodeURIComponent(owner)
+ return draftId==null?base:/^[a-zA-Z0-9_-]{1,80}$/.test(draftId)?base+':'+draftId:null
+}
+
+// Read only the current account's tab-local records. Never migrate, delete
+// or overwrite unknown versions, including legacy records.
+export function listWodSessionDrafts(storage,owner){
+ const base=wodSessionDraftKey(owner,'fresh-wod')
+ if(!storage||!base)return []
+ const rows=[]
+ for(let i=0;i<storage.length;i++){
+  const key=storage.key(i)
+  if(key!==base&&!key?.startsWith(base+':'))continue
+  const id=key===base?null:key.slice(base.length+1)
+  if(wodSessionDraftKey(owner,'fresh-wod',id)!==key)continue
+  const raw=storage.getItem(key)
+  if(typeof raw!=='string'||raw.length>LIMIT)continue
+  try{
+   const entry=JSON.parse(raw),fields=entry?.fields
+   if(entry?.v!==1||!record(fields)||typeof fields.name!=='string'||typeof fields.format!=='string'||!Array.isArray(fields.selected)||!Array.isArray(fields.compositeBlocks))continue
+   rows.push({id,name:fields.name.trim()||'Kladd utan namn',format:fields.format,exerciseCount:fields.selected.length,partCount:fields.compositeBlocks.length,updatedAt:Number.isFinite(entry.updatedAt)?entry.updatedAt:0,raw})
+  }catch{/* preserve unknown data */}
+ }
+ return rows.sort((a,b)=>b.updatedAt-a.updatedAt||a.name.localeCompare(b.name))
+}
+
+export function removeWodSessionDraft(storage,owner,row){
+ const key=wodSessionDraftKey(owner,'fresh-wod',row?.id)
+ if(!key||typeof row?.raw!=='string'||storage.getItem(key)!==row.raw)return false
+ storage.removeItem(key);return true
 }
 
 export function decodeWodSessionDraft(raw,baseline){
@@ -39,7 +69,7 @@ export function openWodSessionDraft(storage,key,baseline){
  return {
   restored,
   write(fields){
-   const next=JSON.stringify({v:1,fields})
+   const next=JSON.stringify({v:1,fields,updatedAt:Date.now()})
    if(next.length>LIMIT||storage.getItem(key)!==ownedRaw)return false
    if(next!==ownedRaw)storage.setItem(key,next)
    ownedRaw=next

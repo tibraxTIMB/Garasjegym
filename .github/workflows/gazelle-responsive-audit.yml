@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   audit:
-    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203' || github.head_ref == 'fix/lean-wod-complex' || github.head_ref == 'fix/gesamtwerk-meisterklasse-20261208' || github.head_ref == 'fix/gesamtwerk-customer-progression-20261208' || github.head_ref == 'fix/ordnungswerk-settings-20261208' || github.head_ref == 'fix/meisterwerk-pt-restructure-20261208' || github.head_ref == 'fix/kleinwerk-01-08-20261208' || github.head_ref == 'fix/gg-tablet-lab-emom-20261211' || github.head_ref == 'fix/gg11-14-reconcile-20261211' || github.head_ref == 'fix/gg-partner-release-20261211' || github.head_ref == 'fix/gg-fast-dose-next-20261211' || github.head_ref == 'fix/gg-unified-wod-integrated-20261212' || github.head_ref == 'fix/gg-wod-visual-hierarchy-20261212' || github.head_ref == 'fix/gg-row-score-final-release-20261212' || github.head_ref == 'fix/gg-acta-empty-measured-set-20261212' || github.head_ref == 'fix/gg-acta-plan-first-empty-set-20261212' || github.head_ref == 'fix/gg-deathby-confirmed-rounds-result-20261212' || github.head_ref == 'fix/gg-builder-single-workbench' || github.head_ref == 'fix/gg-group-wod-receipt' || github.head_ref == 'feat/librarium-kompakt-20261212' || github.head_ref == 'fix/gg-wod-lean-20261212' || github.head_ref == 'fix/werkstatt-export-preview-scope-20261213' || github.head_ref == 'fix/gg-acta-pt-review-20261213' || github.head_ref == 'fix/wod-unified-floating-dose-20261213' || github.head_ref == 'fix/wod-unified-picker-20261213' || github.head_ref == 'fix/wod-part-direct-timing-20261213' || github.head_ref == 'fix/wod-death-by-format-dose-20261213' || github.head_ref == 'fix/death-by-partial-score-20261213' || github.head_ref == 'fix/emom-matrix-20261213' || github.head_ref == 'fix/wod-review-navigation-20261213' || github.head_ref == 'fix/amrap-matrix-core-20261213' || github.head_ref == 'fix/amrap-matrix-compact-dose-20261213' || github.head_ref == 'fix/leanwerk-inventory-retirement-20261213' || github.head_ref == 'fix/leanwerk-02-09-20261213' || github.head_ref == 'fix/wod-format-intelligence-reconciled-20261213' || github.head_ref == 'fix/wod-complex-reconciled-20261213' || github.head_ref == 'fix/wod-review-compact-20261213' || github.head_ref == 'fix/timer-context-dock-20261213' || github.head_ref == 'fix/result-direct-entry-20261213' || github.head_ref == 'fix/gg-integrated-lean-release-20261213' || github.head_ref == 'fix/gg-context-smart-entry-20261214' || github.head_ref == 'fix/wod-shared-dose-direct-20261213') && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ github.event_name == 'push' || ((github.head_ref == 'feat/freiwerk-totalreform-20261128' || github.head_ref == 'feat/klarwerk-wod-editor-20261202' || github.head_ref == 'fix/klarwerk-direct-edit-20261203' || github.head_ref == 'fix/lean-wod-complex' || github.head_ref == 'fix/gesamtwerk-meisterklasse-20261208' || github.head_ref == 'fix/gesamtwerk-customer-progression-20261208' || github.head_ref == 'fix/ordnungswerk-settings-20261208' || github.head_ref == 'fix/meisterwerk-pt-restructure-20261208' || github.head_ref == 'fix/kleinwerk-01-08-20261208' || github.head_ref == 'fix/gg-tablet-lab-emom-20261211' || github.head_ref == 'fix/gg11-14-reconcile-20261211' || github.head_ref == 'fix/gg-partner-release-20261211' || github.head_ref == 'fix/gg-fast-dose-next-20261211' || github.head_ref == 'fix/gg-unified-wod-integrated-20261212' || github.head_ref == 'fix/gg-wod-visual-hierarchy-20261212' || github.head_ref == 'fix/gg-row-score-final-release-20261212' || github.head_ref == 'fix/gg-acta-empty-measured-set-20261212' || github.head_ref == 'fix/gg-acta-plan-first-empty-set-20261212' || github.head_ref == 'fix/gg-deathby-confirmed-rounds-result-20261212' || github.head_ref == 'fix/gg-builder-single-workbench' || github.head_ref == 'fix/gg-group-wod-receipt' || github.head_ref == 'feat/librarium-kompakt-20261212' || github.head_ref == 'fix/gg-wod-lean-20261212' || github.head_ref == 'fix/werkstatt-export-preview-scope-20261213' || github.head_ref == 'fix/gg-acta-pt-review-20261213' || github.head_ref == 'fix/wod-unified-floating-dose-20261213' || github.head_ref == 'fix/wod-unified-picker-20261213' || github.head_ref == 'fix/wod-part-direct-timing-20261213' || github.head_ref == 'fix/wod-death-by-format-dose-20261213' || github.head_ref == 'fix/death-by-partial-score-20261213' || github.head_ref == 'fix/emom-matrix-20261213' || github.head_ref == 'fix/wod-review-navigation-20261213' || github.head_ref == 'fix/amrap-matrix-core-20261213' || github.head_ref == 'fix/amrap-matrix-compact-dose-20261213' || github.head_ref == 'fix/leanwerk-inventory-retirement-20261213' || github.head_ref == 'fix/leanwerk-02-09-20261213' || github.head_ref == 'fix/wod-format-intelligence-reconciled-20261213' || github.head_ref == 'fix/wod-complex-reconciled-20261213' || github.head_ref == 'fix/wod-review-compact-20261213' || github.head_ref == 'fix/timer-context-dock-20261213' || github.head_ref == 'fix/result-direct-entry-20261213' || github.head_ref == 'fix/gg-integrated-lean-release-20261213' || github.head_ref == 'fix/gg-context-smart-entry-20261214' || github.head_ref == 'fix/wod-shared-dose-direct-20261213' || github.head_ref == 'fix/gg-einfachwerk-01-12') && github.event.pull_request.head.repo.full_name == github.repository) }}
     env:
       AUDIT_BRANCH: ${{ github.head_ref || github.ref_name }}
     runs-on: ubuntu-24.04
@@ -53,13 +53,24 @@ jobs:
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          if [ "$AUDIT_BRANCH" = 'fix/gg-einfachwerk-01-12' ]; then
+            # Complete every relevant suite even if one fails. Preserve the failing
+            # exit code, so no later success can hide a regression.
+            failed=0
+            for suite in acta-empty-set-browser-test wod-single-workbench-browser-test amrap-matrix-browser-test emom-timing-browser-test death-by-confirmation-browser-test responsive-audit wod-emom-mobile-browser-test wod-compact-browser-test wod-part-copies-browser-test wod-copy-customer-browser-test wod-copy-class-browser-test calendar-pt-receipt-browser-test; do
+              echo "::group::$suite"
+              python "scripts/$suite.py" || failed=1
+              echo "::endgroup::"
+            done
+            exit "$failed"
+          fi
           if [ "$AUDIT_BRANCH" = 'fix/gg-acta-plan-first-empty-set-20261212' ]; then
             python scripts/acta-empty-set-browser-test.py
           fi
           if [ "$AUDIT_BRANCH" = 'fix/gg-acta-empty-measured-set-20261212' ]; then
             python scripts/acta-empty-set-browser-test.py
           fi
-          if [ "$AUDIT_BRANCH" = 'fix/wod-format-intelligence-reconciled-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/wod-complex-reconciled-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/wod-review-compact-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/timer-context-dock-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/result-direct-entry-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/gg-integrated-lean-release-20261213' ]; then
+          if [ "$AUDIT_BRANCH" = 'fix/wod-format-intelligence-reconciled-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/wod-complex-reconciled-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/wod-review-compact-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/timer-context-dock-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/result-direct-entry-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/gg-integrated-lean-release-20261213' ] || [ "$AUDIT_BRANCH" = 'fix/gg-einfachwerk-01-12' ]; then
             python scripts/acta-empty-set-browser-test.py
             python scripts/wod-single-workbench-browser-test.py
             python scripts/amrap-matrix-browser-test.py
@@ -134,7 +145,7 @@ jobs:
           done
           exit "$failed"
       - name: GG-14 exact PT customer and appointment browser scenarios
-        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'fix/gg11-14-reconcile-20261211' || env.AUDIT_BRANCH == 'fix/gg-pt-plan-confirmation' || env.AUDIT_BRANCH == 'fix/gg-wod-pt-staging' || env.AUDIT_BRANCH == 'fix/gg-chipper-undo-guard') }}
+        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'fix/gg11-14-reconcile-20261211' || env.AUDIT_BRANCH == 'fix/gg-einfachwerk-01-12' || env.AUDIT_BRANCH == 'fix/gg-pt-plan-confirmation' || env.AUDIT_BRANCH == 'fix/gg-wod-pt-staging' || env.AUDIT_BRANCH == 'fix/gg-chipper-undo-guard') }}
         env:
           VITE_SUPABASE_URL: https://formwerk-audit.supabase.test
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
@@ -157,7 +168,7 @@ jobs:
           done
           exit "$failed"
       - name: Test built Tablet Lab with isolated storage and backend
-        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'feat/freiwerk-totalreform-20261128' || env.AUDIT_BRANCH == 'werkstatt-pc-companion' || env.AUDIT_BRANCH == 'ops/werkstatt-fertigstellung-49' || env.AUDIT_BRANCH == 'exportwerk-fertigstellung' || env.AUDIT_BRANCH == 'gazelle-operational-anatomical' || env.AUDIT_BRANCH == 'fix/gesamtwerk-meisterklasse-20261208' || env.AUDIT_BRANCH == 'fix/gg-tablet-lab-emom-20261211' || env.AUDIT_BRANCH == 'fix/gg11-14-reconcile-20261211') }}
+        if: ${{ (success() || failure()) && (env.AUDIT_BRANCH == 'feat/freiwerk-totalreform-20261128' || env.AUDIT_BRANCH == 'fix/gg-einfachwerk-01-12' || env.AUDIT_BRANCH == 'werkstatt-pc-companion' || env.AUDIT_BRANCH == 'ops/werkstatt-fertigstellung-49' || env.AUDIT_BRANCH == 'exportwerk-fertigstellung' || env.AUDIT_BRANCH == 'gazelle-operational-anatomical' || env.AUDIT_BRANCH == 'fix/gesamtwerk-meisterklasse-20261208' || env.AUDIT_BRANCH == 'fix/gg-tablet-lab-emom-20261211' || env.AUDIT_BRANCH == 'fix/gg11-14-reconcile-20261211') }}
         run: |
           npm run install:renderer
           npx vite build --config vite.tablet-lab.config.js

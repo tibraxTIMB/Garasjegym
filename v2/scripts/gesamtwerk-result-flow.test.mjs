@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {missingResultWeight,canCopyFirstResultWeight,copyFirstResultWeight,workoutCompletionFields} from '../src/lib/workoutFlow.js'
+import {missingResultWeight,canCopyFirstResultWeight,copyFirstResultWeight,canCopyFirstResultReps,copyFirstResultReps,workoutCompletionFields} from '../src/lib/workoutFlow.js'
 test('copy weight only into editable empty rows and preserve explicit weight, skipped and done rows',()=>{
  const sets=[{reps:5,load_kg:'40'},{reps:5,load_kg:''},{reps:5,load_kg:0},{reps:5,flow_status:'skipped'},{flow_status:'done'},{reps:0,complex_status:'failed'},{reps:1,complex_status:'partial'},{reps:1,complex_status:'complete'}]
  assert.equal(canCopyFirstResultWeight(sets),true)
@@ -48,4 +48,15 @@ test('standalone For Time early flag stops completion without weakening the time
  assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:true,phase:'TIDSGRENSE'}),{completion_status:'time_cap',completed:true})
  assert.deepEqual(workoutCompletionFields({standalone_for_time_partial:false,phase:'FERDIG'}),{completion_status:'completed',completed:true})
  assert.deepEqual(workoutCompletionFields({session_ended_early:true,phase:'AVBROTEN'}),{completion_status:'incomplete',completed:false})
+})
+
+test('copy first reps preserves entered values, skipped and completed rows',()=>{
+ const sets=[{reps:'5'},{reps:'',planned_fields:['reps','load_kg']},{reps:'3'},{reps:'',flow_status:'skipped'},{reps:'',flow_status:'done'},{reps:'',complex_status:'failed'}]
+ assert.equal(canCopyFirstResultReps(sets),true)
+ const result=copyFirstResultReps(sets)
+ assert.equal(result[1].reps,'5')
+ assert.deepEqual(result[1].planned_fields,['load_kg'])
+ for(const i of [0,2,3,4,5])assert.equal(result[i],sets[i])
+ assert.equal(sets[1].reps,'')
+ assert.equal(canCopyFirstResultReps([{reps:'2.5'},{reps:''}]),false)
 })

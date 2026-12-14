@@ -179,7 +179,7 @@ test('FRONTWERK appointment preparation is coach scoped and links exact appointm
  assert.match(home,/eq\('coach_user_id',actorId\)/)
  assert.match(home,/in\('client_id',\[\.\.\.names.keys\(\)\]\)/)
  assert.match(app,/setFocusPTSessionId\(row.id\)/)
- assert.match(studio,/focusSessionId=\{localAppointmentId\|\|focusSessionId\}/)
+ assert.match(studio,/focusSessionId=\{tab==='pt-timar'\?\(localAppointmentId\|\|focusSessionId\):null\}/)
 })
 
 test('MEISTERKLASSE home has one local resume entry and keeps other actions accessible',()=>{
@@ -301,6 +301,6 @@ test('reference deck uses the App lazy compact element and verified history with
 test('home exposes rank and retrospective entry before collapsed shortcuts without duplication',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx')
  const rank=home.indexOf('{rank&&'),manual=home.indexOf('onClick={onManual}'),shortcuts=home.indexOf('<details className="gg-dash-shortcuts"')
- assert.ok(rank>home.indexOf('{staffSection}')&&rank<manual&&manual<shortcuts)
+ assert.ok(manual<home.indexOf('{staffSection}')&&rank>home.indexOf('{staffSection}')&&rank<shortcuts)
  assert.equal(home.split('onClick={onManual}').length,2)
 })

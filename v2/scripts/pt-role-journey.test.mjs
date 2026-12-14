@@ -44,14 +44,16 @@ test('coach workspace shows assigned clients only and fewer primary tabs', () =>
   assert.match(studio, /if\(coachMode&&!staff\)/)
   assert.match(studio, /\.from\('pt_client_assignments'\)\.select\('member_id'\)/)
   assert.match(studio, /clients=clients\.in\('id',assigned\.map\(row=>row\.member_id\)\)/)
-  assert.match(studio, /pt2-coach-primary-tabs/)
-  assert.match(studio, /Fleire PT-verktøy/)
+  assert.match(studio, /gg-pt-direct-nav/)
+  assert.match(studio, /data-primary=\{index<6\?'true':'false'\}/)
+  assert.match(studio, /aria-current=\{tab===id\?'page':undefined\}/)
+  assert.doesNotMatch(studio, /Fleire PT-verktøy/)
 })
 
 test('admin can open a customer for a real time conversation after assignment', () => {
   assert.match(management, /onOpenClient\(r\.member_id,'pt-timar'\)/)
   assert.match(studio, /onOpenClient=\{\(id,section='oversikt'\)=>/)
-  assert.match(studio, /\['pt-timar','dialog','notat'\]\.includes\(tab\)&&<PT/)
+  assert.match(studio, /\['pt-timar','dialog','notat','forespurnader'\]\.includes\(tab\)&&<PT/)
 })
 
 test('PR center starts with categories and limits exercise results', () => {
@@ -199,13 +201,14 @@ test('new PT follow-up scopes WOD status to the selected client without private 
  assert.match(followup,/completedStatus\(session\.status\)\?'Gjennomført'/)
  assert.match(followup,/assignedClientId=\{clientId\}/)
  assert.match(studio,/PTClientWods key=\{clientId\} clientId=\{clientId\}/)
- assert.match(studio,/\['wodar','WOD-ar \/ resultat'\]/)
+ assert.match(studio,/\['wodar','Resultat',Dumbbell\]/)
  assert.match(studio,/PTScheduleDialog key=\{assignRequest.id\} clientId=\{clientId\}/)
  assert.match(studio,/assignRequest\?\.clientId===clientId/)
  assert.match(studio,/\.eq\('member_id',clientId\)/)
  assert.match(studio,/selectedRank\.title/)
  assert.match(studio,/selectedRank\.stars/)
- assert.match(css,/pt2-coach-primary-tabs\{display:flex/)
+ assert.match(source('../src/components/pt-direct-workspace.css'),/\.gg-pt-direct-nav\{display:grid/)
+ assert.match(source('../src/components/PT.jsx'),/!embeddedWorkspace&&staff&&activeClient&&<nav/)
  assert.match(app,/label: 'PT Studio'/)
 })
 
