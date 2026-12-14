@@ -53,6 +53,17 @@ jobs:
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          if [ "$AUDIT_BRANCH" = 'fix/gg-einfachwerk-01-12' ]; then
+            # Complete every relevant suite even if one fails. Preserve the failing
+            # exit code, so no later success can hide a regression.
+            failed=0
+            for suite in acta-empty-set-browser-test wod-single-workbench-browser-test amrap-matrix-browser-test emom-timing-browser-test death-by-confirmation-browser-test responsive-audit wod-emom-mobile-browser-test wod-compact-browser-test wod-part-copies-browser-test wod-copy-customer-browser-test wod-copy-class-browser-test calendar-pt-receipt-browser-test; do
+              echo "::group::$suite"
+              python "scripts/$suite.py" || failed=1
+              echo "::endgroup::"
+            done
+            exit "$failed"
+          fi
           if [ "$AUDIT_BRANCH" = 'fix/gg-acta-plan-first-empty-set-20261212' ]; then
             python scripts/acta-empty-set-browser-test.py
           fi
