@@ -1,0 +1,42 @@
+/* Compact, common week layout. Full detail belongs to the selected day. */
+.gg-compact-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 12px}
+.gg-compact-week .gg-week-cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:86px;padding:7px 2px;border:1px solid var(--line,#52605c);border-radius:8px;background:transparent;color:inherit;cursor:pointer;touch-action:pan-y;text-align:center;user-select:none}
+.gg-compact-week .gg-week-cell[aria-pressed=true]{background:color-mix(in srgb,#28a788 18%,transparent);border-color:#28a788;box-shadow:inset 0 0 0 1px #28a788}
+.gg-compact-week .gg-week-cell[aria-current=date] strong{background:#25866e;color:white;border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
+.gg-compact-week .gg-week-cell:focus-visible{outline:2px solid #28a788;outline-offset:2px}
+.gg-week-label{font-size:11px;font-weight:600}
+.gg-week-cell strong{font-size:18px;line-height:26px}
+.gg-week-count{font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+.gg-week-dots{display:flex;gap:3px;min-height:6px;justify-content:center}
+.gg-week-dots i{display:block;width:6px;height:6px;border-radius:50%;background:var(--week-kind,#929d9b)}
+.gg-compact-week [data-kind=daily]{--week-kind:#26a98a}
+.gg-compact-week [data-kind=class]{--week-kind:#60a5fa}
+.gg-compact-week [data-kind=pt]{--week-kind:#d6a054}
+.gg-compact-week [data-kind=assigned]{--week-kind:#b694ed}
+.gg-compact-week [data-kind=completed]{--week-kind:#76b866}
+.gg-week-previews{display:none;min-width:0;width:100%}
+.gg-week-previews>span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-inline-start:2px solid var(--week-kind,#929d9b);padding-inline-start:4px;font-size:11px;text-align:start}
+.gg-week-previews small{font-size:11px}
+@media(min-width:850px){.gg-compact-week .gg-week-cell{padding:8px 5px;min-height:114px}.gg-week-previews{display:grid;gap:3px}}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-intro{display:none}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-legend{margin:4px 0;gap:6px 10px;font-size:11px}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-agenda h4{margin:8px 0}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-agenda-item{min-height:44px}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-agenda-item.gg-cal-open-row{cursor:pointer}
+.gg-personal-calendar.gg-calendar-compact .gg-cal-agenda-item.gg-cal-open-row:focus-within{outline:1px solid #28a788;outline-offset:1px}
+.gg-calendar-compact-admin .gg-admin-week-agenda{display:block!important}
+.gg-calendar-compact-admin .gg-admin-week-agenda .calendar-agenda-event{min-height:44px}
+.gg-calendar-compact-admin .gg-admin-upcoming summary{cursor:pointer;font-weight:700}
+
+.gg-calendar-compact-admin .gg-month-more{width:100%;padding:4px;border:0;background:transparent;color:inherit;font-size:12px;cursor:pointer}
+.gg-calendar-compact-admin .calendar-selected-day header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gg-calendar-compact-admin .calendar-selected-day header strong{flex:1;min-width:0}
+.gg-calendar-compact-admin .calendar-toolbar,.gg-calendar-compact .gg-cal-controls{gap:6px}
+@media(max-width:700px){
+ .gg-calendar-compact-admin .calendar-view-switch,.gg-calendar-compact .gg-cal-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px}
+ .gg-calendar-compact-admin .calendar-view-switch button,.gg-calendar-compact .gg-cal-modes button{min-width:0;padding-inline:4px;min-height:36px}
+ .gg-calendar-compact-admin .calendar-month-nav,.gg-calendar-compact .gg-cal-period{display:grid;grid-template-columns:36px minmax(0,1fr) 36px auto;align-items:center;width:100%;gap:4px}
+ .gg-calendar-compact-admin .calendar-month-nav strong,.gg-calendar-compact .gg-cal-period strong{text-align:center;font-size:13px;line-height:1.3}
+ .gg-calendar-compact-admin .calendar-month-nav button,.gg-calendar-compact .gg-cal-period button{padding-inline:4px;min-width:0;min-height:36px}
+ .gg-calendar-compact .gg-cal-agenda-item{gap:6px}
+}
