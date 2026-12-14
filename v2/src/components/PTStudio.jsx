@@ -768,7 +768,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
    {selectedMember&&<span className="pt2-customer-rank-pill" title="Rang viser registrert treningsaktivitet, ikkje den private treningsloggen">{selectedRank?<><span>{selectedRank.title}</span>{selectedRank.stars>0&&<span className="pt2-rank-stars" aria-label={selectedRank.stars+' stjerner'}>{'★'.repeat(selectedRank.stars)}</span>}</>:<span>Rang ikkje tilgjengeleg</span>}</span>}
   </div>
   {officeMode?<label className="wk-customer-select">Aktiv kunde<select aria-label="Vel aktiv PT-kunde" value={clientId||''} disabled={busy} onChange={e=>switchClient(e.target.value)}><option value="">Vel kunde</option>{members.map(m=><option key={m.id} value={m.id}>{m.display_name||'Utan namn'}</option>)}</select></label>:null}
-  {(!officeMode||members.length>1)&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>setShowCustomerPicker(true)}><Users size={15}/>{clientId?'Byt kunde':'Vel kunde'}</button>}
+  {(!officeMode||members.length>1)&&<button type="button" className="secondary-button" disabled={busy} aria-label="Kundearbeidsliste · byt kunde" onClick={()=>setShowCustomerPicker(true)}><Users size={15}/>{clientId?'Byt kunde':'Vel kunde'}</button>}
  </div>
  {showCustomerQueue&&<PTCustomerQueue rows={worklistRows} checkinsReady={worklistCheckinsReady} plansReady={worklistPlansReady} busy={busy} onOpen={openCustomerQueue}/>}
 </section>}
@@ -808,7 +808,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
    {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" disabled={busy} onClick={()=>openClientAssignment()}><Dumbbell size={16} aria-hidden="true"/>Tildel WOD</button>}
-   {[['prep','Førebuing og framdrift','Førebu',ClipboardList],['actions','Fellesøkt og dagens WOD','Snarvegar',Plus]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
+   {[['prep','Førebuing og framdrift','Førebu økta',ClipboardList],['actions','Fellesøkt og dagens WOD','Snarvegar',Plus]].map(([id,label,short,Icon])=><button type="button" key={id} aria-label={label} aria-controls={dashboardToolsId} aria-expanded={overviewTool===id} onClick={()=>setOverviewTool(current=>current===id?null:id)}><Icon size={14} aria-hidden="true"/>{short}</button>)}
   </div>
   <div id={dashboardToolsId} className="gg-pt-bento-reveal" hidden={!overviewTool}>
   {overviewTool==='actions'&&<><div className="gg-pt-intent-actions">
