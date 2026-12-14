@@ -107,8 +107,12 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
   if(compactHome) {
     const personal=compactNextSession()
     const hasWorkout=!!personal&&!error
+    // Dagens WOD kjem først, med unntak av ei personleg økt som allereie er i gang.
+    const personalInProgress=nextSession
+      ?nextSession.status==='in_progress'
+      :remainingAssignments.some(a=>a.status==='in_progress')
     const workoutGroup=hasWorkout&&renderDailyWorkout
-      ?<section className="gg-adaptive-workouts" aria-label="Økter">{personal}{renderDailyWorkout(true)}</section>
+      ?<section className="gg-adaptive-workouts" aria-label="Økter">{personalInProgress?<>{personal}{renderDailyWorkout(true)}</>:<>{renderDailyWorkout(true)}{personal}</>}</section>
       :<>{renderDailyWorkout?.(false)}{personal}</>
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
     return <>{workoutGroup}
