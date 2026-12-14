@@ -20,6 +20,8 @@ class Planwerk {
         var item=currentItem();repsKnown=item["reps"]!=null;reps=repsKnown?minValue(2000,item["reps"]):1;kgQuarter=-1;doseEdited=false;
         if(item["kg"]!=null&&item["kg"]>=0&&item["kg"]<=1000&&item["kg"]*4==(item["kg"]*4).toNumber()){kgQuarter=(item["kg"]*4).toNumber();}
         for(var i=rows.size()-1;i>=0;i-=1){if(rows[i]["key"].equals(item["key"])){reps=rows[i]["reps"];repsKnown=true;kgQuarter=rows[i]["kg"]==null?-1:(rows[i]["kg"]*4).toNumber();break;}}
+        // An open/max-reps set is a new measurement every time, not a repeat prescription.
+        if(item["maxReps"]==true){reps=1;repsKnown=false;doseEdited=false;}
     }
     function beginEdit(){old=[ex,reps,kgQuarter,repsKnown,doseEdited];}
     function cancelEdit(){ex=old[0];reps=old[1];kgQuarter=old[2];repsKnown=old[3];doseEdited=old[4];}
