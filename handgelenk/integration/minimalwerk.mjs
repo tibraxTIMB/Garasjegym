@@ -51,6 +51,8 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      if(x.is_complex||x.side_mode&&x.side_mode!=='both'&&x.side_mode!=='none'||x.load_per_implement||x.reps_mode&&x.reps_mode!=='fixed')fail('Complex, side-specific or variable dosage not yet supported');
      const d=x.levels?.[level];if(x.levels&&!d)fail('Missing chosen level');
      const reps=number(d?.reps??x.reps);
+     const openStrengthReps=mode===6&&!warm&&d?.maxReps===true&&reps===null;
+     if(d?.maxReps===true&&reps===null&&!openStrengthReps)fail('Open reps require a strength set');
      const seq=mode===4&&f==='For Time'?roundReps(d?.reps??x.reps):[];
      const sets=number(d?.sets??x.sets);
      const durationSeconds=number(d?.durationSeconds??x.work_seconds);
@@ -62,23 +64,24 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
      const load=d?.loadMode==='kg'?number(prescribedKg(d,variant)):!d?number(x.load_kg):null;
      const previous=previousExerciseResult(previousLogs,x);
      return {key:bi+'-'+i,id:x.exercise_id,name:text(x.exercise_name||x.name),dose:text(dose,240),
-       reps:whole(reps,1,2000)?reps:null,...(seq.length?{roundReps:seq}:{}),sets:whole(sets,1,60)?sets:null,
+       reps:whole(reps,1,2000)?reps:null,...(openStrengthReps?{maxReps:true}:{}),...(seq.length?{roundReps:seq}:{}),sets:whole(sets,1,60)?sets:null,
        durationSeconds:whole(durationSeconds,1,86400)?durationSeconds:null,
        distanceMeters:distanceMeters>0&&Number.isFinite(distanceMeters)?distanceMeters:null,
        calories:calories>0&&Number.isFinite(calories)?calories:null,
        kg:load!=null&&Number.isFinite(load)&&load>=0?load:null,
        slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
    });
-   if(mode===6&&!warm&&rows.some(x=>x.reps==null||x.sets==null))fail('Strength requires fixed sets/reps');
+   if(mode===6&&!warm&&rows.some(x=>x.sets==null||x.reps==null&&x.maxReps!==true))fail('Strength requires fixed sets and fixed or explicit open reps');
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
    // A rep ladder may vary on only one movement; fixed-rep rows repeat every round.
    const seqs=rows.map(r=>r.roundReps||[]);
    const sequenceLength=seqs.find(seq=>seq.length)?.length||0;
    const explicitRounds=number(bs.planned_for_time_rounds??bs.rounds??settings.rounds??b.rounds);
-   const fixedRoundGoal=mode===4&&f==='For Time'&&sequenceLength&&rows.every((r,i)=>
-     (seqs[i].length===sequenceLength||(!seqs[i].length&&whole(r.reps,1,2000)))&&
+   const candidateRoundGoal=sequenceLength||(whole(explicitRounds,1,60)?explicitRounds:0);
+   const fixedRoundGoal=mode===4&&f==='For Time'&&candidateRoundGoal&&rows.every((r,i)=>
+     (seqs[i].length===candidateRoundGoal||(!seqs[i].length&&whole(r.reps,1,2000)))&&
      r.durationSeconds==null&&r.distanceMeters==null&&r.calories==null)&&
-     (explicitRounds==null||explicitRounds===sequenceLength)?sequenceLength:0;
+     (explicitRounds==null||explicitRounds===candidateRoundGoal)?candidateRoundGoal:0;
    if(mode===4&&f==='For Time'&&sequenceLength&&!fixedRoundGoal)fail('Incompatible explicit For Time round prescriptions');
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');

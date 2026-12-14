@@ -1110,7 +1110,8 @@ class Zifferblatt {
             label(dc,51,"Vel del og øving",dim);
             editorButtons(dc,0,true);fieldValue(dc,87,v.reviewPart()["title"],v.reviewField==0);
             editorButtons(dc,1,true);fieldValue(dc,150,v.reviewMovement()["name"],v.reviewField==1);
-            label(dc,177,v.reviewNotice==null?v.program.reviewCount(v.reviewPartNo(),v.reviewItem).toString()+" sett registrerte":v.reviewNotice,dim);
+            var outstanding=v.program.reviewOutstanding(v.reviewPartNo(),v.reviewItem);
+            label(dc,177,v.reviewNotice==null?v.program.reviewCount(v.reviewPartNo(),v.reviewItem).toString()+" logga"+(outstanding>0?" · "+outstanding.toString()+" att":""):v.reviewNotice,dim);
             button(dc,50,190,160,35,"Neste",true);
             foot(dc,234,"BACK · Tilbake");
         }else if(screen==31){
@@ -1118,8 +1119,9 @@ class Zifferblatt {
             var kg=v.reviewKg<0?"Ukjend":(v.reviewKg/4.0).format("%.2f")+" kg";
             var values=[v.reviewRepsKnown?v.reviewReps.toString()+" reps":"VEL REPS",kg,v.reviewCount.toString()+" nye sett"];
             for(var i=0;i<3;i+=1){editorButtons(dc,i,false);fieldValue(dc,73+i*42,values[i],v.reviewField==i);}
-            button(dc,50,190,160,35,"Stadfest sett",true);
-            foot(dc,234,v.reviewNotice==null?"BACK · Avbryt":v.reviewNotice);
+            button(dc,50,190,160,35,"Stadfest "+v.reviewCount.toString()+" sett",v.reviewRepsKnown);
+            var pending=v.program.reviewOutstanding(v.reviewPartNo(),v.reviewItem);
+            foot(dc,234,v.reviewNotice!=null?v.reviewNotice:v.reviewField==2&&v.reviewCount==1&&pending>1?"− vel "+pending.toString()+" att":"BACK · Avbryt");
         }
     }
 }
