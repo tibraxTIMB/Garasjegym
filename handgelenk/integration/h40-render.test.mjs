@@ -131,7 +131,7 @@ test('R10 review displays Garmin pulse and calories before saving, and unknown v
  v.screen=29;for(const page of [0,1]){v.reviewPage=page;const detail=makeDc();painter.render(detail,v,1000);assert.ok(detail.records.some(x=>x.t===(page===0?'Registrer sett':'Tilbake')));}
 });
 
-test('after-entry pages show movement and count of explicitly added sets',()=>{const v=fixture(31),dc=makeDc();painter.render(dc,v,1000);for(const t of ['6 reps','60.00 kg','3 nye sett','Stadfest sett'])assert.ok(dc.records.some(x=>x.t===t),t);});
+test('after-entry pages show movement and count of explicitly added sets',()=>{const v=fixture(31),dc=makeDc();painter.render(dc,v,1000);for(const t of ['6 reps','60.00 kg','3 nye sett','Stadfest 3 sett'])assert.ok(dc.records.some(x=>x.t===t),t);});
 
 test('zero-set action labels fit the watch screen',()=>{for(const prompted of [false,true]){const v=fixture(20),dc=makeDc();v.needsZeroSetReview=()=>true;v.zeroSetPrompted=prompted;v.program.totalSets=()=>0;painter.render(dc,v,1000);assert.ok(dc.records.some(r=>r.t==='Lagre utan sett'))}});
 
