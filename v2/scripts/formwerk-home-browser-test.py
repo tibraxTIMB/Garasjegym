@@ -90,6 +90,16 @@ def test(browser, role, w, h):
                 else:
                     expected=date.evaluate("(e)=>new Intl.DateTimeFormat('nn-NO',{weekday:'short',day:'numeric',month:'short'}).format(new Date(e.dateTime+'T12:00:00'))")
                     expect(date).to_have_text(expected)
+        if TARGET:
+            rank=page.locator(".gg-home-rank-card")
+            expect(rank).to_be_visible(timeout=10000)
+            expect(rank).to_contain_text("7 økter")
+            expect(rank).to_contain_text("NIVÅ 3")
+            expect(rank.get_by_role("img",name="1 av 3 stjerner")).to_be_visible()
+            assert hero.bounding_box()["y"] < rank.bounding_box()["y"]
+            metrics=page.locator(".gg-dash-metrics")
+            expect(metrics).to_be_visible()
+            assert rank.bounding_box()["y"] < metrics.bounding_box()["y"]
         expect(hero).to_contain_text("AMRAP")
         expect(hero).to_contain_text(re.compile("12\\s+min"))
         page.wait_for_timeout(220)
