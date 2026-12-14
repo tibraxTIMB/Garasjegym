@@ -59,7 +59,9 @@ class Planwerk {
     function countFor(key){var n=0;for(var i=0;i<rows.size();i+=1){if(rows[i]["key"].equals(key)){n+=1;}}return n;}
     function quickEligible(){
         var p=part();var it=currentItem();
-        if(p["warm"]||!repsKnown||kgQuarter<0||totalSets()>=60){return false;}
+        if(p["warm"]||!repsKnown||totalSets()>=60){return false;}
+        // Unknown load can only be repeated after an explicit confirmed set for this row.
+        if(kgQuarter<0&&countFor(it["key"])==0){return false;}
         if(p["mode"]==1&&p["items"].size()==1){return rows.size()<p["slots"];}
         if(p["mode"]==6&&it["sets"]!=null){return countFor(it["key"])<it["sets"];}
         return false;
@@ -119,6 +121,22 @@ class Planwerk {
         var p=plan["parts"][partNo];var key=p["items"][itemNo]["key"];var a=results[partNo]["sets"];var n=0;
         for(var i=0;i<a.size();i+=1){if(a[i]["key"].equals(key)){n+=1;}}
         return n;
+    }
+    // Suggested outstanding count is a shortcut, never an automatic result.
+    function reviewOutstanding(partNo,itemNo){
+        var p=plan["parts"][partNo];var item=p["items"][itemNo];var goal=item["sets"];
+        if(p["mode"]==1&&p["items"].size()==1){goal=p["slots"];}
+        if(goal==null||goal<1){return 0;}
+        return maxValue(0,minValue(60-totalSets(),goal-reviewCount(partNo,itemNo)));
+    }
+    function nextReviewRow(partNo,itemNo){
+        var parts=reviewPartIndices();var found=false;
+        for(var i=0;i<parts.size();i+=1){var pn=parts[i];var items=plan["parts"][pn]["items"];
+            for(var j=0;j<items.size();j+=1){
+                if(found&&reviewOutstanding(pn,j)>0){return [i,j];}
+                if(pn==partNo&&j==itemNo){found=true;}
+            }
+        }return null;
     }
     function addReviewSets(partNo,itemNo,repsValue,quarter,count){
         if(!active||!finished||partNo<0||partNo>=results.size()||partNo>=plan["parts"].size()){return false;}
