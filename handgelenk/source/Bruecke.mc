@@ -218,7 +218,7 @@ class Bruecke {
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
-    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var busy=false;var requestAction="";var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
@@ -414,6 +414,13 @@ class Bruecke {
         catch(e){status="Favoritt ikkje lagra";}
         Ui.requestUpdate();
     }
+    function operationLabel(){
+        if(busy){return requestAction.equals("plans")?"Hentar økter…":requestAction.equals("save")?"Sender resultat…":requestAction.equals("status")?"Sjekkar kontakt…":"Vent på GG…";}
+        if(status.equals("GG plan lagra")){return plans.size().toString()+" økter henta";}
+        if(status.equals("GG fleire økter")){return plans.size().toString()+" henta · fleire finst";}
+        if(status.equals("GG LAGRA")){return "Resultat stadfesta";}
+        return status;
+    }
     function libraryNotice(){
         if(status.equals("GG plan lagra")||status.equals("GG fleire økter")){return "";}
         return status;
@@ -598,7 +605,7 @@ class Bruecke {
         // The network callback is authoritative; some devices report a false transport hint.
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json"};
         if(token!=null){headers["Authorization"]="Bearer "+token;}
-        busy=true;status="GG VENTAR";Ui.requestUpdate();
+        busy=true;requestAction=action;status=action.equals("plans")?"Hentar økter":action.equals("save")?"Sender resultat":action.equals("status")?"Sjekkar kontakt":"GG arbeider";Ui.requestUpdate();
         try{
             C.makeWebRequest(endpoint,{"action"=>action,"body"=>body},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},callback);
             return true;
@@ -755,6 +762,15 @@ class Bruecke {
         else if(next>=ggHistory.size()&&ggHistoryMore){loadGGHistory(ggHistoryOffset+12);}
         else{ggHistoryPos=maxValue(0,minValue(maxValue(0,ggHistory.size()-1),next));}
         Ui.requestUpdate();
+    }
+    function sendPendingManual(journal){
+        if(busy){Ui.requestUpdate();return;}
+        if(token==null||!validUrl()){status="Kople til GG først";Ui.requestUpdate();return;}
+        if(journal.pendingCount()==0){status="Ingen resultat å senda";Ui.requestUpdate();return;}
+        if(journal.pending(deviceId)==null){status="Ingen resultat for denne koplinga";Ui.requestUpdate();return;}
+        if(saveGate==false){status="GG lagring er sperra";Ui.requestUpdate();return;}
+        if(saveGate==null){status="Sjekkar GG tilgang";checkAuth();return;}
+        sendPending(journal);
     }
     function sendPending(journal){
         if(busy||token==null||!validUrl()){return;}
