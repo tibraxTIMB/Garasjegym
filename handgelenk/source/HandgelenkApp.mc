@@ -978,6 +978,7 @@ class HandgelenkView extends Ui.View {
         program.confirmSet();
         if(setTiming!=null&&timedStrength()){program.rows[program.rows.size()-1]["timing"]=setTiming;}
         clearSetTiming();fit.lapWithDetail(program.lapText());program.advanceSet();
+        if(program.currentItem()["maxReps"]==true){program.reps=1;program.repsKnown=false;program.doseEdited=false;}
         if(boundedMulti&&program.plannedStrengthRemaining()==0){endPart("completed");return;}
         checkpoint();screen=2;vibrate(storageOk?8:3);
     }
@@ -1005,6 +1006,7 @@ class HandgelenkView extends Ui.View {
         if(item["kg"]!=null&&item["kg"]>=0&&item["kg"]<=1000&&item["kg"]*4==(item["kg"]*4).toNumber()){reviewKg=(item["kg"]*4).toNumber();}
         var a=program.results[reviewPartNo()]["sets"];
         for(var i=a.size()-1;i>=0;i-=1){if(a[i]["key"].equals(item["key"])){reviewReps=a[i]["reps"];reviewRepsKnown=true;reviewKg=a[i]["kg"]==null?-1:(a[i]["kg"]*4).toNumber();break;}}
+        if(item["maxReps"]==true){reviewReps=1;reviewRepsKnown=false;}
     }
     function openReviewSets(){
         if(!canReviewSets()){return;}
