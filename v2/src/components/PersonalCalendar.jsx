@@ -1,3 +1,4 @@
+import './ordnungwerk.css'
 import CalendarDayActions from './CalendarDayActions.jsx'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {CalendarDays,ChevronLeft,ChevronRight,LoaderCircle} from 'lucide-react'
@@ -160,7 +161,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
   <header className="gg-cal-intro"><div><span className="section-kicker">MI TIMEPLAN</span><h3>Kalender</h3><p>PT-timar, påmeldingar og trening samla på éin stad.</p></div><div><CalendarDays size={25} aria-hidden="true"/><button type="button" className="secondary-button" onClick={onOpenClasses}>Sjå og meld deg på gruppetimar</button></div></header>
   <div className="gg-cal-controls">
    <div className="gg-cal-period"><button type="button" aria-label="Førre periode" onClick={()=>changePeriod(-1)}><ChevronLeft size={20}/></button><strong>{periodTitle}</strong><button type="button" aria-label="Neste periode" onClick={()=>changePeriod(1)}><ChevronRight size={20}/></button><button type="button" className="gg-cal-today-jump" onClick={jumpToday}>I dag</button></div>
-   <div className="gg-cal-modes" role="group" aria-label="Kalendervisning">{[['agenda','Timeplan'],['month','Månad'],['week','Veke'],['day','Dag']].map(([key,label])=><button key={key} type="button" className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}</div>
+   <div className="gg-cal-modes gg-ordnung-tabs" role="group" aria-label="Kalendervisning">{[['agenda','Timeplan'],['month','Månad'],['week','Veke'],['day','Dag']].map(([key,label])=><button key={key} type="button" className={view===key?'selected':''} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}</div>
   </div>
   <div className="gg-cal-legend"><span><i className="gg-cal-dot daily"/>Dagens WOD</span><span><i className="gg-cal-dot class"/>Gruppetime</span><span><i className="gg-cal-dot pt"/>PT</span><span><i className="gg-cal-dot assigned"/>Planlagt</span><span><i className="gg-cal-dot completed"/>Utført</span></div>
   {loading?<div className="training-state"><LoaderCircle className="spin"/> Hentar timeplan …</div>:!inTimeview&&<div className={'gg-cal-board gg-cal-board--'+view}>
@@ -177,7 +178,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
     <header><h4>{displayDay(date)}</h4>{canPlan&&<button type="button" className="secondary-button" aria-label={'Legg til '+displayDay(date)} onClick={()=>setQuickDay(day)}>+ Legg til</button>}</header>
     {dayEvents.length?<ol>{dayEvents.map(event=><li key={event.id}>{agendaRow(event)}</li>)}</ol>:<p className="gg-timeview-empty">{eventsInWeek?'Ingen aktivitetar denne dagen.':'Ingen aktivitetar denne veka.'}</p>}
    </section>})}
-  </div>:<div className="gg-cal-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{canPlan&&<div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><button type="button" className="primary-button" onClick={()=>onPlanDay(selectedDay,'daily')}>Dagens WOD</button><button type="button" className="secondary-button" onClick={()=>setQuickDay(selectedDay)}>+ Legg til</button></div>}{selectedEvents.length?selectedEvents.map(event=>agendaRow(event)):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>}
+  </div>:<div className="gg-cal-agenda gg-ordnung-calendar-agenda"><h4>{currentDate.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}<span>{selectedEvents.length} aktivitetar</span></h4>{canPlan&&<div className="gg-ordnung-actions gg-ordnung-calendar-actions"><button type="button" className="primary-button" onClick={()=>onPlanDay(selectedDay,'daily')}>Dagens WOD</button><button type="button" className="secondary-button" onClick={()=>setQuickDay(selectedDay)}>+ Legg til</button></div>}{selectedEvents.length?selectedEvents.map(event=>agendaRow(event)):!loading&&<p className="gg-cal-agenda-empty">Ingen aktivitetar denne dagen.</p>}</div>}
   {quickDay&&canPlan&&<CalendarDayActions date={quickDay} onClose={()=>setQuickDay(null)} onChoose={action=>{const date=quickDay;setQuickDay(null);onPlanDay(date,action)}}/>}
  </section>
 }
