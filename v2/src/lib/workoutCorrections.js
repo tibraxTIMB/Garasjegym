@@ -265,3 +265,37 @@ export function samspelCorrectionPatch(workout,draft){
  if(s.main_track==='relay'){const rounds=relayTotal(s,rows);patch.score_rounds=rounds;patch.score_reps=null;result_data.completed_rounds=rounds;result_data.extra_reps=null}
  return {patch}
 }
+
+
+/** Recover only missing fixed-rep sets from the frozen plan and completed round evidence.
+ * The caller must explicitly confirm the suggested work. No load is inferred. */
+export function suggestedCompletedRoundSets(workout,exercises,exercise){
+ const data=workout?.result_data||{}
+ if(!isIndividualPerformance(workout)||data.samspel_blocks?.length||!Array.isArray(data.exercise_results)||!Array.isArray(data.wod_engine?.blocks))return null
+ const index=savedCorrectionSnapshotIndex(data.exercise_results,exercises,exercise)
+ const snapshot=data.exercise_results[index]
+ if(!snapshot||snapshot.substitution||!snapshot.block_id)return null
+ const matches=data.wod_engine.blocks.filter(b=>b.id===snapshot.block_id)
+ const summaries=(data.block_summary||[]).filter(b=>b.id===snapshot.block_id)
+ if(matches.length!==1||summaries.length!==1)return null
+ const block=matches[0],score=summaries[0],rounds=Number(score.roundsCompleted)
+ if(block.format!=='For Time'||score.completed!==true||block.samspel||!Number.isInteger(rounds)||rounds<1||rounds>60||Number(block.rounds)!==rounds)return null
+ const candidates=(block.items||[]).filter(i=>sameMovement(i.exercise_name,exercise.exercise_name)&&i.exercise_id===exercise.exercise_id)
+ if(candidates.length!==1)return null
+ const item=candidates[0]
+ if(item.is_rest||item.is_complex||item.amrap_rounds||item.reps_mode==='amrap'||!['none',null,undefined].includes(item.side_mode))return null
+ const d=item.levels?.[data.prescription_level||'rx']
+ if(item.levels&&!d||['durationSeconds','distanceMeters','calories'].some(k=>Number(d?.[k])>0))return null
+ const raw=String(d?.reps??item.reps??'').trim()
+ const seq=/^\d+(?:\s*[-–—/,]\s*\d+)*$/.test(raw)?raw.split(/\s*[-–—/,]\s*/).map(Number):[]
+ if(!seq.length||seq.some(n=>!Number.isInteger(n)||n<1||n>2000)||seq.length!==1&&seq.length!==rounds)return null
+ const planned=seq.length===1?Array(rounds).fill(seq[0]):seq
+ const seen=new Set()
+ for(const s of exercise.workout_sets||[]){
+  const n=Number(s.set_number)
+  if(!Number.isInteger(n)||n<1||n>rounds||seen.has(n))return null
+  seen.add(n)
+  if(s.reps!=null&&String(s.reps).trim()!==''&&Number(s.reps)!==planned[n-1])return null
+ }
+ return planned.map((reps,i)=>({set_number:i+1,reps})).filter(s=>!seen.has(s.set_number)||(exercise.workout_sets||[]).some(x=>Number(x.set_number)===s.set_number&&(x.reps==null||String(x.reps).trim()==='')))
+}
