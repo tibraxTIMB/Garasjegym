@@ -29,7 +29,7 @@ test('manual result send gives explicit blocked/no-results feedback without a wr
 });
 test('manual result send checks unknown permission; only sends matching pending data with known allowed gate',()=>{
  let sends=0,auth=0;
- const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:null,status:'',sendPending(){sends++},checkAuth(){auth++;return true}};
+ const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:null,manualJournal:null,status:'',sendPending(){sends++},checkAuth(){auth++;return true}};
  const j={pendingCount:()=>1,pending:()=>({})};
  manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);assert.equal(b.manualJournal,j);
  b.saveGate=true;manual.call(b,j);assert.equal(sends,1);
