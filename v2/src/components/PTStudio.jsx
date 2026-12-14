@@ -793,7 +793,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     <div className="gg-pt-bento-eyebrow"><ClipboardList size={14} aria-hidden="true"/><span>TRENINGSPLAN</span></div>
     <strong>{activeProgram?.title||'Ingen aktiv plan'}</strong>
     {currentProgress&&currentProgress.total>0&&<PTPlanSteps rows={flowClientRows} progress={currentProgress} next={nextClientSession}/>}
-    <button type="button" className="text-button gg-pt-plan-shortcut" disabled={busy} onClick={()=>followupTab('plan')}>{activeProgram?'Opna plan':'Vel kurs eller plan'} <ChevronRight size={14} aria-hidden="true"/></button>
+    <button type="button" className="text-button gg-pt-plan-shortcut" disabled={busy} onClick={activeProgram?openPlanSession:()=>followupTab('plan')}>{activeProgram?'Programmer økt':'Vel kurs eller plan'} <ChevronRight size={14} aria-hidden="true"/></button>
    </article>
    <button type="button" className="gg-pt-bento-tile gg-pt-tile-appointment" disabled={busy} aria-label={laterAppointment?'Opna time: '+laterAppointment.title:'PT-avtalar'} onClick={()=>{setLocalAppointmentId(laterAppointment?.id||null);followupTab('pt-timar')}}>
     <span className="gg-pt-bento-eyebrow"><CalendarDays size={14} aria-hidden="true"/><span>{nextAppointment?'PT-AVTALAR':'NESTE PT-TIME'}</span><ChevronRight size={13} aria-hidden="true"/></span>
