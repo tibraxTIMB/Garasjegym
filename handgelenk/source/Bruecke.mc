@@ -782,7 +782,7 @@ class Bruecke {
         if(!manualDrain&&saveFailures>0&&age>=0&&age<retryWait()){return;}
         // A pilot never retries writes while saving is disabled. Recheck the server
         // gate periodically; no pending local result is acknowledged or deleted.
-        if(saveGate==false){var age=Time.now().value()-saveGateAt;if(age<0||age>=300){checkAuth();}return;}
+        if(saveGate==false){var gateAge=Time.now().value()-saveGateAt;if(gateAge<0||gateAge>=300){checkAuth();}return;}
         if(saveGate==null){checkAuth();return;}
         pendingJournal=journal;pendingId=row["id"];
         if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;noteSaveFailure();}
