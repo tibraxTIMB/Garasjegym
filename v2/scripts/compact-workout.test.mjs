@@ -101,3 +101,14 @@ test('manual set weight deviations survive re-confirmation of identical round sc
  assert.ok(checked.confirmed[0].sets.every(s=>s.load_kg==='30'))
  assert.equal(initial.confirmed[1].sets[3].load_kg,'30')
 })
+
+
+import {readFileSync as readOrdnungSource} from 'node:fs'
+test('ORDNUNGWERK keeps direct controls and visible active/complete status across the three core workflows',()=>{
+ const read=p=>readOrdnungSource(new URL('../src/components/'+p,import.meta.url),'utf8')
+ const wod=read('WodBuilder.jsx'),training=read('Training.jsx'),pt=read('PTStudio.jsx'),css=read('ordnungwerk.css')
+ assert.ok(wod.includes('gg-review-step-nav gg-ordnung-steps')&&wod.includes('aria-label="Neste handling"')&&wod.includes("done&&!current?'✓'"))
+ assert.ok(training.includes('gg-result-progress gg-ordnung-steps')&&training.includes('gg-acta-round-table gg-ordnung-disclosure')&&training.includes('onChange={e=>updateSet(item.key,i,{[field]:e.target.value})}'))
+ assert.ok(pt.includes('1 · Kva skal kunden gjera?')&&pt.includes('2 · Når skal økta gjerast?')&&pt.includes('3 · Tilleggsval')&&pt.includes('gg-ordnung-pt-context'))
+ assert.ok(css.includes('focus-visible')&&css.includes('min-height:44px')&&css.includes('gg-ordnung-disclosure[open]'))
+})
