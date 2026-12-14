@@ -26,6 +26,7 @@ export const DETAILED_MUSCLE_LABELS={
 }
 export const EXERCISE_MUSCLE_PROFILES={
  // Exact functional-fitness movements, including names present in historical logs.
+ "fr reverse lunges": {"mode":"strength","primary":["quads","glutes"],"secondary":["adductors","hamstrings"],"stabilizers":["abs","obliques","lowerBack","upperBack","abductors","frontDelts"]},
  "barbell reverse lunge": {"mode":"strength","primary":["quads","glutes"],"secondary":["adductors","hamstrings"],"stabilizers":["abductors","abs","obliques","lowerBack","upperBack"]},
  "cluster": {"mode":"mixed","primary":["quads","glutes","frontDelts","triceps"],"secondary":["hamstrings","calves","upperBack","adductors"],"stabilizers":["abs","obliques","lowerBack","forearms","rotatorCuff"]},
  "banded snatch deadlift": {"mode":"strength","primary":["glutes","quads","hamstrings"],"secondary":["upperBack","lowerBack"],"stabilizers":["abs","forearms","lats"]},
@@ -3769,5 +3770,144 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
-export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name);return expansionExercise(name)?.profile||EXERCISE_MUSCLE_PROFILES[key]||EXERCISE_MUSCLE_PROFILES[PROFILE_ALIASES[key]]||null}
+const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','fr reverse lunge':'fr reverse lunges','front rack reverse lunge':'fr reverse lunges','front rack reverse lunges':'fr reverse lunges','barbell front rack reverse lunge':'fr reverse lunges','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+// Qualitative mobility target regions, never strength-activation classifications.
+export const MOBILITY_TARGETS=Object.freeze({
+ "ankle rocks": [
+  "calves"
+ ],
+ "calf stretch": [
+  "calves"
+ ],
+ "cat cow": [
+  "lowerBack",
+  "upperBack"
+ ],
+ "heel slide": [
+  "quads",
+  "hamstrings"
+ ],
+ "hip flexor stretch": [
+  "hipFlexors"
+ ],
+ "pilates cat stretch": [
+  "lowerBack",
+  "upperBack"
+ ],
+ "pilates mermaid": [
+  "obliques",
+  "lats"
+ ],
+ "pilates saw": [
+  "obliques",
+  "hamstrings"
+ ],
+ "pilates spine stretch forward": [
+  "lowerBack",
+  "hamstrings"
+ ],
+ "shoulder pass through": [
+  "chest",
+  "frontDelts",
+  "lats"
+ ],
+ "thoracic rotation": [
+  "upperBack",
+  "obliques"
+ ],
+ "world greatest stretch": [
+  "hipFlexors",
+  "adductors",
+  "upperBack"
+ ],
+ "open book": [
+  "upperBack",
+  "chest"
+ ],
+ "90 90 hip switches": [
+  "glutes",
+  "abductors",
+  "adductors"
+ ],
+ "hip cars": [
+  "glutes",
+  "hipFlexors",
+  "adductors",
+  "abductors"
+ ],
+ "cossack squat": [
+  "adductors",
+  "glutes",
+  "calves"
+ ],
+ "deep squat hold": [
+  "glutes",
+  "adductors",
+  "calves"
+ ],
+ "jefferson curl": [
+  "hamstrings",
+  "lowerBack"
+ ],
+ "shoulder cars": [
+  "rotatorCuff",
+  "frontDelts",
+  "rearDelts"
+ ],
+ "wrist circles": [
+  "forearms"
+ ],
+ "wrist flexor stretch": [
+  "forearms"
+ ],
+ "wrist extension stretch": [
+  "forearms"
+ ],
+ "adductor rock back": [
+  "adductors"
+ ],
+ "half kneeling ankle dorsiflexion": [
+  "calves"
+ ],
+ "child s pose": [
+  "lats",
+  "lowerBack"
+ ],
+ "downward dog": [
+  "hamstrings",
+  "calves",
+  "lats"
+ ],
+ "low lunge": [
+  "hipFlexors",
+  "quads"
+ ],
+ "hamstring stretch": [
+  "hamstrings"
+ ],
+ "pec doorway stretch": [
+  "chest"
+ ],
+ "lat stretch": [
+  "lats"
+ ],
+ "couch stretch": [
+  "quads",
+  "hipFlexors"
+ ],
+ "pigeon stretch": [
+  "glutes",
+  "abductors"
+ ],
+ "thread the needle": [
+  "upperBack",
+  "rearDelts"
+ ],
+ "world s greatest stretch": [
+  "hipFlexors",
+  "adductors",
+  "upperBack"
+ ]
+})
+const mobilityProfiles=new Map()
+export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name),canonical=Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key;const p=expansionExercise(name)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,canonical)?EXERCISE_MUSCLE_PROFILES[canonical]:null);if(p?.mode!=='mobility')return p;if(!mobilityProfiles.has(canonical))mobilityProfiles.set(canonical,Object.freeze({...p,mobilityTargets:MOBILITY_TARGETS[canonical]||[]}));return mobilityProfiles.get(canonical)}

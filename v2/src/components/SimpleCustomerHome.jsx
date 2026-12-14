@@ -1,3 +1,4 @@
+import './ordnungwerk.css'
 import {cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {rankForCount} from './Overview.jsx'
@@ -67,10 +68,10 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
   {compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard}):<>{dailyCard?.(false)}{deck(null)}{nextTraining}</>}
   {staffSection}
   {rank&&<div className="gg-simple-rank gg-formwerk-rank" aria-label={'Din rang: '+rank.title}><span><strong>{rank.title}</strong><small> · {rankData.count} økter</small></span><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
-  <button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer økt</button>
-  <details className="gg-dash-shortcuts">
+  <button type="button" className="secondary-button gg-dash-manual gg-ordnung-direct" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer økt</button>
+  <details className="gg-dash-shortcuts gg-ordnung-disclosure gg-ordnung-native-chevron">
    <summary><Activity size={17} aria-hidden="true"/> Snarvegar <ChevronRight size={16} aria-hidden="true"/></summary>
-   <div className="gg-formwerk-actions" aria-label="Snarvegar">
+   <div className="gg-formwerk-actions gg-ordnung-shortcuts" aria-label="Snarvegar">
     <button type="button" onClick={onCoffee}><Coffee size={19} aria-hidden="true"/> Bestill kaffi</button>
     {onCommunity&&<button type="button" onClick={onCommunity}><Users size={19} aria-hidden="true"/> Garasjeprat</button>}
     <button type="button" onClick={onHelp}><BookOpen size={19} aria-hidden="true"/> Hjelp</button>
