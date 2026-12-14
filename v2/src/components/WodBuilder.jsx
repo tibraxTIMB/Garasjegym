@@ -307,7 +307,7 @@ function WodReviewOrder({ selected, onMove, onEdit }) {
  </section>
 }
 
-export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=null,editTarget=null,copyMode=false,initialImport=null,onImportConsumed,onSaved,onCancel,planContext=null,onSavePlanWod=null,officeMode=false,onPreview,onStage,projectDraft=null,onLaunchWod}){
+export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=null,editTarget=null,copyMode=false,initialImport=null,onImportConsumed,onSaved,onCancel,planContext=null,onSavePlanWod=null,officeMode=false,onPreview,onStage,projectDraft=null,onLaunchWod,sessionDraftId=null}){
  const wizardTopRef=useRef(null)
  const officeSource=useRef(null),officeSaveLock=useRef(false)
  const [officeReview,setOfficeReview]=useState(null),[officeApproved,setOfficeApproved]=useState(false)
@@ -350,7 +350,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
  // Capture unfinished fields as authored, not as the final (and lossy for
  // incomplete doses) database payload. Publishing choice is never restored.
  const draftOrigin=useRef(!initialImport)
- const draftKey=draftOrigin.current&&!initialImport&&!officeMode&&!assignedClientId&&!planContext&&!editWodId&&!editingWodId&&!copyMode&&!projectDraft&&catalogueReady&&!loading?wodSessionDraftKey(inventoryOwner,'fresh-wod'):null
+ const draftKey=draftOrigin.current&&!initialImport&&!officeMode&&!assignedClientId&&!planContext&&!editWodId&&!editingWodId&&!copyMode&&!projectDraft&&catalogueReady&&!loading?wodSessionDraftKey(inventoryOwner,'fresh-wod',sessionDraftId):null
  const draftState=useMemo(()=>({
   name,format,equipmentPlan,samspel,selected,libraryCategory,customLibraryCategory,compositeBlocks,activeBlockId,
   minutes,durationSeconds,notes,stimulus,rounds,intervalExerciseCount,workSeconds,restSeconds,timeCap,
@@ -1018,7 +1018,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    const {data:{user}}=await supabase.auth.getUser()
    if(!user)throw new Error('Du må vera innlogga for å publisera WOD.')
    if(copyParts&&user.id!==inventoryOwner)throw Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
-   if(draftKey&&wodSessionDraftKey(user.id,'fresh-wod')!==draftKey)throw new Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
+   if(draftKey&&wodSessionDraftKey(user.id,'fresh-wod',sessionDraftId)!==draftKey)throw new Error('Kontoen er endra. Opna WOD-byggjaren på nytt.')
     const savedFormat=isTimed?'EMOM':format
    const schema={
     version:6,format:savedFormat,...(standaloneRowMax?{row_amrap_max_distance:true}:{}),...(isTimed&&!samspel&&['all','rotate'].includes(emomLayout)?{emom_layout:emomLayout}:{}),composite_blocks:isComposite?compositeBlocksWithItems.map(block=>({...block,duration_seconds:compositeBlockDuration(block,block.itemsCount)})):null,library_category:resolveLibraryCategory(libraryCategory,customLibraryCategory,reusableCategories),intensity:Number(intensity),warmup_plan:libraryCategory==='warmup'?{version:1,sections:[{id:'specific_prep',title:'Felles oppvarming',purpose:'Gradvis førebuing mot hovud-WOD sin stimulus og rørsleform',items:selected.filter(x=>!x.is_rest&&x.warmup_phase!=='movement_rehearsal').map(x=>x.name)},{id:'movement_rehearsal',title:'Fri teknisk innøving',purpose:'Individuell øving på hovudrørsla med lette vekter for å finne rett arbeidsnivå',items:selected.filter(x=>!x.is_rest&&x.warmup_phase==='movement_rehearsal').map(x=>x.name)}],main_stimulus:stimulus,coach_guidance:'Start lett. Auk gradvis belastninga individuelt til planlagt arbeidsvekt for hovud-WOD.'}:null,analysis:analyseWorkout(selected,Number(isAmrap?timeCap:minutes)||0),structure:isStationCircuit?'station_circuit':(showSets||format==='Complex')?'strength':isTimed?'interval_clock':isInterval?'interval':isAmrap||isForTime||isLadder?'metcon':'custom',
@@ -1270,7 +1270,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
    <span role="status">{draftStatus==='unavailable'?'Kan ikkje lagra kladd i denne fana. Lagra WOD-en før du går vidare.':draftStatus==='restored'?'Kladd henta frå denne fana.':'Kladd lagra i denne fana.'}</span>
    {draftStatus!=='unavailable'&&<button type="button" className="text-button" disabled={busy} onClick={discardDraft}>Forkast kladd</button>}
   </div>}
-  {(!assignedClientId||builderMode==='build')&&<div className="training-heading wod-builder-heading"><div><div className="section-kicker">GARASJEGYM · PROGRAMMERINGSVERKSTAD</div><h3>{editingWodId?'Rediger WOD':'WOD Studio'}</h3><p>Bygg, tilpass og publiser treningsøkter i GarasjeGym.</p></div><div className="wod-builder-heading-actions"><span className="count-pill"><WandSparkles size={14}/> PRO</span>{onCancel&&<button type="button" className="secondary-button" onClick={()=>{exitBuilder()}}>{projectDraft?'Avbryt · prosjektbord':'Avbryt · WOD-bibliotek'}</button>}</div></div>}
+  {(!assignedClientId||builderMode==='build')&&<div className="training-heading wod-builder-heading"><div><div className="section-kicker">GARASJEGYM · PROGRAMMERINGSVERKSTAD</div><h3>{editingWodId?'Rediger WOD':'WOD Studio'}</h3><p>Bygg, tilpass og publiser treningsøkter i GarasjeGym.</p></div><div className="wod-builder-heading-actions"><span className="count-pill"><WandSparkles size={14}/> PRO</span>{onCancel&&<button type="button" className="secondary-button" onClick={()=>{exitBuilder()}}>{projectDraft?'Avbryt · prosjektbord':draftKey?'Til kladdar':'Til bibliotek'}</button>}</div></div>}
   {(!assignedClientId||builderMode==='build')&&(mobileFlow||wizardStep!==0||selected.length>0)&&<section className="gg-architect-overview" aria-label="Heilskap i WOD-en">
    {planContext&&<small className="gg-architect-scope">PT · {planContext.clientName} · {planContext.sessionTitle} · Berre denne planøkta</small>}
    {!mobileFlow&&<div className="gg-architect-heading"><label><span>WOD-namn</span><input aria-label="WOD-namn" value={name} onChange={e=>setName(e.target.value)} maxLength={120}/></label><button type="button" className="primary-button" disabled={busy||loading} onClick={()=>save({preventDefault(){}})}><Save size={16}/>{busy?'Lagrar':projectDraft?'Lagra arbeidskopi':'Lagra'}</button></div>}
