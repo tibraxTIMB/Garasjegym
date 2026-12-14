@@ -22,16 +22,16 @@ test('manual result send gives explicit blocked/no-results feedback without a wr
   [{saveGate:false},1,true,'GG lagring er sperra']
  ]){
   let sends=0,auth=0;
-  const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:true,status:'',sendPending(){sends++},checkAuth(){auth++},...patch};
+  const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:true,status:'',sendPending(){sends++},checkAuth(){auth++;return true},...patch};
   manual.call(b,{pendingCount:()=>count,pending:()=>matching?{}:null});
   assert.equal(b.status,expected);assert.equal(sends,0);assert.equal(auth,0);
  }
 });
 test('manual result send checks unknown permission; only sends matching pending data with known allowed gate',()=>{
  let sends=0,auth=0;
- const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:null,status:'',sendPending(){sends++},checkAuth(){auth++}};
+ const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:null,status:'',sendPending(){sends++},checkAuth(){auth++;return true}};
  const j={pendingCount:()=>1,pending:()=>({})};
- manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);
+ manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);assert.equal(b.manualJournal,j);
  b.saveGate=true;manual.call(b,j);assert.equal(sends,1);
  b.busy=true;manual.call(b,j);assert.equal(sends,1);
 });
@@ -51,4 +51,10 @@ test('connection render and touch share targets; result send is manual, durable 
  assert.match(app,/bridge\.sendPendingManual\(journal\)/);
  assert.match(bridge,/pendingJournal\.ack\(pendingId,r\["logId"\]\)/);
  assert.match(app,/r\["syncState"\]\.equals\("synced"\)&&r\["ggLogId"\]!=null/);
+});
+
+test('queued manual sync continues only after an authenticated receipt and an explicitly open save gate',()=>{
+ assert.match(bridge,/var queued=manualJournal;manualJournal=null/);
+ assert.match(bridge,/queued!=null&&code==200&&authFresh\(\)/);
+ assert.match(bridge,/if\(saveGate==true\)\{sendPendingManual\(queued\);return;\}/);
 });
