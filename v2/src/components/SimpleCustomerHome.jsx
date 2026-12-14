@@ -61,13 +61,18 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
  const [rankData,setRankData]=useState(null)
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
+ const rankCard=rank&&<section className="gg-home-rank-card" aria-label={'Din rang: '+rank.title+', nivå '+rank.level}>
+  <div className="gg-home-rank-emblem"><Trophy size={23} aria-hidden="true"/><small>{rank.level}</small></div>
+  <div className="gg-home-rank-copy"><small>RANG · NIVÅ {rank.level}</small><strong>{rank.title}</strong><span>{sessionCount(rankData.count)} · {rank.gold?'Maks rang':rank.stars===3?'1 økt til neste rang':'1 økt til neste stjerne'}</span></div>
+  <div className="gg-home-rank-status"><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span><div className="gg-home-rank-track" aria-hidden="true">{[0,1,2].map(i=><i key={i} data-filled={i<rank.stars?'yes':undefined}/>)}</div></div>
+ </section>
  const deck=(dashboard)=><ReferenceDashboard dashboard={dashboard} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend}/>
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  return <div className="simple-home customer-home gg-formwerk-home">
-  {compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard}):<>{dailyCard?.(false)}{deck(null)}{nextTraining}</>}
+  {compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeRank:()=>rankCard}):<>{dailyCard?.(false)}{rankCard}{deck(null)}{nextTraining}</>}
   <button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer økt</button>
   {staffSection}
-  {rank&&<div className="gg-simple-rank gg-formwerk-rank" aria-label={'Din rang: '+rank.title}><span><strong>{rank.title}</strong><small> · {rankData.count} økter</small></span><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
+
   <details className="gg-dash-shortcuts">
    <summary><Activity size={17} aria-hidden="true"/> Snarvegar <ChevronRight size={16} aria-hidden="true"/></summary>
    <div className="gg-formwerk-actions" aria-label="Snarvegar">
