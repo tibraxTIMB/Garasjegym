@@ -73,3 +73,14 @@ export function copyFirstResultWeight(sets=[]){
  if(!canCopyFirstResultWeight(sets))return sets
  return sets.map((s,i)=>i>0&&editableWeightSet(s)&&!enteredWeight(s.load_kg)?{...s,load_kg:sets[0].load_kg}:s)
 }
+
+ // Explicitly copy reps only into empty, editable result rows. Never fill a
+ // skipped/failed row or overwrite a manually adjusted repetition count.
+export function canCopyFirstResultReps(sets=[]){
+ const first=sets[0],value=first?.reps
+ return editableWeightSet(first)&&enteredWeight(value)&&Number.isInteger(Number(value))&&Number(value)>=0&&sets.slice(1).some(s=>editableWeightSet(s)&&!enteredWeight(s.reps))
+}
+export function copyFirstResultReps(sets=[]){
+ if(!canCopyFirstResultReps(sets))return sets
+ return sets.map((s,i)=>i>0&&editableWeightSet(s)&&!enteredWeight(s.reps)?{...s,reps:sets[0].reps,planned_fields:(s.planned_fields||[]).filter(k=>k!=='reps')}:s)
+}
