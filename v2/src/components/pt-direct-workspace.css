@@ -17,3 +17,6 @@
 @media(max-width:360px){.pt2 .gg-pt-direct-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pt2 .gg-pt-direct-nav+.pt-module{padding-top:0}
 .pt2 .pt2-customer-bar-secure .pt2-customer-person strong{overflow-wrap:anywhere}
+
+.gg-pt-plan-percent{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.gg-pt-plan-percent b{font-size:.85rem;color:#ffd08c;white-space:nowrap;font-variant-numeric:tabular-nums}
