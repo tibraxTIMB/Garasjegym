@@ -950,7 +950,7 @@ class HandgelenkView extends Ui.View {
     }
     function metricOnlySlot(now){
         if(!program.active||(engine.mode!=2&&engine.mode!=3)){return false;}
-        var p=program.part();if(!p["format"].equals("Row Intervals")&&!p["format"].equals("Stasjonssirkel")){return false;}
+        var p=program.part();if(p["format"]==null||!p["format"].equals("Row Intervals")&&!p["format"].equals("Stasjonssirkel")){return false;}
         var index=face.plannedIndex(p,engine,now);if(index<0){return false;}
         var item=p["items"][index];return item["reps"]==null&&item["maxReps"]!=true;
     }
@@ -1019,12 +1019,12 @@ class HandgelenkView extends Ui.View {
     }
     function openReviewSets(){
         if(!canReviewSets()){return;}
-        reviewParts=program.reviewPartIndices();reviewPartPos=0;reviewItem=0;reviewField=reviewParts.size()==1?1:0;reviewNotice=null;reviewPrefill();screen=30;Ui.requestUpdate();
+        reviewParts=program.reviewPartIndices();reviewPartPos=0;reviewItem=program.firstReviewMovement(reviewPartNo());reviewField=reviewParts.size()==1?1:0;reviewNotice=null;reviewPrefill();screen=30;Ui.requestUpdate();
     }
     function reviewAdjust(delta){
         if(screen==30){
-            if(reviewField==0){reviewPartPos=maxValue(0,minValue(reviewParts.size()-1,reviewPartPos+delta));reviewItem=0;}
-            else{reviewItem=maxValue(0,minValue(reviewPart()["items"].size()-1,reviewItem+delta));}
+            if(reviewField==0){reviewPartPos=maxValue(0,minValue(reviewParts.size()-1,reviewPartPos+delta));reviewItem=program.firstReviewMovement(reviewPartNo());}
+            else{reviewItem=program.stepReviewMovement(reviewPartNo(),reviewItem,delta);}
             reviewPrefill();
         }else if(screen==31){
             if(reviewField==0){reviewReps=maxValue(1,minValue(2000,reviewRepsKnown?reviewReps+delta:maxValue(1,delta)));reviewRepsKnown=true;}
@@ -1390,7 +1390,8 @@ class HandgelenkView extends Ui.View {
             if(screen!=11){opts.add("Puls");}else{opts.add(pulseZones?"Pulsgraf":"Soneoversikt");}
             if(screen!=3&&(engine.mode==0||engine.mode==1||engine.mode==4||engine.mode==6)){opts.add("Rundar / sett");}
             if(program.active&&screen!=16){opts.add("Øvingsoversikt");}if(screen==16){opts.add("Neste øving / dose");opts.add("Førre øving / dose");}if(screen==3){opts.add("Eldre rundetider");opts.add("Nyare rundetider");}
-        }else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
+        }else if(screen==5){if(storageOk&&!fit.needsSave()&&journal.pendingCount()>0){opts.add("Send resultat");}}
+        else if(screen==19){opts.add("Timer");if(engine.lapCount()>0){opts.add("Angre siste");}if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6)){opts.add("Juster neste");}}
         else if(screen==1||screen==7||screen==17||screen==21||screen==15){opts.add("Neste felt");opts.add("Førre felt");if(screen==1){opts.add("Vel tal");opts.add("Hurtigval");}}
         else if(screen==13){
             // The native Garmin route is an explicit option, not a hidden alternate start.
