@@ -1,0 +1,19 @@
+/* One customer navigation, all destinations are direct. */
+.pt2 .gg-pt-direct-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;min-width:0;margin:2px 0 8px}
+.pt2 .gg-pt-direct-nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:5px 2px;border:1px solid #41565d;border-radius:8px;background:#192a32;color:#e9efed;cursor:pointer;font-size:12px;font-weight:650;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.pt2 .gg-pt-direct-nav button svg{flex:none;color:#b7cacc}
+.pt2 .gg-pt-direct-nav button[data-primary=false]{min-height:43px;background:transparent;border-color:#34444c;font-size:11px}
+.pt2 .gg-pt-direct-nav button[data-primary=false] svg{width:15px;height:15px}
+.pt2 .gg-pt-direct-nav button.selected{border-color:#e6ae68;background:#3b3025;color:#ffe0b1;box-shadow:inset 0 0 0 1px #e6ae68}
+.pt2 .gg-pt-direct-nav button.selected svg{color:#ffd08c}
+.pt2 .gg-pt-direct-nav button:focus-visible{outline:2px solid #f7c685;outline-offset:2px}
+.pt2 .gg-pt-direct-nav button:disabled{opacity:.65;cursor:default}
+.pt2 .gg-pt-direct-nav button i{position:absolute;top:5px;right:5px;width:7px;height:7px;background:#e6ae68;border-radius:50%}
+@media(max-width:600px){
+ .pt2 .gg-pt-direct-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin:1px 0 5px}
+ .pt2 .gg-pt-direct-nav button{font-size:clamp(9px,2.55vw,12px);min-height:49px;gap:3px}
+ .pt2 .gg-pt-direct-nav button[data-primary=false]{min-height:44px;font-size:clamp(9px,2.5vw,11px)}
+}
+@media(max-width:360px){.pt2 .gg-pt-direct-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pt2 .gg-pt-direct-nav+.pt-module{padding-top:0}
+.pt2 .pt2-customer-bar-secure .pt2-customer-person strong{overflow-wrap:anywhere}
