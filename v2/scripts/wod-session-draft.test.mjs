@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {openWodSessionDraft,wodSessionDraftKey} from '../src/lib/wodSessionDraft.js'
+import {openWodSessionDraft,wodSessionDraftKey,listWodSessionDrafts,removeWodSessionDraft} from '../src/lib/wodSessionDraft.js'
 
 const baseline={name:'Fresh',format:'AMRAP',notes:'',selected:[],samspel:null,compositeBlocks:[{id:'a',format:'AMRAP'}],wizardStep:0}
 const edited={...baseline,name:'Draft',notes:'Unfinished notes',selected:[{key:'squat',name:'Front Squat',levels:{rx:{reps:''}}}],wizardStep:2}
-const memory=()=>{const store=new Map();return {getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val),removeItem:key=>store.delete(key)}}
+const memory=()=>{const store=new Map();return {get length(){return store.size},key:i=>[...store.keys()][i]??null,getItem:key=>store.get(key)??null,setItem:(key,val)=>store.set(key,val),removeItem:key=>store.delete(key)}}
 const a=wodSessionDraftKey('audit-pt A','fresh-wod')
 const b=wodSessionDraftKey('audit-pt B','fresh-wod')
 
@@ -38,4 +38,26 @@ test('malformed or unknown versions remain untouched',()=>{
   assert.equal(openWodSessionDraft(storage,a,baseline),null)
   assert.equal(storage.getItem(a),raw)
  }
+})
+
+test('draft workspace lists independent slots and retains legacy draft without exposing another account',()=>{
+ const storage=memory(),owner='audit-pt A'
+ const first=wodSessionDraftKey(owner,'fresh-wod','one'),second=wodSessionDraftKey(owner,'fresh-wod','two')
+ assert.equal(wodSessionDraftKey(owner,'fresh-wod','../bad'),null)
+ assert.equal(openWodSessionDraft(storage,a,baseline).write(edited),true)
+ assert.equal(openWodSessionDraft(storage,first,baseline).write({...edited,name:'One'}),true)
+ assert.equal(openWodSessionDraft(storage,second,baseline).write({...edited,name:'Two'}),true)
+ assert.equal(openWodSessionDraft(storage,b,baseline).write({...edited,name:'Private other account'}),true)
+ const rows=listWodSessionDrafts(storage,owner)
+ assert.equal(rows.length,3)
+ assert.deepEqual(new Set(rows.map(r=>r.name)),new Set(['Draft','One','Two']))
+ assert.equal(rows.find(r=>r.id==='one').exerciseCount,1)
+ const snapshot=rows.find(r=>r.id==='one')
+ const editor=openWodSessionDraft(storage,first,baseline)
+ assert.equal(editor.write({...edited,name:'Later'}),true)
+ assert.equal(removeWodSessionDraft(storage,owner,snapshot),false)
+ assert.equal(removeWodSessionDraft(storage,owner,listWodSessionDrafts(storage,owner).find(r=>r.id==='one')),true)
+ assert.ok(storage.getItem(second))
+ assert.ok(storage.getItem(a))
+ assert.ok(storage.getItem(b))
 })
