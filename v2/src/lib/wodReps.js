@@ -29,9 +29,10 @@ export function applySharedReps(levels, reps) {
 export function inheritRxDoseFields(levels,patch){
  const source=levels||{},rx=source.rx||{},next={...source,rx:{...rx,...patch}}
  const keys=Object.keys(patch).filter(k=>!['reps','repsOverride','variant','instruction'].includes(k))
- // Load mode and its values are one semantic unit. Do not leak kg into RIR or % prescriptions.
+ // A mode switch is atomic; within a matching mode, unchanged fields still inherit.
  const loadFields=new Set(['loadMode','loadKg','loadKgMen','loadKgWomen','percent1rm','rir','rirRange'])
- const sameLoad=dose=>[...loadFields].every(key=>String(dose[key]??'')===String(rx[key]??''))
+ const switching=Object.hasOwn(patch,'loadMode')&&String(patch.loadMode??'')!==String(rx.loadMode??'')
+ const sameLoad=dose=>String(dose.loadMode??'')===String(rx.loadMode??'')&&(!switching||[...loadFields].every(key=>String(dose[key]??'')===String(rx[key]??'')))
  for(const id of ['scaled','foundation']){
   const dose=source[id]
   if(!dose)continue
