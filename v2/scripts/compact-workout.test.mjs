@@ -78,3 +78,15 @@ test('shortened E2MOM: user confirms third set during remaining rest; no phantom
  assert.equal(trimUnfinishedEmom(filled,3).sets.length,3)
  assert.deepEqual(trimUnfinishedEmom(filled,3).sets.map(s=>s.reps),['10','10','10'])
 })
+
+import {canUseCommonRoundWeight,applyCommonRoundWeight,verifyFixedRoundDraft} from '../src/lib/fixedRoundResults.js'
+test('DT: one explicit barbell weight generates five sets per movement without touching existing results',()=>{
+ const rows=[12,9,6].map((reps,i)=>({key:String(i),equipment:i===0?'Stong':'Vektstong',uses_load:true,prescription_levels:{rx:{reps:String(reps),loadMode:'kg',loadKg:'70'}},sets:[{reps:'',load_kg:'70',planned_fields:['load_kg']}]}))
+ assert.equal(canUseCommonRoundWeight(rows,'rx'),true)
+ const changed=applyCommonRoundWeight(rows,'rx','30')
+ const {confirmed}=verifyFixedRoundDraft(changed,'rx',5,0)
+ assert.deepEqual(confirmed.map(x=>x.sets.map(s=>[Number(s.reps),Number(s.load_kg)])),[12,9,6].map(r=>Array.from({length:5},()=>[r,30])))
+ assert.equal(rows[0].sets[0].load_kg,'70')
+ assert.throws(()=>applyCommonRoundWeight([{...rows[0],sets:[{reps:'12',load_kg:'35'}]},...rows.slice(1)],'rx','30'),/detaljresultat/)
+ assert.equal(canUseCommonRoundWeight([{...rows[0],equipment:'Manualar'},...rows.slice(1)],'rx'),false)
+})
