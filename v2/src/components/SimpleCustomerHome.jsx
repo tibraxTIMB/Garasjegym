@@ -65,9 +65,9 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  return <div className="simple-home customer-home gg-formwerk-home">
   {compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard}):<>{dailyCard?.(false)}{deck(null)}{nextTraining}</>}
+  <button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer økt</button>
   {staffSection}
   {rank&&<div className="gg-simple-rank gg-formwerk-rank" aria-label={'Din rang: '+rank.title}><span><strong>{rank.title}</strong><small> · {rankData.count} økter</small></span><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
-  <button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={19} aria-hidden="true"/> Etterregistrer økt</button>
   <details className="gg-dash-shortcuts">
    <summary><Activity size={17} aria-hidden="true"/> Snarvegar <ChevronRight size={16} aria-hidden="true"/></summary>
    <div className="gg-formwerk-actions" aria-label="Snarvegar">
