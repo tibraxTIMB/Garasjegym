@@ -1,3 +1,4 @@
+import SharedPTHistory from './SharedPTHistory.jsx'
 import {lazy,Suspense,useEffect,useId,useMemo,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Activity,ArrowRight,CheckCircle2,ClipboardList,Dumbbell,Plus,RefreshCw,X} from 'lucide-react'
@@ -165,7 +166,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
    </div>
    <div id={hubPanelId} className="gg-pt-wod-panel" hidden={!hubPanel||loading||!!error}>
     {!loading&&!error&&hubPanel==='active'&&<section className="ptfollow-section" aria-label="Klare og pågåande tildelingar"><header><h4>Klare og pågåande tildelingar</h4><button type="button" className="text-button" onClick={()=>setRevision(x=>x+1)}><RefreshCw size={14} aria-hidden="true"/> Oppdater</button></header>{shownActive.length?shownActive.map(renderAssignment):<p className="ptfollow-empty">Ingen aktive WOD-tildelingar.</p>}</section>}
-    {!loading&&!error&&hubPanel==='results'&&<section className="ptfollow-section" aria-label="Resultat frå direkte tildelingar"><h4>Resultat frå direkte tildelingar</h4>{shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen registrerte tildelingar.</p>}</section>}
+    {!loading&&!error&&hubPanel==='results'&&<section className="ptfollow-section" aria-label="Resultat frå direkte tildelingar"><SharedPTHistory key={clientId} clientId={clientId}/><h4>Resultat frå direkte tildelingar</h4>{shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen registrerte tildelingar.</p>}</section>}
     {!loading&&!error&&hubPanel==='program'&&<section className="ptfollow-section" aria-label="WOD-ar i PT-planar"><h4>WOD-ar i PT-planar</h4>{shownProgram.length?shownProgram.map(renderProgram):<p className="ptfollow-empty">Ingen WOD-ar i PT-planane.</p>}</section>}
     {!loading&&!error&&hubPanel==='analysis'&&<div className="gg-pt-distribution">
      {frequencyBusy&&<small>Hentar dokumenterte PT-resultat …</small>}{frequencyPartial&&<small role="status">Nokre resultat er avgrensa eller manglar sikker individuell dokumentasjon.</small>}
@@ -178,7 +179,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  return <section className={'ptfollow ptfollow-'+mode} aria-label={'PT-tildelte WOD-ar for '+clientName}>
    <div className="ptfollow-heading">
     <div><span className="section-kicker">WOD-TILDELINGAR</span><h3>{preview?'Tildelte WOD-ar':'WOD-ar · '+clientName}</h3>
-      {!preview&&<p>Berre WOD-ar knytte til PT-tildelingar og treningsplanar. Privat treningshistorikk blir ikkje vist.</p>}
+      {!preview&&<p>Tildelte resultat og frivillig delt kundehistorikk.</p>}
     </div>
     <div className="ptfollow-heading-actions">
      {!preview&&<button type="button" className="secondary-button" onClick={()=>setRevision(x=>x+1)} disabled={loading}><RefreshCw size={15}/> Oppdater</button>}
@@ -201,7 +202,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
      {shownActive.length?shownActive.map(renderAssignment):<p className="ptfollow-empty">Ingen aktive WOD-tildelingar.</p>}
     </div>
     <div className="ptfollow-section">
-     <h4><CheckCircle2 size={16}/> Gjennomførte tildelingar</h4>
+     {!preview&&<SharedPTHistory key={clientId} clientId={clientId}/>}<h4><CheckCircle2 size={16}/> Gjennomførte tildelingar</h4>
      {shownDone.length?shownDone.map(renderAssignment):<p className="ptfollow-empty">Ingen tildelte WOD-ar er registrerte som gjennomførte.</p>}
     </div>
     {!preview&&programWods.length>0&&<div className="ptfollow-section">

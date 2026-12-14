@@ -98,3 +98,12 @@ test('12 minute EMOM: 4 movements x 3 cycles and exact slots',()=>{
  const items=['a','b','c','d'].map(key=>({key}));assert.deepEqual(matrixFromSlots(items,12,'rotate'),{sequence:[['a'],['b'],['c'],['d']],repeat:3});assert.equal(repeatForPattern(1,12,4),3);assert.equal(repeatForPattern(4,3,1),12);const result=compileMatrix(matrixPattern(items.map(x=>x.key),'rotate'),3,60,items.map(x=>x.key));assert.equal(result.total,720);assert.deepEqual(result.slots,{a:'1,5,9',b:'2,6,10',c:'3,7,11',d:'4,8,12'});
 })
 test('PR history includes 451 rows across three pages and detects duplicate pages',async()=>{const data=Array.from({length:451},(_,id)=>({id:'row-'+String(id).padStart(3,'0')}));const calls=[];const query=()=>({order(key,opts){assert.equal(key,'id');assert.equal(opts.ascending,true);return this},async range(start,end){calls.push([start,end]);return {data:data.slice(start,end+1),error:null}}});assert.deepEqual((await readAllHistory(query)).data,data);assert.deepEqual(calls,[[0,199],[200,399],[400,599]]);const dup=()=>({order(){return this},async range(){return {data:data.slice(0,200)}}});assert.ok((await readAllHistory(dup)).error);assert.ok((await readAllHistory(query,{isCurrent:()=>false})).error)})
+
+import {readSharedPTHistory} from '../src/lib/ptSharedHistory.js'
+test('shared history loads complete pages and discards everything if consent is revoked',async()=>{
+ const data=Array.from({length:201},(_,i)=>({id:'log'+i}));let calls=0;
+ const client={rpc:async(name,args)=>{assert.equal(name,'gg_read_shared_pt_history');assert.equal(args.p_member_id,'member-a');calls++;if(args.p_kind==='records')return {data:{shared:true,rows:[{id:'pr'}]}};return {data:{shared:true,rows:args.p_after?data.slice(200):data.slice(0,200)}}}};
+ const out=await readSharedPTHistory(client,'member-a');assert.equal(out.logs.length,201);assert.equal(out.records.length,1);assert.equal(calls,3);
+ let n=0;const revoked={rpc:async()=>({data:++n===1?{shared:true,rows:data.slice(0,200)}:{shared:false,rows:[]}})};assert.deepEqual(await readSharedPTHistory(revoked,'member-a'),{shared:false,logs:[],records:[]});
+ await assert.rejects(readSharedPTHistory(client,'member-a',()=>false));
+})
