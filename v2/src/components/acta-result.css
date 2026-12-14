@@ -66,3 +66,14 @@
 .gg-acta-result .gg-flow-compact-weight>small{font-size:12px;color:#bfcfcd}
 .gg-acta-result .gg-result-set-fields>.gg-result-weight{min-width:0;display:block}
 .gg-acta-result .gg-floating-label-field:focus-within{outline:2px solid #ffb54c;outline-offset:1px}
+
+/* Compact, inline actual-set editing. Native disclosure keeps the normal flow short. */
+.gg-acta-result .gg-acta-round-table{min-width:0;margin:0;width:100%;box-sizing:border-box}
+.gg-acta-result .gg-acta-round-table>summary{cursor:pointer;min-height:44px;padding:10px 6px;box-sizing:border-box;font-weight:700;line-height:1.35}
+.gg-acta-result .gg-acta-round-table>summary small{display:block;margin-inline-start:18px;font-weight:400;font-size:12px}
+.gg-acta-round-movement{display:grid;gap:4px;margin:8px 0 12px;min-width:0}
+.gg-acta-round-movement>strong{overflow-wrap:anywhere}
+.gg-acta-round-movement table{table-layout:fixed;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.gg-acta-round-movement th:first-child{width:44px;text-align:center}
+.gg-acta-round-movement th,.gg-acta-round-movement td{padding:3px 4px;text-align:center;vertical-align:middle}
+.gg-acta-result .gg-acta-round-movement input[data-flow-number]{width:100%!important;min-width:0;max-width:100%;min-height:44px!important;text-align:center;box-sizing:border-box;font-size:18px}
