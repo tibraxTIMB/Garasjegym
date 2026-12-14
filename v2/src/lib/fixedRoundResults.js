@@ -83,6 +83,7 @@ export function applyCommonRoundWeight(items,level,value){
  if(!canUseCommonRoundWeight(items,level)||!Number.isFinite(kg)||kg<0||kg>1000)throw Error('Oppgi gyldig felles stongvekt.')
  return items.map(item=>{
   const sets=item.sets||[],first=sets[0]||{}
+  if(sets.some(s=>entered(s.reps)||s.flow_status==='done'||['time_seconds','time_text','rir','complex_status'].some(k=>entered(s[k]))))throw Error('Det finst allereie detaljresultat. Bruk Detaljar.')
   if(sets.slice(1).some(s=>entered(s.load_kg)&&!s.planned_fields?.includes('load_kg')))throw Error('Det finst allereie eigne settvekter. Bruk Detaljar.')
   if(entered(first.load_kg)&&!first.planned_fields?.includes('load_kg')&&Number(first.load_kg)!==kg)throw Error('Ei øving har anna registrert vekt. Bruk Detaljar.')
   return {...item,sets:[editPlannedSet(first,{load_kg:String(kg)}),...sets.slice(1).map(s=>s.planned_fields?.includes('load_kg')?{...s,load_kg:'',planned_fields:s.planned_fields.filter(f=>f!=='load_kg')}:s)]}
