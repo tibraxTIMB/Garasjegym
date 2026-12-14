@@ -30,3 +30,19 @@
 .gg-ordnung-pt-context{margin:4px 0;padding:6px 8px;border-inline-start:3px solid #ffb65b;line-height:1.35;overflow-wrap:anywhere}
 @media(max-width:360px){.gg-ordnung-section .pt2-form-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.gg-ordnung-disclosure>summary::after{transition:none}}
+
+/* Shared library and calendar selection language: selection is not completion. */
+.gg-ordnung-tabs>button{min-height:44px;min-width:0;white-space:normal;word-break:normal;line-height:1.25}
+.gg-ordnung-tabs>button:is([aria-pressed=true],[aria-selected=true]){box-shadow:inset 0 -3px #ffb65b}
+.gg-ordnung-tabs>button:focus-visible,.gg-ordnung-direct:focus-visible,.gg-ordnung-shortcuts>button:focus-visible{outline:2px solid #ffc76e;outline-offset:2px}
+.gg-ordnung-native-chevron>summary:has(svg:last-child)::after{display:none}
+.gg-ordnung-calendar-agenda>h4{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.gg-ordnung-calendar-actions{margin-bottom:8px}
+.gg-ordnung-calendar-actions>button{flex:1 1 auto}
+.gg-ordnung-needs-profile{color:#ffca85!important;border-color:#be9059!important}
+.admin-exercise-form .gg-ordnung-section .engine-fields{min-width:0}
+.admin-exercise-form .gg-ordnung-disclosure .admin-dose-profile-grid{min-width:0}
+.gg-lib-filter-dialog .gg-ordnung-disclosure{margin:0}
+.gg-lib-filter-dialog .gg-ordnung-disclosure>summary{flex-wrap:wrap}
+.gg-lib-filter-dialog .gg-ordnung-disclosure>summary>small{min-width:0;overflow-wrap:anywhere}
+.gg-dash-shortcuts.gg-ordnung-disclosure>summary{min-height:44px}
