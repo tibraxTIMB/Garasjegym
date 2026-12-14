@@ -89,7 +89,7 @@ function hgHomeHit(x,y){
     return -1;
 }
 // Settings and data-page rows: one contract for render and touch; no hidden gap actions.
-function hgConnectionRect(row){return [46,108+row*32,168,30];}
+function hgConnectionRect(row){return row==3?[65,204,130,30]:[46,108+row*32,168,30];}
 function hgConnectionHit(x,y){for(var i=0;i<4;i+=1){if(hgEditorContains(hgConnectionRect(i),x,y)){return i;}}return -1;}
 function hgSettingRect(row){return [45,58+row*48,170,42];}
 function hgSettingHit(x,y){
