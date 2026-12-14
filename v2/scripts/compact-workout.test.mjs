@@ -112,3 +112,14 @@ test('ORDNUNGWERK keeps direct controls and visible active/complete status acros
  assert.ok(pt.includes('1 · Kva skal kunden gjera?')&&pt.includes('2 · Når skal økta gjerast?')&&pt.includes('3 · Tilleggsval')&&pt.includes('gg-ordnung-pt-context'))
  assert.ok(css.includes('focus-visible')&&css.includes('min-height:44px')&&css.includes('gg-ordnung-disclosure[open]'))
 })
+
+
+test('ORDNUNGWERK library and calendar reuse common navigation and disclosure rules',()=>{
+ const read=p=>readOrdnungSource(new URL('../src/components/'+p,import.meta.url),'utf8')
+ assert.ok(read('SimpleCustomerHome.jsx').includes('gg-dash-shortcuts gg-ordnung-disclosure'))
+ assert.ok(read('ScheduleHub.jsx').includes('aria-label="Aktiv kalenderflate"'))
+ assert.ok(read('PersonalCalendar.jsx').includes('gg-cal-modes gg-ordnung-tabs'))
+ assert.ok(read('WodLibrary.jsx').includes('gg-lib-quickbar gg-ordnung-tabs'))
+ assert.ok(read('Admin.jsx').includes('Muskelprofil manglar')&&read('Admin.jsx').includes('onInvalidCapture='))
+ assert.ok(read('WorkoutDetail.jsx').includes('data-gg-muscle-panel="true"'))
+})
