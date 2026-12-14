@@ -58,6 +58,6 @@ test('SPARWERK ordinary idle polling slows; active pairing and durable result sy
  assert.match(bridge,/shouldRefresh\(\)\{return token!=null&&Time.now\(\).value\(\)-lastRefresh>=300;/)
  assert.match(bridge,/Time.now\(\).value\(\)-lastPairPoll>=5/)
  assert.match(bridge,/gap=snap\["state"\].equals\("running"\)\|\|dualControl==true\?2000:5000/)
- assert.match(source,/screen==22\|\|screen==24\|\|screen==28\)&&engine.state==0/)
+ assert.match(source,/screen==22\|\|screen==28\)&&engine.state==0/)
  assert.match(source,/bridge.sendPending\(journal\)/)
 })

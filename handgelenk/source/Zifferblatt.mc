@@ -413,6 +413,7 @@ class Zifferblatt {
                     return "Sett";
                 }
                 if(e.mode==1||e.mode==2||e.mode==3){
+                    if(part["format"]!=null&&(part["format"].equals("Row Intervals")||part["format"].equals("Stasjonssirkel"))&&v.metricOnlySlot(now)){return "Mellomtid";}
                     if(e.mode==1){var state=v.emomQuickState(now);if(state==1){return "Kvile";}if(state==2){return "Registrert";}}
                     return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
@@ -501,9 +502,12 @@ class Zifferblatt {
             return onlyResult["rounds"].toString()+" rundar"+(extra!=null&&extra>0?" + "+extra.toString()+" reps":"");
         }
         if(work==1&&onlyMode==4){
-            return onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap")?"Tidsgrense nådd":"For Time · resultat";
+            var capped=onlyResult["status"]!=null&&onlyResult["status"].equals("time_cap");
+            var rounds=onlyResult["rounds"];if(rounds!=null&&rounds>0){return rounds.toString()+" rundar"+(capped?" · tidsgrense":"");}
+            return capped?"Tidsgrense nådd":"For Time · resultat";
         }
         if(work==1&&onlyMode==6){return sets>0?sets.toString()+" logga sett":"Setta ikkje logga";}
+        if(work==1&&onlyMode==3&&sets==0){return "Tid logga · inga sett";}
         if(work>1&&amrapCount==1&&amrapResult["rounds"]!=null){
             var extra=amrapResult["extra"];
             return "AMRAP "+amrapResult["rounds"].toString()+(extra!=null&&extra>0?" + "+extra.toString():"")+" · "+work.toString()+" delar";
@@ -795,10 +799,10 @@ class Zifferblatt {
             heading(dc,34,"Framdrift",accent);
             var elapsed=e.elapsed(now);var limit=e.limit();
             var count=e.mode==1?e.emomSets:e.mode==2||e.mode==3?e.slots:0;
-            var completed=e.mode==1?minValue(count,idiv(elapsed,e.every*1000)):e.mode==2||e.mode==3?minValue(count,idiv(elapsed,(e.work+e.rest)*1000)):e.lapCount();
+            var completed=e.mode==1?minValue(count,idiv(elapsed,e.every*1000)):e.mode==2||e.mode==3?minValue(count,idiv(elapsed+e.rest*1000,(e.work+e.rest)*1000)):e.lapCount();
             if((e.mode==2||e.mode==3)&&!e.finalRest&&limit>0&&elapsed>=limit){completed=count;}
             fittedClock(dc,84,completed.toString()+(count>0?"/"+count.toString():""),G.COLOR_WHITE,48);
-            label(dc,118,count>0?"HEILE INTERVALL":e.mode==6?"REGISTRERTE SETT":"REGISTRERTE RUNDAR",accent);
+            label(dc,118,count>0?"TIDSINTERVALL":e.mode==6?"REGISTRERTE SETT":e.mode==5?"MELLOMTIDER":"REGISTRERTE RUNDAR",accent);
             if(count>0){progressBar(dc,132,completed/(count*1.0),accent);}
             meta(dc,151,"Medgått "+v.mmss(v.sessionWorkSeconds(now)),G.COLOR_WHITE);
             label(dc,176,e.mode==6&&e.lapCount()>0?"Sidan sett "+v.mmss(maxValue(0,idiv(elapsed,1000)-e.laps[e.lapCount()-1])):limit>0?"Del att "+v.mmss(maxValue(0,idiv(limit-elapsed+999,1000))):"Utan tidsgrense",dim);
@@ -860,11 +864,11 @@ class Zifferblatt {
             heading(dc,26,"Tilkopling",G.COLOR_WHITE);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
-            label(dc,76,v.bridge.probeLabel(),v.bridge.probeFresh()?green:dim);
-            label(dc,97,v.bridge.authLabel(),v.bridge.authFresh()?green:accent);
-            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter","Send resultat","Tilbake"];
-            for(var k=0;k<4;k+=1){focusRow(dc,126+k*28,opts[k],v.connectionChoice==k);}
-            label(dc,235,"Ikkje sendt: "+v.journal.pendingCount().toString(),dim);
+            boundedText(dc,130,76,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:accent,190,19);
+            boundedText(dc,130,94,G.FONT_XTINY,v.bridge.operationLabel(),v.bridge.busy?accent:!v.bridge.authDenied?G.COLOR_WHITE:red,205,19);
+            var waiting=v.journal.pendingCount();
+            var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter",waiting>0?"Send resultat ("+waiting.toString()+")":"Send resultat","Tilbake"];
+            for(var k=0;k<4;k+=1){var target=hgConnectionRect(k);button(dc,target[0],target[1],target[2],target[3],opts[k],v.connectionChoice==k);}
         } else if(screen==7) {
             heading(dc,32,"Sett "+(v.strength.rows.size()+1).toString(),accent);
             var st=v.strength;
@@ -964,10 +968,10 @@ class Zifferblatt {
                 button(dc,65,207,130,30,v.bridge.morePlans?"Neste side":"Oppdater",false);
             }
             var notice=v.bridge.libraryNotice();
-            if(v.bridge.busy){label(dc,239,"Vent på GG",dim);}
+            if(v.bridge.busy){label(dc,239,v.bridge.operationLabel(),accent);}
             else if(notice.length()>0){label(dc,239,notice,accent);}
             else if(v.bridge.unavailable>0){label(dc,239,v.bridge.unavailable.toString()+" ikkje støtta",accent);}
-            else{label(dc,239,"Nivå "+v.bridge.levelLabel(v.bridge.selectedLevel()),dim);}
+            else{label(dc,239,v.bridge.operationLabel(),dim);}
         } else if(screen==13||screen==16){
             if(screen==13&&hgMeasuredStrengthProfile()){workoutPreview(dc,v);return;}
             if(screen==13&&hgSimpleProfile()){

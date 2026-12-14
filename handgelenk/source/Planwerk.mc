@@ -20,6 +20,8 @@ class Planwerk {
         var item=currentItem();repsKnown=item["reps"]!=null;reps=repsKnown?minValue(2000,item["reps"]):1;kgQuarter=-1;doseEdited=false;
         if(item["kg"]!=null&&item["kg"]>=0&&item["kg"]<=1000&&item["kg"]*4==(item["kg"]*4).toNumber()){kgQuarter=(item["kg"]*4).toNumber();}
         for(var i=rows.size()-1;i>=0;i-=1){if(rows[i]["key"].equals(item["key"])){reps=rows[i]["reps"];repsKnown=true;kgQuarter=rows[i]["kg"]==null?-1:(rows[i]["kg"]*4).toNumber();break;}}
+        // An open/max-reps set is a new measurement every time, not a repeat prescription.
+        if(item["maxReps"]==true){reps=1;repsKnown=false;doseEdited=false;}
     }
     function beginEdit(){old=[ex,reps,kgQuarter,repsKnown,doseEdited];}
     function cancelEdit(){ex=old[0];reps=old[1];kgQuarter=old[2];repsKnown=old[3];doseEdited=old[4];}
@@ -108,14 +110,28 @@ class Planwerk {
         return true;
     }
     // Review mode adds only explicitly confirmed results; no new lap or elapsed time.
+    function canReviewMovement(p,item){
+        if(p["format"]!=null&&(p["format"].equals("Row Intervals")||p["format"].equals("Stasjonssirkel"))){return item["reps"]!=null||item["maxReps"]==true;}
+        return true;
+    }
     function reviewPartIndices(){
         var out=[];
         if(!active||!finished||plan==null){return out;}
         for(var i=0;i<results.size()&&i<plan["parts"].size();i+=1){
             var p=plan["parts"][i];var r=results[i];
-            if(!p["warm"]&&!usesRoundScore(p)&&p["id"].equals(r["id"])&&p["items"].size()>0){out.add(i);}
+            if(!p["warm"]&&!usesRoundScore(p)&&p["id"].equals(r["id"])&&p["items"].size()>0){
+                var eligible=false;for(var j=0;j<p["items"].size();j+=1){if(canReviewMovement(p,p["items"][j])){eligible=true;}}
+                if(eligible){out.add(i);}
+            }
         }
         return out;
+    }
+    function firstReviewMovement(partNo){
+        var p=plan["parts"][partNo];for(var i=0;i<p["items"].size();i+=1){if(canReviewMovement(p,p["items"][i])){return i;}}return 0;
+    }
+    function stepReviewMovement(partNo,itemNo,delta){
+        var p=plan["parts"][partNo];var direction=delta<0?-1:1;var i=itemNo+direction;
+        while(i>=0&&i<p["items"].size()){if(canReviewMovement(p,p["items"][i])){return i;}i+=direction;}return itemNo;
     }
     function reviewCount(partNo,itemNo){
         var p=plan["parts"][partNo];var key=p["items"][itemNo]["key"];var a=results[partNo]["sets"];var n=0;
@@ -126,7 +142,7 @@ class Planwerk {
     function reviewOutstanding(partNo,itemNo){
         var p=plan["parts"][partNo];var item=p["items"][itemNo];var goal=item["sets"];
         if(p["mode"]==1&&p["items"].size()==1){goal=p["slots"];}
-        if(goal==null||goal<1){return 0;}
+        if(!canReviewMovement(p,item)||goal==null||goal<1){return 0;}
         return maxValue(0,minValue(60-totalSets(),goal-reviewCount(partNo,itemNo)));
     }
     function nextReviewRow(partNo,itemNo){
@@ -142,7 +158,8 @@ class Planwerk {
         if(!active||!finished||partNo<0||partNo>=results.size()||partNo>=plan["parts"].size()){return false;}
         var p=plan["parts"][partNo];var r=results[partNo];
         if(p["warm"]||usesRoundScore(p)||!p["id"].equals(r["id"])||itemNo<0||itemNo>=p["items"].size()||repsValue<1||repsValue>2000||quarter< -1||quarter>4000||count<1||totalSets()+count>60){return false;}
-        var key=p["items"][itemNo]["key"];
+        var item=p["items"][itemNo];if(!canReviewMovement(p,item)||item["maxReps"]==true&&count!=1){return false;}
+        var key=item["key"];
         var next=[];var a=r["sets"];for(var i=0;i<a.size();i+=1){next.add(a[i]);}
         for(var j=0;j<count;j+=1){next.add({"key"=>key,"reps"=>repsValue,"kg"=>quarter<0?null:quarter/4.0,"confirmed"=>true});}
         r["sets"]=next;
@@ -160,7 +177,7 @@ class Planwerk {
             if(out.length()+entry.length()>100){return out+"...";}out+=entry;
         }return out;
     }
-    function hasMeasured(){for(var i=0;i<results.size();i+=1){var p=plan["parts"][i];var r=results[i];if(!p["warm"]&&(r["sets"].size()>0||p["mode"]==0||(p["mode"]==4&&r["status"].equals("completed")&&r["elapsed"]>0))){return true;}}return false;}
+    function hasMeasured(){for(var i=0;i<results.size();i+=1){var p=plan["parts"][i];var r=results[i];if(!p["warm"]&&(r["sets"].size()>0||p["mode"]==0||(p["mode"]==4&&r["status"].equals("completed")&&r["elapsed"]>0)||(p["format"]!=null&&(p["format"].equals("Row Intervals")||p["format"].equals("Stasjonssirkel"))&&r["elapsed"]>0))){return true;}}return false;}
     function detailText(idx){var i=part()["items"][idx];return i["dose"]+(i["previous"]==null?"":" | SIST: "+i["previous"]);}
     function detailChunks(idx){
         var d=detailText(idx);var out=[];var start=0;

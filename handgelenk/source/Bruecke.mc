@@ -89,7 +89,7 @@ class Bruecke {
     function downloadNativeWorkout(p){
         if(!nativeWorkoutEligible(p)){return;}
         nativeWorkout=null;nativePlanId=null;nativeRequestedId=p["planId"];nativeRequestedDevice=deviceId;nativeRequestedDay=day();
-        busy=true;status="Garmin: hentar styrke";Ui.requestUpdate();
+        busy=true;requestAction="native";status="Garmin: hentar styrke";Ui.requestUpdate();
         var headers={"Authorization"=>"Bearer "+token,"Accept"=>"application/octet-stream"};
         try{C.makeWebRequest(endpoint+"/native-fit",{"planId"=>nativeRequestedId,"day"=>nativeRequestedDay,"level"=>cachedLevel,"variant"=>cachedVariant,"offset"=>pageOffset.toString(),"restSeconds"=>"60"},{:method=>C.HTTP_REQUEST_METHOD_GET,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativeWorkoutDone));}
         catch(e){busy=false;status="Garmin: nettfeil";Ui.requestUpdate();}
@@ -177,12 +177,7 @@ class Bruecke {
             if(pending!=null&&(code==400||code==409)){nativeReceiptCursor+=1;}
             status="Garmin: kvittering ventar";Ui.requestUpdate();return;
         }
-        if(!(data instanceof L.Dictionary)){return;}
-        if(data["received"]!=true){return;}
-        if(pending==null){return;}
-        if(!pending.equals(data["attemptId"])){return;}
-        if(deviceId==null){return;}
-        if(!deviceId.equals(data["deviceId"])){return;}
+        if(!(data instanceof L.Dictionary)||data["received"]!=true||pending==null||!pending.equals(data["attemptId"])||deviceId==null||!deviceId.equals(data["deviceId"])){status="Garmin: kvittering ikkje stadfesta";Ui.requestUpdate();return;}
         try{
             var rows=App.Storage.getValue("hgNativeLaunch1");var keep=[];
             if(!(rows instanceof L.Array)){return;}
@@ -197,7 +192,7 @@ class Bruecke {
     }
     function downloadNativePilot(){
         if(busy){return;}
-        nativePilot=null;busy=true;status="Native: hentar test";
+        nativePilot=null;busy=true;requestAction="nativePilot";status="Native: hentar test";
         try{C.makeWebRequest("https://raw.githubusercontent.com/tibraxTIMB/Garasjegym/1c964b3e19d60ac08f1bebc9f2e8998dd09c63c3/handgelenk/nativwerk/pilot.fit",null,{:method=>C.HTTP_REQUEST_METHOD_GET,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativePilotDone));}
         catch(e){busy=false;status="Native: ikkje stotta";}
         Ui.requestUpdate();
@@ -218,7 +213,7 @@ class Bruecke {
     var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
-    var busy=false;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
+    var busy=false;var requestAction="";var manualJournal=null;var manualDrain=false;var saveFailures=0;var saveFailedAt=0;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
     var remoteDesign=null;var remoteRevision=0;var pendingDesign=null;var pendingRevision=0;var designAt=0;var designDevice=null;var designRequestDevice=null;var designFailures=0;
     function validDesign(d){
         return d instanceof L.Dictionary && d["accent"] instanceof L.String && (d["accent"].equals("orange")||d["accent"].equals("blue")||d["accent"].equals("white")||d["accent"].equals("red")) && d["largeTimer"] instanceof L.Boolean && d["ring"] instanceof L.Boolean && d["showPulse"] instanceof L.Boolean && d["showNext"] instanceof L.Boolean && (d["showGraph"]==null||d["showGraph"] instanceof L.Boolean) && (d["highContrast"]==null||d["highContrast"] instanceof L.Boolean) && (d["pageProfile"]==null||(d["pageProfile"] instanceof L.String&&(d["pageProfile"].equals("local")||d["pageProfile"].equals("focus")||d["pageProfile"].equals("performance")||d["pageProfile"].equals("complete"))));
@@ -331,15 +326,20 @@ class Bruecke {
         return ggLabel();
     }
     function checkAuth(){
-        if(busy){return;}
-        if(token==null){status="GG ikkje para";Ui.requestUpdate();return;}
-        if(!request("status",{"physicalId"=>physicalIdentity()},method(:authDone))){Ui.requestUpdate();}
+        if(busy){return false;}
+        if(token==null){status="GG ikkje para";Ui.requestUpdate();return false;}
+        return request("status",{"physicalId"=>physicalIdentity()},method(:authDone));
     }
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
         busy=false;
         if(code==200&&data instanceof L.Dictionary&&data["authenticated"]==true&&data["deviceId"] instanceof L.String&&data["deviceId"].equals(deviceId)){
             authAt=Time.now().value();authDenied=false;readSaveGate(data);status=saveGate==false?"GG pilot – lokal logg":"GG verifisert";
         }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG statusfeil";}
+        var queued=manualJournal;manualJournal=null;
+        if(queued!=null&&code==200&&authFresh()){
+            if(saveGate==true){sendPendingManual(queued);return;}
+            status=saveGate==false?"GG lagring er sperra":"GG lagring ikkje avklart";
+        }
         Ui.requestUpdate();
     }
     function readSaveGate(data){
@@ -358,7 +358,7 @@ class Bruecke {
     }
     function probe(){
         if(!probeReady()){return;}
-        probeBusy=true;busy=true;probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
+        probeBusy=true;busy=true;requestAction="probe";probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
         // Deliberately public, read-only, small JSON; never use GG headers or device credentials.
         try{
             C.makeWebRequest("https://api.github.com/repos/tibraxTIMB/Garasjegym/contents/handgelenk/integration/phone-probe.json?ref=feature%2Fhandgelenk-uhrwerk",null,
@@ -413,6 +413,13 @@ class Bruecke {
         }
         catch(e){status="Favoritt ikkje lagra";}
         Ui.requestUpdate();
+    }
+    function operationLabel(){
+        if(busy){if(requestAction.equals("native")||requestAction.equals("nativePilot")){return "Hentar Garmin-økt…";}if(requestAction.equals("probe")){return "Testar nettet…";}return requestAction.equals("plans")?"Hentar økter…":requestAction.equals("save")?"Sender resultat…":requestAction.equals("status")?"Sjekkar kontakt…":"Vent på GG…";}
+        if(status.equals("GG plan lagra")){return plans.size().toString()+" økter henta";}
+        if(status.equals("GG fleire økter")){return plans.size().toString()+" henta · fleire finst";}
+        if(status.equals("GG LAGRA")){return "Resultat stadfesta";}
+        return status;
     }
     function libraryNotice(){
         if(status.equals("GG plan lagra")||status.equals("GG fleire økter")){return "";}
@@ -511,7 +518,7 @@ class Bruecke {
         // It is safe even when the initial request never reached the relay.
         dualPending=null;dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualClose";
         try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
     function dualCloseDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
@@ -541,7 +548,7 @@ class Bruecke {
         }
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualPublish";
         try{C.makeWebRequest(endpoint,{"action"=>"dualPublish","body"=>dualPending},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualDone));}
         catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
@@ -575,7 +582,7 @@ class Bruecke {
         if(dualFailures>0&&tickDelta(Sys.getTimer(),dualLast)<2000*(1+dualFailures)){return;}
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualAck";
         try{C.makeWebRequest(endpoint,{"action"=>"dualAck","body"=>dualRemoteAck},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualAckDone));}
         catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
@@ -598,7 +605,7 @@ class Bruecke {
         // The network callback is authoritative; some devices report a false transport hint.
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json"};
         if(token!=null){headers["Authorization"]="Bearer "+token;}
-        busy=true;status="GG VENTAR";Ui.requestUpdate();
+        busy=true;requestAction=action;status=action.equals("plans")?"Hentar økter":action.equals("save")?"Sender resultat":action.equals("status")?"Sjekkar kontakt":"GG arbeider";Ui.requestUpdate();
         try{
             C.makeWebRequest(endpoint,{"action"=>action,"body"=>body},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},callback);
             return true;
@@ -756,24 +763,40 @@ class Bruecke {
         else{ggHistoryPos=maxValue(0,minValue(maxValue(0,ggHistory.size()-1),next));}
         Ui.requestUpdate();
     }
+    function sendPendingManual(journal){
+        if(busy){Ui.requestUpdate();return;}
+        if(token==null||!validUrl()){status="Kople til GG først";Ui.requestUpdate();return;}
+        if(journal.pendingCount()==0){status="Ingen resultat å senda";Ui.requestUpdate();return;}
+        if(journal.pending(deviceId)==null){status="Ingen resultat for denne koplinga";Ui.requestUpdate();return;}
+        if(saveGate==false){status="GG lagring er sperra";Ui.requestUpdate();return;}
+        if(saveGate==null){status="Sjekkar GG tilgang";manualJournal=journal;if(!checkAuth()){manualJournal=null;}return;}
+        manualDrain=true;sendPending(journal);
+    }
+    function retryWait(){return minValue(300,30*maxValue(1,saveFailures));}
+    function noteSaveFailure(){saveFailures=minValue(10,saveFailures+1);saveFailedAt=Time.now().value();manualDrain=false;}
     function sendPending(journal){
         if(busy||token==null||!validUrl()){return;}
         var row=journal.pending(deviceId);
-        if(row==null){return;}
+        if(row==null){manualDrain=false;return;}
+        var age=Time.now().value()-saveFailedAt;
+        if(!manualDrain&&saveFailures>0&&age>=0&&age<retryWait()){return;}
         // A pilot never retries writes while saving is disabled. Recheck the server
         // gate periodically; no pending local result is acknowledged or deleted.
-        if(saveGate==false){var age=Time.now().value()-saveGateAt;if(age<0||age>=300){checkAuth();}return;}
+        if(saveGate==false){var gateAge=Time.now().value()-saveGateAt;if(gateAge<0||gateAge>=300){checkAuth();}return;}
         if(saveGate==null){checkAuth();return;}
         pendingJournal=journal;pendingId=row["id"];
-        if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;}
+        if(!request("save",row["programResult"],method(:saved))){pendingJournal=null;pendingId=null;noteSaveFailure();}
     }
     function saved(code,data){
-        busy=false;
+        busy=false;var acknowledged=false;var queue=pendingJournal;
         if(code==200&&data instanceof L.Dictionary){
             var r=data as L.Dictionary;
-            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";}
-            else{status="GG SVARFEIL";}
-        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":"GG VENTAR PA NETT";if(code==503){saveGate=null;saveGateAt=0;}}
-        pendingJournal=null;pendingId=null;Ui.requestUpdate();
+            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";acknowledged=true;saveFailures=0;saveFailedAt=0;}
+            else{status="GG SVARFEIL";noteSaveFailure();}
+        }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":code==409?"Resultatkonflikt – lokalt lagra":code==422?"Resultat avvist – lokalt lagra":"GG ventar på nett";if(code==503){saveGate=null;saveGateAt=0;}noteSaveFailure();}
+        pendingJournal=null;pendingId=null;
+        // A manual Send action drains only acknowledged, owner-matching entries. Stop on any ambiguous receipt.
+        if(acknowledged&&manualDrain&&queue!=null&&saveGate==true&&queue.pending(deviceId)!=null){sendPending(queue);return;}
+        manualDrain=false;Ui.requestUpdate();
     }
 }

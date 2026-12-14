@@ -106,3 +106,29 @@ test('box strength backoff and fixed-dose DT compile without artificial reps or 
  const bad=structuredClone(w);delete bad.timer_settings.workout_schema.items[1].levels.rx.maxReps;
  assert.throws(()=>compileWatchPlan(bad),/Strength requires/);
 });
+
+test('row intervals retain exact work/rest timing and elapsed time without invented reps, meters or calories',()=>{
+ const rowing={...item,exercise_name:'Row',sets:null,reps:null,load_kg:null,meters:250};
+ const w={id,name:'Row test',format:'Row Intervals',timer_settings:{workout_schema:{items:[rowing],duration_seconds:150,rounds:3,interval:{work_seconds:40,rest_seconds:15}}}};
+ const p=compileWatchPlan(w);p.planId='row';
+ assert.equal(p.parts[0].mode,3);assert.equal(p.parts[0].slots,3);assert.equal(p.parts[0].seconds,150);assert.equal(p.parts[0].items[0].distanceMeters,250);
+ const result=makeWatchPayload(p,{planId:'row',parts:[{id:'main',elapsed:150,status:'completed',sets:[],splits:[40,95]}]},{saveToken:id,workoutDate:'2026-12-14'});
+ assert.equal(result.result_data.elapsed_seconds,150);
+ assert.equal(result.result_data.block_summary[0].completed,true);
+ assert.equal(result.result_data.completed,false);
+ assert.deepEqual(result.exercises[0].sets,[]);
+ assert.equal(result.score_reps,null);assert.equal(result.score_time_seconds,null);
+ assert.throws(()=>compileWatchPlan({...w,timer_settings:{workout_schema:{...w.timer_settings.workout_schema,duration_seconds:165}}}),/Ambiguous/);
+});
+test('individual station circuit uses explicit rotation, measured open reps and exact total duration',()=>{
+ const stations=[{...item,sets:null,reps:null,reps_mode:'amrap'},{...item,sets:null,reps:8}];
+ const w={id,name:'Station test',format:'Stasjonssirkel',timer_settings:{workout_schema:{items:stations,duration_seconds:225,station_circuit:{rotation:'all_rotate_together',station_count:2,work_seconds:45,transition_seconds:15,rounds:2}}}};
+ const p=compileWatchPlan(w);p.planId='station';
+ assert.equal(p.parts[0].slots,4);assert.equal(p.parts[0].seconds,225);assert.equal(p.parts[0].includeFinalRest,false);assert.equal(p.parts[0].items[0].maxReps,true);assert.equal(p.parts[0].items[0].reps,null);
+ const result=makeWatchPayload(p,{planId:'station',parts:[{id:'main',elapsed:225,status:'completed',sets:[{key:'0-0',confirmed:true,reps:11,kg:null},{key:'0-1',confirmed:true,reps:8,kg:50}],splits:[40,100]}]},{saveToken:id,workoutDate:'2026-12-14'});
+ assert.deepEqual(result.exercises.map(x=>x.sets),[[{reps:11,load_kg:null}],[{reps:8,load_kg:50}]]);
+ assert.equal(result.result_data.completed,false);
+ for(const circuit of [{...w.timer_settings.workout_schema.station_circuit,station_count:3},{...w.timer_settings.workout_schema.station_circuit,rotation:'partner'}]){
+  assert.throws(()=>compileWatchPlan({...w,timer_settings:{workout_schema:{...w.timer_settings.workout_schema,station_circuit:circuit}}}),/Station circuit/);
+ }
+});
