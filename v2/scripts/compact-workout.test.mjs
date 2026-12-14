@@ -90,3 +90,14 @@ test('DT: one explicit barbell weight generates five sets per movement without t
  assert.throws(()=>applyCommonRoundWeight([{...rows[0],sets:[{reps:'12',load_kg:'35'}]},...rows.slice(1)],'rx','30'),/detaljresultat/)
  assert.equal(canUseCommonRoundWeight([{...rows[0],equipment:'Manualar'},...rows.slice(1)],'rx'),false)
 })
+
+
+test('manual set weight deviations survive re-confirmation of identical round score',()=>{
+ const items=[12,9,6].map((reps,i)=>({key:String(i),equipment:'Vektstong',uses_load:true,prescription_levels:{rx:{reps:String(reps)}},sets:[blank()]}))
+ const initial=verifyFixedRoundDraft(applyCommonRoundWeight(items,'rx','30'),'rx',5,0)
+ const edited=initial.confirmed.map((item,i)=>i===1?{...item,sets:item.sets.map((s,j)=>j===3?editPlannedSet(s,{load_kg:'25'}):s)}:item)
+ const checked=verifyFixedRoundDraft(edited,'rx',5,0,initial.receipt)
+ assert.deepEqual(checked.confirmed[1].sets.map(s=>s.load_kg),['30','30','30','25','30'])
+ assert.ok(checked.confirmed[0].sets.every(s=>s.load_kg==='30'))
+ assert.equal(initial.confirmed[1].sets[3].load_kg,'30')
+})
