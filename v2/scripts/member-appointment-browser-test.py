@@ -85,7 +85,7 @@ def test(browser, mode, w=390, h=844):
         page.get_by_role("navigation",name="Hovudnavigasjon").get_by_role("button",name="Kalender",exact=True).click()
         expect(calendar).to_be_visible()
         if w>=700:
-            calendar.get_by_role("button",name="Timeplan",exact=True).click()
+            calendar.get_by_role("button",name="Liste",exact=True).click()
         card.get_by_role("button",name="Opne",exact=True).click()
         expect(page.get_by_role("tab",name="PT-timar")).to_have_attribute("aria-selected","true")
         expect(page.locator("#pt-session-"+APPOINTMENT)).to_contain_text("Syntetisk PT-time")
@@ -117,7 +117,7 @@ def test(browser, mode, w=390, h=844):
                 page.keyboard.press("Escape")
                 expect(dialog).not_to_be_visible()
                 if w>=700:
-                    calendar.get_by_role("button",name="Timeplan",exact=True).click()
+                    calendar.get_by_role("button",name="Liste",exact=True).click()
                 expect(calendar.get_by_text("Annans avtaleløyndom")).to_have_count(0)
                 card.get_by_role("button",name="Opne",exact=True).click()
                 expect(dialog).to_have_accessible_name("Syntetisk PT-time")
