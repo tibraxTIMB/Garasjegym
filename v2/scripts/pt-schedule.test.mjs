@@ -74,3 +74,12 @@ const freiwerkCard=readFreiwerkSource(new URL('../src/components/WodCard.jsx',im
 const freiwerkLibrary=readFreiwerkSource(new URL('../src/components/WodLibrary.jsx',import.meta.url),'utf8')
 assertReplay.match(freiwerkCard,/onPlan&&<button[^>]*onClick=\{onPlan\}/)
 assertReplay.match(freiwerkLibrary,/onPlan=\{staff&&!simpleMode&&directTraining&&!protectedMode/)
+
+import {selectPtSessionWod} from '../src/lib/ptSchedule.js'
+const firstDraft=selectPtSessionWod({title:'',estimated_minutes:'',notes:'Coach'},wod)
+assert.equal(firstDraft.title,'Test');assert.equal(firstDraft.estimated_minutes,'18')
+const nextWod={id:'w2',name:'DT',duration_minutes:32};const inherited=selectPtSessionWod(firstDraft,nextWod,wod)
+assert.equal(inherited.title,'DT');assert.equal(inherited.estimated_minutes,'32')
+const custom=selectPtSessionWod({...firstDraft,title:'Teknikk',estimated_minutes:'45'},nextWod,wod)
+assert.equal(custom.title,'Teknikk');assert.equal(custom.estimated_minutes,'45');assert.equal(custom.notes,'Coach')
+assert.equal(selectPtSessionWod(firstDraft,null,wod).estimated_minutes,'')
