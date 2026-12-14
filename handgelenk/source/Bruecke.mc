@@ -89,7 +89,7 @@ class Bruecke {
     function downloadNativeWorkout(p){
         if(!nativeWorkoutEligible(p)){return;}
         nativeWorkout=null;nativePlanId=null;nativeRequestedId=p["planId"];nativeRequestedDevice=deviceId;nativeRequestedDay=day();
-        busy=true;status="Garmin: hentar styrke";Ui.requestUpdate();
+        busy=true;requestAction="native";status="Garmin: hentar styrke";Ui.requestUpdate();
         var headers={"Authorization"=>"Bearer "+token,"Accept"=>"application/octet-stream"};
         try{C.makeWebRequest(endpoint+"/native-fit",{"planId"=>nativeRequestedId,"day"=>nativeRequestedDay,"level"=>cachedLevel,"variant"=>cachedVariant,"offset"=>pageOffset.toString(),"restSeconds"=>"60"},{:method=>C.HTTP_REQUEST_METHOD_GET,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativeWorkoutDone));}
         catch(e){busy=false;status="Garmin: nettfeil";Ui.requestUpdate();}
@@ -177,12 +177,7 @@ class Bruecke {
             if(pending!=null&&(code==400||code==409)){nativeReceiptCursor+=1;}
             status="Garmin: kvittering ventar";Ui.requestUpdate();return;
         }
-        if(!(data instanceof L.Dictionary)){return;}
-        if(data["received"]!=true){return;}
-        if(pending==null){return;}
-        if(!pending.equals(data["attemptId"])){return;}
-        if(deviceId==null){return;}
-        if(!deviceId.equals(data["deviceId"])){return;}
+        if(!(data instanceof L.Dictionary)||data["received"]!=true||pending==null||!pending.equals(data["attemptId"])||deviceId==null||!deviceId.equals(data["deviceId"])){status="Garmin: kvittering ikkje stadfesta";Ui.requestUpdate();return;}
         try{
             var rows=App.Storage.getValue("hgNativeLaunch1");var keep=[];
             if(!(rows instanceof L.Array)){return;}
@@ -197,7 +192,7 @@ class Bruecke {
     }
     function downloadNativePilot(){
         if(busy){return;}
-        nativePilot=null;busy=true;status="Native: hentar test";
+        nativePilot=null;busy=true;requestAction="nativePilot";status="Native: hentar test";
         try{C.makeWebRequest("https://raw.githubusercontent.com/tibraxTIMB/Garasjegym/1c964b3e19d60ac08f1bebc9f2e8998dd09c63c3/handgelenk/nativwerk/pilot.fit",null,{:method=>C.HTTP_REQUEST_METHOD_GET,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_FIT},method(:nativePilotDone));}
         catch(e){busy=false;status="Native: ikkje stotta";}
         Ui.requestUpdate();
@@ -363,7 +358,7 @@ class Bruecke {
     }
     function probe(){
         if(!probeReady()){return;}
-        probeBusy=true;busy=true;probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
+        probeBusy=true;busy=true;requestAction="probe";probeCode=null;probeStatus="Testar nettet…";Ui.requestUpdate();
         // Deliberately public, read-only, small JSON; never use GG headers or device credentials.
         try{
             C.makeWebRequest("https://api.github.com/repos/tibraxTIMB/Garasjegym/contents/handgelenk/integration/phone-probe.json?ref=feature%2Fhandgelenk-uhrwerk",null,
@@ -420,7 +415,7 @@ class Bruecke {
         Ui.requestUpdate();
     }
     function operationLabel(){
-        if(busy){return requestAction.equals("plans")?"Hentar økter…":requestAction.equals("save")?"Sender resultat…":requestAction.equals("status")?"Sjekkar kontakt…":"Vent på GG…";}
+        if(busy){if(requestAction.equals("native")||requestAction.equals("nativePilot")){return "Hentar Garmin-økt…";}if(requestAction.equals("probe")){return "Testar nettet…";}return requestAction.equals("plans")?"Hentar økter…":requestAction.equals("save")?"Sender resultat…":requestAction.equals("status")?"Sjekkar kontakt…":"Vent på GG…";}
         if(status.equals("GG plan lagra")){return plans.size().toString()+" økter henta";}
         if(status.equals("GG fleire økter")){return plans.size().toString()+" henta · fleire finst";}
         if(status.equals("GG LAGRA")){return "Resultat stadfesta";}
@@ -523,7 +518,7 @@ class Bruecke {
         // It is safe even when the initial request never reached the relay.
         dualPending=null;dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualClose";
         try{C.makeWebRequest(endpoint,{"action"=>"dualClose","body"=>dualClosing},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualCloseDone));}catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
     function dualCloseDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void{
@@ -553,7 +548,7 @@ class Bruecke {
         }
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualPublish";
         try{C.makeWebRequest(endpoint,{"action"=>"dualPublish","body"=>dualPending},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualDone));}
         catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
@@ -587,7 +582,7 @@ class Bruecke {
         if(dualFailures>0&&tickDelta(Sys.getTimer(),dualLast)<2000*(1+dualFailures)){return;}
         dualLast=Sys.getTimer();
         var headers={"Content-Type"=>C.REQUEST_CONTENT_TYPE_JSON,"Accept"=>"application/json","Authorization"=>"Bearer "+token};
-        busy=true;
+        busy=true;requestAction="dualAck";
         try{C.makeWebRequest(endpoint,{"action"=>"dualAck","body"=>dualRemoteAck},{:method=>C.HTTP_REQUEST_METHOD_POST,:headers=>headers,:responseType=>C.HTTP_RESPONSE_CONTENT_TYPE_JSON},method(:dualAckDone));}
         catch(e){busy=false;dualFailures=minValue(11,dualFailures+1);}
     }
