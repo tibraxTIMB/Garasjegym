@@ -11,6 +11,7 @@ create table gg_partner_private.offers(
  wod_id uuid references public.wods(id) on delete set null,
  title text not null, format text not null, workout_date date not null,
  elapsed_seconds integer not null check(elapsed_seconds between 1 and 86400),
+ personal_draft jsonb not null default '{}'::jsonb,
  status text not null default 'pending' check(status in ('pending','accepted','declined')),
  created_at timestamptz not null default now(),
  accepted_log_id uuid references public.workout_logs(id) on delete set null,
@@ -26,7 +27,7 @@ language sql stable security definer set search_path=pg_catalog,pg_temp as $$
 $$;
 create function gg_partner_private.send(p_log uuid,p_recipient uuid) returns uuid
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
-declare v_actor uuid:=auth.uid(); v_log public.workout_logs%rowtype; v_offer gg_partner_private.offers%rowtype; v_wod public.wods%rowtype; v_seconds numeric;
+declare v_actor uuid:=auth.uid(); v_log public.workout_logs%rowtype; v_offer gg_partner_private.offers%rowtype; v_wod public.wods%rowtype; v_seconds numeric; v_totals jsonb; v_personal jsonb:='{}'::jsonb;
 begin
  if v_actor is null or not public.is_active_user() or v_actor=p_recipient or not exists(select 1 from public.profiles p where p.id=p_recipient and p.active and p.membership_status='approved') then raise exception 'Ugyldig partnar';end if;
  select * into v_log from public.workout_logs where id=p_log and member_id=v_actor for update;
@@ -40,21 +41,27 @@ begin
    if v_offer.recipient_id<>p_recipient then raise exception 'Økta er allereie delt med ein annan partnar';end if;
    return v_offer.id;
  end if;
- insert into gg_partner_private.offers(sender_id,recipient_id,host_log_id,wod_id,title,format,workout_date,elapsed_seconds)
- values(v_actor,p_recipient,p_log,v_wod.id,left(v_wod.name,120),v_wod.format,v_log.workout_date,v_seconds::integer)
+ v_totals:=v_log.result_data->'partner_station_totals';
+ if v_totals->>'version'='1' and v_totals->>'elapsed_seconds'=v_seconds::integer::text and jsonb_typeof(v_totals->'participants'->'B')='object' then
+   if (v_totals->'participants'->'B'->>'conditioning_seconds')::integer between 0 and v_seconds and (v_totals->>'completed_rounds')::integer between 0 and 3 and (v_totals->>'completed_turns')::integer between 0 and 18 then
+    v_personal:=jsonb_build_object('conditioning_seconds',(v_totals->'participants'->'B'->>'conditioning_seconds')::integer,'rounds',(v_totals->>'completed_rounds')::integer,'status',case when (v_totals->>'completed_turns')::integer=18 then 'completed' else 'incomplete' end);
+   end if;
+ end if;
+ insert into gg_partner_private.offers(sender_id,recipient_id,host_log_id,wod_id,title,format,workout_date,elapsed_seconds,personal_draft)
+ values(v_actor,p_recipient,p_log,v_wod.id,left(v_wod.name,120),v_wod.format,v_log.workout_date,v_seconds::integer,v_personal)
  returning * into v_offer;
  insert into public.notifications(recipient_id,title,body,category,href,requires_action,dedupe_key)
  values(p_recipient,'Partnarøkt til godkjenning',v_offer.title||' · Kontroller ditt eige resultat i Mi trening.','general','mi-trening',true,'partner-log:'||v_offer.id);
  return v_offer.id;
 end$$;
-create function gg_partner_private.inbox() returns table(id uuid,title text,format text,workout_date date,elapsed_seconds integer)
+create function gg_partner_private.inbox() returns table(id uuid,title text,format text,workout_date date,elapsed_seconds integer,personal_draft jsonb)
 language sql stable security definer set search_path=pg_catalog,pg_temp as $$
- select o.id,o.title,o.format,o.workout_date,o.elapsed_seconds from gg_partner_private.offers o
+ select o.id,o.title,o.format,o.workout_date,o.elapsed_seconds,o.personal_draft from gg_partner_private.offers o
  where public.is_active_user() and o.recipient_id=auth.uid() and o.status='pending' order by o.created_at desc
 $$;
 create function gg_partner_private.decide(p_offer uuid,p_accept boolean,p_personal jsonb) returns uuid
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
-declare o gg_partner_private.offers%rowtype; actor uuid:=auth.uid(); v_log uuid; v_status text; v_rounds integer; v_row integer; v_bike integer; v_note text;
+declare o gg_partner_private.offers%rowtype; actor uuid:=auth.uid(); v_log uuid; v_status text; v_rounds integer; v_note text;
 begin
  if actor is null or not public.is_active_user() or p_accept is null then raise exception 'Aktiv medlemskonto krevst';end if;
  select * into o from gg_partner_private.offers where id=p_offer and recipient_id=actor for update;
@@ -62,16 +69,16 @@ begin
  if o.status='accepted' then if not p_accept then raise exception 'Resultatet er allereie godkjent';end if;return o.accepted_log_id;end if;
  if o.status='declined' then if p_accept then raise exception 'Resultatet er avvist';end if;return null;end if;
  if p_accept then
-  if jsonb_typeof(p_personal) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_personal) k where k not in ('status','rounds','row','bike','note')) then raise exception 'Ugyldig resultat';end if;
+  if jsonb_typeof(p_personal) is distinct from 'object' or exists(select 1 from jsonb_object_keys(p_personal) k where k not in ('status','rounds','note')) then raise exception 'Ugyldig resultat';end if;
   v_status:=p_personal->>'status';
-  v_rounds:=nullif(p_personal->>'rounds','')::integer;v_row:=nullif(p_personal->>'row','')::integer;v_bike:=nullif(p_personal->>'bike','')::integer;
+  v_rounds:=nullif(p_personal->>'rounds','')::integer;
   v_note:=coalesce(p_personal->>'note','');
-  if v_status is null or v_status not in ('completed','incomplete') or v_rounds not between 0 and 999 or v_row not between 0 and 1000000 or v_bike not between 0 and 1000000 or length(v_note)>2000 then raise exception 'Ugyldig individuelt resultat';end if;
+  if v_status is null or v_status not in ('completed','incomplete') or v_rounds not between 0 and 999 or length(v_note)>2000 then raise exception 'Ugyldig individuelt resultat';end if;
   -- Only the recipient can create this receipt; no copied sets or score fields.
   insert into public.workout_logs(member_id,save_token,source_wod_id,title,workout_date,format,rounds,result_data,note)
   values(actor,o.id,o.wod_id,o.title,o.workout_date,o.format,greatest(1,coalesce(v_rounds,1)),
-   jsonb_build_object('version',3,'format',o.format,'participation_verified','partner','completed',v_status='completed','completion_status',v_status,'elapsed_seconds',o.elapsed_seconds,'partner_tablet_receipt',jsonb_build_object('version',1,'offer_id',o.id,'approved',true,'pr_eligible',false,'shared_elapsed_seconds',o.elapsed_seconds,'personal_rounds',v_rounds,'row_meters',v_row,'bike_meters',v_bike)),
-   concat_ws(E'\n','Partnarøkt · stadfesta av utøvaren',case when v_rounds is not null then 'Mine rundar: '||v_rounds end,case when v_row is not null then 'Row: '||v_row||' m' end,case when v_bike is not null then 'Bike: '||v_bike||' m' end,nullif(v_note,''))) returning id into v_log;
+   jsonb_build_object('version',3,'format',o.format,'participation_verified','partner','completed',v_status='completed','completion_status',v_status,'elapsed_seconds',o.elapsed_seconds,'partner_tablet_receipt',jsonb_build_object('version',1,'offer_id',o.id,'approved',true,'pr_eligible',false,'shared_elapsed_seconds',o.elapsed_seconds,'personal_rounds',v_rounds,'conditioning_seconds',o.personal_draft->'conditioning_seconds')),
+   concat_ws(E'\n','Partnarøkt · stadfesta av utøvaren',case when v_rounds is not null then 'Mine rundar: '||v_rounds end,case when o.personal_draft ? 'conditioning_seconds' then 'Kondisjon: '||(o.personal_draft->>'conditioning_seconds')||' sekund' end,nullif(v_note,''))) returning id into v_log;
   update gg_partner_private.offers set status='accepted',accepted_log_id=v_log where id=o.id;
  else update gg_partner_private.offers set status='declined' where id=o.id;end if;
  update public.notifications set status='resolved',is_read=true,resolved_at=now() where recipient_id=actor and dedupe_key='partner-log:'||o.id;
@@ -80,7 +87,7 @@ end$$;
 revoke all on all functions in schema gg_partner_private from public,anon,authenticated;
 grant execute on function gg_partner_private.members(),gg_partner_private.send(uuid,uuid),gg_partner_private.inbox(),gg_partner_private.decide(uuid,boolean,jsonb) to authenticated;
 create function public.partner_log_members() returns table(id uuid,display_name text) language sql security invoker set search_path=pg_catalog,pg_temp as $$select * from gg_partner_private.members()$$;
-create function public.partner_log_inbox() returns table(id uuid,title text,format text,workout_date date,elapsed_seconds integer) language sql security invoker set search_path=pg_catalog,pg_temp as $$select * from gg_partner_private.inbox()$$;
+create function public.partner_log_inbox() returns table(id uuid,title text,format text,workout_date date,elapsed_seconds integer,personal_draft jsonb) language sql security invoker set search_path=pg_catalog,pg_temp as $$select * from gg_partner_private.inbox()$$;
 create function public.partner_log_decide(p_offer uuid,p_accept boolean,p_personal jsonb) returns uuid language sql security invoker set search_path=pg_catalog,pg_temp as $$select gg_partner_private.decide(p_offer,p_accept,p_personal)$$;
 create function public.save_workout_partner_offer(p_workout jsonb,p_recipient uuid) returns uuid language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare v_log uuid;
