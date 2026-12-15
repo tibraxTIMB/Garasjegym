@@ -43,8 +43,8 @@ begin
  end if;
  v_totals:=v_log.result_data->'partner_station_totals';
  if v_totals->>'version'='1' and v_totals->>'elapsed_seconds'=v_seconds::integer::text and jsonb_typeof(v_totals->'participants'->'B')='object' then
-   if (v_totals->'participants'->'B'->>'conditioning_seconds')::integer between 0 and v_seconds and (v_totals->>'completed_rounds')::integer between 0 and 3 and (v_totals->>'completed_turns')::integer between 0 and 18 then
-    v_personal:=jsonb_build_object('conditioning_seconds',(v_totals->'participants'->'B'->>'conditioning_seconds')::integer,'rounds',(v_totals->>'completed_rounds')::integer,'status',case when (v_totals->>'completed_turns')::integer=18 then 'completed' else 'incomplete' end);
+   if (v_totals->'participants'->'B'->>'conditioning_seconds')::integer between 0 and v_seconds and (v_totals->>'completed_rounds')::integer between 0 and 3 and (v_totals->>'completed_turns')::integer between 0 and 6 then
+    v_personal:=jsonb_build_object('conditioning_seconds',(v_totals->'participants'->'B'->>'conditioning_seconds')::integer,'rounds',(v_totals->>'completed_rounds')::integer,'status',case when (v_totals->>'completed_turns')::integer=6 then 'completed' else 'incomplete' end);
    end if;
  end if;
  insert into gg_partner_private.offers(sender_id,recipient_id,host_log_id,wod_id,title,format,workout_date,elapsed_seconds,personal_draft)
