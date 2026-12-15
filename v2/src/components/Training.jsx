@@ -1,3 +1,5 @@
+import GroupCalorieBattle from './GroupCalorieBattle.jsx'
+import {battlePlan} from '../lib/groupCalorieBattle.js'
 import {vierkraftFrame} from '../lib/vierkraftClock.js'
 import {groupStationFrame,GROUP_STATION_MODES} from '../lib/groupStations.js'
 import {newGroupRoster,updateGroupRoster,addGroupGuest,groupRosterLabel} from '../lib/groupRoster.js'
@@ -2278,6 +2280,9 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     }
   }
   retrySave.current=()=>saveWorkout(null,true)
+  // Dedicated competition flow; never turn guest data into personal sets.
+  const calorieBattle=mode==='active'?battlePlan(source?.timer_settings?.workout_schema):null
+  if(calorieBattle)return <GroupCalorieBattle key={saveToken} plan={calorieBattle} wod={source} memberId={memberId} saveToken={saveToken} workoutDate={workoutDate} retrospective={manualEntry} classSessionId={classSessionId} assignmentId={launchLinkContext.assignmentId} programSessionId={launchLinkContext.programSessionId} onSaved={()=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setFinishOpen(false);setReviewOpen(false);setMode('home');setSaveToken(crypto.randomUUID());setNotice('Mi økt er lagra.');onSaved?.({victories:[]});loadAll()}} onCancel={()=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setMode('home');setSource(null);setItems([]);setFinishOpen(false);setSessionPrepared(false);setManualEntry(false);setClassSessionId(null);setLaunchLinkContext(emptyTrainingLaunchContext());setSaveToken(crypto.randomUUID())}}/>
   if (loading && mode!=='active' && !offline) return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar treningsdata …</div>
 
   return <div ref={trainingRootRef} className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>
