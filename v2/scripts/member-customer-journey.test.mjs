@@ -113,7 +113,7 @@ test('Kameradschaft reuses existing social and booking systems with explicit pub
 
 test('ordinary PT entries from home, plan and timetable clear old client focus',()=>{const app=src('../src/App.jsx');assert.match(app,/function preparePTEntry\(tab\)\{[^\n]+previous\?\.owner===profile.id[^\n]+lastClientId[^\n]+clearPTDeepLink\(\);setPTStudioWorkspace\('studio'\);setPTStudioInitialTab\(tab\)\}/);assert.equal((app.match(/onContactPT=\{\(\)=>\{preparePTEntry\(/g)||[]).length,3);assert.doesNotMatch(app,/onContactPT=\{\(\)=>\{setPTStudioInitialTab/);assert.match(app,/onOpenPTAdmin=\{\(\)=>\{preparePTEntry\('administrasjon'\)/)})
 
- test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/cloneElement\(nextTraining,\{renderDashboard:deck,renderDailyWorkout:dailyCard\}\)/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
+ test('simple home uses canonical plan launch and does not replace a running local session',()=>{const app=src('../src/App.jsx'),plan=src('../src/components/MyTraining.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');assert.match(app,/nextTraining=\{localSessionOpen\?/);assert.match(app,/<MyTraining key=\{session.user.id\+': '\+workoutRevision\}|<MyTraining key=\{session.user.id\+':'\+workoutRevision\}/);assert.match(home,/cloneElement\(nextTraining,\{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout\}\)/);assert.match(plan,/if\(compactHome\)/);assert.match(plan,/onClick=\{\(\)=>launchSession\(nextSession\)\}/);assert.match(plan,/pt_flow_can_start/);});
 
 test('Feldmeister keeps Garasjeprat available in simple mode',()=>{
  const app=src('../src/App.jsx')
@@ -136,7 +136,7 @@ test('withdrawal preserves results and appointments',()=>{
 })
 test('customer home promotes next training and provides preparation',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'),plan=src('../src/components/MyTraining.jsx')
- assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
+ assert.ok(home.indexOf('{rank&&')<home.indexOf('{workouts||')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
  assert.match(plan,/aria-label="Neste tildelte WOD"/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}/)
 })
@@ -189,20 +189,20 @@ test('MEISTERKLASSE home has one local resume entry and keeps other actions acce
  assert.ok(app.indexOf("active!=='trening'&&localSessionOpen")<app.indexOf('<CoachHomePreparation actorId'))
  assert.match(app,/secondary=\{!compact&&\(localSessionOpen\|\|!!ownedSynchron\)\}/)
  assert.match(daily,/secondary\?" gg-daily-secondary":""/)
- assert.ok(home.indexOf('{nextTraining}')<home.indexOf('{rank&&'))
+ assert.ok(home.indexOf('{rank&&')<home.indexOf('{workouts||')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
  assert.match(home,/compact\?cloneElement/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
  assert.match(home,/onClick=\{onPlan\}/)
  assert.match(home,/onClick=\{onPR\}/)
  assert.match(home,/onClick=\{onManual\}/)
- assert.doesNotMatch(home,/onClick=\{on(?:Free|Wod|Schedule|ContactPT)\}/)
+ assert.doesNotMatch(home,/onClick=\{on(?:Wod|ContactPT)\}/);assert.ok(home.indexOf('onClick={onFree}')<home.indexOf('{staffSection}'));assert.match(home,/onSchedule&&staffSection/)
 })
 
 test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass history loading',()=>{
  const app=src('../src/App.jsx'),page=src('../src/components/MyPage.jsx')
  const results=page.slice(page.indexOf("{tab==='home'&&<div className="),page.indexOf("{tab==='settings'&&<div className="))
  const settings=page.slice(page.indexOf("{tab==='settings'&&<div className="),page.indexOf("{!settingsRoute&&error"))
- assert.match(results,/Treningslogg/);assert.match(results,/PR-senter/);assert.match(results,/Progresjonsstigar/)
+ assert.match(results,/Treningslogg/);assert.match(results,/PR-senter/);assert.match(results,/Progresjon/)
  assert.doesNotMatch(results,/Klokke og puls|Profil og konto|Spotify|Kaffebar/)
  assert.match(settings,/Klokke og puls/);assert.match(settings,/Profil og konto/);assert.match(settings,/Spotify/)
  assert.match(app,/aria-label="Innstillingar" title="Innstillingar"><Settings/)
@@ -301,6 +301,6 @@ test('reference deck uses the App lazy compact element and verified history with
 test('home exposes rank and retrospective entry before collapsed shortcuts without duplication',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx')
  const rank=home.indexOf('{rank&&'),manual=home.indexOf('onClick={onManual}'),shortcuts=home.indexOf('<details className="gg-dash-shortcuts"')
- assert.ok(manual<home.indexOf('{staffSection}')&&rank>home.indexOf('{staffSection}')&&rank<shortcuts)
+ assert.ok(rank>=0&&rank<manual&&manual<home.indexOf('{staffSection}')&&home.indexOf('{staffSection}')<shortcuts)
  assert.equal(home.split('onClick={onManual}').length,2)
 })
