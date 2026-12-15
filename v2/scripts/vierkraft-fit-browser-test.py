@@ -13,7 +13,9 @@ with sync_playwright() as pw:
   cards=live.locator(".gg-vierkraft-card")
   expect(cards).to_have_count(4)
   expect(live.locator(".gg-vierkraft-card[data-own=true]")).to_have_count(1)
-  expect(live.locator(".gg-vierkraft-card>header")).not_to_contain_text("· DU")
+  for header in live.locator(".gg-vierkraft-card>header").all():
+   expect(header).not_to_contain_text("· DU")
+  expect(cards.nth(1).locator("header")).to_contain_text("BEIN OG RUMPE")
   for card in cards.all():
    assert card.evaluate("""e=>{const r=e.getBoundingClientRect(),p=e.closest('.gg-live-timer__context').getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=p.top-1&&r.bottom<=p.bottom+1&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1}"""),(w,h,card.inner_text(),card.bounding_box())
    assert card.evaluate("e=>e.scrollHeight<=e.clientHeight+2"),(w,h,card.inner_text())
