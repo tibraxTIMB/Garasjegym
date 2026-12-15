@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {SOUND_PACK_PROFILES,SOUND_PACK_SIGNALS,soundPackUrl,playPackSignal,stopPackAudio,generativePackUrls,readAudioPack,setAudioPack} from '../src/lib/trainingAudio.js'
+import {requestTimerAudioMix,SOUND_PACK_PROFILES,SOUND_PACK_SIGNALS,soundPackUrl,playPackSignal,stopPackAudio,generativePackUrls,readAudioPack,setAudioPack} from '../src/lib/trainingAudio.js'
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
 test('30 distinct local WAV paths and three sample-based profiles',()=>{
  const urls=SOUND_PACK_PROFILES.flatMap(p=>SOUND_PACK_SIGNALS.map(s=>soundPackUrl(p,s,'/Garasjegym/')))
@@ -131,4 +131,10 @@ test('FLOW keypad replaces selection, handles decimals and preserves empty resul
  assert.match(matrix,/aria-label=\{nextAriaLabel\|\|\(last\?'Ferdig':'Neste talfelt'\)\}/)
  assert.match(matrix,/nextLabel\?<><span>\{nextLabel\}<\/span>/)
  assert.match(matrix,/gg-dna-next-wide/)
+})
+
+test('timer audio requests ambient mixing only where supported; rejects unsupported or denied sessions safely',()=>{
+ const session={type:'auto'};assert.equal(requestTimerAudioMix({audioSession:session}),true);assert.equal(session.type,'ambient');assert.equal(requestTimerAudioMix({audioSession:session}),true);
+ assert.equal(requestTimerAudioMix({}),false);assert.equal(requestTimerAudioMix({audioSession:{}}),false);assert.equal(requestTimerAudioMix({get audioSession(){throw Error('denied')}}),false);assert.equal(requestTimerAudioMix({audioSession:{get type(){return 'auto'},set type(_){throw Error('unsupported')}}}),false);
+ const source=read('../src/lib/trainingAudio.js');assert.match(source,/requestTimerAudioMix\(\)\s+if\(context.state==='suspended'\)/);assert.doesNotMatch(source,/spotifyRequest|\/me\/player/);
 })

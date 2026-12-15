@@ -72,7 +72,7 @@ import { exerciseBrowseCategory } from '../lib/exerciseCategories.js'
 import { restoreWorkoutDraft, saveWorkoutDraft, clearWorkoutDraft, resumedElapsedSeconds, workoutSaveFingerprint, isRetryableWorkoutError, claimWorkoutAction, releaseWorkoutAction, readWorkoutSubmission, rememberWorkoutSubmission, clearWorkoutSubmission, workoutSubmissionConflict, restoreWorkoutRetry, rememberWorkoutRetry, clearWorkoutRetry } from '../lib/workoutDraft.js'
 import { canSaveDurationOnlyWorkout } from '../lib/freeSession.js'
 import { countdownSignal, secondsToTimerBoundary, runningTimerSignal, TRAINING_AUDIO_PROFILES } from '../lib/timerCues.js'
-import { preloadSoundPack, unlockSoundPack, playPackSignal, playDirectPackSignal, stopDirectAudio, stopPackAudio, SOUND_PACK_NAMES, SOUND_PACK_VERSION, readAudioPack, setAudioPack } from '../lib/trainingAudio.js'
+import { requestTimerAudioMix, preloadSoundPack, unlockSoundPack, playPackSignal, playDirectPackSignal, stopDirectAudio, stopPackAudio, SOUND_PACK_NAMES, SOUND_PACK_VERSION, readAudioPack, setAudioPack } from '../lib/trainingAudio.js'
 import GarageSelect from './GarageSelect.jsx'
 import {FlowEntryProvider,FlowNumberInput,FlowKeypad,useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import './timer-viewport.css'
@@ -396,6 +396,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
   function ensureAudioContext() {
     if (!soundOnRef.current || audioPrefs.current.audioProfile==='silent') return null
     try {
+      requestTimerAudioMix()
       const AudioContextClass = window.AudioContext || window.webkitAudioContext
       if (!AudioContextClass) return null
       if (!sharedTrainingAudioContext || sharedTrainingAudioContext.state === 'closed') sharedTrainingAudioContext = new AudioContextClass()
@@ -762,7 +763,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
       <p role="status">{audioDiagnostic}</p>
       <button type="button" className="secondary-button" disabled={!soundOn||soundVolume===0} onClick={()=>playSignal(testCue,{test:true})}>A · Web Audio</button>
       <button type="button" className="secondary-button" disabled={!soundOn||soundVolume===0} onClick={directAudioTest}>B · Vanleg lydavspeling</button>
-      <small>Bruk same signal, profil og volum. Sjekk Android-medievolum og eventuell Bluetooth-utgang. Appen kan ikkje auka systemvolumet eller endra Spotify-volum.</small>
+      <small>Bruk same signal, profil og volum. Sjekk Android-medievolum og eventuell Bluetooth-utgang. Appen ber nettlesaren miksa korte lydsignal med musikk der dette er støtta. Nokre nettlesarar kan framleis pausa musikk på same eining. Test medan Spotify spelar. Appen kan ikkje auka systemvolumet eller endra Spotify-volum.</small>
       <a href={(import.meta.env.BASE_URL||'/')+'audio/'+SOUND_PACK_VERSION+'/credits.txt'} target="_blank" rel="noreferrer">Lydkjelder og lisens</a>
     </details>
   </div>
@@ -2088,7 +2089,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         (reviewedResults[item.key]||reporting!=='score'&&acceptedPlannedEmom&&item.prescribed_sets_prefilled)
     })
     if(victoryPrefs.enabled&&victoryPrefs.volume>0&&hasVictoryCandidate(verifiedRows)){
-      try{const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){if(!sharedTrainingAudioContext||sharedTrainingAudioContext.state==='closed')sharedTrainingAudioContext=new AudioContextClass();victoryContext=sharedTrainingAudioContext;unlockSoundPack(victoryContext,victoryPrefs.profile).catch(()=>{})}}catch{}
+      try{requestTimerAudioMix();const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){if(!sharedTrainingAudioContext||sharedTrainingAudioContext.state==='closed')sharedTrainingAudioContext=new AudioContextClass();victoryContext=sharedTrainingAudioContext;unlockSoundPack(victoryContext,victoryPrefs.profile).catch(()=>{})}}catch{}
     }
     setVictoryNotice([]);setVictoryOverlay([])
     setError(''); setNotice('')
