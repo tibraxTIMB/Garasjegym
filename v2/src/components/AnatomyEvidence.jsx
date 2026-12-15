@@ -1,3 +1,4 @@
+import './muscle-map.css'
 import {synchronAnatomyRows} from '../lib/synchronAnatomy.js'
 import React,{useState} from 'react'
 import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summarizeMuscleExposure,MUSCLE_LABELS} from '../lib/anatomicalIntelligence.js'
