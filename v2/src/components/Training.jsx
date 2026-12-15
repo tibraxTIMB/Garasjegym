@@ -29,6 +29,7 @@ import {isSkillPart,skillPracticeResult,skillPracticeRows,makeSkillPart} from '.
 import {personalFreeSplitTargets} from '../lib/personalFreeSplit.js'
 import {confirmedChipperCount,chipperConfirmedTotals,nextChipperCount} from '../lib/chipperProgress.js'
 import './design-dna.css'
+import './group-stations.css'
 import './chipper-progress.css'
 import {needsWarmupChoice} from '../lib/warmupGuidance.js'
 import {collectResultIssues,resultIssueLabel,parseResultScoreTime} from '../lib/resultValidation.js'
@@ -128,7 +129,7 @@ function TimerPanel({id,layout,children,deviceProfile}){
 let sharedTrainingAudioContext=null
 function GroupRosterSetup({roster,onChange,locked}) {
  const occupied=roster.filter(x=>x.kind!=='empty').length;
- return <details className="gg-group-roster" open={locked?undefined:true}>
+ return <details className="gg-group-roster" open={!locked}>
   <summary><strong>Deltakarar · {occupied}/{roster.length}</strong><small>{locked?'Stasjonsfordeling':'Vel kven som trenar saman'}</small></summary>
   <div className="gg-group-roster-grid">{roster.map((slot,i)=><div className="gg-group-roster-slot" key={i}>
    <span>{String.fromCharCode(65+i)}</span>{i===0?<strong>Deg · eiga resultatføring</strong>:locked?<strong>{groupRosterLabel(roster,String.fromCharCode(65+i))}</strong>:<>
