@@ -65,6 +65,11 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
  const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend}/>
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const layout=(workouts,dashboard)=> <div className="gg-home-zones">
+   {rank&&<section className="gg-home-rank" data-gold={rank.gold?'true':undefined} aria-label={'Din rang: '+rank.title+', nivå '+rank.level}>
+    <div className="gg-rank-insignia" aria-hidden="true"><svg viewBox="0 0 64 68" fill="none"><path d="M32 3 58 12v26c0 12-12 21-26 27C18 59 6 50 6 38V12L32 3Z" fill="#19282e" stroke="currentColor" strokeWidth="2"/><path d="M32 9 52 16v22c0 8-9 16-20 21-11-5-20-13-20-21V16L32 9Z" stroke="currentColor" strokeOpacity=".35"/><path d="m19 27 13-9 13 9M19 34l13-9 13 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/><text x="32" y="49" textAnchor="middle" fill="currentColor" fontSize="15" fontWeight="800">{rank.level}</text></svg></div>
+    <div className="gg-rank-identity"><small>RANG {rank.level} / 200</small><strong>{rank.title}</strong><span>{rankData.count} registrerte økter</span></div>
+    <div className="gg-rank-progress"><div className="gg-rank-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars?'true':undefined}>{i<rank.stars?'★':'☆'}</span>)}</div><div className="gg-rank-segments" aria-hidden="true">{[0,1,2].map(i=><i key={i} data-filled={i<rank.stars?'true':undefined}/>)}</div><small>{rank.gold?'Maks rang':rank.stars===3?'1 økt til ny rang':(4-rank.stars)+' økter til ny rang'}</small></div>
+   </section>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><h2>Trening</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
     {workouts||<p className="gg-home-empty">Ingen økt å vise akkurat no.</p>}
@@ -75,7 +80,7 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
     {staffSection}{(dashboard?.courses?.length>0||dashboard?.activeSkills?.length>0)&&deck(dashboard,'plan')}
    </section>}
    <section className="gg-home-zone gg-home-zone-status" aria-label="Treningsstatus"><header className="gg-zone-heading"><h2>Mi trening</h2></header>{deck(dashboard,'status')}
-    {rank&&<div className="gg-simple-rank gg-formwerk-rank" aria-label={'Din rang: '+rank.title}><span><strong>{rank.title}</strong><small> · {rankData.count} økter</small></span><span className="gg-formwerk-stars" role="img" aria-label={rank.stars+' av 3 stjerner'}>{'★'.repeat(rank.stars)+'☆'.repeat(3-rank.stars)}</span></div>}
+
    </section>
    <details className="gg-dash-shortcuts"><summary><Activity size={17} aria-hidden="true"/> Garasjen <ChevronRight size={16} aria-hidden="true"/></summary><div className="gg-formwerk-actions" aria-label="Garasjen"><button type="button" onClick={onCoffee}><Coffee size={19} aria-hidden="true"/> Bestill kaffi</button>{onCommunity&&<button type="button" onClick={onCommunity}><Users size={19} aria-hidden="true"/> Garasjeprat</button>}<button type="button" onClick={onHelp}><BookOpen size={19} aria-hidden="true"/> Hjelp</button></div></details>
  </div>
