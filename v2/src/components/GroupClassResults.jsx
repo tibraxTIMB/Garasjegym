@@ -70,15 +70,15 @@ export default function GroupClassResults({onLaunchWod=()=>{}}){
  return <section className="engine-section group-class-results">
   <div className="engine-section-title"><h4><ClipboardList size={17}/> Resultat frå gruppetimar</h4><button className="secondary-button" type="button" onClick={()=>load(false)}><RefreshCw size={14}/> Oppdater</button></div>
   {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<div className="auth-message" role="status"><CheckCircle2 size={14}/>{notice}</div>}
-  {!rows.length?<div className="empty-state">Ingen nye gruppetime-WOD-ar ventar på registrering.</div>:rows.map(session=><article className="history-card group-result-session" key={session.id}>
+  {!rows.length?<div className="empty-state">Ingen gruppetimar ventar på resultat.</div>:rows.map(session=><article className="history-card group-result-session" key={session.id}>
    <div className="history-card-top"><strong>{session.session_title}</strong><span>{session.ended_at?new Date(session.ended_at).toLocaleDateString('nn-NO'):''}</span></div>
    {session.wods.map((wod,index)=><div className="group-result-wod" key={wod.id}>
-    <div><b>{index+1}. {wod.name}</b><small>{wod.category==='warmup'?'Oppvarming · marker gjennomført':'Hovud-WOD · resultat skal registrerast'} · {wod.format}</small></div>
+    <div><b>{index+1}. {wod.name}</b><small>{wod.category==='warmup'?'Oppvarming':'Hovudøkt'} · {wod.format}</small></div>
     {wod.done?<span className="booking-confirmed"><CheckCircle2 size={14}/> Registrert</span>:wod.category==='warmup'
-      ?<button type="button" className="secondary-button" disabled={busy===session.id+'|'+wod.id} onClick={()=>markWarmup(session,wod)}>{busy===session.id+'|'+wod.id?'Lagrar …':'Marker ferdig'}</button>
+      ?<button type="button" className="secondary-button" disabled={busy===session.id+'|'+wod.id} onClick={()=>markWarmup(session,wod)}>{busy===session.id+'|'+wod.id?'Lagrar …':'Registrer gjennomført'}</button>
       :<button type="button" className="primary-button" onClick={()=>onLaunchWod(wod.id,null,session.id)}><Play size={14}/> Registrer resultat</button>}
    </div>)}
   </article>)}
-  {hasMore&&<div className="group-results-more"><button type="button" className="secondary-button" onClick={()=>load(true)}>Hent eldre gruppetimer</button></div>}
+  {hasMore&&<div className="group-results-more"><button type="button" className="secondary-button" onClick={()=>load(true)}>Vis eldre gruppetimar</button></div>}
  </section>
 }
