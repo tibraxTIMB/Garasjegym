@@ -5,9 +5,9 @@ BASE='http://127.0.0.1:'+os.environ.get('ACTA_PORT','4173')
 KEY='garasjegym.workout-draft.v1.demo-member'
 def moves(pairs,n):
  return [{'exercise_name':name,'reps':reps} for _ in range(n) for name,reps in pairs]
-schema={'format':'For Time','rounds':3,'planned_for_time_rounds':3,'time_cap_seconds':2100,'wod_engine':{'version':2,'participation':'partner','collaboration':'parallel','participant_count':2,'scoring':{'type':'time','fields':['time']}},'items':moves([('Power Clean',2),('Front squat',2),('Push Press',2)],3)+moves([('Box Step-up',8),('Barbell Row',6),('Devil Press',4)],1)+moves([('Dumbbell Reverse Lunge',6),('Kettlebell Around the World',8),('Sit-up',6)],2)}
+schema={'format':'For Time','rounds':3,'planned_for_time_rounds':3,'time_cap_seconds':2700,'wod_engine':{'version':2,'participation':'partner','collaboration':'parallel','participant_count':2,'scoring':{'type':'time','fields':['time']}},'items':moves([('Power Clean',2),('Front squat',2),('Push Press',2)],2)+moves([('Box Step-up',8),('Barbell Row',6),('Devil Press',4)],2)+moves([('Dumbbell Reverse Lunge',6),('Kettlebell Around the World',8),('Sit-up',6)],2)}
 rows=[{'key':str(i),'exercise_name':m['exercise_name'],'uses_height':False,'uses_load':False,'sets':[{'reps':str(m['reps']),'load_kg':'','height_cm':'','time_text':'','time_seconds':''}]} for i,m in enumerate(schema['items'])]
-draft={'version':1,'memberId':'demo-member','mode':'active','saveToken':'10000000-0000-4000-8000-000000000085','title':'Doppelkraft 35','format':'For Time','duration':'35','sessionPrepared':True,'finishOpen':False,'items':rows,'source':{'id':'audit-partner','name':'Doppelkraft 35','format':'For Time','is_published':True,'duration_minutes':35,'timer_settings':{'rounds':3,'workout_schema':schema}}}
+draft={'version':1,'memberId':'demo-member','mode':'active','saveToken':'10000000-0000-4000-8000-000000000085','title':'Doppelkraft 45','format':'For Time','duration':'45','sessionPrepared':True,'finishOpen':False,'items':rows,'source':{'id':'audit-partner','name':'Doppelkraft 45','format':'For Time','is_published':True,'duration_minutes':45,'timer_settings':{'rounds':3,'workout_schema':schema}}}
 with sync_playwright() as pw:
  browser=pw.chromium.launch()
  for starter,complete in [('A',True),('B',False)]:
@@ -30,21 +30,21 @@ with sync_playwright() as pw:
   expect(drawer.locator('section')).to_have_count(3)
   drawer.get_by_role('button',name='Lukk øvingslista').click()
   timer.get_by_role('button',name='Start no',exact=True).click()
-  for turn in range(18 if complete else 2):
+  for turn in range(6 if complete else 2):
    page.clock.fast_forward(10000)
-   name='STYRKE FERDIG · FULLFØR' if turn==17 else 'STYRKE FERDIG · BYT'
+   name='STYRKE FERDIG · FULLFØR' if turn==5 else 'STYRKE FERDIG · BYT'
    timer.get_by_role('button',name=name,exact=True).click()
    if turn==1:expect(timer.get_by_label('Partnerstasjon')).to_contain_text('S2 · Styrke')
   if not complete:
-   page.clock.fast_forward(2100000)
+   page.clock.fast_forward(2700000)
   page.wait_for_timeout(300)
   snapshot=page.evaluate('k=>JSON.parse(localStorage.getItem(k)).timerSnapshot',KEY)
   assert snapshot['partner_station_starter']==starter,snapshot
   totals=snapshot['partner_station_totals']
-  assert totals['completed_turns']==(18 if complete else 2),totals
-  assert totals['completed_rounds']==(3 if complete else 0),totals
-  assert totals['participants']['A']['confirmed_reps']==(228 if complete else 18),totals
-  assert totals['participants']['B']['confirmed_reps']==(228 if complete else 18),totals
+  assert totals['completed_turns']==(6 if complete else 2),totals
+  assert totals['completed_rounds']==(3 if complete else 1),totals
+  assert totals['participants']['A']['confirmed_reps']==(88 if complete else 12),totals
+  assert totals['participants']['B']['confirmed_reps']==(88 if complete else 12),totals
   assert not snapshot['running'],snapshot
   assert snapshot['phase']==('FERDIG' if complete else 'TIDSGRENSE'),snapshot
   for participant in totals['participants'].values():
