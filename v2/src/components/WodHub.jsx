@@ -5,12 +5,13 @@ import WodBuilder from './WodBuilder.jsx'
 import WodLibrary from './WodLibrary.jsx'
 import './wod-compact.css'
 
-export default function WodHub({doseVariant='common',onLaunchWod,onRegisterWod,onOpenWorkout,staff,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,launchAssignmentId=null,launchClassSessionId=null,initialImportedWod=null,onImportConsumed,initialBuilder=false,onBuilderConsumed,initialEditRequest=null,onEditRequestConsumed,officeMode=false,onPreview,onStage,projectDraft=null,onProjectExit,onPrepareSynchron,contextRef,contextOwner=''}){
+export default function WodHub({doseVariant='common',onLaunchWod,onRegisterWod,onOpenWorkout,staff,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,launchAssignmentId=null,launchClassSessionId=null,initialImportedWod=null,onImportConsumed,initialBuilder=false,onBuilderConsumed,initialDrafts=false,onDraftsConsumed,initialEditRequest=null,onEditRequestConsumed,officeMode=false,onPreview,onStage,projectDraft=null,onProjectExit,onPrepareSynchron,contextRef,contextOwner=''}){
  const ownContext=useRef(null),libraryContext=contextRef||ownContext
- const [tab,setTab]=useState((initialImportedWod&&isAdmin)||((initialBuilder||initialEditRequest||projectDraft)&&staff)?'builder':'library')
- useEffect(()=>{if(initialBuilder&&staff){setTab('builder');onBuilderConsumed?.()}},[initialBuilder,staff])
+ const [tab,setTab]=useState((initialImportedWod&&isAdmin)||((initialBuilder||initialEditRequest||projectDraft)&&staff)?'builder':initialDrafts&&staff?'drafts':'library')
  const draftWorkspaceEnabled=!!staff&&!officeMode&&!launchAssignmentId&&!launchClassSessionId&&!!contextOwner
- const [sessionDraftId,setSessionDraftId]=useState(null)
+ const [sessionDraftId,setSessionDraftId]=useState(()=>initialBuilder&&draftWorkspaceEnabled?crypto.randomUUID():null)
+ useEffect(()=>{if(initialBuilder&&staff){if(draftWorkspaceEnabled)setSessionDraftId(id=>id||crypto.randomUUID());setTab('builder');onBuilderConsumed?.()}},[initialBuilder,staff,draftWorkspaceEnabled])
+ useEffect(()=>{if(initialDrafts&&draftWorkspaceEnabled){setTab('drafts');onDraftsConsumed?.()}},[initialDrafts,draftWorkspaceEnabled])
  const [,setDraftRevision]=useState(0)
  const refreshDrafts=()=>setDraftRevision(n=>n+1)
  const draftWorkspace=draftWorkspaceEnabled&&tab!=='builder'?readDraftWorkspace(contextOwner):{rows:[],error:''}
