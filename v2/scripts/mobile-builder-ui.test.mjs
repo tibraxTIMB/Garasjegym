@@ -214,7 +214,7 @@ test('an active workout stays mounted across navigation and offers a one-tap ret
   assert.match(timer, /const nextElapsed = elapsedSecondsFromTimestamp\(timerRunStartedAt\.current, timerRunBaseElapsed\.current\)/)
   assert.match(timer, /onClick=\{returnToApp\} aria-label="Til oversikt – økta held fram"/)
   assert.match(timer, /className="gg-live-timer__finish" onClick=\{requestFinish\}/)
-  assert.match(timer, /stageIsComplete\?\x27Før resultat\x27:\x27Avslutt\x27/)
+  assert.match(timer, /stageIsComplete\?\x27Registrer resultat\x27:\x27Avslutt\x27/)
   assert.match(styles, /\.ongoing-workout-return\s*\{/)
 })
 
