@@ -20,12 +20,30 @@ export function partnerStationPlan(schema,format,name){
  }
  return {rounds:3,stations}
 }
-export function partnerStationFrame(plan,confirmed){
+export function partnerStationFrame(plan,confirmed,starter='B'){
  if(!plan)return null
  const perRound=plan.stations.length*2,total=perRound*plan.rounds
  const count=Math.max(0,Math.min(total,Math.floor(Number(confirmed)||0)))
  const complete=count===total
  const round=Math.min(plan.rounds,Math.floor(count/perRound)+1)
  const station=plan.stations[Math.floor((count%perRound)/2)]
- return {count,total,complete,round,completedRounds:Math.floor(count/perRound),station,worker:count%2===0?'B':'A',erg:count%2===0?'A':'B',roundEnds:(count+1)%perRound===0}
+ const first=starter==='A'?'A':'B',other=first==='A'?'B':'A',worker=count%2===0?first:other
+ return {count,total,complete,round,completedRounds:Math.floor(count/perRound),station,worker,erg:worker==='A'?'B':'A',roundEnds:(count+1)%perRound===0}
+}
+
+// Workout-clock seconds (paused time excluded). A partially completed station earns time, not planned reps.
+export function partnerStationTotals(plan,swaps,elapsed,starter='B'){
+ if(!plan||!Array.isArray(swaps)||!Number.isFinite(elapsed)||elapsed<0)return null
+ const total=plan.rounds*plan.stations.length*2
+ if(swaps.length>total||swaps.some((t,i)=>!Number.isFinite(t)||t<0||t>elapsed||(i>0&&t-swaps[i-1]<2)))return null
+ const result={version:1,starter:starter==='A'?'A':'B',completed_turns:swaps.length,total_turns:total,elapsed_seconds:Math.floor(elapsed),completed_rounds:Math.floor(swaps.length/(plan.stations.length*2)),participants:{A:{strength_seconds:0,conditioning_seconds:0,stations:[0,0,0],confirmed_reps:0},B:{strength_seconds:0,conditioning_seconds:0,stations:[0,0,0],confirmed_reps:0}}}
+ let prev=0
+ for(let i=0;i<=swaps.length&&i<total;i++){
+  const frame=partnerStationFrame(plan,i,starter),done=i<swaps.length,end=done?swaps[i]:elapsed,seconds=Math.floor(end)-Math.floor(prev)
+  result.participants[frame.worker].strength_seconds+=seconds
+  result.participants[frame.erg].conditioning_seconds+=seconds
+  if(done){const index=plan.stations.indexOf(frame.station);result.participants[frame.worker].stations[index]++;result.participants[frame.worker].confirmed_reps+=frame.station.cycles*frame.station.moves.reduce((sum,m)=>sum+m[1],0)}
+  prev=end
+ }
+ return result
 }
