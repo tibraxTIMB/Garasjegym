@@ -4,3 +4,8 @@ const plan={"version":1,"active_round":1,"station_seconds":240,"transition_secon
 for(const [t,phase,left] of [[0,'ARBEID',40],[39,'ARBEID',1],[40,'KVILE',20],[180,'ARBEID',40],[239,'KVILE',1],[240,'BYTE STASJON',30],[269,'BYTE STASJON',1],[270,'ARBEID',40],[1079,'BYTE STASJON',1],[1080,'FERDIG',0]]){const f=vierkraftFrame(plan,t);assert.equal(f.phase,phase);assert.equal(f.remaining,left)}
 for(const a of ['A','B','C','D'])assert.equal(new Set([0,270,540,810].map(t=>vierkraftFrame(plan,t).cards.find(c=>c.athlete===a).station)).size,4);
 assert.equal(vierkraftFrame(plan,180).cards[0].rowRest,false);assert.equal(vierkraftFrame(plan,180).cards[0].rowRemaining,60);assert.equal(vierkraftFrame(plan,0).cards[0].rowRemaining,240);assert.equal(vierkraftFrame(plan,239).cards[0].rowRemaining,1);assert.equal(vierkraftFrame(plan,240).cards[0].rowRemaining,null);assert.equal(vierkraftFrame({},0),null);console.log('Vierkraft clock OK');
+
+// Every work/rest boundary has the appropriate audio event; row stays active.
+for(const t of [40,100,160,220]){const f=vierkraftFrame(plan,t);assert.equal(f.boundary,true);assert.equal(f.signal,'rest');assert.equal(f.cards[0].phase,'work');assert.equal(f.cards[1].phase,'rest');}
+for(const t of [60,120,180,270]){const f=vierkraftFrame(plan,t);assert.equal(f.boundary,true);assert.equal(f.signal,'round');assert.equal(f.cards[1].phase,'work');}
+assert.equal(vierkraftFrame(plan,240).signal,'station');assert.equal(vierkraftFrame(plan,240).cards[0].phase,'swap');assert.equal(vierkraftFrame(plan,180).cards[1].activeIndex,3);assert.equal(vierkraftFrame(plan,270).cards[1].athlete,'A');assert.equal(vierkraftFrame(plan,1080).cards[0].phase,'done');
