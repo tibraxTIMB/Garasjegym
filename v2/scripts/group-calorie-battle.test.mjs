@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue} from '../src/lib/groupCalorieBattle.js'
+const plan={version:1,mode:'partner_rep_triggered',participant_count:4,floor_turns_per_person:2,turns_per_team:4,cap_seconds:2700,floor_rounds_per_turn:2,teams:[{slots:['A','B'],machines:['bike','row']},{slots:['C','D'],machines:['row','bike']}],floor:[{exercise_id:'f',exercise_name:'Burpee',reps:4}],erg:[{exercise_id:'b',exercise_name:'Bike erg'},{exercise_id:'r',exercise_name:'Row'}]}
+const events=a=>a.map((team,i)=>({team,seconds:i+1}))
+test('asynchronous teams cannot enter the occupied machine',()=>{
+ const p=battleProgress(plan,events([0,0,0,0,0,1,1]))
+ assert.deepEqual(p.counts,[4,2]);assert.equal(p.phase,0);assert.equal(p.teams[0].waiting,true);assert.equal(p.teams[0].erg,'A');assert.equal(p.teams[0].machine,'bike')
+})
+test('both ready changes machine, retains independent rounds',()=>{
+ const p=battleProgress(plan,events([0,0,0,0,1,1,1,1,1,1]))
+ assert.equal(p.phase,1);assert.equal(p.teams[0].machine,'row');assert.equal(p.teams[0].floor,'A');assert.equal(p.teams[1].machine,'bike');assert.equal(p.teams[1].floor,'D')
+})
+test('four rounds per person, including either team finishing first',()=>{
+ for(const first of [0,1]){
+  const seq=events([...Array(4).fill(first),...Array(4).fill(1-first),...Array(4).fill(1-first),...Array(4).fill(first)])
+  assert.equal(battleProgress(plan,seq).done,true)
+  for(const slot of ['A','B','C','D'])assert.equal(personalFloorRounds(plan,seq,slot),4)
+ }
+})
+test('partial session only records own actual complete rounds',()=>{
+ const seq=events([0,0,1,0])
+ assert.equal(personalFloorRounds(plan,seq,'A'),2);assert.equal(personalFloorRounds(plan,seq,'B'),1)
+ assert.equal(battleExercises(plan,1,{bike:'9',row:''})[0].sets.length,1)
+ assert.equal(battleExercises(plan,0,{bike:'0',row:''}).length,1)
+})
+test('guest and team calories are separate from personal records',()=>{
+ assert.deepEqual(battleExercises(plan,4,{bike:'12',row:'8'}).filter(x=>x.row_unit==='cal').map(x=>x.calories),[12,8])
+ assert.equal(battleTotals(['10','20','15','16']).winner,2)
+ assert.equal(battleTotals(['10','20','15','15']).winner,null)
+ assert.equal(battleTotals(['10','','15','15']),null)
+ for(const v of ['','-1','1.5','NaN'])assert.equal(calValue(v),null)
+})
+test('valid plan only, no reinterpretation of ordinary timer',()=>{
+ assert.equal(battlePlan({}),null)
+ assert.equal(battlePlan({group_calorie_battle:plan,items:[...plan.floor,...plan.erg]}).floor.length,1)
+ assert.equal(battlePlan({group_calorie_battle:{...plan,version:2},items:[...plan.floor,...plan.erg]}),null)
+})
