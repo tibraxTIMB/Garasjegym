@@ -1,3 +1,4 @@
+import {PartnerLogInbox} from './PartnerLogShare.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
@@ -115,7 +116,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       ?<section className="gg-adaptive-workouts" aria-label="Økter">{personalInProgress?<>{personal}{renderDailyWorkout(true)}</>:<>{renderDailyWorkout(true)}{personal}</>}</section>
       :<>{renderDailyWorkout?.(false)}{personal}</>
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
-    return <>{workoutGroup}
+    return <><PartnerLogInbox onSaved={()=>load()}/>{workoutGroup}
       {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
       {dashboardEnabled&&renderDashboard(dashboard)}
       {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
@@ -126,6 +127,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       <div><span className="section-kicker">DI TRENING</span><h3>Min treningsplan</h3><p>Start med økta som er tilrådd nedanfor.</p></div>
       <button type="button" className="secondary-button customer-plan-refresh" onClick={() => load(true)}><RefreshCw size={16} /> Oppdater</button>
     </header>
+    <PartnerLogInbox onSaved={()=>load()}/>
     {error && <div className="auth-error" role="alert">{error}</div>}
 
     <section className="customer-plan-program" aria-label="Aktiv treningsplan frå PT">

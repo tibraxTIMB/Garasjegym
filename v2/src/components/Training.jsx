@@ -1,3 +1,4 @@
+import {PartnerLogPicker} from './PartnerLogShare.jsx'
 import {partnerStationPlan,partnerStationFrame} from '../lib/partnerStationPlan.js'
 import {useModalKeyboardFocus} from '../lib/useModalKeyboardFocus.js'
 import PRRestPanel from './PRRestPanel.jsx'
@@ -1375,6 +1376,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const personalFreeSplit=splitTargets.length>0
   const invalidFreeSplit=Boolean(source?.personal_free_split_level&&!personalFreeSplit)
   const canPersonalPartner=personalPartnerAllowed(source,ygigContext)
+  const canSharePartnerLog=Boolean(source?.id&&source.is_published===true&&flowSchema.wod_engine?.participation==='partner'&&!classSessionId&&!launchLinkContext.assignmentId&&!launchLinkContext.programSessionId&&!manualEntry&&!source.session_wod_ids)
   const personalPartnerMode=canPersonalPartner?(personalYgig?'YGIG':personalSynkron?'Synkron':personalFreeSplit?'Free Split':partnerLog.mode):''
   const resultEligibleIndices=items.map((item,index)=>!source||!isWarmupResultItem(item,flowSchema,format)?index:-1).filter(index=>index>=0)
   const resultGroup=resultItem?flowItemGroup(resultItem,flowSchema,format):null
@@ -1525,7 +1527,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       durationSeconds, note, items, scoreRounds, scoreReps, blockScores, scoreTime, scoreLoad,
       scoreCalories, scoreDistance, scoreUnit, saveToken, participantScores,
       activeExerciseIndex, resultSetIndex,flowDetailed,timerSnapshot, finishOpen,resultSummary,reviewedResults,confirmedPlannedEmom,
-      ...(partnerLog.mode||partnerLog.name?{partnerLog}:{}),
+      ...(partnerLog.mode||partnerLog.name||partnerLog.memberId?{partnerLog}:{}),
   }
   useEffect(() => {
     if (mode !== 'active') { pendingSave.current=null;clearWorkoutRetry(memberId,saveToken);setSyncNotice('');clearWorkoutDraft(memberId); return }
@@ -2218,7 +2220,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         if(conflictingSubmission()){stopConflictingSubmission();return}
       }
       submissionRef.current={memberId,saveToken,fingerprint}
-      const {data:workoutId,error:saveError}=await supabase.rpc('save_workout_with_pt_links',{
+      const shareRecipient=canSharePartnerLog?partnerLog.memberId:null
+      const {data:workoutId,error:saveError}=shareRecipient?await supabase.rpc('save_workout_partner_offer',{p_workout:payload,p_recipient:shareRecipient}):await supabase.rpc('save_workout_with_pt_links',{
         p_workout:payload,
         p_assignment_id:launchLinkContext.assignmentId,
         p_program_session_id:launchLinkContext.programSessionId
@@ -2233,7 +2236,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       // PRs are derived from saved workout sets on Mi side. Older independent
       // personal_records remain visible in the archive but aren't duplicated.
       const prMessage = programSyncMessage+' Rekordoversikta blir oppdatert frå øvingane og resultata i treningsloggen.'
-      setNotice('Økta er lagra i treningsloggen.' + prMessage)
+      setNotice('Økta er lagra i treningsloggen.' + (shareRecipient?' Partnaren har fått resultat til godkjenning.':'') + prMessage)
       if(victories.length){setVictoryNotice(victories);setVictoryOverlay(victories);if(readPRVictoryAudio().enabled){stopDirectAudio();const fallback=()=>playDirectPackSignal(victoryPrefs.profile,'pr',victoryPrefs.volume).catch(()=>{});if(victoryContext)playPackSignal(victoryContext,'pr',victoryPrefs.volume,victoryPrefs.profile).then(ok=>{if(!ok)fallback()}).catch(fallback);else fallback()}}
       setFinishOpen(false); setMode('home'); setReviewOpen(false)
       clearTimerSnapshot()
@@ -2272,6 +2275,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     {victoryNotice.length>0&&<div className="gg-pr-victory-notice" role="status"><Trophy size={22}/><div><strong>Ny personleg rekord · The Big Seven</strong>{victoryNotice.map(p=><small key={p.name}>{p.label}: {p.previous_kg} → {p.load_kg} kg</small>)}</div><button type="button" aria-label="Lukk rekordmelding" onClick={()=>setVictoryNotice([])}><X size={18}/></button></div>}
     {mode === 'active' ? <form className="engine-form gg-training-session" onSubmit={saveWorkout} noValidate={finishOpen}>
       <div className="training-heading"><div><div className="section-kicker">{manualEntry?'RESULTAT · ETTERREGISTRERING':'TRENING · AKTIV ØKT'}</div><h3>{source?.name||title||'Fri trening'}</h3></div><button type="button" className="workout-return-types" disabled={saving} onClick={manualEntry?cancelManualEntry:returnToWorkoutTypes}>{manualEntry?'Avbryt':'← Vel økttype'}</button></div>
+       {canSharePartnerLog&&!sessionPrepared&&!finishOpen&&<PartnerLogPicker key={saveToken} value={partnerLog.memberId||''} onChange={id=>setPartnerLog(old=>({...old,memberId:id}))}/>}
        {source&&!manualEntry&&!sessionPrepared&&!finishOpen?<SessionStartReview wod={source} exercises={exercises} level={wodLevel} levels={!samspelPairedEmom(sessionSamspel)&&flowSchema.items?.some(item=>item.levels)?ACTIVE_WOD_LEVELS:[]} onLevel={chooseResultLevel} onAdd={classSessionId?null:addReviewWarmup} onChooseAlternative={classSessionId?null:selectReviewAlternative} onStart={()=>{if(source.personal_synkron||source.personal_ygig||source.personal_free_split_level)setSource(old=>({...old,personal_synkron:false,personal_ygig:false,personal_free_split_level:null}));setSessionPrepared(true);setTimerLaunchId(value=>value+1)}} onStartSynkron={canPersonalSynkron?()=>{setSource(old=>({...old,personal_synkron:true,personal_ygig:false}));setSessionPrepared(true);setTimerLaunchId(value=>value+1)}:null} onStartFreeSplit={splitOptions.length?()=>{setSource(old=>({...old,personal_free_split_level:wodLevel,personal_ygig:false,personal_synkron:false}));setItems(old=>old.map(item=>({...item,rowValue:'',workSeconds:'',prescribed_sets_prefilled:false,sets:item.sets.map(set=>({...set,reps:'',load_kg:'',height_cm:'',time_text:'',time_seconds:'',rir:'',planned_fields:[]}))})));setSessionPrepared(true);setTimerLaunchId(value=>value+1)}:null} onStartYgig={canPersonalYgig?()=>{setSource(old=>({...old,personal_ygig:true,personal_synkron:false}));setItems(old=>old.map(item=>({...item,prescribed_sets_prefilled:false,sets:item.sets.map(set=>({...set,reps:'',load_kg:'',height_cm:'',time_text:'',time_seconds:'',rir:'',planned_fields:[]}))})));setScoreRounds('');setScoreReps('');setSessionPrepared(true);setTimerLaunchId(value=>value+1)}:null} doseVariant={doseVariant}/>:<>
       {source&&activeWodEngine.participation!=='individual'&&<section className="wod-execution-partner"><div><strong>{formatParticipation(activeWodEngine)}</strong><span>{({free_split:'Del arbeidet fritt',you_go_i_go:'You go – I go',alternate:'Annankvar / vekselvis',synchronized:'Synkroniserte repetisjonar',parallel:'Parallelt arbeid'})[activeWodEngine.collaboration]||'Felles gjennomføring'}</span></div><small>Resultat blir lagra med partner-/teamoppsettet frå WOD-kortet. Scoring: {(activeWodEngine.scoring?.fields||[]).join(' + ')}</small></section>}
       {!samspelPairedEmom(sessionSamspel)&&source?.timer_settings?.workout_schema?.items?.some(item=>item.levels)&&<section className="wod-execution-level"><strong>Doseringsnivå</strong>{timerSnapshot.hasStarted?<span className="gg-active-dose-label">{ACTIVE_WOD_LEVELS.find(level=>level.id===wodLevel)?.label||wodLevel}</span>:<div className="hub-tabs" role="group" aria-label="Doseringsnivå">{ACTIVE_WOD_LEVELS.map(level=><button type="button" key={level.id} className={wodLevel===level.id?'selected':''} aria-pressed={wodLevel===level.id} onClick={()=>{chooseResultLevel(level.id)}}>{level.label}</button>)}</div>}</section>}
@@ -2426,6 +2430,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           </section>
           {items.some(item=>item.prescribed_sets_prefilled)&&!manualEntry&&<small className="workout-finish-help">Lagring stadfestar førehandsutfylte tal. Rett avvik ved behov.</small>}
           </>}
+          {canSharePartnerLog&&(resultSummary||directResultSave)&&<PartnerLogPicker key={saveToken+'-result'} value={partnerLog.memberId||''} disabled={saving||!!submissionRef.current} onChange={id=>setPartnerLog(old=>({...old,memberId:id}))/>}
           {canPersonalPartner&&(resultSummary||directResultSave)&&<section className="gg-flow-score-load" aria-label="Partnar i treningsloggen"><label className="workout-confirm-prescribed"><input type="checkbox" checked={!!personalPartnerMode} disabled={personalYgig||personalSynkron||personalFreeSplit||saving} onChange={e=>setPartnerLog(old=>({mode:e.target.checked?'Vanleg trening saman':'',name:e.target.checked?old.name:''}))}/> Trena med partnar</label>{personalPartnerMode&&<><label>Gjennomføring<select value={personalPartnerMode} disabled={personalYgig||personalSynkron||personalFreeSplit||saving} onChange={e=>setPartnerLog(old=>({...old,mode:e.target.value}))}>{PERSONAL_PARTNER_MODES.map(m=><option key={m} value={m}>{m}</option>)}</select></label><label>Partnar (valfritt)<input value={partnerLog.name} maxLength={120} disabled={saving} onChange={e=>setPartnerLog(old=>({...old,name:e.target.value}))} placeholder="Namn"/></label><small>Kontroller at resultatet berre inneheld ditt eige arbeid og dine eigne vekter.</small></>}</section>}
           </div>
           <FlowKeypad/>
