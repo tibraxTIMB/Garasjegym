@@ -20,3 +20,22 @@
 .content-card.training-content:has(> .gg-formwerk-home > .gg-home-zones){padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 @media(min-width:760px){.gg-home-zones{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:18px 20px}.gg-home-zone-now{grid-column:1}.gg-home-zone-plan{grid-column:2}.gg-home-zone-status,.gg-home-zones>.gg-dash-shortcuts{grid-column:1/-1}.gg-home-zone-status .gg-reference-dashboard .gg-dash-metrics{gap:10px}.gg-home-plan-actions>button{min-height:76px}}
 @media(max-width:360px){.gg-zone-heading time{font-size:.68rem}.gg-home-plan-actions>button{padding:7px;gap:3px 5px}.gg-home-plan-actions>button small{font-size:.68rem}}
+
+/* Rank is an identity strip, not a competing dashboard destination. */
+.gg-home-rank{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(85px,auto);align-items:center;gap:10px;padding:10px 12px;border:1px solid #8a704d;border-radius:12px;background:linear-gradient(115deg,#2a302f,#20292e 60%,#29312e);color:#f1f4f5;min-width:0}
+.gg-rank-insignia{color:#e9b76c;display:grid;place-items:center}
+.gg-rank-insignia svg{width:48px;height:51px;display:block}
+.gg-rank-identity{display:grid;gap:3px;min-width:0}
+.gg-rank-identity small{font-size:.66rem;font-weight:750;letter-spacing:.09em;color:#e9b76c}
+.gg-rank-identity strong{font-size:clamp(1.02rem,2.7vw,1.42rem);line-height:1.12;overflow-wrap:anywhere}
+.gg-rank-identity>span,.gg-rank-progress small{font-size:.72rem;color:#d0d9dc}
+.gg-rank-progress{display:grid;gap:5px;justify-items:end;min-width:0}
+.gg-rank-stars{display:flex;gap:4px;line-height:1;font-size:1.35rem;color:#85939b}
+.gg-rank-stars span[data-filled=true]{color:#f5c477}
+.gg-rank-segments{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:100%;max-width:104px}
+.gg-rank-segments i{height:4px;border-radius:2px;background:#52616b}
+.gg-rank-segments i[data-filled=true]{background:#f1bf75}
+.gg-rank-progress small{text-align:right;line-height:1.2}
+.gg-home-rank[data-gold=true]{border-color:#f5c477;background:linear-gradient(115deg,#463821,#20292e 80%)}
+@media(min-width:760px){.gg-home-rank{grid-column:1/-1;grid-template-columns:58px minmax(0,1fr) 150px;padding:10px 16px}.gg-rank-insignia svg{width:54px;height:57px}.gg-rank-progress{justify-self:end;width:100%}}
+@media(max-width:360px){.gg-home-rank{grid-template-columns:40px minmax(0,1fr) 80px;gap:6px;padding:8px}.gg-rank-insignia svg{width:38px;height:42px}.gg-rank-stars{font-size:1.12rem;gap:2px}.gg-rank-identity>span,.gg-rank-progress small{font-size:.66rem}}
