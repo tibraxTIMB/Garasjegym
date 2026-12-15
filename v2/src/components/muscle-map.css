@@ -13,3 +13,5 @@
 .gg-muscle-visual figure{width:100%;min-width:0;max-width:100%}
 .gg-muscle-visual figure svg{height:auto;aspect-ratio:1/2;max-height:200px}
 .gg-muscle-visual label{font-size:12px;margin-top:4px!important;min-width:0}.gg-muscle-visual select{width:100%;min-width:0}
+
+.gg-anatomy-card .gg-fw-anatomy-map,.gg-pt-muscle-compact .gg-fw-anatomy-map{padding:6px;border-radius:10px;background:rgba(127,127,127,.07)}.gg-muscle-all-groups{border:1px solid rgba(127,127,127,.3);border-radius:7px;padding:6px 8px;font-size:.8rem;margin-top:6px}.gg-muscle-all-groups summary{cursor:pointer}.gg-muscle-all-groups select{width:100%;max-width:100%}.gg-muscle-chip-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.gg-muscle-chip-list button{font-size:.78rem;min-height:34px;padding:5px 8px;white-space:normal}.gg-muscle-chip-list button[aria-pressed=true]{border-color:#35b787;outline:1px solid #35b787}.gg-muscle-visual .gg-muscle-all-groups{margin-top:2px}.gg-fw-anatomy-map svg path[role=button]:focus-visible{outline:2px solid currentColor}.gg-muscle-visual figure svg{max-height:170px}
