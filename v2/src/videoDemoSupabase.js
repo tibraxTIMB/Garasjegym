@@ -210,6 +210,12 @@ function query(table) {
       }
       const rows=target.filter(row=>filters.every(fn=>fn(row)));rows.forEach(row=>Object.assign(row,input,{updated_at:Date.now().toString()}));return {data:rows,error:null}
     }
+    if(scenario()==='audit-builder-warmup'&&new URLSearchParams(location.search).has('parallel-group')&&table==='wods'){
+      const key='gg.audit.parallel-group.wods',rows=JSON.parse(sessionStorage.getItem(key)||'[]');
+      if(operation==='select')return {data:[...rowsFor(table),...rows].filter(row=>filters.every(fn=>fn(row))),error:null}
+      if(operation==='insert'&&!Array.isArray(input)){const row={...input,id:'audit-parallel-group',is_archived:false,updated_at:new Date().toISOString()};if(rows.length)return {data:[],error:{message:'Duplicate synthetic row'}};sessionStorage.setItem(key,JSON.stringify([row]));return {data:[row],error:null}}
+      if(operation==='update'){const matching=rows.filter(row=>filters.every(fn=>fn(row)));if(matching.length!==1)return {data:[],error:null};const row={...matching[0],...input};sessionStorage.setItem(key,JSON.stringify(rows.map(x=>x.id===row.id?row:x)));return {data:[row],error:null}}
+    }
     if(scenario()==='audit-builder-warmup'&&table==='wods'){
       const key='gg.audit.wod-copies',calls=JSON.parse(sessionStorage.getItem(key)||'[]')
       if(operation==='select'){

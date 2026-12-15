@@ -236,7 +236,7 @@ export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=fa
  const levelReps=item?.levels?.[level]?.reps
  const reps=Number(levelReps!==''&&levelReps!=null?levelReps:item?.reps)
  const configuredSets=Array.isArray(item?.sets)&&item.sets.length?item.sets:[]
- const autoFill=!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
+ const autoFill=!block?.parallel_station_round&&!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
  const sets=autoFill?Array.from({length:scheduledSets},(_,i)=>configuredSets[i]||configuredSets[0]||{}):configuredSets
  return {autoFill,reps,sets}
 }

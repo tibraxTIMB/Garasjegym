@@ -104,6 +104,7 @@ jobs:
             python scripts/wod-compact-browser-test.py
           fi
           if [ "$AUDIT_BRANCH" = 'fix/gg-vierkraft-fit-20261215' ]; then python scripts/vierkraft-fit-browser-test.py; fi
+          if [ "$AUDIT_BRANCH" = 'feat/gg-parallel-group-stations-20261215' ]; then python scripts/group-stations-browser-test.py; fi
           python scripts/responsive-audit.py
           if [ -f scripts/wod-single-workbench-browser-test.py ]; then
             python scripts/wod-single-workbench-browser-test.py

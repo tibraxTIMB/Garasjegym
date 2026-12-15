@@ -14,6 +14,7 @@ export function groupStationIssue(plan){
  if(plan?.version!==1)return 'Ukjend stasjonsplan.';
  if(!Array.isArray(plan.stations)||!integer(plan.stations.length,2,4))return 'Vel 2–4 stasjonar.';
  if(!integer(plan.station_seconds,15,600)||!integer(plan.transition_seconds,0,120)||!integer(plan.rounds,1,6)||!integer(plan.round_pause_seconds,0,600))return 'Kontroller stasjonstid (15–600 s), bytetid (0–120 s), rundar (1–6) og rundepause (0–600 s).';
+ if(plan.stations.some(s=>!s||typeof s!=='object'))return 'Ugyldig stasjon.';
  const hasInterval=plan.stations.some(s=>s.mode==='interval'),hasEmom=plan.stations.some(s=>s.mode==='emom');
  if(hasInterval&&(!integer(plan.work_seconds,5,600)||!integer(plan.rest_seconds,0,600)))return 'Kontroller arbeid og kvile.';
  const period=hasInterval?Number(plan.work_seconds)+Number(plan.rest_seconds):60;
@@ -26,7 +27,7 @@ export function groupStationIssue(plan){
   if(s.mode==='continuous'&&s.items.length!==1)return prefix+'samanhengande arbeid krev éi øving.';
   if(['interval','emom'].includes(s.mode)&&(Number(plan.station_seconds)/period)%s.items.length!==0)return prefix+'øvingsrekkja må gå opp i talet på intervall.';
   for(const x of s.items){
-   if(!trim(x.exercise_id)||!trim(x.name))return prefix+'vel øving frå katalogen.';
+   if(!x||!trim(x.exercise_id)||!trim(x.name))return prefix+'vel øving frå katalogen.';
    if(!optionalNumber(x.load_kg,0,999)||!optionalNumber(x.height_cm,1,200)||!optionalNumber(x.reps,1,999)||!optionalNumber(x.sets,1,30))return prefix+'kontroller dosering.';
    if(x.reps!==''&&x.reps!=null&&!integer(x.reps,1,999)||x.sets!==''&&x.sets!=null&&!integer(x.sets,1,30))return prefix+'reps og sett må vera heile tal.';
    if(['emom','amrap','strength'].includes(s.mode)&&!integer(x.reps,1,999))return prefix+'oppgi repetisjonar.';

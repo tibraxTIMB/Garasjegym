@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {newGroupStationPlan,groupStationIssue,groupStationTotals,groupStationFrame,compileGroupStationWod} from '../src/lib/groupStations.js'
-import {compositeTimerConfig,compositeTotalSeconds} from '../src/lib/compositeWod.js'
+import {compositeTimerConfig,compositeTotalSeconds,plannedFixedEmomSets} from '../src/lib/compositeWod.js'
 const ex=(name,reps='')=>({exercise_id:'test-'+name,name,reps})
 function vier(){const p=newGroupStationPlan();p.stations=[{title:'ROW',mode:'continuous',items:[ex('Row')]},{title:'BEIN OG RUMPE',mode:'interval',items:['Deadlift','Step-up','Goblet squat','Deadlift'].map(x=>ex(x))},{title:'OVERKROPP',mode:'interval',items:['Push-up','DDB Push Press','DDB Bent-over Row','Push-up'].map(x=>ex(x))},{title:'CORE',mode:'interval',items:['Sit-up','Twist','Dead bug','Sit-up'].map(x=>ex(x))}];p.warmup={...ex('Air squat'),seconds:180};p.finisher={...ex('Plank'),seconds:240};return p}
 test('Vierkraft compiles into existing timer contract; no fixed-name dependency',()=>{
@@ -29,3 +29,5 @@ test('variable station counts, repetitions, work cadence, zero pause and invalid
 test('timed sequences must divide evenly, no silent fallback',()=>{
  const p=vier();p.stations[1].items.pop();assert.ok(groupStationIssue(p));assert.equal(groupStationFrame({version:1,index:1,plan:p},0),null);p.stations[1].items.push(ex('Deadlift'));p.stations[2].mode='emom';p.stations[2].items.forEach(x=>x.reps=8);p.work_seconds=30;p.rest_seconds=20;assert.ok(groupStationIssue(p));
 });
+
+test('no actual result auto-filled from programmed parallel-station targets',()=>{const p=vier();p.stations[1].items.forEach(x=>x.reps=10);const s=compileGroupStationWod(p,'Test').timer_settings.workout_schema;const row=s.items.find(x=>x.exercise_name==='Deadlift');assert.equal(plannedFixedEmomSets(row,s.composite_blocks,'rx',false).autoFill,false);assert.equal(groupStationFrame({version:1,index:1,plan:{...p,stations:[null,null]}},0),null)})
