@@ -75,6 +75,14 @@ with sync_playwright() as pw:
  page.get_by_role('button',name='Samla oversikt',exact=True).click()
  expect(page.locator('[data-result-field="scoreReps"]')).to_have_value('11')
  expect(page.locator('[data-result-field="scoreRounds"]')).to_have_value('3')
+ # The transferred score remains editable, with no timer-driven overwrite.
+ rounds=page.locator('[data-result-field="scoreRounds"]')
+ rounds.fill('2')
+ rounds.press('Tab')
+ expect(rounds).to_have_value('2')
+ rounds.fill('3')
+ rounds.press('Tab')
+ expect(rounds).to_have_value('3')
  assert not errors,errors
  print('PASS Death By Wall Ball: 3 + 11, 41 reps, 180 s, timeout 4, result carry')
  ctx.close()

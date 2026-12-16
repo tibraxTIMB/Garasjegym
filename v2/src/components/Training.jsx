@@ -1338,6 +1338,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     const wasOpen=previousFinishOpen.current;previousFinishOpen.current=finishOpen
     if(!finishOpen||wasOpen||reviewToken.current===saveToken)return
     reviewToken.current=saveToken;resultReturn.current=null
+    // Carry measured Death By scores into editable fields on first review; never overwrite corrections or manual entries.
+    if(!manualEntry&&format==='Death By'&&timerSnapshot.death_by_completed_rounds!=null){
+      setScoreRounds(old=>old!==''?old:String(timerSnapshot.death_by_completed_rounds))
+      if(timerSnapshot.death_by_extra_reps!=null)setScoreReps(old=>old!==''?old:String(timerSnapshot.death_by_extra_reps))
+    }
     const schema=source?.timer_settings?.workout_schema||{}
     const eligible=items.findIndex(item=>!source||!isWarmupResultItem(item,schema,format))
     const dedicated=samspelDedicatedResults(samspelConfig(schema))

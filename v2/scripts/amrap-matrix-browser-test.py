@@ -77,7 +77,9 @@ with sync_playwright() as pw:
  expect(result).to_be_visible()
  assert result.bounding_box()['height']>=52
  result.click()
- button(page,'Samla oversikt').click()
+ # Standalone AMRAP uses direct result review, with no extra summary step.
+ expect(button(page,'Lagre økt')).to_be_visible()
+ expect(button(page,'Samla oversikt')).to_have_count(0)
  expect(page.locator('[data-result-field="scoreRounds"]')).to_have_value('2')
  assert not errors,errors
  print('PASS AMRAP variation: optional builder, review, round progression, undo and timeout')
