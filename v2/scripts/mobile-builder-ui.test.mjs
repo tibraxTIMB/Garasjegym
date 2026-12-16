@@ -90,7 +90,7 @@ test('fullscreen timer shows a compact WOD name above the running state, not on 
   const timer = source('../src/components/Training.jsx')
   const styles = source('../src/components/timer-viewport.css')
   assert.match(timer, /wodName=\{source\?\.name\|\|''\}/)
-  assert.match(timer, /className="gg-live-timer__status">\{wodName&&<span className="gg-live-timer__wod-name"/)
+  assert.match(timer, /className="gg-live-timer__status">\{\(wodName\|\|liveInstruction\)&&<div className="gg-timer-name-line">\{wodName&&<span className="gg-live-timer__wod-name"/)
   assert.match(styles, /\.gg-live-timer__wod-name\s*\{[^}]*text-overflow:ellipsis;/)
   assert.match(styles, /\.gg-live-timer__body--with-laps \.gg-live-timer__status\{grid-area:phase;/)
 })
