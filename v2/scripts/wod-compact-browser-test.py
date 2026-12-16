@@ -35,7 +35,7 @@ with sync_playwright() as pw:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
    picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
    assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
-   assert page.get_by_role('region',name='Snøggdosering').locator('.gg-compact-dose-row').count()==1
+   assert page.get_by_role('region',name='Dosering',exact=True).locator('.gg-compact-dose-row').count()==1
    page.get_by_role('button',name='Legg til øving',exact=True).first.click()
    picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Air Squat')
    picker.get_by_role('button',name='Legg til Air Squat på nytt. Vald 1 gonger.',exact=True).click(timeout=10000)
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
    print('CATALOGUE DIAGNOSTICS',errors,page.locator('body').inner_text(timeout=2500)[:5000],flush=True)
    raise
   picker.get_by_role('button',name='Ferdig · 2 valde',exact=True).click()
-  grid=page.get_by_role('region',name='Snøggdosering')
+  grid=page.get_by_role('region',name='Dosering',exact=True)
   grid.wait_for(timeout=10000)
   rows=grid.locator('.gg-compact-dose-row')
   assert rows.count()==2
@@ -55,10 +55,10 @@ with sync_playwright() as pw:
   first.press('Enter')
   assert rows.nth(1).get_by_role('textbox',name='Air Squat · RX · Reps',exact=True).evaluate('(el)=>el===document.activeElement')
   assert first.input_value()=='23'
-  assert grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True).count()==0
+  assert grid.get_by_role('group',name='Dosering · talpanel',exact=True).count()==0
   grid.get_by_role('button',name='Bruk eige tastatur',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
-  panel=grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True)
+  panel=grid.get_by_role('group',name='Dosering · talpanel',exact=True)
   pad=panel.get_by_role('group',name='Numerisk tastatur',exact=True)
   pad.get_by_role('button',name='2',exact=True).click()
   pad.get_by_role('button',name='5',exact=True).click()
@@ -75,7 +75,7 @@ with sync_playwright() as pw:
   pad.get_by_role('button',name='1',exact=True).click()
   pad.get_by_role('button',name='5',exact=True).click()
   pad.get_by_role('button',name='Ferdig',exact=True).click()
-  assert grid.get_by_role('group',name='Snøggdosering · tastaturpanel',exact=True).count()==0
+  assert grid.get_by_role('group',name='Dosering · talpanel',exact=True).count()==0
   grid.get_by_role('button',name='Scaled',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   pad.get_by_role('button',name='8',exact=True).click()

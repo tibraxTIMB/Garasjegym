@@ -53,7 +53,7 @@ jobs:
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
-          if [ "$AUDIT_BRANCH" = 'fix/gg-einfachwerk-01-12' ]; then
+          if [ "$AUDIT_BRANCH" = 'fix/gg-einfachwerk-01-12' ] || [ "$AUDIT_BRANCH" = 'feat/gg-platform-studio-admin-20261216' ]; then
             # Complete every relevant suite even if one fails. Preserve the failing
             # exit code, so no later success can hide a regression.
             failed=0

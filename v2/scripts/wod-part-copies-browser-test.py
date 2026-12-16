@@ -84,7 +84,7 @@ def four_amrap(page):
     expect(button(page,"Legg til øving")).to_be_visible()
     exercise("Power Clean")
     actions=page.get_by_role("dialog",name="Øvingshandlingar")
-    grid=page.get_by_role("region",name="Snøggdosering")
+    grid=page.get_by_role("region",name="Dosering",exact=True)
     def open_actions(name):
         button(grid,"Handlingar for "+name).tap()
         expect(actions).to_be_visible()
