@@ -74,7 +74,7 @@ import { exerciseBrowseCategory } from '../lib/exerciseCategories.js'
 import { restoreWorkoutDraft, saveWorkoutDraft, clearWorkoutDraft, resumedElapsedSeconds, workoutSaveFingerprint, isRetryableWorkoutError, claimWorkoutAction, releaseWorkoutAction, readWorkoutSubmission, rememberWorkoutSubmission, clearWorkoutSubmission, workoutSubmissionConflict, restoreWorkoutRetry, rememberWorkoutRetry, clearWorkoutRetry } from '../lib/workoutDraft.js'
 import { canSaveDurationOnlyWorkout } from '../lib/freeSession.js'
 import { countdownSignal, secondsToTimerBoundary, runningTimerSignal, TRAINING_AUDIO_PROFILES } from '../lib/timerCues.js'
-import { requestTimerAudioMix, preloadSoundPack, unlockSoundPack, playPackSignal, playDirectPackSignal, stopDirectAudio, stopPackAudio, SOUND_PACK_NAMES, SOUND_PACK_VERSION, readAudioPack, setAudioPack } from '../lib/trainingAudio.js'
+import { requestTimerAudioMix, readTimerMusicMode, setTimerMusicMode, preloadSoundPack, unlockSoundPack, playPackSignal, playDirectPackSignal, stopDirectAudio, stopPackAudio, SOUND_PACK_NAMES, SOUND_PACK_VERSION, readAudioPack, setAudioPack } from '../lib/trainingAudio.js'
 import GarageSelect from './GarageSelect.jsx'
 import {FlowEntryProvider,FlowNumberInput,FlowKeypad,useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
 import './timer-viewport.css'
@@ -209,6 +209,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
   const [audioPack,chooseAudioPack]=useState(()=>readAudioPack())
   const [testCue,setTestCue]=useState('start')
   const [audioDiagnostic,setAudioDiagnostic]=useState('Lydpakke '+SOUND_PACK_VERSION)
+  const [musicMode,setMusicMode]=useState(readTimerMusicMode)
   useEffect(()=>{let live=true;preloadSoundPack(audioProfile).then(()=>{if(live)setAudioDiagnostic('Lydfiler klare · '+SOUND_PACK_NAMES[audioProfile]+' · '+(audioPack==='generative'?'KI lyd':'standard'))}).catch(e=>{if(live)setAudioDiagnostic('Lydfeil: '+e.message)});return()=>{live=false}},[audioProfile,audioPack])
   const audioPrefs=useRef({audioProfile,countdownAudio,vibration})
   audioPrefs.current={audioProfile,countdownAudio,vibration}
@@ -765,7 +766,8 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
       <p role="status">{audioDiagnostic}</p>
       <button type="button" className="secondary-button" disabled={!soundOn||soundVolume===0} onClick={()=>playSignal(testCue,{test:true})}>A · Web Audio</button>
       <button type="button" className="secondary-button" disabled={!soundOn||soundVolume===0} onClick={directAudioTest}>B · Vanleg lydavspeling</button>
-      <small>Bruk same signal, profil og volum. Sjekk Android-medievolum og eventuell Bluetooth-utgang. Appen ber nettlesaren miksa korte lydsignal med musikk der dette er støtta. Nokre nettlesarar kan framleis pausa musikk på same eining. Test medan Spotify spelar. Appen kan ikkje auka systemvolumet eller endra Spotify-volum.</small>
+      <label>Musikk under timersignal<select value={musicMode} onChange={e=>{stopPackAudio(sharedTrainingAudioContext);stopDirectAudio();setTimerMusicMode(e.target.value);setMusicMode(e.target.value);requestTimerAudioMix()}}><option value="duck">Demp musikk om eininga støttar det</option><option value="mix">Miks utan demping</option></select></label>
+      <small>Test medan Spotify spelar. Korte signal ber om mellombels lydprioritet utan å pausa musikken, der nettlesaren støttar det. Etter signalet går appen tilbake til vanleg miksing. Android styrer dempinga; om musikken stoppar, vel Miks utan demping. Ingen Spotify-volum eller transportkommandoar blir sende.</small>
       <a href={(import.meta.env.BASE_URL||'/')+'audio/'+SOUND_PACK_VERSION+'/credits.txt'} target="_blank" rel="noreferrer">Lydkjelder og lisens</a>
     </details>
   </div>
