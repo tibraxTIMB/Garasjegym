@@ -97,6 +97,51 @@ def open_page(context,path):
     return page,errors
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
+    # Calorie Battle: the actual component, not a mock layout. No production writes.
+    for w,h in [(320,568),(360,800),(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-admin&screen=calorie-battle-fit")
+            page.get_by_placeholder("Namn på partnar",exact=True).fill("Brako")
+            page.get_by_placeholder("Gjest 1",exact=True).fill("Svein")
+            page.get_by_placeholder("Gjest 2",exact=True).fill("Guri")
+            page.get_by_role("button",name="Start økta",exact=True).click()
+            root=page.locator(".gg-cb--live")
+            expect(root).to_be_visible()
+            def assert_fit():
+                geometry=root.evaluate("""e=>{const r=e.getBoundingClientRect();return {height:e.clientHeight,scroll:e.scrollHeight,top:r.top,bottom:r.bottom,viewport:innerHeight,buttons:[...e.querySelectorAll('.gg-cb-team-actions button,.gg-cb-live-actions button')].map(b=>{const x=b.getBoundingClientRect();return {top:x.top,bottom:x.bottom,height:x.height,width:x.width}})}}""")
+                assert geometry["scroll"]<=geometry["height"]+2,geometry
+                assert geometry["top"]>=-1 and geometry["bottom"]<=geometry["viewport"]+1,geometry
+                assert all(b["top"]>=0 and b["bottom"]<=geometry["viewport"]+1 and b["height"]>=43 and b["width"]>=43 for b in geometry["buttons"]),geometry
+            assert_fit()
+            lag1=root.get_by_role("article",name="Lag 1")
+            lag2=root.get_by_role("article",name="Lag 2")
+            expect(lag1).to_contain_text("Brako")
+            expect(lag2).to_contain_text("Svein")
+            expect(lag2).to_contain_text("Guri")
+            expect(root.locator(".gg-cb-floor-grid > div")).to_have_count(6)
+            lag1.get_by_role("button",name="+ Runde",exact=True).click()
+            lag1.get_by_role("button",name="+ Runde",exact=True).click()
+            expect(lag1.locator(".gg-cb-role").first).to_contain_text("Brako")
+            expect(lag1.locator(".gg-cb-role").last).to_contain_text("Deg")
+            assert_fit()
+            root.get_by_role("button",name="Registrer CAL",exact=True).click()
+            dialog=root.get_by_role("dialog",name="Registrer CAL")
+            expect(dialog).to_be_visible()
+            dialog.get_by_label("Lag 1 · Sykkel").fill("34")
+            dialog.get_by_role("button",name="Ferdig",exact=True).click()
+            expect(dialog).to_have_count(0)
+            assert_fit()
+            check(page,"calorie-battle-fit",w,h)
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"calorie-battle-fit {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     # Explicit desktop companion test; synthetic catalogue, no production connection.
     for w,h in [(320,568),(390,844),(844,390),(1024,768),(1440,900),(1920,1080)]:
         ctx=browser.new_context(viewport={'width':w,'height':h},accept_downloads=True,locale='nn-NO',timezone_id='Europe/Oslo')
