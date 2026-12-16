@@ -38,7 +38,7 @@ export function platformIssue(p){
    if(!integer(stationSeconds(x,s),5,Number(x.seconds)))return s.name+': arbeidstid må vere innanfor rotasjonsvindauget.'
    if(s.collaboration!=null&&!PLATFORM_COLLABORATION.includes(s.collaboration))return s.name+': vel samarbeidsform.'
    if(['EMOM','Intervall'].includes(s.format)&&(!integer(s.work,1,600)||!integer(s.rest,0,600)||Number(s.work)+Number(s.rest)>stationSeconds(x,s)||stationSeconds(x,s)%(Number(s.work)+Number(s.rest))!==0))return s.name+': stasjonstida må gå opp i heile arbeids-/kvileintervall.'
-   for(const item of s.items)if(!item.exercise_id||!item.exercise_name||!['reps','s','cal','m'].includes(item.unit)||!integer(item.target,1,10000)||item.kg!==''&&item.kg!=null&&(!Number.isFinite(Number(item.kg))||Number(item.kg)<0||Number(item.kg)>500))return s.name+': vel ei katalogøving og gyldig dosering.'
+   for(const item of s.items)if(!item.exercise_id||!item.exercise_name||!['reps','s','cal','m'].includes(item.unit)||!integer(item.target,1,10000)||item.sets!=null&&item.sets!==''&&!integer(item.sets,1,30)||item.kg!==''&&item.kg!=null&&(!Number.isFinite(Number(item.kg))||Number(item.kg)<0||Number(item.kg)>500))return s.name+': vel ei katalogøving og gyldig dosering.'
   }
  }
  if(platformSeconds(p)>14400)return 'Maks fire timar.'
@@ -73,8 +73,8 @@ export function buildPlatformWod(plan,catalogue){
   const ex=byId.get(item.exercise_id);if(!ex)throw Error('Øvinga er ikkje lenger aktiv: '+item.exercise_name)
   item.exercise_name=ex.name
   const amount=Number(item.target),kg=item.kg===''||item.kg==null?null:Number(item.kg)
-  const dose={reps:item.unit==='reps'?String(amount):'',sets:'',durationSeconds:item.unit==='s'?String(amount):'',distanceMeters:item.unit==='m'?String(amount):'',calories:item.unit==='cal'?String(amount):'',loadMode:kg===null?'none':'kg',loadKg:kg===null?'':String(kg),loadKgMen:kg===null?'':String(kg),loadKgWomen:kg===null?'':String(kg)}
-  items.push({sort_order:items.length+1,exercise_id:ex.id,exercise_name:ex.name,category:ex.category,equipment:ex.equipment,body_area:ex.body_area,platform_station:[pi,si,ii],reps:item.unit==='reps'?amount:null,work_seconds:item.unit==='s'?amount:null,meters:item.unit==='m'?amount:null,calories:item.unit==='cal'?amount:null,load_mode:dose.loadMode,load_kg:kg,levels:Object.fromEntries(['rx','scaled','foundation'].map(l=>[l,{...dose}]))})
+  const dose={reps:item.unit==='reps'?String(amount):'',sets:item.sets==null||item.sets===''?'':String(Number(item.sets)),durationSeconds:item.unit==='s'?String(amount):'',distanceMeters:item.unit==='m'?String(amount):'',calories:item.unit==='cal'?String(amount):'',loadMode:kg===null?'none':'kg',loadKg:kg===null?'':String(kg),loadKgMen:kg===null?'':String(kg),loadKgWomen:kg===null?'':String(kg)}
+  items.push({sort_order:items.length+1,exercise_id:ex.id,exercise_name:ex.name,category:ex.category,equipment:ex.equipment,body_area:ex.body_area,platform_station:[pi,si,ii],sets:item.sets==null||item.sets===''?null:Number(item.sets),reps:item.unit==='reps'?amount:null,work_seconds:item.unit==='s'?amount:null,meters:item.unit==='m'?amount:null,calories:item.unit==='cal'?amount:null,load_mode:dose.loadMode,load_kg:kg,levels:Object.fromEntries(['rx','scaled','foundation'].map(l=>[l,{...dose}]))})
  })))
  const total=platformSeconds(p),format='Eigen økt',engine=createWodEngineConfig({participation:Number(p.people)===2?'partner':'team',collaboration:'parallel',partnerCount:Number(p.people),scoreType:'multi',scoreFields:['reps','load','time','distance','calories']})
  const schema={version:6,format,structure:'custom',library_category:'standard',duration_seconds:total,time_cap_seconds:total,time_cap_minutes:total/60,flowReporting:'sets',prescription:'rx',items,platform_studio:p,wod_engine:{...engine,blocks:[buildLegacyCompatibleBlock({format,items,durationSeconds:total,engine})]}}
