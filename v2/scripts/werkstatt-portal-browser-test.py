@@ -200,7 +200,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             # Normal launch now opens the ready timer directly. Verify optional
             # preparation still shows the exact transferred exercise and returns to the timer.
             expect(published_frame.locator(".gg-live-timer")).to_be_visible(timeout=20000)
-            expect(published_frame.get_by_role("button",name="Opne treningstimer",exact=True)).to_have_count(0)
+            expect(published_frame.get_by_role("button",name="Opne timer",exact=True)).to_have_count(0)
             prepare=published_frame.locator(".gg-live-timer").get_by_role("button",name="Tilpass økta før start",exact=True)
             expect(prepare).to_be_visible()
             expect(published_frame.get_by_role("button",name="Tilpass økta før start",exact=True)).to_have_count(1)
@@ -208,7 +208,7 @@ def run(browser,role,approved,server_admin,allowed,width=1440,height=900,locked=
             review=published_frame.get_by_role("region",name="Gjennomgang før start",exact=True)
             expect(review).to_be_visible(timeout=20000)
             expect(review.get_by_text("Deadlift",exact=True)).to_be_visible()
-            review.get_by_role("button",name="Opne treningstimer",exact=True).click()
+            review.get_by_role("button",name="Opne timer",exact=True).click()
             expect(published_frame.locator(".gg-live-timer")).to_be_visible(timeout=20000)
             expect(prepare).to_be_visible()
             published_frame.locator(".gg-live-timer").get_by_role("button",name="Start no",exact=True).click()
