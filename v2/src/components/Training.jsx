@@ -1093,7 +1093,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
  const [ended,setEnded]=useState(Boolean(resumeState?.session_ended_early))
- const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early))
+ const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early)),sharedHandoff=useRef(false)
  const fullscreenRoot=useRef(null),settledTimedPause=useRef(null)
  const compositeConfirm=useFlowConfirm()
  const [focused,setFocused]=useState(()=>readDeviceProfile().device!=='desktop')
@@ -1129,10 +1129,10 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   if(endedEarly.current)return
   setResults(old=>({...old,[active]:{...old[active],...snapshot}}))
   if(active===blocks.length-1)setFinishPending(true)
-  else if(sharedCap){if(sharedBuyInCanAdvance(blocks,snapshot))advance(true);else endSession(snapshot)}
+  else if(sharedCap){if(sharedHandoff.current)return;if(sharedBuyInCanAdvance(blocks,snapshot)){sharedHandoff.current=true;advance(true)}else endSession(snapshot)}
   else beginTransition()
  },[active,blocks,beginTransition,onFinish,sharedCap,advance,endSession])
- useEffect(()=>{const snap=results[active];if(sharedCap&&active===0&&snap?.hasStarted&&snap.phase==='TIDSGRENSE'&&!endedEarly.current)endSession(snap)},[sharedCap,active,results,endSession])
+ useEffect(()=>{const snap=results[active];if(!sharedCap||active!==0||!snap?.hasStarted||endedEarly.current||sharedHandoff.current)return;if(snap.phase==='TIDSGRENSE')endSession(snap);else if(sharedBuyInCanAdvance(blocks,snap)){sharedHandoff.current=true;advance(true)}},[sharedCap,active,results,blocks,advance,endSession])
  // When a countdown finishes naturally, a preset pause begins without another click.
  useEffect(()=>{
   if(endedEarly.current||!block||active===blocks.length-1||interlude||block.transitionMode!=='timed'&&!warmupHandoff&&block.vierkraft_rotation?.active_round!==2)return

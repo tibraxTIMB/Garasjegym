@@ -82,7 +82,7 @@ export function sharedBuyInRemaining(blocks,results={},index=0){
 }
 export function sharedBuyInCanAdvance(blocks,snapshot){
  const cap=sharedBuyInCap(blocks)
- return !!cap&&['FULLFØRT','FERDIG'].includes(snapshot?.phase)&&Number(snapshot.elapsed)<cap&&snapshot.chipper_all_goals_confirmed!==false&&!(Number(snapshot.guided_rep_total)>0&&Number(snapshot.guided_rep_count)<Number(snapshot.guided_rep_total))
+ return !!cap&&['FULLFØRT','FERDIG'].includes(snapshot?.phase)&&Number.isFinite(Number(snapshot.elapsed))&&Number(snapshot.elapsed)>=0&&Number(snapshot.elapsed)<cap&&(blocks[0].format!=='Chipper'||snapshot.chipper_all_goals_confirmed===true)&&!(Number(blocks[0].rounds)>0&&(Number(snapshot.roundsCompleted)||0)<Number(blocks[0].rounds))&&!(Number(snapshot.guided_rep_total)>0&&Number(snapshot.guided_rep_count)<Number(snapshot.guided_rep_total))
 }
 export function compositeTotalSeconds(blocks) {
  const cap=sharedBuyInCap(blocks);if(cap)return cap

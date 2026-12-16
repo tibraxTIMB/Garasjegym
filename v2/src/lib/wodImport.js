@@ -28,7 +28,7 @@ const aliases=[
  ['squat','squats','kneboy','knebøy'],
  ['wall ball','wall balls','wall ball shot','wall ball shots','wallball','wallballs'],
  ['thruster','thrusters'],['burpee','burpees'],
- ['burpee over bar','burpees over bar','burpee over barbell','bar facing burpee','bar facing burpees'],['box jump over','box jump overs'],['shuttle run','shuttle runs'],
+ ['burpee over bar','burpees over bar','burpee over barbell'],['box jump over','box jump overs'],['shuttle run','shuttle runs'],
  ['deadlift','deadlifts','markloft','markløft'],
  ['box jump','box jumps','bokshopp','kassehopp'],
  ['double under','double unders','doubleunders','dobbelthopp','du'],
