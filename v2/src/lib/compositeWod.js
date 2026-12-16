@@ -175,6 +175,7 @@ export function compositeTimerConfig(block) {
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
+  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds}:{}),
   part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
