@@ -69,7 +69,23 @@ export function compositeTransitionSeconds(block) {
  return block?.transitionMode==='timed' ? Math.max(0,Math.floor(Number(block?.transitionSeconds)||0)) : 0
 }
 
+// Shared clock v1: a confirmed For Time/Chipper buy-in and one remaining-time AMRAP.
+export function sharedBuyInCap(blocks=[]){
+ if(!Array.isArray(blocks)||blocks.length!==2)return 0
+ const [a,b]=blocks,cap=Number(a.shared_cap_seconds)
+ return Number.isSafeInteger(cap)&&cap>=60&&cap<=10800&&['For Time','Chipper'].includes(a.format)&&b.format==='AMRAP'&&!a.warmup_group&&!b.warmup_group&&!a.session_timer_settings&&!b.session_timer_settings&&!a.samspel&&!b.samspel&&a.transitionMode!=='timed'&&!b.shared_cap_seconds?cap:0
+}
+export function sharedBuyInRemaining(blocks,results={},index=0){
+ const cap=sharedBuyInCap(blocks)
+ if(!cap)return null
+ return Math.max(0,cap-(index===0?0:Math.max(0,Math.floor(Number(results[0]?.elapsed)||0))))
+}
+export function sharedBuyInCanAdvance(blocks,snapshot){
+ const cap=sharedBuyInCap(blocks)
+ return !!cap&&['FULLFØRT','FERDIG'].includes(snapshot?.phase)&&Number.isFinite(Number(snapshot.elapsed))&&Number(snapshot.elapsed)>=0&&Number(snapshot.elapsed)<cap&&(blocks[0].format!=='Chipper'||snapshot.chipper_all_goals_confirmed===true)&&!(Number(blocks[0].rounds)>0&&(Number(snapshot.roundsCompleted)||0)<Number(blocks[0].rounds))&&!(Number(snapshot.guided_rep_total)>0&&Number(snapshot.guided_rep_count)<Number(snapshot.guided_rep_total))
+}
 export function compositeTotalSeconds(blocks) {
+ const cap=sharedBuyInCap(blocks);if(cap)return cap
  return (blocks||[]).reduce((total,block,index)=>total+
   compositeBlockDuration(block,block?.itemsCount||block?.items?.length||block?.stationCount||1)+
   (index<(blocks.length-1)?compositeTransitionSeconds(block):0),0)
@@ -81,6 +97,7 @@ export function isOpenTechniquePart(block){
 
 export function validateCompositeBlocks(blocks,items=[],{minimumParts=2}={}) {
  if (!Array.isArray(blocks) || blocks.length<minimumParts || blocks.length>8) return 'Ei samansett økt må ha '+minimumParts+'–8 delar.'
+ if(blocks.some(b=>b.shared_cap_seconds!=null&&b.shared_cap_seconds!=='')&&!sharedBuyInCap(blocks))return 'Felles tidsramme krev to delar: For Time/Chipper som buy-in og AMRAP utan pause eller særskild Samspel-mal.'
  const ids=new Set()
  for (const [index,block] of blocks.entries()) {
   const title=block?.title||'Del '+(index+1)
@@ -158,6 +175,7 @@ export function compositeTimerConfig(block) {
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
+  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds}:{}),
   part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),

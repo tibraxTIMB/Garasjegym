@@ -116,3 +116,22 @@ test('custom complex records successful attempts separately from heavy failed at
  assert.deepEqual(result,{attempts:3,completed:1,partial:1,failed:1,best_load_kg:60})
  assert.equal(complexResultSummary({sets:[{complex_status:'complete',reps:1,load_kg:''}]}).best_load_kg,null)
 })
+
+const finis=`Boksen 17.12.26
+Ila. 25', gjer A+B:
+A. Partner Buy-in:
+40 x 22 m Shuttle Runs (bytt kvar 22 m)
+Deretter rett inn i:
+B. AMRAP:
+10 Burpees Over Bar
+20 Thrusters
+30 Box Jump Overs
+40 Pushpress
+50 Sit-ups
+Del arbeid fritt.
+RX: 35/25 kg, 60/50 cm boks
+Mstr: 28/20 kg, 60/50 cm boks
+Xprt: 20/15 kg, 50/40 cm boks`
+test('Finis Terrae imports shared clock, shuttle turns, real catalogue, and all source scaling',()=>{
+ const catalogue=['Shuttle run','Burpee Over Barbell','Thruster','Box Jump Over','Push Press','Sit-up'].map((name,i)=>({id:'finis-'+i,name,is_active:true}));const p=parseWodImport(finis,catalogue);assert.equal(p.name,'Boksen 17.12.26');assert.equal(p.minutes,25);assert.equal(p.blocks[0].shared_cap_seconds,1500);assert.equal(p.blocks[0].rounds,40);assert.match(p.blocks[0].instruction,/22 m/);assert.equal(p.blocks[1].collaboration,'free_split');assert.equal(p.items.length,6);assert.ok(p.items.every(r=>r.matched));assert.deepEqual(p.items.slice(1).map(x=>Number(x.reps)),[10,20,30,40,50]);assert.equal(p.items[2].importLevels.scaled.loadKgWomen,'20');assert.equal(p.items[3].importLevels.foundation.heightCmWomen,'40');assert.equal(validateCompositeBlocks(p.blocks,p.items),'')
+})

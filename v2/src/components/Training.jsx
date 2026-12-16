@@ -58,7 +58,7 @@ import { clampElapsedToTarget, elapsedSecondsFromTimestamp, getFixedSlotTimerSta
 import { getExerciseMeasurementFlags, isErgExercise } from '../lib/exerciseMeasurements.js'
 import {checkPRVictories,hasVictoryCandidate,readPRVictoryAudio,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../lib/prVictory.js'
 import {exerciseResultReview} from '../lib/resultReview.js'
-import {mergeCompositeSamspelResults,compositeSamspelConfig,compositeSamspelResults,COMPOSITE_FORMAT, compositeBlockForTimer, compositeTimerConfig, compositeTransitionSeconds, compositeScoredBlocks, plannedFixedEmomSets} from '../lib/compositeWod.js'
+import {mergeCompositeSamspelResults,compositeSamspelConfig,compositeSamspelResults,COMPOSITE_FORMAT, compositeBlockForTimer, compositeTimerConfig, compositeTransitionSeconds, sharedBuyInCap, sharedBuyInRemaining, sharedBuyInCanAdvance, compositeScoredBlocks, plannedFixedEmomSets} from '../lib/compositeWod.js'
 import { exerciseRecordType } from '../lib/prMetrics.js'
 import { deathByTimerState } from '../lib/deathBy.js'
 import { equivalentLibraryWodSource } from '../lib/compositeLibrary.js'
@@ -745,7 +745,8 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
   const openPrep=Boolean(schema?.prep_only&&isStopwatch&&!isCountdown&&!samspel)
   const manualButtonVisible=!platform&&hasStarted&&!guidedChipper&&(isAmrap||isLadder||isDeathBy||isStopwatch||isForTime)&&!openPrep&&!stageIsComplete
   const manualButtonDisabled=!running||guidedReps&&guided.complete||timerLimitReached||manualLockSeconds>0||(isLadder&&ladderProgress.finished)||(isDeathBy&&!deathByStatus.canConfirm)
-  const manualButtonText=guidedReps?(guided.current?guided.count===guided.total-1?'FERDIG · RESULTAT':'FERDIG · NESTE ØVING':'ALLE ØVINGAR FERDIGE'):(isAmrap||plannedForTimeRounds)?(samspel&&!samspelIsTimed(samspel)&&!samspelIsManual(samspel)?'RUNDE FULLFØRT · BYT':'RUNDE FULLFØRT'):isLadder?`TRINN FULLFØRT · ${ladderProgress.targetReps} REPS`:isDeathBy?`FULLFØRT ${deathByStatus.targetReps} REPS`:'MELLOMTID'
+  const buyInTurns=Number(schema?.shared_buyin_turns)||0
+  const manualButtonText=buyInTurns&&!guidedReps?'BYT · '+Math.min(laps.length+1,buyInTurns)+'/'+buyInTurns:guidedReps?(guided.current?guided.count===guided.total-1?'FERDIG · RESULTAT':'FERDIG · NESTE ØVING':'ALLE ØVINGAR FERDIGE'):(isAmrap||plannedForTimeRounds)?(samspel&&!samspelIsTimed(samspel)&&!samspelIsManual(samspel)?'RUNDE FULLFØRT · BYT':'RUNDE FULLFØRT'):isLadder?`TRINN FULLFØRT · ${ladderProgress.targetReps} REPS`:isDeathBy?`FULLFØRT ${deathByStatus.targetReps} REPS`:'MELLOMTID'
   const manualButton=!samspelRelay(samspel)&&!samspelNoncompetitive(samspel)&&<button type="button" className={'gg-manual-action'+(manualLockSeconds>0?' is-registered':'')+(buttonSize==='xl'?' is-xl':'')} onClick={guidedReps?confirmRepStep:(isAmrap||plannedForTimeRounds)?lapAction:isLadder?completeLadderRound:isDeathBy?completeDeathByRound:splitAction} disabled={manualButtonDisabled} aria-label={manualLockSeconds>0?'Registrert – sperra mot dobbelttrykk':manualButtonText}>
     {manualLockSeconds>0?<CheckCircle2 size={27}/>:<Plus size={27}/>}<span><b>{manualLockSeconds>0?(canUndoManual?'REGISTRERT':'STADFESTA'):manualButtonText}</b>{manualLockSeconds>0&&<small>Vent {manualLockSeconds} sek</small>}</span>
   </button>
@@ -797,7 +798,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
         <div className="gg-live-timer__clock-area">
           <div className="gg-live-timer__status">{wodName&&<span className="gg-live-timer__wod-name" title={wodName}>{wodName}</span>}<div className="gg-live-timer__phase"><span className={running?'gg-live-timer__dot is-running':'gg-live-timer__dot'}/>{countdownDeadline!==null?'GJER DEG KLAR':stageIsComplete?(phase==='AVBROTEN'||isDeathBy&&deathByStatus.failed?'STOPPA':completeStatusLabel||'FERDIG'):!hasStarted?'KLAR':!running?'PAUSE':(isEMOM||isDeathBy||isTimedInterval||isStationCircuit)?currentPhase:'PÅGÅR'}{(offline||!draftProtected)&&<span className="gg-live-timer__network" role="status" title={!draftProtected?'Lokal sikring feila. Hald appen open.':'Nettet er borte. Timeren held fram.'}>{!draftProtected?'LAGRINGSFEIL':'UTAN NETT'}</span>}</div></div>
           <div className="gg-clock-digit-slot"><div className="gg-live-timer__time" style={{'--gg-time-scale': Math.max(.78,Math.min(1.16,appearance.clockSize/112))}} role="timer" aria-label={countdownDeadline!==null?`Startar om ${countdownRemaining} sekund`:`${stageTimeLabel}: ${clock(primaryTime)}`}>{countdownDeadline!==null?countdownRemaining:clock(primaryTime)}</div></div>
-          <div className="gg-live-timer__time-label">{countdownDeadline!==null?'STARTAR OM':stageTimeLabel}</div>{guidedReps&&<small className="gg-guided-progress">Stadfest kvar øving</small>}
+          <div className="gg-live-timer__time-label">{countdownDeadline!==null?'STARTAR OM':stageTimeLabel}</div>{guidedReps&&<small className="gg-guided-progress">Stadfest kvar øving</small>}{buyInTurns>0&&<small className="gg-guided-progress">{laps.length}/{buyInTurns} fullførte · {laps.length<buyInTurns?'P'+(laps.length%2+1)+' arbeider':'Buy-in ferdig'}</small>}
           {(isCountdown||isEMOM||isTimedInterval||isStationCircuit||hasTimeCap)&&!isDeathBy&&<div className="gg-live-timer__time-secondary"><span>{isCountdown?'Medgått':isEMOM?'Økta att':isTimedInterval||isStationCircuit?'Økta att':'Tid att'}</span><b>{clock(isCountdown?elapsed:remainingTotal)}</b></div>}
           {stageLapHistory.length>0&&<div className="gg-live-timer__clock-laps" aria-label={stageLapLabel}>
             <ol ref={landscapeLapsRef} className="gg-live-timer__lap-preview" aria-label="Sveip for å sjå tidlegare rundar">{stageLapHistory.map(lap=><li key={lap.round}><span>{isAmrap||plannedForTimeRounds?'R':'M'}{lap.round}</span><b>{clock(lap.duration)}</b></li>)}</ol>
@@ -1093,13 +1094,14 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const [breakHistory,setBreakHistory]=useState(()=>resumeState?.composite_breaks||[])
  const [finishPending,setFinishPending]=useState(false)
  const [ended,setEnded]=useState(Boolean(resumeState?.session_ended_early))
- const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early))
+ const finishedSkill=useRef(new Set()),endedEarly=useRef(Boolean(resumeState?.session_ended_early)),sharedHandoff=useRef(false)
  const fullscreenRoot=useRef(null),settledTimedPause=useRef(null)
  const compositeConfirm=useFlowConfirm()
  const [focused,setFocused]=useState(()=>readDeviceProfile().device!=='desktop')
  const timerWindow={root:fullscreenRoot,focused,setFocused}
  useEffect(()=>{if(stop&&document.fullscreenElement&&document.fullscreenElement===fullscreenRoot.current)document.exitFullscreen?.().catch(()=>{})},[stop])
  const block=blocks[active],nextBlock=blocks[active+1]
+ const sharedCap=sharedBuyInCap(blocks),sharedRemaining=sharedBuyInRemaining(blocks,results,active)
  const warmupHandoff=Boolean(block&&nextBlock&&isWarmupResultBlock(block,schema)&&!isWarmupResultBlock(nextBlock,schema))
  const reportBlock=useCallback(snapshot=>{if(!endedEarly.current)setResults(old=>mergeCompositeSnapshot(old,active,snapshot))},[active])
  const endSession=useCallback(snapshot=>{if(endedEarly.current)return;endedEarly.current=true;setEnded(true);setInterlude(null);if(snapshot)setResults(old=>({...old,[active]:{...old[active],...snapshot}}));setFinishPending(true)},[active])
@@ -1128,8 +1130,10 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   if(endedEarly.current)return
   setResults(old=>({...old,[active]:{...old[active],...snapshot}}))
   if(active===blocks.length-1)setFinishPending(true)
+  else if(sharedCap){if(sharedHandoff.current)return;if(sharedBuyInCanAdvance(blocks,snapshot)){sharedHandoff.current=true;advance(true)}else endSession(snapshot)}
   else beginTransition()
- },[active,blocks.length,beginTransition,onFinish])
+ },[active,blocks,beginTransition,onFinish,sharedCap,advance,endSession])
+ useEffect(()=>{const snap=results[active];if(!sharedCap||active!==0||!snap?.hasStarted||endedEarly.current||sharedHandoff.current)return;if(snap.phase==='TIDSGRENSE')endSession(snap);else if(sharedBuyInCanAdvance(blocks,snap)){sharedHandoff.current=true;advance(true)}},[sharedCap,active,results,blocks,advance,endSession])
  // When a countdown finishes naturally, a preset pause begins without another click.
  useEffect(()=>{
   if(endedEarly.current||!block||active===blocks.length-1||interlude||block.transitionMode!=='timed'&&!warmupHandoff&&block.vierkraft_rotation?.active_round!==2)return
@@ -1183,7 +1187,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  // Make sure the last block result reaches the parent before opening result review.
  useEffect(()=>{if(!finishPending)return;onFinish();setFinishPending(false)},[finishPending,onFinish])
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
- const current=compositeBlockForTimer(block,active)
+ const current=compositeBlockForTimer(sharedCap?{...block,minutes:Math.max(1,sharedRemaining)/60,duration_seconds:Math.max(1,sharedRemaining)}:block,active)
  const skip=!interlude&&skipZuendung(blocks,active,results)
  function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
@@ -1205,7 +1209,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const transitionProps={timerWindow,visible,stop,wodName,originLabel,onBackground}
  const endControl=<button type="button" className="secondary-button gg-leonardo-stop" onClick={endWhole}>Avslutt heile økta</button>
  return <section ref={fullscreenRoot} className="gg-composite-training" aria-label="Samansett WOD">
-  <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span><small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
+  <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span>{sharedCap>0&&<small>Felles time cap · {clock(Math.max(0,sharedCap-Object.values(results).reduce((sum,s)=>sum+(Number(s?.elapsed)||0),0)))} att</small>}<small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
 
   {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Registrer resultat</button></section>:interlude?<TimerInterlude {...transitionProps} stage="Pause mellom delane"><section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
     <span className="wod-classic-kicker">PAUSE MELLOM DELANE</span>
@@ -1224,9 +1228,9 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     timerSettings={timerConfig.timerSettings}
     onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null} onEndPreparedSession={endPreparedInTimer?endWhole:null}
     completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
-    finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
+    finishLabel={sharedCap&&nextBlock?'Buy-in ferdig · start AMRAP':warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
     wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
-  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&!endPreparedInTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&!endPreparedInTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?(sharedCap?'AMRAP startar direkte ved stadfesta buy-in.':'Manuell overgang eller planlagt pause til neste del.'):'Lagre dei separate delresultata etterpå.'}</span></div>
   <FlowConfirmDialog dialog={compositeConfirm.dialog} onClose={compositeConfirm.finish}/>
  </section>
 }

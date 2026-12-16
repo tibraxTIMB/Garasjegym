@@ -6,7 +6,8 @@ export function partWorkOptions(block={}){
  const options=[['solo','Kvar for oss']]
  if(['Chipper','For Time','AMRAP'].includes(block.format)||isEmomFormat(block.format))options.push(['together','Saman · same øvingar'])
  if(block.format==='Chipper')options.push(['share','Fordel arbeidet'])
- if(block.format==='AMRAP')options.push(['turns','Annankvar runde'])
+ if(block.format==='For Time'&&block.shared_cap_seconds)options.push(['buyin_turns','YGIG · byt etter kvar runde'])
+ if(block.format==='AMRAP')options.push(['turns','Annankvar runde'],['free','Del arbeidet fritt'])
  if(isEmomFormat(block.format))options.push(['tracks','To øvingar · byt på tid'],['machine','Éi maskin · byt på tid'])
  if(block.format==='Strength')options.push(['strength','Tren styrke saman'])
  if(block.format==='Eigen økt')options.push(['quality','Øving og roing · byt'],['recovery','Rolig arbeid saman'])
@@ -21,6 +22,8 @@ export function partWorkIntent(block={}){
  if(samspelStrength(s))return 'strength'
  if(samspelQuality(s))return 'quality'
  if(samspelRecovery(s))return 'recovery'
+ if(!s&&block.format==='AMRAP'&&block.collaboration==='free_split')return 'free'
+ if(!s&&block.format==='For Time'&&block.shared_cap_seconds&&block.collaboration==='you_go_i_go')return 'buyin_turns'
  if(block.collaboration==='synchronized')return 'together'
  if(!s&&(!block.participation||block.participation==='individual'))return 'solo'
  return 'legacy'
@@ -31,6 +34,8 @@ export function partWorkPatch(block,intent,count=2){
  const duration=Math.round(Number(block.minutes||0)*60),every=emomIntervalSeconds(block.format,{work_every_seconds:block.emomIntervalSeconds})
  let samspel=null,collaboration='solo'
  if(intent==='together')collaboration='synchronized'
+ if(intent==='free')collaboration='free_split'
+ if(intent==='buyin_turns')collaboration='you_go_i_go'
  if(intent==='share'){samspel={...teamChipperConfig(),team_totals_only:true};collaboration='free_split'}
  if(intent==='turns'){samspel=youGoIGoConfig();collaboration='you_go_i_go'}
  if(intent==='tracks'){samspel=doubleEmomConfig(every,duration);collaboration='parallel'}
