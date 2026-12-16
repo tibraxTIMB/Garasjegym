@@ -54,3 +54,10 @@ export function battleExercises(plan,rounds,personal){
  });
  return [...floor,...ergs].map((x,i)=>({...x,sort_order:i+1}));
 }
+
+// Partner identity is relative to the signed-in athlete, not a fixed starting slot.
+export function battleParticipantName(slot,ownSlot,names={}){
+ if(slot===ownSlot)return 'Deg';
+ if(slot==='A'||slot==='B')return String(names.partner||'').trim()||'Partnar';
+ return String(names[slot]||'').trim()||('Gjest '+(slot==='C'?1:2));
+}
