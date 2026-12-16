@@ -1,0 +1,28 @@
+/* Timer Studio is an opt-in authoring workspace. Never style the existing timer globally. */
+.gg-ts-beta{--ts-line:#526773;--ts-accent:#ffad49;display:grid;gap:12px;max-width:1180px;margin:auto;color:var(--text,#eaf2f4);min-width:0}
+.gg-ts-beta *{box-sizing:border-box;min-width:0}
+.gg-ts-beta h2,.gg-ts-beta h3,.gg-ts-beta p{margin:0}
+.gg-ts-beta button,.gg-ts-beta input,.gg-ts-beta select{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--ts-line);background:#172631;color:#eef5f7;padding:8px 10px}
+.gg-ts-beta button{display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.gg-ts-beta button:disabled{opacity:.45;cursor:not-allowed}
+.gg-ts-beta button.primary-button{background:var(--ts-accent);color:#17212a;border-color:var(--ts-accent);font-weight:800}
+.gg-ts-beta label{display:grid;gap:4px;font-size:.8rem;color:#b4c7cf}
+.gg-ts-beta label>input,.gg-ts-beta label>select{width:100%;font-size:16px}
+.gg-ts-beta small{color:#afc2ca;font-size:.72rem}
+.gg-ts-top,.gg-ts-section-title,.gg-ts-name,.gg-ts-add,.gg-ts-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gg-ts-name label{flex:1}.gg-ts-name>div{display:grid;text-align:right;flex:0 0 auto}.gg-ts-name strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.gg-ts-timeline{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+.gg-ts-beta .gg-ts-part{display:grid;align-content:start;justify-content:stretch;flex:1 0 min(145px,40%);text-align:left;gap:4px;min-height:92px;background:#172631;scroll-snap-align:start}
+.gg-ts-beta .gg-ts-part.active{border:2px solid var(--ts-accent);padding:7px 9px;background:#26333c}
+.gg-ts-part strong{overflow-wrap:anywhere;font-size:.94rem}.gg-ts-part>span{font-size:.75rem}.gg-ts-timebar{height:5px;background:var(--ts-accent);border-radius:3px;max-width:100%}
+.gg-ts-add select{flex:1}.gg-ts-add button{flex:0 0 auto}
+.gg-ts-workspace{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;align-items:start}
+.gg-ts-inspector,.gg-ts-dose{display:grid;gap:9px;background:#101e27;border:1px solid var(--ts-line);padding:12px;border-radius:12px}
+.gg-ts-section-title h3{font-size:1rem}.gg-ts-part-tools{display:flex;gap:4px;flex-wrap:wrap}.gg-ts-part-tools button{width:44px;padding:5px}
+.gg-ts-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gg-ts-time-fields>div{display:grid;align-content:center}
+.gg-ts-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.gg-ts-stations>div{display:grid;gap:3px;border:1px solid #426978;background:#16333f;padding:9px;border-radius:8px}.gg-ts-stations strong{font-size:.86rem;overflow-wrap:anywhere}
+.gg-ts-library{display:grid;gap:8px}.gg-ts-library>div{display:grid;gap:4px;max-height:250px;overflow:auto}.gg-ts-library button{justify-content:space-between;text-align:left}
+.gg-ts-beta .gg-werkstatt-table-wrap{overflow-x:auto;max-width:100%}
+.gg-ts-beta .gg-pc-dose-table{min-width:0;max-width:100%}.gg-ts-beta .gg-pc-dose-table table{width:100%;border-collapse:collapse}.gg-ts-beta .gg-pc-dose-table td,.gg-ts-beta .gg-pc-dose-table th{padding:4px;text-align:left;border-bottom:1px solid #42545d;font-size:.78rem}.gg-ts-beta .gg-pc-dose-field input{min-width:56px;width:100%;padding:4px}.gg-ts-beta .gg-pc-dose-table th[scope=row]{min-width:110px}.gg-ts-beta .gg-pc-dose-table th small{display:block}
+.gg-ts-footer{position:sticky;bottom:0;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:#0d171e;z-index:2}.gg-ts-footer button{flex:1}.gg-ts-entry{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gg-ts-error{color:#ffb5ab}
+@media(max-width:740px){.gg-ts-workspace{grid-template-columns:minmax(0,1fr)}.gg-ts-inspector,.gg-ts-dose{padding:9px}.gg-ts-beta{gap:9px}.gg-ts-top h2{font-size:1.25rem}.gg-ts-beta .gg-ts-part{flex-basis:135px}.gg-ts-footer{flex-wrap:wrap}}
