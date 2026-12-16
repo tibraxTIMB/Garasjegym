@@ -326,7 +326,7 @@ function parseSharedShuttleBuyIn(lines,catalog){
  if(!shuttle||minutes<1||minutes>180||Number(shuttle[1])<1||Number(shuttle[1])>100||Number(shuttle[2])<1)throw Error('Kontroller felles tidsgrense og tal shuttle runs i buy-in.')
  if(!/\b(?:partner|partnar)\b/i.test(lines[a])||!/\b(?:del arbeid(?:et)? fritt|free split)\b/i.test(lines.slice(b).join(' ')))throw Error('Stadfest samarbeidsform i begge delar av buy-in-økta.')
  const rows=[],make=(raw,reps,id,sourceLine,extra={})=>{const candidates=suggestWodExercises(raw,catalog),exercise=uniqueExact(candidates)?.exercise||null;rows.push({name:exercise?.name||raw,rawName:raw,sourceLine,exercise,reps:String(reps),quantity:null,loadKg:null,block_id:id,matched:!!exercise,suggestions:exercise?[]:candidates.map(x=>x.exercise),...extra})}
- make(shuttle[3],1,'a',shuttle[0],{instruction:'Éin shuttle = '+shuttle[2]+' m. Byt etter kvar shuttle.'})
+ make(shuttle[3],'','a',shuttle[0],{quantity:{value:Number(shuttle[1])*Number(shuttle[2]),unit:'m'},instruction:shuttle[1]+' × '+shuttle[2]+' m totalt. Byt etter kvar lengd; stadfest éin gong når alle er ferdige.'})
  const levels={}
  for(const line of lines.slice(b+1)){
   const scale=line.match(/^(RX|Mstr|Xprt)\s*:\s*(\d+(?:[.,]\d+)?)\/(\d+(?:[.,]\d+)?)\s*kg,\s*(\d+)\/(\d+)\s*cm\b/i)
@@ -339,7 +339,7 @@ function parseSharedShuttleBuyIn(lines,catalog){
   if(weight||height)row.importLevels=Object.fromEntries(Object.entries(levels).map(([key,v])=>[key,weight?{loadMode:'kg',loadKg:'',loadKgMen:v.kg[0],loadKgWomen:v.kg[1]}:{heightCm:'',heightCmMen:v.height[0],heightCmWomen:v.height[1]}]))
  }
  const shared={minutes,participation:'partner',participant_count:2,transitionMode:'manual',transitionSeconds:0}
- const blocks=[{...shared,id:'a',title:'Buy-in',format:'For Time',shared_cap_seconds:minutes*60,rounds:Number(shuttle[1]),collaboration:'you_go_i_go',instruction:shuttle[1]+' × '+shuttle[2]+' m. Byt etter kvar '+shuttle[2]+' m. Éin shuttle per runde.',scoreMode:'none'},{...shared,id:'b',title:'AMRAP',format:'AMRAP',collaboration:'free_split',instruction:'Del arbeidet fritt. Skår: rundar + reps.'}]
+ const blocks=[{...shared,id:'a',title:'Buy-in',format:'For Time',shared_cap_seconds:minutes*60,rounds:1,collaboration:'you_go_i_go',instruction:shuttle[1]+' × '+shuttle[2]+' m. Byt etter kvar '+shuttle[2]+' m. Stadfest éin gong etter alle lengdene.',scoreMode:'none'},{...shared,id:'b',title:'AMRAP',format:'AMRAP',collaboration:'free_split',instruction:'Del arbeidet fritt. Skår: rundar + reps.'}]
  const name=cap.index===0&&a===1?'Importert partner-WOD':lines[0].length<=80&&!/^(?:ila|innan|within|time cap|tidsgrense)\b/i.test(lines[0])?lines[0]:'Importert partner-WOD'
  return {name,format:COMPOSITE_FORMAT,minutes,rounds:1,blocks,items:rows,ignored:[],unmatched:rows.filter(x=>!x.matched).map(x=>x.name)}
 }
