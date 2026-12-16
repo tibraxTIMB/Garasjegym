@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {requestTimerAudioMix,SOUND_PACK_PROFILES,SOUND_PACK_SIGNALS,soundPackUrl,playPackSignal,stopPackAudio,generativePackUrls,readAudioPack,setAudioPack} from '../src/lib/trainingAudio.js'
+import {beginTimerCue,readTimerMusicMode,setTimerMusicMode,requestTimerAudioMix,SOUND_PACK_PROFILES,SOUND_PACK_SIGNALS,soundPackUrl,playPackSignal,stopPackAudio,generativePackUrls,readAudioPack,setAudioPack} from '../src/lib/trainingAudio.js'
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8')
 test('30 distinct local WAV paths and three sample-based profiles',()=>{
  const urls=SOUND_PACK_PROFILES.flatMap(p=>SOUND_PACK_SIGNALS.map(s=>soundPackUrl(p,s,'/Garasjegym/')))
@@ -137,4 +137,22 @@ test('timer audio requests ambient mixing only where supported; rejects unsuppor
  const session={type:'auto'};assert.equal(requestTimerAudioMix({audioSession:session}),true);assert.equal(session.type,'ambient');assert.equal(requestTimerAudioMix({audioSession:session}),true);
  assert.equal(requestTimerAudioMix({}),false);assert.equal(requestTimerAudioMix({audioSession:{}}),false);assert.equal(requestTimerAudioMix({get audioSession(){throw Error('denied')}}),false);assert.equal(requestTimerAudioMix({audioSession:{get type(){return 'auto'},set type(_){throw Error('unsupported')}}}),false);
  const source=read('../src/lib/trainingAudio.js');assert.match(source,/requestTimerAudioMix\(\)\s+if\(context.state==='suspended'\)/);assert.doesNotMatch(source,/spotifyRequest|\/me\/player/);
+})
+
+test('notification priority is temporary, overlapping cues release only after the final cue, and fallback is nonexclusive',()=>{
+ const session={type:'auto'},nav={audioSession:session};
+ assert.equal(requestTimerAudioMix(nav,'duck'),true);assert.equal(session.type,'ambient');
+ const a=beginTimerCue(nav,'duck'),b=beginTimerCue(nav,'duck');assert.equal(session.type,'transient');
+ a();a();assert.equal(session.type,'transient');b();assert.equal(session.type,'ambient');
+ const mix=beginTimerCue(nav,'mix');assert.equal(session.type,'ambient');mix();assert.equal(session.type,'ambient');
+ let type='auto';const restricted={audioSession:{get type(){return type},set type(value){if(value==='transient')throw Error('unsupported');type=value}}};
+ const release=beginTimerCue(restricted,'duck');assert.equal(type,'ambient');release();assert.equal(type,'ambient');
+ beginTimerCue({},'duck')();
+ const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
+ assert.equal(readTimerMusicMode(storage),'duck');setTimerMusicMode('mix',storage);assert.equal(readTimerMusicMode(storage),'mix');
+ const source=read('../src/lib/trainingAudio.js');
+ assert.match(source,/source\.onended=\(\)=>\{voice\.release\(\)/);
+ assert.match(source,/finally\{voice\.release\?\.\(\)\}/);
+ assert.match(source,/\['ended','pause','error'\]/);
+ assert.doesNotMatch(source,/spotifyRequest|\/me\/player|transient-solo/);
 })
