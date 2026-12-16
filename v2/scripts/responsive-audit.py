@@ -211,17 +211,24 @@ with sync_playwright() as pw:
             expect(result.locator('[data-result-field="scoreReps"]')).to_have_count(1)
             result.locator('[data-result-field="scoreRounds"]').fill("2")
             result.locator('[data-result-field="scoreReps"]').fill("1")
+            load_panel=result.locator("details.gg-flow-score-load")
+            expect(load_panel).to_have_count(1)
+            assert load_panel.get_attribute("open") is None, "Optional weight entry should be collapsed"
+            load_panel.locator("summary").click()
+            expect(load_panel).to_have_attribute("open","")
             result.get_by_label("Kettlebell Swing arbeidsvekt kg",exact=True).fill("16")
             keypad=page.get_by_role("complementary",name="Garasjegym taltastatur")
             if keypad.is_visible():
                 keypad.get_by_role("button",name="Lukk taltastatur").click()
             result.get_by_role("button",name="60 cm",exact=True).click()
-            result.get_by_text("Endra enkeltsett eller avvik",exact=True).click()
+            result.get_by_text("Juster øvingsresultat",exact=True).click()
             result.get_by_role("button",name="Box Elevated Mountain Climber",exact=True).click()
             expect(page.locator(".gg-result-current")).to_be_visible()
             page.get_by_role("button",name="← Tilbake",exact=True).click()
             expect(result.locator('[data-result-field="scoreRounds"]')).to_have_value("2")
             expect(result.locator('[data-result-field="scoreReps"]')).to_have_value("1")
+            if not result.get_by_label("Box Elevated Mountain Climber høgd cm",exact=True).is_visible():
+                result.locator("details.gg-flow-score-load > summary").click()
             expect(result.get_by_label("Box Elevated Mountain Climber høgd cm",exact=True)).to_have_value("60")
             if result.locator('[data-result-field="confirmEmom"]').is_visible():
                 result.locator('[data-result-field="confirmEmom"]').check()
@@ -657,12 +664,12 @@ with sync_playwright() as pw:
                         assert abs(cell.bounding_box()["height"]-height_before)<1,(w,h,cell.bounding_box())
                         assert cell.locator(".gg-floating-label").is_visible()
                         expect(inline).to_have_value("7")
-                        expect(warm.get_by_role("group",name="Snøggdosering · tastaturpanel")).to_have_count(0)
+                        expect(warm.get_by_role("group",name="Dosering · talpanel")).to_have_count(0)
                         warm.get_by_role("button",name="Bruk eige tastatur",exact=True).tap()
                         rep=warm.locator(".gg-compact-dose-row .gg-compact-cell").filter(has=warm.get_by_text("Reps",exact=True)).first.locator("button")
                         expect(rep).to_be_visible()
                         rep.tap()
-                        panel=warm.get_by_role("group",name="Snøggdosering · tastaturpanel")
+                        panel=warm.get_by_role("group",name="Dosering · talpanel")
                         expect(panel).to_be_visible()
                         pb=panel.bounding_box()
                         assert pb["y"]>=-1 and pb["y"]+pb["height"]<=h+1,(w,h,pb)
@@ -706,7 +713,7 @@ with sync_playwright() as pw:
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==2
                         row=warm.locator(".gg-compact-dose-row").last
-                        dose_button=row.get_by_role("button",name="Detaljar for",exact=False)
+                        dose_button=row.get_by_role("button",name="Juster øving:",exact=False)
                         action_button=row.get_by_role("button",name="Handlingar for",exact=False)
                         for control in (dose_button,action_button):
                             expect(control).to_be_visible()
@@ -851,7 +858,7 @@ with sync_playwright() as pw:
                     bench=page.get_by_role("region",name="Neste handling")
                     bench.wait_for(timeout=15000)
                     assert bench.locator("button.primary-button").count()==1
-                    assign_action=page.get_by_role("button",name="Tildel WOD",exact=True)
+                    assign_action=page.get_by_role("button",name="Tildel økt",exact=True)
                     expect(assign_action).to_have_count(1)
                     expect(assign_action).to_be_visible()
                     assign_action.tap()
@@ -861,7 +868,7 @@ with sync_playwright() as pw:
                     check(page,"pt-workbench-assign",w,h)
                     assign.get_by_role("button",name="Lukk tildeling").tap()
                     assert assign.count()==0
-                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Plan",exact=True).tap()
+                    page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Treningsplan",exact=True).tap()
                     page.locator(".pt-compact-plan").wait_for()
                     page.get_by_role("navigation",name="Oppfølging for Demomedlem").get_by_role("button",name="Oversikt",exact=True).tap()
                     bench.wait_for()
