@@ -742,3 +742,17 @@
 .gg-timer-instruction-popup p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.5}
 .gg-timer-instruction-popup small{color:#b9cbd1}
 .gg-timer-instruction-popup>.secondary-button{min-height:44px;flex-shrink:0}
+
+/* PR plan is visible only in a deliberate strength record test. */
+.gg-pr-live-plan{display:grid;gap:6px;min-width:0;width:100%;max-width:520px;margin-inline:auto;text-align:left}
+.gg-pr-live-plan>header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.gg-pr-live-plan>header strong{font-size:clamp(14px,3.8vw,20px);overflow-wrap:anywhere}
+.gg-pr-live-plan>header span{color:var(--timer-accent,#f0a33a);font-weight:800;font-size:13px}
+.gg-pr-live-plan>small{font-size:11px;color:#b9cbd1}
+.gg-pr-live-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.gg-pr-live-steps li{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0;padding:5px 7px;border:1px solid #53636b;border-radius:7px;background:#19262e;color:#f3f7f8}
+.gg-pr-live-steps li small{font-size:10px;color:#b9cbd1}
+.gg-pr-live-steps li b{font-size:clamp(13px,3.3vw,18px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gg-pr-live-steps li[data-attempt=true]{grid-column:1/-1;border-color:#e0a449;background:#30271b}
+.gg-pr-live-steps li[data-attempt=true] small{color:#ffc080}
+@media(max-height:530px) and (orientation:landscape){.gg-pr-live-plan{gap:3px}.gg-pr-live-steps li{padding:3px 5px}.gg-pr-live-plan>header strong{font-size:14px}}
