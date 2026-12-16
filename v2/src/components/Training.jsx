@@ -433,6 +433,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
     // Never erase an in-progress clock on the initial mount/StrictMode replay.
     if (lastTimerConfigKey.current === timerConfigKey) return
     lastTimerConfigKey.current = timerConfigKey
+    setPlatformCounts({})
     confirmedEmomFinish.current=null
     timerRunStartedAt.current = null
     timerRunBaseElapsed.current = 0
@@ -1828,7 +1829,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setScoreRounds(''); setScoreReps(''); setBlockScores({}); setScoreTime('')
     const schema = wod?.timer_settings?.workout_schema
     const orderedSchemaItems = sortWodItems(getWodSchemaItems(schema))
-    const clearPlannedResults=!!schema?.platform_studio||forResult||wod?.format===COMPOSITE_FORMAT||samspelPairedEmom(samspelConfig(schema))||samspelChipper(samspelConfig(schema))||samspelRelay(samspelConfig(schema))||samspelNoncompetitive(samspelConfig(schema))||samspelClockedEmom(samspelConfig(schema))||samspelStrength(samspelConfig(schema))
+    const clearPlannedResults=forResult||wod?.format===COMPOSITE_FORMAT||!!schema?.platform_studio||samspelPairedEmom(samspelConfig(schema))||samspelChipper(samspelConfig(schema))||samspelRelay(samspelConfig(schema))||samspelNoncompetitive(samspelConfig(schema))||samspelClockedEmom(samspelConfig(schema))||samspelStrength(samspelConfig(schema))
     const selectedLevel=schema?.prescription||'rx'
     if(schema?.library_category==='warmup')orderedSchemaItems.sort((a,b)=>({specific_prep:0,movement_rehearsal:1}[a.warmup_phase||'specific_prep']??0)-({specific_prep:0,movement_rehearsal:1}[b.warmup_phase||'specific_prep']??0))
     if (orderedSchemaItems.length) {
