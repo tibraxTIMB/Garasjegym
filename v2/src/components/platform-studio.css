@@ -8,3 +8,6 @@
 .gg-platform-studio details>select{max-width:100%}
 .gg-platform-live-counter{flex-wrap:wrap}
 .gg-platform-live-counter b{min-width:0;overflow-wrap:anywhere;text-align:center;flex:1 1 1.5em}
+
+/* Beta-only compact phase and catalogue controls. */
+.gg-platform-beta-note{display:grid;gap:4px;border-left:3px solid var(--ps-amber);padding:8px 10px;background:#192c37;border-radius:6px}.gg-platform-phase-type{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.gg-platform-grid button{min-height:108px;padding:8px}.gg-platform-grid button b{color:var(--ps-amber);font-variant-numeric:tabular-nums}.gg-platform-caution{color:#ffc16e!important;border-left:2px solid #ffc16e;padding-left:6px}.gg-platform-picker-actions button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}.gg-platform-picker{display:grid;gap:8px;border:1px solid var(--ps-line);border-radius:8px;padding:8px}.gg-platform-filter{display:flex;flex-wrap:wrap;gap:6px}.gg-platform-search{max-height:300px;overscroll-behavior:contain}.gg-platform-search button span{display:grid;gap:3px;overflow-wrap:anywhere}.gg-platform-space-hint{display:block;margin-top:3px}.gg-platform-live-card header strong{overflow-wrap:anywhere}.gg-platform-live-card[data-idle=true]{opacity:.7}
