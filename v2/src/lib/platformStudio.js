@@ -5,7 +5,7 @@ const integer=(n,min,max)=>Number.isInteger(Number(n))&&String(n).trim()!==''&&N
 export const phaseSeconds=p=>Number(p.rotations)*Number(p.seconds)+(Number(p.rotations)-1)*Number(p.transition)
 export const platformSeconds=p=>p.phases.reduce((sum,x,i)=>sum+phaseSeconds(x)+(i<p.phases.length-1?Number(x.after||0):0),0)
 export function platformIssue(p){
- if(!p||p.version!==1||!String(p.name||'').trim()||!Array.isArray(p.phases)||p.phases.length<1||p.phases.length>8||!integer(p.people,2,8))return 'Gje økta namn, 2–8 deltakarar og 1–8 delar.'
+ if(!p||p.version!==1||!['individual','teams'].includes(p.mode||'individual')||p.mode==='teams'&&Number(p.people)!==4||!String(p.name||'').trim()||!Array.isArray(p.phases)||p.phases.length<1||p.phases.length>8||!integer(p.people,2,8))return 'Gje økta namn, 2–8 deltakarar og 1–8 delar.'
  for(const [i,x] of p.phases.entries()){
   if(!integer(x.seconds,5,3600)||!integer(x.transition,0,300)||!integer(x.after||0,0,600)||!integer(x.rotations,1,16)||!Array.isArray(x.stations)||x.stations.length!==Number(p.people))return 'Del '+(i+1)+': kontroller tid, rotasjonar og ein stasjon per deltakar.'
   for(const s of x.stations){
@@ -27,10 +27,10 @@ export function platformFrame(p,elapsed){
   const remaining=finished?0:between?duration+after-local:swap?cycle-offset:Number(x.seconds)-offset
   const cards=x.stations.map((s,j)=>{
    const interval=['EMOM','Intervall'].includes(s.format),period=Number(s.work)+Number(s.rest),index=interval?Math.floor(offset/period)%s.items.length:0,rest=interval&&offset%period>=Number(s.work)
-   return {...s,index,station:j,athlete:(j-turn+x.stations.length*32)%x.stations.length,nextAthlete:(j-turn-1+x.stations.length*32)%x.stations.length,rest,remaining:finished||between||swap?0:interval?(rest?period-offset%period:Number(s.work)-offset%period):remaining}
+   return {...s,index,station:j,athlete:p.mode==='teams'?((Math.floor(j/2)+turn)%2)*2+j%2:(j-turn+x.stations.length*32)%x.stations.length,nextAthlete:p.mode==='teams'?((Math.floor(j/2)+turn+1)%2)*2+j%2:(j-turn-1+x.stations.length*32)%x.stations.length,rest,remaining:finished||between||swap?0:interval?(rest?period-offset%period:Number(s.work)-offset%period):remaining}
   })
   const edge=offset===0||offset===Number(x.seconds)||cards.some(c=>['EMOM','Intervall'].includes(c.format)&&(offset%(Number(c.work)+Number(c.rest))===0||offset%(Number(c.work)+Number(c.rest))===Number(c.work)))
-  return {phaseIndex:i,phaseName:x.name,turn,turns:Number(x.rotations),remaining,cards,swap,between,finished,phase:finished?'FERDIG':between?'NESTE DEL':swap?'BYTE STASJON':'ARBEID',boundary:t>0&&!finished&&(between?local===duration:swap?offset===Number(x.seconds):edge),signal:between||swap||offset===0?'station':cards.some(c=>c.rest)?'rest':'round'}
+  return {mode:p.mode||'individual',phaseIndex:i,phaseName:x.name,turn,turns:Number(x.rotations),remaining,cards,swap,between,finished,phase:finished?'FERDIG':between?'NESTE DEL':swap?'BYTE STASJON':'ARBEID',boundary:t>0&&!finished&&(between?local===duration:swap?offset===Number(x.seconds):edge),signal:between||swap||offset===0?'station':cards.some(c=>c.rest)?'rest':'round'}
  }
  return null
 }
@@ -40,6 +40,7 @@ export function buildPlatformWod(plan,catalogue){
  const issue=platformIssue(plan);if(issue)throw Error(issue)
  const byId=new Map(catalogue.filter(x=>x.is_active!==false).map(x=>[x.id,x]))
  const p=JSON.parse(JSON.stringify(plan))
+ p.mode=p.mode||'individual'
  const items=[]
  p.phases.forEach((phase,pi)=>phase.stations.forEach((station,si)=>station.items.forEach((item,ii)=>{
   const ex=byId.get(item.exercise_id);if(!ex)throw Error('Øvinga er ikkje lenger aktiv: '+item.exercise_name)
