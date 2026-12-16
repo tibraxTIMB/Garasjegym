@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   review.wait_for(timeout=20000)
   review.get_by_text('Air squat',exact=True).wait_for(timeout=10000)
   assert frame.locator('.gg-live-timer').count()==0
-  review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=15000)
+  review.get_by_role('button',name='Opne timer',exact=True).click(timeout=15000)
   # Optional warmup guidance must not gate the main timer.
   preparation=frame.get_by_role('region',name='Førebu hovudøkta')
   preparation.wait_for(timeout=20000)
@@ -165,7 +165,7 @@ with sync_playwright() as pw:
   frame.get_by_role('button',name='Tilpass økta før start',exact=True).click(timeout=15000)
   review=frame.get_by_role('region',name='Gjennomgang før start',exact=True)
   review.get_by_role('button',name='Scaled',exact=True).click(timeout=10000)
-  review.get_by_role('button',name='Opne treningstimer',exact=True).click(timeout=10000)
+  review.get_by_role('button',name='Opne timer',exact=True).click(timeout=10000)
   timer=frame.locator('.gg-live-timer')
   timer.get_by_role('button',name='Skjul nettlesarfelt – ekte fullskjerm',exact=True).click(timeout=15000)
   child.wait_for_function("Boolean(document.fullscreenElement?.classList.contains('gg-composite-training'))",timeout=10000)
