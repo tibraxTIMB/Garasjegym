@@ -73,9 +73,14 @@ with sync_playwright() as pw:
  assert not snapshot['running'],snapshot
  expect(timer.locator('.gg-manual-action')).to_have_count(0)
  expect(timer.get_by_role('button',name='Angre siste registrering')).to_have_count(0)
- result=button(timer,'Før resultat')
+ result=button(timer,'Registrer resultat')
  expect(result).to_be_visible()
  assert result.bounding_box()['height']>=52
+ result.click()
+ # Standalone AMRAP uses direct result review, with no extra summary step.
+ expect(button(page,'Lagre økt')).to_be_visible()
+ expect(button(page,'Samla oversikt')).to_have_count(0)
+ expect(page.locator('[data-result-field="scoreRounds"]')).to_have_value('2')
  assert not errors,errors
  print('PASS AMRAP variation: optional builder, review, round progression, undo and timeout')
  ctx.close()

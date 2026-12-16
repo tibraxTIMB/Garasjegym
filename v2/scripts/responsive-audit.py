@@ -97,6 +97,42 @@ def open_page(context,path):
     return page,errors
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
+    # Platform Studio: real editor and standard timer, entirely synthetic data.
+    for w,h in [(390,844),(1024,768)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-admin&screen=platform-editor")
+            studio=page.get_by_role("region",name="Plattformstudio")
+            expect(studio).to_be_visible()
+            studio.get_by_label("WOD-namn",exact=True).fill("Audit · fire stasjonar")
+            studio.get_by_label("Stasjonstid (s)",exact=True).fill("120")
+            studio.get_by_label("Byte (s)",exact=True).fill("15")
+            expect(studio.locator(".gg-platform-identity")).to_contain_text("8:45")
+            for i,name in enumerate(["Air squat","Dead hang","Row","Push-up"]):
+                studio.locator(".gg-platform-grid > button").nth(i).click()
+                studio.get_by_placeholder("Namn eller utstyr",exact=True).fill(name)
+                studio.locator(".gg-platform-search").get_by_role("button",name=name,exact=True).click()
+            expect(studio.get_by_role("button",name="Lagra som WOD",exact=True)).to_be_enabled()
+            check(page,"platform-editor",w,h)
+            assert not errors,errors
+            page.close()
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-admin&screen=platform-timer")
+            live=page.get_by_role("region",name="Parallelle plattformstasjonar")
+            expect(live).to_be_visible()
+            expect(live.locator(".gg-platform-live-card")).to_have_count(4)
+            expect(live).to_contain_text("Dead hang")
+            expect(live).to_contain_text("EMOM")
+            expect(live).to_contain_text("Chipper")
+            check(page,"platform-timer",w,h)
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"platform-studio {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     # Calorie Battle: the actual component, not a mock layout. No production writes.
     for w,h in [(320,568),(360,800),(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO")
