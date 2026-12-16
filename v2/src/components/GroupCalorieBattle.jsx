@@ -1,17 +1,20 @@
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
-import {battleProgress,personalFloorRounds,calValue,battleTotals,battleExercises} from '../lib/groupCalorieBattle.js'
+import {battleProgress,personalFloorRounds,calValue,battleTotals,battleExercises,battleParticipantName} from '../lib/groupCalorieBattle.js'
 import './group-calorie-battle.css'
 
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 const labels={bike:'SYKKEL',row:'ROMASKIN'}
-const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{C:'',D:''},scores:['','','',''],personal:{row:'',bike:''},ownRounds:'',swapped:false,retrospective:retro})
-function read(key,retro){try{const x=JSON.parse(localStorage.getItem(key));return x?.events&&x?.personal&&x?.scores?.length===4?x:initial(retro)}catch{return initial(retro)}}
+const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{partner:'',C:'',D:''},scores:['','','',''],personal:{row:'',bike:''},ownRounds:'',swapped:false,retrospective:retro})
+function read(key,retro){try{const x=JSON.parse(localStorage.getItem(key));return x?.events&&x?.personal&&x?.scores?.length===4?{...x,names:{...initial(retro).names,...x.names}}:initial(retro)}catch{return initial(retro)}}
 export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutDate,retrospective=false,classSessionId=null,assignmentId=null,programSessionId=null,onSaved,onCancel}){
  const key='gg:calorie-battle:'+memberId+':'+saveToken
  const [state,setState]=useState(()=>read(key,retrospective))
  const [now,setNow]=useState(Date.now)
  const [error,setError]=useState('')
+ const [members,setMembers]=useState([])
+ const [memberStatus,setMemberStatus]=useState('loading')
+ useEffect(()=>{if(retrospective||state.start!==null)return;let active=true;supabase.from('profiles').select('id,display_name').eq('active',true).eq('membership_status','approved').neq('id',memberId).order('display_name').then(({data,error})=>{if(!active)return;setMembers(error?[]:(data||[]).filter(m=>m.id!==memberId&&m.display_name));setMemberStatus(error?'unavailable':'ready')},()=>{if(active)setMemberStatus('unavailable')});return()=>{active=false}},[memberId,retrospective,state.start])
  const [busy,setBusy]=useState(false)
  const lock=useRef(false)
  const [draftOK,setDraftOK]=useState(true)
@@ -25,7 +28,7 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  useEffect(()=>{if(state.end===null&&(elapsed>=plan.cap_seconds||progress.done))setState(x=>({...x,end:elapsed}))},[state.end,elapsed,progress.done,plan.cap_seconds])
  const own=state.retrospective?(state.ownRounds===''?null:Number(state.ownRounds)):personalFloorRounds(plan,state.events,state.slot)
  const total=battleTotals(state.scores)
- const displayName=slot=>slot===state.slot?'Deg':slot==='A'||slot==='B'?'Partnar':state.names[slot]?.trim()||('Gjest '+(slot==='C'?1:2))
+ const displayName=slot=>battleParticipantName(slot,state.slot,state.names)
  const setField=(k,v)=>setState(x=>({...x,[k]:v}))
  function round(team){
   const stamp=Date.now()
@@ -83,9 +86,22 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
   <header className="gg-cb-head"><div><small>GARASJEGYM · GRUPPETIME</small><h2>{wod.name}</h2></div><button type="button" className="secondary-button" onClick={()=>{const request=document.fullscreenElement?document.exitFullscreen?.():document.querySelector('.gg-cb')?.requestFullscreen?.();request?.catch(()=>setError('Fullskjerm er ikkje tilgjengeleg på denne eininga.'))}} aria-label="Fullskjerm">⛶</button></header>
   {!draftOK&&<p role="alert">Lokal sikring feila. Hald appen open.</p>}
   {!ended&&<div className="gg-cb-clock"><strong>{fmt(elapsed)}</strong><span>MEDGÅTT · CAP {fmt(plan.cap_seconds)}</span></div>}
-  {state.start===null&&!ended&&<div className="gg-cb-setup"><label>Eg startar på<select value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv (A)</option><option value="B">Sykkel (B)</option></select></label>{['C','D'].map((s,i)=><label key={s}>Gjest {i+1} (valfritt namn)<input maxLength={40} value={state.names[s]} placeholder={'Gjest '+(i+1)} onChange={e=>setState(x=>({...x,names:{...x.names,[s]:e.target.value}}))}/></label>)}<small>Gjestene er berre med på denne skjermen, utan konto eller personleg logg.</small><button type="button" className="primary-button" onClick={()=>{const stamp=Date.now();setNow(stamp);setField('start',stamp)}}>Start økta</button><button type="button" className="secondary-button" onClick={onCancel}>Tilbake</button></div>}
+  {state.start===null&&!ended&&<div className="gg-cb-setup">
+    <h3>Fire deltakarar · to lag</h3>
+    <div className="gg-cb-roster">
+      <section className="gg-cb-roster-team team-0" aria-label="Lag 1"><h4>Lag 1</h4>
+        <label>Eg startar på<select value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv · Deg</option><option value="B">Sykkel · Deg</option></select></label>
+        <label>Partnar · {state.slot==='A'?'Sykkel':'Golv'}<input type="text" maxLength={60} value={state.names.partner} placeholder="Namn på partnar" onChange={e=>setState(x=>({...x,names:{...x.names,partner:e.target.value}}))}/></label>
+        {members.length>0&&<label>Vel frå medlemslista<select value="" onChange={e=>{const m=members.find(m=>m.id===e.target.value);if(m)setState(x=>({...x,names:{...x.names,partner:m.display_name}}))}}><option value="">Vel medlem</option>{members.map(m=><option value={m.id} key={m.id}>{m.display_name}</option>)}</select></label>}
+        {memberStatus==='unavailable'&&<small>Medlemslista er ikkje tilgjengeleg. Skriv namnet direkte.</small>}
+      </section>
+      <section className="gg-cb-roster-team team-1" aria-label="Lag 2"><h4>Lag 2</h4>{['C','D'].map((slot,i)=><label key={slot}>{i===0?'Golv':'Romaskin'} · Gjest {i+1}<input maxLength={40} value={state.names[slot]} placeholder={'Gjest '+(i+1)} onChange={e=>setState(x=>({...x,names:{...x.names,[slot]:e.target.value}}))}/></label>)}</section>
+    </div>
+    <small>Namna følgjer deltakarane gjennom alle byte. Berre di eiga økt blir lagra.</small>
+    <button type="button" className="primary-button" disabled={!state.names.partner.trim()} onClick={()=>{const stamp=Date.now();setNow(stamp);setField('start',stamp)}}>Start økta</button><button type="button" className="secondary-button" onClick={onCancel}>Tilbake</button>
+  </div>}
   {awaitingSwap&&<div className="gg-cb-results"><h3>Felles maskinbyte</h3><p>Les av samla CAL før de nullstiller maskinene. Klokka held fram. De kan også notere tala på whiteboard.</p><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{scoreInput(2,'Lag 2 · Roing')}</div><button type="button" className="primary-button" onClick={()=>setField('swapped',true)}>Byt maskin</button></div>}
-  {!ended&&!awaitingSwap&&<div className="gg-cb-live">
+  {!ended&&!awaitingSwap&&state.start!==null&&<div className="gg-cb-live">
    <div className="gg-cb-floor"><h3>Golv · {plan.floor_rounds_per_turn} rundar før byte</h3>{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div>
    <div className="gg-cb-teams">{progress.teams.map((t,i)=><article className={'gg-cb-team team-'+i} key={i}><header><b>LAG {i+1}</b><span>{Math.min(4,t.waiting?t.stage:t.stage+1)}/4</span></header><small>{t.waiting?'AKTIV KVILE':'GOLV'}</small><strong>{displayName(t.floor)}</strong><div className="gg-cb-pips" aria-label={t.within+' fullførte rundar'}>{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><small>{labels[t.machine]}</small><strong>{displayName(t.erg)}</strong><button type="button" className="primary-button" disabled={state.start===null||t.waiting} onClick={()=>round(i)}>{t.waiting?'Hald fram på maskina':'+ Golvrunde'}</button><button type="button" className="secondary-button" disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}>Angre</button><small>Byte: {t.splitSeconds.map(fmt).join(' · ')||'–'}</small></article>)}</div>
   </div>}
