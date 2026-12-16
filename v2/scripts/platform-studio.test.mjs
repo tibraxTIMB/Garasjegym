@@ -25,3 +25,11 @@ test('counter scope is isolated by rotation and exercise, supports undo and cann
  const p=make(),a=counterKey(platformFrame(p,1),1,0),b=counterKey(platformFrame(p,270),1,0)
  let m=updatePlatformCounter({},a,6,10);m=updatePlatformCounter(m,a,6,10);assert.equal(m[a],10);m=updatePlatformCounter(m,a,-20,10);assert.equal(m[a],0);assert.notEqual(a,b);assert.equal(m[b],undefined)
 })
+
+import {readFileSync} from 'node:fs'
+test('shared station counters stay separate from personal results and reset on changed timer',()=>{
+ const source=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8');
+ assert.match(source,/clearPlannedResults=forResult\|\|wod\?\.format===COMPOSITE_FORMAT\|\|!!schema\?\.platform_studio/);
+ assert.match(source,/lastTimerConfigKey\.current = timerConfigKey\s+setPlatformCounts\(\{\}\)/);
+ assert.match(source,/platform_counts_scope:'shared_station_not_personal'/);
+})
