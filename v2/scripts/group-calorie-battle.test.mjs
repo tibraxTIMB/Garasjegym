@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue} from '../src/lib/groupCalorieBattle.js'
+import {battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue,battleParticipantName} from '../src/lib/groupCalorieBattle.js'
 const plan={version:1,mode:'partner_rep_triggered',participant_count:4,floor_turns_per_person:2,turns_per_team:4,cap_seconds:2700,floor_rounds_per_turn:2,teams:[{slots:['A','B'],machines:['bike','row']},{slots:['C','D'],machines:['row','bike']}],floor:[{exercise_id:'f',exercise_name:'Burpee',reps:4}],erg:[{exercise_id:'b',exercise_name:'Bike erg'},{exercise_id:'r',exercise_name:'Row'}]}
 const events=a=>a.map((team,i)=>({team,seconds:i+1}))
 test('asynchronous teams cannot enter the occupied machine',()=>{
@@ -35,4 +35,19 @@ test('valid plan only, no reinterpretation of ordinary timer',()=>{
  assert.equal(battlePlan({}),null)
  assert.equal(battlePlan({group_calorie_battle:plan,items:[...plan.floor,...plan.erg]}).floor.length,1)
  assert.equal(battlePlan({group_calorie_battle:{...plan,version:2},items:[...plan.floor,...plan.erg]}),null)
+})
+
+test('four named athletes retain identity across starting positions and all rotations',()=>{
+ const names={partner:'Brako',C:'Ola',D:'Kari'};
+ for(const own of ['A','B']){
+  const expected=own==='A'?['Deg','Brako','Ola','Kari']:['Brako','Deg','Ola','Kari'];
+  assert.deepEqual(['A','B','C','D'].map(s=>battleParticipantName(s,own,names)),expected);
+  const seq=[0,0,1,1,0,0,1,1,0,0,1,1,0,0,1,1];
+  for(let i=0;i<=seq.length;i++){
+   const p=battleProgress(plan,events(seq.slice(0,i)));
+   assert.deepEqual(p.teams.flatMap(t=>[t.floor,t.erg]).map(s=>battleParticipantName(s,own,names)).sort(),expected.slice().sort());
+  }
+ }
+ assert.equal(battleParticipantName('B','A',{}),'Partnar');
+ assert.equal(battleParticipantName('C','A',{}),'Gjest 1');
 })
