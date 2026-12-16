@@ -898,7 +898,7 @@ export function Timer({ personalYgig=false, personalSynkron=false, freeSplitTarg
         </div>
         <div className="timer-setup-presets"><span>Snøggval:</span><button type="button" onClick={()=>{setWorkSeconds(20);setRestSeconds(10);setRounds(8)}}>20 / 10 · Tabata</button><button type="button" onClick={()=>{setWorkSeconds(40);setRestSeconds(20);setRounds(8)}}>40 / 20</button><button type="button" onClick={()=>{setWorkSeconds(45);setRestSeconds(15);setRounds(6)}}>45 / 15</button><button type="button" onClick={()=>{setWorkSeconds(60);setRestSeconds(30);setRounds(5)}}>60 / 30</button></div>
       </div>}
-      {!prepCountdown&&!pairedEmom&&!samspelClockedEmom(samspel)&&!samspelNoncompetitive(samspel)&&(isCountdown || isEMOM || hasTimeCap) && <div className="timer-setup-section">
+      {!platform&&!prepCountdown&&!pairedEmom&&!samspelClockedEmom(samspel)&&!samspelNoncompetitive(samspel)&&(isCountdown || isEMOM || hasTimeCap) && <div className="timer-setup-section">
         <strong>Varigheit</strong><div className="timer-setup-duration">
           <label>Minutt<input type="number" min="0" max="240" value={Math.floor((durationOverride??target)/60)} onChange={e=>setDurationOverride(Math.max(1,(Math.max(0,Number(e.target.value)||0)*60)+((durationOverride??target)%60)))}/></label>
           <label>Sekund<input type="number" min="0" max="59" value={(durationOverride??target)%60} onChange={e=>setDurationOverride(Math.max(1,Math.floor((durationOverride??target)/60)*60+Math.max(0,Math.min(59,Number(e.target.value)||0))))}/></label>
