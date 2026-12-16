@@ -1,13 +1,22 @@
 // Locally bundled sample-based cues. No runtime network dependency outside the app.
-// Short workout cues must not request exclusive music playback where the browser supports mixing.
-// Audio Session is optional; never fabricate support, change Spotify playback, or seize media controls.
-export function requestTimerAudioMix(nav=globalThis.navigator){
- try{
-  const session=nav?.audioSession
-  if(!session||!('type' in session))return false
-  if(session.type!=='ambient')session.type='ambient'
-  return session.type==='ambient'
- }catch{return false}
+// Request non-exclusive audio. The OS owns actual ducking and volume recovery.
+const cueCounts=new WeakMap()
+const MUSIC_MODE_KEY='garasjegym.timer.music_mode'
+export function readTimerMusicMode(storage=globalThis.localStorage){try{return storage?.getItem(MUSIC_MODE_KEY)==='mix'?'mix':'duck'}catch{return 'duck'}}
+export function setTimerMusicMode(mode,storage=globalThis.localStorage){try{storage?.setItem(MUSIC_MODE_KEY,mode==='mix'?'mix':'duck')}catch{}}
+function audioSession(nav){try{const s=nav?.audioSession;return s&&'type' in s?s:null}catch{return null}}
+function applySessionType(session,type){try{if(!session)return false;if(session.type!==type)session.type=type;return session.type===type}catch{return false}}
+export function requestTimerAudioMix(nav=globalThis.navigator,mode=readTimerMusicMode()){
+ const session=audioSession(nav);if(!session)return false
+ if(mode==='duck'&&(cueCounts.get(session)||0)>0&&applySessionType(session,'transient'))return true
+ return applySessionType(session,'ambient')
+}
+export function beginTimerCue(nav=globalThis.navigator,mode=readTimerMusicMode()){
+ const session=audioSession(nav);if(!session)return ()=>{}
+ cueCounts.set(session,(cueCounts.get(session)||0)+1)
+ requestTimerAudioMix(nav,mode)
+ let released=false
+ return ()=>{if(released)return;released=true;const remaining=Math.max(0,(cueCounts.get(session)||0)-1);if(remaining)cueCounts.set(session,remaining);else cueCounts.delete(session);requestTimerAudioMix(nav,mode)}
 }
 export const SOUND_PACK_VERSION='gazelle-v6'
 export const SOUND_PACK_PROFILES=['pt','personal','group']
@@ -103,26 +112,29 @@ export async function playPackSignal(context,signal,volume,profile,{preview=fals
    parameter.cancelScheduledValues(now);parameter.setValueAtTime(Math.min(parameter.value,level(volume)*.22),now)
    continue
   }
-  try{voice.source.stop()}catch{}
+  try{voice.source.stop()}catch{}finally{voice.release?.()}
   const index=voices.indexOf(voice);if(index>=0)voices.splice(index,1)
  }
  const source=context.createBufferSource(),gain=context.createGain()
  source.buffer=buffer;gain.gain.value=level(volume)*(keepTail&&voices.length?.77:1)
  source.connect(gain);gain.connect(context.destination)
- const voice={source,gain,profile,signal,preview}
+ const voice={source,gain,profile,signal,preview,release:beginTimerCue()}
  voices.push(voice);active.set(context,voices)
- source.onended=()=>{const list=active.get(context);if(list){const index=list.indexOf(voice);if(index>=0)list.splice(index,1);if(!list.length)active.delete(context)}source.disconnect();gain.disconnect()}
- source.start()
+ source.onended=()=>{voice.release();const list=active.get(context);if(list){const index=list.indexOf(voice);if(index>=0)list.splice(index,1);if(!list.length)active.delete(context)}source.disconnect();gain.disconnect()}
+ try{source.start()}catch(e){voice.release();const index=voices.indexOf(voice);if(index>=0)voices.splice(index,1);source.disconnect();gain.disconnect();throw e}
  return true
 }
-let directAudio=null
-export function stopDirectAudio(){if(directAudio){directAudio.pause();directAudio=null}}
-export function stopPackAudio(context){if(!context)return;generations.set(context,(generations.get(context)||0)+1);for(const voice of [...(active.get(context)||[])])try{voice.source.stop()}catch{};active.delete(context)}
+let directAudio=null,directRelease=null
+export function stopDirectAudio(){const audio=directAudio,release=directRelease;directAudio=null;directRelease=null;try{audio?.pause()}finally{release?.()}}
+export function stopPackAudio(context){if(!context)return;generations.set(context,(generations.get(context)||0)+1);for(const voice of [...(active.get(context)||[])])try{voice.source.stop()}catch{}finally{voice.release?.()};active.delete(context)}
 export async function playDirectPackSignal(profile,signal,volume,format=''){
+ if(!level(volume)||profile==='silent')return false
  requestTimerAudioMix()
  stopDirectAudio()
  const audio=new Audio(soundPackUrl(profile,signal,undefined,{format}));directAudio=audio
  audio.volume=level(volume)
- await audio.play()
- return true
+ const release=beginTimerCue();directRelease=release
+ const finish=()=>{release();if(directAudio===audio){directAudio=null;directRelease=null}}
+ for(const event of ['ended','pause','error'])audio.addEventListener(event,finish,{once:true})
+ try{await audio.play();return true}catch(e){finish();throw e}
 }
