@@ -116,7 +116,7 @@ function CalorieBattleFitFixture(){
  const plan={cap_seconds:2700,floor_rounds_per_turn:2,teams:[{slots:['A','B'],machines:['bike','row']},{slots:['C','D'],machines:['row','bike']}],floor,erg:[{exercise_id:'audit-bike',exercise_name:'Bike erg'},{exercise_id:'audit-row',exercise_name:'Row'}]}
  return <GroupCalorieBattle plan={plan} wod={{id:'audit-calorie-battle',name:'NEVER STOP – CALORIE BATTLE'}} memberId="demo-member" saveToken="audit-calorie-battle" workoutDate="2026-12-16" onCancel={()=>{}}/>
 }
-const platformCatalogue=[{id:'audit-air-squat',name:'Air squat',is_active:true},{id:'audit-hang',name:'Dead hang',is_active:true},{id:'audit-row',name:'Row',is_active:true},{id:'audit-push-up',name:'Push-up',is_active:true}]
+const platformCatalogue=[{id:'audit-air-squat',name:'Air squat',equipment:'Kroppsvekt',is_active:true},{id:'audit-hang',name:'Dead hang',equipment:'Pull-up bar',is_active:true},{id:'audit-row',name:'Row',equipment:'Romaskin',is_active:true},{id:'audit-push-up',name:'Push-up',equipment:'Kroppsvekt',is_active:true}]
 function PlatformTimerFixture(){
  const plan={version:1,name:'PLATTFORM · Test',mode:'individual',people:4,phases:[{name:'Styrke',seconds:240,transition:30,after:0,rotations:4,stations:platformCatalogue.map((ex,i)=>({name:['Bein','Grep','Roing','Press'][i],equipment:i===2?'Romaskin':i===1?'Hengestong':'Golv',format:i===0?'EMOM':i===2?'Nedteljing':'Chipper',work:40,rest:20,items:[{exercise_id:ex.id,exercise_name:ex.name,target:10,unit:i===1||i===2?'s':'reps',kg:''}]}))}]}
  const wod=buildPlatformWod(plan,platformCatalogue)
