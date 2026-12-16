@@ -12,6 +12,8 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  const [state,setState]=useState(()=>read(key,retrospective))
  const [now,setNow]=useState(Date.now)
  const [error,setError]=useState('')
+ const [calOpen,setCalOpen]=useState(false)
+ const calDialog=useRef(null)
  const [members,setMembers]=useState([])
  const [memberStatus,setMemberStatus]=useState('loading')
  useEffect(()=>{if(retrospective||state.start!==null)return;let active=true;supabase.from('profiles').select('id,display_name').eq('active',true).eq('membership_status','approved').neq('id',memberId).order('display_name').then(({data,error})=>{if(!active)return;setMembers(error?[]:(data||[]).filter(m=>m.id!==memberId&&m.display_name));setMemberStatus(error?'unavailable':'ready')},()=>{if(active)setMemberStatus('unavailable')});return()=>{active=false}},[memberId,retrospective,state.start])
@@ -25,6 +27,9 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  const progress=battleProgress(plan,state.events)
  const ended=state.end!==null||elapsed>=plan.cap_seconds||progress.done
  const awaitingSwap=progress.phase===1&&!state.swapped&&!ended
+ const live=state.start!==null&&!ended&&!awaitingSwap
+ useEffect(()=>{if(!live)setCalOpen(false)},[live])
+ useEffect(()=>{const dialog=calDialog.current;if(calOpen&&live&&dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close()}},[calOpen,live])
  useEffect(()=>{if(state.end===null&&(elapsed>=plan.cap_seconds||progress.done))setState(x=>({...x,end:elapsed}))},[state.end,elapsed,progress.done,plan.cap_seconds])
  const own=state.retrospective?(state.ownRounds===''?null:Number(state.ownRounds)):personalFloorRounds(plan,state.events,state.slot)
  const total=battleTotals(state.scores)
@@ -82,10 +87,11 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  const disabled=busy||Boolean(state.submitted)
  const personalInput=(m)=> <label className="gg-cb-field" key={m}>Mine CAL · {labels[m]}<input disabled={disabled} type="number" min="0" step="1" inputMode="numeric" placeholder="CAL" value={state.personal[m]} onChange={e=>setState(x=>({...x,personal:{...x.personal,[m]:e.target.value}}))}/></label>
  const scoreInput=(i,caption)=> <label className="gg-cb-field">{caption}<input type="number" inputMode="numeric" min="0" step="1" placeholder="CAL" disabled={disabled} value={state.scores[i]} onChange={e=>setState(x=>({...x,scores:x.scores.map((v,j)=>i===j?e.target.value:v)}))}/></label>
- return <section className="gg-cb">
+ return <section className={'gg-cb'+(state.start!==null&&!ended?' gg-cb--focused':'')+(live?' gg-cb--live':'')}>
   <header className="gg-cb-head"><div><small>GARASJEGYM · GRUPPETIME</small><h2>{wod.name}</h2></div><button type="button" className="secondary-button" onClick={()=>{const request=document.fullscreenElement?document.exitFullscreen?.():document.querySelector('.gg-cb')?.requestFullscreen?.();request?.catch(()=>setError('Fullskjerm er ikkje tilgjengeleg på denne eininga.'))}} aria-label="Fullskjerm">⛶</button></header>
   {!draftOK&&<p role="alert">Lokal sikring feila. Hald appen open.</p>}
-  {!ended&&<div className="gg-cb-clock"><strong>{fmt(elapsed)}</strong><span>MEDGÅTT · CAP {fmt(plan.cap_seconds)}</span></div>}
+  {error&&!ended&&<p role="alert">{error}</p>}
+  {!ended&&<div className="gg-cb-clock"><strong>{fmt(elapsed)}</strong><span>CAP {fmt(plan.cap_seconds)}{state.start!==null?` · FASE ${state.swapped?2:1}/2`:' · KLAR'}</span></div>}
   {state.start===null&&!ended&&<div className="gg-cb-setup">
     <h3>Fire deltakarar · to lag</h3>
     <div className="gg-cb-roster">
@@ -101,11 +107,22 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
     <button type="button" className="primary-button" disabled={!state.names.partner.trim()} onClick={()=>{const stamp=Date.now();setNow(stamp);setField('start',stamp)}}>Start økta</button><button type="button" className="secondary-button" onClick={onCancel}>Tilbake</button>
   </div>}
   {awaitingSwap&&<div className="gg-cb-results"><h3>Felles maskinbyte</h3><p>Les av samla CAL før de nullstiller maskinene. Klokka held fram. De kan også notere tala på whiteboard.</p><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{scoreInput(2,'Lag 2 · Roing')}</div><button type="button" className="primary-button" onClick={()=>setField('swapped',true)}>Byt maskin</button></div>}
-  {!ended&&!awaitingSwap&&state.start!==null&&<div className="gg-cb-live">
-   <div className="gg-cb-floor"><h3>Golv · {plan.floor_rounds_per_turn} rundar før byte</h3>{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div>
-   <div className="gg-cb-teams">{progress.teams.map((t,i)=><article className={'gg-cb-team team-'+i} key={i}><header><b>LAG {i+1}</b><span>{Math.min(4,t.waiting?t.stage:t.stage+1)}/4</span></header><small>{t.waiting?'AKTIV KVILE':'GOLV'}</small><strong>{displayName(t.floor)}</strong><div className="gg-cb-pips" aria-label={t.within+' fullførte rundar'}>{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><small>{labels[t.machine]}</small><strong>{displayName(t.erg)}</strong><button type="button" className="primary-button" disabled={state.start===null||t.waiting} onClick={()=>round(i)}>{t.waiting?'Hald fram på maskina':'+ Golvrunde'}</button><button type="button" className="secondary-button" disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}>Angre</button><small>Byte: {t.splitSeconds.map(fmt).join(' · ')||'–'}</small></article>)}</div>
-  </div>}
-  {!ended&&!awaitingSwap&&state.start!==null&&<><p className="gg-cb-status">{progress.phase===1?'Maskinane er bytte · noter første CAL før nullstilling':progress.teams.some(t=>t.waiting)?'Eitt lag klart · hald fram på eigen ERG fram til felles maskinbyte':'Partnarbyte straks to golvrundar er fullførte'}</p><details><summary>Registrer CAL</summary><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{scoreInput(3,'Lag 2 · Sykkel')}{personalInput('bike')}{personalInput('row')}</div></details><button className="secondary-button" type="button" onClick={()=>{if(window.confirm('Avslutte økta og registrere utført arbeid?'))setField('end',elapsed)}}>Avslutt økta</button></>}
+  {live&&<>
+   <div className="gg-cb-live">
+    <div className="gg-cb-teams">{progress.teams.map((t,i)=><article className={'gg-cb-team team-'+i} key={i} aria-label={'Lag '+(i+1)}>
+      <header><b>LAG {i+1}</b><span>Tur {Math.min(4,t.waiting?t.stage:t.stage+1)}/4</span></header>
+      <div className="gg-cb-role"><small>{t.waiting?'KVILE':'GOLV'}</small><strong>{displayName(t.floor)}</strong></div>
+      <div className="gg-cb-roundprogress"><div className="gg-cb-pips" aria-label={t.within+' fullførte rundar'}>{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><small>{t.waiting?plan.floor_rounds_per_turn:t.within}/{plan.floor_rounds_per_turn}</small></div>
+      <div className="gg-cb-role"><small>{labels[t.machine]}</small><strong>{displayName(t.erg)}</strong></div>
+      <div className="gg-cb-team-actions"><button type="button" className="primary-button" disabled={t.waiting} onClick={()=>round(i)}>{t.waiting?'Vent · ERG':'+ Runde'}</button><button type="button" className="secondary-button" aria-label={'Angre golvrunde lag '+(i+1)} disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}>↶</button></div>
+      <small className="gg-cb-splits" title={t.splitSeconds.map(fmt).join(' · ')}>Byte: {t.splitSeconds.map(fmt).join(' · ')||'–'}</small>
+    </article>)}</div>
+    <div className="gg-cb-floor"><h3>Golvrunde · {plan.floor.reduce((sum,x)=>sum+x.reps,0)} reps</h3><div className="gg-cb-floor-grid">{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div></div>
+   </div>
+   <p className="gg-cb-status">{progress.teams.some(t=>t.waiting)?state.swapped?'Eitt lag ferdig · hald fram på ERG':'Eitt lag klart · vent på felles maskinbyte':state.swapped?'Fase 2 · partnarbyte etter '+plan.floor_rounds_per_turn+' rundar':'Partnarbyte etter '+plan.floor_rounds_per_turn+' rundar'}</p>
+   <div className="gg-cb-live-actions"><button type="button" className="secondary-button" onClick={()=>setCalOpen(true)}>Registrer CAL</button><button type="button" className="secondary-button" onClick={()=>{if(window.confirm('Avslutte økta og registrere utført arbeid?'))setField('end',elapsed)}}>Avslutt</button></div>
+   {calOpen&&<dialog ref={calDialog} className="gg-cb-cal-dialog" aria-label="Registrer CAL" onCancel={()=>setCalOpen(false)}><header><h3>Registrer CAL</h3><button type="button" className="secondary-button" onClick={()=>setCalOpen(false)}>Lukk</button></header><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{scoreInput(3,'Lag 2 · Sykkel')}{personalInput('bike')}{personalInput('row')}</div><button type="button" className="primary-button" onClick={()=>setCalOpen(false)}>Ferdig</button></dialog>}
+  </>}
   {ended&&<div className="gg-cb-results"><h3>Resultat {state.retrospective?'· etterregistrering':'· '+fmt(elapsed)}</h3>
    {state.retrospective?<><label>Mi plassering<select disabled={disabled} value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">A</option><option value="B">B</option></select></label><label>Eigne fullførte golvrundar<input disabled={disabled} type="number" inputMode="numeric" min="0" max={2*plan.floor_rounds_per_turn} value={state.ownRounds} onChange={e=>setField('ownRounds',e.target.value)}/></label></>:<p>Mine golvrundar: {own}/{2*plan.floor_rounds_per_turn} golvrundar stadfesta</p>}
    <div className="gg-cb-score-grid">{['bike','row'].map(personalInput)}</div>
