@@ -58,7 +58,7 @@ import { clampElapsedToTarget, elapsedSecondsFromTimestamp, getFixedSlotTimerSta
 import { getExerciseMeasurementFlags, isErgExercise } from '../lib/exerciseMeasurements.js'
 import {checkPRVictories,hasVictoryCandidate,readPRVictoryAudio,isPRVictorySoundEnabled,setPRVictorySoundEnabled} from '../lib/prVictory.js'
 import {exerciseResultReview} from '../lib/resultReview.js'
-import {mergeCompositeSamspelResults,compositeSamspelConfig,compositeSamspelResults,COMPOSITE_FORMAT, compositeBlockForTimer, compositeTimerConfig, compositeTransitionSeconds, compositeScoredBlocks, plannedFixedEmomSets} from '../lib/compositeWod.js'
+import {mergeCompositeSamspelResults,compositeSamspelConfig,compositeSamspelResults,COMPOSITE_FORMAT, compositeBlockForTimer, compositeTimerConfig, compositeTransitionSeconds, sharedBuyInCap, sharedBuyInRemaining, sharedBuyInCanAdvance, compositeScoredBlocks, plannedFixedEmomSets} from '../lib/compositeWod.js'
 import { exerciseRecordType } from '../lib/prMetrics.js'
 import { deathByTimerState } from '../lib/deathBy.js'
 import { equivalentLibraryWodSource } from '../lib/compositeLibrary.js'
@@ -1100,6 +1100,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const timerWindow={root:fullscreenRoot,focused,setFocused}
  useEffect(()=>{if(stop&&document.fullscreenElement&&document.fullscreenElement===fullscreenRoot.current)document.exitFullscreen?.().catch(()=>{})},[stop])
  const block=blocks[active],nextBlock=blocks[active+1]
+ const sharedCap=sharedBuyInCap(blocks),sharedRemaining=sharedBuyInRemaining(blocks,results,active)
  const warmupHandoff=Boolean(block&&nextBlock&&isWarmupResultBlock(block,schema)&&!isWarmupResultBlock(nextBlock,schema))
  const reportBlock=useCallback(snapshot=>{if(!endedEarly.current)setResults(old=>mergeCompositeSnapshot(old,active,snapshot))},[active])
  const endSession=useCallback(snapshot=>{if(endedEarly.current)return;endedEarly.current=true;setEnded(true);setInterlude(null);if(snapshot)setResults(old=>({...old,[active]:{...old[active],...snapshot}}));setFinishPending(true)},[active])
@@ -1128,8 +1129,10 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
   if(endedEarly.current)return
   setResults(old=>({...old,[active]:{...old[active],...snapshot}}))
   if(active===blocks.length-1)setFinishPending(true)
+  else if(sharedCap){if(sharedBuyInCanAdvance(blocks,snapshot))advance(true);else endSession(snapshot)}
   else beginTransition()
- },[active,blocks.length,beginTransition,onFinish])
+ },[active,blocks,beginTransition,onFinish,sharedCap,advance,endSession])
+ useEffect(()=>{const snap=results[active];if(sharedCap&&active===0&&snap?.hasStarted&&snap.phase==='TIDSGRENSE'&&!endedEarly.current)endSession(snap)},[sharedCap,active,results,endSession])
  // When a countdown finishes naturally, a preset pause begins without another click.
  useEffect(()=>{
   if(endedEarly.current||!block||active===blocks.length-1||interlude||block.transitionMode!=='timed'&&!warmupHandoff&&block.vierkraft_rotation?.active_round!==2)return
@@ -1183,7 +1186,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  // Make sure the last block result reaches the parent before opening result review.
  useEffect(()=>{if(!finishPending)return;onFinish();setFinishPending(false)},[finishPending,onFinish])
  if(!block)return <div className="training-state">Denne WOD-en manglar timerdelar. Kontroller WOD Builder.</div>
- const current=compositeBlockForTimer(block,active)
+ const current=compositeBlockForTimer(sharedCap?{...block,minutes:Math.max(1,sharedRemaining)/60,duration_seconds:Math.max(1,sharedRemaining)}:block,active)
  const skip=!interlude&&skipZuendung(blocks,active,results)
  function completeSkill(status){if(stop||finishPending||finishedSkill.current.has(active))return;finishedSkill.current.add(active);finishPart(skillPracticeResult(current,status))}
  const timerConfig=isSkillPart(current)?null:compositeTimerConfig(current)
@@ -1205,7 +1208,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  const transitionProps={timerWindow,visible,stop,wodName,originLabel,onBackground}
  const endControl=<button type="button" className="secondary-button gg-leonardo-stop" onClick={endWhole}>Avslutt heile økta</button>
  return <section ref={fullscreenRoot} className="gg-composite-training" aria-label="Samansett WOD">
-  <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span><small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
+  <div className={'gg-composite-progress gg-wod-tone-'+cardTone({...current,warm:/oppvarming|warm.?up/i.test(current.title||'')})}><strong>{wodName}</strong><span>Del {compositePartLabel(blocks,active)} · {current.title} · {current.format}</span>{sharedCap>0&&<small>Felles time cap · {clock(Math.max(0,sharedCap-Object.values(results).reduce((sum,s)=>sum+(Number(s?.elapsed)||0),0)))} att</small>}<small>{active<blocks.length-1?'Neste: '+nextTitle+' · '+blocks[active+1].format:'Siste del · avslutt og før resultata'}</small><div className="gg-architect-runtime-parts" aria-label="Delar i økta">{blocks.map((b,i)=><span key={b.id||i} className={'gg-wod-tone-'+cardTone({...b,warm:/oppvarming|warm.?up/i.test(b.title||'')})+(i===active?' current':'')} aria-current={i===active?'step':undefined} title={b.title||b.format}>{compositePartLabel(blocks,i)}</span>)}</div></div>
 
   {ended?<section className="gg-composite-break"><strong>Økta er avslutta</strong><small>Berre utført arbeid skal registrerast.</small><button type="button" className="primary-button" onClick={()=>onFinish()}>Registrer resultat</button></section>:interlude?<TimerInterlude {...transitionProps} stage="Pause mellom delane"><section className="gg-composite-break" aria-label="Pause mellom øktdelar" role="timer">
     <span className="wod-classic-kicker">PAUSE MELLOM DELANE</span>
@@ -1224,9 +1227,9 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
     timerSettings={timerConfig.timerSettings}
     onSnapshot={reportBlock} stop={stop} onFinish={finishPart} onEndSession={active<blocks.length-1?endSession:null} onEndPreparedSession={endPreparedInTimer?endWhole:null}
     completeStatusLabel={nextBlock?isWarmupResultBlock(block,schema)?'OPPVARMINGSDEL FERDIG':'DEL FERDIG':''}
-    finishLabel={warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
+    finishLabel={sharedCap&&nextBlock?'Buy-in ferdig · start AMRAP':warmupHandoff?'Fullfør oppvarming':nextBlock?'Neste del':'Avslutt'}
     wodName={wodName+' · Del '+compositePartLabel(blocks,active)+' · '+current.title} originLabel={current.participation&&current.participation!=='individual'?`${originLabel} · ${formatParticipation(current)}`:originLabel}/>}
-  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&!endPreparedInTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?'Manuell overgang eller planlagt pause til neste del.':'Lagre dei separate delresultata etterpå.'}</span></div>
+  {!ended&&!interlude&&!isSkillPart(current)&&endOutsideTimer&&!endPreparedInTimer&&endControl}<div className="gg-composite-progress-foot"><strong>{current.title}</strong><span>{interlude?'Førehandsinnstilt pause tel ned.':active<blocks.length-1?(sharedCap?'AMRAP startar direkte ved stadfesta buy-in.':'Manuell overgang eller planlagt pause til neste del.'):'Lagre dei separate delresultata etterpå.'}</span></div>
   <FlowConfirmDialog dialog={compositeConfirm.dialog} onClose={compositeConfirm.finish}/>
  </section>
 }
