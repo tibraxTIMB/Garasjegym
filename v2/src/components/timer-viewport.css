@@ -732,3 +732,13 @@
 .gg-live-timer--vierkraft .gg-live-timer__footer{padding-top:3px;gap:3px}.gg-live-timer.gg-live-timer--vierkraft .gg-live-timer__footer .gg-context-dock{gap:4px}.gg-live-timer.gg-live-timer--vierkraft .gg-live-timer__footer .gg-context-dock>button{min-height:44px!important;padding:3px 6px!important;font-size:clamp(12px,2.6vw,18px)!important}.gg-live-timer--vierkraft .gg-live-timer__music-dock{max-height:38px}
 @media(orientation:portrait){.gg-live-timer--vierkraft .gg-live-timer__body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.62fr) minmax(0,1.38fr)}}
 @media(max-height:560px) and (orientation:landscape){.gg-live-timer--vierkraft .gg-live-timer__body{grid-template-columns:minmax(0,.48fr) minmax(0,1.52fr)}.gg-live-timer--vierkraft .gg-live-timer__music-dock{display:none}.gg-live-timer--vierkraft .gg-vierkraft-card>header{font-size:clamp(9px,min(14cqh,6cqw),14px)}.gg-live-timer--vierkraft .gg-vierkraft-moves>div{font-size:clamp(8px,min(14cqh,6cqw),14px);padding:0 2px;gap:2px}.gg-live-timer--vierkraft .gg-vierkraft-moves>div>span:last-child{display:none}.gg-live-timer--vierkraft .gg-vierkraft-card{padding:3px;gap:2px}.gg-live-timer--vierkraft .gg-vierkraft-card[data-own=true]{padding:2px}.gg-live-timer--vierkraft .gg-live-timer__wod-name{max-width:100%}}
+
+/* Compact instruction entry: leave the working area to the clock and movements. */
+.gg-timer-name-line{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0}
+.gg-timer-name-line .gg-live-timer__wod-name{min-width:0;max-width:min(60vw,340px)}
+.gg-live-timer .gg-timer-instruction-toggle{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;color:#e0b477;background:transparent}
+.gg-live-timer .gg-timer-instruction-toggle:focus-visible,.gg-live-timer .gg-timer-instruction-toggle:hover{background:#263942}
+.gg-live-timer .gg-timer-instruction-popup{top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);padding:14px;gap:10px;box-sizing:border-box;overflow:auto}
+.gg-timer-instruction-popup p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.5}
+.gg-timer-instruction-popup small{color:#b9cbd1}
+.gg-timer-instruction-popup>.secondary-button{min-height:44px;flex-shrink:0}
