@@ -97,6 +97,46 @@ def open_page(context,path):
     return page,errors
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
+    # Timer Studio uses the real builder and timer, with the synthetic catalogue.
+    for w,h in [(390,844),(1024,768)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            page,errors=open_page(ctx,"/ui-audit.html?scenario=audit-frontdienst&screen=training")
+            page.get_by_role("button",name=re.compile(r"Timer Studio · beta")).first.click(timeout=15000)
+            studio=page.get_by_role("region",name="Timer Studio beta")
+            expect(studio).to_be_visible()
+            studio.get_by_label("Øktnamn",exact=True).fill("Test · styrkestasjonar")
+            studio.get_by_label("Format for vald del",exact=True).select_option("Stasjonssirkel")
+            studio.get_by_label("Stasjonar",exact=True).select_option("2")
+            studio.get_by_label("Arbeid (sek)",exact=True).fill("45")
+            studio.get_by_label("Byte (sek)",exact=True).fill("15")
+            studio.get_by_label("Rundar",exact=True).fill("2")
+            expect(studio.locator(".gg-ts-name")).to_contain_text("3:45")
+            studio.get_by_role("button",name="Øving",exact=True).click()
+            search=studio.get_by_label("Søk øving i Timer Studio")
+            for name in ["Air squat","Push-up"]:
+                search.fill(name)
+                studio.locator(".gg-ts-library").get_by_role("button",name=re.compile(re.escape(name),re.I)).first.click(timeout=10000)
+            expect(studio.locator(".gg-ts-stations > div")).to_have_count(2)
+            expect(studio.locator(".gg-ts-stations")).to_contain_text("Air squat",ignore_case=True)
+            check(page,"timer-studio-beta",w,h)
+            studio.get_by_role("button",name="Opne timer",exact=True).click()
+            expect(page.locator(".gg-live-timer")).to_be_visible(timeout=15000)
+            expect(page.get_by_role("button",name="Start no",exact=True).first).to_be_visible()
+            expect(page.get_by_role("button",name="Timer Studio · beta",exact=True).first).to_be_visible()
+            page.get_by_role("button",name="Timer Studio · beta",exact=True).first.click()
+            expect(studio).to_be_visible()
+            expect(studio.locator(".gg-ts-stations > div")).to_have_count(2)
+            expect(studio.locator(".gg-ts-name")).to_contain_text("3:45")
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"timer-studio-beta {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     # Calorie Battle: the actual component, not a mock layout. No production writes.
     for w,h in [(320,568),(360,800),(390,844),(844,390),(768,1024),(1024,768),(1440,900)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,is_mobile=w<600,device_scale_factor=1,locale="nn-NO")
