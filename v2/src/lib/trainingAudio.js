@@ -1,4 +1,14 @@
 // Locally bundled sample-based cues. No runtime network dependency outside the app.
+// Short workout cues must not request exclusive music playback where the browser supports mixing.
+// Audio Session is optional; never fabricate support, change Spotify playback, or seize media controls.
+export function requestTimerAudioMix(nav=globalThis.navigator){
+ try{
+  const session=nav?.audioSession
+  if(!session||!('type' in session))return false
+  if(session.type!=='ambient')session.type='ambient'
+  return session.type==='ambient'
+ }catch{return false}
+}
 export const SOUND_PACK_VERSION='gazelle-v6'
 export const SOUND_PACK_PROFILES=['pt','personal','group']
 export const SOUND_PACK_SIGNALS=['tick-3','tick-2','tick-1','start','round','rest','station','finish','registered','pr']
@@ -63,6 +73,7 @@ async function getBuffer(context,url){
 }
 export async function unlockSoundPack(context,profile){
  if(!context)throw Error('Web Audio er ikkje tilgjengeleg')
+ requestTimerAudioMix()
  if(context.state==='suspended')await context.resume()
  if(context.state!=='running')throw Error('Lydmotoren er '+context.state)
  await Promise.all((readAudioPack()==='generative'?generativePackUrls(profile):SOUND_PACK_SIGNALS.map(s=>soundPackUrl(profile,s))).map(url=>getBuffer(context,url)))
@@ -71,6 +82,7 @@ const level=v=>Math.min(1,Math.max(0,Number(v)/100||0))
 export async function playPackSignal(context,signal,volume,profile,{preview=false,format=''}={}){
  if(!level(volume)||profile==='silent')return false
  if(!context)throw Error('Web Audio er ikkje tilgjengeleg')
+ requestTimerAudioMix()
  const requested=Date.now(),generation=(generations.get(context)||0)+1
  generations.set(context,generation)
  if(context.state==='suspended')await context.resume()
@@ -107,6 +119,7 @@ let directAudio=null
 export function stopDirectAudio(){if(directAudio){directAudio.pause();directAudio=null}}
 export function stopPackAudio(context){if(!context)return;generations.set(context,(generations.get(context)||0)+1);for(const voice of [...(active.get(context)||[])])try{voice.source.stop()}catch{};active.delete(context)}
 export async function playDirectPackSignal(profile,signal,volume,format=''){
+ requestTimerAudioMix()
  stopDirectAudio()
  const audio=new Audio(soundPackUrl(profile,signal,undefined,{format}));directAudio=audio
  audio.volume=level(volume)
