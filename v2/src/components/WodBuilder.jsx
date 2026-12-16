@@ -687,7 +687,8 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     else if(quantity.unit==='min')dose.durationSeconds=String(quantity.value*60)
    }
    item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,existing])=>[level,level==='rx'?dose:{...existing,reps:item.reps,...(quantity?.unit==='m'?{distanceMeters:String(quantity.value)}:{}),...(quantity?.unit==='s'?{durationSeconds:String(quantity.value)}:{}),...(quantity?.unit==='min'?{durationSeconds:String(quantity.value*60)}:{}),...(quantity?.unit==='cal'?{calories:String(quantity.value)}:{})}]))
-   item.coachNote=row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg – stadfest belastning per nivå.':''
+   if(row.importLevels)item.levels=Object.fromEntries(Object.entries(item.levels).map(([key,existing])=>[key,{...existing,...(row.importLevels[key]||{})}]))
+   item.coachNote=row.instruction||(row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg – stadfest belastning per nivå.':'')
    if(parsed.warmupPreset){item.warmup_phase=row.warmup_phase;item.sideMode=row.sideMode||'';item.coachNote=row.coachNote||'';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',instruction:row.coachNote||''}]))}
    return item
   })

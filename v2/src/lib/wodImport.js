@@ -28,6 +28,7 @@ const aliases=[
  ['squat','squats','kneboy','knebøy'],
  ['wall ball','wall balls','wall ball shot','wall ball shots','wallball','wallballs'],
  ['thruster','thrusters'],['burpee','burpees'],
+ ['burpee over bar','burpees over bar','burpee over barbell','bar facing burpee','bar facing burpees'],['box jump over','box jump overs'],['shuttle run','shuttle runs'],
  ['deadlift','deadlifts','markloft','markløft'],
  ['box jump','box jumps','bokshopp','kassehopp'],
  ['double under','double unders','doubleunders','dobbelthopp','du'],
@@ -314,6 +315,34 @@ function parseStructuredComposite(lines, catalog) {
  return {name,format:COMPOSITE_FORMAT,minutes:blocks.reduce((sum,x)=>sum+x.minutes,0),rounds:1,blocks,items,ignored:[],notes:'Importert kjeldetekst:\n'+lines.join('\n'),unmatched:items.filter(x=>!x.matched).map(x=>x.name)}
 }
 
+// Recognize a shared-cap shuttle buy-in followed by a free-split AMRAP.
+// Never interpret the two blocks as two independent 25-minute clocks.
+function parseSharedShuttleBuyIn(lines,catalog){
+ const a=lines.findIndex(l=>/\bbuy[- ]?in\b/i.test(l)),b=lines.findIndex((l,i)=>i>a&&/^(?:del\s+)?B[.:–-]?\s*AMRAP\b/i.test(l))
+ if(a<0||b<0)return null
+ const cap=lines.slice(0,a).join(' ').match(/(?:\b(?:ila\.?|innan|within|time cap|tidsgrense)\s*:?\s*)(\d{1,3})\s*(?:['’′]|min(?:utt|utes?)?)/i)
+ if(!cap)return null
+ const minutes=Number(cap[1]),shuttle=lines.slice(a+1,b).map(l=>l.match(/^(\d{1,3})\s*[x×]\s*(\d{1,4})\s*m\s+(shuttle runs?)\b/i)).find(Boolean)
+ if(!shuttle||minutes<1||minutes>180||Number(shuttle[1])<1||Number(shuttle[1])>100||Number(shuttle[2])<1)throw Error('Kontroller felles tidsgrense og tal shuttle runs i buy-in.')
+ if(!/\b(?:partner|partnar)\b/i.test(lines[a])||!/\b(?:del arbeid(?:et)? fritt|free split)\b/i.test(lines.slice(b).join(' ')))throw Error('Stadfest samarbeidsform i begge delar av buy-in-økta.')
+ const rows=[],make=(raw,reps,id,sourceLine,extra={})=>{const candidates=suggestWodExercises(raw,catalog),exercise=uniqueExact(candidates)?.exercise||null;rows.push({name:exercise?.name||raw,rawName:raw,sourceLine,exercise,reps:String(reps),quantity:null,loadKg:null,block_id:id,matched:!!exercise,suggestions:exercise?[]:candidates.map(x=>x.exercise),...extra})}
+ make(shuttle[3],1,'a',shuttle[0],{instruction:'Éin shuttle = '+shuttle[2]+' m. Byt etter kvar shuttle.'})
+ const levels={}
+ for(const line of lines.slice(b+1)){
+  const scale=line.match(/^(RX|Mstr|Xprt)\s*:\s*(\d+(?:[.,]\d+)?)\/(\d+(?:[.,]\d+)?)\s*kg,\s*(\d+)\/(\d+)\s*cm\b/i)
+  if(scale){const key={rx:'rx',mstr:'scaled',xprt:'foundation'}[scale[1].toLowerCase()];levels[key]={kg:[scale[2].replace(',','.'),scale[3].replace(',','.')],height:[scale[4],scale[5]]};continue}
+  const m=line.match(/^(\d{1,3})\s+([\p{L}][\p{L} -]+)$/u);if(m)make(m[2].trim(),m[1],'b',line)
+ }
+ if(rows.length<2)throw Error('AMRAP manglar øvingar.')
+ for(const row of rows.filter(r=>r.block_id==='b')){
+  const weight=/^(?:thrusters?|push\s*press)$/i.test(row.rawName),height=/^box jump overs?$/i.test(row.rawName)
+  if(weight||height)row.importLevels=Object.fromEntries(Object.entries(levels).map(([key,v])=>[key,weight?{loadMode:'kg',loadKg:'',loadKgMen:v.kg[0],loadKgWomen:v.kg[1]}:{heightCm:'',heightCmMen:v.height[0],heightCmWomen:v.height[1]}]))
+ }
+ const shared={minutes,participation:'partner',participant_count:2,transitionMode:'manual',transitionSeconds:0}
+ const blocks=[{...shared,id:'a',title:'Buy-in',format:'For Time',shared_cap_seconds:minutes*60,rounds:Number(shuttle[1]),collaboration:'you_go_i_go',instruction:shuttle[1]+' × '+shuttle[2]+' m. Byt etter kvar '+shuttle[2]+' m. Éin shuttle per runde.',scoreMode:'none'},{...shared,id:'b',title:'AMRAP',format:'AMRAP',collaboration:'free_split',instruction:'Del arbeidet fritt. Skår: rundar + reps.'}]
+ const name=cap.index===0&&a===1?'Importert partner-WOD':lines[0].length<=80&&!/^(?:ila|innan|within|time cap|tidsgrense)\b/i.test(lines[0])?lines[0]:'Importert partner-WOD'
+ return {name,format:COMPOSITE_FORMAT,minutes,rounds:1,blocks,items:rows,ignored:[],unmatched:rows.filter(x=>!x.matched).map(x=>x.name)}
+}
 export function parseWodImport(source,exerciseCatalog=[]){
  const lines=[]
  for(const line of String(source||'').split(/\r?\n/).map(line=>line.replace(/[•·]/g,' ').trim()).filter(Boolean)){
@@ -321,6 +350,8 @@ export function parseWodImport(source,exerciseCatalog=[]){
   else lines.push(line)
  }
  if(!lines.length)throw new Error('Lim inn WOD-tekst eller last opp ei tekstfil først.')
+ const shared=parseSharedShuttleBuyIn(lines,exerciseCatalog)
+ if(shared)return annotateImportGroups(shared,lines,source)
  const structured=parseGeneralComposite(lines,exerciseCatalog)
  if(structured)return annotateImportGroups(structured,lines,source)
  const composite=parseStructuredComposite(lines,exerciseCatalog)
