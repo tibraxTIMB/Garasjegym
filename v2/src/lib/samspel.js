@@ -487,7 +487,7 @@ export function samspelTemplateName(s){
 }
 export function samspelTemplateChoice(key,{format,interval=60,duration=600,composite=false}={}){
  if(!samspelTemplateOptions(format,{composite}).some(([id])=>id===key))return null
- const factories={legacy:()=>({version:2,mode:'parallel_round_swap',task:'row',metric:'distance',participant_count:2}),relay:youGoIGoConfig,chipper:teamChipperConfig,quality:qualityRowConfig,recovery:activeRecoveryConfig,emom:()=>engineSwapConfig(interval,duration),double_emom:()=>doubleEmomConfig(interval,duration),paired_emom:()=>pairedEmomConfig(interval,duration),strength:ironTwinsConfig}
+ const factories={legacy:()=>({version:2,mode:'parallel_round_swap',task:'row',metric:'distance',participant_count:2}),relay:youGoIGoConfig,chipper:teamChipperConfig,quality:()=>qualityRowConfig(duration/60),recovery:()=>activeRecoveryConfig(duration/60),emom:()=>engineSwapConfig(interval,duration),double_emom:()=>doubleEmomConfig(interval,duration),paired_emom:()=>pairedEmomConfig(interval,duration),strength:ironTwinsConfig}
  const config=factories[key]()
  return {config,name:samspelTemplateName(config),format:['quality','recovery'].includes(key)?'Eigen økt':format,collaboration:['relay','paired_emom'].includes(key)?'you_go_i_go':key==='chipper'?'free_split':'parallel'}
 }

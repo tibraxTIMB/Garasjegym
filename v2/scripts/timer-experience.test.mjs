@@ -144,3 +144,13 @@ test('part instructions are available on demand instead of occupying the live ex
  assert.doesNotMatch(timer,/liveInstruction&&<div className="gg-live-instruction"/)
  assert.match(css,/\.gg-live-timer \.gg-timer-instruction-popup\{[^}]*overflow:auto/)
 })
+
+
+test('shared clock remains authoritative in both timer views',()=>{
+ const timer=source('../src/components/Training.jsx')
+ assert.match(timer,/sharedClock\?defaultTarget/)
+ assert.match(timer,/sharedClock=\{sharedCap>0\}/)
+ assert.match(timer,/Felles tidsramme er låst til WOD-oppsettet/)
+ assert.match(timer,/!sharedClock&&!hasStarted&&countdownDeadline===null&&!platform/)
+ assert.match(timer,/shared_buyin_single_confirm&&!guidedReps\?'BUY-IN FERDIG'/)
+})

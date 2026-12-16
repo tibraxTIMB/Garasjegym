@@ -609,3 +609,17 @@ test('Finis Terrae shared cap: 40 shuttle runs then 150-rep AMRAP with exact rem
  assert.equal(sharedBuyInCap(blocks),1500);assert.equal(compositeTotalSeconds(blocks),1500);assert.equal(sharedBuyInRemaining(blocks,{},0),1500);assert.equal(sharedBuyInRemaining(blocks,{0:{elapsed:240}},1),1260);assert.equal(sharedBuyInRemaining(blocks,{0:{elapsed:1500}},1),0);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:40,chipper_all_goals_confirmed:false}),true);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:39}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'TIDSGRENSE',elapsed:1500}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'AVBROTEN',elapsed:240}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:40,guided_rep_total:40,guided_rep_count:39}),false);
  const b=compositeTimerConfig({...blocks[1],minutes:sharedBuyInRemaining(blocks,{0:{elapsed:240}},1)/60});assert.equal(b.timerSettings.duration_seconds,1260);assert.equal(b.timerSettings.workout_schema.time_cap_seconds,1260);assert.equal(b.timerSettings.workout_schema.wod_engine.collaboration,'free_split');assert.equal(b.timerSettings.workout_schema.items.reduce((n,i)=>n+i.reps,0),150);assert.equal(sharedBuyInCap([{...blocks[0],transitionMode:'timed'},blocks[1]]),0)
 })
+
+
+test('single-confirm buy-in preserves old turn-by-turn workouts and uses one lap for a total target',()=>{
+ const a={id:'a',format:'For Time',minutes:25,rounds:1,shared_cap_seconds:1500,collaboration:'you_go_i_go',participation:'partner',participant_count:2,items:[{exercise_name:'Shuttle Run',meters:880}]},b={id:'b',format:'AMRAP',minutes:25,items:[{exercise_name:'Sit-up',reps:10}]}
+ const timer=compositeTimerConfig(a).timerSettings.workout_schema
+ assert.equal(timer.planned_for_time_rounds,1)
+ assert.equal(timer.shared_buyin_single_confirm,true)
+ assert.equal(sharedBuyInCanAdvance([a,b],{phase:'FERDIG',elapsed:120,roundsCompleted:0}),false)
+ assert.equal(sharedBuyInCanAdvance([a,b],{phase:'FERDIG',elapsed:120,roundsCompleted:1}),true)
+ assert.equal(sharedBuyInRemaining([a,b],{0:{elapsed:120}},1),1380)
+ const old=compositeTimerConfig({...a,rounds:40}).timerSettings.workout_schema
+ assert.equal(old.shared_buyin_turns,40)
+ assert.equal(old.shared_buyin_single_confirm,undefined)
+})

@@ -8,10 +8,10 @@ export const PARTICIPATION_MODES = Object.freeze([
 
 export const COLLABORATION_MODES = Object.freeze([
   { value: 'solo', label: 'Individuell gjennomføring' },
-  { value: 'free_split', label: 'Del arbeidet fritt' },
-  { value: 'you_go_i_go', label: 'You go – I go' },
-  { value: 'alternate', label: 'Annankvar / vekselvis' },
-  { value: 'synchronized', label: 'Synkroniserte repetisjonar' },
+  { value: 'free_split', label: 'Free Split · del arbeidet fritt' },
+  { value: 'you_go_i_go', label: 'YGIG · arbeid etter tur' },
+  { value: 'alternate', label: 'Annankvar · eldre oppsett' },
+  { value: 'synchronized', label: 'Synkron · samtidig' },
   { value: 'parallel', label: 'Parallelt arbeid' },
 ]);
 

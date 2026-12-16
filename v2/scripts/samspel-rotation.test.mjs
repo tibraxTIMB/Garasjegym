@@ -366,3 +366,10 @@ assert.equal(pairedEmomClock(front,1080).finished,true)
 assert.equal(pairedEmomClock(front,1080).next,null)
 assert.equal(pairedEmomClock(front,1080).remaining,0)
 assert.equal(pairedEmomClock(front,2000).elapsed,1080)
+
+import {partWorkPatch} from '../src/lib/partWorkIntent.js'
+assert.equal(partWorkPatch({format:'Eigen økt',minutes:10},'quality').samspel.duration_seconds,600)
+assert.equal(partWorkPatch({format:'Eigen økt',minutes:12.5},'recovery',4).samspel.duration_seconds,750)
+assert.equal(samspelTemplateChoice('quality',{format:'AMRAP',duration:420}).config.duration_seconds,420)
+assert.equal(samspelTemplateChoice('recovery',{format:'Eigen økt',duration:750}).config.duration_seconds,750)
+assert.equal(partWorkPatch({format:'For Time',minutes:25,shared_cap_seconds:1500},'buyin_turns').scoreMode,'none')
