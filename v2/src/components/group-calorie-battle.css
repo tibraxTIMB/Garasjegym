@@ -6,3 +6,45 @@
 .gg-cb-roster-team.team-1{background:#4a302b;border-color:#806059}.gg-cb-roster-team h4{margin:0;font-size:1rem;color:#fff}
 .gg-cb-roster-team label{font-size:.78rem}.gg-cb-roster-team input,.gg-cb-roster-team select{min-height:44px;padding:7px;font-size:16px;max-width:100%}.gg-cb-setup>button{width:100%}
 @media(max-width:360px){.gg-cb-roster-team{padding:8px}.gg-cb-roster{gap:6px}}
+
+/* Match the actual timer's viewport ownership. Keep all live controls visible. */
+.gg-cb.gg-cb--focused{position:fixed!important;inset:0!important;z-index:2147483000!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;max-width:none!important;max-height:100dvh!important;margin:0!important;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;border:0!important;border-radius:0!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-content:start;background:#0d171e;gap:8px}
+.gg-cb--focused .gg-cb-head{min-height:44px;gap:8px}
+.gg-cb--focused .gg-cb-head small{font-size:10px;line-height:1.2;letter-spacing:.07em}
+.gg-cb--focused .gg-cb-head h2{font-size:clamp(13px,3.6vw,20px);line-height:1.18;overflow-wrap:anywhere}
+.gg-cb--focused .gg-cb-head>button{flex:0 0 44px;width:44px;min-height:44px;padding:0}
+.gg-cb--focused .gg-cb-clock{gap:2px}
+.gg-cb--focused .gg-cb-clock strong{font-size:clamp(52px,12dvh,104px);line-height:1;font-variant-numeric:tabular-nums}
+.gg-cb--focused .gg-cb-clock span{font-size:12px;line-height:1.2;letter-spacing:.04em}
+.gg-cb--live .gg-cb-live{grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.gg-cb--live .gg-cb-teams{gap:8px;align-items:stretch}
+.gg-cb--live .gg-cb-team{padding:9px;gap:5px;border-radius:10px}
+.gg-cb--live .gg-cb-team header{align-items:center;font-size:14px;line-height:1.2}
+.gg-cb--live .gg-cb-team header span{font-size:12px;white-space:nowrap}
+.gg-cb--live .gg-cb-role{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;align-items:start}
+.gg-cb--live .gg-cb-role small{font-size:10px;line-height:1.1;letter-spacing:.04em}
+.gg-cb--live .gg-cb-role strong{font-size:clamp(16px,4.5vw,28px);line-height:1.15;overflow-wrap:anywhere}
+.gg-cb--live .gg-cb-roundprogress{display:flex;align-items:center;gap:6px}
+.gg-cb--live .gg-cb-pips{flex:1;gap:4px}
+.gg-cb--live .gg-cb-roundprogress small{font-size:11px;line-height:1}
+.gg-cb--live .gg-cb-team-actions{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px}
+.gg-cb--live .gg-cb-team-actions button{min-height:44px!important;height:auto;padding:4px!important;font-size:13px;line-height:1.15}
+.gg-cb--live .gg-cb-team-actions button:last-child{font-size:23px}
+.gg-cb--live .gg-cb-splits{font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+.gg-cb--live .gg-cb-floor{padding:9px;gap:6px;border-radius:10px}
+.gg-cb--live .gg-cb-floor h3{font-size:13px;line-height:1.2}
+.gg-cb--live .gg-cb-floor>.gg-cb-floor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px;align-items:start}
+.gg-cb--live .gg-cb-floor-grid>div{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:baseline;gap:4px;font-size:13px;line-height:1.2}
+.gg-cb--live .gg-cb-floor-grid b{font-size:16px;line-height:1.1}
+.gg-cb--live .gg-cb-floor-grid span{overflow-wrap:anywhere}
+.gg-cb--live .gg-cb-status{padding:5px 8px;font-size:12px;line-height:1.25}
+.gg-cb-live-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gg-cb-live-actions button{min-height:44px!important;padding:5px!important;font-size:14px;line-height:1.2}
+.gg-cb-cal-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;background:#17252e;color:#e9f0f3;border:1px solid #647b89;border-radius:12px;padding:14px}
+.gg-cb-cal-dialog[open]{display:grid;gap:12px}
+.gg-cb-cal-dialog::backdrop{background:rgba(0,0,0,.76)}
+.gg-cb-cal-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gg-cb-cal-dialog button{min-height:44px}
+@media(min-width:760px){.gg-cb--live .gg-cb-live{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}.gg-cb--live .gg-cb-team{padding:14px;gap:8px}.gg-cb--live .gg-cb-floor-grid>div{font-size:clamp(15px,2vw,24px);grid-template-columns:30px 1fr}.gg-cb--live .gg-cb-floor-grid b{font-size:1.25em}.gg-cb--live .gg-cb-floor-grid{gap:12px!important}.gg-cb--live .gg-cb-team-actions button{font-size:17px;min-height:52px!important}}
+@media(max-height:600px) and (orientation:portrait){.gg-cb.gg-cb--focused{gap:5px!important;padding:6px 8px!important}.gg-cb--focused .gg-cb-clock strong{font-size:52px}.gg-cb--live .gg-cb-live,.gg-cb--live .gg-cb-teams{gap:5px}.gg-cb--live .gg-cb-team{padding:7px;gap:4px}.gg-cb--live .gg-cb-floor{padding:7px;gap:4px}.gg-cb--live .gg-cb-floor-grid>div{font-size:12px}.gg-cb--live .gg-cb-floor-grid b{font-size:14px}}
+@media(max-height:500px) and (orientation:landscape){.gg-cb.gg-cb--live{grid-template-columns:minmax(0,1fr) minmax(0,.55fr);gap:6px!important;padding:6px 10px!important}.gg-cb--live .gg-cb-head{grid-column:1}.gg-cb--live .gg-cb-clock{grid-column:2;grid-row:1;align-self:center}.gg-cb--live .gg-cb-clock strong{font-size:44px}.gg-cb--live .gg-cb-live,.gg-cb--live .gg-cb-status,.gg-cb--live .gg-cb-live-actions{grid-column:1/-1}.gg-cb--live .gg-cb-live{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px}.gg-cb--live .gg-cb-team{padding:7px;gap:3px}.gg-cb--live .gg-cb-role strong{font-size:17px}.gg-cb--live .gg-cb-team-actions button{min-height:44px!important;font-size:13px}.gg-cb--live .gg-cb-floor{padding:7px}.gg-cb--live .gg-cb-floor-grid>div{font-size:12px;grid-template-columns:20px 1fr}.gg-cb--live .gg-cb-floor-grid b{font-size:15px}.gg-cb--live .gg-cb-floor-grid{gap:6px!important}}
