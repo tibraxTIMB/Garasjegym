@@ -21,9 +21,9 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
     {item.instructor_id&&<span><UserRound size={16} aria-hidden="true"/>{instructor}</span>}
    </div>
    {item.cancelled_at&&<p className="auth-error" role="status">Gruppetimen er avlyst. {item.cancellation_note||''}</p>}
-   {!item.published&&!item.cancelled_at&&<p className="booking-draft">Utkast · ikkje synleg for medlemmar</p>}
+   {!item.published&&!item.cancelled_at&&<p className="booking-draft">Kladd · ikkje synleg for medlemmar</p>}
    {item.description&&<p className="gg-group-description">{item.description}</p>}
-   {(program.length>0||textProgram.length>0)&&<section className="gg-group-program" aria-label="Program for timen">
+   {(program.length>0||textProgram.length>0)&&<section className="gg-group-program" aria-label="Økta">
     <h4><ClipboardList size={16} aria-hidden="true"/> Program for timen</h4>
     {program.map(w=><button type="button" className="gg-group-wod-link" key={w.id} onClick={()=>onOpenWod?.(w.id,live?.id||finishedSession?.id||null)} aria-label={'Opne WOD-kortet: '+w.name}>
      <Dumbbell size={18} aria-hidden="true"/><span><strong>{w.name}</strong><small>{w.format}{w.duration_minutes?' · '+w.duration_minutes+' min':''}</small></span><ChevronRight size={17} aria-hidden="true"/>
@@ -32,14 +32,15 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
      {textProgram.map(([label,text])=><div className="gg-group-program-part" key={label}><strong>{label}</strong><p>{text}</p></div>)}
     </details>}
    </section>}
-   {live&&<p className="gg-group-live" role="status"><Radio size={15} aria-hidden="true"/> Fellesøkta er {live.status==='paused'?'pausa':'i gang'}</p>}
-   {!live&&finishedSession&&<p className="gg-group-live"><Radio size={15} aria-hidden="true"/> Siste fellesøkt er avslutta</p>}
+   {live&&<p className="gg-group-live" role="status"><Radio size={15} aria-hidden="true"/> Gruppetimen er {live.status==='paused'?'pausa':'i gang'}</p>}
+   {!live&&finishedSession&&<p className="gg-group-live"><Radio size={15} aria-hidden="true"/> Gruppetimen er avslutta</p>}
    {feedback&&<p className={feedback.error?'auth-error':'auth-message'} role={feedback.error?'alert':'status'}>{feedback.error||feedback.notice}</p>}
    {!item.cancelled_at&&<div className="gg-group-booking">
     {!bookingKnown?<span role="status">Påmeldingsstatus ukjend</span>:booking?<><span className="booking-confirmed">{selfStatus}</span><button type="button" className="secondary-button" disabled={busy===item.id} onClick={onCancelBooking}>Meld deg av</button></>
     :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount!=null&&attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
    </div>}
    {(!bookingKnown||attendeeCount==null)&&onRetryBookingInfo&&<button type="button" className="secondary-button" onClick={onRetryBookingInfo}>Prøv igjen</button>}
+   {staff&&!live&&!item.cancelled_at&&!future&&<button type="button" className="primary-button" onClick={onStartLive}><Play size={16}/> Start gruppetimen</button>}
    {staff&&<details className="gg-group-disclosure gg-group-admin">
     <summary><Settings2 size={17} aria-hidden="true"/> Administrasjon <ChevronDown size={16} aria-hidden="true"/></summary>
     {item.coach_notes&&<div className="gg-group-program-part"><strong>Interne instruktørnotat</strong><p>{item.coach_notes}</p></div>}
@@ -47,8 +48,7 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
     <div className="gg-group-admin-actions">
      <button type="button" className="secondary-button" onClick={onEdit}>Rediger gruppetime</button>
      {!item.cancelled_at&&future&&!live&&<button type="button" className="secondary-button" onClick={onCancelClass}>Avlys gruppetime</button>}
-     <button type="button" className="secondary-button" onClick={onDelete}>Slett time</button>
-     {!live&&!item.cancelled_at&&!future&&<button type="button" className="secondary-button" onClick={onStartLive}><Play size={14}/> Start fellesøkt</button>}
+     <button type="button" className="secondary-button" onClick={onDelete}>Slett gruppetime</button>
     </div>
    </details>}
   </section>

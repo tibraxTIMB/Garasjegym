@@ -15,7 +15,7 @@ const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', reco
 const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('nn-NO', { day: 'numeric', month: 'short' }) : ''
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
-export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, onOpenAppointments }) {
+export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, renderHomeLayout, onOpenAppointments }) {
   const [assignments, setAssignments] = useState([])
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
@@ -97,7 +97,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
     finally{launchLock.current=false;setLaunching(false)}
   }
 
-  if (loading) return <>{renderDailyWorkout?.(false)}<div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div></>
+  if (loading) {const content=<>{renderDailyWorkout?.(false)}<div className="training-state"><LoaderCircle className="spin" /> Hentar treningsplanen din …</div></>;return compactHome&&renderHomeLayout?renderHomeLayout(content,null):content}
 
   function compactNextSession(){
     if(error)return <section className="customer-plan-program"><p role="alert">Kunne ikkje henta neste økt.</p><button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></section>
@@ -115,11 +115,11 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       ?<section className="gg-adaptive-workouts" aria-label="Økter">{personalInProgress?<>{personal}{renderDailyWorkout(true)}</>:<>{renderDailyWorkout(true)}{personal}</>}</section>
       :<>{renderDailyWorkout?.(false)}{personal}</>
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
-    return <>{workoutGroup}
+    const content=<>{workoutGroup}
       {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
-      {dashboardEnabled&&renderDashboard(dashboard)}
       {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
     </>
+    return renderHomeLayout?renderHomeLayout(content,dashboard):<>{content}{dashboardEnabled&&renderDashboard(dashboard)}</>
   }
   return <div className={simpleMode ? 'my-training simple-assigned customer-training-plan' : 'my-training customer-training-plan'}>
     <header className="training-heading customer-plan-heading">

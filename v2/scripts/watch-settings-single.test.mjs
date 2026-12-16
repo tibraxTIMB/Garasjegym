@@ -7,10 +7,10 @@ test('settings expose one contact card, safe cleanup and a two-step pairing flow
 test('BEDIENWERK keeps secondary connections collapsed when a primary exists',()=>{
  const s=read('../src/components/GarminWatchSettings.jsx')
  assert.match(s,/<details className="gg-watch-cleanup content-card" open=\{!selected\?true:undefined\}/)
- assert.match(s,/Legg til eller byt klokke/)
+ assert.match(s,/Byt klokke/);assert.match(s,/pairOpen\|\|contact\.verified&&registered\.length===0/)
  assert.match(s,/selected\.recognized\?'Eininga er kjend att'/)
  assert.match(s,/autoComplete="one-time-code"/)
- assert.match(s,/confirmed:'Kontakt stadfesta'/)
+ assert.match(s,/confirmed:'Tilkopla'/)
  assert.match(s,/setClaimCode\(''\);setPairOpen\(v=>!v\)/)
 })
 

@@ -24,7 +24,8 @@ test('timer exercise details explain complex movement sequences on demand',()=>{
 
 test('the post-workout review clearly separates WOD prescription and actual erg outcome',()=>{
   const timer=source('../src/components/Training.jsx')
-  assert.match(timer,/Kontroller og lagre/)
+  assert.match(timer,/onClick=\{\(\)=>setFinishOpen\(true\)\}>Registrer resultat/)
+  assert.match(timer,/if\(forResult\)setFinishOpen\(true\)/)
   assert.match(timer,/PLANLAGT I WOD/)
   assert.match(timer,/\{resultItem\.prescription_label\}/)
   assert.match(timer,/isErgExercise\(resultItem\)\?<div className="workout-result-erg"/)

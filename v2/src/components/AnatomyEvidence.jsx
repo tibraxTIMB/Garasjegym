@@ -1,3 +1,4 @@
+import './muscle-map.css'
 import {synchronAnatomyRows} from '../lib/synchronAnatomy.js'
 import React,{useState} from 'react'
 import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summarizeMuscleExposure,MUSCLE_LABELS} from '../lib/anatomicalIntelligence.js'
@@ -27,19 +28,19 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
  const selectedEvidence=evidence.get(selected)
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
  const Wrapper=compact||visualOnly?'section':'details'
- return <Wrapper className={visualOnly?'gg-muscle-visual':compact?'gg-pt-muscle-compact':'engine-section'} {...(compact||visualOnly?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
+ return <Wrapper className={visualOnly?'gg-muscle-visual':compact?'gg-pt-muscle-compact':'engine-section gg-anatomy-card'} {...(compact||visualOnly?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
   {visualOnly?null:compact?<><h4>Muskelkart</h4><small>{scope}{planned?' · ikkje personleg belastning':''}</small></>:<summary>{planned?'Muskelkart':'Muskelgrupper · '+scope}</summary>}
   {!compact&&!visualOnly&&<p>{observed?'Berre uavhengig observerte arbeidsbolkar som samsvarar med godkjende resultat. Øvingsklassifiseringa viser sannsynleg anatomisk rolle.':planned?'Planlagd anatomisk involvering. Ikkje dokumentert gjennomføring.':'Basert på registrert arbeid og stadfesta øvingar.'} Ikkje målt belastning eller restitusjon.</p>}
   {!compact&&!visualOnly&&<small>{result.classifiedSets} klassifiserte {unit} · {result.unclassifiedSets} uklassifiserte {unit}{!planned&&confirmed>0?' · '+confirmed+' stadfesta utan måling':''}{!planned&&complex>0?' · '+complex+' kompleksrørsler':''}</small>}
-  <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxWidth:compact||visualOnly?300:460,margin:'8px auto'}}>
+  <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxWidth:compact||visualOnly?280:360,margin:'8px auto'}}>
    <BodyMap side="front" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
    <BodyMap side="back" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
   </div>
   <div style={{display:'flex',flexWrap:'wrap',gap:'6px 12px',fontSize:'0.8rem'}} aria-label="Fargeforklaring, ikkje filter">{Object.entries(colors).map(([key,color])=><span key={key}><span aria-hidden="true" style={{display:'inline-block',width:10,height:10,borderRadius:3,background:color,marginRight:5}}/>{planned&&key==='none'?'Ikkje markert':mapLabels[key]}</span>)}</div>
   {!visualOnly&&<small>{compact?'Anatomiske roller, ikkje målt muskelkraft.':'Skjematiske regionar. Fargen viser anatomisk rolle, ikkje intensitet. Rotatormansjett, hoftebøyarar og hofteabduktorar kan veljast i lista. Begge sider vert viste likt når side ikkje er dokumentert.'}</small>}
   {!compact&&!visualOnly&&(observed?<small>Tal viser observerte bolkar, ikkje effektiv arbeidstid, repetisjonar, sett eller muskelbelastning. Ikkje innlemma i ordinær individuell muskelstatistikk.</small>:!planned&&<small>Tal viser registrerte rørsleførekomstar, ikkje samla reps, settvolum eller belastning.</small>)}
-  {evidence.size>0&&<div className="gg-muscle-chip-list" role="group" aria-label="Muskelgrupper med dokumenterte øvingar">{[...evidence.keys()].map(muscle=><button type="button" key={muscle} className="secondary-button" aria-pressed={selected===muscle} onClick={()=>select(muscle)}>{MUSCLE_LABELS[muscle]}</button>)}</div>}
-  <label style={{display:'block',marginTop:12}}>Vel muskelgruppe <select value={selected||''} onChange={e=>setSelected(e.target.value||null)} style={{display:'block',maxWidth:'100%'}}><option value="">Alle muskelgrupper</option>{Object.entries(MUSCLE_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+  {!visualOnly&&evidence.size>0&&<div className="gg-muscle-chip-list" role="group" aria-label="Muskelgrupper med dokumenterte øvingar">{[...evidence.keys()].map(muscle=><button type="button" key={muscle} className="secondary-button" aria-pressed={selected===muscle} onClick={()=>select(muscle)}>{MUSCLE_LABELS[muscle]}</button>)}</div>}
+  <details className="gg-muscle-all-groups"><summary>Alle muskelgrupper</summary><label style={{display:'block',marginTop:6}}>Vel muskelgruppe <select value={selected||''} onChange={e=>setSelected(e.target.value||null)} style={{display:'block',maxWidth:'100%'}}><option value="">Alle muskelgrupper</option>{Object.entries(MUSCLE_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></details>
   {selected&&<section aria-live="polite"><h4>{MUSCLE_LABELS[selected]}</h4>{selectedEvidence?Object.entries(selectedEvidence).filter(([,names])=>names.size).map(([role,names])=><p key={role}><strong>{roleLabels[role]} · {result.roles[selected][role]} {unit}</strong> · {[...names].join(', ')}</p>):<p>Ingen oppføringar for denne gruppa i utvalet.</p>}</section>}
   {!compact&&!visualOnly&&!selected&&(evidence.size?<details className="gg-anatomy-evidence-list"><summary>Øvingar per muskelgruppe</summary>{[...evidence].map(([muscle,roles])=><details key={muscle}>
     <summary>{MUSCLE_LABELS[muscle]}</summary>
