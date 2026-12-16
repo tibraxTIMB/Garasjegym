@@ -133,3 +133,14 @@ test('preparation belongs to the ready timer and is guarded against active sessi
  assert.match(css,/gg-context-dock\[data-state="complete"\]>button\.gg-live-timer__finish/)
  assert.match(css,/gg-context-dock\[data-prep="true"\]>button\.gg-live-timer__finish/)
  })
+
+
+test('part instructions are available on demand instead of occupying the live exercise panel',()=>{
+ const timer=source('../src/components/Training.jsx'),css=source('../src/components/timer-viewport.css')
+ assert.match(timer,/liveInstruction&&<button type="button" className="gg-timer-instruction-toggle"/)
+ assert.match(timer,/stagePanel==='instruction'&&liveInstruction&&<aside/)
+ assert.match(timer,/aria-label="Lukk instruksjonen"/)
+ assert.match(timer,/useModalKeyboardFocus\(stagePanel==='instruction'/)
+ assert.doesNotMatch(timer,/liveInstruction&&<div className="gg-live-instruction"/)
+ assert.match(css,/\.gg-live-timer \.gg-timer-instruction-popup\{[^}]*overflow:auto/)
+})
