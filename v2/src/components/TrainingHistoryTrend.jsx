@@ -28,7 +28,7 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
  return <section className="gg-history-trend" aria-labelledby={heading}>
   <header className="gg-history-trend-head">
    <span className="gg-history-trend-icon"><BarChart3 size={20} aria-hidden="true"/></span>
-   <div><h4 id={heading}>Fullførte økter</h4><p>Dei siste fire heile vekene</p></div>
+   <div><h4 id={heading}>Fullførte økter</h4><p>Fire førre veker + denne veka</p></div>
    {trend&&<strong className="gg-history-trend-total">{countText(trend.total)}</strong>}
   </header>
   {!hasMember?<p className="gg-history-trend-state" role="status">Treningshistorikken er ikkje tilgjengeleg.</p>
@@ -39,11 +39,11 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
     <ul className="gg-history-trend-weeks" aria-label="Fullførte økter per veke">
     {trend.weeks.map(week=>{
      const content=<>
-      <span className="gg-history-trend-week"><strong>Veke {week.weekNumber}</strong><small title={week.fullDateLabel}>{week.dateLabel}</small></span>
+      <span className="gg-history-trend-week"><strong>Veke {week.weekNumber}{week.current&&<span className="gg-history-trend-current"> · no</span>}</strong><small title={week.fullDateLabel}>{week.dateLabel}</small></span>
       <span className="gg-history-trend-track" aria-hidden="true">{week.count>0&&<span style={{width:100*week.count/trend.maxCount+'%'}}/>}</span>
       <strong className="gg-history-trend-count">{countText(week.count)}</strong>
      </>
-     return <li key={week.start}>{openWeek?<button type="button" className="gg-history-trend-row gg-history-trend-link" aria-label={'Opne veke '+week.weekNumber+', '+week.fullDateLabel+' · '+countText(week.count)} onClick={()=>onOpenWeek(week.start)}>{content}<ChevronRight size={16} aria-hidden="true"/></button>:<div className="gg-history-trend-row">{content}</div>}</li>
+     return <li key={week.start} className={week.current?'is-current-week':undefined}>{openWeek?<button type="button" className="gg-history-trend-row gg-history-trend-link" aria-label={'Opne veke '+week.weekNumber+(week.current?' (denne veka)':'')+', '+week.fullDateLabel+' · '+countText(week.count)} onClick={()=>onOpenWeek(week.start)}>{content}<ChevronRight size={16} aria-hidden="true"/></button>:<div className="gg-history-trend-row">{content}</div>}</li>
     })}
     </ul>
     {trend.hasUnclassified&&<p className="gg-history-trend-note">Økter utan sikker fullføringsstatus er ikkje med.</p>}

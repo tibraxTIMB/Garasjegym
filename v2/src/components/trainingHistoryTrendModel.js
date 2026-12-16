@@ -14,11 +14,11 @@ export function trainingHistoryTrend(memberId,snapshot){
  const week=deriveMemberDashboard({memberId,snapshot,now}).week
  if(!week?.previousWeeks||week.previousWeeks.length!==4)return null
  const currentMonday=+new Date(week.start+'T00:00:00Z')
- const weeks=week.previousWeeks.map((count,index)=>{
+ const weeks=[...week.previousWeeks,week.completed].map((count,index)=>{
   const start=new Date(currentMonday-(4-index)*7*DAY), end=new Date(+start+6*DAY), thursday=new Date(+start+3*DAY)
   const year=thursday.getUTCFullYear(), weekNumber=Math.ceil(((+thursday-Date.UTC(year,0,1))/DAY+1)/7)
   const sameMonth=start.getUTCMonth()===end.getUTCMonth()&&start.getUTCFullYear()===end.getUTCFullYear()
-  return {start:dateKey(start),end:dateKey(end),weekNumber,year,count,
+  return {start:dateKey(start),end:dateKey(end),weekNumber,year,count,current:index===4,
    dateLabel:dateLabel(start,!sameMonth)+'–'+dateLabel(end),
    fullDateLabel:dateLabel(start)+' '+start.getUTCFullYear()+' til '+dateLabel(end)+' '+end.getUTCFullYear()}
  })
