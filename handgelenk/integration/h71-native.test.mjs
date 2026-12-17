@@ -134,3 +134,31 @@ test('final status refers only to the current durable activity acknowledgement',
  assert.equal(status.call(current(row('current','synced','gg-id'))),'GG lagra');
  assert.equal(status.call(current(row('different','synced','gg-id'))),'Ikkje ferdig lagra');
 });
+
+test('H79: stored pairing remains distinct from transport and server authentication',()=>{
+ const bridge=read('Bruecke');
+ const start=bridge.indexOf('    function authLabel(){'),end=bridge.indexOf('    function checkAuth(){',start);
+ const label=vm.runInContext('(function(){with(this){'+bridge.slice(bridge.indexOf('{',start)+1,end).trim().slice(0,-1)+'}})',ctx);
+ const state={authStorageFault:false,validUrl:()=>true,authDenied:false,authFresh:()=>false,token:'fixture',pairSecret:null,networkAvailable:()=>false};
+ assert.equal(label.call(state),'Para · utan nett');
+ state.networkAvailable=()=>true;assert.equal(label.call(state),'Para · ikkje verifisert');
+ state.authFresh=()=>true;assert.equal(label.call(state),'GG verifisert');
+ state.authDenied=true;assert.equal(label.call(state),'GG tilgang avvist');
+ state.authStorageFault=true;assert.equal(label.call(state),'Paring kan ikkje lesast');
+ state.authStorageFault=false;state.authDenied=false;state.authFresh=()=>false;state.token=null;
+ assert.equal(label.call(state),'GG ikkje para');state.pairSecret='pending';assert.equal(label.call(state),'Paring ventar');
+});
+test('H79: storage read failure cannot trigger a replacement pairing request',()=>{
+ const bridge=read('Bruecke');
+ const start=bridge.indexOf('    function restoreAuthStorage(){'),end=bridge.indexOf('    function initialize(){',start);
+ const body=bridge.slice(bridge.indexOf('{',start)+1,end).trim().slice(0,-1)
+  .replace('auth instanceof L.Dictionary','(auth!==null&&typeof auth==="object")')
+  .replace(/(auth\["[^"]+"\]) instanceof L\.String/g,'(typeof $1==="string")').replaceAll('.length()','.length');
+ const restore=vm.runInContext('(function(){with(this){'+body+'}})',ctx);
+ let record={url:'https://example.test',token:'fixture-token',deviceId:'fixture-device'},fail=true;
+ const state={App:{Storage:{getValue(){if(fail)throw Error('temporary');return record;}}},endpoint:record.url,token:null,deviceId:null,authStorageFault:false,status:''};
+ assert.equal(restore.call(state),false);assert.equal(state.authStorageFault,true);assert.equal(state.token,null);
+ fail=false;assert.equal(restore.call(state),true);assert.equal(state.authStorageFault,false);assert.equal(state.token,'fixture-token');assert.equal(state.deviceId,'fixture-device');
+ state.token=null;state.deviceId=null;state.endpoint='https://other.test';assert.equal(restore.call(state),true);assert.equal(state.token,null);
+ assert.match(bridge,/if\(token==null&&authStorageFault\)\{\s*if\(!restoreAuthStorage\(\)\)\{Ui.requestUpdate\(\);return;\}/);
+});
