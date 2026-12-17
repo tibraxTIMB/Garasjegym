@@ -99,3 +99,13 @@ test('KÖRPERWERK whole-session perceived effort requires both real time and RPE
  assert.equal(perceivedSessionLoad(a),140);assert.equal(perceivedSessionLoad(b),null)
  const m=trainingMetrics([a,a,b]);assert.equal(m.effort,140);assert.equal(m.effortCount,1)
 })
+
+test('EDELWERK primary focus is separate from secondary involvement and time has provenance',async()=>{
+ const {sessionFocusProfile,sessionDurationSource}=await import('../src/lib/trainingActivity.js')
+ const log={result_data:{elapsed_seconds:600},exercises:[{exercise_name:'Reverse Lunge',sets:[{reps:8}]},{exercise_name:'Push-up',sets:[{reps:10}]}]}
+ const p=sessionFocusProfile(log)
+ assert.equal(p.primary.lower,1);assert.equal(p.primary.upper,1);assert.equal(p.primary.core,0)
+ assert.equal(sessionDurationSource(log),'timer')
+ assert.equal(sessionDurationSource({result_data:{manual_entry:true,elapsed_seconds:600}}),null)
+ assert.equal(sessionDurationSource({result_data:{manual_entry:true,session_duration_seconds:1800}}),'self-reported')
+})
