@@ -19,7 +19,7 @@ export function arenaBlockContext(snapshot){
 
 // EDELWERK: one conservative model for history, week and dashboard.
 // Duration is recorded session elapsed time, never a planned duration or a sum of sets.
-const positiveNumber=v=>v!==null&&v!==undefined&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0?Number(v):null
+const positiveNumber=v=>(typeof v==='number'||typeof v==='string')&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0?Number(v):null
 export function sessionDuration(log={}){
  const d=log.result_data||{}
  const explicit=positiveNumber(d.session_duration_seconds)
@@ -36,14 +36,14 @@ export function sessionRpe(log={}){
 }
 export function sessionMetricsPatch(resultData,{minutes,rpe}){
  if(!resultData||typeof resultData!=='object'||Array.isArray(resultData))throw Error('Øktdata manglar.')
- const parse=(value,max)=>{if(value==null||String(value).trim()==='')return null;const n=Number(value);if(!Number.isInteger(n)||n<1||n>max)throw Error('Kontroller treningstid og RPE.');return n}
+ const parse=(value,max)=>{if(value==null||String(value).trim()==='')return null;if(typeof value!=='number'&&typeof value!=='string')throw Error('Kontroller treningstid og RPE.');const n=Number(value);if(!Number.isInteger(n)||n<1||n>max)throw Error('Kontroller treningstid og RPE.');return n}
  const duration=parse(minutes,1440),rating=parse(rpe,10)
  return {result_data:{...resultData,session_duration_seconds:duration===null?null:duration*60,session_rpe:rating}}
 }
 export function durationLabel(seconds){
  if(seconds==null||!Number.isFinite(seconds)||seconds<0)return '–'
  if(seconds>0&&seconds<60)return Math.round(seconds)+' sek'
- const min=Math.round(seconds/60)
+ const min=Math.floor(seconds/60)
  return min>=60?Math.floor(min/60)+' t'+(min%60?' '+min%60+' min':''):min+' min'
 }
 const BODY_FOCUS={
