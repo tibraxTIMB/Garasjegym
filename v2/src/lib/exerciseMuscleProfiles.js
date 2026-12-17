@@ -3780,7 +3780,7 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({'row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+const PROFILE_ALIASES=Object.freeze({'push ups':'push up','kb swing':'kettlebell swing','row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function canonicalMuscleName(name){const key=normalizeExerciseMuscleName(name);return Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key}
 export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);return expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)}
 
@@ -3797,6 +3797,11 @@ export const ANATOMY_SOURCES=Object.freeze({
  row:{title:'Concept2 · RowErg technique and muscle roles',url:'https://www.concept2.com/training/articles/rowing-muscles-used'},
  lunge:{title:'Hoogenboom et al. · The Reverse Lunge (2024)',url:'https://scholarworks.gvsu.edu/oapsf_articles/189/'},
  ski:{title:'Concept2 · SkiErg technique and muscle roles',url:'https://www.concept2.nl/en/skierg/training/muscles-used'},
+ pushup:{title:'Kowalski et al. · Shoulder EMG during push-up variations, scoping review (2022)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9121296/'},
+ swing:{title:'McGill & Marshall · Kettlebell swing, snatch and carry biomechanics (2012)',url:'https://pubmed.ncbi.nlm.nih.gov/21997449/'},
+ swingKinetics:{title:'Effects of kettlebell mass on lower-body joint kinetics during a swing (2022)',url:'https://pubmed.ncbi.nlm.nih.gov/32131695/'},
+ glute:{title:'Neto et al. · Gluteus maximus activation during strength exercises, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033/'},
+ core:{title:'Oliva-Lozano & Muyor · Core muscle activity, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7345922/'},
  rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/'}
 })
 const PROFILE_EVIDENCE=Object.freeze({
@@ -3811,11 +3816,18 @@ const PROFILE_EVIDENCE=Object.freeze({
  'split jerk':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder/olboge: støtte','Bein: splitta mottak'],work:'Eksplosiv drive og stabilisering i splitta stilling',note:'Sidefordeling krev dokumentert frambein.'},
  'reverse lunge':{source:'lunge',actions:['Hofte og kne: dynamisk arbeid','Hofte: sideveis stabilisering'],work:'Eittbeinsdominert dynamisk arbeid med ulik rolle for fram- og bakbein',note:'Studien gjeld reverse lunge; ulike belastningar og sidefordeling er ikkje direkte målte i appen.'},
  'skierg':{source:'ski',actions:['Skulder: trekk','Olboge: ekstensjon','Hofte og kropp: fleksjon og retur'],work:'Syklisk kondisjonsarbeid med ulik rolle gjennom drag og retur',note:'Gjeld ståande dobbelttak. Sitjande og knelande variantar krev eiga klassifisering.'},
+ 'push up':{source:'pushup',actions:['Skulder: horisontal adduksjon','Olboge: ekstensjon','Skulderblad: dynamisk kontroll'],work:'Dynamisk press med statisk kroppsstabilisering',note:'Bryst og triceps er sentrale. Serratus anterior bidreg til skulderbladarbeid, men er ikkje ei separat gruppe i kartet. Handplassering endrar krava.'},
+ 'kettlebell swing':{source:'swing',additionalSources:['swingKinetics'],actions:['Hofte: eksplosiv ekstensjon','Kne: medverkande ekstensjon','Rygg: stabilisering'],work:'Ballistisk hoftearbeid og kontrollert retur',note:'Gjeld hoftehengsle-dominert swing. Overhead- og knebøydominante variantar kan ha andre krav.'},
+ 'box step up':{source:'glute',actions:['Hofte og kne: ekstensjon','Hofte: frontalplanstabilisering'],work:'Eittbeinsdominert dynamisk arbeid med kontrollert nedsteg',note:'Kjelda støttar særleg setemuskulaturen. Bokshøgd, fråspark og motstand påverkar arbeidsfordelinga.'},
+ 'step up':{source:'glute',actions:['Hofte og kne: ekstensjon','Hofte: frontalplanstabilisering'],work:'Eittbeinsdominert dynamisk arbeid',note:'Kjelda støttar setebidrag; ikkje alle muskelroller er direkte undersøkte.'},
+ 'hip thrust':{source:'glute',actions:['Hofte: ekstensjon','Kropp: stabilisering'],work:'Dynamisk hoftearbeid',note:'Kjelda støttar særleg gluteus maximus. Fotplassering og rørsleutslag påverkar sekundære roller.'},
+ 'plank':{source:'core',actions:['Rygg: motverke ekstensjon','Skulder og hofte: statisk støtte'],work:'Isometrisk kjernestabilisering',note:'Gjeld vanleg planke. Tid i posisjon er ikkje eit direkte mål på kraft eller utmatting.'},
+ 'side plank':{source:'core',actions:['Rygg: motverke sidebøy','Hofte og skulder: støtte'],work:'Isometrisk sideveis stabilisering',note:'Støtteside er ikkje dokumentert automatisk; ikkje fordel belastning mellom høgre og venstre.'},
  'row':{source:'row',actions:['Kne og hofte: drive','Skulder og olboge: trekk','Rygg: kontroll'],work:'Syklisk kondisjonsarbeid, drive og retur',note:'Roergometer er ikkje styrkeøvinga barbell row. Belastninga varierer med fase og effekt.'}
 })
 export function exerciseAnatomyEvidence(name){
  const key=canonicalMuscleName(name),profile=exerciseMuscleProfile(name)
  if(!profile)return null
  const entry=Object.hasOwn(PROFILE_EVIDENCE,key)?PROFILE_EVIDENCE[key]:null
- return entry?{...entry,status:'source-linked-qualitative',reference:ANATOMY_SOURCES[entry.source]}:{status:'provisional',source:null,actions:[],work:null,note:'Førebels kvalitativ klassifisering; individuell kjelderevisjon står att.',reference:null}
+ return entry?{...entry,status:'source-linked-qualitative',reference:ANATOMY_SOURCES[entry.source],references:[ANATOMY_SOURCES[entry.source],...(entry.additionalSources||[]).map(key=>ANATOMY_SOURCES[key])]}:{status:'provisional',source:null,actions:[],work:null,note:'Førebels kvalitativ klassifisering; individuell kjelderevisjon står att.',reference:null}
 }
