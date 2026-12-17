@@ -2,7 +2,7 @@ import {useEffect,useId,useState} from 'react'
 import {BarChart3,ChevronRight} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
-import {metricsTimeLabel,focusLabel} from '../lib/trainingActivity.js'
+import {metricsTimeLabel,focusLabel,FOCUS_LABELS} from '../lib/trainingActivity.js'
 import {trainingHistoryTrend} from './trainingHistoryTrendModel.js'
 import './training-history-trend.css'
 
@@ -42,7 +42,7 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
      const content=<>
       <span className="gg-history-trend-week"><strong>Veke {week.weekNumber}{week.current&&<span className="gg-history-trend-current"> · no</span>}</strong><small title={week.fullDateLabel}>{week.dateLabel}</small></span>
       <span className="gg-history-trend-track" aria-hidden="true">{week.count>0&&<span style={{width:100*week.count/trend.maxCount+'%'}}/>}</span>
-      <strong className="gg-history-trend-count">{countText(week.count)}</strong><span className="gg-edel-week-metrics"><span>{metricsTimeLabel(week.metrics)}{week.metrics.durationCount>0&&week.metrics.durationCount<week.metrics.count?' · '+week.metrics.durationCount+'/'+week.metrics.count:''}</span><span>{week.metrics.rpe===null?'RPE –':'RPE '+week.metrics.rpe.toFixed(1)+' ('+week.metrics.rpeCount+'/'+week.metrics.count+')'}</span><span>{focusLabel(week.metrics.focus)||'Fokus –'}</span></span>
+      <strong className="gg-history-trend-count">{countText(week.count)}</strong><span className="gg-edel-week-metrics"><span>{metricsTimeLabel(week.metrics)}{week.metrics.durationCount>0&&week.metrics.durationCount<week.metrics.count?' · '+week.metrics.durationCount+'/'+week.metrics.count:''}</span><span>{week.metrics.rpe===null?'RPE –':'RPE '+week.metrics.rpe.toFixed(1)+' ('+week.metrics.rpeCount+'/'+week.metrics.count+')'}</span><span className="gg-edel-focus" title="Økter med dokumentert anatomisk involvering"><span className="gg-edel-focus-bars" aria-hidden="true">{Object.keys(FOCUS_LABELS).map(key=><i key={key} data-focus={key} style={{opacity:week.metrics.focus[key]?1:.18,height:(4+8*week.metrics.focus[key]/Math.max(1,week.metrics.focusCount))+'px'}}/>)}</span>{focusLabel(week.metrics.focus)||'Fokus –'}</span></span>
      </>
      return <li key={week.start} className={week.current?'is-current-week':undefined}>{openWeek?<button type="button" className="gg-history-trend-row gg-history-trend-link" aria-label={'Opne veke '+week.weekNumber+(week.current?' (denne veka)':'')+', '+week.fullDateLabel+' · '+countText(week.count)} onClick={()=>onOpenWeek(week.start)}>{content}<ChevronRight size={16} aria-hidden="true"/></button>:<div className="gg-history-trend-row">{content}</div>}</li>
     })}
