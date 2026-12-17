@@ -383,7 +383,7 @@ class Zifferblatt {
         if(!phone){dc.drawLine(72,59,104,21);}
         dc.setPenWidth(1);
         boundedText(dc,148,35,G.FONT_SMALL,phone?"Mobil på":"Mobil av",G.COLOR_WHITE,94,21);
-        boundedText(dc,148,54,G.FONT_XTINY,verified&&phone?"GG klar":"GG ukjend",verified&&phone?green:G.COLOR_WHITE,110,21);
+        boundedText(dc,148,54,G.FONT_XTINY,v.bridge.authDenied?"GG avvist":verified&&phone?"GG klar":"GG ukjend",v.bridge.authDenied?red:verified&&phone?green:G.COLOR_WHITE,110,21);
     }
     function homeDashboard(dc,v){
         // Same information hierarchy on both devices, scaled by the actual canvas.
@@ -1020,11 +1020,12 @@ class Zifferblatt {
             else{label(dc,211,"Startar etter kvila",dim);}
             foot(dc,238,"BACK · Avslutt");
         } else if(screen==15){
-            heading(dc,31,"AMRAP-resultat",accent);
+            var teamResult=v.program.plan!=null&&v.program.plan["sharedCapSeconds"]!=null;
+            heading(dc,31,teamResult?"Lagresultat":"AMRAP-resultat",accent);
             var values=[v.program.rounds.toString(),v.program.extra.toString()];
             var fields=v.program.maxExtra()>0?2:1;
             for(var k=0;k<fields;k+=1){
-                var y=65+k*63;label(dc,y-10,k==0?"RUNDAR":"EKSTRA REPS",dim);
+                var y=65+k*63;label(dc,y-10,k==0?(teamResult?"LAGRUNDAR":"RUNDAR"):"EKSTRA REPS",dim);
                 editorButtons(dc,k,true);
                 boundedText(dc,130,y+20,G.FONT_MEDIUM,values[k],v.resultField==k?accent:G.COLOR_WHITE,100,38);
             }
