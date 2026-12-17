@@ -418,6 +418,7 @@ class Zifferblatt {
                     return (e.mode==1?v.scheduledEmomQuickIndex(now)>=0:v.program.quickEligible())?"Sett ferdig":"Registrer sett";
                 }
                 if(e.mode==0){return "Runde ferdig";}
+                if(e.mode==4&&part["sharedBuyIn"]==true){return "Buy-in ferdig";}
                 if(e.mode==4&&part["roundGoal"]!=null){if(hgSequentialRound(part)&&v.roundMovement<part["items"].size()-1){return "Neste øving";}return "Runde ferdig";}
             }
         }else if(e.mode==6){
@@ -645,7 +646,7 @@ class Zifferblatt {
             var context=v.program.active?"Del "+(v.program.partIndex+1).toString()+"/"+v.program.plan["parts"].size().toString():"";
             if(e.mode==6&&e.state==1){context=v.program.active?v.program.progressText():"Sett "+e.lapCount().toString();}
             if(e.mode==0&&e.state==1){context=e.lapCount().toString()+" rundar";}
-            if(v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null&&v.program.part()["roundGoal"]>0){context="Runde "+minValue(e.lapCount()+1,v.program.part()["roundGoal"]).toString()+"/"+v.program.part()["roundGoal"].toString();}
+            if(v.program.active&&e.mode==4&&v.program.part()["roundGoal"]!=null&&v.program.part()["roundGoal"]>0){context=v.program.part()["sharedBuyIn"]==true?"BUY-IN": "Runde "+minValue(e.lapCount()+1,v.program.part()["roundGoal"]).toString()+"/"+v.program.part()["roundGoal"].toString();}
             if(e.mode==1){context="Intervall "+minValue(e.emomSets,idiv(elapsed,e.every*1000)+1).toString()+"/"+e.emomSets.toString();}
             if(e.mode==2||e.mode==3){context="Intervall "+minValue(e.slots,idiv(elapsed,(e.work+e.rest)*1000)+1).toString()+"/"+e.slots.toString();}
             var stateLabel=e.mode==4&&!e.prep&&e.state==1?"Medgått":phase;

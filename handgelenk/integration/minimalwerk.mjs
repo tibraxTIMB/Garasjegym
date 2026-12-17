@@ -15,7 +15,15 @@ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 const solo=x=>!x?.samspel&&!x?.session_contains_partner&&(!x?.participation||x.participation==='individual')&&(!x?.participant_count||Number(x.participant_count)===1)&&(!x?.collaboration||x.collaboration==='solo');
 const immutable=x=>JSON.parse(JSON.stringify(x));
 const roundReps=v=>{const raw=String(v??'').trim();if(!/^\d+(?:\s*[-–—/,]\s*\d+){1,59}$/.test(raw))return [];const seq=raw.split(/\s*[-–—/,]\s*/).map(Number);return seq.every(n=>whole(n,1,2000))?seq:[];};
-export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[]}={}){
+// Capability-gated subset: two local partner blocks, one total distance confirmation, fixed-rep AMRAP.
+// Other partner runtimes remain rejected, and no partner's individual performance is inferred.
+function sharedPartnerCap(blocks){
+ if(!Array.isArray(blocks)||blocks.length!==2)return 0;
+ const [a,b]=blocks,cap=a.shared_cap_seconds;
+ const valid=x=>x.participation==='partner'&&Number(x.participant_count)===2&&!x.samspel&&!x.warmup_group&&!x.session_timer_settings&&!x.platform_plan&&!x.vierkraft_rotation&&x.flowPurpose!=='prep'&&x.flowReporting!=='done';
+ return whole(cap,1,10800)&&valid(a)&&valid(b)&&a.format==='For Time'&&a.collaboration==='you_go_i_go'&&Number(a.rounds)===1&&b.format==='AMRAP'&&b.collaboration==='free_split'&&a.transitionMode!=='timed'&&!Number(a.transitionSeconds||0)&&!b.shared_cap_seconds&&Math.round(Number(a.minutes)*60)===cap&&Math.round(Number(b.minutes)*60)===cap?cap:0;
+}
+export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[],sharedBuyInV1=false}={}){
  if(!uuid(wod?.id)||wod.is_archived||!['rx','scaled','foundation'].includes(level)||!['common','men','women'].includes(variant))fail('Invalid WOD or prescription');
  const s=wod.timer_settings?.workout_schema;
  if(!s||!solo(s)||!solo(s.wod_engine)||!solo(wod))fail('Only individual saved WODs');
@@ -23,9 +31,11 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
  const composite=wod.format==='Samansett økt';
  const blocks=composite?(stored?.length?stored:s.composite_blocks):[{id:'main',title:wod.name,format:wod.format,items:all}];
  if(!Array.isArray(blocks)||!whole(blocks.length,1,8)||(!composite&&stored?.length>1))fail('Unsupported block structure');
+ const cap=composite&&sharedBuyInV1===true?sharedPartnerCap(blocks):0;
+ if(blocks.some(b=>b.shared_cap_seconds)&&!cap)fail('Shared Buy-in requires updated watch and exact supported partner plan');
  const ids=new Set();let count=0;
  const parts=blocks.map((b,bi)=>{
-   if(!solo(b)||!solo(b.session_timer_settings?.workout_schema)||!solo(b.session_timer_settings?.workout_schema?.wod_engine)||!b.id||ids.has(b.id))fail('Nonindividual or invalid block');
+   if((!cap&&!solo(b))||!solo(b.session_timer_settings?.workout_schema)||!solo(b.session_timer_settings?.workout_schema?.wod_engine)||!b.id||ids.has(b.id))fail('Nonindividual or invalid block');
    ids.add(b.id);
    const items=sortWodItems(composite?all.filter(x=>(x.block_id||x.blockId)===b.id):all);
    if(!items.length||items.length>12||items.some(x=>x.is_rest||!uuid(x.exercise_id)))fail('Unresolved exercise or embedded rest');
@@ -79,6 +89,8 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
        kg:load!=null&&Number.isFinite(load)&&load>=0?load:null,
        slot:text(x.minute_slot,100),previous:previous?text(previous.summary,120):null};
    });
+   if(cap&&bi===0){if(rows.length!==1||rows[0].distanceMeters==null||rows[0].reps!=null||rows[0].calories!=null||rows[0].durationSeconds!=null)fail('Buy-in needs one total distance target');rows[0].dose=text(rows[0].dose+' | '+text(b.instruction,150),240);}
+   if(cap&&(warm||seconds!==cap))fail('Shared cap must match both parts');
    if(mode===6&&!warm&&rows.some(x=>x.sets==null||x.reps==null&&x.maxReps!==true))fail('Strength requires fixed sets and fixed or explicit open reps');
    if(mode===0&&!warm&&rows.some(x=>x.reps==null||x.distanceMeters!=null||x.calories!=null||x.durationSeconds!=null))fail('AMRAP requires fixed rep sequence');
    // A rep ladder may vary on only one movement; fixed-rep rows repeat every round.
@@ -93,10 +105,10 @@ export function compileWatchPlan(wod,{level='rx',variant='common',previousLogs=[
    if(mode===4&&f==='For Time'&&sequenceLength&&!fixedRoundGoal)fail('Incompatible explicit For Time round prescriptions');
    const transition=b.transitionMode==='timed'?number(b.transitionSeconds):0;
    if(!whole(transition,0,3600))fail('Invalid transition');
-   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
+   return {id:String(b.id),title:text(b.title||f),format:f,mode,seconds,every,work,rest,slots,includeFinalRest,warm,transition,...(cap&&bi===0?{roundGoal:1,sharedBuyIn:true}:fixedRoundGoal?{roundGoal:fixedRoundGoal}:{}),items:rows};
  });
  if(count>32||(composite&&count!==all.length))fail('Plan exceeds watch limit or has unassigned exercises');
- return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,engine:s.wod_engine??null});
+ return immutable({version:1,wodId:wod.id,title:text(wod.name),format:wod.format,level,variant,parts,...(cap?{sharedCapSeconds:cap}:{}),engine:s.wod_engine??null});
 }
 // Optional native Garmin session metrics. They are not performance scores.
 export function validateActivityMetrics(raw){
@@ -122,6 +134,15 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
    const r=result.parts[i];if(!r)break;
    if(r.id!==part.id||!whole(r.elapsed,0,86400)||!['completed','time_cap','incomplete'].includes(r.status)||!Array.isArray(r.sets)||r.sets.length>120)fail('Invalid part result');
    if(part.seconds&&r.elapsed>part.seconds)fail('Part exceeds time limit');
+   if(plan.sharedCapSeconds){
+    if(r.sets.length||elapsed+r.elapsed>plan.sharedCapSeconds)fail('Shared team score only, within total cap');
+    if(i===0){
+     if(r.status==='completed'&&(r.elapsed<=0||r.elapsed>=plan.sharedCapSeconds||r.rounds!==1||r.splits?.length!==1))fail('Buy-in completion needs one confirmed lap');
+     if(r.status!=='completed'&&result.parts.length>1)fail('AMRAP requires completed buy-in');
+     if(r.status==='time_cap'&&r.elapsed!==plan.sharedCapSeconds)fail('Invalid shared timeout');
+     if(r.elapsed>0)measured=true;
+    }else if(result.parts[0].status!=='completed'||(r.status==='completed'||r.status==='time_cap')&&elapsed+r.elapsed!==plan.sharedCapSeconds)fail('AMRAP must use exact remaining time');
+   }
    elapsed+=r.elapsed;
    if(part.warm&&r.sets.length)fail('Warmup cannot produce performance sets');
    const actual=new Map(part.items.map(x=>[x.key,[]]));
@@ -165,5 +186,5 @@ export function makeWatchPayload(plan,result,{saveToken,workoutDate}){
  const soloTime=plan.parts.length===1&&plan.parts[0].mode===4&&summary[0]?.completed?summary[0].elapsed:null;
  return {save_token:saveToken,title:plan.title,source_wod_id:plan.wodId,workout_date:workoutDate,format:plan.format,rounds:Math.max(1,lastAmrap?.roundsCompleted??1),
    score_rounds:lastAmrap?.roundsCompleted??null,score_reps:lastAmrap?.extra_reps??null,score_time_seconds:soloTime,
-   result_data:{...(nativeRecording?{native_recording:nativeRecording}:{}),...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:'individual',prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
+   result_data:{...(nativeRecording?{native_recording:nativeRecording}:{}),...(activityMetrics?{activity_metrics:activityMetrics}:{}),version:3,source:'handgelenk',participation_verified:plan.sharedCapSeconds?'partner':'individual',...(plan.sharedCapSeconds?{team_score:true,score_scope:'team',shared_cap_seconds:plan.sharedCapSeconds}:{}),prescription_level:plan.level,format:plan.format,elapsed_seconds:elapsed,completed:allDone,completion_status:allDone?'completed':'incomplete',block_summary:summary,exercise_results:snapshots,wod_engine:plan.engine,wod_ids:[plan.wodId],wod_names:[plan.title]},exercises};
 }

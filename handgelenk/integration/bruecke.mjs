@@ -93,7 +93,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,d
    }
    return false;
  }
- async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false,physicalId=null}={}){
+ async function plans(token,{day,level='rx',variant='common',offset=0,revision=null,favorites=null,inbox=false,physicalId=null,sharedBuyInV1=false}={}){
    const d=await auth(token);
    await identify(d,physicalId);
    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day+'T00:00:00Z'))||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw fail(400,'Invalid day');
@@ -109,7 +109,7 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,d
    const ordered=[...unique.values()].sort((a,b)=>(priority[a.kind]??9)-(priority[b.kind]??9)||String(a.scheduledDate??'').localeCompare(String(b.scheduledDate??''))||String(a.wod?.id??'').localeCompare(String(b.wod?.id??''))||String(a.assignmentId??'').localeCompare(String(b.assignmentId??''))||String(a.scheduledTime??'').localeCompare(String(b.scheduledTime??'')));
    // Preserve the existing assignment kind and authorization; promote one matching entry.
    if(delivery){const i=ordered.findIndex(row=>row.wod?.id===delivery.wodId);if(i>=0){ordered.unshift(ordered.splice(i,1)[0]);}}
-   const catalogueRevision=hash(JSON.stringify([day,level,variant,delivery?.deliveryId??null,ordered.map(row=>[row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null])])).slice(0,32);
+   const catalogueRevision=hash(JSON.stringify([day,level,variant,sharedBuyInV1===true,delivery?.deliveryId??null,ordered.map(row=>[row.kind,row.wod?.id,row.assignmentId??null,row.scheduledDate??null,row.scheduledTime??null])])).slice(0,32);
    if(offset>0&&revision!==null&&revision!==catalogueRevision)throw fail(409,'Catalogue changed; refresh first page');
    for(const row of ordered.slice(offset,offset+30)){
      if(available.length>=4)break;
@@ -117,8 +117,8 @@ export function createBridge({repository,store,clock=Date.now,saveEnabled=true,d
      try{
        if(!['daily','assigned','upcoming','library'].includes(row.kind))continue;
        // Assignment completion is separate from result save and requires the real GG PT flow.
-       const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[]});
-       plan.ghostSignature=watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
+       const plan=compileWatchPlan(row.wod,{level,variant,previousLogs:row.ownPreviousLogs||[],sharedBuyInV1:sharedBuyInV1===true&&['daily','library'].includes(row.kind)});
+       plan.ghostSignature=plan.sharedCapSeconds?null:watchGhostSignature(plan);plan.kind=row.kind;plan.assignmentId=row.assignmentId??null;plan.scheduledDate=typeof row.scheduledDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(row.scheduledDate)?row.scheduledDate:null;plan.scheduledTime=typeof row.scheduledTime==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(row.scheduledTime)?row.scheduledTime:null;plan.planId=hash(JSON.stringify([d.id,plan])).slice(0,32);
        const {engine,...wire}=plan;
        if(delivery&&row===ordered[0]&&row.wod?.id===delivery.wodId){wire.sent=true;wire.deliveryId=delivery.deliveryId;}
        const bytes=value=>new TextEncoder().encode(JSON.stringify(value)).length;
