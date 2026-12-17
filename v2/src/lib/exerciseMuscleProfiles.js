@@ -3774,3 +3774,35 @@ export function normalizeExerciseMuscleName(value){return String(value||'').repl
 const PROFILE_ALIASES=Object.freeze({'shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function canonicalMuscleName(name){const key=normalizeExerciseMuscleName(name);return Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key}
 export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);return expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)}
+
+
+// Source-linked qualitative biomechanics, not measured activation percentages.
+// Unlisted exercises retain provisional status; related names do not inherit citations by substring.
+export const ANATOMY_SOURCES=Object.freeze({
+ emg:{title:'Vigotsky et al. · Interpreting Signal Amplitudes in Surface EMG (2018)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5758546/'},
+ dose:{title:'ACSM · Resistance Training Prescription (2026)',url:'https://pubmed.ncbi.nlm.nih.gov/41843416/'},
+ deadlift:{title:'Martín-Fuentes et al. · Deadlift variants, systematic review (2020)',url:'https://pubmed.ncbi.nlm.nih.gov/32107499/'},
+ bench:{title:'Stastny et al. · Bench press EMG, systematic review (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5295722/'},
+ squat:{title:'Gullett et al. · Front vs. back squat biomechanics (2009)',url:'https://pubmed.ncbi.nlm.nih.gov/19002072/'},
+ overhead:{title:'Soriano et al. · Weightlifting overhead pressing derivatives (2019)',url:'https://pubmed.ncbi.nlm.nih.gov/30924081/'},
+ row:{title:'Concept2 · RowErg technique and muscle roles',url:'https://www.concept2.com/training/articles/rowing-muscles-used'},
+ rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pubmed.ncbi.nlm.nih.gov/29163016/'}
+})
+const PROFILE_EVIDENCE=Object.freeze({
+ 'bench press':{source:'bench',actions:['Skulder: horisontal adduksjon','Olboge: ekstensjon'],work:'Dynamisk press og kontrollert senking',note:'Bryst og triceps er sentrale; skulderbidrag varierer med grep og teknikk.'},
+ 'deadlift':{source:'deadlift',actions:['Hofte: ekstensjon','Kne: ekstensjon','Rygg: stabilisering'],work:'Dynamisk hofte-/knearbeid; statisk ryggarbeid',note:'Ryggstrekkjarane kan vere sterkt aktive sjølv om dei er klassifiserte som stabiliserande.'},
+ 'romanian deadlift':{source:'deadlift',actions:['Hofte: ekstensjon','Kne: avgrensa rørsle','Rygg: stabilisering'],work:'Dynamisk hoftearbeid; kontrollert eksentrisk fase',note:'Ikkje same knearbeid som konvensjonelt markløft.'},
+ 'back squat':{source:'squat',actions:['Hofte og kne: ekstensjon','Ankel: rørsle og støtte','Rygg: stabilisering'],work:'Dynamisk fleirleddsarbeid',note:'Djupn, stongplassering og teknikk endrar mekaniske krav.'},
+ 'front squat':{source:'squat',actions:['Hofte og kne: ekstensjon','Ankel: rørsle og støtte','Overkropp: front rack'],work:'Dynamisk fleirleddsarbeid med statisk rack',note:'Front rack krev anna stabilisering enn back squat; ikkje faste belastningsprosentar.'},
+ 'strict press':{source:'overhead',actions:['Skulder: elevasjon','Olboge: ekstensjon'],work:'Dynamisk press utan tilsikta bein-drive',note:'Skil frå push press og jerk.'},
+ 'push press':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder og olboge: press'],work:'Eksplosiv drive etter dip; dynamisk press',note:'Bein-drive overfører kraft til stonga; ikkje eit isolert skulderløft.'},
+ 'push jerk':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder/olboge: mottak og støtte'],work:'Eksplosiv drive, mottak og stabilisering',note:'Mottak under stonga skil jerk frå push press.'},
+ 'split jerk':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder/olboge: støtte','Bein: splitta mottak'],work:'Eksplosiv drive og stabilisering i splitta stilling',note:'Sidefordeling krev dokumentert frambein.'},
+ 'row':{source:'row',actions:['Kne og hofte: drive','Skulder og olboge: trekk','Rygg: kontroll'],work:'Syklisk kondisjonsarbeid, drive og retur',note:'Roergometer er ikkje styrkeøvinga barbell row. Belastninga varierer med fase og effekt.'}
+})
+export function exerciseAnatomyEvidence(name){
+ const key=canonicalMuscleName(name),profile=exerciseMuscleProfile(name)
+ if(!profile)return null
+ const entry=Object.hasOwn(PROFILE_EVIDENCE,key)?PROFILE_EVIDENCE[key]:null
+ return entry?{...entry,status:'source-linked-qualitative',reference:ANATOMY_SOURCES[entry.source]}:{status:'provisional',source:null,actions:[],work:null,note:'Førebels kvalitativ klassifisering; individuell kjelderevisjon står att.',reference:null}
+}
