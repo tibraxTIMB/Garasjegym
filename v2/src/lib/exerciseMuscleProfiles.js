@@ -3780,7 +3780,7 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({'push ups':'push up','kb swing':'kettlebell swing','row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+const PROFILE_ALIASES=Object.freeze({'pull ups':'pull up','chin ups':'chin up','ring rows':'ring row','bikeerg':'bike erg','push ups':'push up','kb swing':'kettlebell swing','row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function canonicalMuscleName(name){const key=normalizeExerciseMuscleName(name);return Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key}
 export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);return expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)}
 
@@ -3802,6 +3802,10 @@ export const ANATOMY_SOURCES=Object.freeze({
  swingKinetics:{title:'Effects of kettlebell mass on lower-body joint kinetics during a swing',url:'https://pubmed.ncbi.nlm.nih.gov/32131695/'},
  glute:{title:'Neto et al. · Gluteus maximus activation during strength exercises, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033/'},
  core:{title:'Oliva-Lozano & Muyor · Core muscle activity, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7345922/'},
+ pullup:{title:'Youdas et al. · Pull-up and chin-up muscle activity (2010)',url:'https://pubmed.ncbi.nlm.nih.gov/21068680/'},
+ invertedRow:{title:'Youdas et al. · Inverted row and spinal/shoulder stabilizers (2016)',url:'https://pubmed.ncbi.nlm.nih.gov/26422610/'},
+ cycling:{title:'Lower-limb muscle function is influenced by changing mechanical demands in cycling (2021)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7875501/'},
+ cadence:{title:'Effect of Cycling Cadence on Neuromuscular Function: A Systematic Review (2021)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8345521/'},
  rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/'}
 })
 const PROFILE_EVIDENCE=Object.freeze({
@@ -3823,11 +3827,18 @@ const PROFILE_EVIDENCE=Object.freeze({
  'hip thrust':{source:'glute',actions:['Hofte: ekstensjon','Kropp: stabilisering'],work:'Dynamisk hoftearbeid',note:'Kjelda støttar særleg gluteus maximus. Fotplassering og rørsleutslag påverkar sekundære roller.'},
  'plank':{source:'core',actions:['Rygg: motverke ekstensjon','Skulder og hofte: statisk støtte'],work:'Isometrisk kjernestabilisering',note:'Gjeld vanleg planke. Tid i posisjon er ikkje eit direkte mål på kraft eller utmatting.'},
  'side plank':{source:'core',actions:['Rygg: motverke sidebøy','Hofte og skulder: støtte'],work:'Isometrisk sideveis stabilisering',note:'Støtteside er ikkje dokumentert automatisk; ikkje fordel belastning mellom høgre og venstre.'},
+ 'pull up':{source:'pullup',actions:['Skulder: adduksjon og ekstensjon','Olboge: fleksjon','Skulderblad: kontroll'],work:'Dynamisk vertikalt trekk med statisk grep',note:'Studien samanliknar konvensjonell pull-up og chin-up. Gjeld kontrollert trekk, ikkje kipping eller butterfly.'},
+ 'strict pull up':{source:'pullup',actions:['Skulder: adduksjon og ekstensjon','Olboge: fleksjon'],work:'Kontrollert vertikalt trekk utan tilsikta bein-drive',note:'Kjelda støttar den konvensjonelle varianten. Ikkje overfør til kipping.'},
+ 'chin up':{source:'pullup',actions:['Skulder: ekstensjon og adduksjon','Olboge: fleksjon med supinert grep'],work:'Dynamisk vertikalt trekk',note:'Studien fann større biceps- og brystaktivitet i chin-up enn pull-up. Det seier ikkje kor stor muskelkraft den enkelte produserer.'},
+ 'ring row':{source:'invertedRow',actions:['Skulder: ekstensjon','Olboge: fleksjon','Skulderblad: retraksjon og kontroll'],work:'Horisontalt kroppsvektstrekk med statisk kroppsstabilisering',note:'Kjelda gjeld inverted row med kroppsvekt, ikkje direkte ringvarianten. Ringhøgd, kroppsvinkel og fri rotasjon endrar arbeidskrava.',scope:'related-variant'},
+ 'trx row':{source:'invertedRow',actions:['Skulder: ekstensjon','Olboge: fleksjon','Skulderblad: kontroll'],work:'Horisontalt kroppsvektstrekk med statisk kroppsstabilisering',note:'Kjelda gjeld inverted row, ikkje direkte TRX. Kroppsvinkel og grepsstilling påverkar belastninga.',scope:'related-variant'},
+ 'cycling':{source:'cycling',additionalSources:['cadence'],actions:['Hofte, kne og ankel: syklisk kraftproduksjon og retur'],work:'Syklisk uthaldsarbeid; muskelrolle varierer gjennom tråkket',note:'Motstand, kadens og kroppsstilling påverkar aktiveringsmønsteret. Ikkje faste prosentfordelingar.'},
+ 'bike erg':{source:'cycling',additionalSources:['cadence'],actions:['Hofte, kne og ankel: syklisk arbeid'],work:'Sykling på ergometer',note:'Kjeldene gjeld sykling på ergometer generelt; ikkje ei direkte samanlikning av merke/modellar. Skil frå air bike med aktiv armbruk.',scope:'related-variant'},
  'row':{source:'row',actions:['Kne og hofte: drive','Skulder og olboge: trekk','Rygg: kontroll'],work:'Syklisk kondisjonsarbeid, drive og retur',note:'Roergometer er ikkje styrkeøvinga barbell row. Belastninga varierer med fase og effekt.'}
 })
 export function exerciseAnatomyEvidence(name){
  const key=canonicalMuscleName(name),profile=exerciseMuscleProfile(name)
  if(!profile)return null
  const entry=Object.hasOwn(PROFILE_EVIDENCE,key)?PROFILE_EVIDENCE[key]:null
- return entry?{...entry,status:'source-linked-qualitative',reference:ANATOMY_SOURCES[entry.source],references:[ANATOMY_SOURCES[entry.source],...(entry.additionalSources||[]).map(key=>ANATOMY_SOURCES[key])]}:{status:'provisional',source:null,actions:[],work:null,note:'Førebels kvalitativ klassifisering; individuell kjelderevisjon står att.',reference:null}
+ return entry?{...entry,status:entry.scope==='related-variant'?'related-variant-evidence':'source-linked-qualitative',reference:ANATOMY_SOURCES[entry.source],references:[ANATOMY_SOURCES[entry.source],...(entry.additionalSources||[]).map(key=>ANATOMY_SOURCES[key])]}:{status:'provisional',source:null,actions:[],work:null,note:'Førebels kvalitativ klassifisering; individuell kjelderevisjon står att.',reference:null}
 }
