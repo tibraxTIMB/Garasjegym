@@ -262,3 +262,11 @@ assert.deepEqual(documentedExerciseRows([{exercise_name:'Bench Press',sets:[{rep
 const complexWork=muscleWorkSummary([custom])
 assert.equal(complexWork.exerciseRows.every(r=>r.complexOccurrences>0&&r.sets===0&&r.loggedKgReps===0),true)
 console.log('KÖRPERWERK source provenance and separated dose assertions passed')
+
+assert.equal(exerciseAnatomyEvidence('Reverse lunges').status,'source-linked-qualitative')
+assert.equal(exerciseAnatomyEvidence('Ski Erg').status,'source-linked-qualitative')
+assert.equal(exerciseAnatomyEvidence('RowErg').reference,ANATOMY_SOURCES.row)
+assert.ok(anatomyForExercise('SkiErg').secondary.includes('hip_flexors'))
+assert.ok(anatomyForExercise('Front Squat').stabilizing.includes('upper_back'))
+assert.deepEqual(documentedExerciseRows([{exercise_name:'Bench Press',sets:[{reps:8,planned_fields:['reps']}]}]),[])
+assert.equal(muscleWorkSummary([{exercise_name:'Plank',sets:[{time_seconds:30,planned_fields:['time_seconds']}],work_seconds:20}]).exerciseRows[0].seconds,20)
