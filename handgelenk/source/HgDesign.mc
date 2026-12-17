@@ -26,11 +26,13 @@ class HgMenuLabel extends Ui.Drawable {
     function draw(dc){
         var w=dc.getWidth();var h=dc.getHeight();
         // Native menu owns clipping, placement and scroll. Use the actual item context.
-        var cap=(w*0.76).toNumber();
+        var cap=(w*0.82).toNumber();
         if(isTitle){
             hgMenuText(dc,title,h/2,G.FONT_SMALL,ink,cap);return;
         }
         if(focused){
+            dc.setColor(0x25282B,G.COLOR_TRANSPARENT);
+            dc.fillRoundedRectangle((w-cap)/2,2,cap,h-4,6);
             dc.setColor(ink,G.COLOR_TRANSPARENT);
             dc.fillRoundedRectangle((w-cap)/2,h-5,cap,2,1);
         }
@@ -48,7 +50,7 @@ class HgMenuLabel extends Ui.Drawable {
             var subHeight=(h*0.32).toNumber();
             if(dc.getTextWidthInPixels(subtitle,subFont)>cap||dc.getFontHeight(subFont)>subHeight){subFont=G.FONT_TINY;}
             if(dc.getTextWidthInPixels(subtitle,subFont)>cap||dc.getFontHeight(subFont)>subHeight){subFont=G.FONT_XTINY;}
-            if(dc.getFontHeight(subFont)<=subHeight){hgMenuText(dc,subtitle,h*0.73,subFont,G.COLOR_WHITE,cap);}
+            if(dc.getFontHeight(subFont)<=subHeight){hgMenuText(dc,subtitle,h*0.73,subFont,0xAAAAAA,cap);}
         }
     }
 }
