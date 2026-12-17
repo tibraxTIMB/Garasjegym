@@ -33,6 +33,7 @@ export const EXERCISE_MUSCLE_PROFILES={
  "burpees over bar dbl hop": {"mode":"mixed","primary":["chest","triceps","quads","glutes"],"secondary":["calves","frontDelts"],"stabilizers":["abs","obliques"]},
  "kettlebell around the world": {"mode":"stability","primary":["obliques","abs","forearms"],"secondary":["frontDelts","upperBack"],"stabilizers":["rotatorCuff","lowerBack"]},
  "pendlay row": {"mode":"strength","primary":["lats","upperBack"],"secondary":["biceps","rearDelts"],"stabilizers":["abs","lowerBack","forearms","hamstrings"]},
+ "shuttle run": {"mode":"endurance","primary":["quads","glutes","calves"],"secondary":["hamstrings","hipFlexors"],"stabilizers":["abs","abductors","adductors"]},
  "shuttle run box jump": {"mode":"mixed","primary":["quads","glutes","calves"],"secondary":["hamstrings","hipFlexors"],"stabilizers":["abs","abductors"]},
 
  "air squat": {
@@ -3769,5 +3770,5 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+const PROFILE_ALIASES=Object.freeze({'shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function exerciseMuscleProfile(name){const key=normalizeExerciseMuscleName(name);return expansionExercise(name)?.profile||EXERCISE_MUSCLE_PROFILES[key]||EXERCISE_MUSCLE_PROFILES[PROFILE_ALIASES[key]]||null}
