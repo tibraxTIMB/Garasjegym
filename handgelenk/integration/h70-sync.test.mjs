@@ -17,15 +17,17 @@ test('history paging never writes a workout and local log remains reachable',()=
 });
 test('inbox opt-in, durable cache precedes received acknowledgement, bounded history',()=>{assert.match(b,/"inbox"=>!onlyFavorites/);assert.ok(b.indexOf('App.Storage.setValue("hgBridgePlans"')<b.indexOf('request("received"'));assert.match(b,/data\["rows"\].size\(\)>12/);});
 
-test('daily cache refreshes after date rollover with a 30s retry floor; same-day cadence unchanged',()=>{
+test('daily cache refreshes after date rollover once promptly; retries and same-day cadence remain 5 min',()=>{
  let now=1000;ctx.Time={now:()=>({value:()=>now})};
  const refresh=method(b,'shouldRefresh');
  const fresh={token:'paired',cachedDay:'2026-12-17',day:()=> '2026-12-17',lastRefresh:970};
  assert.equal(refresh.call(fresh),false);
- const stale={...fresh,cachedDay:'2026-12-16'};
+ const stale={...fresh,cachedDay:'2026-12-16',requestedDay:'2026-12-16'};
  assert.equal(refresh.call(stale),true);
+ assert.equal(refresh.call({...stale,requestedDay:'2026-12-17'}),false);
  assert.equal(refresh.call({...stale,lastRefresh:971}),false);
  assert.equal(refresh.call({...stale,token:null}),false);
  assert.equal(refresh.call({...fresh,cachedDay:null}),false);
  now=1270;assert.equal(refresh.call(fresh),true);
+ assert.equal(refresh.call({...stale,requestedDay:'2026-12-17'}),true);
 });
