@@ -1392,16 +1392,21 @@ class HandgelenkView extends Ui.View {
         if(screen==22){
             opts.add("Hent økter");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Fri trening");opts.add("Treningslogg");if(journal.pendingCount()>0){opts.add("Send resultat");}opts.add("Klokka mi");opts.add("Innstillingar");return opts;
         }
-        if(screen==22||screen==0||screen==12){
-            if(screen!=22){opts.add("Heim");}
-            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Fri trening");opts.add("Treningslogg");opts.add("Klokka mi");opts.add("Innstillingar");if(screen==0){opts.add("Set favoritt");}if(screen==12){opts.add("Byt nivå");opts.add("Favorittar");opts.add("Merk / fjern favoritt");opts.add("Alle økter");}
+        if(screen==0||screen==12){
+            if(screen==0){opts.add("Set favoritt");}
+            else{
+                opts.add("Byt nivå");opts.add("Favorittar");
+                if(bridge.planAt(programIndex)!=null){opts.add("Merk / fjern favoritt");}
+                opts.add("Alle økter");
+            }
+            opts.add("Dagens økt");opts.add("Tildelte økter");opts.add("WOD-bibliotek");opts.add("Fri trening");opts.add("Treningslogg");opts.add("Heim");opts.add("Klokka mi");opts.add("Innstillingar");
         }else if(screen==2||screen==3||screen==11||screen==16||screen==26||screen==27){
             // Contextually useful destinations; safe default remains Tilbake.
             if(engine.state==1){
+                opts.add("Pause");
                 if(engine.mode==6&&hgMeasuredStrengthProfile()&&canCorrectLastSet()){opts.add("Endre siste sett");}
                 if(program.active&&!program.part()["warm"]&&(engine.mode==1||engine.mode==6||engine.mode==2||engine.mode==3)){opts.add("Endre sett");}
                 else if(!program.active&&engine.mode==6){opts.add("Endre sett");}
-                opts.add("Pause");
             }else if(engine.state==2){opts.add("Pausemeny");}
             if(screen!=2){opts.add("Timer");}
             if(screen!=11){opts.add("Puls");}else{opts.add(pulseZones?"Pulsgraf":"Soneoversikt");}
@@ -1420,7 +1425,12 @@ class HandgelenkView extends Ui.View {
         }
         else if(screen==6){opts.add("Klokka mi");if(dataPageProfile().equals("local")){opts.add("Datasider");}}
         else if(screen==28){if(pageChoice>0){opts.add("Flytt opp");}if(pageChoice<4){opts.add("Flytt ned");}opts.add("Standard");}
-        else if(screen==24){opts.add("Hent økter");opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");if(journal.pendingCount()>0){opts.add("Send resultat");}opts.add("Sjekk kontakt");}
+        else if(screen==24){
+            opts.add(bridge.token==null?"Kople til GG":"Sjekk kontakt");
+            opts.add("Hent økter");
+            if(journal.pendingCount()>0){opts.add("Send resultat");}
+            if(bridge.token!=null){opts.add(bridge.dualEnabled()?"Mobilvising av":"Mobilvising på");}
+        }
         else if(screen==25){opts.add("Vel økt");opts.add("Oppdater logg");opts.add("Klokkelogg");opts.add("Klokka mi");opts.add("Heim");}
         else if(screen==8||screen==9){if(screen==9&&canDeleteHistory()){opts.add("Slett lokal kopi");}opts.add("Heim");}
         // Native Garmin is opt-in, visible only for an eligible idle strength plan.
@@ -1482,7 +1492,8 @@ class HandgelenkView extends Ui.View {
     function tryNativeCommand(){
         if(!nativeCommandEligible()||!(Ui has :Menu2)){return false;}
         var opts=commandOptions();var factory=new HgMenuFactory(hgAccent(bridge.designValue("accent","orange")));
-        var menu=factory.create("HANDGELENK");
+        var title=screen==24?"TILKOPLING":screen==12?"ØKTBIBLIOTEK":screen==25?"TRENINGSLOGG":screen==6||screen==28?"INNSTILLINGAR":screen==13?"FØREBU ØKT":screen==0?"FRI TRENING":"HANDGELENK";
+        var menu=factory.create(title);
         for(var i=0;i<opts.size();i+=1){factory.add(menu,opts[i],opts[i],null);}
         Ui.pushView(menu,new HgNativeCommandDelegate(self,screen),Ui.SLIDE_IMMEDIATE);return true;
     }
@@ -1532,6 +1543,7 @@ class HandgelenkView extends Ui.View {
         else if(choice.equals("Native: start test")&&screen==24&&nativeCommandEligible()){bridge.launchNativePilot();}
         else if((choice.equals("Mobilvising på")||choice.equals("Mobilvising av"))&&screen==24&&engine.state==0&&!engine.prep&&!program.active){bridge.toggleMirror();}
         else if(choice.equals("Test nett")){bridge.probe();}
+        else if(choice.equals("Kople til GG")&&screen==24){bridge.refreshPlans();}
         else if(choice.equals("Sjekk kontakt")){bridge.checkAuth();}
         else if(choice.equals("Hent økter")){if(screen==22){connectionFrom=22;connectionChoice=1;screen=24;}bridge.refreshPlans();}
         else if(choice.equals("Oppdater design")&&screen==24&&engine.state==0&&!engine.prep&&sessionId==null&&storageOk&&!fit.needsSave()&&journal.pendingCount()==0){bridge.refreshDesign();}
