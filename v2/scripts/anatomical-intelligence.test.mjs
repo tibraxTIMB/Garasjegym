@@ -223,3 +223,9 @@ assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises({...soloComposit
 assert.ok(anatomyForExercise('Shuttle runs')?.primary.includes('quadriceps'))
 for(const name of ['DB Push Press','DDB Bent Over Row','Burpees','Thrusters','Sit-ups','Box Jump Overs'])assert.ok(anatomyForExercise(name),name)
 console.log('Composite, shared Buy-in, partial rounds and personal exposure regressions passed')
+
+import {readFileSync} from 'node:fs'
+const manifest=JSON.parse(readFileSync(new URL('../supabase/catalog/exercise_catalogue_manifest_sturmKopf_feuer_1_1.json',import.meta.url),'utf8'))
+for(const exercise of manifest.exercises.filter(e=>e.is_active!==false))assert.ok(anatomyForExercise(exercise.name),'Missing profile: '+exercise.name)
+assert.ok(anatomyForExercise('Reverse lunges')?.primary.includes('quadriceps'))
+assert.deepEqual(movementPatterns('Shuttle runs'),['conditioning'])
