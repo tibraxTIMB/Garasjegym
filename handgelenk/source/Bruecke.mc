@@ -210,7 +210,7 @@ class Bruecke {
     var favorites=[];var showingFavorites=false;var requestedFavorites=false;var catalogueRevision=null;
     var ggHistory=[];var ggHistoryPos=0;var ggHistoryOffset=0;var ggHistoryMore=false;var ggHistoryWanted=null;var ggHistoryRequested=0;var ggHistoryStatus="Ikkje henta";var ggHistoryOlder=false;
     var pairDisplay=null;var pairSecret=null;var pairDeadline=0;var lastPairPoll=0;
-    var authAt=0;var authDenied=false;var saveGate=null;var saveGateAt=0;
+    var authAt=0;var authDenied=false;var authStorageFault=false;var saveGate=null;var saveGateAt=0;
     var fetchedAt=0;var cachedLevel=null;var cachedVariant=null;var requestedLevel=null;var requestedVariant=null;
     var probeStatus="Nett ikkje testa";var probeCode=null;var probeAt=0;var probeBusy=false;
     var busy=false;var requestAction="";var manualJournal=null;var manualDrain=false;var saveFailures=0;var saveFailedAt=0;var pendingJournal=null;var pendingId=null;var cachedDay=null;var requestedDay=null;var lastRefresh=0;var unavailable=0;var dailyUnavailable=null;var morePlans=false;var pageOffset=0;var requestedOffset=0;var nextOffset=null;
@@ -239,14 +239,20 @@ class Bruecke {
         if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>remoteRevision&&validDesign(data["design"])){pendingDesign=data["design"];pendingRevision=data["revision"];}
         if(code==200&&data instanceof L.Dictionary&&data["revision"] instanceof L.Number&&data["revision"]>=remoteRevision&&(data["revision"]==remoteRevision||validDesign(data["design"]))){designFailures=0;status=pendingDesign!=null?"GG design motteke":"GG design stadfesta";}else if(code==401||code==403){authAt=0;authDenied=true;status="GG tilgang avvist";}else{designFailures=minValue(4,designFailures+1);status="GG design ikkje tilgjengeleg";}Ui.requestUpdate();
     }
-    function initialize(){
+    // A failed storage read is not evidence that the watch is unpaired.
+    function restoreAuthStorage(){
         try{
-            var u=safeProperty("bridgeUrl","");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
-            var authRaw=App.Storage.getValue("hgBridgeAuth");
-            if(authRaw!=null){
-                var auth=authRaw as L.Dictionary;
-                if(auth["url"] instanceof L.String&&auth["url"].equals(endpoint)&&auth["token"] instanceof L.String&&auth["token"].length()>0&&auth["deviceId"] instanceof L.String&&auth["deviceId"].length()>0){token=auth["token"];deviceId=auth["deviceId"];}
+            var auth=App.Storage.getValue("hgBridgeAuth");
+            if(auth instanceof L.Dictionary&&auth["url"] instanceof L.String&&auth["url"].equals(endpoint)&&auth["token"] instanceof L.String&&auth["token"].length()>0&&auth["deviceId"] instanceof L.String&&auth["deviceId"].length()>0){
+                token=auth["token"];deviceId=auth["deviceId"];
             }
+            authStorageFault=false;return true;
+        }catch(e){authStorageFault=true;status="GG lagring utilgjengeleg";return false;}
+    }
+    function initialize(){
+        var u=safeProperty("bridgeUrl","");if(u instanceof L.String&&u.length()>0){endpoint=u as L.String;}
+        if(!restoreAuthStorage()){return;}
+        try{
             if(token!=null){
                 var raw=App.Storage.getValue("hgBridgePlans");
                 if(raw!=null){var cache=raw as L.Dictionary;if(cache["deviceId"].equals(deviceId)){plans=cache["plans"] as L.Array;cachedDay=cache["day"];dailyUnavailable=cache["dailyUnavailable"];cachedLevel=cache["level"];cachedVariant=cache["variant"];catalogueRevision=cache["revision"];nextOffset=cache["nextOffset"];morePlans=nextOffset!=null;fetchedAt=0;}}
@@ -320,14 +326,17 @@ class Bruecke {
     }
     function authFresh(){var age=Time.now().value()-authAt;return token!=null&&!authDenied&&authAt>0&&age>=0&&age<=300;}
     function authLabel(){
+        if(authStorageFault){return "Paring kan ikkje lesast";}
+        if(!validUrl()){return "GG adresse manglar";}
         if(authDenied){return "GG tilgang avvist";}
         if(authFresh()){return "GG verifisert";}
-        if(status.equals("GG verifisert")){return "GG status eldre";}
-        return ggLabel();
+        if(token==null){return pairSecret!=null?"Paring ventar":"GG ikkje para";}
+        if(!networkAvailable()){return "Para · utan nett";}
+        return "Para · ikkje verifisert";
     }
     function checkAuth(){
         if(busy){return false;}
-        if(token==null){status="GG ikkje para";Ui.requestUpdate();return false;}
+        if(token==null){status=authStorageFault?"GG lagring utilgjengeleg":"GG ikkje para";Ui.requestUpdate();return false;}
         return request("status",{"physicalId"=>physicalIdentity()},method(:authDone));
     }
     function authDone(code as L.Number,data as Null or L.Dictionary or L.String or Pc.Iterator) as Void {
@@ -662,6 +671,10 @@ class Bruecke {
         if(busy){return;}
         // URL is pinned at launch. Changing it requires restarting the app; old tokens are not sent to new hosts.
         if(!validUrl()){status="GG adresse manglar";Ui.requestUpdate();return;}
+        if(token==null&&authStorageFault){
+            if(!restoreAuthStorage()){Ui.requestUpdate();return;}
+            if(token!=null){loadFavorites();dualRestoreClose();}else{restoreChallenge();}
+        }
         if(token==null){
             var code=safeProperty("pairCode","");
             if(code==null||!(code instanceof L.String)||code.length()!=43){beginChallenge();return;}
