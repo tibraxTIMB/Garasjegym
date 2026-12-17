@@ -1,14 +1,14 @@
 name: HANDGELENK Native Excellence isolated QA
 on:
   push:
-    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208, qa/handgelenk-native-strength-models, fix/handgelenk-klar-sync-20261214, fix/handgelenk-shared-buyin-20261217, fix/handgelenk-daily-refresh-20261217, fix/handgelenk-h72-h74-integrated-20261217, fix/handgelenk-lap-handoff-20261217, fix/handgelenk-result-ack-20261217, fix/handgelenk-h77-h78-20261217, release/handgelenk-samla-20261217]
+    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208, qa/handgelenk-native-strength-models, fix/handgelenk-klar-sync-20261214, fix/handgelenk-shared-buyin-20261217, fix/handgelenk-daily-refresh-20261217, fix/handgelenk-h72-h74-integrated-20261217, fix/handgelenk-lap-handoff-20261217, fix/handgelenk-result-ack-20261217, fix/handgelenk-h77-h78-20261217, release/handgelenk-samla-20261217, handgelenk/h79-h80-klarheit]
     paths: ['handgelenk/**', '.github/workflows/handgelenk-native-excellence.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   native-excellence:
-    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/qa/handgelenk-native-strength-models' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/fix/handgelenk-shared-buyin-20261217' || github.ref == 'refs/heads/release/handgelenk-samla-20261217' || github.ref == 'refs/heads/fix/handgelenk-daily-refresh-20261217' || github.ref == 'refs/heads/fix/handgelenk-h72-h74-integrated-20261217' || github.ref == 'refs/heads/fix/handgelenk-lap-handoff-20261217' || github.ref == 'refs/heads/fix/handgelenk-result-ack-20261217' || github.ref == 'refs/heads/fix/handgelenk-h77-h78-20261217'
+    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/qa/handgelenk-native-strength-models' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/fix/handgelenk-shared-buyin-20261217' || github.ref == 'refs/heads/release/handgelenk-samla-20261217' || github.ref == 'refs/heads/fix/handgelenk-daily-refresh-20261217' || github.ref == 'refs/heads/fix/handgelenk-h72-h74-integrated-20261217' || github.ref == 'refs/heads/fix/handgelenk-lap-handoff-20261217' || github.ref == 'refs/heads/fix/handgelenk-result-ack-20261217' || github.ref == 'refs/heads/fix/handgelenk-h77-h78-20261217' || github.ref == 'refs/heads/handgelenk/h79-h80-klarheit'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -71,7 +71,7 @@ jobs:
             test -s "$tmp/$device-test.prg"
           done
           echo "Model compilation and Run No Evil test compilation only; execution requires a functioning simulator."
-          if [[ "$GITHUB_REF" == "refs/heads/fix/handgelenk-format-first-20261208" || "$GITHUB_REF" == "refs/heads/fix/handgelenk-klar-sync-20261214" || "$GITHUB_REF" == "refs/heads/release/handgelenk-samla-20261217" ]]; then
+          if [[ "$GITHUB_REF" == "refs/heads/fix/handgelenk-format-first-20261208" || "$GITHUB_REF" == "refs/heads/fix/handgelenk-klar-sync-20261214" || "$GITHUB_REF" == "refs/heads/release/handgelenk-samla-20261217" || "$GITHUB_REF" == "refs/heads/handgelenk/h79-h80-klarheit" ]]; then
             out="$GITHUB_WORKSPACE/formatwerk-usb-test"
             mkdir -p "$out/Fenix-7-Pro" "$out/Venu-3S" "$out/Vivoactive-4"
             cp "$tmp/fenix7pro.prg" "$out/Fenix-7-Pro/Handgelenk.prg"
@@ -83,7 +83,7 @@ jobs:
           fi
           echo "No production writes or permanent signing in the test compilation."
       - name: Publish private USB test candidate
-        if: github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/release/handgelenk-samla-20261217'
+        if: github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/release/handgelenk-samla-20261217' || github.ref == 'refs/heads/handgelenk/h79-h80-klarheit'
         uses: actions/upload-artifact@v4
         with:
           name: HANDGELENK-MULTIMODEL-USB-TEST
