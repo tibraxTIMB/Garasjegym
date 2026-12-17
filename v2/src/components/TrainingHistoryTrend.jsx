@@ -2,6 +2,7 @@ import {useEffect,useId,useState} from 'react'
 import {BarChart3,ChevronRight} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
+import {metricsTimeLabel,focusLabel} from '../lib/trainingActivity.js'
 import {trainingHistoryTrend} from './trainingHistoryTrendModel.js'
 import './training-history-trend.css'
 
@@ -15,7 +16,7 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
  useEffect(()=>{
   if(!hasMember)return
   const abort=new AbortController()
-  loadMemberDashboardHistory({client:supabase,memberId,signal:abort.signal}).then(snapshot=>{
+  loadMemberDashboardHistory({client:supabase,memberId,signal:abort.signal,includeMetrics:true}).then(snapshot=>{
    if(!abort.signal.aborted)setResponse({memberId,refreshToken,retry,trend:trainingHistoryTrend(memberId,snapshot)})
   })
   return ()=>abort.abort()
@@ -41,12 +42,12 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
      const content=<>
       <span className="gg-history-trend-week"><strong>Veke {week.weekNumber}{week.current&&<span className="gg-history-trend-current"> · no</span>}</strong><small title={week.fullDateLabel}>{week.dateLabel}</small></span>
       <span className="gg-history-trend-track" aria-hidden="true">{week.count>0&&<span style={{width:100*week.count/trend.maxCount+'%'}}/>}</span>
-      <strong className="gg-history-trend-count">{countText(week.count)}</strong>
+      <strong className="gg-history-trend-count">{countText(week.count)}</strong><span className="gg-edel-week-metrics"><span>{metricsTimeLabel(week.metrics)}{week.metrics.durationCount>0&&week.metrics.durationCount<week.metrics.count?' · '+week.metrics.durationCount+'/'+week.metrics.count:''}</span><span>{week.metrics.rpe===null?'RPE –':'RPE '+week.metrics.rpe.toFixed(1)+' ('+week.metrics.rpeCount+'/'+week.metrics.count+')'}</span><span>{focusLabel(week.metrics.focus)||'Fokus –'}</span></span>
      </>
      return <li key={week.start} className={week.current?'is-current-week':undefined}>{openWeek?<button type="button" className="gg-history-trend-row gg-history-trend-link" aria-label={'Opne veke '+week.weekNumber+(week.current?' (denne veka)':'')+', '+week.fullDateLabel+' · '+countText(week.count)} onClick={()=>onOpenWeek(week.start)}>{content}<ChevronRight size={16} aria-hidden="true"/></button>:<div className="gg-history-trend-row">{content}</div>}</li>
     })}
     </ul>
-    {trend.hasUnclassified&&<p className="gg-history-trend-note">Økter utan sikker fullføringsstatus er ikkje med.</p>}
+    <p className="gg-history-trend-note">Tid, RPE og fokus frå registrerte økter, også delvise. RPE er sjølvrapportert; fokus viser anatomisk involvering.</p>{trend.hasUnclassified&&<p className="gg-history-trend-note">Økter utan sikker fullføringsstatus er ikkje med.</p>}
    </>}
  </section>
 }
