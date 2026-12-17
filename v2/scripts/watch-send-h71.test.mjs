@@ -12,3 +12,12 @@ test('send and settings share the same standard-watch selection, excluding inact
  assert.equal(watchContact([{...a,primary:true},{...b,primary:true}]).primary,null);
  assert.equal(watchContact([old]).primary,null);
 });
+
+test('watch transfer is bounded, cancelled on unmount and reports uncertain delivery without retry',()=>{
+ assert.match(button,/new AbortController\(\)/);assert.match(button,/setTimeout\(\(\)=>controller.abort\(\),15000\)/);
+ assert.equal((button.match(/signal:controller.signal/g)||[]).length,2);
+ assert.match(button,/activeRequest.current\?\.abort\(\)/);
+ assert.match(button,/if\(controller.signal.aborted\|\|!alive.current\)return/);
+ assert.match(button,/sendStarted=true/);assert.match(button,/Svar manglar. Sjekk om økta ligg på klokka/);
+ assert.match(button,/finally\{clearTimeout\(timeout\)/);
+});
