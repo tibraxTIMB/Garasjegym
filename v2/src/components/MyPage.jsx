@@ -3,7 +3,7 @@ import TrainingDistribution from './TrainingDistribution.jsx'
 import SkillProgress from './SkillProgress.jsx'
 import KommandoZentrale from './KommandoZentrale.jsx'
 import {saveDoseProfile} from '../lib/doseProfile.js'
-import {trainingActivity,validWeeklyGoal,trainingMetrics,sessionDuration,sessionRpe,sessionFocus,focusLabel,durationLabel,metricsTimeLabel,FOCUS_LABELS} from '../lib/trainingActivity.js'
+import {trainingActivity,validWeeklyGoal,trainingMetrics,sessionDuration,sessionRpe,sessionFocusProfile,sessionDurationSource,focusLabel,durationLabel,metricsTimeLabel,FOCUS_LABELS} from '../lib/trainingActivity.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {UserRound,Trophy,Activity,LoaderCircle,Mail,ShieldCheck,ArrowRight,TrendingUp,ToggleLeft,ToggleRight,ChevronLeft,ChevronRight,Trash2,List,Calendar,Music2,Pencil,BookOpen,HeartPulse,Star,CalendarCheck2,Users,Coffee,Watch,MoreHorizontal} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
@@ -42,9 +42,9 @@ function logScoreLine(log){
  return parts.join(' · ')
 }
 function LogMetrics({log}){
- const time=sessionDuration(log),rpe=sessionRpe(log),focus=sessionFocus(log),max=Math.max(0,...Object.values(focus))
+ const time=sessionDuration(log),rpe=sessionRpe(log),focus=sessionFocusProfile(log).primary,max=Math.max(0,...Object.values(focus)),source=sessionDurationSource(log)
  if(time===null&&rpe===null&&!max)return null
- return <span className="gg-edel-log-metrics"><span>{time!==null?durationLabel(time):'Tid –'}</span><span>{rpe!==null?'RPE '+rpe+'/10':'RPE –'}</span>{max>0&&<span className="gg-edel-focus" title="Primær eller sekundær involvering frå dokumenterte øvingar, ikkje målt belastning"><span className="gg-edel-focus-bars" aria-hidden="true">{Object.keys(FOCUS_LABELS).map(key=><i key={key} data-focus={key} style={{opacity:focus[key]?1:.18,height:(4+8*focus[key]/max)+'px'}}/>)}</span>{focusLabel(focus)}</span>}</span>
+ return <span className="gg-edel-log-metrics">{time!==null&&<span title={source==='timer'?'Registrert timertid':'Eigenregistrert økttid'}>{durationLabel(time)}</span>}{rpe!==null&&<span>RPE {rpe}/10</span>}{max>0&&<span className="gg-edel-focus" title="Hovudfokus frå primære muskelroller i ulike dokumenterte øvingar, ikkje målt belastning"><span className="gg-edel-focus-bars" aria-hidden="true">{Object.keys(FOCUS_LABELS).map(key=><i key={key} data-focus={key} style={{opacity:focus[key]?1:.18,height:(4+8*focus[key]/max)+'px'}}/>)}</span>{focusLabel(focus)}</span>}</span>
 }
 function ProgressChart({records}){
  const groups=useMemo(()=>{const map=new Map();records.forEach(r=>{const key=r.exercise_name+' · '+r.unit;const value=Number(String(r.result).replace(',','.'));if(!Number.isFinite(value))return;if(!map.has(key))map.set(key,[]);map.get(key).push({...r,value})});return [...map.entries()].map(([name,items])=>[name,items.sort((a,b)=>new Date(a.record_date)-new Date(b.record_date))]).filter(([,items])=>items.length>1)},[records])
