@@ -1,5 +1,6 @@
 import CalendarDayActions from './CalendarDayActions.jsx'
 import CalendarCompactWeek from './CalendarCompactWeek.jsx'
+import {durationLabel,sessionDuration} from '../lib/trainingActivity.js'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {CalendarDays,ChevronLeft,ChevronRight,LoaderCircle} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
@@ -53,7 +54,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
      supabase.from('pt_bookings').select('id,session_id,status').eq('member_id',userId).in('status',['booked','waitlist']).limit(300),
      (staff?supabase.from('pt_sessions').select('id,title,client_id,starts_at,duration_minutes,status,created_by').gte('starts_at',lower).lt('starts_at',upper).or(`client_id.eq.${userId},created_by.eq.${userId}`):supabase.from('pt_sessions').select('id,title,client_id,starts_at,duration_minutes,status,created_by').eq('client_id',userId).gte('starts_at',lower).lt('starts_at',upper)),
      supabase.from('pt_wod_assignments').select('*,wods(id,name,format,duration_minutes)').eq('member_id',userId).in('status',['assigned','in_progress']).limit(300),
-     supabase.from('workout_logs').select('id,title,workout_date,format').eq('member_id',userId).gte('workout_date',lowerDay).lt('workout_date',upperDay).limit(300),
+     supabase.from('workout_logs').select('id,title,workout_date,format,result_data').eq('member_id',userId).gte('workout_date',lowerDay).lt('workout_date',upperDay).limit(300),
      staff?supabase.from('calendar_events').select('id,title,event_type,starts_at,ends_at,client_id,created_by').gte('starts_at',lower).lt('starts_at',upper).or(`client_id.eq.${userId},created_by.eq.${userId}`):Promise.resolve({data:[],error:null}),
      supabase.from('pt_programs').select('id,client_id,title,status,start_date,archived_at,flow_unlock_mode').eq('client_id',userId).eq('status','active').is('archived_at',null).order('created_at',{ascending:false}).limit(1),
      supabase.from('wod_daily_schedules').select('id,wod_id,scheduled_date,wods(id,name,format)').is('target_class_id',null).eq('is_published',true).gte('scheduled_date',lowerDay).lt('scheduled_date',upperDay)
@@ -99,7 +100,7 @@ export default function PersonalCalendar({profile,onOpenClass=()=>{},onOpenPT=()
     }
     for(const workout of workouts.data||[]) {
      if(!workout.id||!workout.workout_date)continue
-     items.push({id:'completed-'+workout.id,type:'completed',title:workout.title||'Treningsøkt',date:localCalendarDay(workout.workout_date),time:'',detail:workout.format||'Gjennomført trening',workout})
+     items.push({id:'completed-'+workout.id,type:'completed',title:workout.title||'Treningsøkt',date:localCalendarDay(workout.workout_date),time:'',detail:(workout.format||'Gjennomført trening')+(sessionDuration(workout)!==null?' · '+durationLabel(sessionDuration(workout)):''),workout})
     }
     for(const appointment of appointments.data||[]) {
      if(!appointment.starts_at)continue
