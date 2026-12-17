@@ -39,7 +39,7 @@ export const normalizeRetrospectiveOutcome=value=>value==='completed'||value==='
 // Selected template and empty result slots do not constitute entered results.
 export function hasManualEntryChanges(draft={},today=''){
  const entered=v=>v!=null&&String(v).trim()!==''
- if(draft.manualCompleted||normalizeRetrospectiveOutcome(draft.manualStrengthResult)||[draft.note,draft.manualLocation,draft.scoreRounds,draft.scoreReps,draft.scoreTime,draft.scoreLoad,draft.scoreCalories,draft.scoreDistance].some(entered))return true
+ if(draft.manualCompleted||normalizeRetrospectiveOutcome(draft.manualStrengthResult)||[draft.note,draft.manualLocation,draft.sessionRpeDraft,draft.sessionMinutesDraft,draft.scoreRounds,draft.scoreReps,draft.scoreTime,draft.scoreLoad,draft.scoreCalories,draft.scoreDistance].some(entered))return true
  if(today&&draft.workoutDate&&draft.workoutDate!==today)return true
  const baseline=draft.source?.name||'Manuell trening'
  if(draft.title&&draft.title!==baseline)return true
