@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {Bell,CheckCheck,Coffee,CalendarDays,MessageCircle,UserRound,Info,Check,AlertTriangle,Archive,ArrowUpRight,ClipboardCheck,RefreshCw,X} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {maintenanceOverview,maintenanceReminders} from '../lib/maintenancePlan.js'
-import {notificationPending,notificationAttention} from '../lib/notificationState.js'
+import {notificationPending,notificationAttention,canDismissNotification,notificationSwipe} from '../lib/notificationState.js'
 import {missingPtLeadAlerts} from '../lib/ptNotificationSafety.js'
 
 const icons={coffee:Coffee,booking:CalendarDays,pt:UserRound,community:MessageCircle,system:Info,general:Bell,group:CalendarDays}
@@ -30,6 +30,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
  const [loadingMore,setLoadingMore]=useState(false)
  const loadingMoreRef=useRef(false)
  const loadSequence=useRef(0),patchLock=useRef(false)
+ const swipeRef=useRef(null),suppressTap=useRef(null)
  const panelRef=useRef(null)
  const closeRef=useRef(null)
  const allItems=useMemo(()=>[...maintenanceItems,...ptLeadItems,...items],[maintenanceItems,ptLeadItems,items])
@@ -160,7 +161,10 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
  async function markRead(item){if(item.is_read)return true;return patch(item.id,{is_read:true,read_at:new Date().toISOString()})}
  async function acknowledge(item){return patch(item.id,{is_read:true,read_at:new Date().toISOString(),acknowledged_at:new Date().toISOString()})}
  async function resolve(item){return patch(item.id,{is_read:true,read_at:new Date().toISOString(),status:'resolved',resolved_at:new Date().toISOString()})}
- async function archive(item){return patch(item.id,{archived_at:new Date().toISOString(),status:item.status==='open'?'dismissed':item.status})}
+ async function archive(item){if(!canDismissNotification(item))return false;return patch(item.id,{archived_at:new Date().toISOString(),status:'dismissed'})}
+ function startSwipe(event,item){if(event.pointerType==='mouse'||!event.isPrimary)return;swipeRef.current={id:item.id,pointer:event.pointerId,x:event.clientX,y:event.clientY}}
+ function endSwipe(event,item){const start=swipeRef.current;swipeRef.current=null;if(!start||start.id!==item.id||start.pointer!==event.pointerId)return;if(notificationSwipe(event.clientX-start.x,event.clientY-start.y)){suppressTap.current={id:item.id,until:Date.now()+500};if(canDismissNotification(item))void archive(item)}}
+ function tapNotice(event,item){if(suppressTap.current?.id===item.id&&Date.now()<suppressTap.current.until){event.preventDefault();event.stopPropagation();return}void openItem(item)}
  async function openItem(item){
   if(item.virtualMaintenance||item.virtualPTLead){onNavigate(item);if(!compact)setOpen(false);return}
   // Ei manglande lesekvittering må aldri blokkera direkte opning av saka.
@@ -174,20 +178,23 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
   const p=priorityMeta[item.priority]||priorityMeta.normal
   const PriorityIcon=p.icon
   const pending=item.status==='open'
-  return <Root type={compact?'button':undefined} onClick={compact?()=>openItem(item):undefined} aria-label={compact?'Opna varsel: '+item.title:undefined} className={'notification-item-v2 priority-'+p.tone+(item.is_read?' read':'')} key={item.id}>
+  const dismissible=canDismissNotification(item)
+  const Copy=compact?'div':'button'
+  return <Root type={compact?'button':undefined} onClick={compact?()=>openItem(item):undefined} aria-label={compact?'Opna varsel: '+item.title:undefined} className={'notification-item-v2 priority-'+p.tone+(item.is_read?' read':'')+(!compact?' notification-inbox-row':'')} key={item.id} {...(!compact?{onPointerDown:e=>startSwipe(e,item),onPointerUp:e=>endSwipe(e,item),onPointerCancel:()=>{swipeRef.current=null}}:{})}>
    <span className={'notification-item-icon-v2 '+p.tone}><ItemIcon size={17}/></span>
    <div className="notification-item-copy-v2">
+    <Copy {...(!compact?{type:"button",className:"notification-main-hit",onClick:e=>tapNotice(e,item),"aria-label":"Opna varsel: "+item.title}:{})}>
     <div className="notification-item-title"><strong>{item.title}</strong>{compact&&<ArrowUpRight className="notification-tap-cue" size={16} aria-hidden="true"/>}{item.priority!=='normal'&&<span className={'notification-priority '+p.tone}><PriorityIcon size={11}/>{p.label}</span>}</div>
     <span>{item.body}</span>
     <div className="notification-meta-v2"><time>{new Date(item.created_at).toLocaleString('nn-NO',{dateStyle:'short',timeStyle:'short'})}</time>{item.requires_action&&pending&&<b className="notification-kind action">KREV HANDLING</b>}{item.requires_ack&&!item.acknowledged_at&&<b className="notification-kind ack">KVITTER LESING</b>}{item.status==='resolved'&&<b className="notification-kind done">LØYST</b>}</div>
-    {!compact&&<div className="notification-actions-v2">
-     {(item.href||item.requires_action)&&<button type="button" className="notification-open-action" disabled={busy===item.id} onClick={()=>openItem(item)}>{hrefLabel(item.href)} <ArrowUpRight size={13}/></button>}
+    </Copy>
+    {!compact&&(item.href||item.requires_action||item.requires_ack)&&<div className="notification-actions-v2">
+     {(item.href||item.requires_action)&&<button type="button" className="notification-open-action" disabled={busy===item.id} onClick={e=>tapNotice(e,item)}>{hrefLabel(item.href)} <ArrowUpRight size={13}/></button>}
      {!item.virtualMaintenance&&item.requires_ack&&!item.acknowledged_at&&<button type="button" className="notification-ack-action" disabled={busy===item.id} onClick={()=>acknowledge(item)}><ClipboardCheck size={13}/> Kvitter lest</button>}
      {!item.virtualMaintenance&&!item.virtualPTLead&&!item.href?.startsWith('synchron-session:')&&!item.href?.startsWith('pt-service-request:')&&item.href!=='pt-intake-start'&&item.requires_action&&pending&&<button type="button" className="notification-done-action" disabled={busy===item.id} onClick={()=>resolve(item)}><Check size={13}/> Marker løyst</button>}
-     {!item.virtualMaintenance&&!item.requires_action&&!item.requires_ack&&pending&&<button type="button" className="notification-dismiss-action" disabled={busy===item.id} onClick={()=>archive(item)}><Archive size={13}/> Skjul</button>}
     </div>}
    </div>
-   {!item.is_read&&<i className="notification-unread-dot" aria-label="Ulest"/>}
+   {!compact&&dismissible?<button type="button" className="notification-dismiss-x" aria-label={"Fjern varsel: "+item.title} title="Fjern varsel" disabled={busy===item.id} onClick={()=>archive(item)}><X size={18}/></button>:!item.is_read&&<i className="notification-unread-dot" aria-label="Ulest"/>}
   </Root>
  }
  if(compact){
@@ -216,6 +223,7 @@ export default function Notifications({onNavigate=()=>{},compact=false,hideWhenE
    <header><div><span className="section-kicker">GARASJEGYM · INNBOKS</span><h3 id="gg-notification-title">Varslingssenter</h3><small>{loading?'Hentar varsel …':error?'Talet på varsel er ikkje stadfesta.':<>{urgent>0?`${urgent} hastar · `:''}{actionItems.length} krev handling · {ackItems.length} ventar på kvittering</>}</small></div><button type="button" ref={closeRef} className="notification-close" aria-label="Lukk varslingssenter" onClick={()=>setOpen(false)}><X size={17}/><span>Lukk</span></button></header>
    {error&&<div className="auth-error" role="alert">{error}</div>}
    <nav className="notification-tabs" aria-label="Filtrer varsel">{[['active','Aktive'],['action','Handling'],['ack','Kvittering'],['info','Info'],['history','Historikk']].map(([id,label])=><button type="button" key={id} className={tab===id?'selected':''} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='action'&&actionItems.length>0?' '+actionItems.length:id==='ack'&&ackItems.length>0?' '+ackItems.length:''}</button>)}</nav>
+   <p className="notification-gesture-hint">Trykk for å opne · Sveip eller trykk × for å fjerne infovarsel.</p>
    <div className="notification-list">{loading?<div className="empty-state">Hentar varsel …</div>:visible.length?visible.map(renderItem):error?<div className="empty-state">Prøv å oppdatera varslingssenteret.</div>:<div className="empty-state"><CheckCheck size={22}/><strong>Alt er ryddig</strong><span>Ingen varsel i denne kategorien.</span></div>}</div>
    <footer><span>{loading||error?'Tal ikkje stadfesta':<>{visible.length} viste · {unread} uleste</>}</span><button type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?'Vis færre':'Vis fleire'}</button>{showAll&&hasMore&&<button type="button" disabled={loadingMore} onClick={()=>load(true)}>{loadingMore?'Hentar …':'Hent eldre varsel'}</button>}<button type="button" onClick={()=>load(false)}><RefreshCw size={12}/> Oppdater</button></footer>
   </section></>,document.body)}
