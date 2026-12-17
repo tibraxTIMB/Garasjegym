@@ -1078,7 +1078,8 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "secondary": [
    "upperBack",
-   "rearDelts"
+   "rearDelts",
+   "chest"
   ],
   "stabilizers": [
    "forearms",
@@ -1094,7 +1095,8 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "secondary": [
    "upperBack",
-   "rearDelts"
+   "rearDelts",
+   "chest"
   ],
   "stabilizers": [
    "forearms",
@@ -1142,7 +1144,8 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "secondary": [
    "upperBack",
-   "rearDelts"
+   "rearDelts",
+   "chest"
   ],
   "stabilizers": [
    "forearms",
