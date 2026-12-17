@@ -139,7 +139,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const completion=workoutCompletionLabel(data)
  const CompletionMark=completion==='Fullført'?Check:completion==='Tidsgrense'?Clock3:Activity
  const relevantRoundScore=workout.format!=='Samansett økt'&&(!report||report.sections.filter(p=>!p.warm&&p.purpose!=='prep').length<=1)&&((!report&&(/amrap|for time|death by|ladder|couplet|triplet/i.test(workout.format||'')||isSamspel))||report?.sections.some(p=>isAmrap(p)||/death by|ladder/i.test(p.format||'')||p.format==='For Time'&&Number(p.score?.roundsCompleted)>0))
- const topStats=report?[...(hasNumber(data.elapsed_seconds)?[{label:'Registrert tid',value:formatWorkoutSeconds(data.elapsed_seconds)}]:[]),...(plannedSeconds>0&&historical?[{label:'Planlagt · øktdelar',value:formatCardTime(plannedSeconds)}]:[]),...(victories.length?[{label:'Personlege rekordar',value:victories.length}]:[])]:[]
+ const topStats=report?[...(plannedSeconds>0&&historical?[{label:'Planlagt · øktdelar',value:formatCardTime(plannedSeconds)}]:[]),...(victories.length?[{label:'Personlege rekordar',value:victories.length}]:[])]:[]
  const exercises=workout.exercises||[]
  const canAfterEntry=!isSamspel&&!workout.detailLoading&&!workout.detailError&&!data.complex_results?.length&&!data.block_primary_results?.length&&data.source==='handgelenk'&&exercises.length>0
  const recordedParts=Array.isArray(data.block_summary)?data.block_summary:[]
