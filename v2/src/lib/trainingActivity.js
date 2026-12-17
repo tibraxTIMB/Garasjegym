@@ -1,3 +1,4 @@
+import {canonicalMuscleName} from './exerciseMuscleProfiles.js'
 import {workoutAnatomyExercises,documentedExerciseRows,anatomyForExercise} from './anatomicalIntelligence.js'
 const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const monday=d=>{const n=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);n.setDate(n.getDate()-(n.getDay()+6)%7);return dayKey(n)}
@@ -54,7 +55,7 @@ const BODY_FOCUS={
 export const FOCUS_LABELS={lower:'Bein',upper:'Overkropp',core:'Kjerne'}
 export function sessionFocus(log={}){
  const counts={lower:0,upper:0,core:0}
- const names=new Set(documentedExerciseRows(workoutAnatomyExercises(log)).map(row=>row.exerciseName))
+ const names=new Set(documentedExerciseRows(workoutAnatomyExercises(log)).map(row=>canonicalMuscleName(row.exerciseName)))
  for(const name of names){const p=anatomyForExercise(name);if(!p||p.mode==='mobility')continue
   const active=[...p.primary,...p.secondary]
   for(const [key,muscles] of Object.entries(BODY_FOCUS))if(active.some(m=>muscles.includes(m)))counts[key]++
@@ -65,14 +66,17 @@ export function focusLabel(counts){
  const max=Math.max(0,...Object.values(counts||{}))
  return max?Object.keys(FOCUS_LABELS).filter(k=>counts[k]===max).map(k=>FOCUS_LABELS[k]).join(' / '):null
 }
+// RPE × recorded minutes is a descriptive whole-session index, not muscle load.
+export function perceivedSessionLoad(log={}){const rpe=sessionRpe(log),seconds=sessionDuration(log);return rpe!==null&&seconds!==null?rpe*seconds/60:null}
 export function trainingMetrics(logs=[]){
- const seen=new Set(),focus={lower:0,upper:0,core:0};let count=0,durationCount=0,seconds=0,rpeCount=0,rpeSum=0,focusCount=0
+ const seen=new Set(),focus={lower:0,upper:0,core:0};let count=0,durationCount=0,seconds=0,rpeCount=0,rpeSum=0,focusCount=0,effortCount=0,effortSum=0
  for(const log of logs){if(!log||log.id&&seen.has(log.id))continue;if(log.id)seen.add(log.id);count++
-  const time=sessionDuration(log),rpe=sessionRpe(log),regions=sessionFocus(log)
+  const time=sessionDuration(log),rpe=sessionRpe(log),regions=sessionFocus(log),effort=perceivedSessionLoad(log)
+  if(effort!==null){effortCount++;effortSum+=effort}
   if(time!==null){durationCount++;seconds+=time}
   if(rpe!==null){rpeCount++;rpeSum+=rpe}
   if(Object.values(regions).some(Boolean)){focusCount++;for(const key of Object.keys(focus))if(regions[key]>0)focus[key]++}
  }
- return {count,seconds:durationCount?seconds:null,durationCount,rpe:rpeCount?rpeSum/rpeCount:null,rpeCount,focus,focusCount}
+ return {count,seconds:durationCount?seconds:null,durationCount,rpe:rpeCount?rpeSum/rpeCount:null,rpeCount,focus,focusCount,effort:effortCount?effortSum:null,effortCount}
 }
 export function metricsTimeLabel(metrics){return (metrics.durationCount<metrics.count&&metrics.durationCount>0?'Minst ':'')+durationLabel(metrics.seconds)}
