@@ -24,3 +24,8 @@
 .gg-history-trend-weeks li.is-current-week{border-top-color:#ad8153;background:#ffca9608}
 .gg-history-trend-current{color:#ffca96;font-size:11px;font-weight:600;white-space:nowrap}
 .gg-history-trend-weeks li.is-current-week .gg-history-trend-track>span{background:#ffb66b}
+
+/* Keep the disclosure arrow on the first row and metrics on the second. */
+.gg-history-trend-link>svg{grid-column:4;grid-row:1}
+.gg-history-trend-row .gg-edel-week-metrics{grid-row:2;grid-column:1/-1;gap:4px 10px}
+.gg-history-trend-row{row-gap:3px}

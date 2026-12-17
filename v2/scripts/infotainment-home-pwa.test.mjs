@@ -38,7 +38,7 @@ test('Homepage shows daily WOD once and provides immediately accessible main tas
  assert.match(overview,/onNavigate\('trening'\)/)
  assert.match(overview,/onNavigate\('pr-senter'\)/)
  assert.match(overview,/PR-senter/)
- assert.match(file('../src/components/AppMobileNavigation.jsx'),/return 'Resultat'/)
+ assert.match(file('../src/components/AppMobileNavigation.jsx'),/return 'Logg'/)
  assert.match(app,/navigateTo\('profil'\)/)
 })
 

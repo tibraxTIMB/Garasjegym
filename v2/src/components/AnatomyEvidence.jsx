@@ -1,7 +1,8 @@
 import './muscle-map.css'
 import {synchronAnatomyRows} from '../lib/synchronAnatomy.js'
-import React,{useState} from 'react'
-import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summarizeMuscleExposure,MUSCLE_LABELS} from '../lib/anatomicalIntelligence.js'
+import React,{useMemo,useState} from 'react'
+import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summarizeMuscleExposure,MUSCLE_LABELS,muscleWorkSummary} from '../lib/anatomicalIntelligence.js'
+import {exerciseAnatomyEvidence,ANATOMY_SOURCES,canonicalMuscleName} from '../lib/exerciseMuscleProfiles.js'
 import {BODY_REGIONS,BODY_OUTLINE,muscleMapRole} from '../lib/anatomyMap.js'
 
 const roleLabels={primary:'Primær',secondary:'Sekundær',stabilizing:'Stabilisering'}
@@ -19,14 +20,18 @@ function BodyMap({side,roles,selected,onSelect,planned=false}){
 export default function AnatomyEvidence({exercises=[],scope='Registrerte øvingar',planned=false,expanded=false,observedSegments=null,compact=false,visualOnly=false}){
  const [selected,setSelected]=useState(null)
  const observed=observedSegments!==null
- const rows=observed?synchronAnatomyRows(observedSegments):planned?plannedAnatomyRows(exercises):documentedExerciseRows(exercises)
+ const rows=useMemo(()=>observed?synchronAnatomyRows(observedSegments):planned?plannedAnatomyRows(exercises):documentedExerciseRows(exercises),[observed,observedSegments,planned,exercises])
  const unit=observed?'observerte arbeidsbolkar':planned?'rørsler':'registreringar'
- const result=summarizeMuscleExposure(rows)
- const evidence=muscleExerciseEvidence(rows)
+ const result=useMemo(()=>summarizeMuscleExposure(rows),[rows])
+ const evidence=useMemo(()=>muscleExerciseEvidence(rows),[rows])
  const confirmed=rows.filter(r=>r.evidenceKind==='confirmed').length
  const fromScore=rows.filter(r=>r.evidenceKind==='score').length
  const complex=rows.filter(r=>r.evidenceKind==='complex').length
  const selectedEvidence=evidence.get(selected)
+ const dose=useMemo(()=>!planned&&!observed&&!visualOnly?muscleWorkSummary(exercises):null,[planned,observed,visualOnly,exercises])
+ const names=useMemo(()=>[...new Map(rows.map(r=>[canonicalMuscleName(r.exerciseName),r.exerciseName])).values()],[rows])
+ const sourceLinked=useMemo(()=>names.filter(n=>exerciseAnatomyEvidence(n)?.status==='source-linked-qualitative'),[names])
+ const related=useMemo(()=>names.filter(n=>exerciseAnatomyEvidence(n)?.status==='related-variant-evidence'),[names])
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
  const Wrapper=compact||visualOnly?'section':'details'
  return <Wrapper className={visualOnly?'gg-muscle-visual':compact?'gg-pt-muscle-compact':'engine-section gg-anatomy-card'} {...(compact||visualOnly?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
@@ -49,6 +54,8 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
     <summary>{MUSCLE_LABELS[muscle]}</summary>
     {Object.entries(roles).filter(([,names])=>names.size).map(([role,names])=><p key={role}><strong>{roleLabels[role]}</strong> · {[...names].join(', ')}</p>)}
   </details>)}</details>:<p>Ingen klassifiserte øvingar med slike resultat.</p>)}
+  {!visualOnly&&<details className="gg-edel-anatomy-evidence"><summary>Faggrunnlag · {sourceLinked.length}/{names.length} med direkte kjelde{related.length?' · '+related.length+' nærskylde':''}</summary><small>Førebels kvalitativ modell. Kjeldene under støttar rørsleanalysen, men dokumenterer ikkje individuelt målt muskelaktivitet.</small>{names.map(name=>{const entry=exerciseAnatomyEvidence(name);return <div key={name}><strong>{name}</strong><small>{entry?.status==='related-variant-evidence'?'Kjelde for nærskyld variant · ':''}{entry?.work||'Individuell kjelderevisjon står att.'}</small>{entry?.actions?.length>0&&<small>{entry.actions.join(' · ')}</small>}{entry?.note&&<small>{entry.note}</small>}{(entry?.references||[]).map(ref=><a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">{ref.title}</a>)}</div>})}<a href={ANATOMY_SOURCES.emg.url} target="_blank" rel="noreferrer">Kvifor aktivering ikkje er det same som kraft eller muskelvekst</a></details>}
+  {dose?.exerciseRows.length>0&&<details className="gg-edel-anatomy-evidence"><summary>Dokumentert treningsarbeid</summary><small>Faktiske registreringar, ikkje estimert muskelkraft. Styrkesett, kondisjon og statisk arbeid har ulike einingar.</small>{dose.exerciseRows.map(row=><div key={row.name}><strong>{row.name}</strong><small>{[row.sets?row.sets+' registrerte sett/bolkar':null,row.reps?row.reps+' reps':null,row.loadedSets?Math.round(row.loggedKgReps*10)/10+' kg×reps (registrert vekt)':null,row.seconds?Math.round(row.seconds)+' sek':null,row.meters?row.meters+' m':null,row.calories?row.calories+' cal':null,row.rirCount?'RIR '+(row.rirSum/row.rirCount).toFixed(1)+' ('+row.rirCount+' sett)':null,row.confirmedOnly?row.confirmedOnly+' stadfesta utan måling':null,row.complexOccurrences?row.complexOccurrences+' fullførte kompleksførekomstar':null].filter(Boolean).join(' · ')}</small></div>)}{Object.values(dose.primarySets).some(Boolean)&&<div><strong>Registrerte repetisjonssett i styrke- og kraftøvingar</strong><small>Eitt sett kan involvere fleire musklar. Reine tidsbolkar er ikkje med. Primær og sekundær er ulike roller, ikkje vekta eller ekvivalente hypertrofisett.</small>{Object.entries(dose.primarySets).filter(([key,n])=>n||dose.secondarySets[key]).sort((a,b)=>b[1]-a[1]).map(([key,n])=><small key={key}>{MUSCLE_LABELS[key]} · {n} primære / {dose.secondarySets[key]} sekundære sett</small>)}</div>}<small>Vekt×reps er den loggførte øvingsvekta, ikkje individuell muskelbelastning. Ingen automatisk dobling av manualvekt eller fordeling på musklar.</small><a href={ANATOMY_SOURCES.dose.url} target="_blank" rel="noreferrer">ACSM · treningsdosering</a></details>}
   {result.unclassified.length>0&&<p>Uklassifiserte øvingar: {result.unclassified.join(', ')}</p>}
  </Wrapper>
 }

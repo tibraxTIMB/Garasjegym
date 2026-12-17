@@ -1,30 +1,30 @@
 import {useEffect,useRef} from 'react'
-import { Settings2, UsersRound, ChartNoAxesCombined } from 'lucide-react'
+import { Settings2, UsersRound, History } from 'lucide-react'
 
-// Seks faste, tydelege inngangar. Siste posisjon er rollebasert
-// og opnar ei faktisk arbeidsflate i staden for ei duplisert «Meir»-liste.
-const PRIMARY_IDS = ['oversikt', 'wod', 'trening', 'timeplan', 'mi-side']
+// Five member destinations, six staff destinations. Log opens recorded sessions directly.
+const CUSTOMER_IDS = ['oversikt', 'trening', 'timeplan', 'mi-historikk']
+const STAFF_IDS = ['oversikt', 'trening', 'wod', 'timeplan', 'mi-historikk']
 
 function labelFor(id) {
   if (id === 'oversikt') return 'Heim'
   if (id === 'trening') return 'Tren'
   if (id === 'timeplan') return 'Kalender'
-  if (id === 'mi-side') return 'Resultat'
+  if (id === 'mi-historikk') return 'Logg'
   if (id === 'pt-studio') return 'PT'
   if (id === 'admin') return 'Drift'
-  return 'WOD-bibliotek'
+  return 'WOD'
 }
 
 export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu }) {
   const press=useRef(null),long=useRef(false),start=useRef(null)
   const cancel=()=>{clearTimeout(press.current);press.current=null;start.current=null}
   useEffect(()=>()=>clearTimeout(press.current),[])
-  const primary = PRIMARY_IDS.map(id => items.find(item => item.id === id)).filter(Boolean)
+  const primary = (staff ? STAFF_IDS : CUSTOMER_IDS).map(id => items.find(item => item.id === (id==='mi-historikk'?'mi-side':id))).filter(Boolean).map(item=>item.id==='mi-side'?{...item,id:'mi-historikk'}:item)
   const destination = staff ? 'admin' : 'pt-studio'
   const baseDestination = items.find(item => item.id === destination)
   const last = baseDestination ? {
     ...baseDestination,
-    label: staff ? 'Drift' : (coach ? 'PT Studio' : 'Trenaren'),
+    label: staff ? 'Drift' : (coach ? 'PT Studio' : 'PT'),
     icon: staff ? Settings2 : UsersRound,
   } : null
   const destinations = last ? [...primary, last] : primary
@@ -32,8 +32,8 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
   return (
     <nav className="app-mobile-nav" data-gg-kachel-nav style={{"--gg-nav-count":Math.max(1,destinations.length)}} aria-label="Hovudnavigasjon">
       {destinations.map(item => {
-        const Icon = item.id==='mi-side'?ChartNoAxesCombined:item.icon
-        const selected = active === item.id || (item.id === 'mi-side' && ['mi-historikk', 'mi-veka', 'mi-utvikling', 'pr-senter', 'mi-progresjon'].includes(active))
+        const Icon = item.id==='mi-historikk'?History:item.icon
+        const selected = active === item.id || (!staff&&item.id==='trening'&&active==='wod') || (item.id==='pt-studio'&&active==='mi-trening') || (staff&&item.id==='admin'&&active==='pt-studio') || (item.id === 'mi-historikk' && ['mi-side', 'mi-historikk', 'mi-veka', 'mi-utvikling', 'pr-senter', 'mi-progresjon'].includes(active))
         const title = item.id === 'admin' ? item.label : item.id === 'pt-studio' ? item.label : labelFor(item.id)
         // Native navigation keeps labels, keyboard focus and aria-current consistent.
         return (
@@ -52,7 +52,7 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
             onClick={() => {if(item.id==='oversikt'&&long.current){long.current=false;return}onNavigate?.(item.id)}}
           >
             <Icon size={item.id==='trening'?22:19} strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
-            <span>{title==='WOD-bibliotek'?<>WOD-<wbr/>bibliotek</>:title}</span>
+            <span>{title}</span>
           </button>
         )
       })}

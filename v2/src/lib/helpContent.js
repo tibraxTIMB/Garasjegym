@@ -298,16 +298,21 @@ export function visibleHelpTopics(profile, isCoach = false) {
 // Recordings retain their original scripts; written steps follow the live navigation.
 const currentNavigationSteps={
  navigation:[
-  'Bruk botnmenyen til å veksla mellom Heim, WOD-bibliotek, Tren, Kalender, Resultat og Trenaren eller Drift.',
-  'Heim viser Dagens WOD, treningsplanen din og konkrete snarvegar. Pågåande trening har framleis prioritet.',
-  'Tren opnar økta. WOD-bibliotek viser ferdige økter, og Kalender viser timar og avtalar.',
-  'Resultat samlar treningslogg og rekordar. Tannhjulet øvst opnar innstillingane og hjelpa.',
+  'Kunde: Heim, Tren, Kalender, Logg og PT. Admin: Heim, Tren, WOD, Kalender, Logg og Drift.',
+  'Heim viser dagens økt og neste tildelte økt. Ei aktiv økt har alltid prioritet.',
+  'Tren opnar øktvala. Vel ei økt frå biblioteket eller start fri trening. Kalender viser avtalar.',
+  'Logg opnar treningshistorikken direkte. Der kan du etterregistrera, sjå rekordar og analyse. Tannhjulet opnar innstillingar.',
  ],
  'simple-mode':{0:'Opna tannhjulet øvst, og vel «Profil og konto».'},
- 'wod-favorites':{2:'Gå til «Resultat» og opna «Favoritt-WOD-ar» for å finna han att.'},
- history:{0:'Opna «Resultat» og vel «Treningslogg».'},
- 'pr-center':{0:'Opna «Resultat» og vel «PR-senter».'},
- 'pt-contact':{0:'På mobilen, trykk «Trenaren» i botnmenyen. På PC, opna «PT-oppfølging».'},
+ 'change-name':{0:'Opna tannhjulet øvst og vel «Profil og konto».'},
+ 'free-workout':{0:'Vel «Tren» og «Fri trening», eller bruk snarvegen på Heim.'},
+ 'wod-start':{0:'Vel «Tren» og «Vel ei økt». Admin kan opna WOD direkte. Bruk søk eller filter.'},
+ 'assigned-training':{0:'Vel neste tildelte økt på Heim, eller vel «Tren» og «Tildelte økter».'},
+ 'manual-log':{0:'Opna «Logg» og vel «Registrer økt».',1:'Vel WOD frå biblioteket eller registrer fri trening.'},
+ 'wod-favorites':{2:'Vel «Tren», opna WOD-biblioteket og filtrer på favorittar.'},
+ history:{0:'Trykk «Logg» i botnmenyen.'},
+ 'pr-center':{0:'Opna «Logg» og vel «Rekordar».'},
+ 'pt-contact':{0:'Trykk «PT» i botnmenyen eller sidemenyen.'},
  'group-booking':{0:'Opna «Kalender» og vel «Gruppetimar». På PC heiter menyvalet «Timeplan og booking».'},
 }
 export function currentHelpTopic(topic){

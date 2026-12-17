@@ -39,7 +39,7 @@ test('customers have one canonical plan and both PT-program and WOD launch paths
   assert.match(plan, /pt_programs/)
   assert.match(plan, /pt_program_sessions/)
   assert.match(plan, /onLaunchProgramSession/)
-  assert.match(nav, /const PRIMARY_IDS = \['oversikt', 'wod', 'trening', 'timeplan', 'mi-side'\]/)
+  assert.match(nav, /const CUSTOMER_IDS = \['oversikt', 'trening', 'timeplan', 'mi-historikk'\]/)
   assert.match(app, /onPlan=\{openMyTraining\}/)
 })
 
@@ -49,7 +49,7 @@ test('the Trenaren tab and group timetable lead to a genuine PT enquiry without 
   const studio = src('../src/components/PTStudio.jsx')
   const app = src('../src/App.jsx')
   const nav=src('../src/components/AppMobileNavigation.jsx')
-  assert.match(nav,/Trenaren/)
+  assert.match(nav,/return 'PT'/)
   assert.match(nav,/pt-studio/)
   assert.doesNotMatch(home,/onContactPT/)
   assert.match(home,/onSchedule&&staffSection/)
@@ -84,7 +84,7 @@ test('optional after-action entry appears only after a confirmed save and is mem
  assert.match(app,/afterActionMember===session\.user\.id/)
  assert.match(app,/setAfterActionMember\(session\.user\.id\)/)
  assert.match(app,/aria-label="Etter økta"/)
- assert.match(app,/setAfterActionMember\(session\.user\.id\);if\(!victories\.length\)navigateRoot\('oversikt'\)/)
+ assert.match(app,/setAfterActionMember\(session\.user\.id\);if\(!victories\.length\)navigateRoot\('mi-historikk'\)/)
  assert.match(app,/setAfterActionMember\(null\);navigateTo\('kaffi'\)/)
  assert.match(app,/setAfterActionMember\(null\);setScheduleTab\('booking'\)/)
  assert.ok(training.indexOf('savedId=workoutId')<training.indexOf('onSaved?.({victories})'))
@@ -154,8 +154,8 @@ test('BEDIENWERK: direct personal favorites keep separate controls and server co
 });
 test('BEDIENWERK: Resultat and profile are independently reachable',()=>{
  const nav=src('../src/components/AppMobileNavigation.jsx'),app=src('../src/App.jsx'),page=src('../src/components/MyPage.jsx'),home=src('../src/components/SimpleCustomerHome.jsx');
- assert.match(nav,/return 'Resultat'/);
- assert.match(nav,/return 'WOD-bibliotek'/);
+ assert.match(nav,/return 'Logg'/);
+ assert.match(nav,/return 'WOD'/);
  assert.match(nav,/return 'Tren'/);
  assert.match(app,/navigateTo\('profil'\)/);
  assert.match(home,/onClick=\{onPR\}/);
@@ -208,7 +208,7 @@ test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass
  assert.doesNotMatch(results,/Klokke og puls|Profil og konto|Spotify|Kaffebar/)
  assert.match(settings,/Klokke og puls/);assert.match(settings,/Profil og konto/);assert.match(settings,/Spotify/)
  assert.match(app,/aria-label="Innstillingar" title="Innstillingar"><Settings/)
- assert.match(app,/active==='profil'\?'settings':'home'/)
+ assert.match(app,/active==='profil'\?'settings':'history'/)
  assert.match(page,/if\(settingsRoute\)return/)
  assert.match(page,/!settingsRoute&&loading/)
  assert.match(app,/simpleMode&&!\[[^\]]*'musikk'[^\]]*\]\.includes\(active\)/)
@@ -256,9 +256,9 @@ test('BEDIENWERK: the Settings gear always opens Settings after Help',()=>{
  for(const closeHelp of [false,true]){
   const ui=entry()
   ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
-  if(closeHelp){ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','home',0])}
+  if(closeHelp){ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','history',0])}
   ui.gear();assert.deepEqual(ui.current(),['profil','settings',1])
-  ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','home',0])
+  ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','history',0])
   ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
  }
 })
@@ -272,7 +272,7 @@ test('KACHELWERK: home and navigation use identified responsive targets and nati
  assert.match(nav,/data-gg-kachel-nav/)
  assert.match(nav,/key=\{item.id\}\s+type="button"/)
  assert.match(nav,/aria-current=\{selected \? 'page' : undefined\}/)
- assert.match(nav,/Trenaren/)
+ assert.match(nav,/return 'PT'/)
  assert.match(styles,/\.gg-daily-strip\[data-gg-kachel-daily\] \.gg-daily-open\{grid-column:2/)
  assert.match(shell,/white-space:normal;overflow-wrap:normal;overflow:visible;text-overflow:clip/)
 })
@@ -293,7 +293,7 @@ test('FORMWERK daily presentation uses only real scheduled workout fields',async
 test('reference deck uses the App lazy compact element and verified history without inventing a target',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'), training=src('../src/components/MyTraining.jsx')
  assert.match(home,/isValidElement\(nextTraining\)&&nextTraining\.props\.compactHome===true/)
- assert.match(training,/loadMemberDashboardHistory\(\{client:supabase,memberId:user\.id,isCurrent:\(\)=>requestId===loadSequence\.current\}\)/)
+ assert.match(training,/loadMemberDashboardHistory\(\{client:supabase,memberId:user\.id,includeMetrics:true,isCurrent:\(\)=>requestId===loadSequence\.current\}\)/)
  assert.match(training,/history\?new Date\(history\.historyAsOf\)/)
  assert.match(home,/Stadfesta fullførte/)
  assert.doesNotMatch(home,/688 kcal|6 veker|2 \/ 4/)
@@ -306,3 +306,19 @@ test('home exposes rank and retrospective entry before collapsed shortcuts witho
  assert.ok(rank>=0&&rank<manual&&manual<home.indexOf('{staffSection}')&&home.indexOf('{staffSection}')<shortcuts)
  assert.equal(home.split('onClick={onManual}').length,2)
 })
+
+ test('SIGNATURE role-specific bottom navigation reaches actual log and preserves training actions',()=>{
+ const nav=src('../src/components/AppMobileNavigation.jsx'),app=src('../src/App.jsx'),training=src('../src/components/Training.jsx'),page=src('../src/components/MyPage.jsx')
+ const extract=name=>JSON.parse(nav.match(new RegExp('const '+name+' = (\\[[^\\n]+\\])'))[1].replaceAll("'",'"'))
+ assert.deepEqual(extract('CUSTOMER_IDS'),['oversikt','trening','timeplan','mi-historikk'])
+ assert.deepEqual(extract('STAFF_IDS'),['oversikt','trening','wod','timeplan','mi-historikk'])
+ assert.match(nav,/const destination = staff \? 'admin' : 'pt-studio'/)
+ assert.match(nav,/onNavigate\?\.\(item.id\)/)
+ assert.match(app,/active==='mi-historikk'\?'history'/)
+ assert.match(page,/onClick=\{onRegisterWorkout\}/)
+ assert.match(page,/onClick=\{\(\)=>setTab\('records'\)\}/)
+ assert.match(page,/onClick=\{\(\)=>setTab\('anatomy'\)\}/)
+ assert.match(training,/onClick=\{onOpenWodLibrary\}/)
+ assert.match(training,/setMode\('compose'\)/)
+ assert.match(app,/onRegisterWorkout=\{\(\)=>openRetrospective\(\)\}/)
+ })

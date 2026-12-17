@@ -151,7 +151,12 @@ test('paired idle watch never blocks the normal mobile workout; explicit waiting
  const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');assert.match(app,/dualGate=dualwerkBlocksLocal\(/)
  const nav=readFileSync(new URL('../src/components/AppMobileNavigation.jsx',import.meta.url),'utf8')
  // The central action is one of the mapped native buttons, not a renderer-specific wrapper.
- assert.match(nav,/const PRIMARY_IDS\s*=\s*\[[^\]]*'trening'/)
+ for(const list of ['CUSTOMER_IDS','STAFF_IDS']){
+  const declared=nav.match(new RegExp(`const ${list}\\s*=\\s*\\[([^\\]]*)\\]`))?.[1]
+  assert.ok(declared?.split(',').map(id=>id.trim()).includes("'trening'"),`${list} includes normal training`)
+ }
+ assert.match(nav,/\(staff\s*\?\s*STAFF_IDS\s*:\s*CUSTOMER_IDS\)\.map\(/)
+ assert.match(nav,/const destinations\s*=\s*last\s*\?\s*\[\.\.\.primary,\s*last\]\s*:\s*primary/)
  assert.match(nav,/destinations\.map\(item\s*=>\s*\{[\s\S]*?return\s*\(\s*<button\s+key=\{item\.id\}\s+type="button"\s+className=\{[^\n]*item\.id\s*===\s*'trening'[^\n]*app-mobile-nav-item--start/)
  assert.match(nav,/onClick=\{\(\)\s*=>\s*\{[^\n]*onNavigate\?\.\(item\.id\)/)
 })

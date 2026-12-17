@@ -58,3 +58,54 @@ test('chart consumes verified owner-scoped read, refuses truncated history, and 
  const truncated={from(){const chain={select(){return chain},eq(){return chain},gte(){return chain},lte(){return chain},order(){return chain},limit(){return chain},then(resolve){resolve({data:[row],count:2,error:null})}};return chain}}
  assert.equal(trainingHistoryTrend(member,await loadMemberDashboardHistory({client:truncated,memberId:member,now})),null)
 })
+
+import {sessionDuration,sessionRpe,sessionMetricsPatch,sessionFocus,trainingMetrics,focusLabel} from '../src/lib/trainingActivity.js'
+test('EDELWERK actual time and RPE: no guessed duration, scores or effort',()=>{
+ const solo={id:'a',result_data:{elapsed_seconds:1200,session_rpe:7,team_score:false},workout_exercises:[{exercise_name:'Air Squat',workout_sets:[{reps:10}]}]}
+ const manual={id:'b',result_data:{manual_entry:true,elapsed_seconds:1500,planned_duration_seconds:1800},score_time_seconds:1000}
+ assert.equal(sessionDuration(solo),1200);assert.equal(sessionRpe(solo),7)
+ assert.equal(sessionDuration(manual),null);assert.equal(sessionRpe(manual),null)
+ const data=solo.result_data,patch=sessionMetricsPatch(data,{minutes:'25',rpe:'8'})
+ assert.deepEqual(patch.result_data,{...data,session_duration_seconds:1500,session_rpe:8})
+ assert.equal(data.session_rpe,7)
+ for(const input of [{minutes:'-1',rpe:'8'},{minutes:'20',rpe:'11'},{minutes:'20',rpe:'6.5'}])assert.throws(()=>sessionMetricsPatch(data,input))
+ const cleared=sessionMetricsPatch(data,{minutes:'',rpe:''})
+ assert.equal(cleared.result_data.session_rpe,null)
+ assert.equal(sessionDuration({result_data:cleared.result_data}),1200)
+ assert.equal(focusLabel(sessionFocus(solo)),'Bein')
+ const team={...solo,id:'c',result_data:{team_score:true,score_scope:'team'}}
+ assert.deepEqual(sessionFocus(team),{lower:0,upper:0,core:0})
+ const m=trainingMetrics([solo,solo,manual,team]);assert.equal(m.count,3);assert.equal(m.seconds,1200);assert.equal(m.durationCount,1);assert.equal(m.rpe,7);assert.equal(m.rpeCount,1);assert.equal(m.focus.lower,1)
+})
+test('EDELWERK week sums actual elapsed, no cross-account or future rows',()=>{
+ const rows=[make('known','2026-12-07',{completed:true,elapsed_seconds:1200,session_rpe:8}),make('manual','2026-12-07',{completed:true,manual_entry:true,elapsed_seconds:1500}),make('foreign','2026-12-07',{completed:true,elapsed_seconds:9999},'other'),make('future','2026-12-08',{completed:true,elapsed_seconds:9999})]
+ const week=trainingHistoryTrend(member,snap({workouts:rows})).weeks.at(-1)
+ assert.equal(week.count,2);assert.equal(week.metrics.seconds,1200);assert.equal(week.metrics.durationCount,1);assert.equal(week.metrics.rpe,8)
+})
+
+test('EDELWERK draft keeps optional inputs in idempotent save fingerprint and prompts on discard',async()=>{
+ const {workoutSaveFingerprint}=await import('../src/lib/workoutDraft.js')
+ const {hasManualEntryChanges}=await import('../src/lib/retrospectiveWod.js')
+ const base={mode:'active',manualEntry:true,title:'Manuell trening'}
+ assert.notEqual(workoutSaveFingerprint(base),workoutSaveFingerprint({...base,sessionRpeDraft:'7'}))
+ assert.equal(hasManualEntryChanges({...base,sessionMinutesDraft:'30'}),true)
+ assert.equal(sessionRpe({result_data:{session_rpe:true}}),null)
+ assert.equal(sessionDuration({result_data:{elapsed_seconds:true}}),null)
+})
+
+test('KÖRPERWERK whole-session perceived effort requires both real time and RPE',async()=>{
+ const {perceivedSessionLoad,trainingMetrics}=await import('../src/lib/trainingActivity.js')
+ const a={id:'a',result_data:{elapsed_seconds:1200,session_rpe:7}},b={id:'b',result_data:{manual_entry:true,elapsed_seconds:1500,session_rpe:9}}
+ assert.equal(perceivedSessionLoad(a),140);assert.equal(perceivedSessionLoad(b),null)
+ const m=trainingMetrics([a,a,b]);assert.equal(m.effort,140);assert.equal(m.effortCount,1)
+})
+
+test('EDELWERK primary focus is separate from secondary involvement and time has provenance',async()=>{
+ const {sessionFocusProfile,sessionDurationSource}=await import('../src/lib/trainingActivity.js')
+ const log={result_data:{elapsed_seconds:600},exercises:[{exercise_name:'Reverse Lunge',sets:[{reps:8}]},{exercise_name:'Push-up',sets:[{reps:10}]}]}
+ const p=sessionFocusProfile(log)
+ assert.equal(p.primary.lower,1);assert.equal(p.primary.upper,1);assert.equal(p.primary.core,0)
+ assert.equal(sessionDurationSource(log),'timer')
+ assert.equal(sessionDurationSource({result_data:{manual_entry:true,elapsed_seconds:600}}),null)
+ assert.equal(sessionDurationSource({result_data:{manual_entry:true,session_duration_seconds:1800}}),'self-reported')
+})

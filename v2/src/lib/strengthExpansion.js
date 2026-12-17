@@ -912,10 +912,13 @@ export const strengthExpansion=[
    ],
    "secondary": [
     "upperBack",
-    "forearms"
+    "rearDelts",
+    "chest"
    ],
    "stabilizers": [
-    "abs"
+    "forearms",
+    "abs",
+    "rotatorCuff"
    ]
   }
  },

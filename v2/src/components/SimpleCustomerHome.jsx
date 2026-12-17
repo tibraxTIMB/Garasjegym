@@ -1,5 +1,6 @@
 import {cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
+import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import {Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,Plus,Play} from 'lucide-react'
 import './customer-journey.css'
@@ -49,7 +50,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
    </DeckCard>})}
   </div>}
   {part!=='plan'&&<div className="gg-dash-metrics" data-has-trend={onTrend?'yes':'no'}>
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?'Stadfesta fullførte':'Sjå treningsloggen'} onClick={onWeek}>
+   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):'Stadfesta fullførte'):'Sjå treningsloggen'} onClick={onWeek}>
     <WeekDays days={week?.days}/>
    </DeckCard>
    <DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>
@@ -58,7 +59,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
  </div>
 }
 
-export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onNewWod,onDrafts,onSchedule}){
+export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
  const [rankData,setRankData]=useState(null)
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
@@ -73,7 +74,7 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><h2>Trening</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
     {workouts||<p className="gg-home-empty">Ingen økt å vise akkurat no.</p>}
-    <div className="gg-home-action-row">{onFree&&<button type="button" className="secondary-button" onClick={onFree}><Play size={17}/> Fri trening</button>}<button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={17}/> Etterregistrer</button></div>
+    <div className="gg-home-action-row">{onFree&&<button type="button" className="secondary-button" onClick={onFree}><Play size={17}/> Fri trening</button>}{!customerNavigation&&<button type="button" className="secondary-button gg-dash-manual" onClick={onManual}><ClipboardList size={17}/> Etterregistrer</button>}{customerNavigation&&onOpenLog&&<button type="button" className="secondary-button" onClick={onOpenLog}><ClipboardList size={17}/> Logg</button>}</div>
    </section>
    {(staffSection||onNewWod||onDrafts||dashboard?.courses?.length>0||dashboard?.activeSkills?.length>0)&&<section className="gg-home-zone gg-home-zone-plan" aria-label="Planlegging"><header className="gg-zone-heading"><h2>Planlegging</h2></header>
     {(onNewWod||onDrafts||onSchedule&&staffSection)&&<div className="gg-home-plan-actions">{onNewWod&&<button type="button" onClick={onNewWod}><Plus size={19}/><strong>Ny WOD</strong><small>Bygg ei økt</small></button>}{onDrafts&&<button type="button" onClick={onDrafts}><ClipboardList size={19}/><strong>Kladdar</strong><small>Hald fram</small></button>}{onSchedule&&staffSection&&<button type="button" onClick={onSchedule}><CalendarDays size={19}/><strong>Gruppetimar</strong><small>Planlegg og gjennomfør</small></button>}</div>}
