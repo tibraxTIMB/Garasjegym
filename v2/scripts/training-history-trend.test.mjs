@@ -92,3 +92,10 @@ test('EDELWERK draft keeps optional inputs in idempotent save fingerprint and pr
  assert.equal(sessionRpe({result_data:{session_rpe:true}}),null)
  assert.equal(sessionDuration({result_data:{elapsed_seconds:true}}),null)
 })
+
+test('KÖRPERWERK whole-session perceived effort requires both real time and RPE',async()=>{
+ const {perceivedSessionLoad,trainingMetrics}=await import('../src/lib/trainingActivity.js')
+ const a={id:'a',result_data:{elapsed_seconds:1200,session_rpe:7}},b={id:'b',result_data:{manual_entry:true,elapsed_seconds:1500,session_rpe:9}}
+ assert.equal(perceivedSessionLoad(a),140);assert.equal(perceivedSessionLoad(b),null)
+ const m=trainingMetrics([a,a,b]);assert.equal(m.effort,140);assert.equal(m.effortCount,1)
+})
