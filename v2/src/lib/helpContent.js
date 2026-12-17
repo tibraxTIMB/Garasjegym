@@ -13,13 +13,13 @@ export const HELP_CATEGORIES = [
 
 export const HELP_TOPICS = [
   { id:'navigation', category:'start', title:'Finn fram i GarasjeGym', summary:'Kva finn du på Heim, WOD, ØKT, Timeplan og Mi side?', time:'1 min', steps:[
-    'Bruk botnmenyen til å gå mellom Heim, WOD, ØKT, Timeplan, Mi side og Meir.',
+    'Bruk botnmenyen til å gå mellom Heim, Tren, Kalender, Logg og PT (for admin: Heim, Tren, WOD, Kalender, Logg og Drift).',
     'Heim viser snarvegar til trening, treningsplan, gruppetimar og PT-hjelp.',
     'ØKT er inngangen til å gjennomføra trening. WOD er biblioteket med ferdige økter.',
-    'Mi side har eigen knapp i botnmenyen og samlar profil, logg, rekordar og denne hjelpa.',
+    'Logg i botnmenyen opnar treningshistorikken. Tannhjulet opnar profil og hjelp.',
   ], tip:'Du kan alltid bruka tilbakeknappen. Ei pågåande treningsøkt blir teken vare på når du går til ein annan fane.', action:'home', actionLabel:'Gå til Heim' },
   { id:'simple-mode', category:'start', title:'Enkel eller avansert visning', summary:'Vel kor mykje av appen du vil sjå.', time:'1 min', steps:[
-    'Opna Mi side frå botnmenyen, og vel «Profil og konto».',
+    'Trykk tannhjulet øvst og vel «Profil og konto».',
     'Der finn du «Visning av GarasjeGym».',
     'Vel avansert visning for fleire val, eller enkel visning for ein kortare veg til trening.',
     'Byt tilbake når du vil. Øktene, klokka og resultata er dei same i begge visningar.',
@@ -81,7 +81,7 @@ export const HELP_TOPICS = [
     'Vel «Lagre økt» for å ta resultatet inn i treningsloggen, eller forkast om økta ikkje skal registrerast.',
   ], tip:'Ei øving som roing måler til dømes meter, kaloriar eller tid – ikkje kilogram. I denne gjennomgangen er målet å registrera det du faktisk gjorde.', action:'history', actionLabel:'Sjå treningsloggen' },
   { id:'manual-log', category:'training', title:'Registrer ei økt du alt har gjort', summary:'Etterregistrer trening utan å starta klokka.', time:'1 min', steps:[
-    'Vel «Etterregistrer» på heimesida, eller finn manuell registrering under ØKT.',
+    'Opna «Logg» og vel «Registrer økt».',
     'Legg inn øvingar, sett og resultat frå økta du har gjennomført.',
     'Kontroller dato og opplysningar før du lagrar.',
     'Økta blir synleg i den same historikken som økter med tidtaking.',
@@ -298,16 +298,16 @@ export function visibleHelpTopics(profile, isCoach = false) {
 // Recordings retain their original scripts; written steps follow the live navigation.
 const currentNavigationSteps={
  navigation:[
-  'Bruk botnmenyen til å veksla mellom Heim, WOD-bibliotek, Tren, Kalender, Resultat og Trenaren eller Drift.',
+  'Bruk botnmenyen til å veksla mellom Heim, Tren, Kalender, Logg og PT. Admin har også WOD og Drift i staden for PT.',
   'Heim viser Dagens WOD, treningsplanen din og konkrete snarvegar. Pågåande trening har framleis prioritet.',
-  'Tren opnar økta. WOD-bibliotek viser ferdige økter, og Kalender viser timar og avtalar.',
-  'Resultat samlar treningslogg og rekordar. Tannhjulet øvst opnar innstillingane og hjelpa.',
+  'Tren opnar øktvala. Vel ei økt frå biblioteket, eller start fri trening. Kalender viser timar og avtalar.',
+  'Logg opnar treningsloggen og har rekordar og analyse. Tannhjulet øvst opnar innstillingane og hjelpa.',
  ],
  'simple-mode':{0:'Opna tannhjulet øvst, og vel «Profil og konto».'},
- 'wod-favorites':{2:'Gå til «Resultat» og opna «Favoritt-WOD-ar» for å finna han att.'},
- history:{0:'Opna «Resultat» og vel «Treningslogg».'},
- 'pr-center':{0:'Opna «Resultat» og vel «PR-senter».'},
- 'pt-contact':{0:'På mobilen, trykk «Trenaren» i botnmenyen. På PC, opna «PT-oppfølging».'},
+ 'wod-favorites':{2:'Vel «Tren», opna WOD-biblioteket og filtrer på favorittar.'},
+ history:{0:'Trykk «Logg» i botnmenyen.'},
+ 'pr-center':{0:'Opna «Logg» og vel «Rekordar».'},
+ 'pt-contact':{0:'Trykk «PT» i botnmenyen eller sidemenyen.'},
  'group-booking':{0:'Opna «Kalender» og vel «Gruppetimar». På PC heiter menyvalet «Timeplan og booking».'},
 }
 export function currentHelpTopic(topic){
