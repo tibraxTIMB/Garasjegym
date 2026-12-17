@@ -1,5 +1,6 @@
 import {cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
+import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import {Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,Plus,Play} from 'lucide-react'
 import './customer-journey.css'
@@ -49,7 +50,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
    </DeckCard>})}
   </div>}
   {part!=='plan'&&<div className="gg-dash-metrics" data-has-trend={onTrend?'yes':'no'}>
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?'Stadfesta fullførte':'Sjå treningsloggen'} onClick={onWeek}>
+   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?sessionCount(week.completed):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):'Stadfesta fullførte'):'Sjå treningsloggen'} onClick={onWeek}>
     <WeekDays days={week?.days}/>
    </DeckCard>
    <DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>
