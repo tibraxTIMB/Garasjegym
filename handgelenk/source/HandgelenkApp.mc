@@ -827,7 +827,7 @@ class HandgelenkView extends Ui.View {
         if(engine.state!=3){engine.finish(Sys.getTimer());}
         // Local partner plan: one LAP confirms the entire distance. No new countdown,
         // no pause in the Garmin activity, and no extension of the shared time cap.
-        if(program.plan["sharedCapSeconds"]!=null&&program.partIndex==0){
+        if(program.plan!=null&&program.plan["sharedCapSeconds"]!=null&&program.partIndex==0){
             if(status.equals("completed")&&engine.lapCount()==1&&engine.accumulated<engine.limit()){
                 var firstMs=engine.accumulated;var firstSeconds=idiv(firstMs,1000);
                 if(firstSeconds>0){
