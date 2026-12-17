@@ -107,3 +107,27 @@ test('read receipts never hide an unresolved action, and resolved actions stop c
  assert.equal(notificationPending({...base,requires_action:false}),false)
  assert.equal(notificationAttention({...base,archived_at:'2026-12-08'}),false)
 })
+
+test('horizontal swipe dismisses only ordinary notifications, never tasks or receipts',async()=>{
+ const {canDismissNotification,notificationSwipe}=await import('../src/lib/notificationState.js')
+ const base={status:'open',requires_action:false,requires_ack:false}
+ assert.equal(canDismissNotification(base),true)
+ for(const change of [{requires_action:true},{requires_ack:true},{virtualMaintenance:true},{virtualPTLead:true},{archived_at:'now'},{status:'resolved'}])assert.equal(canDismissNotification({...base,...change}),false)
+ for(const dx of [-90,90])assert.equal(notificationSwipe(dx,10),true)
+ assert.equal(notificationSwipe(20,3),false)
+ assert.equal(notificationSwipe(90,80),false)
+ assert.equal(notificationSwipe(0,120),false)
+ const ui=read('../src/components/Notifications.jsx')
+ assert.match(ui,/if\(!canDismissNotification\(item\)\)return false/)
+ assert.match(ui,/notification-main-hit/)
+ assert.match(ui,/notification-dismiss-x/)
+ assert.match(ui,/suppressTap\.current/)
+})
+test('history log preserves direct opening but moves delete into an explicit action menu',()=>{
+ const ui=read('../src/components/MyPage.jsx')
+ assert.match(ui,/gg-log-compact-row/)
+ assert.match(ui,/historyMenu===log\.id&&<div className="gg-log-menu">/)
+ assert.match(ui,/onClick=\{\(\)=>openLog\(log\)\}/)
+ assert.match(ui,/window\.confirm\('Sletta/)
+ assert.match(ui,/logScoreLine\(log\)/)
+})
