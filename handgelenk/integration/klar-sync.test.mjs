@@ -108,7 +108,7 @@ test('denied access never sends cached pending data before explicit reauthentica
  let sends=0,auth=0;const j={pendingCount:()=>1,pending:()=>({})};
  const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',authDenied:true,saveGate:true,status:'',manualJournal:null,sendPending(){sends++},checkAuth(){auth++;return true}};
  manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);assert.equal(b.manualJournal,j);
- const automatic=vm.runInContext(method(bridge,'sendPending'),ctx);
+ const automatic=vm.runInContext(method(bridge,'sendPending').replace('method(:saved)','null'),ctx);
  automatic.call(b,{pending(){throw Error('must not inspect or send denied queue')}});
  assert.match(app,/storageOk&&!bridge.authDenied&&tickDelta\(tickNow,lastBridgeTick\)>=30000/);
  assert.match(app,/!bridge.busy&&!bridge.authDenied&&journal.pendingCount\(\)==0/);
