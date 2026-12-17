@@ -210,3 +210,9 @@ html[data-gg-design="freiwerk"] .gg-history-trend-row{padding:7px 0}
 .gg-edel-finish-metrics label{display:grid;gap:4px;margin:5px 0;font-size:.82rem}
 .gg-edel-finish-metrics :is(input,select){min-height:44px;max-width:100%;width:100%}
 .gg-edel-finish-metrics small{font-size:.72rem;line-height:1.3;color:var(--fw-muted,#a3b2c3)}
+
+.gg-edel-anatomy-evidence{display:grid;gap:5px;border:0;border-top:1px solid var(--fw-line,#46586a);padding:6px 0;min-width:0}
+.gg-edel-anatomy-evidence summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;font-size:.83rem}
+.gg-edel-anatomy-evidence>div{display:grid;gap:3px;padding:7px 0;border-bottom:1px solid var(--fw-line,#46586a)}
+.gg-edel-anatomy-evidence small{display:block;color:var(--fw-muted,#a3b2c3);font-size:.72rem;line-height:1.4}
+.gg-edel-anatomy-evidence a{font-size:.75rem;color:var(--fw-analysis,#85a9d9);overflow-wrap:anywhere}
