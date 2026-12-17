@@ -49,7 +49,7 @@ test('connection render and touch share targets; result send is manual, durable 
  assert.match(app,/var row=hgConnectionHit\(x,y\)/);
  assert.match(face,/var target=hgConnectionRect\(k\);button\(dc,target\[0\],target\[1\],target\[2\],target\[3\]/);
  assert.match(app,/bridge\.sendPendingManual\(journal\)/);
- assert.match(bridge,/pendingJournal\.ack\(pendingId,r\["logId"\]\)/);
+ assert.match(bridge,/pendingJournal\.ack\(pendingId,r\["logId"\],deviceId\)/);
  assert.match(app,/r\["syncState"\]\.equals\("synced"\)&&r\["ggLogId"\]!=null/);
 });
 
@@ -83,4 +83,22 @@ test('time-only station and row actions cannot manufacture measured set rows',()
  assert.match(plan,/!canReviewMovement\(p,item\)\|\|item\["maxReps"\]==true&&count!=1/);
  assert.match(plan,/if\(item\["maxReps"\]==true\)\{reps=1;repsKnown=false;doseEdited=false;\}/);
  assert.match(face,/v.metricOnlySlot\(now\)\)\{return "Mellomtid";\}/);
+});
+
+
+test('journal acknowledgement cannot change another pairing, a local-only entry or an already acknowledged identity',()=>{
+ const rows=new Map();let writes=0,glance=0;
+ const c=vm.createContext({L:{String},App:{Storage:{getValue:key=>rows.has(key)?structuredClone(rows.get(key)):null,setValue:(key,row)=>{writes++;rows.set(key,structuredClone(row))}}}});
+ vm.runInContext('L.String=String;String.prototype.equals=function(v){return typeof v==="string"&&String(this)===v};',c);
+ // Only bridge Monkey C's cast, string type and length syntax for the actual method.
+ const ack=vm.runInContext(method(read('Akta'),'ack').replaceAll(' as L.Dictionary','').replace(/!\((\w+) instanceof L.String\)/g,'typeof $1!=="string"').replaceAll('.length()','.length'),c);
+ const owner={id:'a',deviceId:'watch-a',syncState:'pending',programResult:{attemptId:'a'}};
+ const journal={publishGlance(){glance++}};
+ const put=row=>rows.set('hg2Result-a',row);
+ put(owner);assert.equal(ack.call(journal,'a','gg1','watch-b'),false);assert.equal(writes,0);
+ put({...owner,id:'wrong'});assert.equal(ack.call(journal,'a','gg1','watch-a'),false);
+ put({...owner,syncState:'local'});assert.equal(ack.call(journal,'a','gg1','watch-a'),false);
+ put(owner);assert.equal(ack.call(journal,'a','gg1','watch-a'),true);assert.equal(writes,1);assert.equal(glance,1);
+ assert.equal(ack.call(journal,'a','gg1','watch-a'),true);assert.equal(ack.call(journal,'a','gg2','watch-a'),false);assert.equal(writes,1);
+ assert.equal(rows.get('hg2Result-a').ggLogId,'gg1');assert.equal(rows.get('hg2Result-a').syncState,'synced');
 });
