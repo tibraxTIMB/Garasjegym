@@ -90,7 +90,8 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "stabilizers": [
    "abs",
-   "lowerBack"
+   "lowerBack",
+   "upperBack"
   ]
  },
  "dumbbell front squat": {
@@ -2648,7 +2649,11 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "secondary": [
    "glutes",
-   "hamstrings"
+   "hamstrings",
+   "hipFlexors",
+   "quads",
+   "upperBack",
+   "calves"
   ],
   "stabilizers": [
    "forearms",
@@ -2664,7 +2669,11 @@ export const EXERCISE_MUSCLE_PROFILES={
   ],
   "secondary": [
    "glutes",
-   "hamstrings"
+   "hamstrings",
+   "hipFlexors",
+   "quads",
+   "upperBack",
+   "calves"
   ],
   "stabilizers": [
    "forearms",
@@ -3771,7 +3780,7 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({'shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+const PROFILE_ALIASES=Object.freeze({'row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function canonicalMuscleName(name){const key=normalizeExerciseMuscleName(name);return Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key}
 export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);return expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)}
 
@@ -3781,12 +3790,14 @@ export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);
 export const ANATOMY_SOURCES=Object.freeze({
  emg:{title:'Vigotsky et al. · Interpreting Signal Amplitudes in Surface EMG (2018)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5758546/'},
  dose:{title:'ACSM · Resistance Training Prescription (2026)',url:'https://pubmed.ncbi.nlm.nih.gov/41843416/'},
- deadlift:{title:'Martín-Fuentes et al. · Deadlift variants, systematic review (2020)',url:'https://pubmed.ncbi.nlm.nih.gov/32107499/'},
+ deadlift:{title:'Martín-Fuentes et al. · Deadlift variants, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7046193/'},
  bench:{title:'Stastny et al. · Bench press EMG, systematic review (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5295722/'},
  squat:{title:'Gullett et al. · Front vs. back squat biomechanics (2009)',url:'https://pubmed.ncbi.nlm.nih.gov/19002072/'},
- overhead:{title:'Soriano et al. · Weightlifting overhead pressing derivatives (2019)',url:'https://pubmed.ncbi.nlm.nih.gov/30924081/'},
+ overhead:{title:'Soriano et al. · Weightlifting overhead pressing derivatives (2019)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC6548056/'},
  row:{title:'Concept2 · RowErg technique and muscle roles',url:'https://www.concept2.com/training/articles/rowing-muscles-used'},
- rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pubmed.ncbi.nlm.nih.gov/29163016/'}
+ lunge:{title:'Hoogenboom et al. · The Reverse Lunge (2024)',url:'https://scholarworks.gvsu.edu/oapsf_articles/189/'},
+ ski:{title:'Concept2 · SkiErg technique and muscle roles',url:'https://www.concept2.nl/en/skierg/training/muscles-used'},
+ rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/'}
 })
 const PROFILE_EVIDENCE=Object.freeze({
  'bench press':{source:'bench',actions:['Skulder: horisontal adduksjon','Olboge: ekstensjon'],work:'Dynamisk press og kontrollert senking',note:'Bryst og triceps er sentrale; skulderbidrag varierer med grep og teknikk.'},
@@ -3798,6 +3809,8 @@ const PROFILE_EVIDENCE=Object.freeze({
  'push press':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder og olboge: press'],work:'Eksplosiv drive etter dip; dynamisk press',note:'Bein-drive overfører kraft til stonga; ikkje eit isolert skulderløft.'},
  'push jerk':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder/olboge: mottak og støtte'],work:'Eksplosiv drive, mottak og stabilisering',note:'Mottak under stonga skil jerk frå push press.'},
  'split jerk':{source:'overhead',actions:['Hofte, kne og ankel: drive','Skulder/olboge: støtte','Bein: splitta mottak'],work:'Eksplosiv drive og stabilisering i splitta stilling',note:'Sidefordeling krev dokumentert frambein.'},
+ 'reverse lunge':{source:'lunge',actions:['Hofte og kne: dynamisk arbeid','Hofte: sideveis stabilisering'],work:'Eittbeinsdominert dynamisk arbeid med ulik rolle for fram- og bakbein',note:'Studien gjeld reverse lunge; ulike belastningar og sidefordeling er ikkje direkte målte i appen.'},
+ 'skierg':{source:'ski',actions:['Skulder: trekk','Olboge: ekstensjon','Hofte og kropp: fleksjon og retur'],work:'Syklisk kondisjonsarbeid med ulik rolle gjennom drag og retur',note:'Gjeld ståande dobbelttak. Sitjande og knelande variantar krev eiga klassifisering.'},
  'row':{source:'row',actions:['Kne og hofte: drive','Skulder og olboge: trekk','Rygg: kontroll'],work:'Syklisk kondisjonsarbeid, drive og retur',note:'Roergometer er ikkje styrkeøvinga barbell row. Belastninga varierer med fase og effekt.'}
 })
 export function exerciseAnatomyEvidence(name){
