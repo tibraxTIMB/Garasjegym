@@ -646,7 +646,15 @@ class Bruecke {
         catch(e){status="Nivå ikkje lagra";}
         Ui.requestUpdate();
     }
-    function shouldRefresh(){return token!=null&&Time.now().value()-lastRefresh>=300;}
+    function shouldRefresh(){
+        if(token==null){return false;}
+        var elapsed=Time.now().value()-lastRefresh;
+        // Refresh a previous day promptly, with bounded retries if the network is unavailable.
+        var today=day();
+        var staleDay=cachedDay!=null&&!cachedDay.equals(today);
+        var firstForDay=requestedDay==null||!requestedDay.equals(today);
+        return elapsed>=300||(staleDay&&firstForDay&&elapsed>=30);
+    }
     function refreshPlans(){loadPage(0);}
     function nextPage(){if(nextOffset!=null&&nextOffset>pageOffset){if(catalogueRevision==null||cachedDay==null||!cachedDay.equals(day())){loadPage(0);}else{loadPage(nextOffset);}}}
     function loadPage(offset){loadPageFiltered(offset,showingFavorites);}

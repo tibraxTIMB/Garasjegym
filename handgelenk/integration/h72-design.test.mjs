@@ -89,5 +89,6 @@ test('SPARWERK limits idle wakes, plan polling and stops timer when hidden',()=>
  assert.match(app,/if\(!refreshVisible\)\{return;\}/)
  assert.match(app,/function onHide\(\).*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
  assert.match(app,/function onExit\(\)\s*\{\s*refreshVisible=false;refreshPeriod=0;refreshTimer.stop\(\)/)
- assert.match(bridge,/Time.now\(\).value\(\)-lastRefresh>=300/)
+ assert.match(bridge,/var elapsed=Time.now\(\).value\(\)-lastRefresh;/)
+ assert.match(bridge,/return elapsed>=300\|\|\(staleDay&&firstForDay&&elapsed>=30\)/)
 })
