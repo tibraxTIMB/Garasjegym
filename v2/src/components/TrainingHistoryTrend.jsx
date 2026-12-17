@@ -1,4 +1,5 @@
 import {useEffect,useId,useState} from 'react'
+import {ANATOMY_SOURCES} from '../lib/exerciseMuscleProfiles.js'
 import {BarChart3,ChevronRight} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {loadMemberDashboardHistory} from '../lib/memberDashboardHistory.js'
@@ -47,7 +48,7 @@ export default function TrainingHistoryTrend({memberId,refreshToken,onOpenWeek})
      return <li key={week.start} className={week.current?'is-current-week':undefined}>{openWeek?<button type="button" className="gg-history-trend-row gg-history-trend-link" aria-label={'Opne veke '+week.weekNumber+(week.current?' (denne veka)':'')+', '+week.fullDateLabel+' · '+countText(week.count)} onClick={()=>onOpenWeek(week.start)}>{content}<ChevronRight size={16} aria-hidden="true"/></button>:<div className="gg-history-trend-row">{content}</div>}</li>
     })}
     </ul>
-    <p className="gg-history-trend-note">Tid, RPE og fokus frå registrerte økter, også delvise. RPE er sjølvrapportert; fokus viser anatomisk involvering.</p>{trend.hasUnclassified&&<p className="gg-history-trend-note">Økter utan sikker fullføringsstatus er ikkje med.</p>}
+    <p className="gg-history-trend-note">Tid, RPE og fokus frå registrerte økter, også delvise. RPE er sjølvrapportert; fokus viser anatomisk involvering. Innsats = registrert tid × RPE, ikkje målt muskelbelastning.</p><details className="gg-edel-anatomy-evidence"><summary>Om innsats og kroppsfokus</summary><small>Innsatsindeksen er inspirert av session-RPE-metoden, men berre så fullstendig som den registrerte tida. Manglande tid eller RPE gir inga utrekning.</small><a href={ANATOMY_SOURCES.rpe.url} target="_blank" rel="noreferrer">Faggrunnlag · Session-RPE</a></details>{trend.hasUnclassified&&<p className="gg-history-trend-note">Økter utan sikker fullføringsstatus er ikkje med.</p>}
    </>}
  </section>
 }
