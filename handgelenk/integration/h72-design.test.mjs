@@ -75,11 +75,12 @@ test('native settings and history use idle-only guards and preserve pagination',
  test('Readable native menu uses measured full white labels and non-colour focus underline',()=>{
   const draw=method(design,'draw'),fonts={1:12,2:16,3:22,4:30};
   for(const focused of [true,false])for(const subtitle of [null,'Tildelt']){
-   const rows=[];let color=0;let focusMarks=0;
-   const dc={getWidth:()=>260,getHeight:()=>80,getFontHeight:f=>fonts[f],getTextWidthInPixels:(s,f)=>s.length*fonts[f]*.5,setColor(c){color=c},fillRoundedRectangle(){focusMarks++},drawText(x,y,f,t){rows.push({y,f,t,color})}};
+   const rows=[];let color=0;let focusMarks=[];
+   const dc={getWidth:()=>260,getHeight:()=>80,getFontHeight:f=>fonts[f],getTextWidthInPixels:(s,f)=>s.length*fonts[f]*.5,setColor(c){color=c},fillRoundedRectangle(x,y,w,h){focusMarks.push({x,y,w,h,color})},drawText(x,y,f,t){rows.push({y,f,t,color})}};
    draw.call({title:'Fri trening',subtitle,ink:0xffaa00,isTitle:false,focused},dc);
-   assert.equal(rows[0].t,'Fri trening');assert.equal(rows[0].f,4);assert.equal(rows[0].color,0xffffff);assert.equal(focusMarks,focused?1:0);
-   if(subtitle){assert.equal(rows[1].t,subtitle);assert.equal(rows[1].f,3);assert.ok(rows[1].y-rows[0].y>=(fonts[rows[0].f]+fonts[rows[1].f])/2);}
+   assert.equal(rows[0].t,'Fri trening');assert.equal(rows[0].f,4);assert.equal(rows[0].color,0xffffff);assert.equal(focusMarks.length,focused?2:0);
+   if(focused){assert.equal(focusMarks[0].color,0x25282b);assert.equal(focusMarks[1].color,0xffaa00);assert.equal(focusMarks[1].h,2);assert.ok(focusMarks[1].y>focusMarks[0].y);}
+   if(subtitle){assert.equal(rows[1].t,subtitle);assert.equal(rows[1].f,3);assert.equal(rows[1].color,0xaaaaaa);assert.ok(rows[1].y-rows[0].y>=(fonts[rows[0].f]+fonts[rows[1].f])/2);}
   }
  });
 
