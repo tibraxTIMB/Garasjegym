@@ -799,7 +799,7 @@ class Bruecke {
         busy=false;var acknowledged=false;var queue=pendingJournal;
         if(code==200&&data instanceof L.Dictionary){
             var r=data as L.Dictionary;
-            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"])){authAt=Time.now().value();authDenied=false;status="GG LAGRA";acknowledged=true;saveFailures=0;saveFailedAt=0;}
+            if(r["attemptId"] instanceof L.String&&pendingId instanceof L.String&&r["attemptId"].equals(pendingId)&&r["logId"] instanceof L.String&&r["logId"].length()>0&&pendingJournal!=null&&pendingJournal.ack(pendingId,r["logId"],deviceId)){authAt=Time.now().value();authDenied=false;status="GG LAGRA";acknowledged=true;saveFailures=0;saveFailedAt=0;}
             else{status="GG SVARFEIL";noteSaveFailure();}
         }else{authAt=0;authDenied=code==401||code==403;status=authDenied?"GG tilgang avvist":code==409?"Resultatkonflikt – lokalt lagra":code==422?"Resultat avvist – lokalt lagra":"GG ventar på nett";if(code==503){saveGate=null;saveGateAt=0;}noteSaveFailure();}
         pendingJournal=null;pendingId=null;
