@@ -1,3 +1,4 @@
+import {sessionDuration,sessionRpe,sessionFocus} from './trainingActivity.js'
 import {workoutCompletionLabel} from './workoutFlow.js'
 import {osloDate} from './ptFlow.js'
 const DAY=86400000
@@ -13,10 +14,10 @@ export function memberWeekRange({now=new Date(),start=null}={}){
  const begin=requested!==null&&requested<=monday&&new Date(requested).getUTCDay()===1?requested:monday
  return {start:isoDay(begin),end:isoDay(begin+6*DAY),today,current:begin===monday}
 }
-export async function loadMemberWeekHistory({client,memberId,week,signal}={}){
+export async function loadMemberWeekHistory({client,memberId,week,signal,includeMetrics=false}={}){
  if(typeof memberId!=='string'||!memberId||!validDate(week?.start)||!validDate(week?.end)||!validDate(week?.today)||week.start>week.today||utcDay(week.end)-utcDay(week.start)!==6*DAY)throw Error('Veka kan ikkje opnast.')
  const last=week.end>week.today?week.today:week.end
- let query=client.from('workout_logs').select('id,member_id,title,workout_date,format,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached',{count:'exact'})
+ let query=client.from('workout_logs').select('id,member_id,title,workout_date,format,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached'+(includeMetrics?',result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,time_seconds))':''),{count:'exact'})
    .eq('member_id',memberId).gte('workout_date',week.start).lte('workout_date',last)
    .order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(MEMBER_WEEK_LIMIT)
  if(signal)query=query.abortSignal(signal)
@@ -27,7 +28,7 @@ export async function loadMemberWeekHistory({client,memberId,week,signal}={}){
   if(!row||row.member_id!==memberId||typeof row.id!=='string'||!row.id||!validDate(row.workout_date)||row.workout_date<week.start||row.workout_date>last||seen.has(row.id))throw Error('Treningsloggen kunne ikkje stadfestast.')
   seen.add(row.id)
   const status=workoutCompletionLabel(row)
-  return {id:row.id,title:typeof row.title==='string'&&row.title.trim()?row.title:'Treningsøkt',workout_date:row.workout_date,format:typeof row.format==='string'?row.format:null,status}
+  return {id:row.id,title:typeof row.title==='string'&&row.title.trim()?row.title:'Treningsøkt',workout_date:row.workout_date,format:typeof row.format==='string'?row.format:null,status,...(includeMetrics?{duration:sessionDuration(row),rpe:sessionRpe(row),focus:sessionFocus(row)}:{})}
  })
  const total=Number.isInteger(count)&&count>=logs.length?count:null
  return {logs,total,limited:total===null||total>logs.length}
