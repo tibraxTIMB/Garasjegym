@@ -3797,9 +3797,9 @@ export const ANATOMY_SOURCES=Object.freeze({
  row:{title:'Concept2 · RowErg technique and muscle roles',url:'https://www.concept2.com/training/articles/rowing-muscles-used'},
  lunge:{title:'Hoogenboom et al. · The Reverse Lunge (2024)',url:'https://scholarworks.gvsu.edu/oapsf_articles/189/'},
  ski:{title:'Concept2 · SkiErg technique and muscle roles',url:'https://www.concept2.nl/en/skierg/training/muscles-used'},
- pushup:{title:'Kowalski et al. · Shoulder EMG during push-up variations, scoping review (2022)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9121296/'},
+ pushup:{title:'Shoulder electromyography activity during push-up variations: a scoping review',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC9121296/'},
  swing:{title:'McGill & Marshall · Kettlebell swing, snatch and carry biomechanics (2012)',url:'https://pubmed.ncbi.nlm.nih.gov/21997449/'},
- swingKinetics:{title:'Effects of kettlebell mass on lower-body joint kinetics during a swing (2022)',url:'https://pubmed.ncbi.nlm.nih.gov/32131695/'},
+ swingKinetics:{title:'Effects of kettlebell mass on lower-body joint kinetics during a swing',url:'https://pubmed.ncbi.nlm.nih.gov/32131695/'},
  glute:{title:'Neto et al. · Gluteus maximus activation during strength exercises, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033/'},
  core:{title:'Oliva-Lozano & Muyor · Core muscle activity, systematic review (2020)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7345922/'},
  rpe:{title:'Haddad et al. · Session-RPE method (2017)',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5673663/'}
