@@ -607,3 +607,20 @@ test('clock DT round evidence recovers a missing ordinal without replacing weigh
  assert.deepEqual(suggestedCompletedRoundSets(workout,[exercise],exercise),[{set_number:1,reps:9}]);assert.equal(exercise.workout_sets.length,4)
  const incomplete={...workout,result_data:{...workout.result_data,block_summary:[{id:'b',completed:false,roundsCompleted:4}]}};assert.equal(suggestedCompletedRoundSets(incomplete,[exercise],exercise),null)
 })
+
+
+import {sharedBuyInReceipt,personalBuyInPatch} from '../src/lib/watchAfterEntry.js'
+test('shared Buy-in personal distance never overwrites team distance, score, time or unknown evidence',()=>{
+ const data={source:'handgelenk',participation_verified:'partner',team_score:true,score_scope:'team',elapsed_seconds:1500,block_summary:[{id:'a',completed:true}],buy_in:{block_id:'a',planned_team_meters:880,team_meters:880,personal_meters:null}}
+ const copy=JSON.stringify(data)
+ assert.equal(sharedBuyInReceipt(data).personal_meters,null)
+ for(const [input,value] of [['440',440],['418,5',418.5],['0',0],['',null]]){
+  assert.deepEqual(personalBuyInPatch(data,input),{result_data:{...data,buy_in:{...data.buy_in,personal_meters:value}}})
+ }
+ assert.equal(JSON.stringify(data),copy)
+ for(const input of ['-1','881','NaN','Infinity','0x10','1e2'])assert.throws(()=>personalBuyInPatch(data,input))
+ assert.equal(sharedBuyInReceipt({...data,participation_verified:'individual'}),null)
+ assert.equal(sharedBuyInReceipt({...data,buy_in:{...data.buy_in,team_meters:300}}),null)
+ const partial={...data,buy_in:{...data.buy_in,team_meters:null}}
+ assert.equal(personalBuyInPatch(partial,'220').result_data.buy_in.team_meters,null)
+})
