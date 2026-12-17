@@ -1,3 +1,4 @@
+import {trainingMetrics} from './trainingActivity.js'
 import { osloDate, isFlowTraining, ptFlowRows, ptNextAction } from './ptFlow.js'
 import { skillAssessmentRows, skillConcept } from './skillProgressions.js'
 
@@ -37,7 +38,7 @@ function weekOf(workouts,coverage,today){
  const completed=days.reduce((total,v)=>total+(v??0),0)
  const previousComparableCount=coverage<=previous?Array.from({length:weekday+1},(_,i)=>counts.get(addDays(previous,i))||0).reduce((a,b)=>a+b,0):null
  const previousWeeks=coverage<=trendStart?Array.from({length:4},(_,i)=>Array.from({length:7},(_,j)=>counts.get(addDays(trendStart,i*7+j))||0).reduce((a,b)=>a+b,0)):null
- return {start,today,completed,previousComparableCount,delta:previousComparableCount===null?null:completed-previousComparableCount,days,previousWeeks}
+ return {start,today,completed,previousComparableCount,metrics:trainingMetrics(workouts.filter(l=>l.workout_date>=start&&l.workout_date<=today)),delta:previousComparableCount===null?null:completed-previousComparableCount,days,previousWeeks}
 }
 
 /**
