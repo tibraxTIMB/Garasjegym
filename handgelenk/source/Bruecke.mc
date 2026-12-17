@@ -661,7 +661,7 @@ class Bruecke {
         }
         requestedLevel=selectedLevel();requestedVariant=selectedVariant();
         if(offset>0&&(cachedLevel==null||!cachedLevel.equals(requestedLevel)||cachedVariant==null||!cachedVariant.equals(requestedVariant))){offset=0;}
-        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null,"inbox"=>!onlyFavorites,"physicalId"=>physicalIdentity()},method(:receivedPlans));
+        requestedDay=day();requestedOffset=offset;requestedFavorites=onlyFavorites;lastRefresh=Time.now().value();request("plans",{"day"=>requestedDay,"level"=>requestedLevel,"variant"=>requestedVariant,"offset"=>offset,"revision"=>offset>0?catalogueRevision:null,"favorites"=>onlyFavorites?favorites:null,"inbox"=>!onlyFavorites,"physicalId"=>physicalIdentity(),"sharedBuyInV1"=>true},method(:receivedPlans));
     }
     function paired(code,data){
         busy=false;

@@ -555,7 +555,7 @@ class HandgelenkView extends Ui.View {
             }
             fit.begin(program.active?program.plan["title"]:names[engine.mode],program.active?program.isStrengthOnly():engine.mode==6,program.active||engine.mode==6);
             checkpoint();
-            if(program.active&&(dualChoice==null?bridge.dualEnabled():dualChoice)&&bridge.dualBegin(sessionId)){dualFinal=null;}
+            if(program.active&&program.plan["sharedCapSeconds"]==null&&(dualChoice==null?bridge.dualEnabled():dualChoice)&&bridge.dualBegin(sessionId)){dualFinal=null;}
         }
         if(engine.state==1 && fit.isActive()) {
             pulswerk.sample(Sys.getTimer());
@@ -783,7 +783,7 @@ class HandgelenkView extends Ui.View {
         var plan=bridge.planAt(programIndex);
         if(plan==null){bridge.refreshPlans();return;}
         if(!journal.canStart()){openHistory();return;}
-        program.load(plan,bridge.deviceId);ghost=journal.ghostFor(bridge.deviceId,plan["ghostSignature"]);
+        program.load(plan,bridge.deviceId);ghost=plan["sharedCapSeconds"]!=null?null:journal.ghostFor(bridge.deviceId,plan["ghostSignature"]);
         previewGroup=0;itemIndex=0;dosePage=0;dualChoice=null;screen=13;Ui.requestUpdate();
     }
     function beginPlan(){
@@ -825,6 +825,22 @@ class HandgelenkView extends Ui.View {
         if(!program.active||program.partRecorded||program.finished||screen==15){return;}
         clearSetTiming();
         if(engine.state!=3){engine.finish(Sys.getTimer());}
+        // Local partner plan: one LAP confirms the entire distance. No new countdown,
+        // no pause in the Garmin activity, and no extension of the shared time cap.
+        if(program.plan!=null&&program.plan["sharedCapSeconds"]!=null&&program.partIndex==0){
+            if(status.equals("completed")&&engine.lapCount()==1&&engine.accumulated<engine.limit()){
+                var firstMs=engine.accumulated;var firstSeconds=idiv(firstMs,1000);
+                if(firstSeconds>0){
+                    program.rounds=1;program.record(firstSeconds,"completed",engine.laps);
+                    program.next();configurePart();
+                    engine.exactCap=program.plan["sharedCapSeconds"]-firstSeconds;
+                    engine.accumulated=firstMs%1000;engine.anchor=Sys.getTimer();engine.state=1;screen=2;
+                    checkpoint();vibrate(6);Ui.requestUpdate();return;
+                }
+            }
+            partialFinish=true;
+            if(status.equals("completed")){status="incomplete";}
+        }
         captureActivityTotals();fit.pause();pendingPartStatus=status;
         if(program.part()["mode"]==1&&status.equals("completed")){program.rounds=engine.emomSets;}
         if(program.part()["mode"]==0&&!program.part()["warm"]){

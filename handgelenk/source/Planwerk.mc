@@ -119,7 +119,7 @@ class Planwerk {
         if(!active||!finished||plan==null){return out;}
         for(var i=0;i<results.size()&&i<plan["parts"].size();i+=1){
             var p=plan["parts"][i];var r=results[i];
-            if(!p["warm"]&&!usesRoundScore(p)&&p["id"].equals(r["id"])&&p["items"].size()>0){
+            if(plan["sharedCapSeconds"]==null&&!p["warm"]&&!usesRoundScore(p)&&p["id"].equals(r["id"])&&p["items"].size()>0){
                 var eligible=false;for(var j=0;j<p["items"].size();j+=1){if(canReviewMovement(p,p["items"][j])){eligible=true;}}
                 if(eligible){out.add(i);}
             }
