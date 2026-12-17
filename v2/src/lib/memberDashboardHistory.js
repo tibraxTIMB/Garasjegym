@@ -21,7 +21,7 @@ export async function loadMemberDashboardHistory({client,memberId,now=new Date()
  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7-28)
  const historyCompleteSince=monday.toISOString().slice(0,10)
  try{
-  let request=client.from('workout_logs').select(includeMetrics?fields+',result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,time_seconds))':fields,{count:'exact'}).eq('member_id',memberId)
+  let request=client.from('workout_logs').select(includeMetrics?fields+',format,score_rounds,score_reps,result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,time_seconds,load_kg))':fields,{count:'exact'}).eq('member_id',memberId)
    .gte('workout_date',historyCompleteSince).lte('workout_date',today)
    .order('workout_date',{ascending:true}).order('id',{ascending:true}).limit(LIMIT)
   if(signal&&typeof request.abortSignal==='function')request=request.abortSignal(signal)
@@ -37,7 +37,7 @@ export async function loadMemberDashboardHistory({client,memberId,now=new Date()
    if(typeof row.completed==='boolean')result_data.completed=row.completed
    if(statuses.has(row.completion_status))result_data.completion_status=row.completion_status
    if(Object.keys(result_data).length===0)unclassifiedWorkoutCount++
-   workouts.push({id:row.id,member_id:memberId,workout_date:row.workout_date,result_data:includeMetrics?{...(row.result_data||{}),...result_data}:result_data,...(includeMetrics?{workout_exercises:row.workout_exercises||[]}: {})})
+   workouts.push({id:row.id,member_id:memberId,workout_date:row.workout_date,result_data:includeMetrics?{...(row.result_data||{}),...result_data}:result_data,...(includeMetrics?{format:row.format,score_rounds:row.score_rounds,score_reps:row.score_reps,workout_exercises:row.workout_exercises||[]}: {})})
   }
   // On a legacy-only history, don't represent unclassified rows as zero finishes.
   if(workouts.length>0&&unclassifiedWorkoutCount===workouts.length)return null
