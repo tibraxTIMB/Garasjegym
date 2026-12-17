@@ -215,3 +215,18 @@ test('PR warmup suggests only below-target loads and rest follows elapsed monoto
  assert.equal(restRemaining(180000,125001),55)
  assert.equal(restRemaining(180000,181000),0)
 })
+
+
+test('PR timer plan distinguishes warmup from target and uses chosen test reps',async()=>{
+ const {prAttemptPlan}=await import('../src/lib/prWarmup.js')
+ for(const [protocol,reps] of [['1RM',1],['3RM',3],['5RM',5]]){
+  const plan=prAttemptPlan(protocol,100)
+  assert.deepEqual(plan.slice(0,-1).map(s=>s.reps),[5,3,2,1])
+  assert.ok(plan.slice(0,-1).every(s=>s.kind==='warmup'&&s.kg<100))
+  assert.deepEqual(plan.at(-1),{kg:100,reps,kind:'attempt'})
+ }
+ assert.deepEqual(prAttemptPlan('1RM',2.5),[{kg:2.5,reps:1,kind:'attempt'}])
+ assert.deepEqual(prAttemptPlan('Maks reps',100),[])
+ assert.deepEqual(prAttemptPlan('3RM',''),[])
+ assert.deepEqual(prAttemptPlan('3RM',Infinity),[])
+})
