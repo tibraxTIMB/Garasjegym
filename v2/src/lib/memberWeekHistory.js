@@ -17,7 +17,7 @@ export function memberWeekRange({now=new Date(),start=null}={}){
 export async function loadMemberWeekHistory({client,memberId,week,signal,includeMetrics=false}={}){
  if(typeof memberId!=='string'||!memberId||!validDate(week?.start)||!validDate(week?.end)||!validDate(week?.today)||week.start>week.today||utcDay(week.end)-utcDay(week.start)!==6*DAY)throw Error('Veka kan ikkje opnast.')
  const last=week.end>week.today?week.today:week.end
- let query=client.from('workout_logs').select('id,member_id,title,workout_date,format,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached'+(includeMetrics?',result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,time_seconds))':''),{count:'exact'})
+ let query=client.from('workout_logs').select('id,member_id,title,workout_date,format,completed:result_data->completed,completion_status:result_data->>completion_status,time_cap_reached:result_data->time_cap_reached'+(includeMetrics?',score_rounds,score_reps,result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,time_seconds,load_kg))':''),{count:'exact'})
    .eq('member_id',memberId).gte('workout_date',week.start).lte('workout_date',last)
    .order('workout_date',{ascending:false}).order('id',{ascending:false}).limit(MEMBER_WEEK_LIMIT)
  if(signal)query=query.abortSignal(signal)
