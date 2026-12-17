@@ -307,3 +307,6 @@ assert.equal(anatomyForExercise('Pull-ups'),anatomyForExercise('Pull-up'))
 assert.deepEqual(documentedExerciseRows([{exercise_name:'Pull-up',sets:[{reps:1.5}]}]),[])
 assert.deepEqual(documentedExerciseRows([{...custom,sets:[{reps:1.5,complex_status:'complete'}]}]),[])
 console.log('Quality round 04: direct vs related sources and valid rep evidence passed')
+
+assert.ok(anatomyForExercise('Chin-up').secondary.includes('chest'))
+assert.ok(anatomyForExercise('Pull-up').secondary.includes('chest'))
