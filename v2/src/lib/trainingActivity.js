@@ -21,6 +21,12 @@ export function arenaBlockContext(snapshot){
 // EDELWERK: one conservative model for history, week and dashboard.
 // Duration is recorded session elapsed time, never a planned duration or a sum of sets.
 const positiveNumber=v=>(typeof v==='number'||typeof v==='string')&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0?Number(v):null
+export function sessionDurationSource(log={}){
+ const d=log.result_data||{},explicit=positiveNumber(d.session_duration_seconds),timer=positiveNumber(d.elapsed_seconds)
+ if(explicit!==null&&explicit<=86400)return 'self-reported'
+ if(d.manual_entry!==true&&timer!==null&&timer<=86400)return 'timer'
+ return null
+}
 export function sessionDuration(log={}){
  const d=log.result_data||{}
  const explicit=positiveNumber(d.session_duration_seconds)
@@ -53,15 +59,16 @@ const BODY_FOCUS={
  core:['spinal_erectors','abdominals','obliques']
 }
 export const FOCUS_LABELS={lower:'Bein',upper:'Overkropp',core:'Kjerne'}
-export function sessionFocus(log={}){
- const counts={lower:0,upper:0,core:0}
+export function sessionFocusProfile(log={}){
+ const counts={lower:0,upper:0,core:0},primary={lower:0,upper:0,core:0}
  const names=new Set(documentedExerciseRows(workoutAnatomyExercises(log)).map(row=>canonicalMuscleName(row.exerciseName)))
  for(const name of names){const p=anatomyForExercise(name);if(!p||p.mode==='mobility')continue
   const active=[...p.primary,...p.secondary]
-  for(const [key,muscles] of Object.entries(BODY_FOCUS))if(active.some(m=>muscles.includes(m)))counts[key]++
+  for(const [key,muscles] of Object.entries(BODY_FOCUS)){if(active.some(m=>muscles.includes(m)))counts[key]++;if(p.primary.some(m=>muscles.includes(m)))primary[key]++}
  }
- return counts
+ return {counts,primary}
 }
+export function sessionFocus(log={}){return sessionFocusProfile(log).counts}
 export function focusLabel(counts){
  const max=Math.max(0,...Object.values(counts||{}))
  return max?Object.keys(FOCUS_LABELS).filter(k=>counts[k]===max).map(k=>FOCUS_LABELS[k]).join(' / '):null
