@@ -199,3 +199,27 @@ assert.equal(linked.log,freqLog)
 assert.equal(freqRows.find(r=>r.key==='plan:plan-2').performed.length,0)
 assert.equal(frequencySessionRows({planned:[{...freqPlan,logId:null}],performed:[freqActual]}).length,2)
 console.log('Exercise frequency linked display rows retain independent evidence')
+
+
+// Regression: partner Buy-in + AMRAP with actual individual reps and distance.
+const shared={id:'shared-today',workout_date:'2026-12-17',format:'Samansett økt',result_data:{
+ participation_verified:'partner',team_score:true,score_scope:'team',shared_cap_seconds:1500,buy_in:{block_id:'a',planned_team_meters:880,team_meters:880,personal_meters:440},
+ exercise_results:[{exercise_name:'Shuttle Run',block_id:'a',meters:880,sets:[]},{exercise_name:'Thruster',block_id:'b',sets:[{reps:10}]},{exercise_name:'Push Press',block_id:'b',sets:[{reps:5}]},{exercise_name:'Sit-up',block_id:'b',sets:[{reps:0}]}]
+},workout_exercises:[{exercise_name:'Shuttle Run',sort_order:1,workout_sets:[]},{exercise_name:'Thruster',sort_order:2,workout_sets:[{reps:10}]},{exercise_name:'Push Press',sort_order:3,workout_sets:[{reps:5}]},{exercise_name:'Sit-up',sort_order:4,workout_sets:[{reps:0}]}]}
+assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises(shared)).map(r=>r.exerciseName),['Shuttle Run','Thruster','Push Press'])
+const noPersonal={...shared,result_data:{...shared.result_data,buy_in:{...shared.result_data.buy_in,personal_meters:null},exercise_results:shared.result_data.exercise_results.map(ex=>({...ex,sets:[]}))},workout_exercises:shared.workout_exercises.map(ex=>({...ex,workout_sets:[]}))}
+assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises(noPersonal)),[])
+assert.equal(trainingDistribution([shared],{now:new Date(2026,11,17,12)}).sessions.length,1)
+assert.equal(trainingDistribution([shared],{now:new Date(2026,11,17,12),coach:true}).sessions.length,0)
+const soloComposite={id:'solo',format:'Samansett økt',result_data:{participation_verified:'individual',prescription_level:'rx',
+ report_parts:[{id:'a',format:'AMRAP',items:[{exercise_name:'Air Squat',reps:10},{exercise_name:'Push Up',reps:10}]},{id:'b',format:'AMRAP',items:[{exercise_name:'Pull Up',reps:5},{exercise_name:'Deadlift',reps:5}]}],
+ block_summary:[{id:'a',roundsCompleted:2,extra_reps:3},{id:'b',roundsCompleted:0,extra_reps:2}],
+ exercise_results:[{block_id:'a',exercise_name:'Air Squat',sets:[{reps:10}]},{block_id:'a',exercise_name:'Push Up',sets:[]},{block_id:'b',exercise_name:'Pull Up',sets:[]},{block_id:'b',exercise_name:'Deadlift',sets:[]}]}}
+const compositeRows=documentedExerciseRows(workoutAnatomyExercises(soloComposite))
+assert.deepEqual(compositeRows.map(x=>[x.exerciseName,x.evidenceKind]),[['Air Squat','measured'],['Push Up','score'],['Pull Up','score']])
+assert.equal(summarizeMuscleExposure(compositeRows).classifiedSets,3)
+assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises({...soloComposite,result_data:{...soloComposite.result_data,participation_verified:'team'}})),[])
+assert.deepEqual(documentedExerciseRows(workoutAnatomyExercises({...soloComposite,result_data:{...soloComposite.result_data,flow_completion:[{id:'b',status:'skipped'}]}})).map(x=>x.exerciseName),['Air Squat','Push Up'])
+assert.ok(anatomyForExercise('Shuttle runs')?.primary.includes('quadriceps'))
+for(const name of ['DB Push Press','DDB Bent Over Row','Burpees','Thrusters','Sit-ups','Box Jump Overs'])assert.ok(anatomyForExercise(name),name)
+console.log('Composite, shared Buy-in, partial rounds and personal exposure regressions passed')
