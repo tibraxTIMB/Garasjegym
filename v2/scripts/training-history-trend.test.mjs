@@ -82,3 +82,13 @@ test('EDELWERK week sums actual elapsed, no cross-account or future rows',()=>{
  const week=trainingHistoryTrend(member,snap({workouts:rows})).weeks.at(-1)
  assert.equal(week.count,2);assert.equal(week.metrics.seconds,1200);assert.equal(week.metrics.durationCount,1);assert.equal(week.metrics.rpe,8)
 })
+
+test('EDELWERK draft keeps optional inputs in idempotent save fingerprint and prompts on discard',async()=>{
+ const {workoutSaveFingerprint}=await import('../src/lib/workoutDraft.js')
+ const {hasManualEntryChanges}=await import('../src/lib/retrospectiveWod.js')
+ const base={mode:'active',manualEntry:true,title:'Manuell trening'}
+ assert.notEqual(workoutSaveFingerprint(base),workoutSaveFingerprint({...base,sessionRpeDraft:'7'}))
+ assert.equal(hasManualEntryChanges({...base,sessionMinutesDraft:'30'}),true)
+ assert.equal(sessionRpe({result_data:{session_rpe:true}}),null)
+ assert.equal(sessionDuration({result_data:{elapsed_seconds:true}}),null)
+})
