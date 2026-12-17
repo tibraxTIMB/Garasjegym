@@ -24,6 +24,7 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
  const result=summarizeMuscleExposure(rows)
  const evidence=muscleExerciseEvidence(rows)
  const confirmed=rows.filter(r=>r.evidenceKind==='confirmed').length
+ const fromScore=rows.filter(r=>r.evidenceKind==='score').length
  const complex=rows.filter(r=>r.evidenceKind==='complex').length
  const selectedEvidence=evidence.get(selected)
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
@@ -32,6 +33,8 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
   {visualOnly?null:compact?<><h4>Muskelkart</h4><small>{scope}{planned?' · ikkje personleg belastning':''}</small></>:<summary>{planned?'Muskelkart':'Muskelgrupper · '+scope}</summary>}
   {!compact&&!visualOnly&&<p>{observed?'Berre uavhengig observerte arbeidsbolkar som samsvarar med godkjende resultat. Øvingsklassifiseringa viser sannsynleg anatomisk rolle.':planned?'Planlagd anatomisk involvering. Ikkje dokumentert gjennomføring.':'Basert på registrert arbeid og stadfesta øvingar.'} Ikkje målt belastning eller restitusjon.</p>}
   {!compact&&!visualOnly&&<small>{result.classifiedSets} klassifiserte {unit} · {result.unclassifiedSets} uklassifiserte {unit}{!planned&&confirmed>0?' · '+confirmed+' stadfesta utan måling':''}{!planned&&complex>0?' · '+complex+' kompleksrørsler':''}</small>}
+  {compact&&!planned&&!observed&&<small role="status">{rows.length?result.classifiedSets+' klassifiserte registreringar'+(fromScore?' · '+fromScore+' øvingar frå stadfesta rundeskår':''):'Ingen personlege øvingsresultat registrerte enno.'}</small>}
+  {!compact&&!visualOnly&&fromScore>0&&<small>{fromScore} øvingar identifiserte frå lagra individuell rundeskår. Ikkje utrekna sett eller belastning.</small>}
   <div className="gg-fw-anatomy-map" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,maxWidth:compact||visualOnly?280:360,margin:'8px auto'}}>
    <BodyMap side="front" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
    <BodyMap side="back" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
