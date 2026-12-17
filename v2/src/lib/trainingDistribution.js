@@ -182,6 +182,7 @@ const additionalPatterns={
  "conditioning": [
   "burpees over bar dbl hop",
   "shuttle run box jump",
+  "shuttle run",
   "burpee",
   "burpee box jump over",
   "burpee over dumbbell",
