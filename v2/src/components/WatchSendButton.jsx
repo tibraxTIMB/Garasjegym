@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Watch} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
+import {watchContact} from '../lib/watchContact.js'
 const enabled=import.meta.env.VITE_GG_WATCH_ENABLED==='true'
 const endpoint=String(import.meta.env.VITE_SUPABASE_URL||'').replace(/\/$/,'')+'/functions/v1/garasjegym-watch/member'
 const publicKey=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -19,11 +20,10 @@ export default function WatchSendButton({wodId,memberId}){
    if(!check.ok)throw Error('Klokkestatus ikkje stadfesta. Kontroller Mi side → Klokke og puls.')
    const list=await check.json()
    if(!Array.isArray(list.devices))throw Error('Klokkestatus ikkje stadfesta.')
-   const active=list.devices.filter(d=>!d.revoked&&!d.expired)
-   const primary=active.filter(d=>d.primary===true)
-   if(!active.length||primary.length>1||active.length>1&&primary.length!==1)throw Error('Vel éi standardklokke under Mi side → Klokke og puls.')
+   const {primary}=watchContact(list.devices)
+   if(!primary)throw Error('Vel éi standardklokke under Mi side → Klokke og puls.')
    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',apikey:publicKey,Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'sendWod',body:{wodId}}),cache:'no-store',credentials:'omit',redirect:'error'})
-   if(!response.ok)throw Error(response.status===409?'Kople til klokka under Mi side → Garmin-klokke først.':response.status===422?'Denne WOD-en kan ikkje køyrast på klokka enno.':response.status===404?'Økta er ikkje tilgjengeleg for klokka di.':'Kunne ikkje senda økta. Prøv igjen.')
+   if(!response.ok)throw Error(response.status===409?'Kople til klokka under Mi side → Klokke og puls først.':response.status===422?'Denne WOD-en kan ikkje køyrast på klokka enno.':response.status===404?'Økta er ikkje tilgjengeleg for klokka di.':'Kunne ikkje senda økta. Prøv igjen.')
    const result=await response.json()
    if(!Number.isInteger(result.queued)||result.queued<1)throw Error('Overføring ikkje stadfesta.')
    if(result.queued!==1)throw Error('Fleire klokker fekk køoppføringa. Kontroller standardklokka før du sender på nytt.')
