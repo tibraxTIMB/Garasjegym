@@ -31,3 +31,22 @@ export function watchAfterEntryComplete(receipt,summaries,format){
  }
  return [...required].every(id=>seen.has(id))
 }
+
+
+// A shared Buy-in receipt is deliberately separate from score_distance and sets.
+export function sharedBuyInReceipt(data){
+ const b=data?.buy_in
+ if(data?.participation_verified!=='partner'||data.team_score!==true||data.score_scope!=='team'||!b||!knownId(b.block_id))return null
+ if(!Number.isFinite(b.planned_team_meters)||b.planned_team_meters<=0)return null
+ if(b.team_meters!==null&&b.team_meters!==b.planned_team_meters)return null
+ if(b.personal_meters!==null&&(!Number.isFinite(b.personal_meters)||b.personal_meters<0||b.personal_meters>b.planned_team_meters))return null
+ return b
+}
+export function personalBuyInPatch(data,value){
+ const receipt=sharedBuyInReceipt(data)
+ if(!receipt)throw Error('Ikkje eit gyldig felles Buy-in-resultat.')
+ const raw=String(value??'').trim().replace(',','.')
+ const meters=raw===''?null:/^\d+(?:\.\d+)?$/.test(raw)?Number(raw):NaN
+ if(meters!==null&&(!Number.isFinite(meters)||meters<0||meters>receipt.planned_team_meters))throw Error('Oppgi faktisk personleg distanse mellom 0 og '+receipt.planned_team_meters+' m.')
+ return {result_data:{...data,buy_in:{...receipt,personal_meters:meters}}}
+}
