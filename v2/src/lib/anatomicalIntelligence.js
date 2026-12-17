@@ -1,4 +1,4 @@
-import {exerciseMuscleProfile,DETAILED_MUSCLE_LABELS} from './exerciseMuscleProfiles.js'
+import {exerciseMuscleProfile,DETAILED_MUSCLE_LABELS,canonicalMuscleName} from './exerciseMuscleProfiles.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from './performanceEvidence.js'
 import {reportRepTotals,deathByConfirmedTotals} from './workoutDetail.js'
 import {sharedBuyInReceipt} from './watchAfterEntry.js'
@@ -36,7 +36,7 @@ export const MUSCLE_LABELS=Object.freeze(Object.fromEntries(Object.entries(keyMa
 // Only explicit positive performed reps or duration constitute evidence here.
 // A prescribed weight, empty set or aggregate WOD score does not establish exercise completion.
 export function documentedExerciseRows(exercises){
- const positive=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0
+ const positive=v=>(typeof v==='number'||typeof v==='string')&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>0
  return (exercises??[]).flatMap(exercise=>{
   if(!exercise||exercise.is_rest)return []
   const name=exercise.exercise_name||exercise.name
@@ -122,9 +122,9 @@ function mergeAnatomyRow(ex,snapshot){
   if(negative(set))return set
   if(negative(prev))return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status}
   if(!prev||!same(set.reps,prev.reps)||!same(set.time_seconds,prev.time_seconds))return set
-  return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status}
+  return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status,...(same(set.load_kg,prev.load_kg)&&prev.rir!=null?{rir:prev.rir}:{})}
  })
- return {...ex,block_id:snapshot.block_id??ex.block_id,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
+ return {...ex,block_id:snapshot.block_id??ex.block_id,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,side_mode:ex.side_mode??snapshot.side_mode,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
 }
 function scoreEvidence(log,rows){
  const d=log.result_data||{}
@@ -181,4 +181,47 @@ export function workoutAnatomyExercises(log={}){
   return rows
  }
  return scoreEvidence(log,rows)
+}
+
+
+// Documented exercise dose, in separate units. No allocation of external load to muscle,
+// no conversion between cardio minutes and strength sets, no guessed repetitions or RIR.
+const numberOrNull=v=>(typeof v==='number'||typeof v==='string')&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null
+export function muscleWorkSummary(exercises=[]){
+ const groups=new Map(),unknown=new Set()
+ const get=(name,profile)=>{const key=canonicalMuscleName(name);if(!groups.has(key))groups.set(key,{name,mode:profile.mode,primary:profile.primary,secondary:profile.secondary,stabilizing:profile.stabilizing,sets:0,reps:0,loadedSets:0,loggedKgReps:0,seconds:0,meters:0,calories:0,rirCount:0,rirSum:0,confirmedOnly:0,complexOccurrences:0});return groups.get(key)}
+ for(const ex of exercises){
+  const rows=documentedExerciseRows([ex]);if(!rows.length)continue
+  // Completed custom complex components establish occurrence only. Do not allocate
+  // the cycle's load or time to every movement.
+  if(ex.is_complex&&ex.complex_family==='custom'){
+   for(const row of rows){const p=anatomyForExercise(row.exerciseName);if(!p){unknown.add(row.exerciseName);continue}get(row.exerciseName,p).complexOccurrences++}
+   continue
+  }
+  const name=ex.exercise_name||ex.name,profile=anatomyForExercise(name);if(!profile){unknown.add(name);continue}
+  const group=get(name,profile),sets=ex.workout_sets??ex.sets??[]
+  for(const set of sets){
+   if(!set||negative(set))continue
+   const reps=numberOrNull(set.reps),seconds=numberOrNull(set.time_seconds),kg=numberOrNull(set.load_kg),rir=numberOrNull(set.rir)
+   const hasReps=Number.isSafeInteger(reps)&&reps>0&&!set.planned_fields?.includes('reps')
+   const hasTime=seconds!==null&&seconds>0&&!set.planned_fields?.includes('time_seconds')
+   if(!hasReps&&!hasTime){if(set.flow_status==='done')group.confirmedOnly++;continue}
+   group.sets++
+   if(hasReps){group.reps+=reps;if(kg!==null&&!set.planned_fields?.includes('load_kg')&&['strength','power','mixed'].includes(profile.mode)){group.loadedSets++;group.loggedKgReps+=kg*reps}}
+   if(hasTime)group.seconds+=seconds
+   if(hasReps&&rir!==null&&rir<=10&&Number.isInteger(rir)&&['strength','power'].includes(profile.mode)){group.rirCount++;group.rirSum+=rir}
+  }
+  // Prefer exercise total over sum of time entries only when none was measured.
+  if(!sets.some(s=>s&&!negative(s)&&numberOrNull(s.time_seconds)>0))group.seconds+=numberOrNull(ex.work_seconds)??numberOrNull(ex.erg_attempt?.seconds)??0
+  group.meters+=numberOrNull(ex.meters)??numberOrNull(ex.erg_attempt?.meters)??0
+  group.calories+=numberOrNull(ex.calories)??0
+  if(rows.some(r=>r.evidenceKind==='score'))group.confirmedOnly++
+ }
+ const exerciseRows=[...groups.values()]
+ const primarySets=Object.fromEntries(MUSCLES.map(m=>[m,0])),secondarySets=Object.fromEntries(MUSCLES.map(m=>[m,0]))
+ for(const row of exerciseRows)if(['strength','power'].includes(row.mode)){
+  for(const m of row.primary)primarySets[m]+=row.sets
+  for(const m of row.secondary)secondarySets[m]+=row.sets
+ }
+ return {exerciseRows,primarySets,secondarySets,unknown:[...unknown]}
 }
