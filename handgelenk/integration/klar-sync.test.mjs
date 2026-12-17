@@ -22,14 +22,14 @@ test('manual result send gives explicit blocked/no-results feedback without a wr
   [{saveGate:false},1,true,'GG lagring er sperra']
  ]){
   let sends=0,auth=0;
-  const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:true,status:'',sendPending(){sends++},checkAuth(){auth++;return true},...patch};
+  const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',authDenied:false,saveGate:true,status:'',sendPending(){sends++},checkAuth(){auth++;return true},...patch};
   manual.call(b,{pendingCount:()=>count,pending:()=>matching?{}:null});
   assert.equal(b.status,expected);assert.equal(sends,0);assert.equal(auth,0);
  }
 });
 test('manual result send checks unknown permission; only sends matching pending data with known allowed gate',()=>{
  let sends=0,auth=0;
- const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',saveGate:null,manualJournal:null,manualDrain:false,status:'',sendPending(){sends++},checkAuth(){auth++;return true}};
+ const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',authDenied:false,saveGate:null,manualJournal:null,manualDrain:false,status:'',sendPending(){sends++},checkAuth(){auth++;return true}};
  const j={pendingCount:()=>1,pending:()=>({})};
  manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);assert.equal(b.manualJournal,j);
  b.saveGate=true;manual.call(b,j);assert.equal(sends,1);assert.equal(b.manualDrain,true);
@@ -101,4 +101,15 @@ test('journal acknowledgement cannot change another pairing, a local-only entry 
  put(owner);assert.equal(ack.call(journal,'a','gg1','watch-a'),true);assert.equal(writes,1);assert.equal(glance,1);
  assert.equal(ack.call(journal,'a','gg1','watch-a'),true);assert.equal(ack.call(journal,'a','gg2','watch-a'),false);assert.equal(writes,1);
  assert.equal(rows.get('hg2Result-a').ggLogId,'gg1');assert.equal(rows.get('hg2Result-a').syncState,'synced');
+});
+
+
+test('denied access never sends cached pending data before explicit reauthentication',()=>{
+ let sends=0,auth=0;const j={pendingCount:()=>1,pending:()=>({})};
+ const b={busy:false,token:'test',validUrl:()=>true,deviceId:'test',authDenied:true,saveGate:true,status:'',manualJournal:null,sendPending(){sends++},checkAuth(){auth++;return true}};
+ manual.call(b,j);assert.equal(auth,1);assert.equal(sends,0);assert.equal(b.manualJournal,j);
+ const automatic=vm.runInContext(method(bridge,'sendPending').replace('method(:saved)','null'),ctx);
+ automatic.call(b,{pending(){throw Error('must not inspect or send denied queue')}});
+ assert.match(app,/storageOk&&!bridge.authDenied&&tickDelta\(tickNow,lastBridgeTick\)>=30000/);
+ assert.match(app,/!bridge.busy&&!bridge.authDenied&&journal.pendingCount\(\)==0/);
 });

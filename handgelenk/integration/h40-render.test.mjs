@@ -454,3 +454,10 @@ test('Native strength readiness is readable in the existing overview without rep
  });
 
 test('cached GG history shows transport failure, with local history still reachable',()=>{const v=fixture(25),dc=makeDc();v.bridge.ggHistoryFailed=()=>true;v.bridge.ggHistoryStatus='GG nettfeil';painter.render(dc,v,1000);assert.ok(dc.records.some(x=>x.t==='GG nettfeil'));assert.ok(dc.records.some(x=>x.t==='Klokkelogg'));});
+
+
+test('shared AMRAP review labels team score; denied GG contact is explicit',()=>{
+ const v=fixture(15);v.program.plan={sharedCapSeconds:1500};const dc=makeDc();painter.render(dc,v,1000);
+ assert.ok(dc.records.some(r=>r.t==='Lagresultat'));assert.ok(dc.records.some(r=>r.t==='LAGRUNDAR'));
+ const h=fixture(22);h.bridge.authDenied=true;const home=makeDc();painter.render(home,h,1000);assert.ok(home.records.some(r=>r.t==='GG avvist'));
+});
