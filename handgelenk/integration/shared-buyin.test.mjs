@@ -32,7 +32,8 @@ test('native handoff uses existing running activity and remaining time without c
  const src=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
  const body=src.slice(src.indexOf('// Local partner plan:'),src.indexOf('captureActivityTotals();fit.pause();pendingPartStatus=status;'));
  assert.match(body,/engine.exactCap=program.plan\["sharedCapSeconds"\]-firstSeconds/);
- assert.match(body,/engine.accumulated=firstMs%1000;engine.anchor=Sys.getTimer\(\);engine.state=1/);
+ assert.match(body,/engine.accumulated=firstMs%1000;engine.anchor=handoffAt;engine.lastLap=firstLapAt;engine.state=1/);
+ assert.match(body,/firstLapAt=engine.lastLap/);
  assert.doesNotMatch(body,/engine.start\(|fit.pause\(/);
  assert.match(body,/partialFinish=true/);
 });

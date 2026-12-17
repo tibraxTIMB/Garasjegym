@@ -209,3 +209,15 @@ test('BEDIENWERK free training opens native Menu2 only while idle, retaining exi
  assert.match(source,/choice\.equals\(i\.toString\(\)\)\)\{engine\.mode=i;select\(\);return;\}/)
  assert.match(source,/choice\.equals\("Fri trening"\)\)\{openFreeTraining\(\);\}/)
 })
+
+
+test('shared Buy-in handoff retains millisecond remainder, LAP debounce and the same native recording',()=>{
+ const end=method('endPart','status','recordPart');let records=0,checks=0,pauses=0;
+ const engine={state:1,accumulated:2400,lastLap:9990,laps:[2],lapCount:()=>1,limit:()=>1500000,finish(now){assert.equal(now,10000);this.state=3;}};
+ const program={active:true,partRecorded:false,finished:false,partIndex:0,plan:{sharedCapSeconds:1500},rounds:0,
+  record(seconds,status,laps){assert.equal(seconds,2);assert.equal(status,'completed');assert.deepEqual(laps,[2]);records++;},next(){this.partIndex++;}};
+ const v={engine,program,screen:2,clearSetTiming(){},configurePart(){engine.accumulated=0;engine.lastLap=-5000;engine.laps=[];engine.state=0;},checkpoint(){checks++;},vibrate(){},fit:{pause(){pauses++;}}};
+ end.call(v,{equals:s=>s==='completed'});
+ assert.equal(records,1);assert.equal(checks,1);assert.equal(pauses,0);assert.equal(program.partIndex,1);
+ assert.equal(engine.exactCap,1498);assert.equal(engine.accumulated,400);assert.equal(engine.anchor,10000);assert.equal(engine.lastLap,9990);assert.equal(engine.state,1);assert.deepEqual(engine.laps,[]);
+});

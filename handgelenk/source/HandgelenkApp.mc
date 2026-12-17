@@ -824,17 +824,18 @@ class HandgelenkView extends Ui.View {
         // A completed block or pending AMRAP review must not be finalized again.
         if(!program.active||program.partRecorded||program.finished||screen==15){return;}
         clearSetTiming();
-        if(engine.state!=3){engine.finish(Sys.getTimer());}
+        var handoffAt=Sys.getTimer();
+        if(engine.state!=3){engine.finish(handoffAt);}
         // Local partner plan: one LAP confirms the entire distance. No new countdown,
         // no pause in the Garmin activity, and no extension of the shared time cap.
         if(program.plan!=null&&program.plan["sharedCapSeconds"]!=null&&program.partIndex==0){
             if(status.equals("completed")&&engine.lapCount()==1&&engine.accumulated<engine.limit()){
-                var firstMs=engine.accumulated;var firstSeconds=idiv(firstMs,1000);
+                var firstMs=engine.accumulated;var firstSeconds=idiv(firstMs,1000);var firstLapAt=engine.lastLap;
                 if(firstSeconds>0){
                     program.rounds=1;program.record(firstSeconds,"completed",engine.laps);
                     program.next();configurePart();
                     engine.exactCap=program.plan["sharedCapSeconds"]-firstSeconds;
-                    engine.accumulated=firstMs%1000;engine.anchor=Sys.getTimer();engine.state=1;screen=2;
+                    engine.accumulated=firstMs%1000;engine.anchor=handoffAt;engine.lastLap=firstLapAt;engine.state=1;screen=2;
                     checkpoint();vibrate(6);Ui.requestUpdate();return;
                 }
             }
