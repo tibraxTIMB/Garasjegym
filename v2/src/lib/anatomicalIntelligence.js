@@ -46,7 +46,7 @@ export function documentedExerciseRows(exercises){
   // Do not infer any individual movement from a failed or partial cycle.
   if(exercise.is_complex&&exercise.complex_family==='custom'){
    const movements=(exercise.complex_steps||[]).map(s=>s.name||s.exercise_name).filter(Boolean)
-   return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
+   return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)&&!s.planned_fields?.includes('reps')).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
   }
   const performed=sets.filter(set=>set&&!negative(set)&&(positive(set.reps)&&!set.planned_fields?.includes('reps')||positive(set.time_seconds)&&!set.planned_fields?.includes('time_seconds')))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
@@ -189,7 +189,7 @@ export function workoutAnatomyExercises(log={}){
 const numberOrNull=v=>(typeof v==='number'||typeof v==='string')&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0?Number(v):null
 export function muscleWorkSummary(exercises=[]){
  const groups=new Map(),unknown=new Set()
- const get=(name,profile)=>{const key=canonicalMuscleName(name);if(!groups.has(key))groups.set(key,{name,mode:profile.mode,primary:profile.primary,secondary:profile.secondary,stabilizing:profile.stabilizing,sets:0,reps:0,loadedSets:0,loggedKgReps:0,seconds:0,meters:0,calories:0,rirCount:0,rirSum:0,confirmedOnly:0,complexOccurrences:0});return groups.get(key)}
+ const get=(name,profile)=>{const key=canonicalMuscleName(name);if(!groups.has(key))groups.set(key,{name,mode:profile.mode,primary:profile.primary,secondary:profile.secondary,stabilizing:profile.stabilizing,sets:0,reps:0,repSets:0,timedSets:0,loadedSets:0,loggedKgReps:0,seconds:0,meters:0,calories:0,rirCount:0,rirSum:0,confirmedOnly:0,complexOccurrences:0});return groups.get(key)}
  for(const ex of exercises){
   const rows=documentedExerciseRows([ex]);if(!rows.length)continue
   // Completed custom complex components establish occurrence only. Do not allocate
@@ -207,9 +207,9 @@ export function muscleWorkSummary(exercises=[]){
    const hasTime=seconds!==null&&seconds>0&&!set.planned_fields?.includes('time_seconds')
    if(!hasReps&&!hasTime){if(set.flow_status==='done')group.confirmedOnly++;continue}
    group.sets++
-   if(hasReps){group.reps+=reps;if(kg!==null&&!set.planned_fields?.includes('load_kg')&&['strength','power','mixed'].includes(profile.mode)){group.loadedSets++;group.loggedKgReps+=kg*reps}}
-   if(hasTime)group.seconds+=seconds
-   if(hasReps&&rir!==null&&rir<=10&&Number.isInteger(rir)&&['strength','power'].includes(profile.mode)){group.rirCount++;group.rirSum+=rir}
+   if(hasReps){group.repSets++;group.reps+=reps;if(kg!==null&&!set.planned_fields?.includes('load_kg')&&['strength','power','mixed'].includes(profile.mode)){group.loadedSets++;group.loggedKgReps+=kg*reps}}
+   if(hasTime){group.timedSets++;group.seconds+=seconds}
+   if(hasReps&&!set.planned_fields?.includes('rir')&&rir!==null&&rir<=10&&Number.isInteger(rir)&&['strength','power'].includes(profile.mode)){group.rirCount++;group.rirSum+=rir}
   }
   // Prefer exercise total over sum of time entries only when none was measured.
   if(!sets.some(s=>s&&!negative(s)&&numberOrNull(s.time_seconds)>0&&!s.planned_fields?.includes('time_seconds')))group.seconds+=numberOrNull(ex.work_seconds)??numberOrNull(ex.erg_attempt?.seconds)??0
@@ -220,8 +220,8 @@ export function muscleWorkSummary(exercises=[]){
  const exerciseRows=[...groups.values()]
  const primarySets=Object.fromEntries(MUSCLES.map(m=>[m,0])),secondarySets=Object.fromEntries(MUSCLES.map(m=>[m,0]))
  for(const row of exerciseRows)if(['strength','power'].includes(row.mode)){
-  for(const m of row.primary)primarySets[m]+=row.sets
-  for(const m of row.secondary)secondarySets[m]+=row.sets
+  for(const m of row.primary)primarySets[m]+=row.repSets
+  for(const m of row.secondary)secondarySets[m]+=row.repSets
  }
  return {exerciseRows,primarySets,secondarySets,unknown:[...unknown]}
 }
