@@ -1,5 +1,5 @@
 import {MUSCLES,anatomyForExercise,documentedExerciseRows,workoutAnatomyExercises,canUseWorkoutAnatomy} from './anatomicalIntelligence.js'
-import {normalizeExerciseMuscleName} from './exerciseMuscleProfiles.js'
+import {normalizeExerciseMuscleName,canonicalMuscleName} from './exerciseMuscleProfiles.js'
 
 // Curated exact names only. Unknown variants stay unknown, never guessed by substring.
 // Row (ergometer) is not resistance rowing. A movement can belong to several patterns.
@@ -274,7 +274,7 @@ const additionalPatterns={
  ]
 }
 export const PATTERN_LABELS={squat:'Knebøy',hinge:'Hoftebøy / hoftestrekk',horizontalPush:'Horisontalt press',horizontalPull:'Horisontalt trekk',verticalPush:'Vertikalt press',verticalPull:'Vertikalt trekk',unilateral:'Eittbeinsarbeid',carry:'Bering',core:'Kjernestabilitet',olympic:'Olympiske løft og variantar',jump:'Hopp og spenst',conditioning:'Kondisjon og heilskroppsarbeid',accessory:'Isolasjon og støtteøvingar',grip:'Grep og statisk støtte',erg:'Roing på maskin'}
-export function movementPatterns(name){const key=normalizeExerciseMuscleName(name);return Object.keys(PATTERN_LABELS).filter(p=>(catalogue[p]||[]).includes(key)||(additionalPatterns[p]||[]).includes(key))}
+export function movementPatterns(name){const keys=[normalizeExerciseMuscleName(name),canonicalMuscleName(name)];return Object.keys(PATTERN_LABELS).filter(p=>keys.some(key=>(catalogue[p]||[]).includes(key)||(additionalPatterns[p]||[]).includes(key)))}
 export function distributionRange(days=30,now=new Date()){
  if(![7,30,90].includes(days)||!Number.isFinite(now.getTime()))return null
  const start=new Date(now);start.setDate(start.getDate()-days+1)
