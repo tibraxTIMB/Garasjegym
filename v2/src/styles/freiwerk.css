@@ -204,3 +204,9 @@ html[data-gg-design="freiwerk"] .gg-history-trend-row{padding:7px 0}
 .gg-edel-profile-row progress{width:100%;height:7px;accent-color:var(--fw-analysis,#85a9d9)}
 @media(max-width:360px){html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-main-grid>button{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px}html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-main-grid>button small{grid-column:1}html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-main-grid>button svg{grid-column:1}}
 @media(min-width:850px){html[data-gg-design="freiwerk"] .gg-calendar-compact .gg-week-cell{min-height:96px}}
+
+.gg-edel-finish-metrics{border:0;border-top:1px solid var(--fw-line,#46586a);padding:8px 0;min-width:0}
+.gg-edel-finish-metrics summary{font-size:.86rem;font-weight:650;cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--fw-analysis,#85a9d9)}
+.gg-edel-finish-metrics label{display:grid;gap:4px;margin:5px 0;font-size:.82rem}
+.gg-edel-finish-metrics :is(input,select){min-height:44px;max-width:100%;width:100%}
+.gg-edel-finish-metrics small{font-size:.72rem;line-height:1.3;color:var(--fw-muted,#a3b2c3)}
