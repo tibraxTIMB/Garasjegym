@@ -229,3 +229,36 @@ const manifest=JSON.parse(readFileSync(new URL('../supabase/catalog/exercise_cat
 for(const exercise of manifest.exercises.filter(e=>e.is_active!==false))assert.ok(anatomyForExercise(exercise.name),'Missing profile: '+exercise.name)
 assert.ok(anatomyForExercise('Reverse lunges')?.primary.includes('quadriceps'))
 assert.deepEqual(movementPatterns('Shuttle runs'),['conditioning'])
+
+
+import {muscleWorkSummary} from '../src/lib/anatomicalIntelligence.js'
+import {exerciseAnatomyEvidence,ANATOMY_SOURCES} from '../src/lib/exerciseMuscleProfiles.js'
+for(const name of ['Bench Press','Deadlift','RDL','Front Squat','Back Squat','Strict Press','Push Press','Push Jerk','Split Jerk','Row']){
+ const evidence=exerciseAnatomyEvidence(name)
+ assert.equal(evidence.status,'source-linked-qualitative',name)
+ assert.ok(evidence.reference.url.startsWith('https://'))
+ assert.ok(evidence.actions.length)
+}
+assert.equal(exerciseAnatomyEvidence('Barbell Row').status,'provisional')
+assert.equal(exerciseAnatomyEvidence('Unknown exercise'),null)
+assert.equal(exerciseAnatomyEvidence('Bench Press').reference,ANATOMY_SOURCES.bench)
+const work=muscleWorkSummary([
+ {exercise_name:'Bench Press',sets:[{reps:8,load_kg:50,rir:2},{reps:6,load_kg:50,rir:1},{reps:6,load_kg:50,flow_status:'skipped'},{reps:4,load_kg:55,planned_fields:['reps']},{reps:5,load_kg:50,planned_fields:['load_kg']}]},
+ {exercise_name:'Row',meters:500,work_seconds:120,sets:[]},
+ {exercise_name:'Plank',sets:[{time_seconds:30}]},
+ {exercise_name:'Back Squat',sets:[],anatomy_score_confirmed:true},
+ {exercise_name:'Lateral Burpee Over Barbell',sets:[{reps:10}]},
+ {exercise_name:'Unknown exercise',sets:[{reps:1}]}
+])
+const bench=work.exerciseRows.find(r=>r.name==='Bench Press')
+assert.equal(bench.sets,3);assert.equal(bench.reps,19);assert.equal(bench.loadedSets,2);assert.equal(bench.loggedKgReps,700);assert.equal(bench.rirCount,2)
+assert.equal(work.primarySets.chest,3);assert.equal(work.primarySets.quadriceps,0)
+assert.equal(work.exerciseRows.find(r=>r.name==='Row').meters,500)
+assert.equal(work.exerciseRows.find(r=>r.name==='Row').seconds,120)
+assert.equal(work.exerciseRows.find(r=>r.name==='Plank').seconds,30)
+assert.equal(work.exerciseRows.find(r=>r.name==='Back Squat').confirmedOnly,1)
+assert.deepEqual(work.unknown,['Unknown exercise'])
+assert.deepEqual(documentedExerciseRows([{exercise_name:'Bench Press',sets:[{reps:true}]}]),[])
+const complexWork=muscleWorkSummary([custom])
+assert.equal(complexWork.exerciseRows.every(r=>r.complexOccurrences>0&&r.sets===0&&r.loggedKgReps===0),true)
+console.log('KÖRPERWERK source provenance and separated dose assertions passed')
