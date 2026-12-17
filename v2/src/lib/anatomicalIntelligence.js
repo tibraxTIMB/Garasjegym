@@ -48,7 +48,7 @@ export function documentedExerciseRows(exercises){
    const movements=(exercise.complex_steps||[]).map(s=>s.name||s.exercise_name).filter(Boolean)
    return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
   }
-  const performed=sets.filter(set=>set&&!negative(set)&&[set.reps,set.time_seconds].some(positive))
+  const performed=sets.filter(set=>set&&!negative(set)&&(positive(set.reps)&&!set.planned_fields?.includes('reps')||positive(set.time_seconds)&&!set.planned_fields?.includes('time_seconds')))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
   if(sets.length&&sets.every(negative))return []
   if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
@@ -122,7 +122,7 @@ function mergeAnatomyRow(ex,snapshot){
   if(negative(set))return set
   if(negative(prev))return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status}
   if(!prev||!same(set.reps,prev.reps)||!same(set.time_seconds,prev.time_seconds))return set
-  return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status,...(same(set.load_kg,prev.load_kg)&&prev.rir!=null?{rir:prev.rir}:{})}
+  return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status,...(same(set.load_kg,prev.load_kg)&&prev.rir!=null?{rir:prev.rir}:{}),...(Array.isArray(prev.planned_fields)?{planned_fields:[...new Set([...(set.planned_fields||[]),...prev.planned_fields.filter(field=>same(set[field],prev[field]))])]}:{})}
  })
  return {...ex,block_id:snapshot.block_id??ex.block_id,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,side_mode:ex.side_mode??snapshot.side_mode,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
 }
@@ -212,7 +212,7 @@ export function muscleWorkSummary(exercises=[]){
    if(hasReps&&rir!==null&&rir<=10&&Number.isInteger(rir)&&['strength','power'].includes(profile.mode)){group.rirCount++;group.rirSum+=rir}
   }
   // Prefer exercise total over sum of time entries only when none was measured.
-  if(!sets.some(s=>s&&!negative(s)&&numberOrNull(s.time_seconds)>0))group.seconds+=numberOrNull(ex.work_seconds)??numberOrNull(ex.erg_attempt?.seconds)??0
+  if(!sets.some(s=>s&&!negative(s)&&numberOrNull(s.time_seconds)>0&&!s.planned_fields?.includes('time_seconds')))group.seconds+=numberOrNull(ex.work_seconds)??numberOrNull(ex.erg_attempt?.seconds)??0
   group.meters+=numberOrNull(ex.meters)??numberOrNull(ex.erg_attempt?.meters)??0
   group.calories+=numberOrNull(ex.calories)??0
   if(rows.some(r=>r.evidenceKind==='score'))group.confirmedOnly++
