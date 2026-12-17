@@ -19,12 +19,14 @@ test('explicit capability and exact two-person one-confirm distance plan',()=>{
 test('team result with exact shared cap; no inferred individual sets or unconfirmed buy-in',()=>{
  const p=make(),result={planId:'shared',parts:[{id:'a',elapsed:240,status:'completed',rounds:1,splits:[240],sets:[]},{id:'b',elapsed:1260,status:'completed',rounds:3,extra:25,splits:[300,600,1000],sets:[]}]};
  const out=makeWatchPayload(p,result,opt);assert.equal(out.score_rounds,3);assert.equal(out.score_reps,25);assert.equal(out.result_data.elapsed_seconds,1500);assert.equal(out.result_data.participation_verified,'partner');assert.equal(out.result_data.score_scope,'team');assert.ok(out.exercises.every(x=>x.sets.length===0));
+ assert.deepEqual(out.result_data.buy_in,{block_id:'a',planned_team_meters:880,team_meters:880,personal_meters:null});
  const wrong=structuredClone(result);wrong.parts[1].elapsed=1261;assert.throws(()=>makeWatchPayload(p,wrong,opt));
  const unconfirmed=structuredClone(result);unconfirmed.parts[0].rounds=0;assert.throws(()=>makeWatchPayload(p,unconfirmed,opt));
  const stopped=structuredClone(result);stopped.parts[0].status='incomplete';assert.throws(()=>makeWatchPayload(p,stopped,opt));
  const timeout={planId:'shared',parts:[{id:'a',elapsed:1500,status:'time_cap',rounds:0,splits:[],sets:[]}]};
  assert.equal(makeWatchPayload(p,timeout,opt).result_data.completed,false);
  assert.equal(makeWatchPayload(p,timeout,opt).score_rounds,null);
+ assert.deepEqual(makeWatchPayload(p,timeout,opt).result_data.buy_in,{block_id:'a',planned_team_meters:880,team_meters:null,personal_meters:null});
 });
 test('native handoff uses existing running activity and remaining time without countdown',()=>{
  const src=readFileSync(new URL('../source/HandgelenkApp.mc',import.meta.url),'utf8');
