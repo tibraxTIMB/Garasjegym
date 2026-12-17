@@ -1200,6 +1200,10 @@ with sync_playwright() as pw:
                 page.evaluate("(screen)=>window.__ggVideo.setScreen(screen)",screen)
                 page.wait_for_timeout(350)
                 check(page,"demo-"+screen,w,h)
+                if screen=="home" and 375<=w<=430 and h>=800:
+                    zones=page.locator(".gg-home-zones").first
+                    nav=page.locator(".app-mobile-nav").first
+                    assert zones.bounding_box()["y"]+zones.bounding_box()["height"]<=nav.bounding_box()["y"]+2,"Home exceeds the available mobile viewport"
                 if screen=="wod":
                     tile=page.locator(".librarium-open").first
                     tile.wait_for()
@@ -1210,7 +1214,8 @@ with sync_playwright() as pw:
                     assert columns==2,f"Unexpected column count: {columns}"
                     expect(tile).to_have_accessible_description(re.compile(r'AMRAP.*minutt.*(?:Medisinball|Romaskin)',re.I))
                     heights=grid.locator('.gg-micro-card').evaluate_all('(els)=>els.map(el=>el.getBoundingClientRect().height)')
-                    assert heights and max(heights)-min(heights)<1 and 149<=heights[0]<=151,heights
+                    assert heights and max(heights)-min(heights)<1 and 135<=heights[0]<=137,heights
+                    assert grid.locator('.gg-micro-card').first.evaluate("el=>{const s=getComputedStyle(el);return parseFloat(s.borderTopWidth)>=1&&s.borderTopStyle!=='none'&&s.borderTopColor!=='rgba(0, 0, 0, 0)'}")
                     assert grid.locator('.gg-micro-card .gg-favorite-toggle').first.evaluate('(el)=>el.getBoundingClientRect().width>=44&&el.getBoundingClientRect().height>=44')
                     assert grid.locator('.gg-micro-card .librarium-more').first.evaluate('(el)=>el.getBoundingClientRect().width>=44&&el.getBoundingClientRect().height>=44')
                     title=tile.locator(".librarium-name")

@@ -701,7 +701,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
         </nav>
         <div className="sidebar-foot"><span className="status-dot" /> {isPTCoach?'PT':isStaff(profile)?'ADMIN':'MEDLEM'} · {profile.role.toUpperCase()}</div>
       </aside>}
-      <main className={simpleMode?'main simple-app-main':'main'}>
+      <main className={simpleMode?'main simple-app-main':'main'} data-gg-home-route={active==='oversikt'?'true':undefined}>
         <header className={'topbar'+(active!=='oversikt'&&navigationStack.length>0?' has-route-back':'')}>
           <button type="button" className="mobile-brand gg-quick-brand" onClick={()=>setQuickMenu(true)} aria-label="Opna hurtigmeny" title="Hurtigmeny">GARASJEGYM <span>{RELEASE_SHORT}</span><span className="gg-quick-caret" aria-hidden="true">⌄</span></button>
           {active!=='oversikt'&&navigationStack.length>0&&<button type="button" className={simpleMode?'simple-back-button':'route-back-button'} onClick={()=>backAction.current?.()}>← Tilbake</button>}

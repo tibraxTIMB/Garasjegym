@@ -329,3 +329,100 @@ html[data-gg-design="freiwerk"] .gg-live-timer__footer button{border-radius:10px
 
 /* SIGNATURE: role navigation and one direct log workspace. */
 .gg-log-primary-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.gg-log-primary-actions>span{font-size:12px;color:var(--fw-muted,#a3b2c3)}.gg-log-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}.gg-log-destinations button{min-height:44px;justify-content:flex-start;gap:5px;padding:6px 8px;font-size:12px}.gg-log-destinations button svg{flex:none;color:var(--fw-analysis,#85a9d9)}@media(min-width:650px){.gg-log-destinations{grid-template-columns:repeat(5,minmax(0,1fr))}}@media(max-width:900px){html[data-gg-design="freiwerk"] .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item{min-height:48px}.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item span{font-size:11px}}
+
+
+/* EDELWERK KOMPAKT — explicit surfaces, compact mobile overview, no clipped workflow. */
+.app-shell .wod-hub:has(.wod-library-page){padding:0;gap:8px}
+.app-shell .content-card:has(> .wod-hub > .wod-library-page){padding:0;border:0;box-shadow:none;background:transparent}
+.app-shell .wod-library-page .wod-library-compact-heading{gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.gg-wod-heading-label{display:grid;gap:2px;flex:1 1 115px;min-width:0}
+.app-shell .wod-library-page .gg-wod-heading-label strong{font-size:16px;line-height:1.2}
+.app-shell .wod-library-page .gg-wod-heading-label>span{font-size:11px}
+.app-shell .wod-library-page .gg-wod-header-actions{display:flex;gap:5px;flex:0 1 auto;min-width:0}
+.app-shell .wod-library-page .gg-wod-header-actions button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;width:auto;min-width:0;margin:0;padding:5px 8px;font-size:12px;white-space:nowrap;border-radius:8px}
+.app-shell .wod-library-page .gg-wod-header-actions .gg-wod-drafts-entry{grid-template-columns:none;background:var(--fw-surface,#192433);border:1px solid var(--fw-line,#46566a);color:var(--fw-text,#f1f4f7)}
+.app-shell .wod-library-page .gg-wod-header-actions b{color:var(--fw-accent,#ffad54);font-variant-numeric:tabular-nums}
+html .app-shell .wod-library-page .librarium-grid:not(.librarium-list){gap:7px}
+html .app-shell .wod-library-page .librarium-tile{border:1px solid #44566e!important;border-radius:9px!important;background:#192536!important;box-shadow:0 1px 3px #0002}
+html .app-shell .wod-library-page .librarium-tile.gg-micro-card{height:136px!important;min-height:136px!important;max-height:136px!important}
+html .app-shell .wod-library-page .gg-micro-card .librarium-open{grid-template-rows:13px 29px 22px 12px minmax(0,1fr)!important;gap:1px!important;padding:5px 7px 0!important;background:transparent!important}
+html .app-shell .wod-library-page .gg-micro-card .gg-micro-ex{font-size:10.5px;line-height:11px}
+html .app-shell .wod-library-page .gg-micro-card .gg-micro-bottom{border-top:1px solid #44566e}
+html .app-shell .wod-library-page .gg-micro-card .gg-wod-tile-actions{background:#192536!important;border-top:1px solid #44566e!important}
+html .app-shell .wod-library-page .librarium-list .librarium-tile .librarium-open{min-height:56px!important;padding:5px 6px 5px 9px!important;gap:2px 6px!important}
+html .app-shell .wod-library-page .librarium-list .librarium-tile .librarium-name{font-size:14px;line-height:1.2}
+html .app-shell .wod-library-page .librarium-tools{gap:4px}
+html .app-shell .wod-library-page .gg-daily-strip.gg-formwerk-daily[data-gg-kachel-daily]{min-height:62px!important;margin:0;padding:7px 10px}
+.gg-log-analysis,.gg-log-filter-panel{border:1px solid #3d4d62;border-radius:8px;background:var(--fw-surface,#192536);margin:0 0 6px;padding:0 8px}
+.gg-log-analysis>summary,.gg-log-filter-panel>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700;font-size:13px}
+.gg-log-filter-panel>summary>span{float:right;font-size:11px;font-weight:500;color:var(--fw-muted,#b7c5d7);margin-left:5px}
+.gg-log-analysis[open] .gg-log-destinations,.gg-log-filter-panel[open] .gg-log-filters{margin:3px 0 8px}
+.gg-log-meta-line{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;min-width:0}
+.gg-log-meta-line .gg-history-compact-summary,.gg-log-meta-line .gg-edel-log-metrics{display:inline-flex;flex-wrap:wrap;gap:3px 7px;margin:0}
+.gg-log-meta-line .gg-history-compact-summary small,.gg-log-meta-line .gg-edel-log-metrics>span{font-size:11px;line-height:1.25}
+.gg-log-meta-line .gg-edel-focus{border:1px solid #536b87;padding:1px 5px;border-radius:4px;color:#c7ddf7}
+html .app-shell .gg-formwerk-results .history-card.gg-log-compact-row{border:1px solid #3d4d62!important;border-left:3px solid var(--fw-success,#84c9b6)!important;border-radius:7px;margin:0 0 4px}
+html .app-shell .gg-formwerk-results .gg-log-compact-row .history-log-main{min-height:55px;padding:6px 3px 6px 8px;gap:2px}
+html .app-shell .gg-formwerk-results .gg-log-compact-row .history-card-top{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:baseline}
+html .app-shell .gg-formwerk-results .gg-log-compact-row .history-card-top strong{flex:1 1 auto;min-width:0;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+html .app-shell .gg-formwerk-results .gg-log-compact-row .history-card-top>span{flex:none;font-size:11px}
+html .app-shell .gg-formwerk-results .gg-log-score{font-size:11px;line-height:1.25}
+.gg-focus-coverage{display:grid;gap:10px;padding:12px;border:1px solid #44566e;border-radius:9px;background:var(--fw-surface,#192536)}
+.gg-focus-coverage h4,.gg-focus-coverage p{margin:0}
+.gg-focus-coverage p,.gg-focus-coverage>small{font-size:12px;color:var(--fw-muted,#b7c5d7);line-height:1.4}
+.gg-focus-coverage-row{display:grid;gap:4px;--focus-tint:#70c9b8}
+.gg-focus-coverage-row[data-focus=upper]{--focus-tint:#8aade0}
+.gg-focus-coverage-row[data-focus=core]{--focus-tint:#e6b36f}
+.gg-focus-coverage-row>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.gg-focus-coverage-row strong{font-size:14px}
+.gg-focus-coverage-row span{font-size:12px;color:#cbd7e7;font-variant-numeric:tabular-nums}
+.gg-focus-coverage-row b{color:#f3f6fa}
+.gg-focus-track{height:12px;border-radius:4px;background:#344256;overflow:hidden}
+.gg-focus-track i{height:100%;display:block;background:var(--focus-tint);border-radius:4px}
+@media(max-width:759px){
+ html .app-shell>.main[data-gg-home-route=true]>.gg-reference-greeting{padding:0;margin:0 0 6px;gap:7px}
+ .main[data-gg-home-route=true] .gg-reference-avatar{width:32px;height:32px;flex-basis:32px;font-size:11px}
+ .main[data-gg-home-route=true] .gg-reference-greeting h1{font-size:17px}
+ .main[data-gg-home-route=true] .gg-reference-greeting p{display:none}
+ .main[data-gg-home-route=true]>footer{display:none}
+ html .app-shell .gg-home-zones{gap:7px}
+ html .app-shell .gg-home-zone{gap:4px}
+ html .app-shell .gg-home-zones .gg-zone-heading{padding:0 1px}
+ html .app-shell .gg-home-zones .gg-zone-heading h2{font-size:14px;line-height:1.2}
+ .gg-home-zone-now .gg-zone-heading time{font-size:10px}
+ html .app-shell .gg-home-rank{grid-template-columns:36px minmax(0,1fr) minmax(68px,auto);gap:6px;padding:6px 8px;border-radius:8px}
+ .gg-home-rank .gg-rank-insignia svg{width:34px;height:38px}
+ .gg-home-rank .gg-rank-identity{gap:1px}
+ .gg-home-rank .gg-rank-identity strong{font-size:15px}
+ .gg-home-rank .gg-rank-identity>span,.gg-home-rank .gg-rank-progress small{font-size:10px}
+ .gg-home-rank .gg-rank-progress{gap:2px}
+ .gg-home-rank .gg-rank-stars{font-size:16px}
+ html .app-shell .gg-formwerk-home .gg-reference-daily[data-gg-kachel-daily]{min-height:87px!important;padding:7px!important;gap:7px}
+ .gg-formwerk-home .gg-reference-daily .gg-reference-date{padding:3px 2px}
+ .gg-formwerk-home .gg-reference-daily .gg-reference-date b{font-size:25px}
+ .gg-formwerk-home .gg-reference-daily .gg-formwerk-daily-copy{gap:2px;max-width:100%}
+ .gg-formwerk-home .gg-reference-daily .gg-formwerk-daily-title{font-size:17px}
+ .gg-formwerk-home .gg-reference-daily .gg-formwerk-daily-link{padding:3px 5px;font-size:11px}
+ html .app-shell .gg-home-action-row button{min-height:44px;padding:5px 6px;font-size:12px}
+ .gg-home-plan-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ html .app-shell .gg-home-plan-actions>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;border:1px solid #44566e;padding:4px 3px;text-align:center}
+ .gg-home-plan-actions>button strong{font-size:11px;line-height:1.2}
+ .gg-home-plan-actions>button svg{width:16px;height:16px}
+ html .app-shell .gg-home-zone-status .gg-dash-metrics .gg-dash-card{padding:6px;gap:3px;min-height:75px;border:1px solid #44566e}
+ .gg-home-zone-status .gg-dash-metrics .gg-dash-label{font-size:10px}
+ .gg-home-zone-status .gg-dash-metrics .gg-dash-value{font-size:14px}
+ .gg-home-zone-status .gg-dash-metrics .gg-dash-detail{font-size:10px}
+ .gg-home-zones .gg-dash-shortcuts summary{min-height:44px}
+ html .app-shell .gg-formwerk-results .my-hub-heading{margin:0 0 5px;padding:0}
+ html .app-shell .gg-formwerk-results .training-history-section{padding:0;gap:5px;background:transparent;border:0}
+ .gg-log-primary-actions{margin-bottom:5px}
+ .gg-log-primary-actions .primary-button{min-height:44px;padding:5px 10px}
+ .gg-log-stat-grid{gap:4px}
+ .gg-log-stat-grid>div{padding:6px!important;min-height:0}
+ .gg-log-stat-grid>div small{font-size:10px;line-height:1.25}
+ .gg-log-stat-grid>div strong{font-size:14px;line-height:1.25}
+ .gg-log-overview{margin:0 0 5px}
+ .history-toolbar{margin:0 0 5px}
+ .history-month h5{margin:7px 0 4px}
+}
+@media(max-width:340px){.app-shell .wod-library-page .gg-wod-header-actions{flex:1 0 100%;justify-content:space-between}.gg-home-plan-actions>button strong{font-size:10px}}
