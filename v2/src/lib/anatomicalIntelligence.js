@@ -53,7 +53,7 @@ export function documentedExerciseRows(exercises){
   if(sets.length&&sets.every(negative))return []
   if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
   // A named exercise-level confirmation is evidence of occurrence, not reps or load.
-  const confirmed=sets.filter(s=>s?.flow_status==='done'&&!['partial','failed'].includes(s.complex_status)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
+  const confirmed=sets.filter(s=>s?.flow_status==='done'&&!negative(s)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
   return confirmed.length?confirmed:exercise.anatomy_score_confirmed===true&&!sets.some(s=>['skipped','partial','failed','unverified'].includes(s?.flow_status)||['partial','failed'].includes(s?.complex_status))?[{exerciseName:name,completed:true,evidenceKind:'score'}]:[]
  })
 }
@@ -104,7 +104,8 @@ export function sharedPersonalAnatomy(log={}){
  return !!sharedBuyInReceipt(d)&&Number.isFinite(d.shared_cap_seconds)&&d.shared_cap_seconds>0&&!d.samspel&&!d.samspel_blocks?.length&&!d.synchron_result
 }
 export function canUseWorkoutAnatomy(log={}){
- return isIndividualPerformance(log)||isPersonalExercisePerformance(log)||sharedPersonalAnatomy(log)
+ const d=log.result_data||{}
+ return sharedPersonalAnatomy(log)||d.team_score!==true&&d.score_scope!=='team'&&(isIndividualPerformance(log)||isPersonalExercisePerformance(log))
 }
 const nameOf=x=>normalize(x?.exercise_name||x?.name)
 const negative=s=>['skipped','failed','partial','unverified'].includes(s?.flow_status)||['partial','failed'].includes(s?.complex_status)
