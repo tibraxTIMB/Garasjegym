@@ -1,6 +1,5 @@
-import {MUSCLES,anatomyForExercise,documentedExerciseRows,workoutAnatomyExercises} from './anatomicalIntelligence.js'
-import {normalizeExerciseMuscleName} from './exerciseMuscleProfiles.js'
-import {isIndividualPerformance} from './performanceEvidence.js'
+import {MUSCLES,anatomyForExercise,documentedExerciseRows,workoutAnatomyExercises,canUseWorkoutAnatomy} from './anatomicalIntelligence.js'
+import {normalizeExerciseMuscleName,canonicalMuscleName} from './exerciseMuscleProfiles.js'
 
 // Curated exact names only. Unknown variants stay unknown, never guessed by substring.
 // Row (ergometer) is not resistance rowing. A movement can belong to several patterns.
@@ -183,6 +182,7 @@ const additionalPatterns={
  "conditioning": [
   "burpees over bar dbl hop",
   "shuttle run box jump",
+  "shuttle run",
   "burpee",
   "burpee box jump over",
   "burpee over dumbbell",
@@ -274,7 +274,7 @@ const additionalPatterns={
  ]
 }
 export const PATTERN_LABELS={squat:'Knebøy',hinge:'Hoftebøy / hoftestrekk',horizontalPush:'Horisontalt press',horizontalPull:'Horisontalt trekk',verticalPush:'Vertikalt press',verticalPull:'Vertikalt trekk',unilateral:'Eittbeinsarbeid',carry:'Bering',core:'Kjernestabilitet',olympic:'Olympiske løft og variantar',jump:'Hopp og spenst',conditioning:'Kondisjon og heilskroppsarbeid',accessory:'Isolasjon og støtteøvingar',grip:'Grep og statisk støtte',erg:'Roing på maskin'}
-export function movementPatterns(name){const key=normalizeExerciseMuscleName(name);return Object.keys(PATTERN_LABELS).filter(p=>(catalogue[p]||[]).includes(key)||(additionalPatterns[p]||[]).includes(key))}
+export function movementPatterns(name){const keys=[normalizeExerciseMuscleName(name),canonicalMuscleName(name)];return Object.keys(PATTERN_LABELS).filter(p=>keys.some(key=>(catalogue[p]||[]).includes(key)||(additionalPatterns[p]||[]).includes(key)))}
 export function distributionRange(days=30,now=new Date()){
  if(![7,30,90].includes(days)||!Number.isFinite(now.getTime()))return null
  const start=new Date(now);start.setDate(start.getDate()-days+1)
@@ -296,7 +296,7 @@ export function trainingDistribution(logs=[],{days=30,now=new Date(),partial=fal
   const date=String(log?.workout_date||'').slice(0,10)
   if(!range||!log?.id||seen.has(log.id)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<range.from||date>range.to)continue
   seen.add(log.id)
-  if(!isIndividualPerformance(log)||coach&&log.result_data?.participation_verified!=='individual'){excluded++;continue}
+  if(!canUseWorkoutAnatomy(log)||coach&&log.result_data?.participation_verified!=='individual'){excluded++;continue}
   const exercises=workoutAnatomyExercises(log)
   const eligible=exercises.filter(ex=>{if(!ex||ex.is_rest)return false;const sets=ex.workout_sets??ex.sets??[];return !(sets.length>0&&sets.every(s=>s?.flow_status==='skipped'))})
   const rows=documentedExerciseRows(eligible)

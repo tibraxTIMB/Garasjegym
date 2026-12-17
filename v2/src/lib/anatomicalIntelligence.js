@@ -1,5 +1,7 @@
 import {exerciseMuscleProfile,DETAILED_MUSCLE_LABELS} from './exerciseMuscleProfiles.js'
-import {isIndividualPerformance} from './performanceEvidence.js'
+import {isIndividualPerformance,isPersonalExercisePerformance} from './performanceEvidence.js'
+import {reportRepTotals,deathByConfirmedTotals} from './workoutDetail.js'
+import {sharedBuyInReceipt} from './watchAfterEntry.js'
 // One exercise classification catalogue; history adapts its group identifiers only.
 const keyMap=Object.freeze({"chest":"chest","frontDelts":"front_deltoids","sideDelts":"side_deltoids","rearDelts":"rear_deltoids","triceps":"triceps","biceps":"biceps","forearms":"forearms","lats":"lats","upperBack":"upper_back","lowerBack":"spinal_erectors","abs":"abdominals","obliques":"obliques","glutes":"glutes","quads":"quadriceps","hamstrings":"hamstrings","adductors":"adductors","calves":"calves","abductors":"abductors","hipFlexors":"hip_flexors","rotatorCuff":"rotator_cuff"})
 export const MUSCLES=Object.freeze(Object.values(keyMap))
@@ -44,13 +46,15 @@ export function documentedExerciseRows(exercises){
   // Do not infer any individual movement from a failed or partial cycle.
   if(exercise.is_complex&&exercise.complex_family==='custom'){
    const movements=(exercise.complex_steps||[]).map(s=>s.name||s.exercise_name).filter(Boolean)
-   return sets.filter(s=>s?.complex_status==='complete'&&s.flow_status!=='skipped'&&positive(s.reps)).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
+   return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
   }
-  const performed=sets.filter(set=>set&&set.flow_status!=='skipped'&&!['partial','failed'].includes(set.complex_status)&&[set.reps,set.time_seconds].some(positive))
+  const performed=sets.filter(set=>set&&!negative(set)&&[set.reps,set.time_seconds].some(positive))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
+  if(sets.length&&sets.every(negative))return []
   if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
   // A named exercise-level confirmation is evidence of occurrence, not reps or load.
-  return sets.filter(s=>s?.flow_status==='done'&&!['partial','failed'].includes(s.complex_status)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
+  const confirmed=sets.filter(s=>s?.flow_status==='done'&&!negative(s)).map(()=>({exerciseName:name,completed:true,evidenceKind:'confirmed'}))
+  return confirmed.length?confirmed:exercise.anatomy_score_confirmed===true&&!sets.some(s=>['skipped','partial','failed','unverified'].includes(s?.flow_status)||['partial','failed'].includes(s?.complex_status))?[{exerciseName:name,completed:true,evidenceKind:'score'}]:[]
  })
 }
 // Planned movement occurrences, not performed sets or estimated muscle load.
@@ -93,27 +97,88 @@ export function historyAnatomyExercises(logs,days=7,now=new Date()){
  })
 }
 
-// Shared evidence selection for an individual completed report and its history.
-export function workoutAnatomyExercises(log={}){
- const data=log.result_data||{}
- if(!isIndividualPerformance(log))return []
- const recorded=log.workout_exercises||log.exercises||[],snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[]
- if(!recorded.length)return snapshots
- return [...recorded].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)).map((ex,i)=>{
-  const pos=Number.isInteger(ex.sort_order)&&ex.sort_order>0?ex.sort_order-1:i
-  const snapshot=snapshots[pos],matches=snapshot&&normalize(snapshot.exercise_name)===normalize(ex.exercise_name)
-  if(!matches)return ex
-  const actual=ex.workout_sets??ex.sets??[]
-  const old=snapshot.sets||[]
-  // Merge explicit completion metadata only when set identities and measured values agree.
-  // Corrected historical numbers take precedence over an older snapshot.
-  const same=(a,b)=>a==null&&b==null||a!=null&&b!=null&&Number(a)===Number(b)
-  const sets=actual.map((set,k)=>{
-   const prev=old[(Number(set.set_number)||k+1)-1]
-   if(prev?.flow_status==='skipped')return {...set,flow_status:'skipped'}
-   if(!prev||!same(set.reps,prev.reps)||!same(set.time_seconds,prev.time_seconds))return set
-   return {...set,flow_status:prev.flow_status,complex_status:prev.complex_status}
-  })
-  return {...ex,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
+// Individual evidence, including explicitly recorded own work in the supported shared Buy-in format.
+// A team round score by itself never establishes personal movement.
+export function sharedPersonalAnatomy(log={}){
+ const d=log.result_data||{}
+ return !!sharedBuyInReceipt(d)&&Number.isFinite(d.shared_cap_seconds)&&d.shared_cap_seconds>0&&!d.samspel&&!d.samspel_blocks?.length&&!d.synchron_result
+}
+export function canUseWorkoutAnatomy(log={}){
+ const d=log.result_data||{}
+ return sharedPersonalAnatomy(log)||d.team_score!==true&&d.score_scope!=='team'&&(isIndividualPerformance(log)||isPersonalExercisePerformance(log))
+}
+const nameOf=x=>normalize(x?.exercise_name||x?.name)
+const negative=s=>['skipped','failed','partial','unverified'].includes(s?.flow_status)||['partial','failed'].includes(s?.complex_status)
+function mergeAnatomyRow(ex,snapshot){
+ if(!snapshot)return ex
+ const actual=ex.workout_sets??ex.sets??[],old=Array.isArray(snapshot.sets)?snapshot.sets:[]
+ const numbered=old.some(s=>s?.set_number!=null)
+ const same=(a,b)=>a==null&&b==null||a!=null&&b!=null&&Number(a)===Number(b)
+ const sets=actual.map((set,k)=>{
+  const n=Number(set.set_number)||k+1
+  const matches=numbered?old.filter(s=>Number(s.set_number)===n):old[n-1]?[old[n-1]]:[]
+  if(matches.length>1)return {...set,flow_status:'unverified'}
+  const prev=matches[0]
+  if(negative(set))return set
+  if(negative(prev))return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status}
+  if(!prev||!same(set.reps,prev.reps)||!same(set.time_seconds,prev.time_seconds))return set
+  return {...set,flow_status:prev.flow_status??set.flow_status,complex_status:prev.complex_status??set.complex_status}
  })
+ return {...ex,block_id:snapshot.block_id??ex.block_id,is_complex:!!snapshot.is_complex,complex_family:snapshot.complex_family,complex_steps:snapshot.complex_steps,workout_sets:sets,meters:ex.meters??snapshot.meters,calories:ex.calories??snapshot.calories,work_seconds:ex.work_seconds??snapshot.work_seconds,erg_attempt:snapshot.erg_attempt}
+}
+function scoreEvidence(log,rows){
+ const d=log.result_data||{}
+ if(!isIndividualPerformance(log)||d.team_score===true||d.score_scope==='team')return rows
+ const parts=Array.isArray(d.report_parts)&&d.report_parts.length?d.report_parts:d.wod_engine?.blocks||[]
+ const scores=Array.isArray(d.block_summary)?d.block_summary:[]
+ const result=[...rows]
+ for(const part of parts){
+  if(!part?.id||part.samspel||part.warm||part.purpose==='prep'||parts.filter(p=>p.id===part.id).length!==1)continue
+  const found=scores.filter(s=>s.id===part.id)
+  const flow=(d.flow_completion||[]).find(s=>s.id===part.id)
+  if(flow&&['skipped','failed'].includes(flow.status)||found.length>1)continue
+  const score=found[0]||(parts.length===1&&['AMRAP','For Time','Death By'].includes(log.format)&&log.score_rounds!=null&&log.score_reps!=null?{roundsCompleted:Number(log.score_rounds),extra_reps:Number(log.score_reps)}:null)
+  if(!score||score.samspel||score.scoreMode&&score.scoreMode!=='auto')continue
+  const roundBased=['AMRAP','For Time','Couplet','Triplet'].includes(part.format)
+  const totals=part.format==='Death By'?deathByConfirmedTotals(part,score,part.ladder??(part.ladderStart!=null&&part.ladderStep!=null?{start:part.ladderStart,step:part.ladderStep}:null)):roundBased?reportRepTotals(part,score,d.prescription_level):null
+  for(const t of totals||[]){
+   if(!t.name||!Number.isSafeInteger(t.reps)||t.reps<=0)continue
+   const matching=result.filter(ex=>nameOf(ex)===normalize(t.name)&&(ex.block_id===part.id||parts.length===1&&!ex.block_id))
+   if(matching.length===1){
+    const ex=matching[0],sets=ex.workout_sets??ex.sets??[]
+    if(!documentedExerciseRows([ex]).length&&!sets.some(negative))result[result.indexOf(ex)]={...ex,anatomy_score_confirmed:true}
+   }else if(!matching.length&&!result.some(ex=>nameOf(ex)===normalize(t.name)&&!ex.block_id)){
+    result.push({exercise_name:t.name,block_id:part.id,anatomy_score_confirmed:true})
+   }
+  }
+ }
+ return result
+}
+// Merge saved metadata across ALL blocks; match by original position or unique name,
+// never attach a different exercise's prescription after a correction.
+export function workoutAnatomyExercises(log={}){
+ const data=log.result_data||{},shared=sharedPersonalAnatomy(log)
+ if(!canUseWorkoutAnatomy(log))return []
+ const recorded=log.workout_exercises?.length?log.workout_exercises:log.exercises||[],snapshots=Array.isArray(data.exercise_results)?data.exercise_results:[]
+ const sorted=[...recorded].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0))
+ let rows=sorted.length?sorted.map((ex,i)=>{
+  const pos=Number.isInteger(ex.sort_order)&&ex.sort_order>0?ex.sort_order-1:i
+  const candidate=snapshots[pos]
+  const matches=snapshots.filter(s=>nameOf(s)===nameOf(ex))
+  const snapshot=candidate&&nameOf(candidate)===nameOf(ex)?candidate:matches.length===1&&sorted.filter(s=>nameOf(s)===nameOf(ex)).length===1?matches[0]:null
+  return mergeAnatomyRow(ex,snapshot)
+ }):snapshots
+ if(shared){
+  const receipt=sharedBuyInReceipt(data)
+  // The shared distance field is NOT individual evidence. Only explicit personal meters.
+  rows=rows.map(ex=>ex.block_id===receipt.block_id?{...ex,meters:receipt.personal_meters,calories:null,work_seconds:null,erg_attempt:null,sets:[],workout_sets:[]}:ex)
+  // Older watch receipts may not store a measured exercise row for the Buy-in.
+  if(receipt.personal_meters>0&&!rows.some(ex=>ex.block_id===receipt.block_id)){
+   const parts=data.report_parts||data.wod_engine?.blocks||[]
+   const part=parts.find(p=>p.id===receipt.block_id),items=(part?.items||[]).filter(i=>!i.is_rest)
+   if(items.length===1&&nameOf(items[0]))rows=[...rows,{exercise_name:items[0].exercise_name||items[0].name,block_id:receipt.block_id,meters:receipt.personal_meters}]
+  }
+  return rows
+ }
+ return scoreEvidence(log,rows)
 }
