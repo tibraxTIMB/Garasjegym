@@ -10,15 +10,18 @@ export function fixedRoundDose(items,level){
  return reps.every(r=>r>0)?reps:null
 }
 /** Explicit confirmation only. Preserve manually recorded reps, loads and other measurements. */
-export function confirmFixedRounds(items,level,rounds,extra=0){
+export function confirmFixedRounds(items,level,rounds,extra=0,share=1){
  const dose=fixedRoundDose(items,level)
  if(!dose||!Number.isInteger(rounds)||rounds<0||rounds>200||!Number.isInteger(extra)||extra<0||extra>=dose.reduce((n,r)=>n+r,0))throw Error('Kontroller rundar, ekstra reps og fast rep-dosering.')
  if(items.some(item=>(item.sets||[]).some(set=>entered(set.reps)||set.flow_status==='done'||['time_seconds','time_text','rir','complex_status'].some(k=>entered(set[k])))))throw Error('Det finst allereie detaljresultat. Rett dei manuelt utan å overskriva.')
+ if(share!==1&&share!==0.5)throw Error('Ugyldig arbeidsdeling.')
  let remaining=extra
  return items.map((item,index)=>{
   const rep=dose[index],partial=Math.min(rep,remaining)
   remaining-=partial
-  const targets=[...Array(rounds).fill(rep),...(partial?[partial]:[])]
+  const teamTargets=[...Array(rounds).fill(rep),...(partial?[partial]:[])]
+  if(share===0.5&&teamTargets.some(n=>n%2!==0))throw Error('Arbeidet kan ikkje delast nøyaktig 50/50 per øving. Før eigne faktiske reps i Detaljar, særleg siste ufullførte runde.')
+  const targets=teamTargets.map(n=>n*share)
   const source=item.sets||[]
   if(source.slice(1).some(s=>entered(s.load_kg)||entered(s.height_cm)))throw Error('Ulike settbelastningar må registrerast manuelt.')
   if(!targets.length)return item
@@ -32,12 +35,12 @@ export function confirmFixedRounds(items,level,rounds,extra=0){
 
 // Reconfirm generated reps explicitly, preserving actual edits in retained sets.
 // A manually edited set outside the new score must be resolved in Details.
-export function verifyFixedRoundDraft(items,level,rounds,extra,prior=null){
+export function verifyFixedRoundDraft(items,level,rounds,extra,prior=null,share=1){
  const originals=items.map(item=>{
   const row=prior?.rows?.find(r=>r.key===item.key)
   return row?{...item,sets:row.before,prescribed_sets_prefilled:row.prefilled}:item
  })
- const generated=confirmFixedRounds(originals,level,rounds,extra)
+ const generated=confirmFixedRounds(originals,level,rounds,extra,share)
  const confirmed=generated.map((item,i)=>{
   const actual=items[i],row=prior?.rows?.find(r=>r.key===actual.key)
   if(!row)return item
@@ -60,7 +63,7 @@ export function verifyFixedRoundDraft(items,level,rounds,extra,prior=null){
   }
   return {...item,sets}
  })
- return {confirmed,receipt:{rounds,extra,rows:generated.flatMap((item,i)=>item===originals[i]&&!prior?.rows?.some(r=>r.key===item.key)?[]:[{
+ return {confirmed,receipt:{rounds,extra,...(share===0.5?{share:0.5}:{}),rows:generated.flatMap((item,i)=>item===originals[i]&&!prior?.rows?.some(r=>r.key===item.key)?[]:[{
   key:item.key,before:originals[i].sets||[],prefilled:originals[i].prescribed_sets_prefilled,
   generated:JSON.stringify(item.sets||[]),
  }])}}
@@ -88,4 +91,14 @@ export function applyCommonRoundWeight(items,level,value){
   if(entered(first.load_kg)&&!first.planned_fields?.includes('load_kg')&&Number(first.load_kg)!==kg)throw Error('Ei øving har anna registrert vekt. Bruk Detaljar.')
   return {...item,sets:[editPlannedSet(first,{load_kg:String(kg)}),...sets.slice(1).map(s=>s.planned_fields?.includes('load_kg')?{...s,load_kg:'',planned_fields:s.planned_fields.filter(f=>f!=='load_kg')}:s)]}
  })
+}
+
+// No automatic division: the athlete must explicitly confirm equal per-movement work.
+export function isPartnerFreeSplit(block){return !block?.samspel&&block?.participation==='partner'&&Number(block.participant_count)===2&&block.collaboration==='free_split'}
+export function sharedBuyInDistance(items,block,level){
+ if(!block||!block.shared_cap_seconds||block.format!=='For Time'||block.participation!=='partner'||Number(block.participant_count)!==2||block.collaboration!=='you_go_i_go'||Number(block.rounds)!==1)return null
+ const rows=items.filter(item=>item.block_id===block.id&&!item.is_rest)
+ if(rows.length!==1)return null
+ const item=rows[0],dose=item.prescription_levels?.[level]||item.levels?.[level],meters=Number(dose?.distanceMeters)
+ return Number.isFinite(meters)&&meters>0?{item,meters}:null
 }
