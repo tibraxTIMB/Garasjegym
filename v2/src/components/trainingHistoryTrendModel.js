@@ -1,3 +1,4 @@
+import {trainingMetrics} from '../lib/trainingActivity.js'
 import {deriveMemberDashboard} from '../lib/memberDashboard.js'
 
 const DAY=86400000
@@ -18,7 +19,8 @@ export function trainingHistoryTrend(memberId,snapshot){
   const start=new Date(currentMonday-(4-index)*7*DAY), end=new Date(+start+6*DAY), thursday=new Date(+start+3*DAY)
   const year=thursday.getUTCFullYear(), weekNumber=Math.ceil(((+thursday-Date.UTC(year,0,1))/DAY+1)/7)
   const sameMonth=start.getUTCMonth()===end.getUTCMonth()&&start.getUTCFullYear()===end.getUTCFullYear()
-  return {start:dateKey(start),end:dateKey(end),weekNumber,year,count,current:index===4,
+  const metrics=trainingMetrics((snapshot.workouts||[]).filter(l=>l.member_id===memberId&&l.workout_date>=dateKey(start)&&l.workout_date<=dateKey(end)&&l.workout_date<=week.today))
+  return {start:dateKey(start),end:dateKey(end),weekNumber,year,count,metrics,current:index===4,
    dateLabel:dateLabel(start,!sameMonth)+'–'+dateLabel(end),
    fullDateLabel:dateLabel(start)+' '+start.getUTCFullYear()+' til '+dateLabel(end)+' '+end.getUTCFullYear()}
  })
