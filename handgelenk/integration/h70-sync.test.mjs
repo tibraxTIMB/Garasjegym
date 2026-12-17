@@ -20,7 +20,7 @@ test('inbox opt-in, durable cache precedes received acknowledgement, bounded his
 test('daily cache refreshes after date rollover once promptly; retries and same-day cadence remain 5 min',()=>{
  let now=1000;ctx.Time={now:()=>({value:()=>now})};
  const refresh=method(b,'shouldRefresh');
- const fresh={token:'paired',cachedDay:'2026-12-17',day:()=> '2026-12-17',lastRefresh:970};
+ const fresh={token:'paired',cachedDay:'2026-12-17',day:()=> '2026-12-17',lastRefresh:970,requestedDay:'2026-12-17'};
  assert.equal(refresh.call(fresh),false);
  const stale={...fresh,cachedDay:'2026-12-16',requestedDay:'2026-12-16'};
  assert.equal(refresh.call(stale),true);
