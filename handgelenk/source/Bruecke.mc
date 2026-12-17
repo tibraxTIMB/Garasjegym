@@ -776,14 +776,14 @@ class Bruecke {
         if(token==null||!validUrl()){status="Kople til GG først";Ui.requestUpdate();return;}
         if(journal.pendingCount()==0){status="Ingen resultat å senda";Ui.requestUpdate();return;}
         if(journal.pending(deviceId)==null){status="Ingen resultat for denne koplinga";Ui.requestUpdate();return;}
+        if(authDenied||saveGate==null){status="Sjekkar GG tilgang";manualJournal=journal;if(!checkAuth()){manualJournal=null;}return;}
         if(saveGate==false){status="GG lagring er sperra";Ui.requestUpdate();return;}
-        if(saveGate==null){status="Sjekkar GG tilgang";manualJournal=journal;if(!checkAuth()){manualJournal=null;}return;}
         manualDrain=true;sendPending(journal);
     }
     function retryWait(){return minValue(300,30*maxValue(1,saveFailures));}
     function noteSaveFailure(){saveFailures=minValue(10,saveFailures+1);saveFailedAt=Time.now().value();manualDrain=false;}
     function sendPending(journal){
-        if(busy||token==null||!validUrl()){return;}
+        if(busy||token==null||authDenied||!validUrl()){return;}
         var row=journal.pending(deviceId);
         if(row==null){manualDrain=false;return;}
         var age=Time.now().value()-saveFailedAt;
