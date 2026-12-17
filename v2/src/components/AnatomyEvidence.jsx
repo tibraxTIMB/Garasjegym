@@ -29,8 +29,8 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
  const complex=rows.filter(r=>r.evidenceKind==='complex').length
  const selectedEvidence=evidence.get(selected)
  const dose=useMemo(()=>!planned&&!observed&&!visualOnly?muscleWorkSummary(exercises):null,[planned,observed,visualOnly,exercises])
- const names=[...new Set(rows.map(r=>r.exerciseName))]
- const sourceLinked=names.filter(n=>exerciseAnatomyEvidence(n)?.status==='source-linked-qualitative')
+ const names=useMemo(()=>[...new Set(rows.map(r=>r.exerciseName))],[rows])
+ const sourceLinked=useMemo(()=>names.filter(n=>exerciseAnatomyEvidence(n)?.status==='source-linked-qualitative'),[names])
  const select=muscle=>setSelected(old=>old===muscle?null:muscle)
  const Wrapper=compact||visualOnly?'section':'details'
  return <Wrapper className={visualOnly?'gg-muscle-visual':compact?'gg-pt-muscle-compact':'engine-section gg-anatomy-card'} {...(compact||visualOnly?{'aria-label':'Muskelkart · '+scope}:{open:expanded||undefined})}>
