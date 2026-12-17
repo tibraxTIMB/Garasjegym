@@ -46,9 +46,9 @@ export function documentedExerciseRows(exercises){
   // Do not infer any individual movement from a failed or partial cycle.
   if(exercise.is_complex&&exercise.complex_family==='custom'){
    const movements=(exercise.complex_steps||[]).map(s=>s.name||s.exercise_name).filter(Boolean)
-   return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)&&!s.planned_fields?.includes('reps')).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
+   return sets.filter(s=>s?.complex_status==='complete'&&!negative(s)&&positive(s.reps)&&Number.isSafeInteger(Number(s.reps))&&!s.planned_fields?.includes('reps')).flatMap(()=>movements.map(exerciseName=>({exerciseName,completed:true,evidenceKind:'complex'})))
   }
-  const performed=sets.filter(set=>set&&!negative(set)&&(positive(set.reps)&&!set.planned_fields?.includes('reps')||positive(set.time_seconds)&&!set.planned_fields?.includes('time_seconds')))
+  const performed=sets.filter(set=>set&&!negative(set)&&(positive(set.reps)&&Number.isSafeInteger(Number(set.reps))&&!set.planned_fields?.includes('reps')||positive(set.time_seconds)&&!set.planned_fields?.includes('time_seconds')))
   if(performed.length)return performed.map(()=>({exerciseName:name,completed:true,evidenceKind:'measured'}))
   if(sets.length&&sets.every(negative))return []
   if([exercise.meters,exercise.calories,exercise.work_seconds].some(positive)||positive(exercise.erg_attempt?.meters)&&positive(exercise.erg_attempt?.seconds))return [{exerciseName:name,completed:true,evidenceKind:'measured'}]
