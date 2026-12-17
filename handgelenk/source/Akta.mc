@@ -106,10 +106,14 @@ class Akta {
             if(row!=null&&row["syncState"]!=null&&row["syncState"].equals("pending")&&row["deviceId"]!=null&&row["deviceId"].equals(deviceId)&&row["programResult"]!=null){return row;}
         }return null;
     }
-    function ack(id,logId){
+    function ack(id,logId,deviceId){
+        if(!(id instanceof L.String)||id.length()==0||!(logId instanceof L.String)||logId.length()==0||!(deviceId instanceof L.String)||deviceId.length()==0){return false;}
         try{
             var raw=App.Storage.getValue("hg2Result-"+id);if(raw==null){return false;}
             var row=raw as L.Dictionary;
+            if(!id.equals(row["id"])||!deviceId.equals(row["deviceId"])||row["programResult"]==null){return false;}
+            if("synced".equals(row["syncState"])){return logId.equals(row["ggLogId"]);}
+            if(!"pending".equals(row["syncState"])||row["ggLogId"]!=null){return false;}
             row["syncState"]="synced";row["ggLogId"]=logId;
             App.Storage.setValue("hg2Result-"+id,row);publishGlance();return true;
         }catch(e){return false;}
