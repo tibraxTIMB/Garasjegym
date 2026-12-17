@@ -216,3 +216,113 @@ html[data-gg-design="freiwerk"] .gg-history-trend-row{padding:7px 0}
 .gg-edel-anatomy-evidence>div{display:grid;gap:3px;padding:7px 0;border-bottom:1px solid var(--fw-line,#46586a)}
 .gg-edel-anatomy-evidence small{display:block;color:var(--fw-muted,#a3b2c3);font-size:.72rem;line-height:1.4}
 .gg-edel-anatomy-evidence a{font-size:.75rem;color:var(--fw-analysis,#85a9d9);overflow-wrap:anywhere}
+
+
+/* EDELWERK SIGNATURE — semantic surfaces and compact, legible workspaces.
+   Keep phase-specific timer colours, safety controls, modal geometry and all actions. */
+html[data-gg-design="freiwerk"]{
+ --fw-bg:#0c1320;--fw-surface:#182331;--fw-raised:#263647;
+ --fw-line:#46586a;--fw-divider:#304052;--fw-text:#f2f5f8;--fw-muted:#a3b2c3;
+ --fw-accent:#ffaa50;--fw-success:#66c9a2;--fw-analysis:#85a9d9;
+ --fw-radius:12px;--fw-control:44px;--fw-space:8px;--fw-danger:#f2a0a0;
+ --text:var(--fw-text);--surface:var(--fw-surface);--panel-soft:var(--fw-raised);
+ --border:var(--fw-line);--accent:var(--fw-accent);
+}
+html[data-gg-design="freiwerk"] body{color:var(--fw-text)}
+html[data-gg-design="freiwerk"] .app-shell>.main>.topbar{border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .app-shell .content-card{border-color:var(--fw-divider);background:var(--fw-surface);border-radius:var(--fw-radius)}
+html[data-gg-design="freiwerk"] .app-shell .content-card:has(> :is(.gg-formwerk-home,.gg-formwerk-results,.wod-library-page,.gg-personal-calendar,.gg-calendar-compact,.pt2)){background:transparent;border:0;padding:0;box-shadow:none}
+html[data-gg-design="freiwerk"] .app-shell :is(.training-heading h3,.engine-section-title h4,.pt2-panel-head h3,.gg-zone-heading h2){font-weight:750;letter-spacing:-.025em;color:var(--fw-text);line-height:1.2}
+html[data-gg-design="freiwerk"] .app-shell :is(.section-kicker,.side-label,.eyebrow,.app-shell-eyebrow){letter-spacing:.06em;font-weight:700}
+html[data-gg-design="freiwerk"] .sidebar .nav-item{min-height:44px;color:var(--fw-muted);border-color:transparent}
+html[data-gg-design="freiwerk"] .sidebar .nav-item.selected{color:var(--fw-accent);background:var(--fw-selected)}
+html[data-gg-design="freiwerk"] .app-mobile-nav{background:var(--fw-bg);border-color:var(--fw-divider);backdrop-filter:none}
+html[data-gg-design="freiwerk"] .app-mobile-nav-item{color:var(--fw-muted);border-radius:8px}
+html[data-gg-design="freiwerk"] .app-mobile-nav-item.is-active{color:var(--fw-accent);background:var(--fw-selected)}
+html[data-gg-design="freiwerk"] .app-more-sheet{background:var(--fw-surface);border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] :is(.app-more-link,.app-more-close,.app-more-shortcuts button){background:var(--fw-raised);border:1px solid transparent;box-shadow:none;color:var(--fw-text);min-height:44px}
+html[data-gg-design="freiwerk"] .app-more-shortcuts button svg{color:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .app-more-sheet-head{margin-bottom:10px}
+html[data-gg-design="freiwerk"] .app-more-grid{gap:6px}
+html[data-gg-design="freiwerk"] .app-shell .secondary-button:not([class*="danger"]):not([class*="delete"]):not([class*="discard"]){background:var(--fw-raised);border-color:var(--fw-divider);color:var(--fw-text)}
+html[data-gg-design="freiwerk"] .app-shell .secondary-button[aria-pressed=true]{background:var(--fw-selected);border-color:var(--fw-accent);color:var(--fw-accent)}
+html[data-gg-design="freiwerk"] :is(.gg-home-zones,.gg-formwerk-results,.gg-calendar-compact,.wod-library-page,.pt2) :is(h2,h3,h4){overflow-wrap:break-word;word-break:normal}
+html[data-gg-design="freiwerk"] .gg-zone-heading{border:0;padding:0 0 3px}
+html[data-gg-design="freiwerk"] .gg-home-zones{gap:14px}
+html[data-gg-design="freiwerk"] .gg-home-zone{gap:7px}
+html[data-gg-design="freiwerk"] .gg-home-plan-actions>button{background:var(--fw-surface);border:1px solid transparent;min-height:58px}
+html[data-gg-design="freiwerk"] .gg-home-plan-actions>button svg{color:var(--fw-analysis)}
+html[data-gg-design="freiwerk"] .gg-home-plan-actions>button small{color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-card:not([data-photo]){--gg-dash-tint:var(--fw-surface);--gg-dash-border:transparent;--gg-dash-accent:var(--fw-analysis);border-color:transparent;background:var(--fw-surface)}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-card[data-tone="green"]{--gg-dash-accent:var(--fw-success)}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-card:is([data-tone="amber"],[data-tone="gold"]){--gg-dash-accent:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-detail{color:var(--fw-muted);line-height:1.3}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-metrics .gg-dash-card{min-height:70px;padding:8px 14px 8px 8px}
+html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-value{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+html[data-gg-design="freiwerk"] .gg-dash-shortcuts{border:0;border-top:1px solid var(--fw-divider);border-radius:0;padding:0}
+html[data-gg-design="freiwerk"] .gg-formwerk-home .gg-adaptive-workouts{background:var(--fw-surface);border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .gg-formwerk-home .gg-adaptive-workouts>.gg-compact-open-card{background:linear-gradient(110deg,#332c29,var(--fw-surface) 75%)}
+html[data-gg-design="freiwerk"] .gg-home-rank:not([data-gold=true]){background:var(--fw-surface);border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .gg-rank-identity>span,html[data-gg-design="freiwerk"] .gg-rank-progress small{color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-main-grid>button{min-height:68px;padding:8px 10px}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-main-grid>button svg{color:var(--fw-analysis)}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .my-hub-group{margin-block:8px}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .history-card.gg-log-compact-row{border:0!important;border-left:2px solid var(--fw-success)!important;border-radius:10px}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .gg-log-compact-row .history-log-main{min-height:64px;padding:8px 4px 8px 10px;gap:3px}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .gg-log-score{color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .gg-log-menu-trigger{color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-formwerk-results .gg-log-goal{border:0;border-bottom:1px solid var(--fw-divider);border-radius:0;padding:4px 0}
+html[data-gg-design="freiwerk"] .gg-log-goal summary{min-height:44px;align-content:center}
+html[data-gg-design="freiwerk"] .gg-log-period button{min-height:44px;background:var(--fw-surface);border-color:transparent}
+html[data-gg-design="freiwerk"] .gg-log-period button[aria-pressed=true]{color:var(--fw-accent);background:var(--fw-selected);border-color:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .gg-edel-log-metrics{gap:4px 9px;color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-edel-log-metrics .gg-edel-focus{color:var(--fw-analysis)}
+html[data-gg-design="freiwerk"] .gg-history-trend{padding:10px;border:0;background:var(--fw-surface)}
+html[data-gg-design="freiwerk"] .gg-history-trend-weeks li{border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .gg-history-trend-note,html[data-gg-design="freiwerk"] .gg-history-trend-week small{color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-history-trend-track{background:var(--fw-raised)}
+html[data-gg-design="freiwerk"] .gg-history-trend-track>span{background:var(--fw-success)}
+html[data-gg-design="freiwerk"] .gg-history-trend-weeks li.is-current-week .gg-history-trend-track>span{background:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .gg-calendar-compact .gg-cal-agenda-item{border-left-color:var(--fw-analysis);background:var(--fw-surface);border-radius:8px}
+html[data-gg-design="freiwerk"] .gg-calendar-compact .gg-cal-agenda-item.completed{border-left-color:var(--fw-success)}
+html[data-gg-design="freiwerk"] .gg-calendar-compact .gg-week-cell{border:1px solid transparent;background:var(--fw-surface)}
+html[data-gg-design="freiwerk"] .gg-calendar-compact .gg-week-cell[aria-pressed=true]{border-color:var(--fw-accent);background:var(--fw-selected)}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-tile{border-color:transparent;border-radius:10px}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-tile .librarium-more{min-width:44px!important;min-height:44px!important;width:44px!important;color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-format{padding-right:36px}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-list .librarium-format{padding-right:0}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-list .librarium-tile .librarium-open{padding-right:48px!important}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-footer{border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .wod-library-page .librarium-tools select{background:var(--fw-surface)!important;border-color:var(--fw-line)!important;color:var(--fw-text)!important;min-height:44px!important}
+html[data-gg-design="freiwerk"] .pt2 :is(.pt2-panel,.pt2-week,.pt2-progression-step){background:var(--fw-surface);border-color:var(--fw-divider);box-shadow:none;border-radius:10px}
+html[data-gg-design="freiwerk"] .pt2 .pt2-workspace-switch{background:var(--fw-surface);padding:4px;gap:4px}
+html[data-gg-design="freiwerk"] .pt2 .pt2-workspace-switch button{min-height:44px;color:var(--fw-muted);padding:6px 10px}
+html[data-gg-design="freiwerk"] .pt2 .pt2-workspace-switch button.selected{background:var(--fw-selected);color:var(--fw-accent);box-shadow:none}
+html[data-gg-design="freiwerk"] .pt2 .pt2-session{border-color:var(--fw-divider);box-shadow:none}
+html[data-gg-design="freiwerk"] .gg-edel-anatomy-evidence summary{color:var(--fw-analysis);border-color:var(--fw-divider)}
+html[data-gg-design="freiwerk"] .gg-training-distribution .hub-tabs{gap:4px}
+html[data-gg-design="freiwerk"] .gg-training-distribution .hub-tabs button{min-height:44px;border-color:var(--fw-divider);background:var(--fw-surface);color:var(--fw-muted)}
+html[data-gg-design="freiwerk"] .gg-training-distribution .hub-tabs button[aria-pressed=true]{color:var(--fw-accent);background:var(--fw-selected);border-color:var(--fw-accent)}
+html[data-gg-design="freiwerk"] .gg-live-timer__tools button{border-radius:8px}
+html[data-gg-design="freiwerk"] .gg-live-timer__time{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+html[data-gg-design="freiwerk"] .gg-live-timer__footer button{border-radius:10px}
+@media(max-width:900px){
+ html[data-gg-design="freiwerk"] .app-shell>.main>.topbar{height:56px;min-height:56px}
+ html[data-gg-design="freiwerk"] .app-shell .topbar .icon-button{min-height:44px;height:44px;min-width:44px;width:44px;flex-basis:44px;border-radius:8px}
+ html[data-gg-design="freiwerk"] .app-shell .welcome{padding:12px 0}
+ html[data-gg-design="freiwerk"] .app-shell .welcome h1{font-size:clamp(25px,6.5vw,38px);letter-spacing:-.035em}
+ html[data-gg-design="freiwerk"] .app-shell .content-card:has(> :is(.gg-formwerk-home,.gg-formwerk-results,.wod-library-page,.gg-personal-calendar,.gg-calendar-compact,.pt2)){padding:0}
+ html[data-gg-design="freiwerk"] .gg-formwerk-results .history-card-top strong{font-size:14px;line-height:1.3}
+}
+@media(max-width:360px){
+ html[data-gg-design="freiwerk"] .gg-reference-dashboard .gg-dash-metrics .gg-dash-card{padding:7px}
+ html[data-gg-design="freiwerk"] .gg-formwerk-results .history-card-top{flex-wrap:wrap}
+ html[data-gg-design="freiwerk"] .gg-formwerk-results .history-card-top strong{flex:1 1 100%}
+}
+@media(min-width:901px){
+ html[data-gg-design="freiwerk"] .app-shell>.main{padding-inline:clamp(20px,3.2vw,56px)}
+ html[data-gg-design="freiwerk"] .gg-home-zones{gap:16px 20px}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-gg-design="freiwerk"] :is(.gg-log-menu-trigger,.gg-dash-card,.app-mobile-nav-item){transition:none}
+}
