@@ -55,7 +55,8 @@ test('SPARWERK actual view cadence is idle 1 Hz, fast only during preparation or
 test('SPARWERK ordinary idle polling slows; active pairing and durable result sync stay available',()=>{
  const bridge=readFileSync(new URL('../source/Bruecke.mc',import.meta.url),'utf8')
  assert.match(bridge,/designFailures==0\?120:minValue\(900,120\*\(designFailures\+1\)\)/)
- assert.match(bridge,/shouldRefresh\(\)\{return token!=null&&Time.now\(\).value\(\)-lastRefresh>=300;/)
+ assert.match(bridge,/function shouldRefresh\(\)\{\s*if\(token==null\)\{return false;\}/)
+ assert.match(bridge,/return elapsed>=300\|\|\(staleDay&&firstForDay&&elapsed>=30\)/)
  assert.match(bridge,/Time.now\(\).value\(\)-lastPairPoll>=5/)
  assert.match(bridge,/gap=snap\["state"\].equals\("running"\)\|\|dualControl==true\?2000:5000/)
  assert.match(source,/screen==22\|\|screen==28\)&&engine.state==0/)
