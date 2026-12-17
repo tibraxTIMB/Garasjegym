@@ -67,10 +67,14 @@ test('Fenix and Venu share one start action and the same small home menu',()=>{
  try{
   for(const profile of [[false,false],[true,true]]){[simple,touchFirst]=profile;start.call(v);assert.deepEqual(Array.from(menu.call({screen:22,engine:{prep:false},discarding:false,journal:{pendingCount:()=>0}})),['Tilbake','Hent økter','Tildelte økter','WOD-bibliotek','Fri trening','Treningslogg','Klokka mi','Innstillingar'])}
   assert.equal(starts,2);
-  const connection={screen:24,engine:{prep:false},discarding:false,bridge:{dualEnabled:()=>false},journal:{pendingCount:()=>0}};
-  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Hent økter','Mobilvising på','Sjekk kontakt']);
+  const connection={screen:24,engine:{prep:false},discarding:false,bridge:{token:null,dualEnabled:()=>false},journal:{pendingCount:()=>0}};
+  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Kople til GG','Hent økter']);
+  connection.bridge.token='fixture-token';
+  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Sjekk kontakt','Hent økter','Mobilvising på']);
   connection.journal.pendingCount=()=>1;
-  assert.ok(menu.call(connection).includes('Send resultat'));
+  assert.deepEqual(Array.from(menu.call(connection)),['Tilbake','Sjekk kontakt','Hent økter','Send resultat','Mobilvising på']);
+  connection.bridge.dualEnabled=()=>true;
+  assert.ok(menu.call(connection).includes('Mobilvising av'));
  }finally{simple=false;touchFirst=false}
 });
 
