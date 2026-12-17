@@ -47,7 +47,7 @@ export default function MyTraining({ onOpenWod, onLaunchProgramSession, onContac
       compactHome?empty():supabase.from('wod_daily_schedules').select('wod_id,scheduled_date,target_class_id,wods(id,name,format,duration_minutes,movements,notes,timer_settings)').eq('scheduled_date', today).eq('is_published', true),
       supabase.from('pt_programs').select('id,client_id,title,description,status,weeks,start_date,created_at,archived_at,flow_unlock_mode'+(dashboardEnabled?',program_type':'')).eq('client_id', user.id).is('archived_at', null).order('created_at', { ascending: false }),
       dashboardEnabled?supabase.from('pt_skill_progress').select('member_id,concept_id,concept_version,assessed_level,assessed_at').eq('member_id',user.id).eq('concept_version',1):empty(),
-      dashboardEnabled?loadMemberDashboardHistory({client:supabase,memberId:user.id,isCurrent:()=>requestId===loadSequence.current}):null,
+      dashboardEnabled?loadMemberDashboardHistory({client:supabase,memberId:user.id,includeMetrics:true,isCurrent:()=>requestId===loadSequence.current}):null,
       dashboardEnabled?supabase.from('personal_records').select('id,member_id,exercise_name,result,unit,record_date').eq('member_id',user.id).lte('record_date',today).order('record_date',{ascending:false}).order('id',{ascending:false}).limit(1):empty(),
     ])
     if(requestId!==loadSequence.current)return
