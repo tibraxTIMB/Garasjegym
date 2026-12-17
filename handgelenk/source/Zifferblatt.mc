@@ -865,7 +865,7 @@ class Zifferblatt {
             heading(dc,26,"Tilkopling",G.COLOR_WHITE);
             phoneMark(dc,56,53,v.bridge.phoneConnected());
             boundedText(dc,138,53,G.FONT_SMALL,v.bridge.phoneLabel(),v.bridge.phoneConnected()?green:dim,142,24);
-            boundedText(dc,130,76,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authFresh()?green:accent,190,19);
+            boundedText(dc,130,76,G.FONT_XTINY,v.bridge.authLabel(),v.bridge.authDenied?red:v.bridge.authFresh()?green:0xFFCC55,190,19);
             boundedText(dc,130,94,G.FONT_XTINY,v.bridge.operationLabel(),v.bridge.busy?accent:!v.bridge.authDenied?G.COLOR_WHITE:red,205,19);
             var waiting=v.journal.pendingCount();
             var opts=[v.bridge.token==null?"Kople til GG":"Sjekk kontakt","Hent økter",waiting>0?"Send resultat ("+waiting.toString()+")":"Send resultat","Tilbake"];
