@@ -270,3 +270,29 @@ assert.ok(anatomyForExercise('SkiErg').secondary.includes('hip_flexors'))
 assert.ok(anatomyForExercise('Front Squat').stabilizing.includes('upper_back'))
 assert.deepEqual(documentedExerciseRows([{exercise_name:'Bench Press',sets:[{reps:8,planned_fields:['reps']}]}]),[])
 assert.equal(muscleWorkSummary([{exercise_name:'Plank',sets:[{time_seconds:30,planned_fields:['time_seconds']}],work_seconds:20}]).exerciseRows[0].seconds,20)
+
+
+// Quality round 03: distinguish performed repetitions, timed holds and actual RIR.
+for(const name of ['Push-ups','Kettlebell Swing','KB Swing','Box Step-up','Step-up','Hip Thrust','Plank','Side Plank']){
+ const evidence=exerciseAnatomyEvidence(name)
+ assert.equal(evidence.status,'source-linked-qualitative',name)
+ assert.ok(evidence.references.every(r=>r?.url.startsWith('https://')),name)
+}
+assert.equal(exerciseAnatomyEvidence('KB Swing').references.length,2)
+assert.equal(anatomyForExercise('KB Swing'),anatomyForExercise('Kettlebell Swing'))
+assert.equal(exerciseAnatomyEvidence('TRX Push-up').status,'provisional')
+const mixedUnits=muscleWorkSummary([
+ {exercise_name:'Bench Press',sets:[{time_seconds:20},{reps:8,load_kg:40,rir:2,planned_fields:['rir']}]},
+ {exercise_name:'KB Swing',sets:[{reps:10,load_kg:16}]},
+ {exercise_name:'Kettlebell Swing',sets:[{reps:5,load_kg:16}]}
+])
+const pressWork=mixedUnits.exerciseRows.find(r=>r.name==='Bench Press')
+assert.equal(pressWork.sets,2)
+assert.equal(pressWork.repSets,1)
+assert.equal(pressWork.timedSets,1)
+assert.equal(pressWork.rirCount,0)
+assert.equal(mixedUnits.primarySets.chest,1)
+assert.equal(mixedUnits.exerciseRows.length,2)
+assert.equal(mixedUnits.exerciseRows.find(r=>r.name==='KB Swing').reps,15)
+assert.deepEqual(documentedExerciseRows([{...custom,sets:[{reps:2,complex_status:'complete',planned_fields:['reps']}]}]),[])
+console.log('Quality round 03: variant evidence and unit separation passed')
