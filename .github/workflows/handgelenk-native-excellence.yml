@@ -1,14 +1,14 @@
 name: HANDGELENK Native Excellence isolated QA
 on:
   push:
-    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208, qa/handgelenk-native-strength-models, fix/handgelenk-klar-sync-20261214, fix/handgelenk-shared-buyin-20261217, release/handgelenk-samla-20261217]
+    branches: [handgelenk/native-excellence-20261208, fix/handgelenk-format-first-20261208, qa/handgelenk-native-strength-models, fix/handgelenk-klar-sync-20261214, fix/handgelenk-shared-buyin-20261217, fix/handgelenk-partner-distance-receipt-20261217, release/handgelenk-samla-20261217]
     paths: ['handgelenk/**', '.github/workflows/handgelenk-native-excellence.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   native-excellence:
-    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/qa/handgelenk-native-strength-models' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/fix/handgelenk-shared-buyin-20261217' || github.ref == 'refs/heads/release/handgelenk-samla-20261217'
+    if: github.ref == 'refs/heads/handgelenk/native-excellence-20261208' || github.ref == 'refs/heads/fix/handgelenk-format-first-20261208' || github.ref == 'refs/heads/qa/handgelenk-native-strength-models' || github.ref == 'refs/heads/fix/handgelenk-klar-sync-20261214' || github.ref == 'refs/heads/fix/handgelenk-shared-buyin-20261217' || github.ref == 'refs/heads/release/handgelenk-samla-20261217' || github.ref == 'refs/heads/fix/handgelenk-partner-distance-receipt-20261217'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
