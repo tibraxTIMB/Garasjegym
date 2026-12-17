@@ -1,3 +1,4 @@
+import {sessionMetricsPatch} from '../lib/trainingActivity.js'
 import GroupCalorieBattle from './GroupCalorieBattle.jsx'
 import {battlePlan} from '../lib/groupCalorieBattle.js'
 import {vierkraftFrame} from '../lib/vierkraftClock.js'
@@ -1316,6 +1317,8 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const [duration, setDuration] = useState(() => savedDraft?.duration || '10')
   const [durationSeconds, setDurationSeconds] = useState(() => savedDraft?.durationSeconds || '0')
   const [note, setNote] = useState(() => savedDraft?.note || '')
+  const [sessionRpeDraft,setSessionRpeDraft]=useState(()=>savedDraft?.sessionRpeDraft||'')
+  const [sessionMinutesDraft,setSessionMinutesDraft]=useState(()=>savedDraft?.sessionMinutesDraft||'')
   const [partnerLog,setPartnerLog]=useState(()=>savedDraft?.partnerLog||{mode:'',name:''})
   const [items, setItems] = useState(() => {
     const rows=savedDraft?.items||[]
@@ -1547,7 +1550,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   const draftSnapshot = {
       mode, manualEntry, manualLibraryEntry, manualLocation, sessionPrepared, manualCompleted, ...(manualStrengthResult?{manualStrengthResult}:{}), source, wodLevel, classSessionId,
       launchLinkContext, title, workoutDate, manualWodIds, format, duration,
-      durationSeconds, note, items, scoreRounds, scoreReps, blockScores, scoreTime, scoreLoad,
+      durationSeconds, note, ...(sessionRpeDraft?{sessionRpeDraft}:{}), ...(sessionMinutesDraft?{sessionMinutesDraft}:{}), items, scoreRounds, scoreReps, blockScores, scoreTime, scoreLoad,
       scoreCalories, scoreDistance, scoreUnit, saveToken, participantScores,
       activeExerciseIndex, resultSetIndex,flowDetailed,timerSnapshot, finishOpen,resultSummary,reviewedResults,confirmedPlannedEmom,
       ...(partnerLog.mode||partnerLog.name?{partnerLog}:{}),
@@ -1558,7 +1561,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     if(pendingSave.current&&pendingSave.current!==workoutSaveFingerprint(draftSnapshot)){
       pendingSave.current=null;clearWorkoutRetry(memberId,saveToken);setSyncNotice('Resultatet er endra. Trykk Lagre økt på nytt når du er klar.')
     }
-  }, [memberId,mode,manualEntry,manualLibraryEntry,manualLocation,sessionPrepared,manualCompleted,manualStrengthResult,source,wodLevel,classSessionId,launchLinkContext,title,workoutDate,manualWodIds,format,duration,durationSeconds,note,items,scoreRounds,scoreReps,blockScores,scoreTime,scoreLoad,scoreCalories,scoreDistance,scoreUnit,saveToken,participantDraft,activeExerciseIndex,resultSetIndex,flowDetailed,timerSnapshot,finishOpen,resultSummary,reviewedResults,confirmedPlannedEmom,partnerLog])
+  }, [memberId,mode,manualEntry,manualLibraryEntry,manualLocation,sessionPrepared,manualCompleted,manualStrengthResult,source,wodLevel,classSessionId,launchLinkContext,title,workoutDate,manualWodIds,format,duration,durationSeconds,note,sessionRpeDraft,sessionMinutesDraft,items,scoreRounds,scoreReps,blockScores,scoreTime,scoreLoad,scoreCalories,scoreDistance,scoreUnit,saveToken,participantDraft,activeExerciseIndex,resultSetIndex,flowDetailed,timerSnapshot,finishOpen,resultSummary,reviewedResults,confirmedPlannedEmom,partnerLog])
   useEffect(()=>{
     const retry=()=>{if(!isOffline()&&pendingSave.current&&!saveLock.current)retrySave.current?.()}
     window.addEventListener('online',retry)
@@ -1790,7 +1793,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setManualEntry(false);setManualLibraryEntry(false);setManualCompleted(false);setManualStrengthResult('');setManualLocation('')
     setRestoredTimerSnapshot(null);setSessionPrepared(false);setFreeEditorOpen(false);setSource(null);setClassSessionId(null)
     setLaunchLinkContext(emptyTrainingLaunchContext());setItems([]);setManualWodIds([]);setManualWodSelect('');setRetroQuery('')
-    setScoreRounds('');setScoreReps('');setBlockScores({});setScoreTime('');setScoreLoad('');setScoreCalories('');setScoreDistance('');setScoreUnit('m');setNote('')
+    setScoreRounds('');setScoreReps('');setBlockScores({});setScoreTime('');setScoreLoad('');setScoreCalories('');setScoreDistance('');setScoreUnit('m');setNote('');setSessionRpeDraft('');setSessionMinutesDraft('')
     setSaveToken(crypto.randomUUID());setTimerSnapshot({elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false})
     clearTimerSnapshot();setError('');setNotice('');setMode('retro-choose')
     window.scrollTo({top:0,behavior:'auto'})
@@ -1841,7 +1844,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setFormat(wod?.format || 'Fri trening')
     setDuration(String(wod?.timer_settings?.workout_schema?.duration_seconds ? Math.floor(wod.timer_settings.workout_schema.duration_seconds / 60) : (wod?.duration_minutes || 10)))
     setDurationSeconds(String(wod?.timer_settings?.workout_schema?.duration_seconds ? wod.timer_settings.workout_schema.duration_seconds % 60 : 0))
-    setPartnerLog({mode:'',name:''});setNote('') // WOD coach notes are instructions, not the athlete's actual result note.
+    setPartnerLog({mode:'',name:''});setNote('');setSessionRpeDraft('');setSessionMinutesDraft('') // WOD coach notes are instructions, not the athlete's actual result note.
     setItems([])
     setActiveExerciseIndex(0)
     setTimerSnapshot({ elapsed: 0, laps: [], roundsCompleted: 0, phase: 'Klar', running: false })
@@ -1962,7 +1965,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setFreeEditorOpen(false)
     setTimerLaunchId(0);setClassSessionId(null);setLaunchLinkContext(emptyTrainingLaunchContext());setSaveToken(crypto.randomUUID());setSource(null);setWodLevel('rx')
     setTitle('Manuell trening');setFormat('Fri trening');setDuration('0');setDurationSeconds('0');setWorkoutDate(localDateISO())
-    setPartnerLog({mode:'',name:''});setNote('');setItems([]);setQuery('');setActiveExerciseIndex(0);setManualWodIds([]);setManualWodSelect('')
+    setPartnerLog({mode:'',name:''});setNote('');setSessionRpeDraft('');setSessionMinutesDraft('');setItems([]);setQuery('');setActiveExerciseIndex(0);setManualWodIds([]);setManualWodSelect('')
     setTimerSnapshot({elapsed:0,laps:[],roundsCompleted:0,phase:'Klar',running:false})
     setFinishOpen(false);setReviewOpen(true);setMode('active');setError('');setNotice('Legg til øvingar og resultat frå økta du allereie har gjennomført.')
   }
@@ -2185,7 +2188,9 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       if(manualEntry&&!hasRecordedScore&&flowSessionStatus!=='done'&&!flowRecorded.some(part=>part.status==='done'||part.status==='partial')&&!items.some(item=>item.sets?.some(set=>set.flow_status==='done')))throw new Error('Registrer minst eitt faktisk resultat – til dømes reps, kg, høgd, tid, distanse eller kaloriar – før du lagrar etterregistreringa.')
       if(classSessionId&&source?.category!=='warmup'&&!hasRecordedScore&&flowSessionStatus!=='done'&&!flowRecorded.some(part=>part.status==='done'||part.status==='partial')&&!items.some(item=>item.sets?.some(set=>set.flow_status==='done')))throw new Error('Hovud-WOD må ha minst eitt registrert resultat før du kan lagra.')
       const incompleteSamspel=compositeTeamResult.rows.some(r=>!r.completed&&!activeWodEngine.blocks.find(b=>b.id===r.block_id)?.warmup_group)||samspelChipper(sessionSamspel)&&(!(sharedResult?sharedResult.complete:teamChipperComplete(sessionSamspel,participantResult.rows))||!(parsedTime>0))||samspelRelay(sessionSamspel)&&relayTotal(sessionSamspel,participantResult.rows)===null||samspelPairedEmom(sessionSamspel)&&!pairedEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})||samspelDouble(sessionSamspel)&&!doubleEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})||samspelStrength(sessionSamspel)&&!samspelStrengthComplete(sessionSamspel,participantResult.rows)||samspelNoncompetitive(sessionSamspel)&&participantResult.rows.some(r=>r.quality_status!=='done')||samspelEmom(sessionSamspel)&&!samspelEmomComplete(sessionSamspel,participantResult.rows,{elapsed:manualEntry?undefined:elapsedSeconds})
+      const personalMetrics=sessionMetricsPatch({}, {minutes:manualEntry?sessionMinutesDraft:'',rpe:sessionRpeDraft}).result_data
       const resultData = {
+        ...(personalMetrics.session_rpe!==null?{session_rpe:personalMetrics.session_rpe}:{}),...(personalMetrics.session_duration_seconds!==null?{session_duration_seconds:personalMetrics.session_duration_seconds}:{}),
         ...(flowSchema.platform_studio?{platform_station_counts:timerSnapshot.platform_counts||{},platform_counts_scope:'shared_station_not_personal'}:{}),
         ...(matrixScores.length?{amrap_matrix_scores:matrixScores}:{}),
         ...personalYgigResult(personalYgig),...personalPartnerResult(personalPartnerMode,partnerLog.name),
@@ -2458,6 +2463,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           </section>
           {items.some(item=>item.prescribed_sets_prefilled)&&!manualEntry&&<small className="workout-finish-help">Lagring stadfestar førehandsutfylte tal. Rett avvik ved behov.</small>}
           </>}
+          {(resultSummary||directResultSave||dedicatedSamspel)&&<details className="gg-edel-finish-metrics"><summary>Eigen intensitet{sessionRpeDraft?" · RPE "+sessionRpeDraft:""}{manualEntry&&sessionMinutesDraft?" · "+sessionMinutesDraft+" min":""}</summary><label>Opplevd intensitet (RPE 1–10)<select value={sessionRpeDraft} disabled={saving} onChange={e=>setSessionRpeDraft(e.target.value)}><option value="">Ikkje registrert</option>{Array.from({length:10},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}{n===1?" · svært lett":n===5?" · moderat":n===10?" · maksimal innsats":""}</option>)}</select></label>{manualEntry&&<label>Faktisk treningstid (min)<input type="number" min="1" max="1440" step="1" value={sessionMinutesDraft} disabled={saving} onChange={e=>setSessionMinutesDraft(e.target.value)} placeholder="Valfritt"/></label>}<small>Eigen vurdering. Ingen endring i WOD-skåren.</small></details>}
           {canPersonalPartner&&(resultSummary||directResultSave)&&<section className="gg-flow-score-load" aria-label="Partnar i treningsloggen"><label className="workout-confirm-prescribed"><input type="checkbox" checked={!!personalPartnerMode} disabled={personalYgig||personalSynkron||personalFreeSplit||saving} onChange={e=>setPartnerLog(old=>({mode:e.target.checked?'Vanleg trening saman':'',name:e.target.checked?old.name:''}))}/> Trena med partnar</label>{personalPartnerMode&&<><label>Gjennomføring<select value={personalPartnerMode} disabled={personalYgig||personalSynkron||personalFreeSplit||saving} onChange={e=>setPartnerLog(old=>({...old,mode:e.target.value}))}>{PERSONAL_PARTNER_MODES.map(m=><option key={m} value={m}>{m}</option>)}</select></label><label>Partnar (valfritt)<input value={partnerLog.name} maxLength={120} disabled={saving} onChange={e=>setPartnerLog(old=>({...old,name:e.target.value}))} placeholder="Namn"/></label><small>Kontroller at resultatet berre inneheld ditt eige arbeid og dine eigne vekter.</small></>}</section>}
           </div>
           <FlowKeypad/>
