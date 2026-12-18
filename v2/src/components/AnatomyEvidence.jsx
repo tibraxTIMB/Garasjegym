@@ -5,8 +5,8 @@ import {documentedExerciseRows,plannedAnatomyRows,muscleExerciseEvidence,summari
 import {exerciseAnatomyEvidence,ANATOMY_SOURCES,canonicalMuscleName} from '../lib/exerciseMuscleProfiles.js'
 import {BODY_REGIONS,BODY_OUTLINE,muscleMapRole} from '../lib/anatomyMap.js'
 
-const roleLabels={primary:'Primær',secondary:'Sekundær',stabilizing:'Stabilisering'}
-const colors={primary:'#35b787',secondary:'#e0ad50',stabilizing:'#78a5dc',none:'#9299a4'}
+const roleLabels={primary:'Primær',secondary:'Sekundær',stabilizing:'Stabilisering',mobility:'Mobilitetsområde'}
+const colors={primary:'#35b787',secondary:'#e0ad50',stabilizing:'#78a5dc',mobility:'#b79ae8',none:'#9299a4'}
 const mapLabels={...roleLabels,none:'Ingen dokumentert aktivitet'}
 function BodyMap({side,roles,selected,onSelect,planned=false}){
  return <figure style={{margin:0,minWidth:0,textAlign:'center'}}>
@@ -44,7 +44,7 @@ export default function AnatomyEvidence({exercises=[],scope='Registrerte øvinga
    <BodyMap side="front" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
    <BodyMap side="back" roles={result.roles} selected={selected} onSelect={select} planned={planned}/>
   </div>
-  <div style={{display:'flex',flexWrap:'wrap',gap:'6px 12px',fontSize:'0.8rem'}} aria-label="Fargeforklaring, ikkje filter">{Object.entries(colors).map(([key,color])=><span key={key}><span aria-hidden="true" style={{display:'inline-block',width:10,height:10,borderRadius:3,background:color,marginRight:5}}/>{planned&&key==='none'?'Ikkje markert':mapLabels[key]}</span>)}</div>
+  <div style={{display:'flex',flexWrap:'wrap',gap:'6px 12px',fontSize:'0.8rem'}} aria-label="Fargeforklaring, ikkje filter">{Object.entries(colors).filter(([key])=>key!=='mobility'||Object.values(result.roles).some(r=>r.mobility>0)).map(([key,color])=><span key={key}><span aria-hidden="true" style={{display:'inline-block',width:10,height:10,borderRadius:3,background:color,marginRight:5}}/>{planned&&key==='none'?'Ikkje markert':mapLabels[key]}</span>)}</div>
   {!visualOnly&&<small>{compact?'Anatomiske roller, ikkje målt muskelkraft.':'Skjematiske regionar. Fargen viser anatomisk rolle, ikkje intensitet. Rotatormansjett, hoftebøyarar og hofteabduktorar kan veljast i lista. Begge sider vert viste likt når side ikkje er dokumentert.'}</small>}
   {!compact&&!visualOnly&&(observed?<small>Tal viser observerte bolkar, ikkje effektiv arbeidstid, repetisjonar, sett eller muskelbelastning. Ikkje innlemma i ordinær individuell muskelstatistikk.</small>:!planned&&<small>Tal viser registrerte rørsleførekomstar, ikkje samla reps, settvolum eller belastning.</small>)}
   {!visualOnly&&evidence.size>0&&<div className="gg-muscle-chip-list" role="group" aria-label="Muskelgrupper med dokumenterte øvingar">{[...evidence.keys()].map(muscle=><button type="button" key={muscle} className="secondary-button" aria-pressed={selected===muscle} onClick={()=>select(muscle)}>{MUSCLE_LABELS[muscle]}</button>)}</div>}

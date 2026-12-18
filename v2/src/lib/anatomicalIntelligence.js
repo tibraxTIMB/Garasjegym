@@ -1,3 +1,4 @@
+import {historicalPlan} from './memberWodHistory.js'
 import {exerciseMuscleProfile,DETAILED_MUSCLE_LABELS,canonicalMuscleName} from './exerciseMuscleProfiles.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from './performanceEvidence.js'
 import {reportRepTotals,deathByConfirmedTotals} from './workoutDetail.js'
@@ -13,13 +14,13 @@ export function anatomyForExercise(name){
  if(cache.has(profile))return cache.get(profile)
  const used=new Set()
  const translate=keys=>Object.freeze((keys||[]).map(k=>keyMap[k]).filter(k=>k&&!used.has(k)&&(used.add(k),true)))
- const result=Object.freeze({primary:translate(profile.primary),secondary:translate(profile.secondary),stabilizing:translate(profile.stabilizers),mode:profile.mode,reviewStatus:'provisional'})
+ const result=Object.freeze({primary:translate(profile.primary),secondary:translate(profile.secondary),stabilizing:translate(profile.stabilizers),mobility:translate(profile.mobilityTargets),mode:profile.mode,reviewStatus:'provisional'})
  cache.set(profile,result)
  return result
 }
 // Role counts are descriptive, not a physiological load or recovery score.
 export function summarizeMuscleExposure(rows){
- const roles=Object.fromEntries(MUSCLES.map(m=>[m,{primary:0,secondary:0,stabilizing:0}]))
+ const roles=Object.fromEntries(MUSCLES.map(m=>[m,{primary:0,secondary:0,stabilizing:0,mobility:0}]))
  const unclassified=new Set()
  let classifiedSets=0,unclassifiedSets=0
  for(const row of rows??[]){
@@ -27,7 +28,7 @@ export function summarizeMuscleExposure(rows){
   const profile=anatomyForExercise(row.exerciseName)
   if(!profile){unclassified.add(String(row.exerciseName??'Ukjend'));unclassifiedSets++;continue}
   classifiedSets++
-  for(const role of ['primary','secondary','stabilizing'])for(const muscle of profile[role])roles[muscle][role]++
+  for(const role of ['primary','secondary','stabilizing','mobility'])for(const muscle of profile[role])roles[muscle][role]++
  }
  return {roles,classifiedSets,unclassifiedSets,unclassified:[...unclassified],metric:'documented-sets-by-muscle-role',reviewStatus:'provisional'}
 }
@@ -73,8 +74,8 @@ export function muscleExerciseEvidence(rows){
   if(row.completed!==true)continue
   const profile=anatomyForExercise(row.exerciseName)
   if(!profile)continue
-  for(const role of ['primary','secondary','stabilizing'])for(const muscle of profile[role]){
-   if(!groups.has(muscle))groups.set(muscle,{primary:new Set(),secondary:new Set(),stabilizing:new Set()})
+  for(const role of ['primary','secondary','stabilizing','mobility'])for(const muscle of profile[role]){
+   if(!groups.has(muscle))groups.set(muscle,{primary:new Set(),secondary:new Set(),stabilizing:new Set(),mobility:new Set()})
    groups.get(muscle)[role].add(row.exerciseName)
   }
  }
@@ -224,4 +225,9 @@ export function muscleWorkSummary(exercises=[]){
   for(const m of row.secondary)secondarySets[m]+=row.repSets
  }
  return {exerciseRows,primarySets,secondarySets,unknown:[...unknown]}
+}
+
+export function workoutAnatomyPlanItems(log={}){
+ const saved=historicalPlan(log)
+ return {items:saved.parts.flatMap(part=>part.items||[]),source:saved.source}
 }
