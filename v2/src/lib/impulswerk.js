@@ -13,7 +13,6 @@ const patterns={
  endurance:[['cardio','cardio','cardio'],['cardio','knee','cardio'],['cardio','core','cardio']],
  mobility:[['mob','mob','mob','mob','mob','mob']],prep:[['mob','knee','core'],['cardio','mob','hinge'],['mob','core','knee']],lift:[['tech','tech','tech']]
 }
-const sample=(list,rng)=>list[Math.floor(rng()*list.length)]
 const overlap=(a,b)=>a.filter(k=>b.includes(k)).length
 const gearOf=rows=>[...new Set(rows.flatMap(x=>x.tools).filter(x=>x!=='body'))]
 const focusMatch=(p,focus)=>!focus||focus==='all'||p.regions.includes(focus)
@@ -65,14 +64,14 @@ function poolsFor(pool,req){
 }
 // Integer work and rest slots, including the builder's omission of the very last rest.
 const clockCache=new Map()
-function clock(goal,minutes,count,level){
- const id=[goal,minutes,count,level].join('/')
+function clock(goal,minutes,count,level,preferred){
+ const id=[goal,minutes,count,level,preferred].join('/')
  if(clockCache.has(id))return clockCache.get(id)
  const total=minutes*60
  let best=null,cost=Infinity
  if(goal==='circuit')best={format:'AMRAP'}
  else if(goal==='strength'||goal==='lift'){
-  const ideal=goal==='strength'?120:105
+  const ideal=preferred
   for(let sets=2;sets<=(goal==='lift'?8:5);sets++){
    const every=total/(count*sets)
    if(!Number.isInteger(every)||every<75||every>210)continue
@@ -80,7 +79,7 @@ function clock(goal,minutes,count,level){
    if(diff<cost){cost=diff;best={format:'EMOM',emomIntervalSeconds:every,emomLayout:'rotate',sets}}
   }
  }else{
-  const endurance=goal==='endurance',target=endurance?(minutes>=20?150:60):goal==='prep'?35:45
+  const endurance=goal==='endurance',target=preferred
   for(let rounds=1;rounds<=30;rounds++){
    const n=rounds*count
    if(n<2)continue
@@ -95,17 +94,96 @@ function clock(goal,minutes,count,level){
  clockCache.set(id,best)
  return best
 }
-function templates({goal,minutes},pools,req){
- const list=[],counts=goal==='strength'?[1,2,3,4]:goal==='lift'?[1,2]:goal==='circuit'?[3,4,2]:goal==='mobility'?[3,4,5,6,2]:goal==='prep'?[2,3]:[1,2,3]
- const seen=new Set()
- for(const t of patterns[goal])for(const count of counts){
-  const slots=t.slice(0,count),key=slots.join('/')
-  if(seen.has(key)||slots.length!==count||!slots.every(r=>pools[goal+':'+r]?.length))continue
-  if(goal==='strength'&&count===1&&slots[0]==='core'&&req.focus!=='core')continue
-  if(goal==='circuit'&&count<3&&minutes>10)continue
-  const timing=clock(goal,minutes,count,req.level)
+// Each line fixes the exercise order. The leading number is the preferred
+// start interval (EMOM), work duration (intervals) or session length (AMRAP).
+export const workoutBank={
+strength:`120 air squat|push up
+105 glute bridge|dead bug
+120 goblet squat|trx row
+150 deadlift|dumbbell floor press
+150 bench press|dumbbell reverse lunge
+120 box step up|dumbbell shoulder press
+120 push up|glute bridge|bird dog
+120 air squat|push up|dead bug
+135 romanian deadlift|box incline push up|side plank
+120 landmine press|step up|trx row
+120 dumbbell front squat|one arm dumbbell row|plank
+120 hip thrust|dumbbell shoulder press|pallof press
+135 front squat|trx row|push up|dead bug
+120 kettlebell markløft|dumbbell floor press|box step up|band pull apart`,
+lift:`105 clean deadlift
+90 medicine ball clean
+105 dumbbell hang clean
+105 kettlebell clean
+120 power clean
+105 hang power clean
+90 tall clean|high hang clean
+120 clean pull|power clean
+105 high hang clean|hang power clean
+120 clean deadlift|hang power clean
+105 muscle snatch|hang power snatch
+120 snatch pull|power snatch
+105 push jerk|split jerk
+120 hang power snatch|power snatch`,
+endurance:`40 row
+150 row
+45 bike erg
+180 bike erg
+45 jogging
+150 jogging
+35 single under
+45 jump rope
+90 skierg
+60 bike erg|row
+120 row|bike erg
+45 jogging|step up
+45 row|dead bug
+40 bike erg|air squat`,
+mobility:`35 ankle rocks|adductor rock back
+40 cat cow|child s pose
+45 90 90 hip switches|adductor rock back
+45 shoulder cars|pec doorway stretch
+40 ankle rocks|low lunge|deep squat hold
+45 cat cow|open book|lat stretch
+50 hip flexor stretch|hamstring stretch|pigeon stretch
+45 shoulder cars|thread the needle|child s pose
+45 heel slide|hip cars|adductor rock back
+50 calf stretch|low lunge|hamstring stretch|downward dog
+45 wrist circles|shoulder cars|thoracic rotation|lat stretch
+45 cat cow|90 90 hip switches|open book|child s pose
+45 ankle rocks|hip cars|low lunge|thread the needle|downward dog
+50 cat cow|adductor rock back|hip flexor stretch|open book|shoulder cars|child s pose`,
+circuit:`6 air squat|push up
+6 glute bridge|dead bug
+8 air squat|push up|sit up
+10 step up|box incline push up|dead bug
+10 goblet squat|trx row|plank
+12 glute bridge|push up|mountain climber
+12 medicine ball squat|trx chest press|dead bug
+12 dumbbell thruster|trx row|dead bug
+16 kettlebell markløft|push up|sit up
+15 air squat|push up|dead bug|mountain climber
+16 box step up|dumbbell floor press|bird dog
+18 goblet squat|push up|trx row|sit up
+20 glute bridge|box incline push up|side plank|row
+20 step up|trx row|push up|dead bug`
+}
+const prepBank='35 cat cow|air squat|dead bug\n35 jogging|ankle rocks|glute bridge\n35 bike erg|cat cow|air squat'
+function candidates({goal,minutes},pools,req){
+ const byName=new Map(Object.entries(pools).filter(([k])=>k.startsWith(goal+':')).flatMap(([,rows])=>rows.map(x=>[x.key,x])))
+ const list=[]
+ for(const [index,line] of (workoutBank[goal]||prepBank).split('\n').entries()){
+  const target=Number(line.split(' ')[0])
+  const rows=line.slice(line.indexOf(' ')+1).split('|').map(k=>byName.get(k))
+  if(rows.some(x=>!x))continue
+  if(goal==='circuit'&&Math.abs(target-minutes)>9)continue
+  const timing=clock(goal,minutes,rows.length,req.level,target)
   if(!timing)continue
-  seen.add(key);list.push({goal,minutes,slots,timing})
+  const part=assess({goal,minutes,timing,slots:rows.map(x=>x.role),recipe:goal+'-'+(index+1)},rows,req)
+  if(!part)continue
+  if(goal==='circuit')part.value-=Math.abs(target-minutes)*2
+  if(goal==='endurance')part.value-=Math.abs(target-timing.workSeconds)/10
+  list.push(part)
  }
  return list
 }
@@ -169,44 +247,43 @@ export function generate(pool,options={},rng=Math.random,previous=null,swap=null
  if(req.goals.includes('lift')&&req.level===0)throw Error('Vektløfting krev innøvd teknikk. Vel styrke på Foundation, eller Scaled om du kjenner løfta.')
  if(!Number.isInteger(req.level)||!levels[req.level])throw Error('Vel eit nivå.')
  const plan=schedule(req),pools=poolsFor(pool,req)
- const choices=plan.map(part=>templates(part,pools,req))
+ const choices=plan.map(part=>candidates(part,pools,req))
  const noMatch=g=>'Ingen god kombinasjon for '+(goals[g]||'oppvarming').toLowerCase()+'. Prøv anna utstyr, tid eller fokus.'
  choices.forEach((list,i)=>{if(!list.length)throw Error(noMatch(plan[i].goal))})
  let best=null,valid=0,lastFailure=''
- const attempts=128
- for(let i=0;i<attempts;i++){
-  const parts=[],used=new Set()
-  let score=0
-  for(let j=0;j<plan.length;j++){
-   const old=previous?.parts[j],t=swap?old:sample(choices[j],rng),rows=[]
-   for(let k=0;k<t.slots.length;k++){
-    const bucket=pools[t.goal+':'+t.slots[k]],locked=swap&&(swap.part!==j||swap.item!==k)
-    let chosen=locked?old.items[k]:null
-    if(!locked){
-     const start=Math.floor(rng()*bucket.length)
-     for(let n=0;n<bucket.length;n++){
-      const p=bucket[(start+n)%bucket.length]
-      if(j&&t.goal==='lift'&&parts[j-1].goal==='lift'&&p.family!==parts[j-1].items[0].family)continue
-      if(used.has(p.key)||swap&&previous.parts.some(b=>b.items.some(x=>x.key===p.key))||!compatible(rows,p,t.goal))continue
-      chosen=p;break
-     }
-    }
-    if(!chosen||used.has(chosen.key))break
-    rows.push(chosen);used.add(chosen.key)
-   }
-   const part=rows.length===t.slots.length&&assess(t,rows,req)
-   if(!part){lastFailure=t.goal;break}
-   if(j&&parts[j-1].goal==='lift'&&t.goal==='lift'&&parts[j-1].items[0].family!==rows[0].family){lastFailure=t.goal;break}
-   if(j&&parts[j-1].goal!=='prep'&&t.goal!=='mobility'){
-    const prior=parts[j-1].items
-    score-=rows.reduce((sum,p)=>sum+prior.reduce((s,q)=>s+overlap(p.muscles,q.muscles)*3,0),0)
-   }
-   score+=part.value+rng()*12;parts.push(part)
+ const attempts=choices.reduce((sum,list)=>sum+list.length,0)
+ if(swap){
+  const old=previous.parts[swap.part],used=new Set(previous.parts.flatMap(b=>b.items.map(x=>x.key)))
+  for(const p of pools[old.goal+':'+old.slots[swap.item]]||[]){
+   if(used.has(p.key))continue
+   const rows=old.items.map((x,i)=>i===swap.item?p:x)
+   const next=assess({...old,recipe:null},rows,req)
+   if(!next||previous.parts.some(b=>b!==old&&old.goal==='lift'&&b.goal==='lift'&&b.items[0].family!==rows[0].family))continue
+   const score=next.value+rng()*12
+   valid++
+   if(!best||score>best.score)best={score,parts:previous.parts.map(b=>b===old?next:b)}
   }
-  if(parts.length!==plan.length)continue
-  if(!swap&&previous&&parts.every((b,j)=>b.items.every(x=>previous.parts[j]?.items.some(y=>y.key===x.key))&&b.items.length===previous.parts[j]?.items.length))continue
-  valid++
-  if(!best||score>best.score)best={parts,score}
+ }else{
+  // Rank complete recipes before joining blocks. Backtrack on equipment,
+  // repeated movements and incompatible lifting progressions.
+  function join(parts,used){
+   const j=parts.length,prior=parts[j-1]
+   if(j===plan.length){
+    if(previous&&parts.every((b,i)=>{const old=previous.parts[i];return old&&b.items.map(x=>x.key).join("|")===old.items.map(x=>x.key).join("|")&&JSON.stringify(b.timing)===JSON.stringify(old.timing)}))return false
+    best={parts};return true
+   }
+   lastFailure=plan[j].goal
+   const ranked=[]
+   for(const b of choices[j]){
+    if(b.items.some(x=>used.has(x.key)))continue
+    if(prior?.goal==='lift'&&b.goal==='lift'&&prior.items[0].family!==b.items[0].family)continue
+    const penalty=prior&&prior.goal!=='prep'&&b.goal!=='mobility'?b.items.reduce((sum,p)=>sum+prior.items.reduce((v,q)=>v+overlap(p.muscles,q.muscles)*3,0),0):0
+    ranked.push({b,score:b.value-penalty+rng()*18})
+   }
+   if(!j)valid=ranked.length
+   return ranked.sort((a,b)=>b.score-a.score).some(({b})=>join([...parts,b],new Set([...used,...b.items.map(x=>x.key)])))
+  }
+  join([],new Set())
  }
  if(!best)throw Error(swap?'Ingen andre øvingar passar i denne plassen med vala dine.':previous?'Ingen nye kombinasjonar med desse vala.':noMatch(lastFailure))
  const parts=best.parts.map((part,i)=>({...part,title:goals[part.goal]||'Oppvarming',instruction:guidance[part.goal],transition:i<best.parts.length-1?60:0}))
