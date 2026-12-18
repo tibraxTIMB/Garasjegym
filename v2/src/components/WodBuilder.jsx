@@ -669,7 +669,7 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   setPrescription('rx');setClassicChoice('');setWizardStep(2);setNotice(preset.name+' er lasta inn. Kontroller øvingar, RX-belastning og skalering før publisering.');setError('')
  }
  function applyImportedWod(parsed){
-  setCopiedRowMax(false);setEmomLayout('legacy')
+  setCopiedRowMax(false);setEmomLayout(parsed.impuls?'rotate':'legacy')
   const imported=parsed.items.filter(row=>row.exercise).map(row=>{
    const exercise=row.exercise
    const item={...blankItem(exercise),blockId:row.block_id||'a',minuteSlot:row.minuteSlot||''}
@@ -687,6 +687,11 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
     else if(quantity.unit==='min')dose.durationSeconds=String(quantity.value*60)
    }
    item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,existing])=>[level,level==='rx'?dose:{...existing,reps:item.reps,...(quantity?.unit==='m'?{distanceMeters:String(quantity.value)}:{}),...(quantity?.unit==='s'?{durationSeconds:String(quantity.value)}:{}),...(quantity?.unit==='min'?{durationSeconds:String(quantity.value*60)}:{}),...(quantity?.unit==='cal'?{calories:String(quantity.value)}:{})}]))
+   if(parsed.impuls){
+    item.sideMode='none'
+    item.workSeconds=quantity?.unit==='s'?String(quantity.value):''
+    item.meters='';item.calories=''
+   }
    if(row.importLevels)item.levels=Object.fromEntries(Object.entries(item.levels).map(([key,existing])=>[key,{...existing,...(row.importLevels[key]||{})}]))
    item.coachNote=row.instruction||(row.loadKg?'Importert belastning ca. '+row.loadKg.toFixed(1)+' kg – stadfest belastning per nivå.':'')
    if(parsed.warmupPreset){item.warmup_phase=row.warmup_phase;item.sideMode=row.sideMode||'';item.coachNote=row.coachNote||'';item.levels=Object.fromEntries(Object.entries(item.levels).map(([level,d])=>[level,{...d,loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',instruction:row.coachNote||''}]))}
@@ -696,10 +701,10 @@ export default function WodBuilder({assignedClientId=null,onAssigned,editWodId=n
   if(isFixedInterval(parsed.format)){setIntervalExerciseCount(String(imported.length));setWorkSeconds(String(parsed.fixedTiming?.workSeconds??''));setRestSeconds(String(parsed.fixedTiming?.restSeconds??''))}
   if(isEmomFormat(parsed.format)){const every=emomIntervalSeconds(parsed.format,{work_every_seconds:parsed.emomIntervalSeconds});setEmomIntervalMin(String(Math.floor(every/60)));setEmomIntervalSec(String(every%60))}
   setEquipmentPlan({});setSamspel(null);const importedSeconds=Math.round((Number(parsed.minutes)||0)*60);setDurationSeconds(String(importedSeconds%60));setTimeCapSeconds(String(importedSeconds%60));
-  setCompositeBlocks(Array.isArray(parsed.blocks)&&parsed.blocks.length?parsed.blocks.map(block=>({...block,flowPurpose:flowPurpose(block)})):defaultCompositeBlocks());setActiveBlockId(parsed.blocks?.[0]?.id||'a');setName(parsed.name||'Importert WOD');setFormat(parsed.format||'Eigen økt');setMinutes(String(importedSeconds?Math.floor(importedSeconds/60):20));setTimeCap(importedSeconds?String(Math.floor(importedSeconds/60)):'');setRounds(String(parsed.rounds||1));setSelected(imported);setNotes(parsed.notes||'');setStimulus(parsed.warmupPreset?parsed.stimulus:'Importert WOD – kontroller format, øvingar og dosering før lagring.');setLibraryCategory(parsed.warmupPreset?'warmup':'standard');if(parsed.warmupPreset){setIntensity('1');setParticipation('individual');setCollaboration('solo')}setPublishToMembers(false);setWizardStep(2);setError('');setNotice('WOD-teksten er tolka og lagd inn i byggjaren. Kontroller alle øvingar, belastningar og doseringsnivå før lagring.')
+  setCompositeBlocks(Array.isArray(parsed.blocks)&&parsed.blocks.length?parsed.blocks.map(block=>({...block,flowPurpose:flowPurpose(block)})):defaultCompositeBlocks());setActiveBlockId(parsed.blocks?.[0]?.id||'a');setName(parsed.name||'Importert WOD');setFormat(parsed.format||'Eigen økt');setMinutes(String(importedSeconds?Math.floor(importedSeconds/60):20));setTimeCap(importedSeconds?String(Math.floor(importedSeconds/60)):'');setRounds(String(parsed.rounds||1));setSelected(imported);setNotes(parsed.notes||'');setStimulus(parsed.warmupPreset||parsed.impuls?parsed.stimulus:'Importert WOD – kontroller format, øvingar og dosering før lagring.');setLibraryCategory(parsed.warmupPreset?'warmup':'standard');if(parsed.warmupPreset){setIntensity('1');setParticipation('individual');setCollaboration('solo')}setPublishToMembers(false);setWizardStep(2);setError('');setNotice(parsed.impuls?'HurtigWOD er klar. Kontroller teknikk, utstyr og belastning før lagring.':'WOD-teksten er tolka og lagd inn i byggjaren. Kontroller alle øvingar, belastningar og doseringsnivå før lagring.')
  }
  useEffect(()=>{
-  if(!loading&&initialImport&&!editWodId){draftOrigin.current=false;applyImportedWod(initialImport);onImportConsumed?.()}
+  if(!loading&&initialImport&&!editWodId){draftOrigin.current=!!(initialImport.impuls&&sessionDraftId);applyImportedWod(initialImport);onImportConsumed?.()}
  },[loading,initialImport,editWodId])
  function clearOpenTechniqueDose(item){
   if(!isComposite||!isOpenTechniquePart(compositeBlocks.find(b=>b.id===item.blockId)))return

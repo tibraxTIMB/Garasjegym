@@ -703,7 +703,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
       </aside>}
       <main className={simpleMode?'main simple-app-main':'main'} data-gg-home-route={active==='oversikt'?'true':undefined}>
         <header className={'topbar'+(active!=='oversikt'&&navigationStack.length>0?' has-route-back':'')}>
-          <button type="button" className="mobile-brand gg-quick-brand" onClick={()=>setQuickMenu(true)} aria-label="Opna hurtigmeny" title="Hurtigmeny">GARASJEGYM <span>{RELEASE_SHORT}</span><span className="gg-quick-caret" aria-hidden="true">⌄</span></button>
+          <button type="button" className="mobile-brand gg-quick-brand" onClick={()=>setQuickMenu(true)} aria-label="Opna hurtigmeny" title={'GarasjeGym '+RELEASE_SHORT+' · Hurtigmeny'} aria-haspopup="dialog" aria-expanded={quickMenu} style={{minHeight:44,paddingInline:10,borderRadius:12,border:'1px solid #53626b',background:'#19252d',color:'#fff',fontSize:14,letterSpacing:0}}><span aria-hidden="true" style={{color:'#ffb565',fontSize:18}}>☰</span> Meny</button>
           {active!=='oversikt'&&navigationStack.length>0&&<button type="button" className={simpleMode?'simple-back-button':'route-back-button'} onClick={()=>backAction.current?.()}>← Tilbake</button>}
           <div className="top-meta">
             <span className="member-name">{profile.display_name || session.user.email}</span>{officeDesktop&&<button type="button" className="secondary-button" onClick={()=>setTabletOpen(x=>!x)}>Nettbrett · PiP</button>}{officeAllowed&&!labMode&&deviceProfile.width>=1000&&<button type="button" className="secondary-button" onClick={officeMode?exitOffice:openOffice}>{officeMode?"Vanleg app":"Werkstatt · PC"}</button>}

@@ -39,3 +39,21 @@
 .gg-home-rank[data-gold=true]{border-color:#f5c477;background:linear-gradient(115deg,#463821,#20292e 80%)}
 @media(min-width:760px){.gg-home-rank{grid-column:1/-1;grid-template-columns:58px minmax(0,1fr) 150px;padding:10px 16px}.gg-rank-insignia svg{width:54px;height:57px}.gg-rank-progress{justify-self:end;width:100%}}
 @media(max-width:360px){.gg-home-rank{grid-template-columns:40px minmax(0,1fr) 80px;gap:6px;padding:8px}.gg-rank-insignia svg{width:38px;height:42px}.gg-rank-stars{font-size:1.12rem;gap:2px}.gg-rank-identity>span,.gg-rank-progress small{font-size:.66rem}}
+
+/* Only one home view is mounted. Keep the selector stable while data loads. */
+.gg-home-zones.gg-start{grid-template-columns:minmax(0,1fr);width:100%;max-width:880px;margin-inline:auto;gap:12px}
+.gg-start>.gg-home-zone{grid-column:1;min-width:0}
+.gg-start-switch,.gg-start-links{display:flex;gap:5px;align-items:stretch}
+.gg-start-switch{padding:4px;border:1px solid #36444d;background:#10191f;border-radius:16px}
+.gg-start-switch button,.gg-start-links button,.gg-start .gg-start-plan{display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 0;min-width:0;min-height:46px;border:1px solid transparent;border-radius:12px;font:inherit;font-size:.9rem;font-weight:700;background:transparent;color:#d5e1e6;cursor:pointer;padding:7px 4px;overflow-wrap:anywhere}
+.gg-start-switch button[aria-pressed=true]{color:#20170e;background:#ffb565;box-shadow:0 2px 6px #0003}
+.gg-start-links button,.gg-start .gg-start-plan{border-color:#354650;background:#19252d}
+.gg-start-links button{font-size:.82rem;flex:auto}
+.gg-start .gg-start-plan{justify-content:flex-start;padding:12px;min-height:52px}
+.gg-start-plan svg:last-child{margin-left:auto}
+.gg-start button:focus-visible{outline:3px solid #ffd89c;outline-offset:2px}
+.gg-start .gg-zone-heading{border:none;padding:3px 1px}
+.gg-start .gg-home-action-row button{min-height:48px}
+.gg-start .gg-home-zone-status{gap:12px}
+@media(max-width:390px){.gg-start-links button{flex-direction:column;gap:4px}.gg-start-switch button{gap:4px;font-size:.82rem}}
+@media(min-width:760px){.gg-start .gg-home-plan-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.gg-start .gg-home-plan-actions button{grid-column:auto}}
