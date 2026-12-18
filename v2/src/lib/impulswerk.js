@@ -27,7 +27,7 @@ function schedule(req){
  const needed=list.reduce((s,g)=>s+minimum[g],list.length-1)
  if(req.minutes<needed)throw Error('Vel minst '+needed+' minutt eller færre mål. Det er sett av eitt minutt til kvart byte.')
  // Long sessions use multiple shorter blocks with a timed change, not a single long AMRAP.
- const limit={lift:20,strength:30,circuit:22,mobility:30,endurance:60}
+ const limit={lift:20,strength:30,circuit:22,mobility:20,endurance:60}
  while(list.reduce((s,g)=>s+(g==='prep'?7:limit[g]),list.length-1)<req.minutes){
   const pos=list.findIndex(g=>g!=='prep')
   list.splice(pos,0,list[pos])
@@ -83,7 +83,7 @@ function clock(goal,minutes,count,level,preferred){
   for(let rounds=1;rounds<=30;rounds++){
    const n=rounds*count
    if(n<2)continue
-   for(let rest=10;rest<=(endurance?90:25);rest++){
+   for(let rest=endurance&&count>1?30:10;rest<=(endurance?90:25);rest++){
     const work=(total-rest*(n-1))/n
     if(!Number.isInteger(work)||work<(endurance?30:20)||work>(endurance?300:75))continue
     const diff=(work%5?8:0)+(rest%5?8:0)+Math.abs(work-target)+Math.abs(rest-(endurance?work*(level===0?.65:.35):15))*1.5
@@ -98,7 +98,7 @@ function clock(goal,minutes,count,level,preferred){
 // start interval (EMOM), work duration (intervals) or session length (AMRAP).
 export const workoutBank={
 strength:`120 air squat|push up
-105 glute bridge|dead bug
+105 dumbbell romanian deadlift|box incline push up
 120 goblet squat|trx row
 150 deadlift|dumbbell floor press
 150 bench press|dumbbell reverse lunge
@@ -111,7 +111,7 @@ strength:`120 air squat|push up
 120 hip thrust|dumbbell shoulder press|pallof press
 135 front squat|trx row|push up|dead bug
 120 kettlebell markløft|dumbbell floor press|box step up|band pull apart`,
-lift:`105 clean deadlift
+lift:`105 clean deadlift|clean pull
 90 medicine ball clean
 105 dumbbell hang clean
 105 kettlebell clean
@@ -132,13 +132,13 @@ endurance:`40 row
 45 jogging
 150 jogging
 35 single under
-45 jump rope
+22 row
 90 skierg
 60 bike erg|row
 120 row|bike erg
 45 jogging|step up
-45 row|dead bug
-40 bike erg|air squat`,
+90 bike erg|jogging
+60 row|jogging`,
 mobility:`35 ankle rocks|adductor rock back
 40 cat cow|child s pose
 45 90 90 hip switches|adductor rock back
@@ -154,21 +154,52 @@ mobility:`35 ankle rocks|adductor rock back
 45 ankle rocks|hip cars|low lunge|thread the needle|downward dog
 50 cat cow|adductor rock back|hip flexor stretch|open book|shoulder cars|child s pose`,
 circuit:`6 air squat|push up
-6 glute bridge|dead bug
+18 goblet squat|push up|row
 8 air squat|push up|sit up
 10 step up|box incline push up|dead bug
 10 goblet squat|trx row|plank
-12 glute bridge|push up|mountain climber
+15 dumbbell thruster|trx row|row
 12 medicine ball squat|trx chest press|dead bug
 12 dumbbell thruster|trx row|dead bug
 16 kettlebell markløft|push up|sit up
-15 air squat|push up|dead bug|mountain climber
+15 air squat|push up|dead bug|trx high row
 16 box step up|dumbbell floor press|bird dog
 18 goblet squat|push up|trx row|sit up
-20 glute bridge|box incline push up|side plank|row
+20 glute bridge|box incline push up|side plank|trx row
 20 step up|trx row|push up|dead bug`
 }
 const prepBank='35 cat cow|air squat|dead bug\n35 jogging|ankle rocks|glute bridge\n35 bike erg|cat cow|air squat'
+// Fixed prescriptions are offered only for a matching single session.
+const specials={
+ 'circuit-2':{name:'Triple Trouble',minutes:18,format:'EMOM',instruction:'Minutt 1 · 10 goblet squat. Minutt 2 · 8 armhevingar. Minutt 3 · 40 s roing. Kvil og byt i resten av minuttet. Reduser repetisjonane om du ikkje rekk bytet.'},
+ 'circuit-6':{name:'The Descender',minutes:15,format:'For Time',instruction:'21–15–9 thrusters og TRX-roing. Ro 250 m etter kvar runde, også den siste. Bruk lette manualar og del opp setta ved behov. Stopp ved 15 min.'},
+ 'endurance-8':{name:'The Pyramid',minutes:22,format:'Pyramide',instruction:'Ro 1–2–3–4–3–2–1 min med 1 min svært roleg roing mellom draga. Hald jamn fart på arbeidsdraga.'}
+}
+const pyramid=[1,2,3,4,3,2,1]
+function fixedCandidate(recipe,rows,req){
+ const spec=specials[recipe]
+ if(req.warmup||req.goals.length!==1||req.minutes!==spec.minutes||req.focus!=='all'||(req.level===0&&spec.format!=='Pyramide'))return null
+ const timing={format:spec.format}
+ let doses
+ if(spec.format==='EMOM'){
+  Object.assign(timing,{sets:6,emomIntervalSeconds:60,emomLayout:'rotate'})
+  doses=[{reps:10},{reps:8},{seconds:40}]
+ }else if(spec.format==='For Time'){
+  timing.rounds=1
+  doses=[{reps:'21-15-9'},{reps:'21-15-9'},{meters:250}]
+ }else doses=[{seconds:960}]
+ return {recipe,special:spec.name,goal:req.goals[0],minutes:spec.minutes,timing,slots:rows.map(x=>x.role),
+  items:rows.map((x,i)=>({...x,...doses[i],tip:spec.instruction})),tools:gearOf(rows),
+  value:145-24*rows.filter(x=>req.recentSet.has(x.key)).length}
+}
+function builderParts(parts){
+ return parts.flatMap(p=>{
+  if(p.timing.format==='Pyramide')return pyramid.map((minutes,i)=>({...p,minutes,title:'Rodrag '+(i+1)+' av 7',
+   timing:{format:'Eigen økt'},transition:i<6?60:0,items:[{...p.items[0],seconds:minutes*60}]}))
+  if(p.special&&p.timing.format==='For Time')return [{...p,items:[21,15,9].flatMap(reps=>p.items.map(x=>x.meters?x:{...x,reps}))}]
+  return [p]
+ })
+}
 function candidates({goal,minutes},pools,req){
  const byName=new Map(Object.entries(pools).filter(([k])=>k.startsWith(goal+':')).flatMap(([,rows])=>rows.map(x=>[x.key,x])))
  const list=[]
@@ -176,6 +207,15 @@ function candidates({goal,minutes},pools,req){
   const target=Number(line.split(' ')[0])
   const rows=line.slice(line.indexOf(' ')+1).split('|').map(k=>byName.get(k))
   if(rows.some(x=>!x))continue
+  const recipe=goal+'-'+(index+1)
+  if(specials[recipe]){
+   const fixed=fixedCandidate(recipe,rows,req)
+   if(fixed)list.push(fixed)
+   continue
+  }
+  if(goal==='mobility'&&minutes>rows.length*5)continue
+  if(goal==='strength'&&minutes>12&&index===0)continue
+  if(goal==='lift'&&index===1&&minutes>10)continue
   if(goal==='circuit'&&Math.abs(target-minutes)>9)continue
   const timing=clock(goal,minutes,rows.length,req.level,target)
   if(!timing)continue
@@ -202,6 +242,9 @@ function dosage(p,part,level){
  if(timing.format==='Intervall')return {seconds:timing.workSeconds,tip:(goal==='mobility'?'Roleg innanfor komfortabelt utslag. Byt side halvvegs ved behov.':goal==='prep'?'Start roleg.':'Hald jamt tempo.')+side}
  if(p.staticWork)return {seconds:[15,20,30][level],tip:'Kontrollert arbeid'+side}
  let reps=goal==='lift'?[1,2,2][level]:goal==='strength'?(p.role==='accessory'?[6,8,10]:[4,5,6])[level]:[6,8,10][level]
+ if(goal==='strength'&&/^(air squat|glute bridge|band pull apart)$/.test(p.key))reps=[8,10,12][level]
+ if(goal==='circuit'&&p.key==='bird dog')return {seconds:30,tip:'Hald kvar diagonal roleg. Veksle side.'}
+ if(goal==='circuit'&&p.key==='dumbbell thruster')reps=[4,6,8][level]
  if(p.alternating&&reps%2)reps++
  if(/chin up|pull up|^dips$|rollout/.test(p.key))reps=Math.min(4,reps)
  return {reps,tip:(p.alternating?'Til saman, likt på kvar side. ':'')+(goal==='lift'?'Lett teknikkvekt. Nullstill mellom løfta.':goal==='strength'?'Ha minst to gode repetisjonar att.':'Bruk ei belastning du kan kontrollere gjennom alle rundane.')}
@@ -235,9 +278,9 @@ function assess(part,rows,req){
 }
 const guidance={
  prep:'Varm opp roleg. Øv på første rørsle før du legg på vekt.',
- lift:'Teknikk først. Ta eitt sett per signal og kvil ut intervallet. Stopp ved sviktande teknikk.',
+ lift:'Varm opp med lette variantar av løftet. Teknikk først. Ta eitt sett per signal og kvil ut intervallet. Stopp ved sviktande teknikk.',
  strength:'Eitt sett per signal. Veksle i vist rekkjefølgje, kvil resten av intervallet.',
- endurance:'Hald eit tempo du kan gjenta i alle draga. Bruk pausane til å hente deg inn.',
+ endurance:'Hald jamn fart du kan gjenta, om lag 6–7 av 10 i innsats. Bruk pausane til å hente deg inn og byte utstyr.',
  circuit:'Så mange gode rundar du rekk. Ta pause når teknikken krev det.',
  mobility:'Arbeid roleg i eit komfortabelt utslag. Bruk pausane til å skifte stilling.'
 }
@@ -254,6 +297,7 @@ export function generate(pool,options={},rng=Math.random,previous=null,swap=null
  const attempts=choices.reduce((sum,list)=>sum+list.length,0)
  if(swap){
   const old=previous.parts[swap.part],used=new Set(previous.parts.flatMap(b=>b.items.map(x=>x.key)))
+  if(old.special)throw Error('Vel nytt forslag for å byte denne faste økta.')
   for(const p of pools[old.goal+':'+old.slots[swap.item]]||[]){
    if(used.has(p.key))continue
    const rows=old.items.map((x,i)=>i===swap.item?p:x)
@@ -286,38 +330,41 @@ export function generate(pool,options={},rng=Math.random,previous=null,swap=null
   join([],new Set())
  }
  if(!best)throw Error(swap?'Ingen andre øvingar passar i denne plassen med vala dine.':previous?'Ingen nye kombinasjonar med desse vala.':noMatch(lastFailure))
- const parts=best.parts.map((part,i)=>({...part,title:goals[part.goal]||'Oppvarming',instruction:guidance[part.goal],transition:i<best.parts.length-1?60:0}))
+ const parts=best.parts.map((part,i)=>({...part,title:part.special||goals[part.goal]||'Oppvarming',instruction:specials[part.recipe]?.instruction||guidance[part.goal],transition:i<best.parts.length-1?60:0}))
  const result={parts,minutes:req.minutes,level:req.level,valid,attempts,tools:gearOf(parts.flatMap(b=>b.items))}
  toBuilder(result)
  return result
 }
 export function describe(part){
  const t=part.timing
+ if(t.format==='Pyramide')return '7 drag · 16 min arbeid og 6 min aktiv pause'
+ if(t.format==='For Time')return '21–15–9 · tidsgrense 15 min'
  if(t.format==='EMOM')return t.sets+' sett per øving · '+Math.floor(t.emomIntervalSeconds/60)+':'+String(t.emomIntervalSeconds%60).padStart(2,'0')+' mellom startane'
  if(t.format==='Intervall')return t.rounds+' × '+part.items.length+' drag · '+t.workSeconds+' s arbeid / '+t.restSeconds+' s pause'
  return 'AMRAP · ca. '+Math.floor(part.lap/60)+':'+String(part.lap%60).padStart(2,'0')+' per runde'
 }
 export function rationale(part){
+ if(part.special)return {'Pyramide':'Lengda på draga varierer medan farten er jamn.','For Time':'Fallande repetisjonstal med fast rodistanse.','EMOM':'Veksle mellom bein, press og roing med fast start kvart minutt.'}[part.timing.format]
  const names=[...new Set(part.items.map(p=>roles[p.role]))].join(' · ')
  const info=part.goal==='mobility'?'Ulike rørsler får eigne tidsrom utan krav til repetisjonar.':part.goal==='lift'?'Korte sett gir tid til å nullstille mellom løfta.':part.goal==='endurance'?'Tidsstyrte drag gir same arbeidsperiode uavhengig av fart.':part.goal==='prep'?'Lett aktivitet før hovuddelen.':part.goal==='strength'?'Kvila er medrekna i tida mellom startane.':'Ulike rørslemønster fordeler arbeidet gjennom runden.'
  return names+'. '+info
 }
 export function toBuilder(result){
- const {parts,minutes,level}=result,composite=parts.length>1
+ const {minutes,level}=result,parts=builderParts(result.parts),composite=parts.length>1
  const blocks=parts.map((p,i)=>({id:String.fromCharCode(97+i),title:p.title,minutes:p.minutes,itemsCount:p.items.length,...p.timing,transitionMode:p.transition?'timed':'manual',transitionSeconds:p.transition,instructions:p.instruction,flowPurpose:p.goal==='prep'?'prep':'perform'}))
  const items=parts.flatMap((p,i)=>p.items.map(x=>{
   const instruction=x.tip+(x.gear.includes('/')?' '+gearLabels[x.tools[0]]+'.':'')
   const importLevels=Object.fromEntries(['rx','scaled','foundation'].map((name,j)=>{
-   const d=dosage(x,p,Math.min(level,2-j))
-   return [name,{sets:'',loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',reps:String(d.reps||''),durationSeconds:String(d.seconds||''),calories:'',distanceMeters:'',instruction}]
+   const d=p.special?x:dosage(x,p,Math.min(level,2-j))
+   return [name,{sets:'',loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',reps:String(d.reps||''),durationSeconds:String(d.seconds||''),calories:'',distanceMeters:String(d.meters||''),instruction}]
   }))
-  return {exercise:x.exercise,block_id:blocks[i].id,reps:x.reps||'',quantity:x.seconds?{unit:'s',value:x.seconds}:null,instruction,importLevels}
+  return {exercise:x.exercise,block_id:blocks[i].id,reps:x.reps||'',quantity:x.meters?{unit:'m',value:x.meters}:x.seconds?{unit:'s',value:x.seconds}:null,instruction,importLevels}
  }))
  const issue=validateCompositeBlocks(blocks,items,{minimumParts:1})
  if(issue)throw Error(issue)
  const t=parts[0].timing
  const duration=composite?compositeTotalSeconds(blocks):t.format==='Intervall'?fixedIntervalSummary({...t,exerciseCount:items.length})?.totalSeconds:blocks[0].minutes*60
  if(duration!==minutes*60)throw Error('Økta passar ikkje tidsramma.')
- const title=parts.filter(p=>p.goal!=='prep').map(p=>p.title).join(' + ')
- return {impuls:true,name:title+' · '+minutes+' min',minutes,format:composite?COMPOSITE_FORMAT:t.format,blocks:composite?blocks:[],items,rounds:composite?1:t.rounds||1,fixedTiming:!composite&&t.format==='Intervall'?t:null,emomIntervalSeconds:!composite?t.emomIntervalSeconds:null,stimulus:title+' · '+levels[level],notes:parts.map(p=>p.title+' · '+describe(p)+'. '+p.instruction).join('\n')}
+ const title=result.parts.filter(p=>p.goal!=='prep').map(p=>p.title).join(' + ')
+ return {impuls:true,name:title+' · '+minutes+' min',minutes,format:composite?COMPOSITE_FORMAT:t.format,blocks:composite?blocks:[],items,rounds:composite?1:t.rounds||1,fixedTiming:!composite&&t.format==='Intervall'?t:null,emomIntervalSeconds:!composite?t.emomIntervalSeconds:null,stimulus:title+' · '+levels[level],notes:result.parts.map(p=>p.title+' · '+describe(p)+'. '+p.instruction).join('\n')}
 }
