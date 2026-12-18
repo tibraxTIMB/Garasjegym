@@ -1,0 +1,246 @@
+import {goals,gearLabels,garage,roles} from './impulsProfiles.js'
+import {canonicalMuscleName} from './exerciseMuscleProfiles.js'
+import {documentedExerciseRows,historyAnatomyExercises} from './anatomicalIntelligence.js'
+import {COMPOSITE_FORMAT,compositeTotalSeconds,validateCompositeBlocks} from './compositeWod.js'
+import {fixedIntervalSummary} from './wodFormatAdvisor.js'
+
+export const levels=['Foundation','Scaled','RX']
+const order=['lift','strength','endurance','circuit','mobility']
+const minimum={prep:3,lift:5,strength:5,endurance:4,circuit:4,mobility:3}
+const patterns={
+ strength:[['knee','pull','push','core'],['hinge','push','knee','accessory'],['pull','knee','push','carry'],['push','hinge','pull','core'],['knee','push','core','pull'],['push','pull','core','accessory'],['hinge','knee','core','accessory'],['pull','push','accessory','core'],['core','hinge','push','accessory']],
+ circuit:[['knee','push','pull','cardio'],['hinge','push','core','cardio'],['combo','pull','core','cardio'],['pull','knee','core','push'],['knee','core','push','cardio'],['push','pull','core','cardio'],['hinge','push','carry','core'],['push','core','knee','cardio'],['knee','carry','push','core'],['knee','push','core','hinge']],
+ endurance:[['cardio','cardio','cardio'],['cardio','knee','cardio'],['cardio','core','cardio']],
+ mobility:[['mob','mob','mob','mob','mob','mob']],prep:[['mob','knee','core'],['cardio','mob','hinge'],['mob','core','knee']],lift:[['tech','tech','tech']]
+}
+const sample=(list,rng)=>list[Math.floor(rng()*list.length)]
+const overlap=(a,b)=>a.filter(k=>b.includes(k)).length
+const gearOf=rows=>[...new Set(rows.flatMap(x=>x.tools).filter(x=>x!=='body'))]
+const focusMatch=(p,focus)=>!focus||focus==='all'||p.regions.includes(focus)
+export function recentKeys(logs,now=new Date()){
+ return [...new Set(documentedExerciseRows(historyAnatomyExercises(logs,7,now)).map(r=>canonicalMuscleName(r.exerciseName)))]
+}
+function schedule(req){
+ const list=order.filter(k=>req.goals.includes(k))
+ if(!list.length)throw Error('Vel minst eitt treningsmål.')
+ if(!Number.isInteger(req.minutes)||req.minutes<5||req.minutes>60)throw Error('Vel mellom 5 og 60 heile minutt.')
+ if(req.warmup)list.unshift('prep')
+ const needed=list.reduce((s,g)=>s+minimum[g],list.length-1)
+ if(req.minutes<needed)throw Error('Vel minst '+needed+' minutt eller færre mål. Det er sett av eitt minutt til kvart byte.')
+ // Long sessions use multiple shorter blocks with a timed change, not a single long AMRAP.
+ const limit={lift:20,strength:30,circuit:22,mobility:30,endurance:60}
+ while(list.reduce((s,g)=>s+(g==='prep'?7:limit[g]),list.length-1)<req.minutes){
+  const pos=list.findIndex(g=>g!=='prep')
+  list.splice(pos,0,list[pos])
+ }
+ const parts=list.map(g=>({goal:g,minutes:minimum[g]}))
+ const caps={prep:7,...limit}
+ for(let i=list.reduce((s,g)=>s+minimum[g],list.length-1);i<req.minutes;i++){
+  const target=parts.filter(x=>x.minutes<caps[x.goal]).sort((a,b)=>a.minutes/minimum[a.goal]-b.minutes/minimum[b.goal])[0]
+  if(!target)throw Error('Vel kortare tid eller kombiner med eit anna mål. Maks for dette valet er '+(i)+' minutt.')
+  target.minutes++
+ }
+ return parts
+}
+function poolsFor(pool,req){
+ const pools={},excluded=new Set((req.exclude||[]).map(canonicalMuscleName))
+ for(const p of pool){
+  if(excluded.has(p.key)||p.level>req.level)continue
+  const tools=p.gear.split('/').map(g=>g.split('+')).find(group=>group.every(k=>req.gear.includes(k)))
+  if(!tools)continue
+  const base={...p,tools}
+  for(const goal of ['prep',...req.goals]){
+   if(!patterns[goal]?.some(t=>t.includes(p.role)))continue
+   if(goal==='prep'&&(p.level||tools.some(k=>!['body','wall','band','bike','row','rope','box'].includes(k))||/burpee|crawl|climber|lunge/.test(p.key)))continue
+   if(goal==='strength'&&/balance|lateral walk/.test(p.key))continue
+   if(goal==='circuit'&&(p.level===2||tools.some(k=>['rack','bar','ez','landmine'].includes(k))||/swing|dips$|pull up|hang|jump|figure 8|overhead/.test(p.key)))continue
+   if(goal==='endurance'&&(!['cardio'].includes(p.role)&&(!['body','box'].includes(tools[0])||!/air squat|step up|glute bridge|dead bug/.test(p.key))||/burpee|bear crawl|climber/.test(p.key)))continue
+   if(goal==='lift'&&!/clean|snatch|jerk|overhead squat|high pull/.test(p.key))continue
+   if(goal==='strength'&&p.role==='core'&&req.focus==='all'&&/pilates|ityw|hanging|knee tuck/.test(p.key))continue
+   if(goal==='circuit'&&/pilates|rollout|ityw|l sit|figure 8|swing|halo|around the world|squat hold/.test(p.key))continue
+   ;(pools[goal+':'+p.role]??=[]).push(base)
+  }
+ }
+ return pools
+}
+// Integer work and rest slots, including the builder's omission of the very last rest.
+const clockCache=new Map()
+function clock(goal,minutes,count,level){
+ const id=[goal,minutes,count,level].join('/')
+ if(clockCache.has(id))return clockCache.get(id)
+ const total=minutes*60
+ let best=null,cost=Infinity
+ if(goal==='circuit')best={format:'AMRAP'}
+ else if(goal==='strength'||goal==='lift'){
+  const ideal=goal==='strength'?120:105
+  for(let sets=2;sets<=(goal==='lift'?8:5);sets++){
+   const every=total/(count*sets)
+   if(!Number.isInteger(every)||every<75||every>210)continue
+   const diff=Math.abs(every-ideal)
+   if(diff<cost){cost=diff;best={format:'EMOM',emomIntervalSeconds:every,emomLayout:'rotate',sets}}
+  }
+ }else{
+  const endurance=goal==='endurance',target=endurance?(minutes>=20?150:60):goal==='prep'?35:45
+  for(let rounds=1;rounds<=30;rounds++){
+   const n=rounds*count
+   if(n<2)continue
+   for(let rest=10;rest<=(endurance?90:25);rest++){
+    const work=(total-rest*(n-1))/n
+    if(!Number.isInteger(work)||work<(endurance?30:20)||work>(endurance?300:75))continue
+    const diff=(work%5?8:0)+(rest%5?8:0)+Math.abs(work-target)+Math.abs(rest-(endurance?work*(level===0?.65:.35):15))*1.5
+    if(diff<cost){cost=diff;best={format:'Intervall',rounds,workSeconds:work,restSeconds:rest}}
+   }
+  }
+ }
+ clockCache.set(id,best)
+ return best
+}
+function templates({goal,minutes},pools,req){
+ const list=[],counts=goal==='strength'?[1,2,3,4]:goal==='lift'?[1,2]:goal==='circuit'?[3,4,2]:goal==='mobility'?[3,4,5,6,2]:goal==='prep'?[2,3]:[1,2,3]
+ const seen=new Set()
+ for(const t of patterns[goal])for(const count of counts){
+  const slots=t.slice(0,count),key=slots.join('/')
+  if(seen.has(key)||slots.length!==count||!slots.every(r=>pools[goal+':'+r]?.length))continue
+  if(goal==='strength'&&count===1&&slots[0]==='core'&&req.focus!=='core')continue
+  if(goal==='circuit'&&count<3&&minutes>10)continue
+  const timing=clock(goal,minutes,count,req.level)
+  if(!timing)continue
+  seen.add(key);list.push({goal,minutes,slots,timing})
+ }
+ return list
+}
+function compatible(rows,p,goal){
+ if(rows.some(x=>x.key===p.key))return false
+ if(goal==='lift')return rows.every(x=>x.family===p.family&&x.gear===p.gear&&x.level<=p.level)
+ if(goal==='mobility')return !rows.some(x=>x.muscles.length&&x.muscles.every(m=>p.muscles.includes(m))&&x.muscles.length===p.muscles.length)
+ if(rows.some(x=>x.grip&&p.grip))return false
+ if(rows.some(x=>x.tools.includes('bar')&&p.tools.includes('bar')))return false
+ if(goal==='circuit'&&rows.some(x=>overlap(x.muscles,p.muscles)>=2))return false
+ return gearOf([...rows,p]).length<=(goal==='circuit'?3:5)
+}
+function dosage(p,part,level){
+ const {goal,timing}=part
+ const side=p.alternating&&goal!=='mobility'?' · byt side halvvegs':''
+ if(timing.format==='Intervall')return {seconds:timing.workSeconds,tip:(goal==='mobility'?'Roleg innanfor komfortabelt utslag. Byt side halvvegs ved behov.':goal==='prep'?'Start roleg.':'Hald jamt tempo.')+side}
+ if(p.staticWork)return {seconds:[15,20,30][level],tip:'Kontrollert arbeid'+side}
+ let reps=goal==='lift'?[1,2,2][level]:goal==='strength'?(p.role==='accessory'?[6,8,10]:[4,5,6])[level]:[6,8,10][level]
+ if(p.alternating&&reps%2)reps++
+ if(/chin up|pull up|^dips$|rollout/.test(p.key))reps=Math.min(4,reps)
+ return {reps,tip:(p.alternating?'Til saman, likt på kvar side. ':'')+(goal==='lift'?'Lett teknikkvekt. Nullstill mellom løfta.':goal==='strength'?'Ha minst to gode repetisjonar att.':'Bruk ei belastning du kan kontrollere gjennom alle rundane.')}
+}
+function assess(part,rows,req){
+ const {goal,minutes,timing}=part
+ if(!rows.length||rows.some((x,i)=>!compatible(rows.slice(0,i),x,goal)))return null
+ if(goal==='strength'&&rows.length===1&&/scapular|lateral walk|single leg balance/.test(rows[0].key))return null
+ const focused=rows.filter(x=>focusMatch(x,req.focus)).length
+ if(goal!=='prep'&&req.focus!=='all'&&focused<Math.ceil(rows.length/2))return null
+ const items=rows.map(p=>({...p,...dosage(p,part,req.level)}))
+ const seconds=items.map(p=>p.seconds||p.tempo*p.reps)
+ const changes=items.map((x,i)=>x.gear===items[(i+1)%items.length].gear?4:8)
+ if(timing.format==='EMOM'&&seconds.some((s,i)=>s+changes[i]+35>timing.emomIntervalSeconds))return null
+ const lap=seconds.reduce((s,x,i)=>s+x+changes[i],0)
+ if(goal==='circuit'&&(lap>minutes*30||minutes*60/lap>14))return null
+ if(goal==='endurance'&&rows.some(x=>x.role!=='cardio')&&timing.workSeconds>60)return null
+ if(goal==='endurance'&&rows.some(x=>x.gear==='rope')&&timing.workSeconds>90)return null
+ const repeats=rows.filter(x=>req.recentSet.has(x.key)).length
+ const redundant=rows.reduce((sum,x,i)=>sum+rows.slice(0,i).reduce((v,y)=>v+overlap(x.muscles,y.muscles),0),0)
+ const ideal=goal==='strength'?Math.min(4,Math.max(1,Math.round(minutes/7))):goal==='lift'?(minutes>12?2:1):goal==='circuit'?(minutes>=15?4:3):goal==='mobility'?Math.min(6,minutes):goal==='prep'?2:1
+ const diverse=new Set(rows.flatMap(p=>p.regions)).size
+ const mainLift=rows.some(p=>/squat|deadlift|markløft|press|pull up|chin up|lunge|row|push up|dips$|hip thrust/.test(p.key))
+ const value=100-(goal==='strength'&&!mainLift&&req.focus==='all'?5:0)-(goal==='lift'&&!rows[0].tools.includes('bar')?4:0)-
+ (timing.format==='EMOM'?Math.abs(timing.emomIntervalSeconds-120)/10:0)-
+ (goal==='strength'&&rows.length===1&&minutes>=9?8:0)-
+ (goal==='endurance'&&rows.length===1&&['bike','row','ski'].includes(rows[0].gear)?-3:0)-7*Math.abs(ideal-rows.length)-3*redundant-1.2*gearOf(rows).length-14*repeats+
+ (req.focus==='all'?diverse*3:focused*6)-rows.filter(p=>p.level>req.level).length*100-
+ (goal==='strength'&&rows[0].role==='core'?7:0)-(goal==='endurance'&&rows.some(x=>x.role!=='cardio')?7:0)
+ return {...part,items,value,lap,tools:gearOf(rows)}
+}
+const guidance={
+ prep:'Varm opp roleg. Øv på første rørsle før du legg på vekt.',
+ lift:'Teknikk først. Ta eitt sett per signal og kvil ut intervallet. Stopp ved sviktande teknikk.',
+ strength:'Eitt sett per signal. Veksle i vist rekkjefølgje, kvil resten av intervallet.',
+ endurance:'Hald eit tempo du kan gjenta i alle draga. Bruk pausane til å hente deg inn.',
+ circuit:'Så mange gode rundar du rekk. Ta pause når teknikken krev det.',
+ mobility:'Arbeid roleg i eit komfortabelt utslag. Bruk pausane til å skifte stilling.'
+}
+export function generate(pool,options={},rng=Math.random,previous=null,swap=null){
+ const req={goals:['circuit'],minutes:15,level:1,gear:garage,focus:'all',...options}
+ req.recentSet=new Set([...(req.recent||[]),...(swap?[]:previous?.parts.flatMap(b=>b.items.map(x=>x.key))||[])])
+ if(req.goals.includes('lift')&&req.level===0)throw Error('Vektløfting krev innøvd teknikk. Vel styrke på Foundation, eller Scaled om du kjenner løfta.')
+ if(!Number.isInteger(req.level)||!levels[req.level])throw Error('Vel eit nivå.')
+ const plan=schedule(req),pools=poolsFor(pool,req)
+ const choices=plan.map(part=>templates(part,pools,req))
+ const noMatch=g=>'Ingen god kombinasjon for '+(goals[g]||'oppvarming').toLowerCase()+'. Prøv anna utstyr, tid eller fokus.'
+ choices.forEach((list,i)=>{if(!list.length)throw Error(noMatch(plan[i].goal))})
+ let best=null,valid=0,lastFailure=''
+ const attempts=128
+ for(let i=0;i<attempts;i++){
+  const parts=[],used=new Set()
+  let score=0
+  for(let j=0;j<plan.length;j++){
+   const old=previous?.parts[j],t=swap?old:sample(choices[j],rng),rows=[]
+   for(let k=0;k<t.slots.length;k++){
+    const bucket=pools[t.goal+':'+t.slots[k]],locked=swap&&(swap.part!==j||swap.item!==k)
+    let chosen=locked?old.items[k]:null
+    if(!locked){
+     const start=Math.floor(rng()*bucket.length)
+     for(let n=0;n<bucket.length;n++){
+      const p=bucket[(start+n)%bucket.length]
+      if(j&&t.goal==='lift'&&parts[j-1].goal==='lift'&&p.family!==parts[j-1].items[0].family)continue
+      if(used.has(p.key)||swap&&previous.parts.some(b=>b.items.some(x=>x.key===p.key))||!compatible(rows,p,t.goal))continue
+      chosen=p;break
+     }
+    }
+    if(!chosen||used.has(chosen.key))break
+    rows.push(chosen);used.add(chosen.key)
+   }
+   const part=rows.length===t.slots.length&&assess(t,rows,req)
+   if(!part){lastFailure=t.goal;break}
+   if(j&&parts[j-1].goal==='lift'&&t.goal==='lift'&&parts[j-1].items[0].family!==rows[0].family){lastFailure=t.goal;break}
+   if(j&&parts[j-1].goal!=='prep'&&t.goal!=='mobility'){
+    const prior=parts[j-1].items
+    score-=rows.reduce((sum,p)=>sum+prior.reduce((s,q)=>s+overlap(p.muscles,q.muscles)*3,0),0)
+   }
+   score+=part.value+rng()*12;parts.push(part)
+  }
+  if(parts.length!==plan.length)continue
+  if(!swap&&previous&&parts.every((b,j)=>b.items.every(x=>previous.parts[j]?.items.some(y=>y.key===x.key))&&b.items.length===previous.parts[j]?.items.length))continue
+  valid++
+  if(!best||score>best.score)best={parts,score}
+ }
+ if(!best)throw Error(swap?'Ingen andre øvingar passar i denne plassen med vala dine.':previous?'Ingen nye kombinasjonar med desse vala.':noMatch(lastFailure))
+ const parts=best.parts.map((part,i)=>({...part,title:goals[part.goal]||'Oppvarming',instruction:guidance[part.goal],transition:i<best.parts.length-1?60:0}))
+ const result={parts,minutes:req.minutes,level:req.level,valid,attempts,tools:gearOf(parts.flatMap(b=>b.items))}
+ toBuilder(result)
+ return result
+}
+export function describe(part){
+ const t=part.timing
+ if(t.format==='EMOM')return t.sets+' sett per øving · '+Math.floor(t.emomIntervalSeconds/60)+':'+String(t.emomIntervalSeconds%60).padStart(2,'0')+' mellom startane'
+ if(t.format==='Intervall')return t.rounds+' × '+part.items.length+' drag · '+t.workSeconds+' s arbeid / '+t.restSeconds+' s pause'
+ return 'AMRAP · ca. '+Math.floor(part.lap/60)+':'+String(part.lap%60).padStart(2,'0')+' per runde'
+}
+export function rationale(part){
+ const names=[...new Set(part.items.map(p=>roles[p.role]))].join(' · ')
+ const info=part.goal==='mobility'?'Ulike rørsler får eigne tidsrom utan krav til repetisjonar.':part.goal==='lift'?'Korte sett gir tid til å nullstille mellom løfta.':part.goal==='endurance'?'Tidsstyrte drag gir same arbeidsperiode uavhengig av fart.':part.goal==='prep'?'Lett aktivitet før hovuddelen.':part.goal==='strength'?'Kvila er medrekna i tida mellom startane.':'Ulike rørslemønster fordeler arbeidet gjennom runden.'
+ return names+'. '+info
+}
+export function toBuilder(result){
+ const {parts,minutes,level}=result,composite=parts.length>1
+ const blocks=parts.map((p,i)=>({id:String.fromCharCode(97+i),title:p.title,minutes:p.minutes,itemsCount:p.items.length,...p.timing,transitionMode:p.transition?'timed':'manual',transitionSeconds:p.transition,instructions:p.instruction,flowPurpose:p.goal==='prep'?'prep':'perform'}))
+ const items=parts.flatMap((p,i)=>p.items.map(x=>{
+  const instruction=x.tip+(x.gear.includes('/')?' '+gearLabels[x.tools[0]]+'.':'')
+  const importLevels=Object.fromEntries(['rx','scaled','foundation'].map((name,j)=>{
+   const d=dosage(x,p,Math.min(level,2-j))
+   return [name,{sets:'',loadMode:'none',loadKg:'',loadKgMen:'',loadKgWomen:'',percent1rm:'',rir:'',rirRange:'',reps:String(d.reps||''),durationSeconds:String(d.seconds||''),calories:'',distanceMeters:'',instruction}]
+  }))
+  return {exercise:x.exercise,block_id:blocks[i].id,reps:x.reps||'',quantity:x.seconds?{unit:'s',value:x.seconds}:null,instruction,importLevels}
+ }))
+ const issue=validateCompositeBlocks(blocks,items,{minimumParts:1})
+ if(issue)throw Error(issue)
+ const t=parts[0].timing
+ const duration=composite?compositeTotalSeconds(blocks):t.format==='Intervall'?fixedIntervalSummary({...t,exerciseCount:items.length})?.totalSeconds:blocks[0].minutes*60
+ if(duration!==minutes*60)throw Error('Økta passar ikkje tidsramma.')
+ const title=parts.filter(p=>p.goal!=='prep').map(p=>p.title).join(' + ')
+ return {impuls:true,name:title+' · '+minutes+' min',minutes,format:composite?COMPOSITE_FORMAT:t.format,blocks:composite?blocks:[],items,rounds:composite?1:t.rounds||1,fixedTiming:!composite&&t.format==='Intervall'?t:null,emomIntervalSeconds:!composite?t.emomIntervalSeconds:null,stimulus:title+' · '+levels[level],notes:parts.map(p=>p.title+' · '+describe(p)+'. '+p.instruction).join('\n')}
+}

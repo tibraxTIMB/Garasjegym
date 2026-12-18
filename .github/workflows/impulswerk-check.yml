@@ -1,0 +1,39 @@
+name: HurtigWOD · isolerte testar
+on:
+  pull_request:
+    paths:
+      - 'v2/src/lib/impuls*.js'
+      - 'v2/src/components/impuls*'
+      - 'v2/src/components/ImpulsButton.jsx'
+      - 'v2/scripts/impulswerk*'
+      - '.github/workflows/impulswerk-check.yml'
+permissions:
+  contents: read
+jobs:
+  generator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: pip install playwright==1.56.0 && python -m playwright install chromium
+      - run: python scripts/impulswerk-browser.py
+      - name: WOD-bibliotek til byggjar med isolert testkatalog
+        run: |
+          npm run help:demo > /tmp/impuls-demo.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          python scripts/impulswerk-integration.py || { tail -40 /tmp/impuls-demo.log; exit 1; }
+      - run: node scripts/impulswerk.test.mjs
