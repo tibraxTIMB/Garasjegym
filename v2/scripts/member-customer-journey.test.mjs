@@ -52,7 +52,7 @@ test('the Trenaren tab and group timetable lead to a genuine PT enquiry without 
   assert.match(nav,/return 'PT'/)
   assert.match(nav,/pt-studio/)
   assert.doesNotMatch(home,/onContactPT/)
-  assert.match(home,/onSchedule&&staffSection/)
+  assert.ok(home.includes("tile('Gruppetimar',Users,onSchedule)")&&!home.includes('onSchedule&&staffSection'))
   assert.match(app,/staffSection=\{showCoachHome\?/)
   assert.match(schedule, /Spør om PT/)
   assert.match(studio, /<PTInquiry profile=\{profile\}/)
@@ -138,7 +138,7 @@ test('withdrawal preserves results and appointments',()=>{
 })
 test('customer home promotes next training and provides preparation',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'),plan=src('../src/components/MyTraining.jsx')
- assert.ok(home.indexOf('{workouts||')<home.indexOf('{rank&&')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
+ assert.ok(home.indexOf('{workouts||')<home.indexOf('rank?.level')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
  assert.match(plan,/aria-label="Neste tildelte WOD"/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}/)
 })
@@ -191,13 +191,13 @@ test('MEISTERKLASSE home has one local resume entry and keeps other actions acce
  assert.ok(app.indexOf("active!=='trening'&&localSessionOpen")<app.indexOf('<CoachHomePreparation actorId'))
  assert.match(app,/secondary=\{!compact&&\(localSessionOpen\|\|!!ownedSynchron\)\}/)
  assert.match(daily,/secondary\?" gg-daily-secondary":""/)
- assert.ok(home.indexOf('{workouts||')<home.indexOf('{rank&&')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
+ assert.ok(home.indexOf('{workouts||')<home.indexOf('rank?.level')&&home.indexOf('{workouts||')<home.indexOf('{staffSection}'))
  assert.match(home,/compact\?cloneElement/)
  assert.match(plan,/<PTPreparation session=\{nextSession\}\/>/)
  assert.match(home,/onClick=\{onPlan\}/)
  assert.match(home,/onClick=\{onPR\}/)
- assert.match(home,/onClick=\{onManual\}/)
- assert.doesNotMatch(home,/onClick=\{on(?:Wod|ContactPT)\}/);assert.ok(home.indexOf('onClick={onFree}')<home.indexOf('{staffSection}'));assert.match(home,/onSchedule&&staffSection/)
+ assert.ok(home.includes("tile('Etterregistrer',ClipboardList,onManual)"))
+ assert.doesNotMatch(home,/onContactPT/);for(const action of ['onWod','onFree'])assert.ok(home.slice(home.indexOf('{workouts||'),home.indexOf('{staffSection}')).includes(','+action+')'))
 })
 
 test('ORDNUNGSWERK: settings and results have distinct roots and settings bypass history loading',()=>{
@@ -300,13 +300,14 @@ test('reference deck uses the App lazy compact element and verified history with
 })
 
 
-test('home opens on training and separates planning and status from direct shortcuts',()=>{
+test('home shows training and status without a tab or disclosure',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx')
- assert.match(home,/useState\('today'\)/)
- assert.match(home,/aria-pressed=\{view===id\}/)
- assert.match(home,/view==='today'[\s\S]*onClick=\{onManual\}[\s\S]*onClick=\{onHelp\}[\s\S]*view==='plan'[\s\S]*\{staffSection\}[\s\S]*view==='status'[\s\S]*\{rank&&/)
- assert.doesNotMatch(home,/<details|<summary/)
- assert.equal(home.split('onClick={onManual}').length,2)
+ assert.doesNotMatch(home,/setView|gg-start-switch/)
+ const visible=home.slice(home.indexOf('{workouts||'),home.indexOf('<details'))
+ for(const key of ['onManual','onSchedule','onPlan','onOpenLog','onFree','onWod','onNewWod','onDrafts','onStudio','onAdmin'])assert.equal(visible.split(','+key+')').length,2,key)
+ assert.ok(visible.includes('rank?.level')&&visible.includes('week?.completed'))
+ assert.ok(home.slice(home.indexOf('<details')).includes('onClick={onHelp}'))
+ assert.equal(home.split(',onManual)').length,2)
 })
 
  test('SIGNATURE role-specific bottom navigation reaches actual log and preserves training actions',()=>{

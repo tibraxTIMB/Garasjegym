@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.js'
 import { isStaff } from '../lib/auth.js'
 import Notifications from './Notifications.jsx'
 import {useFlowConfirm,FlowConfirmDialog} from './FlowEntry.jsx'
+import PlatformStudio from './PlatformStudio.jsx'
 import WodPicker from './WodPicker.jsx'
 import { getGroupClassLiveTimer, groupClassElapsed, getComposedAmrapClock, nextComposedAmrapPatch } from '../lib/groupClassLiveTimer.js'
 import { validateClassCapacity,openGymDraft } from '../lib/classCapacity.js'
@@ -56,8 +57,31 @@ async function fetchLiveSessions() {
   return result
 }
 
+// Store only anonymous attendance in the existing class notes. Capacity in the DB is bookable seats.
+const guestLine=/(?:^|\n)GG gjesteplassar: ([x?–]{1,99})$/
+function guestState(notes=''){
+  const raw=notes||''
+  return {notes:raw.replace(guestLine,''),marks:raw.match(guestLine)?.[1]||''}
+}
+function packGuests(notes,marks){
+  if(guestLine.test(notes||''))throw Error('Den siste linja er reservert for gjesteplassar.')
+  return [notes,marks?'GG gjesteplassar: '+marks:''].filter(Boolean).join('\n')
+}
+function seats(total,count,previous=''){
+  const n=Number(count)
+  if(!Number.isInteger(n)||n<0||n>=Number(total)||Number(total)>100)throw Error('Vel 0–99 gjester og minst éin medlemsplass. Maks 100 totalt.')
+  if(/[x–]/.test(previous.slice(n)))throw Error('Nullstill oppmøtet for gjesteplassane du vil fjerna først.')
+  return {capacity:Number(total)-n,marks:previous.slice(0,n).padEnd(n,'?')}
+}
+function GuestSeats({total,count,change}){
+  return <label>Reserverte gjesteplassar<input type="number" min="0" max={Math.max(0,Number(total)-1)} value={count} onChange={e=>change(e.target.value)}/>
+    <small>{Number(total)>Number(count)?(Number(total)-Number(count))+' medlemsplassar + '+Number(count)+' gjester':'Set av minst éin medlemsplass'}</small></label>
+}
 export default function Booking({ profile, onLogResult, onOpenWod, initialClassId=null, onInitialClassConsumed=()=>{} }) {
   const [classes,setClasses]=useState([]),[attendance,setAttendance]=useState([])
+  const [mineOnly,setMineOnly]=useState(false)
+  const [ownScores,setOwnScores]=useState(null)
+  const [checkScores,setCheckScores]=useState(0)
   const [mine,setMine]=useState([])
   const [bookingAvailability,setBookingAvailability]=useState({mine:false,attendance:false})
   const [loading,setLoading]=useState(true)
@@ -70,6 +94,8 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   const [type,setType]=useState('Gruppetime')
   const [startsAt,setStartsAt]=useState('')
   const [duration,setDuration]=useState('60')
+  const [guestCount,setGuestCount]=useState('0')
+  const [studio,setStudio]=useState(null)
   const [capacity,setCapacity]=useState('8')
   const [description,setDescription]=useState('')
   const [instructorId,setInstructorId]=useState('')
@@ -210,18 +236,49 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   },[staff,liveSessionIds])
   useEffect(()=>{const clock=setInterval(()=>setClockNow(Date.now()),1000);const refresh=setInterval(async()=>{const {data,error:e}=await fetchLiveSessions();if(!e)setLiveSessions(data||[])},5000);return()=>{clearInterval(clock);clearInterval(refresh)}},[])
 
+  const mySessions=liveSessions.filter(s=>classes.some(c=>c.id===s.class_id)&&mine.some(b=>b.class_id===s.class_id&&b.status==='confirmed')).map(s=>s.id).sort().join(',')
+  useEffect(()=>{
+    if(staff||!profile?.id||!mySessions)return
+    let stale=false
+    const ids=mySessions.split(',')
+    const key=profile.id+':'+mySessions
+    setOwnScores(null)
+    Promise.all([
+      supabase.from('workout_logs').select('class_live_session_id,source_wod_id').eq('member_id',profile.id).in('class_live_session_id',ids),
+      supabase.from('class_session_wod_completions').select('session_id,wod_id').eq('member_id',profile.id).in('session_id',ids)
+    ]).then(([logs,done])=>{
+      if(stale)return
+      const saved=new Set([...(logs.data||[]).map(r=>r.class_live_session_id+':'+r.source_wod_id),...(done.data||[]).map(r=>r.session_id+':'+r.wod_id)])
+      setOwnScores({key,saved,failed:!!(logs.error||done.error)})
+    }).catch(()=>{if(!stale)setOwnScores({key,saved:new Set(),failed:true})})
+    return()=>{stale=true}
+  },[staff,profile?.id,mySessions,checkScores])
+  function resultButtons(item,session,booking){
+    if(staff||!session||item.cancelled_at||!bookingAvailability.mine||booking?.status!=='confirmed'||!getLiveWodIds(session).length)return null
+    const scores=ownScores?.key===profile.id+':'+mySessions?ownScores:null
+    if(!scores)return <small role="status">Sjekkar eigne resultat …</small>
+    return <div className="live-wod-result-actions" onClick={e=>e.stopPropagation()}>
+      <b>Mine resultat</b>
+      {scores.failed&&<button type="button" className="secondary-button" onClick={()=>setCheckScores(n=>n+1)}>Ufullstendig historikk · prøv igjen</button>}
+      {getLiveWodIds(session).map((id,index)=>{
+        const wod=wods.find(w=>w.id===id),saved=scores.saved.has(session.id+':'+id)
+        const label=saved?'✓ Registrert':wod?.category==='warmup'?'Opne oppvarming':'Registrer resultat'
+        return <button type="button" className="secondary-button" key={id} disabled={saved||!wod||!onLogResult} onClick={()=>onLogResult(id,session.id,session.started_at||item.starts_at)}>{index+1}. {wod?.name||'WOD ikkje tilgjengeleg'} · {label}</button>
+      })}
+    </div>
+  }
   async function book(item){
-    if(!bookingAvailability.mine||!beginAction(item.id))return
+    if(!bookingAvailability.mine||item.cancelled_at||!item.published||Date.parse(item.starts_at)<=Date.now()||!beginAction(item.id))return
     setBookingFeedback(null)
     try{
       const {data,error:e}=await supabase.rpc('book_class',{p_class_id:item.id})
       if(e)throw e
       const booking=Array.isArray(data)?data[0]:data
-      setNotice(booking?.booking_status==='waitlist'
-        ? 'Gruppetimen er full. Du står no på venteliste og får automatisk plass dersom nokon melder seg av.'
-        : 'Du er påmeld. Påmeldinga er lagra.')
-      await load()
-    }catch(e){setError(e.message||'Kunne ikkje melda deg på.')}
+      await load(true)
+      const status=booking?.booking_status||booking?.status
+      const notice=status==='waitlist'?'Du står på venteliste. Du får plass automatisk om nokon melder seg av.':status==='pending'?'Påmeldinga ventar på stadfesting.':status==='confirmed'?'Du er påmeld.':'Sjekk påmeldingsstatus på timekortet.'
+      setBookingFeedback({classId:item.id,notice:item.title+' · '+notice})
+    }catch(e){setBookingFeedback({classId:item.id,error:e.message||'Kunne ikkje melda deg på.'})}
     finally{endAction()}
   }
   async function cancel(item){
@@ -229,6 +286,10 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     if(!bookingAvailability.mine||!booking||!beginAction(item.id))return
     setBookingFeedback(null)
     try{
+      if(Date.parse(item.starts_at)<=Date.now())throw Error('Timen har starta. Kontakt instruktøren.')
+      const waiting=booking.status==='waitlist'
+      if(!await confirmation.ask({title:waiting?'Forlata ventelista?':'Melda deg av?',message:item.title+' · '+new Date(item.starts_at).toLocaleString('nn-NO'),confirmLabel:waiting?'Forlat ventelista':'Meld meg av',danger:true}))return
+      if(Date.parse(item.starts_at)<=Date.now())throw Error('Timen har starta. Kontakt instruktøren.')
       const {data:rows,error:e}=await supabase.from('class_bookings').update({status:'cancelled'})
         .eq('id',booking.id).eq('class_id',item.id).in('status',['confirmed','pending','waitlist'])
         .select('id,status')
@@ -244,12 +305,12 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   function resetCreateDraft(){
     setTitle('');setType('Gruppetime');setStartsAt('');setDuration('60');setCapacity('8')
     setDescription('');setInstructorId('');setPublishOnCreate(true)
-    setPrepText('');setMainText('');setFinishText('');setCoachNotes('')
+    setGuestCount("0");setPrepText('');setMainText('');setFinishText('');setCoachNotes('')
     setCreateWodIds([]);setCreateStep(1);setShowCreate(false);setQuickOpenGym(false)
   }
   async function cancelCreate(){
     if(createLock.current||actionLock.current)return
-    const hasDraft=Boolean(title.trim()||startsAt||type!=='Gruppetime'||duration!=='60'||capacity!=='8'||description.trim()||instructorId||!publishOnCreate||prepText.trim()||mainText.trim()||finishText.trim()||coachNotes.trim()||createWodIds.length)
+    const hasDraft=Boolean(Number(guestCount)||title.trim()||startsAt||type!=='Gruppetime'||duration!=='60'||capacity!=='8'||description.trim()||instructorId||!publishOnCreate||prepText.trim()||mainText.trim()||finishText.trim()||coachNotes.trim()||createWodIds.length)
     if(!hasDraft){resetCreateDraft();return}
     if(!beginAction('discard-draft'))return
     try{if(await confirmation.ask({title:'Forkasta utkastet?',message:'Ulagra val til gruppetimen blir fjerna.',confirmLabel:'Forkast utkast',danger:true}))resetCreateDraft()}finally{endAction()}
@@ -266,7 +327,8 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     try{
       if(!title.trim()||!startsAt)throw new Error('Fyll ut namn, dato og klokkeslett før du opprettar timen.')
       if(!Number.isInteger(Number(duration))||Number(duration)<5||Number(duration)>300)throw new Error('Varigheit må vere eit heilt tal mellom 5 og 300 minutt.')
-      const capacityCheck=validateClassCapacity(capacity,0)
+      const reserved=seats(capacity,quickOpenGym?0:guestCount)
+      const capacityCheck=validateClassCapacity(reserved.capacity,0)
       if(!capacityCheck.ok)throw new Error(capacityCheck.error)
       if(new Date(startsAt)<=new Date())throw new Error('Gruppetimen må leggjast fram i tid.')
       const {data:{user},error:userError}=await supabase.auth.getUser()
@@ -274,7 +336,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
       const {error:e}=await supabase.from('classes').insert({
         title:title.trim(),type,starts_at:new Date(startsAt).toISOString(),
         duration_minutes:Number(duration),capacity:capacityCheck.value,
-        description:description.trim()||null,prep_text:prepText.trim(),main_text:mainText.trim(),finish_text:finishText.trim(),coach_notes:coachNotes.trim(),created_by:user.id,instructor_id:instructorId||null,published:publishOnCreate,wod_ids:createWodIds
+        description:description.trim()||null,prep_text:prepText.trim(),main_text:mainText.trim(),finish_text:finishText.trim(),coach_notes:packGuests(coachNotes.trim(),reserved.marks),created_by:user.id,instructor_id:instructorId||null,published:publishOnCreate,wod_ids:createWodIds
       })
       if(e)throw e
       setNotice(publishOnCreate?'Timen er oppretta og publisert.':'Timen er lagra som utkast.');resetCreateDraft()
@@ -306,12 +368,15 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
         .eq('class_id',editClass.id)
         .in('status',['confirmed','pending'])
       if(countError)throw countError
-      const capacityCheck=validateClassCapacity(editClass.capacity,activeCount||0)
+      const reserved=seats(editClass.capacity,editClass.guestCount,editClass.marks)
+      const capacityCheck=validateClassCapacity(reserved.capacity,activeCount||0)
       if(!capacityCheck.ok)throw new Error(capacityCheck.error)
       const startsAt=new Date(editClass.starts_at)
       if(!Number.isFinite(startsAt.getTime()))throw new Error('Dato og klokkeslett er ugyldig.')
-      const patch={title:editClass.title.trim(),type:editClass.type,starts_at:startsAt.toISOString(),duration_minutes:durationValue,capacity:capacityCheck.value,description:editClass.description||null,prep_text:editClass.prep_text||'',main_text:editClass.main_text||'',finish_text:editClass.finish_text||'',coach_notes:editClass.coach_notes||'',instructor_id:editClass.instructor_id||null,published:editClass.published!==false,wod_ids:editClass.wod_ids||[]}
-      const {error:e}=await supabase.from('classes').update(patch).eq('id',editClass.id)
+      const patch={title:editClass.title.trim(),type:editClass.type,starts_at:startsAt.toISOString(),duration_minutes:durationValue,capacity:capacityCheck.value,description:editClass.description||null,prep_text:editClass.prep_text||'',main_text:editClass.main_text||'',finish_text:editClass.finish_text||'',coach_notes:packGuests(editClass.coach_notes||'',reserved.marks),instructor_id:editClass.instructor_id||null,published:editClass.published!==false,wod_ids:editClass.wod_ids||[]}
+      let update=supabase.from('classes').update(patch).eq('id',editClass.id)
+      update=editClass.originalNotes==null?update.is('coach_notes',null):update.eq('coach_notes',editClass.originalNotes)
+      const {error:e}=await update.select('id').single()
       if(e)throw e
       setNotice('Gruppetimen er oppdatert.');setEditClass(null);setSelectedClass(null);await load()
     }catch(e){setError(e.message||'Kunne ikkje oppdatera gruppetimen.')}
@@ -421,7 +486,56 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     }catch(e){setError(e.message||'Kunne ikkje oppdatera gruppetreninga.')}
     finally{endAction()}
   }
+  async function markGuest(item,index,value){
+    if(!staff||!beginAction('guests-'+item.id))return
+    try{
+      const {notes,marks}=guestState(item.coach_notes)
+      if(!marks[index])throw Error('Gjesteplassen er endra.')
+      const coach_notes=packGuests(notes,marks.slice(0,index)+value+marks.slice(index+1))
+      const {error}=await supabase.from('classes').update({coach_notes}).eq('id',item.id).eq('coach_notes',item.coach_notes).select('id').single()
+      if(error)throw error
+      setClasses(list=>list.map(c=>c.id===item.id?{...c,coach_notes}:c))
+      setBookingFeedback(null)
+      await load(true)
+    }catch{setBookingFeedback({classId:item.id,error:'Oppmøte vart ikkje stadfesta. Oppdater timen og prøv igjen.'});await load(true)}
+    finally{endAction()}
+  }
+  async function openPlatform(editing){
+    if(profile.role!=='admin'||!beginAction('platform'))return
+    try{
+      const {data,error}=await supabase.from('exercises').select('id,name,category,equipment,video_url,body_area,description,is_active,prescription_profiles').eq('is_active',true).order('name')
+      if(error)throw error
+      setStudio({exercises:data||[],editing})
+    }catch{setError('Fekk ikkje henta øvingane til Plattformstudio.')}
+    finally{endAction()}
+  }
+  function programme(ids,change,minutes,editing){
+    const selected=ids.map(id=>wods.find(w=>w.id===id))
+    const sum=selected.reduce((n,w)=>n+Number(w?.duration_minutes||0),0)
+    function move(i,d){
+      const next=[...ids]
+      next.splice(i+d,0,...next.splice(i,1))
+      change(next)
+    }
+    return <section className="gg-class-program" aria-label="Køyreplan">
+      {profile.role==='admin'&&<button type="button" className="secondary-button" disabled={!!busy} onClick={()=>openPlatform(editing)}>Bygg stasjonar i Plattformstudio</button>}
+      {!!ids.length&&<><p><b>Køyreplan · {sum} av {minutes} min</b>{selected.some(w=>!w?.duration_minutes)?' · manglar tid på delar':''}</p>
+      {sum>Number(minutes)&&<small role="alert">Programmet går {sum-Number(minutes)} min over timetida.</small>}
+      {selected.map((w,i)=><div key={ids[i]} style={{display:'flex',alignItems:'center',gap:5,marginBlock:5}}>
+        <span style={{flex:1,minWidth:0,overflowWrap:'anywhere'}}>{i+1}. {w?.name||'Utilgjengeleg WOD'}<br/><small>{w?.timer_settings?.workout_schema?.platform_studio?'Stasjonar · '+w.timer_settings.workout_schema.platform_studio.people+' deltakarar':w?.format} · {w?.duration_minutes?w.duration_minutes+' min':'Ukjend tid'}</small></span>
+        {[-1,1].map(d=><button type="button" key={d} className="secondary-button" style={{width:44,minHeight:44}} aria-label={'Flytt '+w?.name+(d<0?' opp':' ned')} disabled={i+d<0||i+d>=ids.length} onClick={()=>move(i,d)}>{d<0?'↑':'↓'}</button>)}
+      </div>)}</>}
+    </section>
+  }
+  if(studio&&staff)return <PlatformStudio forClass profile={profile} exercises={studio.exercises} wods={wods} onBack={()=>setStudio(null)} onSaved={w=>{
+    setWods(list=>[w,...list.filter(x=>x.id!==w.id)])
+    if(studio.editing)setEditClass(v=>v?{...v,wod_ids:[...(v.wod_ids||[]),w.id]}:v)
+    else setCreateWodIds(ids=>[...ids,w.id])
+    setStudio(null)
+  }}/>
   if(loading)return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar timeplan …</div>
+  const myClasses=classes.filter(item=>mine.some(b=>b.class_id===item.id&&['confirmed','pending','waitlist'].includes(b.status)))
+  const visibleClasses=mineOnly&&bookingAvailability.mine?myClasses:classes
   return <div className="booking-module">
     <Notifications compact hideWhenEmpty context="group"/>
     <div className="training-heading"><div><div className="section-kicker">GARASJEGYM · TIMEPLAN</div><h3>Gruppetimar</h3></div>{staff&&<div className="class-wizard-actions">{!showCreate&&<button type="button" className="primary-button" onClick={startOpenGym}>Opne garasjen</button>}<button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={()=>showCreate?cancelCreate():setShowCreate(true)}><Plus size={15}/> {showCreate?'Avbryt oppretting':'Ny time'}</button></div>}</div>
@@ -432,14 +546,16 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     {showCreate&&staff&&!quickOpenGym&&<form className="booking-create class-wizard" onSubmit={create}>
       <div className="class-wizard-head"><div><span className="section-kicker">NY GRUPPETIME · STEG {createStep} AV 4</span><h4>{['','Tid og rammer','Program og WOD-ar','Oppbygging og instruksjonar','Kontroller og publiser'][createStep]}</h4><p>Du kan gå tilbake utan å mista vala dine. Lagre som kladd når du vil halda fram seinare.</p></div><button type="button" className="icon-button" aria-label="Avbryt oppretting" onClick={cancelCreate}>×</button></div>
       <div className="class-wizard-progress">{['Tid','WOD','Innhald','Publiser'].map((label,index)=><button type="button" key={label} className={createStep===index+1?'active':createStep>index+1?'done':''} aria-current={createStep===index+1?'step':undefined} disabled={Boolean(busy)} onClick={()=>setCreateStep(index+1)}><span>{createStep>index+1?'✓':index+1}</span>{label}</button>)}</div>
-      {createStep===1&&<div className="class-wizard-panel"><label>Namn på timen<input value={title} onChange={e=>setTitle(e.target.value)} required placeholder="t.d. Styrke sirkel"/></label><div className="engine-fields"><div className="gg-class-type-choice"><strong>Type</strong><DnaChoice label="Gruppetime-type" value={type} disabled={Boolean(busy)} onChange={setType} options={classTypes.map(value=>({value,label:value}))}/></div><label>Dato og tid<DnaDateTimeInput type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} required/></label></div><div className="engine-fields"><label>Varigheit (min)<input type="number" min="5" max="300" value={duration} onChange={e=>setDuration(e.target.value)}/></label><label>Maks deltakarar<input type="number" min="1" max="100" value={capacity} onChange={e=>setCapacity(e.target.value)}/></label></div><label>Instruktør / ansvarleg<select value={instructorId} onChange={e=>setInstructorId(e.target.value)}><option value="">Ikkje tildelt</option>{instructors.map(person=><option key={person.id} value={person.id}>{person.display_name||'Instruktør'}</option>)}</select></label><small>Gruppetimeadministrasjon og start av fellesøkt er tilgjengeleg for administrator og manager.</small></div>}
-      {createStep===2&&<div className="class-wizard-panel"><WodPicker wods={wods} selectedIds={createWodIds} onChange={setCreateWodIds} title="Bygg programmet for timen" hint="Søk i heile PT-biblioteket. Vel fleire WOD-ar, også private PT-WOD-ar."/><p className="class-wizard-hint">Rekkjefølgja du vel her, blir rekkjefølgja WOD-ane startar i under fellesøkta.</p><p className="class-wizard-hint">Treng du ein ny WOD? Du kan lagra denne timen som kladd, gå til WOD-biblioteket, oppretta økta og koma tilbake hit.</p></div>}
+      {createStep===1&&<div className="class-wizard-panel"><label>Namn på timen<input value={title} onChange={e=>setTitle(e.target.value)} required placeholder="t.d. Styrke sirkel"/></label><div className="engine-fields"><div className="gg-class-type-choice"><strong>Type</strong><DnaChoice label="Gruppetime-type" value={type} disabled={Boolean(busy)} onChange={setType} options={classTypes.map(value=>({value,label:value}))}/></div><label>Dato og tid<DnaDateTimeInput type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} required/></label></div><div className="engine-fields"><label>Varigheit (min)<input type="number" min="5" max="300" value={duration} onChange={e=>setDuration(e.target.value)}/></label><label>Plassar totalt<input type="number" min="1" max="100" value={capacity} onChange={e=>setCapacity(e.target.value)}/></label></div><GuestSeats total={capacity} count={guestCount} change={setGuestCount}/><label>Instruktør / ansvarleg<select value={instructorId} onChange={e=>setInstructorId(e.target.value)}><option value="">Ikkje tildelt</option>{instructors.map(person=><option key={person.id} value={person.id}>{person.display_name||'Instruktør'}</option>)}</select></label><small>Gruppetimeadministrasjon og start av fellesøkt er tilgjengeleg for administrator og manager.</small></div>}
+      {createStep===2&&<div className="class-wizard-panel">{programme(createWodIds,setCreateWodIds,duration,false)}<WodPicker wods={wods} selectedIds={createWodIds} onChange={setCreateWodIds} title="Bygg programmet for timen" hint="Søk i heile PT-biblioteket. Vel fleire WOD-ar, også private PT-WOD-ar."/><p className="class-wizard-hint">Rekkjefølgja du vel her, blir rekkjefølgja WOD-ane startar i under fellesøkta.</p><p className="class-wizard-hint">Lagra timen som kladd om du vil byggja ein vanleg WOD i biblioteket først. Ei ny plattformøkt blir lagra i biblioteket og lagd direkte til i programmet.</p></div>}
       {createStep===3&&<div className="class-wizard-panel"><label>Oppvarming<textarea rows="3" value={prepText} onChange={e=>setPrepText(e.target.value)} placeholder="Oppvarming, mobilisering og førebuing …"/></label><label>Hovuddel / gjennomføring<textarea rows="4" value={mainText} onChange={e=>setMainText(e.target.value)} placeholder="Stasjonar, rundar, intervall, instruksjon og skalering …"/></label><label>Avslutning / nedtrapping<textarea rows="3" value={finishText} onChange={e=>setFinishText(e.target.value)} placeholder="Nedtrapping, uttøying og oppsummering …"/></label><label>Praktisk informasjon til deltakarane<textarea rows="2" value={description} onChange={e=>setDescription(e.target.value)} placeholder="Kva bør deltakarane vita før dei kjem?"/></label><label>Interne instruktørnotat<textarea rows="2" value={coachNotes} onChange={e=>setCoachNotes(e.target.value)} placeholder="Skalering, utstyr, alternativ, risikomoment …"/></label></div>}
-      {createStep===4&&<div className="class-wizard-panel class-wizard-review"><h5>{title||'Ny gruppetime'}</h5><p>{startsAt?new Date(startsAt).toLocaleString('nn-NO',{dateStyle:'full',timeStyle:'short'}):'Dato og tid manglar'} · {duration} min · {capacity} plassar</p><p>Instruktør: {instructorNameFor(instructorId)} · {type}</p><strong>Program</strong>{createWodIds.length?createWodIds.map((id,i)=><span key={id}>{i+1}. {wods.find(w=>w.id===id)?.name||'WOD'}</span>):<small>Ingen WOD vald. Du kan framleis bruka eigne instruksjonar.</small>}<strong>Publisering</strong><label className="inline-check"><input type="checkbox" checked={publishOnCreate} onChange={e=>setPublishOnCreate(e.target.checked)}/> Publiser for medlemmar med ein gong</label><p className="class-wizard-hint">Viss du ikkje publiserer, blir timen lagra som kladd og kan redigerast seinare.</p></div>}
+      {createStep===4&&<div className="class-wizard-panel class-wizard-review"><h5>{title||'Ny gruppetime'}</h5><p>{startsAt?new Date(startsAt).toLocaleString('nn-NO',{dateStyle:'full',timeStyle:'short'}):'Dato og tid manglar'} · {duration} min · {capacity} totalt · {Number(capacity)-Number(guestCount)} medlemmar · {Number(guestCount)} gjester</p><p>Instruktør: {instructorNameFor(instructorId)} · {type}</p><strong>Program</strong>{createWodIds.length?createWodIds.map((id,i)=><span key={id}>{i+1}. {wods.find(w=>w.id===id)?.name||'WOD'}</span>):<small>Ingen WOD vald. Du kan framleis bruka eigne instruksjonar.</small>}<strong>Publisering</strong><label className="inline-check"><input type="checkbox" checked={publishOnCreate} onChange={e=>setPublishOnCreate(e.target.checked)}/> Publiser for medlemmar med ein gong</label><p className="class-wizard-hint">Viss du ikkje publiserer, blir timen lagra som kladd og kan redigerast seinare.</p></div>}
       <div className="class-wizard-actions">{createStep>1&&<button type="button" className="secondary-button" onClick={()=>setCreateStep(v=>v-1)}>← Tilbake</button>}<button type="button" className="secondary-button" onClick={cancelCreate}>Avbryt og forkast</button>{createStep<4?<button type="button" className="primary-button" disabled={createStep===1&&(!title.trim()||!startsAt)} onClick={()=>setCreateStep(v=>Math.min(4,v+1))}>Neste steg →</button>:<button className="primary-button" disabled={busy==='create'}>{busy==='create'?'Lagrar …':publishOnCreate?'Opprett og publiser':'Lagre som kladd'}</button>}</div>
     </form>}
     {classes.length>0&&!selectedClass&&(!bookingAvailability.mine||!bookingAvailability.attendance)&&<div className="auth-message" role="status"><span>Ikkje all påmeldingsinfo kunne hentast.</span> <button type="button" className="secondary-button" onClick={()=>load(true)}>Prøv igjen</button></div>}
-    {classes.length===0?<div className="empty-state">Ingen komande gruppetimar er publiserte.</div>:<div className="class-list">{classes.map(item=>{
+    {!staff&&bookingAvailability.mine&&classes.length>0&&<button type="button" className="secondary-button" aria-pressed={mineOnly} onClick={()=>setMineOnly(v=>!v)}>{mineOnly?'Vis alle gruppetimar':'Mine påmeldingar ('+myClasses.length+')'}</button>}
+    {mineOnly&&bookingAvailability.mine&&!myClasses.length&&classes.length>0&&<p>Ingen påmeldingar i denne oversikta.</p>}
+    {classes.length===0?<div className="empty-state">Ingen komande gruppetimar er publiserte.</div>:<div className="class-list">{visibleClasses.map(item=>{
       const booking=mine.find(b=>b.class_id===item.id&&['confirmed','pending','waitlist'].includes(b.status))
       const attendeeCount=attendeeCountFor(item.id)
       const full=attendeeCount!=null&&attendeeCount>=item.capacity
@@ -448,24 +564,36 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
       const date=new Date(item.starts_at)
       return <article className="class-card class-card-clickable" key={item.id} role="button" tabIndex={0} aria-label={`Opne detaljar for ${item.title}`} onClick={()=>setSelectedClass(item)} onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setSelectedClass(item)}}}>
         <div className="class-date"><strong>{date.toLocaleDateString('nn-NO',{day:'2-digit'})}</strong><span>{date.toLocaleDateString('nn-NO',{month:'short'})}</span></div>
-        <div className="class-info"><div className="class-card-top"><span>{item.type}</span>{item.cancelled_at?<span className="booking-cancelled">Avlyst</span>:!item.published?<span className="booking-draft">Utkast</span>:null}<span><Clock3 size={13}/> {date.toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'})}</span></div><h4>{item.title}</h4><p>{item.description||'Gruppetime i GarasjeGym'}</p><small><Users size={13}/> {attendeeCount==null?'Tal på påmelde ukjent':attendeeCount+'/'+item.capacity+' påmelde'} · {item.duration_minutes} min</small><small><UserRound size={13}/> {instructorNameFor(item.instructor_id)}</small>{item.wod_ids?.length>0&&<small>Program: {item.wod_ids.map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean).join(" + ")}</small>}</div>
-        <div className="class-action" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>{live&&<span className="booking-confirmed"><Radio size={13}/> {live.status==='paused'?'Pause':'Live'}</span>}{staff&&!live&&!item.cancelled_at&&item.published&&date<=new Date()&&<>{item.wod_ids?.length?<small>{item.wod_ids.length} WOD-ar startar i rekkjefølgja frå programmet</small>:<select aria-label={'WOD for '+item.title} value={selectedWod[item.id]||''} onChange={e=>setSelectedWod(v=>({...v,[item.id]:e.target.value}))}><option value="">Start utan WOD</option>{wods.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>}<button className="secondary-button" disabled={busy==='live-'+item.id} onClick={()=>startLive(item)}><Play size={14}/> Start fellesøkt</button></>}{staff&&live&&<><button className="secondary-button" disabled={busy==='live-'+live.id} onClick={()=>setLiveStatus(live,live.status==='paused'?'active':'paused')}>{live.status==='paused'?<Play size={14}/>:<Pause size={14}/>} {live.status==='paused'?'Start igjen':'Pause'}</button><button className="secondary-button" disabled={busy==='live-'+live.id} onClick={()=>setLiveStatus(live,'finished')}><Square size={13}/> Avslutt</button></>}{item.cancelled_at?<span className="booking-cancelled">Avlyst</span>:item.published===false?<span className="booking-draft">Utkast</span>:!bookingAvailability.mine?<span>Påmeldingsstatus ukjend</span>:booking?<><span className="booking-confirmed">{booking.status==='waitlist'?'På venteliste':booking.status==='pending'?'Ventande':'Påmeld'}</span><button className="secondary-button" disabled={busy===item.id} onClick={()=>cancel(item)}>Avmeld</button></>:<button className="primary-button" disabled={busy===item.id||date<new Date()} onClick={()=>book(item)}>{busy===item.id?'Vent …':full?'Venteliste':'Meld på'}</button>}</div>
-        {(live||finishedSession)&&staff&&<div className="live-session-results"><strong>Resultat frå deltakarar</strong>{(sessionResults[(live||finishedSession).id]||[]).length?sessionResults[(live||finishedSession).id].map(result=><div className="live-result-row" key={result.id}><b>{memberNames[result.member_id]||'Medlem'} · {result.title}</b><span>{[result.score_rounds!=null?`${result.score_rounds} rundar`:'',result.score_reps!=null?`${result.score_reps} reps`:'',result.score_time_seconds!=null?Math.floor(result.score_time_seconds/60)+':'+String(Math.round(result.score_time_seconds%60)).padStart(2,'0'):'',result.score_load_kg!=null?result.score_load_kg+' kg':'',result.score_calories!=null?result.score_calories+' cal':'',result.score_distance!=null?result.score_distance+' '+(result.score_unit||'m'):''].filter(Boolean).join(' · ')||'Resultat registrert'}{resultSetSummary(result)&&<small>{resultSetSummary(result)}</small>}</span></div>):<small>Ingen har registrert resultat enno.</small>}<div className="class-attendee-list"><b>Status for påmelde</b>{attendance.filter(row=>row.class_id===item.id&&['confirmed','pending'].includes(row.status)).map(row=>{const tracked=live||finishedSession;const memberLogs=(sessionResults[tracked.id]||[]).filter(result=>result.member_id===row.member_id);const warmupDone=(sessionCompletions[tracked.id]||[]).filter(result=>result.member_id===row.member_id);const doneIds=new Set([...memberLogs.map(result=>result.source_wod_id),...warmupDone.map(result=>result.wod_id)].filter(Boolean));const total=getLiveWodIds(tracked).length;return <span key={row.member_id}>{memberNames[row.member_id]||'Medlem'} · {doneIds.size}/{total} WOD-ar registrert</span>})}</div></div>}{(live||(!staff&&finishedSession))&&(()=>{const liveSession=live||finishedSession;return <div className="live-session-banner"><Radio size={15}/><span><strong>{liveSession.session_title}</strong> · {liveSession.status==='paused'?'Instruktøren har sett økta på pause':liveSession.status==='finished'?'Gruppetreninga er avslutta – registrer resultat':'Felles gruppetrening er starta'} · {new Date(liveSession.started_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'})}{liveSession.wod_id&&<><br/><b>Aktiv WOD {Number(liveSession.active_wod_index||0)+1}/{getLiveWodIds(liveSession).length}: {wods.find(w=>w.id===liveSession.wod_id)?.name||'Felles WOD'}</b> · {liveSession.timer_format}</>}{staff&&getLiveWodIds(liveSession).length>1&&<div className="live-wod-switcher"><b>Byt felles WOD</b>{getLiveWodIds(liveSession).map((id,index)=><button type="button" key={id} className={index===Number(liveSession.active_wod_index||0)?'selected':''} disabled={busy==='wod-'+liveSession.id||index===Number(liveSession.active_wod_index||0)} onClick={()=>setActiveWod(live,index)}>{index+1}. {wods.find(w=>w.id===id)?.name||'WOD '+(index+1)}</button>)}</div>}{liveSession.timer_format&&(()=>{const part=getComposedAmrapClock(liveSession,clockNow);if(part)return <GroupClassAmrapClock part={part} paused={liveSession.status==='paused'} canStart={staff&&part.canAdvance} busy={!!busy} onStart={()=>startNextAmrapPart(liveSession)}/>;const elapsed=groupClassElapsed(liveSession,clockNow);const settings={...(liveSession.timer_settings||{}),duration_seconds:liveSession.timer_settings?.workout_schema?.duration_seconds??liveSession.timer_settings?.workout_schema?.time_cap_seconds??liveSession.timer_settings?.duration_seconds??liveSession.timer_duration_seconds};const liveClock=getGroupClassLiveTimer({format:liveSession.timer_format,elapsed,settings});const timerStateLabel=liveClock.isComplete?'Ferdig':liveSession.timer_status==='running'?'Går':liveSession.timer_status==='paused'?'Pause':'Klar';const stationCircuit=settings.workout_schema?.station_circuit;if(liveClock.kind==='station'&&stationCircuit){const stations=stationCircuit.stations||[],count=liveClock.stations,formatLoad=station=>station.load_label||(station.load_kg?station.load_kg+' kg':'');return <><br/><b>Felles klokke: {String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</b> · {timerStateLabel}<br/><b>{liveClock.phase} · Runde {liveClock.round}/{liveClock.rounds} · ROTASJON {liveClock.station}/{count}</b><br/>{liveClock.phaseRemaining}s att før neste felles signal · {String(Math.floor(liveClock.remainingTotal/60)).padStart(2,'0')}:{String(liveClock.remainingTotal%60).padStart(2,'0')} att totalt<br/><div className="live-station-board" style={{'--station-count':count}}>{stations.map((station,i)=><div className="live-station-row" key={i}><b>{station.station_number||i+1}</b><span>{station.exercise_name}</span><small>{station.reps?station.reps+' reps':'Fri innsats'}{station.height_cm?' · '+station.height_cm+' cm':''}{formatLoad(station)?' · '+formatLoad(station):''}{station.equipment?' · '+station.equipment:''}</small>{station.description&&<p>{station.description}</p>}{station.coach_note&&<em>{station.coach_note}</em>}</div>)}</div><small>Kvar gruppe startar på si eiga stasjon. Alle flyttar éin stasjon fram ved felles signal.</small></>} const finitePhase=['interval','emom','countdown'].includes(liveClock.kind);const showElapsedPhase=liveClock.kind==='elapsed'&&liveSession.timer_status==='running';return <><br/><b>Felles klokke: {String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</b> · {timerStateLabel}{finitePhase&&<><br/><b>{liveClock.phase}</b>{liveClock.phaseRemaining!==null?' · '+liveClock.phaseRemaining+'s att':''}{liveClock.round!==null?' · Runde '+liveClock.round+(liveClock.rounds?'/'+liveClock.rounds:''):''}{liveClock.kind==='interval'&&liveClock.slotsPerRound>1?' · Intervall '+liveClock.slot+'/'+liveClock.slotsPerRound:''}</>}{showElapsedPhase&&<><br/>FOR TIME</>}</>})()}{!staff&&getLiveWodIds(liveSession).length>0&&<div className="live-wod-result-actions"><br/><b>Registrer resultat per WOD</b>{getLiveWodIds(liveSession).map((id,index)=>{const wod=wods.find(item=>item.id===id);return <button type="button" className="secondary-button" key={id} onClick={()=>onLogResult?.(id,liveSession.id)}>{index+1}. {wod?.name||'WOD'} · Registrer resultat</button>})}</div>}</span></div>})()}
+        <div className="class-info"><div className="class-card-top"><span>{item.type}</span>{item.cancelled_at?<span className="booking-cancelled">Avlyst</span>:!item.published?<span className="booking-draft">Utkast</span>:null}<span><Clock3 size={13}/> {date.toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'})}</span></div><h4>{item.title}</h4><p>{item.description||'Gruppetime i GarasjeGym'}</p><small><Users size={13}/> {attendeeCount==null?'Tal på påmelde ukjent':attendeeCount+'/'+item.capacity+' påmelde'}{staff&&guestState(item.coach_notes).marks.length>0?' + '+guestState(item.coach_notes).marks.length+' gjester':''} · {item.duration_minutes} min</small><small><UserRound size={13}/> {instructorNameFor(item.instructor_id)}</small>{item.wod_ids?.length>0&&<small>Program: {item.wod_ids.map(id=>wods.find(w=>w.id===id)?.name).filter(Boolean).join(" + ")}</small>}</div>
+        <div className="class-action" onClick={event=>event.stopPropagation()} onKeyDown={event=>event.stopPropagation()}>{live&&<span className="booking-confirmed"><Radio size={13}/> {live.status==='paused'?'Pause':'Live'}</span>}{staff&&!live&&!item.cancelled_at&&item.published&&date<=new Date()&&<>{item.wod_ids?.length?<small>{item.wod_ids.length} WOD-ar startar i rekkjefølgja frå programmet</small>:<select aria-label={'WOD for '+item.title} value={selectedWod[item.id]||''} onChange={e=>setSelectedWod(v=>({...v,[item.id]:e.target.value}))}><option value="">Start utan WOD</option>{wods.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>}<button className="secondary-button" disabled={busy==='live-'+item.id} onClick={()=>startLive(item)}><Play size={14}/> Start fellesøkt</button></>}{staff&&live&&<><button className="secondary-button" disabled={busy==='live-'+live.id} onClick={()=>setLiveStatus(live,live.status==='paused'?'active':'paused')}>{live.status==='paused'?<Play size={14}/>:<Pause size={14}/>} {live.status==='paused'?'Start igjen':'Pause'}</button><button className="secondary-button" disabled={busy==='live-'+live.id} onClick={()=>setLiveStatus(live,'finished')}><Square size={13}/> Avslutt</button></>}{item.cancelled_at?<span className="booking-cancelled">Avlyst</span>:item.published===false?<span className="booking-draft">Utkast</span>:!bookingAvailability.mine?<span>Påmeldingsstatus ukjend</span>:booking?<><span className="booking-confirmed">{booking.status==='waitlist'?'På venteliste':booking.status==='pending'?'Ventande':'Påmeld'}</span>{date>new Date()&&<button type="button" className="secondary-button" disabled={busy===item.id} onClick={()=>cancel(item)}>{booking.status==='waitlist'?'Forlat ventelista':'Meld meg av'}</button>}</>:date<=new Date()?<span>Påmeldinga er stengd</span>:<button className="primary-button" disabled={busy===item.id||date<new Date()} onClick={()=>book(item)}>{busy===item.id?'Vent …':full?'Venteliste':'Meld på'}</button>}</div>
+        {(live||finishedSession)&&staff&&<div className="live-session-results"><strong>Resultat frå deltakarar</strong>{(sessionResults[(live||finishedSession).id]||[]).length?sessionResults[(live||finishedSession).id].map(result=><div className="live-result-row" key={result.id}><b>{memberNames[result.member_id]||'Medlem'} · {result.title}</b><span>{[result.score_rounds!=null?`${result.score_rounds} rundar`:'',result.score_reps!=null?`${result.score_reps} reps`:'',result.score_time_seconds!=null?Math.floor(result.score_time_seconds/60)+':'+String(Math.round(result.score_time_seconds%60)).padStart(2,'0'):'',result.score_load_kg!=null?result.score_load_kg+' kg':'',result.score_calories!=null?result.score_calories+' cal':'',result.score_distance!=null?result.score_distance+' '+(result.score_unit||'m'):''].filter(Boolean).join(' · ')||'Resultat registrert'}{resultSetSummary(result)&&<small>{resultSetSummary(result)}</small>}</span></div>):<small>Ingen har registrert resultat enno.</small>}<div className="class-attendee-list"><b>Status for påmelde</b>{attendance.filter(row=>row.class_id===item.id&&['confirmed','pending'].includes(row.status)).map(row=>{const tracked=live||finishedSession;const memberLogs=(sessionResults[tracked.id]||[]).filter(result=>result.member_id===row.member_id);const warmupDone=(sessionCompletions[tracked.id]||[]).filter(result=>result.member_id===row.member_id);const doneIds=new Set([...memberLogs.map(result=>result.source_wod_id),...warmupDone.map(result=>result.wod_id)].filter(Boolean));const total=getLiveWodIds(tracked).length;return <span key={row.member_id}>{memberNames[row.member_id]||'Medlem'} · {doneIds.size}/{total} WOD-ar registrert</span>})}</div></div>}{(live||(!staff&&finishedSession))&&(()=>{const liveSession=live||finishedSession;return <div className="live-session-banner"><Radio size={15}/><span><strong>{liveSession.session_title}</strong> · {liveSession.status==='paused'?'Instruktøren har sett økta på pause':liveSession.status==='finished'?'Gruppetreninga er avslutta – registrer resultat':'Felles gruppetrening er starta'} · {new Date(liveSession.started_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'})}{liveSession.wod_id&&<><br/><b>Aktiv WOD {Number(liveSession.active_wod_index||0)+1}/{getLiveWodIds(liveSession).length}: {wods.find(w=>w.id===liveSession.wod_id)?.name||'Felles WOD'}</b> · {liveSession.timer_format}</>}{staff&&getLiveWodIds(liveSession).length>1&&<div className="live-wod-switcher"><b>Byt felles WOD</b>{getLiveWodIds(liveSession).map((id,index)=><button type="button" key={id} className={index===Number(liveSession.active_wod_index||0)?'selected':''} disabled={busy==='wod-'+liveSession.id||index===Number(liveSession.active_wod_index||0)} onClick={()=>setActiveWod(live,index)}>{index+1}. {wods.find(w=>w.id===id)?.name||'WOD '+(index+1)}</button>)}</div>}{liveSession.timer_format&&(()=>{const part=getComposedAmrapClock(liveSession,clockNow);if(part)return <GroupClassAmrapClock part={part} paused={liveSession.status==='paused'} canStart={staff&&part.canAdvance} busy={!!busy} onStart={()=>startNextAmrapPart(liveSession)}/>;const elapsed=groupClassElapsed(liveSession,clockNow);const settings={...(liveSession.timer_settings||{}),duration_seconds:liveSession.timer_settings?.workout_schema?.duration_seconds??liveSession.timer_settings?.workout_schema?.time_cap_seconds??liveSession.timer_settings?.duration_seconds??liveSession.timer_duration_seconds};const liveClock=getGroupClassLiveTimer({format:liveSession.timer_format,elapsed,settings});const timerStateLabel=liveClock.isComplete?'Ferdig':liveSession.timer_status==='running'?'Går':liveSession.timer_status==='paused'?'Pause':'Klar';const stationCircuit=settings.workout_schema?.station_circuit;if(liveClock.kind==='station'&&stationCircuit){const stations=stationCircuit.stations||[],count=liveClock.stations,formatLoad=station=>station.load_label||(station.load_kg?station.load_kg+' kg':'');return <><br/><b>Felles klokke: {String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</b> · {timerStateLabel}<br/><b>{liveClock.phase} · Runde {liveClock.round}/{liveClock.rounds} · ROTASJON {liveClock.station}/{count}</b><br/>{liveClock.phaseRemaining}s att før neste felles signal · {String(Math.floor(liveClock.remainingTotal/60)).padStart(2,'0')}:{String(liveClock.remainingTotal%60).padStart(2,'0')} att totalt<br/><div className="live-station-board" style={{'--station-count':count}}>{stations.map((station,i)=><div className="live-station-row" key={i}><b>{station.station_number||i+1}</b><span>{station.exercise_name}</span><small>{station.reps?station.reps+' reps':'Fri innsats'}{station.height_cm?' · '+station.height_cm+' cm':''}{formatLoad(station)?' · '+formatLoad(station):''}{station.equipment?' · '+station.equipment:''}</small>{station.description&&<p>{station.description}</p>}{station.coach_note&&<em>{station.coach_note}</em>}</div>)}</div><small>Kvar gruppe startar på si eiga stasjon. Alle flyttar éin stasjon fram ved felles signal.</small></>} const finitePhase=['interval','emom','countdown'].includes(liveClock.kind);const showElapsedPhase=liveClock.kind==='elapsed'&&liveSession.timer_status==='running';return <><br/><b>Felles klokke: {String(Math.floor(elapsed/60)).padStart(2,'0')}:{String(elapsed%60).padStart(2,'0')}</b> · {timerStateLabel}{finitePhase&&<><br/><b>{liveClock.phase}</b>{liveClock.phaseRemaining!==null?' · '+liveClock.phaseRemaining+'s att':''}{liveClock.round!==null?' · Runde '+liveClock.round+(liveClock.rounds?'/'+liveClock.rounds:''):''}{liveClock.kind==='interval'&&liveClock.slotsPerRound>1?' · Intervall '+liveClock.slot+'/'+liveClock.slotsPerRound:''}</>}{showElapsedPhase&&<><br/>FOR TIME</>}</>})()}{resultButtons(item,liveSession,booking)}</span></div>})()}
       </article>
     })}</div>}
-    {editClass&&<div className="modal-backdrop" role="presentation" onClick={()=>{if(!actionLock.current&&!createLock.current)setEditClass(null)}}><form className="booking-create class-detail-modal" onSubmit={saveClassEdits} onClick={event=>event.stopPropagation()}><div className="training-heading"><div><span className="section-kicker">ADMINISTRASJON</span><h3>Rediger gruppetime</h3></div><button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={()=>setEditClass(null)}>Avbryt endringar</button></div><label>Namn<input required value={editClass.title} onChange={e=>setEditClass(v=>({...v,title:e.target.value}))}/></label><div className="engine-fields"><div className="gg-class-type-choice"><strong>Type</strong><DnaChoice label="Gruppetime-type" value={editClass.type||'Gruppetime'} disabled={Boolean(busy)} onChange={type=>setEditClass(v=>({...v,type}))} options={[...new Set([...classTypes,...(editClass.type?[editClass.type]:[])])].map(value=>({value,label:value}))}/></div><label>Dato og tid<DnaDateTimeInput type="datetime-local" required value={editClass.starts_at} onChange={e=>setEditClass(v=>({...v,starts_at:e.target.value}))}/></label></div><div className="engine-fields"><label>Varigheit (min)<input type="number" min="5" max="300" value={editClass.duration_minutes} onChange={e=>setEditClass(v=>({...v,duration_minutes:e.target.value}))}/></label><label>Kapasitet<input type="number" min="1" max="100" value={editClass.capacity} onChange={e=>setEditClass(v=>({...v,capacity:e.target.value}))}/></label></div><label className="inline-check"><input type="checkbox" checked={editClass.published!==false} onChange={e=>setEditClass(v=>({...v,published:e.target.checked}))}/> Publisert for medlemmar</label><label>Instruktør<select value={editClass.instructor_id||''} onChange={e=>setEditClass(v=>({...v,instructor_id:e.target.value||null}))}><option value="">Ikkje tildelt</option>{instructors.map(person=><option key={person.id} value={person.id}>{person.display_name||'Instruktør'}</option>)}</select></label><label>Praktisk informasjon<textarea rows="2" value={editClass.description||''} onChange={e=>setEditClass(v=>({...v,description:e.target.value}))}/></label><label>Oppvarming<textarea rows="2" value={editClass.prep_text||''} onChange={e=>setEditClass(v=>({...v,prep_text:e.target.value}))}/></label><label>Hovuddel<textarea rows="3" value={editClass.main_text||''} onChange={e=>setEditClass(v=>({...v,main_text:e.target.value}))}/></label><label>Avslutning<textarea rows="2" value={editClass.finish_text||''} onChange={e=>setEditClass(v=>({...v,finish_text:e.target.value}))}/></label><label>Interne instruktørnotat<textarea rows="2" value={editClass.coach_notes||''} onChange={e=>setEditClass(v=>({...v,coach_notes:e.target.value}))}/></label><WodPicker wods={wods} selectedIds={editClass.wod_ids||[]} onChange={ids=>setEditClass(v=>({...v,wod_ids:ids}))} title="WOD-ar for timen" hint="Søk og vel fleire WOD-ar frå PT-biblioteket."/><div className="engine-fields"><button className="primary-button" disabled={busy==='edit-'+editClass.id}>{busy==='edit-'+editClass.id?'Lagrar …':'Lagra endringar'}</button>{!editClass.cancelled_at&&new Date(editClass.starts_at)>new Date()&&!liveSessions.some(session=>session.class_id===editClass.id)&&<button type="button" className="secondary-button" disabled={busy==='cancel-'+editClass.id} onClick={()=>cancelClass(editClass)}>Avlys gruppetime</button>}<button type="button" className="secondary-button" disabled={busy==='delete-'+editClass.id} onClick={()=>deleteClass(editClass)}>Slett time</button></div></form></div>}
+    {editClass&&<div className="modal-backdrop" role="presentation" onClick={()=>{if(!actionLock.current&&!createLock.current)setEditClass(null)}}><form className="booking-create class-detail-modal" onSubmit={saveClassEdits} onClick={event=>event.stopPropagation()}><div className="training-heading"><div><span className="section-kicker">ADMINISTRASJON</span><h3>Rediger gruppetime</h3></div><button type="button" className="secondary-button" disabled={Boolean(busy)} onClick={()=>setEditClass(null)}>Avbryt endringar</button></div>{error&&<p role="alert" className="auth-error">{error}</p>}<label>Namn<input required value={editClass.title} onChange={e=>setEditClass(v=>({...v,title:e.target.value}))}/></label><div className="engine-fields"><div className="gg-class-type-choice"><strong>Type</strong><DnaChoice label="Gruppetime-type" value={editClass.type||'Gruppetime'} disabled={Boolean(busy)} onChange={type=>setEditClass(v=>({...v,type}))} options={[...new Set([...classTypes,...(editClass.type?[editClass.type]:[])])].map(value=>({value,label:value}))}/></div><label>Dato og tid<DnaDateTimeInput type="datetime-local" required value={editClass.starts_at} onChange={e=>setEditClass(v=>({...v,starts_at:e.target.value}))}/></label></div><div className="engine-fields"><label>Varigheit (min)<input type="number" min="5" max="300" value={editClass.duration_minutes} onChange={e=>setEditClass(v=>({...v,duration_minutes:e.target.value}))}/></label><label>Plassar totalt<input type="number" min="1" max="100" value={editClass.capacity} onChange={e=>setEditClass(v=>({...v,capacity:e.target.value}))}/></label></div><GuestSeats total={editClass.capacity} count={editClass.guestCount} change={guestCount=>setEditClass(v=>({...v,guestCount}))}/><label className="inline-check"><input type="checkbox" checked={editClass.published!==false} onChange={e=>setEditClass(v=>({...v,published:e.target.checked}))}/> Publisert for medlemmar</label><label>Instruktør<select value={editClass.instructor_id||''} onChange={e=>setEditClass(v=>({...v,instructor_id:e.target.value||null}))}><option value="">Ikkje tildelt</option>{instructors.map(person=><option key={person.id} value={person.id}>{person.display_name||'Instruktør'}</option>)}</select></label><label>Praktisk informasjon<textarea rows="2" value={editClass.description||''} onChange={e=>setEditClass(v=>({...v,description:e.target.value}))}/></label><label>Oppvarming<textarea rows="2" value={editClass.prep_text||''} onChange={e=>setEditClass(v=>({...v,prep_text:e.target.value}))}/></label><label>Hovuddel<textarea rows="3" value={editClass.main_text||''} onChange={e=>setEditClass(v=>({...v,main_text:e.target.value}))}/></label><label>Avslutning<textarea rows="2" value={editClass.finish_text||''} onChange={e=>setEditClass(v=>({...v,finish_text:e.target.value}))}/></label><label>Interne instruktørnotat<textarea rows="2" value={editClass.coach_notes||''} onChange={e=>setEditClass(v=>({...v,coach_notes:e.target.value}))}/></label>{programme(editClass.wod_ids||[],ids=>setEditClass(v=>({...v,wod_ids:ids})),editClass.duration_minutes,true)}<WodPicker wods={wods} selectedIds={editClass.wod_ids||[]} onChange={ids=>setEditClass(v=>({...v,wod_ids:ids}))} title="WOD-ar for timen" hint="Søk og vel fleire WOD-ar frå PT-biblioteket."/><div className="engine-fields"><button className="primary-button" disabled={busy==='edit-'+editClass.id}>{busy==='edit-'+editClass.id?'Lagrar …':'Lagra endringar'}</button>{!editClass.cancelled_at&&new Date(editClass.starts_at)>new Date()&&!liveSessions.some(session=>session.class_id===editClass.id)&&<button type="button" className="secondary-button" disabled={busy==='cancel-'+editClass.id} onClick={()=>cancelClass(editClass)}>Avlys gruppetime</button>}<button type="button" className="secondary-button" disabled={busy==='delete-'+editClass.id} onClick={()=>deleteClass(editClass)}>Slett time</button></div></form></div>}
     {selectedClass&&(()=>{
-      const item=selectedClass
+      const item=classes.find(row=>row.id===selectedClass.id)||selectedClass
+      const guests=guestState(item.coach_notes)
       const booking=mine.find(x=>x.class_id===item.id&&['confirmed','pending','waitlist'].includes(x.status))
       const live=liveSessions.find(x=>x.class_id===item.id&&['active','paused'].includes(x.status))
       const finishedSession=liveSessions.find(x=>x.class_id===item.id&&x.status==='finished')
-      return <GroupClassDetails key={item.id} item={item} booking={booking} bookingKnown={bookingAvailability.mine} onRetryBookingInfo={()=>load(true)} feedback={bookingFeedback?.classId===item.id?bookingFeedback:null} attendeeCount={attendeeCountFor(item.id)}
+      const roster=staff&&bookingAvailability.attendance?[
+        ...attendance.filter(r=>r.class_id===item.id&&r.status==='confirmed'&&r.attendance_status!=='absent')
+          .sort((a,b)=>String(a.id).localeCompare(String(b.id))).map((r,i)=>memberNames[r.member_id]||'Medlem '+(i+1)),
+        ...[...guests.marks].flatMap((v,i)=>v==='–'?[]:['Gjest '+(i+1)])
+      ]:null
+      return <GroupClassDetails roster={roster} guestNotes={guests.notes} guestList={staff&&guests.marks&&<div className="class-attendee-list">
+          <b>Gjester · {[...guests.marks].filter(v=>v==='x').length} av {guests.marks.length} møtt</b>
+          {[...guests.marks].map((mark,i)=><label key={i} className="class-attendance-row">Gjest {i+1}
+            <select value={mark} disabled={!!busy||!!item.cancelled_at} onChange={e=>markGuest(item,i,e.target.value)}>
+              <option value="?">Reservert</option><option value="x">Møtt</option><option value="–">Fråvær</option>
+            </select></label>)}
+        </div>} resultActions={resultButtons(item,live||finishedSession,booking)} key={item.id} item={item} booking={booking} bookingKnown={bookingAvailability.mine} onRetryBookingInfo={()=>load(true)} feedback={bookingFeedback?.classId===item.id?bookingFeedback:null} attendeeCount={attendeeCountFor(item.id)}
         instructor={instructorNameFor(item.instructor_id)} staff={staff} busy={busy} live={live} finishedSession={finishedSession} wods={wods}
         onClose={()=>setSelectedClass(null)} onOpenWod={onOpenWod} onBook={()=>book(item)} onCancelBooking={()=>cancel(item)}
-        onEdit={()=>{setSelectedClass(null);setEditClass({...item,starts_at:toLocalDateTimeInput(item.starts_at),wod_ids:item.wod_ids||[]})}}
+        onEdit={()=>{setSelectedClass(null);setEditClass({...item,originalNotes:item.coach_notes,coach_notes:guests.notes,capacity:Number(item.capacity)+guests.marks.length,guestCount:guests.marks.length,marks:guests.marks,starts_at:toLocalDateTimeInput(item.starts_at),wod_ids:item.wod_ids||[]})}}
         onCancelClass={()=>cancelClass(item)} onDelete={()=>deleteClass(item)}
         onStartLive={()=>{setSelectedClass(null);startLive(item)}}
-        attendanceList={staff&&bookingAvailability.attendance?attendance.filter(row=>row.class_id===item.id).map(row=><div className="class-attendance-row" key={row.id}><span>{memberNames[row.member_id]||'Medlem'} · {row.status==='waitlist'?'Venteliste':row.attendance_status==='present'?'Møtt':row.attendance_status==='absent'?'Fråvær':'Påmeld'}</span>{['confirmed','pending'].includes(row.status)&&<div className="class-attendance-actions"><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'present')}>Møtt</button><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'absent')}>Fråvær</button><button type="button" className="text-button" disabled={busy==='attendance-'+row.id||!row.attendance_status} onClick={()=>markAttendance(row,null)}>Nullstill</button></div>}</div>):null}/>
+        attendanceList={staff&&bookingAvailability.attendance?attendance.filter(row=>row.class_id===item.id).map(row=><div className="class-attendance-row" key={row.id}><span>{memberNames[row.member_id]||'Medlem'} · {row.status==='waitlist'?'Venteliste':row.attendance_status==='present'?'Møtt':row.attendance_status==='absent'?'Fråvær':row.status==='pending'?'Ventande':'Påmeld'}</span>{['confirmed','pending'].includes(row.status)&&<div className="class-attendance-actions"><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'present')}>Møtt</button><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'absent')}>Fråvær</button><button type="button" className="text-button" disabled={busy==='attendance-'+row.id||!row.attendance_status} onClick={()=>markAttendance(row,null)}>Nullstill</button></div>}</div>):null}/>
     })()}
     <FlowConfirmDialog dialog={confirmation.dialog} onClose={confirmation.finish}/>
   </div>

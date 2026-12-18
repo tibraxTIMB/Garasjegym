@@ -68,12 +68,13 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  assert.equal(calls.filter(x=>x.patch).length,1)
 
  const launched=[]
- function newMemberLaunch(actor){
+ let link
+ function newMemberLaunch(actor,linkedResult=false){
    return loadHandler(launch,'launch',{
      supabase:newBackend(actor),wod,launchProgramSessionId:session,memberId:actor,buildPtSkillSession,
-     launchPTAppointmentId:null,launchRetrospective:false,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
+     linkedResult,classStartedAt:null,launchPTAppointmentId:null,launchRetrospective:false,launchClassResult:false,launchClassSessionId:null,launchAssignmentId:null,
      startWorkout:(w,options)=>launched.push({w,options}),setClassSessionId:()=>{},
-     setLaunchLinkContext:()=>{},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
+     setLaunchLinkContext:value=>{link=value},captureTrainingLaunchContext:v=>v,onLaunchConsumed:()=>{},setNotice:s=>notices.push(s)
    })()
  }
  await newMemberLaunch(member)
@@ -85,7 +86,16 @@ test('STUFENWERK: coach plans a skill, fresh member reads it, outsider cannot la
  assert.equal(blocks[1].skill.concept_id,concept)
  assert.equal(blocks[1].skill.stage,1)
  assert.equal(blocks[2].format,'AMRAP')
+ link=null
+ await newMemberLaunch(member,true)
+ assert.equal(launched.length,2,notices.at(-1))
+ assert.equal(launched[1].options.autoStart,false)
+ assert.equal(launched[1].options.forResult,true)
+ assert.equal(link.launchProgramSessionId,session)
+ assert.equal(ptSkillSourceId(launched[1].w,session),wod.id)
  const before=launched.length
+ await newMemberLaunch(outsider,true)
+ assert.equal(launched.length,before)
  await newMemberLaunch(outsider)
  assert.equal(launched.length,before)
  assert.match(notices.at(-1),/PT-øktplanen kunne ikkje stadfestast/)

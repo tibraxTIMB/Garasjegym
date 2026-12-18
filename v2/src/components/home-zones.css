@@ -57,3 +57,22 @@
 .gg-start .gg-home-zone-status{gap:12px}
 @media(max-width:390px){.gg-start-links button{flex-direction:column;gap:4px}.gg-start-switch button{gap:4px;font-size:.82rem}}
 @media(min-width:760px){.gg-start .gg-home-plan-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.gg-start .gg-home-plan-actions button{grid-column:auto}}
+
+.gg-home-zones.gg-start{gap:9px}
+.gg-start .gg-direct,.gg-start .gg-pulse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.gg-start .gg-direct button,.gg-start .gg-pulse>*{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:46px;height:auto;margin:0;padding:8px 10px;border:1px solid #364751;border-radius:12px;background:linear-gradient(125deg,#202e38,#152029);color:#f4f7f9;line-height:1.2;font-family:inherit;font-size:.88rem;font-weight:650;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.gg-start .gg-direct svg{color:#ffb466;flex:none}
+.gg-start .gg-direct .iw-open{background:#ffb465;color:#20170e;border-color:#ffb465}
+.gg-start .gg-direct .iw-open svg{color:inherit}
+.gg-start .gg-direct button:active{background:#344955;color:white}
+.gg-start .gg-pulse,.gg-start .gg-team{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.gg-start .gg-pulse>*{flex-direction:column;align-items:flex-start;gap:3px;padding:7px;background:#101a21}
+.gg-start .gg-pulse small{font-size:.72rem;color:#b7c6ce}
+.gg-start .gg-pulse strong,.gg-start .gg-pulse select{font-size:.93rem;color:#ffbd77}
+.gg-start .gg-pulse select{width:100%;min-height:22px;height:auto;padding:0;border:0;background:#101a21;cursor:pointer}
+.gg-start .gg-team button{justify-content:center;flex-direction:column;gap:4px;padding:6px 1px;font-size:.76rem;text-align:center}
+.gg-start .gg-team svg{color:#9dcfd8}
+.gg-extra summary{cursor:pointer;padding:12px 4px;color:#c1d1dc;font-size:.85rem}
+.gg-extra[open]>*{margin-bottom:8px}
+@media(min-width:700px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:370px){.gg-start .gg-direct button{font-size:.76rem;gap:4px;padding-inline:4px}.gg-start .gg-team button{font-size:.69rem}}
