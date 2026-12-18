@@ -1,8 +1,35 @@
 import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbell, Play, Radio, Settings2, UserRound, Users, X } from 'lucide-react'
+import {useState} from 'react'
+import {platformStationPeople} from '../lib/platformStudio.js'
 import './group-class-details.css'
 
+function StationSheet({wod,roster}){
+ const [part,setPart]=useState(0),[round,setRound]=useState(0)
+ const plan=wod.timer_settings?.workout_schema?.platform_studio
+ const phase=plan?.phases?.[part]
+ if(!phase?.stations?.length||!Array.isArray(roster)||!Number.isInteger(+plan.people)||+plan.people<2||+plan.people>8)return null
+ const turns=Number(phase.rotations)||1
+ return <details className="gg-group-disclosure">
+  <summary>Stasjonsfordeling · {wod.name}</summary>
+  <p>Påmelde og gjester utan registrert fråvær. Fordelinga følgjer oppmøtelista.</p>
+  {roster.length!==Number(plan.people)&&<p role="alert">{roster.length} deltakarar · planen har {plan.people} plassar. Tilpass oppmøtet eller vel ei anna økt.</p>}
+  {plan.phases.length>1&&<label>Del<select value={part} onChange={e=>{setPart(Number(e.target.value));setRound(0)}}>{plan.phases.map((p,i)=><option key={i} value={i}>{i+1}. {p.name}</option>)}</select></label>}
+  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+   <button type="button" className="secondary-button" disabled={!round} onClick={()=>setRound(round-1)}>Førre</button>
+   <strong>{round+1} / {turns}</strong>
+   <button type="button" className="secondary-button" disabled={round+1>=turns} onClick={()=>setRound(round+1)}>Neste</button>
+  </div>
+  {phase.stations.map((st,j)=><div key={j} className="gg-group-program-part">
+    <strong>{j+1}. {st.name} · {platformStationPeople(plan,phase,j,round).map(i=>roster[i]||'Ledig').join(' + ')||'Ledig'}</strong>
+    <small>{st.equipment} · {st.seconds||phase.seconds} s</small>
+    <p>{st.items?.map(x=>x.exercise_name).join(' · ')}</p>
+  </div>)}
+  {roster.length>plan.people&&<p role="alert">Utan stasjon · {roster.slice(Number(plan.people)).join(', ')}</p>}
+ </details>
+}
+
 export default function GroupClassDetails({item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
- guestNotes=item.coach_notes,guestList,resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
+ roster,guestNotes=item.coach_notes,guestList,resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
  const future=date>new Date()
  const program=(item.wod_ids||[]).map(id=>wods.find(w=>w.id===id)).filter(Boolean)
@@ -46,6 +73,7 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
     <div className="class-attendee-list"><b>Medlemmer og venteliste</b>{attendanceList??<small>Oppmøtelista er ikkje tilgjengeleg.</small>}</div>
     {guestList}
    </details>}
+   {staff&&program.map(w=><StationSheet key={w.id} wod={w} roster={roster}/>)}
    {staff&&<details className="gg-group-disclosure gg-group-admin">
     <summary><Settings2 size={17} aria-hidden="true"/> Administrasjon <ChevronDown size={16} aria-hidden="true"/></summary>
     {guestNotes&&<div className="gg-group-program-part"><strong>Interne instruktørnotat</strong><p>{guestNotes}</p></div>}
