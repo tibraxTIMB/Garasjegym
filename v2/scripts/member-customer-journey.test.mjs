@@ -300,10 +300,12 @@ test('reference deck uses the App lazy compact element and verified history with
 })
 
 
-test('home exposes rank and retrospective entry before collapsed shortcuts without duplication',()=>{
+test('home opens on training and separates planning and status from direct shortcuts',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx')
- const rank=home.indexOf('{rank&&'),manual=home.indexOf('onClick={onManual}'),shortcuts=home.indexOf('<details className="gg-dash-shortcuts"')
- assert.ok(rank>=0&&rank<manual&&manual<home.indexOf('{staffSection}')&&home.indexOf('{staffSection}')<shortcuts)
+ assert.match(home,/useState\('today'\)/)
+ assert.match(home,/aria-pressed=\{view===id\}/)
+ assert.match(home,/view==='today'[\s\S]*onClick=\{onManual\}[\s\S]*onClick=\{onHelp\}[\s\S]*view==='plan'[\s\S]*\{staffSection\}[\s\S]*view==='status'[\s\S]*\{rank&&/)
+ assert.doesNotMatch(home,/<details|<summary/)
  assert.equal(home.split('onClick={onManual}').length,2)
 })
 
