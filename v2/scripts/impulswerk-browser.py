@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(3500)
         page.goto('http://127.0.0.1:%s/'%server.server_port)
         page.evaluate("""async names=>{
-         const {openImpuls}=await import('/src/components/impulsPanel.js')
+         let seed=381; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296); const {openImpuls}=await import('/src/components/impulsPanel.js')
          window.showPanel=(member=false)=>openImpuls({loadExercises:async()=>names.map((name,i)=>({id:String(i+1),name})),loadLogs:async()=>[],onUse:member?null:x=>window.payload=x})
          window.showPanel()
         }""",names)
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         assert before[1:]==after[1:] and before[0]!=after[0], (before,after)
         tap('Opne i byggjaren')
         assert page.evaluate("payload.minutes===20&&payload.format==='AMRAP'&&payload.items.every(r=>r.exercise.id)")
-        page.evaluate('showPanel(true)');tap('Lag forslag')
+        page.evaluate('() => { window.showPanel(true) }');tap('Lag forslag')
         assert page.get_by_role('button',name='Opne i byggjaren').count()==0
         assert page.get_by_role('button',name='Kopier økt').count()==1
         page.keyboard.press('Escape')

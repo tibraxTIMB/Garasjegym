@@ -52,7 +52,7 @@ function poolsFor(pool,req){
   for(const goal of ['prep',...req.goals]){
    if(!patterns[goal]?.some(t=>t.includes(p.role)))continue
    if(goal==='prep'&&(p.level||tools.some(k=>!['body','wall','band','bike','row','rope','box'].includes(k))||/burpee|crawl|climber|lunge/.test(p.key)))continue
-   if(goal==='strength'&&/balance|lateral walk/.test(p.key))continue
+   if(goal==='strength'&&/balance/.test(p.key))continue
    if(goal==='circuit'&&(p.level===2||tools.some(k=>['rack','bar','ez','landmine'].includes(k))||/swing|dips$|pull up|hang|jump|figure 8|overhead/.test(p.key)))continue
    if(goal==='endurance'&&(!['cardio'].includes(p.role)&&(!['body','box'].includes(tools[0])||!/air squat|step up|glute bridge|dead bug/.test(p.key))||/burpee|bear crawl|climber/.test(p.key)))continue
    if(goal==='lift'&&!/clean|snatch|jerk|overhead squat|high pull/.test(p.key))continue
