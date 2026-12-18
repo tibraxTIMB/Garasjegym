@@ -1240,7 +1240,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, launchRetrospective = false, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, customerNavigation=false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, linkedResult = false, classStartedAt = null, launchRetrospective = false, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, customerNavigation=false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -1689,12 +1689,27 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           planned=buildPtSkillSession(wod,data.workout_snapshot)
         }
         if(!live)return
-        startWorkout(planned,{autoStart:!launchClassResult,forResult:launchClassResult&&wod.category!=='warmup'});setClassSessionId(launchClassSessionId||null);setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId}));onLaunchConsumed?.()
+        if(linkedResult){
+          if(!memberId||launchClassSessionId||launchPTAppointmentId||(!launchAssignmentId&&!launchProgramSessionId)||wod.is_archived)throw Error('Opna tildelinga frå treningsplanen igjen.')
+          if(launchAssignmentId){
+            const {data,error}=await supabase.from('pt_wod_assignments').select('id').eq('id',launchAssignmentId).eq('member_id',memberId).eq('wod_id',wod.id).in('status',['assigned','in_progress']).maybeSingle()
+            if(!live)return
+            if(error||!data)throw Error('Tildelinga kunne ikkje stadfestast. Oppdater treningsplanen.')
+          }
+          startWorkout(planned,{autoStart:false,forResult:true})
+          setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId}))
+          onLaunchConsumed?.();return
+        }
+        startWorkout(planned,{autoStart:!launchClassResult,forResult:launchClassResult&&wod.category!=='warmup'});setClassSessionId(launchClassSessionId||null)
+        if(launchClassSessionId&&launchClassResult&&Number.isFinite(Date.parse(classStartedAt))){
+          setWorkoutDate(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Oslo'}).format(new Date(classStartedAt)))
+        }
+        setLaunchLinkContext(captureTrainingLaunchContext({launchAssignmentId,launchProgramSessionId}));onLaunchConsumed?.()
       }catch(e){if(live){setNotice(e.message||'PT-økta kunne ikkje klargjerast.');onLaunchConsumed?.()}}
     }
     launch()
     return()=>{live=false}
-  }, [launchWodId, launchPTAppointmentId, launchRetrospective, visible, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
+  }, [linkedResult,classStartedAt,launchWodId, launchPTAppointmentId, launchRetrospective, visible, loading, wods, launchClassSessionId, launchClassResult, launchAssignmentId, launchProgramSessionId, mode,memberId])
 
   useEffect(() => {
     if (!launchProgramSessionId || launchWodId || loading) return
