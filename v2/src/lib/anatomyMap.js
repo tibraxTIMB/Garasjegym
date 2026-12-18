@@ -30,5 +30,6 @@ export function muscleMapRole(counts){
  if(counts?.primary>0)return 'primary'
  if(counts?.secondary>0)return 'secondary'
  if(counts?.stabilizing>0)return 'stabilizing'
+ if(counts?.mobility>0)return 'mobility'
  return 'none'
 }

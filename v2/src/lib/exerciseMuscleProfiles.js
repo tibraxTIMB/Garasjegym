@@ -25,6 +25,7 @@ export const DETAILED_MUSCLE_LABELS={
   "rotatorCuff": "Rotatormansjett"
 }
 export const EXERCISE_MUSCLE_PROFILES={
+ "fr reverse lunges": {"mode":"strength","primary":["quads","glutes"],"secondary":["adductors","hamstrings"],"stabilizers":["abs","obliques","lowerBack","upperBack","abductors","frontDelts"]},
  // Exact functional-fitness movements, including names present in historical logs.
  "barbell reverse lunge": {"mode":"strength","primary":["quads","glutes"],"secondary":["adductors","hamstrings"],"stabilizers":["abductors","abs","obliques","lowerBack","upperBack"]},
  "cluster": {"mode":"mixed","primary":["quads","glutes","frontDelts","triceps"],"secondary":["hamstrings","calves","upperBack","adductors"],"stabilizers":["abs","obliques","lowerBack","forearms","rotatorCuff"]},
@@ -3783,9 +3784,152 @@ export const EXERCISE_MUSCLE_PROFILES={
 }
 export function normalizeExerciseMuscleName(value){return String(value||'').replace(/^\s*\d+\.\s*/,'').replace(/^\s*\d+\s*[×x]\s*/i,'').toLowerCase().replace(/[^a-z0-9æøå]+/g,' ').trim()}
 // Exact reviewed synonyms only; do not infer anatomical profiles from loose substrings.
-const PROFILE_ALIASES=Object.freeze({'pull ups':'pull up','chin ups':'chin up','ring rows':'ring row','bikeerg':'bike erg','push ups':'push up','kb swing':'kettlebell swing','row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
+const PROFILE_ALIASES=Object.freeze({'fr reverse lunge':'fr reverse lunges','front rack reverse lunge':'fr reverse lunges','front rack reverse lunges':'fr reverse lunges','barbell front rack reverse lunge':'fr reverse lunges','barbell front rack reverse lunges':'fr reverse lunges','pull ups':'pull up','chin ups':'chin up','ring rows':'ring row','bikeerg':'bike erg','push ups':'push up','kb swing':'kettlebell swing','row erg':'row','rowerg':'row','rowing':'row','ski erg':'skierg','shuttle runs':'shuttle run','shuttle sprint':'shuttle run','db push press':'dumbbell push press','ddb push press':'dumbbell push press','db bent over row':'dumbbell row','ddb bent over row':'dumbbell row','burpees':'burpee','thrusters':'thruster','sit ups':'sit up','box jump overs':'box jump over','reverse lunges':'reverse lunge',benkpress:'bench press',rdl:'romanian deadlift',markløft:'deadlift',planke:'plank',roing:'row',romaskin:'row','br reverse lunge':'barbell reverse lunge','bb reverse lunge':'barbell reverse lunge','back rack reverse lunge':'barbell reverse lunge','barbell cluster':'cluster','squat clean thruster':'cluster'})
 export function canonicalMuscleName(name){const key=normalizeExerciseMuscleName(name);return Object.hasOwn(PROFILE_ALIASES,key)?PROFILE_ALIASES[key]:key}
-export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);return expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)}
+// Qualitative mobility target regions, never strength-activation classifications.
+export const MOBILITY_TARGETS=Object.freeze({
+ "ankle rocks": [
+  "calves"
+ ],
+ "calf stretch": [
+  "calves"
+ ],
+ "cat cow": [
+  "lowerBack",
+  "upperBack"
+ ],
+ "heel slide": [
+  "quads",
+  "hamstrings"
+ ],
+ "hip flexor stretch": [
+  "hipFlexors"
+ ],
+ "pilates cat stretch": [
+  "lowerBack",
+  "upperBack"
+ ],
+ "pilates mermaid": [
+  "obliques",
+  "lats"
+ ],
+ "pilates saw": [
+  "obliques",
+  "hamstrings"
+ ],
+ "pilates spine stretch forward": [
+  "lowerBack",
+  "hamstrings"
+ ],
+ "shoulder pass through": [
+  "chest",
+  "frontDelts",
+  "lats"
+ ],
+ "thoracic rotation": [
+  "upperBack",
+  "obliques"
+ ],
+ "world greatest stretch": [
+  "hipFlexors",
+  "adductors",
+  "upperBack"
+ ],
+ "open book": [
+  "upperBack",
+  "chest"
+ ],
+ "90 90 hip switches": [
+  "glutes",
+  "abductors",
+  "adductors"
+ ],
+ "hip cars": [
+  "glutes",
+  "hipFlexors",
+  "adductors",
+  "abductors"
+ ],
+ "cossack squat": [
+  "adductors",
+  "glutes",
+  "calves"
+ ],
+ "deep squat hold": [
+  "glutes",
+  "adductors",
+  "calves"
+ ],
+ "jefferson curl": [
+  "hamstrings",
+  "lowerBack"
+ ],
+ "shoulder cars": [
+  "rotatorCuff",
+  "frontDelts",
+  "rearDelts"
+ ],
+ "wrist circles": [
+  "forearms"
+ ],
+ "wrist flexor stretch": [
+  "forearms"
+ ],
+ "wrist extension stretch": [
+  "forearms"
+ ],
+ "adductor rock back": [
+  "adductors"
+ ],
+ "half kneeling ankle dorsiflexion": [
+  "calves"
+ ],
+ "child s pose": [
+  "lats",
+  "lowerBack"
+ ],
+ "downward dog": [
+  "hamstrings",
+  "calves",
+  "lats"
+ ],
+ "low lunge": [
+  "hipFlexors",
+  "quads"
+ ],
+ "hamstring stretch": [
+  "hamstrings"
+ ],
+ "pec doorway stretch": [
+  "chest"
+ ],
+ "lat stretch": [
+  "lats"
+ ],
+ "couch stretch": [
+  "quads",
+  "hipFlexors"
+ ],
+ "pigeon stretch": [
+  "glutes",
+  "abductors"
+ ],
+ "thread the needle": [
+  "upperBack",
+  "rearDelts"
+ ],
+ "world s greatest stretch": [
+  "hipFlexors",
+  "adductors",
+  "upperBack"
+ ]
+})
+const mobilityProfiles=new Map()
+export function exerciseMuscleProfile(name){const key=canonicalMuscleName(name);const p=expansionExercise(name)?.profile||expansionExercise(key)?.profile||(Object.hasOwn(EXERCISE_MUSCLE_PROFILES,key)?EXERCISE_MUSCLE_PROFILES[key]:null)
+ if(p?.mode!=='mobility')return p
+ if(!mobilityProfiles.has(key))mobilityProfiles.set(key,Object.freeze({...p,mobilityTargets:MOBILITY_TARGETS[key]||[]}))
+ return mobilityProfiles.get(key)
+}
 
 
 // Source-linked qualitative biomechanics, not measured activation percentages.
