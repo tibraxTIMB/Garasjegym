@@ -21,7 +21,17 @@ document.documentElement.dataset.ggDesign='freiwerk'
 const query=supabase.from
 supabase.from=table=>table!=='exercises'?query(table):{select(){return this},eq(){return this},async order(){return {error:null,data:window.catalogue}}}
 const user=(await supabase.auth.getUser()).data.user
-createRoot(document.querySelector('#mount')).render(React.createElement(MusicProvider,{memberId:user.id},React.createElement(WodHub,{staff:true,isAdmin:true,contextOwner:user.id,onLaunchWod:()=>{}})))
+if(location.search==='?home'){
+ const {default:Home}=await import('./src/components/SimpleCustomerHome.jsx')
+ const node=document.querySelector('#mount')
+ node.classList.add('training-content','gg-reference-home-panel')
+ const noop=()=>{}
+ createRoot(node).render(React.createElement(Home,{
+   nextTraining:React.createElement('h3',null,'Dagens WOD'),
+   onFree:noop,onManual:noop,onNewWod:noop,onDrafts:noop,onPlan:noop,
+   onCoffee:noop,onCommunity:noop,onHelp:()=>document.body.dataset.help='yes'
+ }))
+}else createRoot(document.querySelector('#mount')).render(React.createElement(MusicProvider,{memberId:user.id},React.createElement(WodHub,{staff:true,isAdmin:true,contextOwner:user.id,onLaunchWod:()=>{}})))
 </script>""")
     with sync_playwright() as pw:
         browser=pw.chromium.launch()
@@ -43,6 +53,24 @@ createRoot(document.querySelector('#mount')).render(React.createElement(MusicPro
             assert page.locator('.gg-builder-error').count()==0
             assert page.locator('.iw-dialog').count()==0
             print('Builder import OK',w,h,flush=True)
+            page.close()
+        for w,h in [(360,740),(768,1024),(1440,900)]:
+            page=browser.new_page(viewport={'width':w,'height':h},has_touch=True)
+            page.set_default_timeout(10000)
+            page.route('**/*',lambda route:route.continue_() if route.request.url.startswith('http://127.0.0.1:4173/') else route.abort())
+            page.goto('http://127.0.0.1:4173/impuls-test-only.html?home')
+            home=page.locator('.gg-start')
+            home.get_by_text('Dagens WOD',exact=True).wait_for()
+            assert home.locator('.gg-home-zone-plan,.gg-home-zone-status,details').count()==0
+            assert home.get_by_text('Fri trening',exact=True).bounding_box()['y']<h-70
+            for label,selector in [('Plan','.gg-home-plan-actions'),('Status','.gg-dash-metrics'),('I dag','.gg-home-action-row')]:
+                home.get_by_role('button',name=label,exact=True).tap()
+                home.locator(selector).wait_for()
+                assert home.locator('.gg-home-zone').count()==1
+                assert home.evaluate('el=>el.scrollWidth<=el.clientWidth+1'),(label,w)
+            home.get_by_role('button',name='Hjelp',exact=True).tap()
+            assert page.locator('body').get_attribute('data-help')=='yes'
+            print('Home navigation OK',w,h,flush=True)
             page.close()
         browser.close()
 finally:
