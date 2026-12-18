@@ -2,6 +2,12 @@ import {goals,gearLabels,garage,profileCatalogue} from '../lib/impulsProfiles.js
 import {generate,describe,rationale,toBuilder,levels,recentKeys} from '../lib/impulswerk.js'
 
 // Native dialog with modal focus containment. Catalogue and log text never enter HTML.
+function doseLabel(x,p){
+ if(p.timing.format==='Pyramide')return '7 drag'
+ if(x.meters)return x.meters+' m'
+ if(typeof x.reps==='string')return '21–15–9'
+ return x.seconds?x.seconds+' s':x.reps+' ×'
+}
 function el(tag,content='',cls=''){
  const n=document.createElement(tag)
  n.className=cls
@@ -50,7 +56,7 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
   for(const [k,label] of Object.entries(goals)){
    const b=button(label,()=>{
     req.goals=req.goals.includes(k)?req.goals.filter(x=>x!==k):[...req.goals,k]
-    b.setAttribute('aria-pressed',String(req.goals.includes(k)))
+    b.setAttribute('aria-pressed',String(req.goals.includes(k)));showShortcuts()
    })
    b.setAttribute('aria-pressed',String(req.goals.includes(k)));goalRow.append(b)
   }
@@ -79,7 +85,18 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
   }
   showAvoid()
   opts.append(fields,check('Ta med oppvarming',req.warmup,v=>req.warmup=v),check('Varier frå siste 7 dagar',withHistory,v=>withHistory=v),el('strong','Utstyr'),tools,gear,avoid)
-  body.append(el('strong','Kva vil du trena?'),goalRow,title,timeRow,opts)
+  const hints=el('div','','iw-line')
+  function showShortcuts(){
+   hints.replaceChildren()
+   const goal=req.goals.length===1&&req.goals[0]
+   const choices=goal==='circuit'?[[15,'21–15–9'],[18,'EMOM']]:goal==='endurance'?[[22,'Ropyramide']]:[]
+   hints.hidden=!choices.length
+   for(const [n,label] of choices)hints.append(button(label+' · '+n+' min',()=>{
+    number.value=String(n);req.minutes=n;sync();suggest(null,true)
+   }))
+  }
+  showShortcuts()
+  body.append(el('strong','Kva vil du trena?'),goalRow,title,timeRow,hints,opts)
   foot.append(button('Lag forslag',()=>suggest(),'iw-primary'))
   body.scrollTop=0
  }
@@ -98,7 +115,8 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
     swap.setAttribute('aria-label','Byt '+x.exercise.name)
     const name=el('span',x.exercise.name)
     if(x.alternating)name.append(el('small',x.seconds?'Byt side halvvegs':'Til saman · likt på kvar side'))
-    row.append(el('b',x.seconds?x.seconds+' s':x.reps+' ×'),name,swap);block.append(row)
+    if(p.special)row.style.gridTemplateColumns='76px minmax(0,1fr)'
+    row.append(el('b',doseLabel(x,p)),name);if(!p.special)row.append(swap);block.append(row)
    }
    block.append(el('small',p.instruction));body.append(block)
    if(p.transition)body.append(el('small','1 min til byte','iw-break'))
@@ -110,9 +128,9 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
   body.append(why)
   foot.append(button('Nytt forslag',()=>suggest()))
   if(onUse)foot.append(button('Opne i byggjaren',()=>{const payload=toBuilder(result);onUse(payload);dialog.close()},'iw-primary'))
-  else foot.append(button('Kopier økt',async()=>{try{await navigator.clipboard.writeText(result.parts.map(p=>p.title+' · '+p.minutes+' min · '+describe(p)+'\n'+p.items.map(x=>(x.seconds?x.seconds+' s':x.reps+' ×')+' '+x.exercise.name+' '+x.tip).join('\n')+'\n'+p.instruction+(p.transition?'\n1 min byte':'')).join('\n\n'));error.textContent='Økta er kopiert.'}catch{error.textContent='Kunne ikkje kopiere. Merk teksten manuelt.'}},'iw-primary'))
+  else foot.append(button('Kopier økt',async()=>{try{await navigator.clipboard.writeText(result.parts.map(p=>p.title+' · '+p.minutes+' min · '+describe(p)+'\n'+p.items.map(x=>doseLabel(x,p)+' '+x.exercise.name+(p.special?'':' '+x.tip)).join('\n')+'\n'+p.instruction+(p.transition?'\n1 min byte':'')).join('\n\n'));error.textContent='Økta er kopiert.'}catch{error.textContent='Kunne ikkje kopiere. Merk teksten manuelt.'}},'iw-primary'))
  }
- async function suggest(swap){
+ async function suggest(swap,shortcut=false){
   if(pending)return
   pending=true;error.textContent=''
   const scroll=body.scrollTop
@@ -123,7 +141,8 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
     if(!dialog.open)return
     error.textContent=''
    }
-   const next=generate(pool,{...req,recent:withHistory?history:[]},Math.random,result,swap)
+   const next=generate(pool,{...req,recent:withHistory&&!shortcut?history:[]},Math.random,result,swap)
+   if(shortcut&&!next.parts[0].special)throw Error('Sjekk utstyr og utelatne øvingar. Vel heile kroppen utan oppvarming. For 15 og 18 min krevst Scaled eller RX.')
    result=next;renderResult();body.scrollTop=swap?scroll:0
    if(swap)body.querySelectorAll('section')[swap.part].querySelectorAll('.iw-item button')[swap.item].focus({preventScroll:true})
    else foot.firstChild.focus({preventScroll:true})
