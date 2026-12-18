@@ -103,7 +103,12 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
    <details className="gg-extra"><summary>Treningsdetaljar og fleire val</summary>
     {deck(dashboard,'status')}
     {staffSection}
-    <div className="gg-start-links">{tile('Kaffi',Coffee,onCoffee)}{tile('Garasjeprat',Users,onCommunity)}{tile('Hjelp',BookOpen,onHelp)}</div>
+   <div className="gg-start-links" aria-label="Snarvegar">
+    {onCoffee&&<button type="button" onClick={onCoffee}><Coffee size={18} aria-hidden="true"/>Kaffi</button>}
+    {onCommunity&&<button type="button" onClick={onCommunity}><Users size={18} aria-hidden="true"/>Garasjeprat</button>}
+    <button type="button" onClick={onHelp}><BookOpen size={18} aria-hidden="true"/>Hjelp</button>
+   </div>
+
    </details>
  </div>
  return <div className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
