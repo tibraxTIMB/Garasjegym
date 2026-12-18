@@ -52,7 +52,11 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
    {item.description&&<p className="gg-group-description">{item.description}</p>}
    {(program.length>0||textProgram.length>0)&&<section className="gg-group-program" aria-label="Økta">
     <h4><ClipboardList size={16} aria-hidden="true"/> Program for timen</h4>
-    {program.map(w=><button type="button" className="gg-group-wod-link" key={w.id} onClick={()=>onOpenWod?.(w.id,live?.id||finishedSession?.id||null)} aria-label={'Opne WOD-kortet: '+w.name}>
+    {program.map(w=>!onOpenWod?<details key={w.id} className="gg-group-disclosure">
+     <summary>{w.name} · {w.format}{w.duration_minutes?' · '+w.duration_minutes+' min':''}</summary>
+     <p style={{whiteSpace:'pre-line'}}>{typeof w.movements==='string'&&w.movements.trim()||w.timer_settings?.workout_schema?.items?.map(x=>x.exercise_name).filter(Boolean).join(' · ')||'Ingen øvingar er førte opp.'}</p>
+     {typeof w.notes==='string'&&w.notes&&<p>{w.notes}</p>}
+    </details>:<button type="button" className="gg-group-wod-link" key={w.id} onClick={()=>onOpenWod?.(w.id,live?.id||finishedSession?.id||null)} aria-label={'Opne WOD-kortet: '+w.name}>
      <Dumbbell size={18} aria-hidden="true"/><span><strong>{w.name}</strong><small>{w.format}{w.duration_minutes?' · '+w.duration_minutes+' min':''}</small></span><ChevronRight size={17} aria-hidden="true"/>
     </button>)}
     {textProgram.length>0&&<details className="gg-group-disclosure"><summary>Oppvarming og resten av programmet <ChevronDown size={16} aria-hidden="true"/></summary>
