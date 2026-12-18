@@ -2,7 +2,7 @@ import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbel
 import './group-class-details.css'
 
 export default function GroupClassDetails({item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
- resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
+ guestNotes=item.coach_notes,guestList,resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
  const future=date>new Date()
  const program=(item.wod_ids||[]).map(id=>wods.find(w=>w.id===id)).filter(Boolean)
@@ -42,10 +42,14 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
    </div>}
    {(!bookingKnown||attendeeCount==null)&&onRetryBookingInfo&&<button type="button" className="secondary-button" onClick={onRetryBookingInfo}>Prøv igjen</button>}
    {staff&&!live&&!item.cancelled_at&&!future&&<button type="button" className="primary-button" onClick={onStartLive}><Play size={16}/> Start gruppetimen</button>}
+   {staff&&<details className="gg-group-disclosure"><summary>Deltakarar og oppmøte · {attendeeCount??'–'} påmelde{guestList?' + gjester':''}</summary>
+    <div className="class-attendee-list"><b>Medlemmer og venteliste</b>{attendanceList??<small>Oppmøtelista er ikkje tilgjengeleg.</small>}</div>
+    {guestList}
+   </details>}
    {staff&&<details className="gg-group-disclosure gg-group-admin">
     <summary><Settings2 size={17} aria-hidden="true"/> Administrasjon <ChevronDown size={16} aria-hidden="true"/></summary>
-    {item.coach_notes&&<div className="gg-group-program-part"><strong>Interne instruktørnotat</strong><p>{item.coach_notes}</p></div>}
-    <div className="class-attendee-list"><b>Påmelde og venteliste</b>{attendanceList}</div>
+    {guestNotes&&<div className="gg-group-program-part"><strong>Interne instruktørnotat</strong><p>{guestNotes}</p></div>}
+
     <div className="gg-group-admin-actions">
      <button type="button" className="secondary-button" onClick={onEdit}>Rediger gruppetime</button>
      {!item.cancelled_at&&future&&!live&&<button type="button" className="secondary-button" onClick={onCancelClass}>Avlys gruppetime</button>}
