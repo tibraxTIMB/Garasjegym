@@ -83,3 +83,21 @@ for(let i=0;i<count;i++){
 }
 console.log({valid,count,attempts,profiled:pool.length,selected:selected.size,tools:tools.size,formats:[...formats],unselected:pool.filter(x=>!selected.has(x.key)).map(x=>x.key).join('|'),failures:Object.entries(failures).slice(0,15)})
 assert.equal(valid,count)
+
+// Exact prescriptions must survive builder import, including metres and timed changes.
+const desc=toBuilder(run({goals:['circuit'],minutes:15}))
+assert.equal(desc.format,'For Time')
+assert.equal(desc.rounds,1)
+assert.deepEqual(desc.items.map(x=>x.quantity?.unit==='m'?x.quantity.value:x.reps),[21,21,250,15,15,250,9,9,250])
+for(const row of desc.items.filter(x=>x.quantity))assert.equal(row.importLevels.scaled.distanceMeters,'250')
+const triple=toBuilder(run({goals:['circuit'],minutes:18}))
+assert.equal(triple.format,'EMOM')
+assert.equal(triple.emomIntervalSeconds,60)
+assert.deepEqual(triple.items.map(x=>x.reps||x.quantity.value),[10,8,40])
+const pyr=toBuilder(run({goals:['endurance'],minutes:22}))
+assert.equal(compositeTotalSeconds(pyr.blocks),1320)
+assert.deepEqual(pyr.blocks.map(x=>x.transitionSeconds),[60,60,60,60,60,60,0])
+assert.deepEqual(pyr.items.map(x=>x.quantity.value),[60,120,180,240,180,120,60])
+assert.deepEqual(pyr.blocks.map((b,i)=>compositeBlockForTimer({...b,items:pyr.items.filter(x=>x.block_id===b.id)},i).duration_seconds),[60,120,180,240,180,120,60])
+assert(!run({goals:['circuit'],minutes:15,exclude:['Row']}).parts[0].special)
+assert(!run({goals:['circuit'],minutes:18,level:0}).parts[0].special)
