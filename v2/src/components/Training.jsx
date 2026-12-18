@@ -1668,7 +1668,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   useEffect(() => {
     if (!launchWodId || loading || !visible) return
     const wod = wods.find(item => item.id === launchWodId)
-    if(!wod){if(launchRetrospective){setNotice('WOD-en er ikkje tilgjengeleg for etterregistrering. Opna biblioteket på nytt.');onLaunchConsumed?.()}else if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
+    if(!wod){if(linkedResult||launchClassResult){setNotice('Fann ikkje økta. Opne timen eller tildelinga igjen.');onLaunchConsumed?.()}else if(launchRetrospective){setNotice('WOD-en er ikkje tilgjengeleg for etterregistrering. Opna biblioteket på nytt.');onLaunchConsumed?.()}else if(launchPTAppointmentId){setNotice('WOD-en i PT-timen er ikkje tilgjengeleg. Opna avtalen på nytt.');onLaunchConsumed?.()}return}
     if(mode==='active') {setNotice('Du har allereie ei pågåande økt. Avslutt og lagre henne før du startar ei ny.');onLaunchConsumed?.();return}
     let live=true
     async function launch(){
