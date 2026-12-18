@@ -56,7 +56,7 @@ const compactDose=(item,level)=>{
  return values.join(' · ')
 }
 
-export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterWod,onOpenWorkout,onEditWod,onCopyWod,staff=true,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,protectedMode=false,onPrepareSynchron,directTraining=true,onPreview,contextRef,contextOwner=''}){
+export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterWod,onOpenWorkout,onEditWod,onCopyWod,staff=true,isAdmin=false,focusWodId=null,onFocusConsumed,simpleMode=false,protectedMode=false,onPrepareSynchron,directTraining=true,onPreview,contextRef,contextOwner='',headerActions=null}){
  const restored=useRef(contextRef?.current?.owner===contextOwner?contextRef.current:null).current
  const rootRef=useRef(null),firstFilter=useRef(true)
  const [wods,setWods]=useState([]),[query,setQuery]=useState(()=>restored?.query??''),[filter,setFilter]=useState(()=>restored?.filter??'all'),[quickFilter,setQuickFilter]=useState(()=>restored?.quickFilter??'all'),[formatFilter,setFormatFilter]=useState(()=>restored?.formatFilter??'all'),[durationFilter,setDurationFilter]=useState(()=>restored?.durationFilter??'all'),[intensityFilter,setIntensityFilter]=useState(()=>restored?.intensityFilter??'all'),[currentUserId,setCurrentUserId]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState('')
@@ -254,7 +254,7 @@ export default function WodLibrary({doseVariant='common',onLaunchWod,onRegisterW
    finally{setBusy('')}
  }
  function toggleSession(id){setSessionWods(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id])}
- return <div ref={rootRef} className={protectedMode?"wk-wod-library":simpleMode?"wod-library-page simple-wod-library":"wod-library-page"}><div className="wod-library-compact-heading"><strong role="heading" aria-level={3}>WOD-bibliotek</strong><span aria-live="polite">{folderMode?visibleFolders.length+' planar':filtered.length+' WOD-ar'}</span></div>
+ return <div ref={rootRef} className={protectedMode?"wk-wod-library":simpleMode?"wod-library-page simple-wod-library":"wod-library-page"}><div className="wod-library-compact-heading"><div className="gg-wod-heading-label"><strong role="heading" aria-level={3}>WOD-bibliotek</strong><span aria-live="polite">{folderMode?visibleFolders.length+' planar':filtered.length+' WOD-ar'}</span></div>{headerActions}</div>
  {error&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-message">{notice}</div>}
  {dailyUnavailable&&<div className="gg-lib-daily-status">
   <small role="status">Dagens WOD kunne ikkje hentast. Resten av biblioteket er tilgjengeleg.</small>

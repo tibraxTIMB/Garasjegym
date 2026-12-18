@@ -15,7 +15,11 @@ import AppMobileNavigation from './components/AppMobileNavigation.jsx'
 import {MusicProvider} from './components/Music.jsx'
 import './styles.css'
 import './app-shell-mobile.css'
+import './styles/freiwerk.css'
 import './video-demo.css'
+import {applyFreiwerkProfile} from './lib/freiwerkProfile.js'
+
+applyFreiwerkProfile(document.documentElement, new URLSearchParams(location.search).get('design')!=='classic')
 
 const scenario=new URLSearchParams(location.search).get('scenario')||'home'
 const admin=scenario==='maintenance'
