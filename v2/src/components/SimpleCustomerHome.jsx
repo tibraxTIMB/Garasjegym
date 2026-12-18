@@ -60,7 +60,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
  </div>
 }
 
-export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
+export default function SimpleCustomerHome({onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
  const goalKey='gg.weekGoal.'+memberId
  const readGoal=()=>{try{return localStorage.getItem(goalKey)||''}catch{return ''}}
  const [goal,setGoal]=useState(readGoal)
@@ -81,6 +81,10 @@ export default function SimpleCustomerHome({memberId,refreshToken=0,nextTraining
     <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
    </section>
+   <div className="gg-start-links">
+    {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
+    {tile('Progresjonsstigar',TrendingUp,onProgress)}
+   </div>
    <nav className="gg-direct" aria-label="Treningsval">
     <ImpulsButton key={memberId} onUse={onImpuls}/>
     {tile('Fri trening',Play,onFree)}
