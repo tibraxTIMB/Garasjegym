@@ -2,7 +2,7 @@ import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbel
 import './group-class-details.css'
 
 export default function GroupClassDetails({item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
- onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
+ resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
  const future=date>new Date()
  const program=(item.wod_ids||[]).map(id=>wods.find(w=>w.id===id)).filter(Boolean)
@@ -34,9 +34,10 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
    </section>}
    {live&&<p className="gg-group-live" role="status"><Radio size={15} aria-hidden="true"/> Gruppetimen er {live.status==='paused'?'pausa':'i gang'}</p>}
    {!live&&finishedSession&&<p className="gg-group-live"><Radio size={15} aria-hidden="true"/> Gruppetimen er avslutta</p>}
+   {resultActions}
    {feedback&&<p className={feedback.error?'auth-error':'auth-message'} role={feedback.error?'alert':'status'}>{feedback.error||feedback.notice}</p>}
    {!item.cancelled_at&&<div className="gg-group-booking">
-    {!bookingKnown?<span role="status">Påmeldingsstatus ukjend</span>:booking?<><span className="booking-confirmed">{selfStatus}</span><button type="button" className="secondary-button" disabled={busy===item.id} onClick={onCancelBooking}>Meld deg av</button></>
+    {!bookingKnown?<span role="status">Påmeldingsstatus ukjend</span>:booking?<><span className="booking-confirmed">{selfStatus}</span>{future&&<button type="button" className="secondary-button" disabled={busy===item.id} onClick={onCancelBooking}>{booking.status==='waitlist'?'Forlat ventelista':'Meld deg av'}</button>}</>
     :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount!=null&&attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
    </div>}
    {(!bookingKnown||attendeeCount==null)&&onRetryBookingInfo&&<button type="button" className="secondary-button" onClick={onRetryBookingInfo}>Prøv igjen</button>}
