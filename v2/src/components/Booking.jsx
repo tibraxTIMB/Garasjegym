@@ -94,6 +94,8 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
   const [type,setType]=useState('Gruppetime')
   const [startsAt,setStartsAt]=useState('')
   const [duration,setDuration]=useState('60')
+  const [guestNames,setGuestNames]=useState({})
+  const guestKey=(id,i)=>profile.id+':'+id+':'+i
   const [guestCount,setGuestCount]=useState('0')
   const [studio,setStudio]=useState(null)
   const [capacity,setCapacity]=useState('8')
@@ -301,6 +303,19 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
       await load(true)
     }catch(e){setBookingFeedback({classId:item.id,error:e.message||'Kunne ikkje avbestilla.'})}
     finally{endAction()}
+  }
+  function copyClass(item){
+    if(!staff||showCreate||editClass||busy)return
+    const guest=guestState(item.coach_notes)
+    resetCreateDraft()
+    setTitle(item.title);setType(item.type||'Gruppetime');setDuration(String(item.duration_minutes))
+    setCapacity(String(Number(item.capacity)+guest.marks.length));setGuestCount(String(guest.marks.length))
+    setDescription(item.description||'');setInstructorId(item.instructor_id||'')
+    setPrepText(item.prep_text||'');setMainText(item.main_text||'');setFinishText(item.finish_text||'')
+    setCreateWodIds([...(item.wod_ids||[])])
+    setPublishOnCreate(false);setSelectedClass(null);setShowCreate(true)
+    setNotice('Kopi klar. Vel ny dato. Gjesteplassar og program er med. Medlemmene melder seg på på nytt.')
+    requestAnimationFrame(()=>document.querySelector('.class-wizard')?.scrollIntoView({block:'start'}))
   }
   function resetCreateDraft(){
     setTitle('');setType('Gruppetime');setStartsAt('');setDuration('60');setCapacity('8')
@@ -579,14 +594,15 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
       const roster=staff&&bookingAvailability.attendance?[
         ...attendance.filter(r=>r.class_id===item.id&&r.status==='confirmed'&&r.attendance_status!=='absent')
           .sort((a,b)=>String(a.id).localeCompare(String(b.id))).map((r,i)=>memberNames[r.member_id]||'Medlem '+(i+1)),
-        ...[...guests.marks].flatMap((v,i)=>v==='–'?[]:['Gjest '+(i+1)])
+        ...[...guests.marks].flatMap((v,i)=>v==='–'?[]:[guestNames[guestKey(item.id,i)]?.trim()||'Gjest '+(i+1)])
       ]:null
-      return <GroupClassDetails roster={roster} guestNotes={guests.notes} guestList={staff&&guests.marks&&<div className="class-attendee-list">
+      return <GroupClassDetails onCopy={staff&&!showCreate&&!editClass&&!busy?()=>copyClass(item):null} roster={roster} guestNotes={guests.notes} guestList={staff&&guests.marks&&<div className="class-attendee-list">
           <b>Gjester · {[...guests.marks].filter(v=>v==='x').length} av {guests.marks.length} møtt</b>
-          {[...guests.marks].map((mark,i)=><label key={i} className="class-attendance-row">Gjest {i+1}
-            <select value={mark} disabled={!!busy||!!item.cancelled_at} onChange={e=>markGuest(item,i,e.target.value)}>
+          {[...guests.marks].map((mark,i)=><div key={i} className="class-attendance-row">
+            <input aria-label={'Kallenamn for gjest '+(i+1)} maxLength={26} style={{minWidth:0,width:'52%'}} placeholder={'Gjest '+(i+1)} value={guestNames[guestKey(item.id,i)]||''} onChange={e=>{const name=e.target.value;setGuestNames(v=>({...v,[guestKey(item.id,i)]:name}))}}/> 
+            <select aria-label={'Oppmøte gjest '+(i+1)} value={mark} disabled={!!busy||!!item.cancelled_at} onChange={e=>markGuest(item,i,e.target.value)}>
               <option value="?">Reservert</option><option value="x">Møtt</option><option value="–">Fråvær</option>
-            </select></label>)}
+            </select></div>)}<small>Kallenamn gjeld berre medan timeoversikta er open. Oppmøte blir lagra på gjesteplassen.</small>
         </div>} resultActions={resultButtons(item,live||finishedSession,booking)} key={item.id} item={item} booking={booking} bookingKnown={bookingAvailability.mine} onRetryBookingInfo={()=>load(true)} feedback={bookingFeedback?.classId===item.id?bookingFeedback:null} attendeeCount={attendeeCountFor(item.id)}
         instructor={instructorNameFor(item.instructor_id)} staff={staff} busy={busy} live={live} finishedSession={finishedSession} wods={wods}
         onClose={()=>setSelectedClass(null)} onOpenWod={onOpenWod} onBook={()=>book(item)} onCancelBooking={()=>cancel(item)}

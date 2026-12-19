@@ -15,12 +15,19 @@ function topLoads(rows,requireReps){
 }
 export function hasVictoryCandidate(rows){return topLoads(rows,true).size>0}
 export function findPRVictories(rows,logs=[],manualRecords=[]){
- const current=topLoads(rows,true),previous=new Map()
+ const current=topLoads(rows,true),previous=priorLoads(logs,manualRecords)
+ return victoriesAbove(rows,current,previous)
+}
+function priorLoads(logs,manualRecords){
+ const previous=new Map()
  for(const log of logs.filter(isPersonalExercisePerformance))for(const [key,value] of topLoads((log.workout_exercises||[]).map((ex,i)=>({...ex,workout_sets:recordedSetsWithStatus(ex,performanceSnapshot(log,ex,i))})),!isIndividualPerformance(log)))previous.set(key,Math.max(previous.get(key)||0,value))
  for(const record of manualRecords){
   const key=strictKey(record.exercise_name)
   if(key&&record.unit==='kg')previous.set(key,Math.max(previous.get(key)||0,positive(record.result)))
  }
+ return previous
+}
+function victoriesAbove(rows,current,previous){
  return [...current].flatMap(([key,value])=>{
   const prior=previous.get(key)||0
   return value>prior?[{name:names.get(key)?.name||(rows.find(r=>strictKey(r.exercise_name)===key)?.exercise_name||key),label:names.get(key)?.label||(rows.find(r=>strictKey(r.exercise_name)===key)?.exercise_name||key),previous_kg:prior,load_kg:value}]:[]
@@ -39,11 +46,19 @@ async function pages(query){
 }
 export async function checkPRVictories(client,memberId,rows){
  if(!hasVictoryCandidate(rows))return []
- const [logs,records]=await Promise.all([
+ const [logs,records]=await readStrengthHistory(client,memberId)
+ return findPRVictories(rows,logs,records)
+}
+export async function memberLoadRecords(client,memberId){
+ const [logs,records]=await readStrengthHistory(client,memberId)
+ const values=priorLoads(logs,records)
+ return name=>values.get(strictKey(name))||null
+}
+function readStrengthHistory(client,memberId){
+ return Promise.all([
   pages(()=>client.from('workout_logs').select('id,result_data,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,load_kg))').eq('member_id',memberId)),
   pages(()=>client.from('personal_records').select('id,exercise_name,result,unit').eq('member_id',memberId).eq('unit','kg'))
  ])
- return findPRVictories(rows,logs,records)
 }
 // Stored on the workout, not as a new record. If corrected weight/reps no
 // longer match, hide the historical marker rather than showing a false PR.

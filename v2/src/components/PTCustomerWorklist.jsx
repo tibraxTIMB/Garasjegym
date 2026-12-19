@@ -13,7 +13,7 @@ const messages={
  plans:'Ingen plansteg ventar på godkjenning.',
 }
 // Use only already verified roster counts. Missing reads must not look like zero cases.
-export function PTCustomerQueue({rows, checkinsReady, plansReady, busy, onOpen}) {
+export function PTCustomerQueue({onClient,rows, checkinsReady, plansReady, busy, onOpen}) {
  const ready={checkins:checkinsReady,plans:plansReady}
  const count={checkins:0,plans:0}
  for(const row of rows){
@@ -22,6 +22,11 @@ export function PTCustomerQueue({rows, checkinsReady, plansReady, busy, onOpen})
  }
  return <section className="gg-pt-customer-queue" aria-label="Oppfølging på tvers av PT-kundar">
   <h3>Ventande oppfølging</h3>
+  {onClient&&rows.filter(r=>(checkinsReady&&r.checkins>0)||(plansReady&&r.plans>0)).sort((a,b)=>(b.checkins+b.plans)-(a.checkins+a.plans)).slice(0,4).map(r=><div key={r.member.id} style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',marginBlock:6}}>
+    <strong style={{flex:'1 1 90px'}}>{r.member.display_name||'Kunde'}</strong>
+    {checkinsReady&&r.checkins>0&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>onClient(r.member.id,'status')}>Status · {r.checkins}</button>}
+    {plansReady&&r.plans>0&&<button type="button" className="secondary-button" disabled={busy} onClick={()=>onClient(r.member.id,'plan')}>Vurder · {r.plans}</button>}
+  </div>)}
   <div className="gg-pt-customer-queue-grid">
    {FILTERS.slice(1).map(([id,label,Icon])=>{
     const status=ready[id]?(count[id]===1?'1 kunde':count[id]+' kundar'):'Utilgjengeleg'
