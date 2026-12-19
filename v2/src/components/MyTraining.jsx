@@ -113,7 +113,8 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
     const tasks=[
       ...planWork.map(row=>({row,plan:true,ready:row.flowState==='ready'})),
       ...remainingAssignments.map(row=>({row,plan:false,ready:!!row.wod_id}))
-    ].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.row.status==='in_progress')-Number(a.row.status==='in_progress'))
+    ].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.row.status==='in_progress')-Number(a.row.status==='in_progress')||
+      (String((a.plan?planDate(activeProgram,a.row):a.row.scheduled_date||a.row.due_date)||'9999').localeCompare(String((b.plan?planDate(activeProgram,b.row):b.row.scheduled_date||b.row.due_date)||'9999'))))
     const taskKey=({row,plan})=>(plan?'plan:':'wod:')+row.id
     const taskTitle=({row,plan})=>(plan?row.title:row.wods?.name)||'Treningsøkt'
     const taskStatus=({row,plan})=>plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'
@@ -147,14 +148,14 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
         <div className="gg-task-buttons">
          {ready&&<button type="button" disabled={launchDisabled||launching} aria-label={'Start '+title} onClick={()=>plan?launchSession(row):onOpenWod?.(row.wod_id,row.id)}>{row.status==='in_progress'?'Hald fram':'Start'}</button>}
          {ready&&row.wod_id&&onLogLinked&&<button type="button" disabled={launchDisabled||launching} aria-label={'Logg '+title} onClick={()=>plan?launchSession(row,true):onLogLinked(row.wod_id,row.id)}>Logg</button>}
-         <button type="button" aria-expanded={prep} onClick={()=>setPrepTask(prep?null:taskKey(currentTask))}>{prep?'Lukk':'Detaljar'}</button>
+         <button type="button" aria-expanded={prep} onClick={()=>setPrepTask(prep?null:taskKey(currentTask))}>{prep?'Lukk':'Førebu'}</button>
         </div>
         {prep&&<div><PTPreparation expanded session={plan?row:{workout_snapshot:row.wods,coach_note:row.coach_note}}/><button type="button" className="text-button" onClick={onOpenPlan}>Sjå heile planen</button></div>}
        </article>
       })()}
       {otherTasks.slice(0,showTasks?otherTasks.length:1).map(task=>
        <button type="button" className="gg-task-line" key={taskKey(task)} onClick={()=>{setChosenTask(taskKey(task));setPrepTask(null);setShowTasks(false)}}>
-        <span>{taskTitle(task)}</span><small>{task.ready?'Vel':taskStatus(task)}</small><span aria-hidden="true">›</span>
+        <span>{taskTitle(task)}</span><small>{task.ready?'Klar':taskStatus(task)}</small><span aria-hidden="true">›</span>
        </button>)}
      </section>}
      {waitingSession&&<button type="button" className="secondary-button" onClick={onOpenPlan}>{waitingSession.title} · Ventar på PT</button>}
