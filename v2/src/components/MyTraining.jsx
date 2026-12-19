@@ -1,3 +1,4 @@
+import {homeTaskKey as taskKey,selectHomeTasks} from '../lib/homeTaskSelection.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
@@ -113,13 +114,10 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
     const tasks=[
       ...planWork.map(row=>({row,plan:true,ready:row.flowState==='ready'})),
       ...remainingAssignments.map(row=>({row,plan:false,ready:!!row.wod_id}))
-    ].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.row.status==='in_progress')-Number(a.row.status==='in_progress')||
-      (String((a.plan?planDate(activeProgram,a.row):a.row.scheduled_date||a.row.due_date)||'9999').localeCompare(String((b.plan?planDate(activeProgram,b.row):b.row.scheduled_date||b.row.due_date)||'9999'))))
-    const taskKey=({row,plan})=>(plan?'plan:':'wod:')+row.id
+    ]
+    const {current:currentTask,visible:otherTasks}=selectHomeTasks(tasks,chosenTask,showTasks,({row,plan})=>plan?planDate(activeProgram,row):row.scheduled_date||row.due_date)
     const taskTitle=({row,plan})=>(plan?row.title:row.wods?.name)||'Treningsøkt'
     const taskStatus=({row,plan})=>plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'
-    const currentTask=tasks.find(t=>taskKey(t)===chosenTask)||tasks[0]
-    const otherTasks=tasks.filter(t=>t!==currentTask)
     const personal=compactNextSession()
     const hasWorkout=!!personal&&!error
     // Dagens WOD kjem først, med unntak av ei personleg økt som allereie er i gang.
@@ -153,7 +151,7 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
         {prep&&<div><PTPreparation expanded session={plan?row:{workout_snapshot:row.wods,coach_note:row.coach_note}}/><button type="button" className="text-button" onClick={onOpenPlan}>Sjå heile planen</button></div>}
        </article>
       })()}
-      {otherTasks.slice(0,showTasks?otherTasks.length:1).map(task=>
+      {otherTasks.map(task=>
        <button type="button" className="gg-task-line" key={taskKey(task)} onClick={()=>{setChosenTask(taskKey(task));setPrepTask(null);setShowTasks(false)}}>
         <span>{taskTitle(task)}</span><small>{task.ready?'Klar':taskStatus(task)}</small><span aria-hidden="true">›</span>
        </button>)}
