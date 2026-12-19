@@ -226,11 +226,14 @@ html .gg-studio-v2.gg-three-stage .gg-workspace-partline{
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline>.gg-logical-parts{
  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
  align-items:stretch!important;overflow-x:auto!important;overflow-y:hidden!important;
- flex:1 1 0;min-width:0;width:auto!important;gap:6px!important;scrollbar-width:thin;
+ /* This is a row inside a column: a zero flex basis collapses the rail
+    after the dose dialog restores scroll. Retain its natural block size. */
+ flex:0 0 auto!important;min-height:64px!important;max-height:none!important;
+ min-width:0;width:100%!important;box-sizing:border-box;gap:6px!important;scrollbar-width:thin;
 }
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip{
  flex:0 0 auto!important;width:auto!important;min-width:84px!important;max-width:180px!important;
- border:0!important;padding:0!important;align-items:stretch!important;
+ border:0!important;padding:0!important;align-items:stretch!important;flex-wrap:nowrap!important;
 }
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{
  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center;
