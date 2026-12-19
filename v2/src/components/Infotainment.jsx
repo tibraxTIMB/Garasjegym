@@ -82,7 +82,7 @@ function DemoClock({onClose}){
   onClose?.()
  }
  function chooseFormat(next){
-  if(formatLocked)return
+  if(formatLocked||running)return
   setFormat(next)
   reset()
   if(next==='tabata'){setWorkSeconds(20);setRestSeconds(10);setRounds(8)}
@@ -116,7 +116,7 @@ function DemoClock({onClose}){
    <div className="infotainment-demo-body">
     <div className="infotainment-demo-display">
      <div className="infotainment-demo-display-top"><span>{formatInfo.name.toUpperCase()}</span><span className={running?'is-running':''}>{running?'DEMO GÅR':'KLAR FOR DEMO'}</span></div>
-     <div className="infotainment-demo-phase">{phase}</div>
+     <div className="infotainment-demo-phase" style={{color:/pause|kvile|vent/i.test(phase)?'#81e4ff':running?'#91f4bc':undefined}}>{phase}</div>
      <strong role="timer" data-long={displayTime>=3600} className="infotainment-demo-clock">{demoClock(displayTime)}</strong>
      <div data-round={!!roundLabel} className="infotainment-demo-caption">{roundLabel||formatInfo.description}</div>
      <div className="infotainment-demo-progress" aria-label="Framdrift"><span style={{width:(limited?Math.min(100,elapsed/Math.max(1,totalSeconds)*100):Math.min(100,elapsed%60/60*100))+'%'}}/></div>
@@ -128,12 +128,19 @@ function DemoClock({onClose}){
     </div>
     <aside className="infotainment-demo-controls">
      <div className="infotainment-demo-control-head"><div><strong>Vel tidstype</strong><small>Vel kva du vil visa i introduksjonen</small></div><button type="button" className={formatLocked?'is-locked':''} onClick={()=>setFormatLocked(value=>!value)} aria-pressed={formatLocked}>{formatLocked?<><Lock size={15}/> Låst</>:<><Unlock size={15}/> Lås format</>}</button></div>
-     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} className={format===item.id?'selected':''} disabled={formatLocked} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
+     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+      {[[40,20,4],[20,10,8],[45,15,6]].map(([work,rest,count])=><button key={work} type="button" className="secondary-button" style={{flex:'1 1 auto',minHeight:44}} disabled={formatLocked||running} onClick={()=>{
+       chooseFormat(work===20?'tabata':'interval')
+       setWorkSeconds(work);setRestSeconds(rest);setRounds(count)
+      }}>{work}/{rest} × {count}</button>)}
+     </div>
+     {running&&<small>Set klokka på pause for å endre oppsettet.</small>}
+     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} className={format===item.id?'selected':''} disabled={formatLocked||running} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
      <div className="infotainment-demo-setup">
       <strong>Demoinnstillingar</strong>
-      {isCountdown&&<label>Varigheit · minutt<input type="number" min="1" max="120" value={minutes} onChange={event=>{setMinutes(Math.max(1,Math.min(120,Number(event.target.value)||1)));reset()}}/></label>}
-      {isIntervals&&<><label>Arbeid · sekund<input type="number" min="1" max="600" value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(600,Number(event.target.value)||1)));reset()}}/></label><label>Pause · sekund<input type="number" min="0" max="600" value={restSeconds} onChange={event=>{setRestSeconds(Math.max(0,Math.min(600,Number(event.target.value)||0)));reset()}}/></label><label>Rundar<input type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
-      {isEmom&&<><label>Arbeid · sekund<input type="number" min="1" max={intervalSeconds} value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(intervalSeconds,Number(event.target.value)||1)));reset()}}/></label><label>Rundar<input type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
+      {isCountdown&&<label>Varigheit · minutt<input disabled={running||formatLocked} type="number" min="1" max="120" value={minutes} onChange={event=>{setMinutes(Math.max(1,Math.min(120,Number(event.target.value)||1)));reset()}}/></label>}
+      {isIntervals&&<><label>Arbeid · sekund<input disabled={running||formatLocked} type="number" min="1" max="600" value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(600,Number(event.target.value)||1)));reset()}}/></label><label>Pause · sekund<input disabled={running||formatLocked} type="number" min="0" max="600" value={restSeconds} onChange={event=>{setRestSeconds(Math.max(0,Math.min(600,Number(event.target.value)||0)));reset()}}/></label><label>Rundar<input disabled={running||formatLocked} type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
+      {isEmom&&<><label>Arbeid · sekund<input disabled={running||formatLocked} type="number" min="1" max={intervalSeconds} value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(intervalSeconds,Number(event.target.value)||1)));reset()}}/></label><label>Rundar<input disabled={running||formatLocked} type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
       {isEmom&&<small>Arbeidsdelen går først. Resten av minuttet er pause eller ventetid fram til neste arbeidsstart.</small>}
       {format==='fortime'&&<small>Stoppeklokka tel opp medan gruppa arbeider med ei oppgåve. Instruktøren stoppar demonstrasjonen manuelt.</small>}
       {format==='stopwatch'&&<small>Bruk stoppeklokka til å visa medgått tid og korleis ei vanleg klokke tel opp.</small>}
