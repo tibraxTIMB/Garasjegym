@@ -34,6 +34,10 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
  const panel=useRef(null)
  useEffect(()=>{
    if(!wide)return
+   const previous=document.activeElement
+   panel.current?.querySelector('button')?.focus({preventScroll:true})
+   function back(e){if(e.key==='Escape'){e.stopPropagation();setWide(false)}}
+   document.addEventListener('keydown',back,true)
    let lock,closed=false
    async function request(){
      if(document.hidden||!navigator.wakeLock||lock&&!lock.released)return
@@ -48,7 +52,7 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
    document.addEventListener('fullscreenchange',exit)
    document.addEventListener('visibilitychange',request)
    request()
-   return()=>{closed=true;lock?.release().catch(()=>{});document.removeEventListener('fullscreenchange',exit);document.removeEventListener('visibilitychange',request)}
+   return()=>{closed=true;document.removeEventListener("keydown",back,true);previous?.focus?.({preventScroll:true});lock?.release().catch(()=>{});document.removeEventListener('fullscreenchange',exit);document.removeEventListener('visibilitychange',request)}
  },[wide])
  const gear=new Set()
  let elapsed=0
@@ -73,6 +77,10 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
  const schema=live?.timer_settings?.workout_schema
  const clock=live?getGroupClassLiveTimer({format:live.timer_format,elapsed:elapsedLive,settings:{...live.timer_settings,duration_seconds:schema?.duration_seconds??schema?.time_cap_seconds??live.timer_settings?.duration_seconds??live.timer_duration_seconds}}):null
  const showTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
+ const order=live?.wod_ids?.length?live.wod_ids:program.map(w=>w.id)
+ const index=Math.max(0,order.indexOf(live?.wod_id),Number(live?.active_wod_index)||0)
+ const current=program.find(w=>w.id===order[index])
+ const next=program.find(w=>w.id===order[index+1])
  const canStart=item.published&&!item.cancelled_at&&!finished&&!live&&Number.isFinite(start)
  const countdown=seconds>3600?new Date(start).toLocaleTimeString('nn-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}):showTime(seconds)
  const label=live?(live.status==='paused'?'Pause':clock?.phase||'Medgått tid'):finished?'Timen er avslutta':!item.published?'Kladd':seconds>3600?'Timestart':seconds?'Til start':'Klar til start'
@@ -81,20 +89,25 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
    try{await panel.current.requestFullscreen()}catch{/* Fixed viewport fallback. */}
  }
  return <section>
-  <button type="button" className="primary-button" style={{width:'100%',minHeight:54}} onClick={openBoard}>
+  <button type="button" className={canStart?'secondary-button':'primary-button'} style={{width:'100%',minHeight:54}} onClick={openBoard}>
     {live?'Vis fellesklokka':finished?'Vis programmet':'Klargjer på skjermen'} · {live?showTime(elapsedLive):countdown}
   </button>
-  <div ref={panel} hidden={!wide} style={wide?{position:'fixed',inset:0,zIndex:15000,background:'#08131d',color:'white',padding:'max(14px, env(safe-area-inset-top)) 16px 24px',overflow:'auto',height:'100dvh',boxSizing:'border-box',textAlign:'center'}:undefined}>
+  <div ref={panel} className="gg-class-board" hidden={!wide} style={wide?{position:'fixed',inset:0,zIndex:15000,background:'#08131d',color:'white',padding:'max(14px, env(safe-area-inset-top)) 16px 24px',overflow:'auto',height:'100dvh',boxSizing:'border-box',textAlign:'center'}:undefined}>
    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
     <small role="status">{awake?'Skjermen er vaken':'Skjermlås kan slå inn'}</small>
     <button type="button" className="secondary-button" onClick={async()=>{try{if(document.fullscreenElement===panel.current)await document.exitFullscreen()}finally{setWide(false)}}}>Tilbake til timen</button>
    </div>
+   <div className="gg-board-layout"><div>
    <h2 style={{fontSize:'clamp(22px,4vw,58px)',marginBlock:'1vh'}}>{item.title}</h2>
-   <div style={{fontSize:'clamp(16px,2.4vw,36px)',color:'#ffbe66',fontWeight:700}}>{label}</div>
+   <div style={{fontSize:'clamp(16px,2.4vw,36px)',color:live?.status==='active'?'#85efbb':'#ffbe66',fontWeight:700}}>{label}</div>
    <div role="timer" style={{font:'900 min(27vw,36dvh)/1.05 system-ui',fontVariantNumeric:'tabular-nums',letterSpacing:'-.045em'}}>{live?showTime(clock?.phaseRemaining??elapsedLive):countdown}</div>
    {live&&clock?.round&&<strong>Runde {clock.round}{clock.rounds?' / '+clock.rounds:''}</strong>}
-   <p style={{fontSize:'clamp(17px,2.4vw,34px)',marginBlock:'1vh'}}>{program.map(w=>w.name).join(' · ')||item.main_text||'Fellestrening'}</p>
+   </div><div className="gg-board-program">
+   {current&&order.length>1&&<small>Økt {index+1} av {order.length}</small>}
+   <p style={{fontSize:'clamp(17px,2.4vw,34px)',marginBlock:'1vh'}}>{current?.name||live?.session_title||item.main_text||'Fellestrening'}</p>
+   {next&&<p>Neste økt · {next.name}</p>}
    <p>{roster?.length?roster.join(' · '):'Ingen stadfesta deltakarar viste'}</p>
+   </div></div>
    {boardError&&<p role="alert">{boardError}</p>}
    {live?<button type="button" className="primary-button" disabled={!!busy} onClick={()=>onBoardStatus(live.status==='paused'?'active':'paused')}>{live.status==='paused'?'Hald fram':'Pause fellesklokka'}</button>:!finished&&item.published&&<button type="button" className="primary-button" style={{minHeight:54}} disabled={!canStart||!!busy} onClick={onBoardStart}>{busy?'Vent …':'Start no'}</button>}
    {!live&&!finished&&<small style={{display:'block',marginTop:10}}>Du startar sjølv. Ingen automatisk start.</small>}
@@ -137,6 +150,7 @@ export default function GroupClassDetails({clockNow=Date.now(),boardError,onBoar
     <span><Users size={16} aria-hidden="true"/>{attendeeCount==null?'Tal på påmelde ukjent':attendeeCount+'/'+item.capacity+' påmelde'}</span>
     {item.instructor_id&&<span><UserRound size={16} aria-hidden="true"/>{instructor}</span>}
    </div>
+   {staff&&!live&&!finishedSession&&item.published&&!item.cancelled_at&&<button type="button" disabled={!!busy} className="primary-button" style={{width:'100%',minHeight:56}} onClick={onStartLive}><Play size={16}/> Start no</button>}
    {staff&&!item.cancelled_at&&<ClassPrep now={clockNow} live={live} finished={finishedSession} busy={busy} boardError={boardError} onBoardStart={onBoardStart} onBoardStatus={onBoardStatus} key={item.id} item={item} roster={roster} program={program}/>}
 
    {item.cancelled_at&&<p className="auth-error" role="status">Gruppetimen er avlyst. {item.cancellation_note||''}</p>}
@@ -164,7 +178,6 @@ export default function GroupClassDetails({clockNow=Date.now(),boardError,onBoar
     :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount!=null&&attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
    </div>}
    {(!bookingKnown||attendeeCount==null)&&onRetryBookingInfo&&<button type="button" className="secondary-button" onClick={onRetryBookingInfo}>Prøv igjen</button>}
-   {staff&&!live&&!finishedSession&&item.published&&!item.cancelled_at&&<button type="button" disabled={!!busy} className="primary-button" onClick={onStartLive}><Play size={16}/> Start no</button>}
    {staff&&<details className="gg-group-disclosure"><summary>Deltakarar og oppmøte · {attendeeCount??'–'} påmelde{guestList?' + gjester':''}</summary>
     <div className="class-attendee-list"><b>Medlemmer og venteliste</b>{attendanceList??<small>Oppmøtelista er ikkje tilgjengeleg.</small>}</div>
     {guestList}
