@@ -60,11 +60,14 @@
 
 .gg-home-zones.gg-start{gap:9px}
 .gg-start .gg-direct,.gg-start .gg-pulse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.gg-start .gg-direct button,.gg-start .gg-pulse>*{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:46px;height:auto;margin:0;padding:8px 10px;border:1px solid #364751;border-radius:12px;background:#172533;color:#f4f7f9;line-height:1.2;font-family:inherit;font-size:.88rem;font-weight:650;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.gg-start .gg-direct button,.gg-start .gg-pulse>*{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:46px;height:auto;margin:0;padding:8px 10px;border:1px solid #364751;border-radius:12px;background:linear-gradient(155deg,#20303e,#14202c);color:#f4f7f9;line-height:1.2;font-family:inherit;font-size:.88rem;font-weight:650;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .gg-start .gg-direct svg{color:#ffb466;flex:none}
-.gg-start .gg-direct .iw-open{background:#ffb465;color:#20170e;border-color:#ffb465}
+.gg-start .gg-direct:not(.gg-team) button.iw-open{
+ background:repeating-linear-gradient(120deg,transparent 0 4px,#56260008 4px 5px),linear-gradient(135deg,#ffcb80,#ff993e);
+ color:#20170e;border-color:#ffb465;box-shadow:inset 0 1px #ffe0a8,0 3px 12px #ff92221c
+}
 .gg-start .gg-direct .iw-open svg{color:inherit}
-.gg-start .gg-direct button:active{background:#344955;color:white}
+.gg-start .gg-direct button:enabled:active{filter:brightness(.82);box-shadow:inset 0 2px 5px #0005}
 .gg-start .gg-pulse,.gg-start .gg-team{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .gg-start .gg-pulse>*{flex-direction:column;align-items:flex-start;gap:3px;padding:5px 8px;border:0;background:none}
 .gg-start .gg-pulse small{font-size:.72rem;color:#b7c6ce}
@@ -81,14 +84,18 @@
 .gg-start .gg-home-tools button,.gg-start .gg-team button{background:none;border:0;box-shadow:none;min-height:46px;padding:4px;flex-direction:row;justify-content:center;font-size:.79rem}
 .gg-start .gg-visible-history .gg-dash-metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
 .gg-start .gg-visible-history .gg-dash-card{min-width:0;min-height:93px;padding:9px 7px;overflow-wrap:anywhere}
-.gg-start .gg-visible-history .gg-dash-card:first-child{background:#102638 url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20240%2064%22%20preserveAspectRatio%3D%22none%22%3E%3Ccircle%20cx%3D%22187%22%20cy%3D%2225%22%20r%3D%2217%22%20fill%3D%22%23ffa94c%22%2F%3E%0A%3Cpolygon%20fill%3D%22%23538197%22%20points%3D%220%2C64%200%2C31%204%2C35%208%2C34%2012%2C38%2016%2C36%2020%2C33%2024%2C32%2028%2C36%2032%2C33%2036%2C37%2040%2C37%2044%2C37%2048%2C40%2052%2C39%2056%2C39%2060%2C37%2064%2C35%2068%2C32%2072%2C31%2076%2C27%2080%2C27%2084%2C21%2088%2C19%2092%2C21%2096%2C18%20100%2C19%20104%2C20%20108%2C23%20112%2C21%20116%2C26%20120%2C24%20124%2C27%20128%2C30%20132%2C30%20136%2C31%20140%2C30%20144%2C30%20148%2C31%20152%2C32%20156%2C34%20160%2C34%20164%2C34%20168%2C40%20172%2C40%20176%2C40%20180%2C41%20184%2C39%20188%2C39%20192%2C37%20196%2C40%20200%2C37%20204%2C29%20208%2C29%20212%2C25%20216%2C24%20220%2C21%20224%2C19%20228%2C17%20232%2C19%20236%2C21%20240%2C24%20240%2C64%22%2F%3E%0A%3Cpolygon%20fill%3D%22%232f586b%22%20points%3D%220%2C64%200%2C50%204%2C51%208%2C52%2012%2C44%2016%2C43%2020%2C43%2024%2C38%2028%2C38%2032%2C34%2036%2C33%2040%2C30%2044%2C31%2048%2C33%2052%2C36%2056%2C35%2060%2C34%2064%2C37%2068%2C36%2072%2C36%2076%2C32%2080%2C33%2084%2C34%2088%2C34%2092%2C34%2096%2C39%20100%2C42%20104%2C43%20108%2C47%20112%2C49%20116%2C50%20120%2C49%20124%2C53%20128%2C55%20132%2C53%20136%2C52%20140%2C48%20144%2C43%20148%2C43%20152%2C40%20156%2C39%20160%2C40%20164%2C39%20168%2C39%20172%2C37%20176%2C37%20180%2C37%20184%2C39%20188%2C33%20192%2C32%20196%2C31%20200%2C32%20204%2C34%20208%2C33%20212%2C30%20216%2C33%20220%2C33%20224%2C35%20228%2C34%20232%2C36%20236%2C40%20240%2C47%20240%2C64%22%2F%3E%0A%3Cpolygon%20fill%3D%22%2316364b%22%20points%3D%220%2C64%200%2C49%204%2C46%208%2C42%2012%2C42%2016%2C40%2020%2C40%2024%2C40%2028%2C41%2032%2C40%2036%2C40%2040%2C42%2044%2C45%2048%2C47%2052%2C50%2056%2C53%2060%2C60%2064%2C59%2068%2C63%2072%2C60%2076%2C58%2080%2C57%2084%2C57%2088%2C57%2092%2C53%2096%2C55%20100%2C51%20104%2C55%20108%2C52%20112%2C52%20116%2C56%20120%2C55%20124%2C50%20128%2C48%20132%2C50%20136%2C48%20140%2C41%20144%2C44%20148%2C40%20152%2C36%20156%2C34%20160%2C39%20164%2C38%20168%2C40%20172%2C46%20176%2C44%20180%2C48%20184%2C52%20188%2C56%20192%2C53%20196%2C53%20200%2C54%20204%2C54%20208%2C54%20212%2C55%20216%2C54%20220%2C53%20224%2C56%20228%2C54%20232%2C56%20236%2C55%20240%2C56%20240%2C64%22%2F%3E%0A%3C%2Fsvg%3E%0A") center bottom/100% 24px no-repeat;padding-bottom:26px;color:#fff}
+.gg-start .gg-visible-history .gg-dash-card:first-child{
+ background:url("./barbell.svg") center bottom 5px / min(78%, 90px) auto no-repeat,linear-gradient(145deg,#203449,#101c28);
+ padding-bottom:29px;color:#fff
+}
 .gg-start .gg-visible-history .gg-dash-chevron{display:none}
 .gg-start .gg-visible-history .gg-dash-label{font-size:.72rem;gap:3px;white-space:normal}
 .gg-start .gg-visible-history .gg-dash-value{font-size:1rem}
 .gg-start .gg-visible-history .gg-dash-detail{font-size:.68rem;line-height:1.2}
 .gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .gg-start .gg-direct:not(.gg-team) button{grid-column:span 2;flex-direction:column;justify-content:center;text-align:center;font-size:.78rem;padding:6px 3px;min-height:56px;gap:4px}
-.gg-start .gg-direct:not(.gg-team) button:nth-of-type(-n+2){grid-column:span 3;flex-direction:row;font-size:.93rem;min-height:49px;gap:8px;background:#20374a;border-color:#43617a}
+.gg-start .gg-direct:not(.gg-team) button:nth-of-type(-n+2){grid-column:span 3;flex-direction:row;font-size:.93rem;min-height:49px;gap:8px}
+.gg-start .gg-direct:not(.gg-team) button:nth-of-type(2){background:linear-gradient(130deg,#264057,#172b3c);border-color:#52738b}
 .gg-start .gg-pulse{background:#111f29;border-radius:10px}
 
 @media(min-width:740px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}.gg-start .gg-direct:not(.gg-team) button:nth-of-type(n){grid-column:span 1;flex-direction:row}}
