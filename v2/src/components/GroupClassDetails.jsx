@@ -73,7 +73,7 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
  const schema=live?.timer_settings?.workout_schema
  const clock=live?getGroupClassLiveTimer({format:live.timer_format,elapsed:elapsedLive,settings:{...live.timer_settings,duration_seconds:schema?.duration_seconds??schema?.time_cap_seconds??live.timer_settings?.duration_seconds??live.timer_duration_seconds}}):null
  const showTime=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(Math.floor(n%60)).padStart(2,'0')
- const canStart=item.published&&!item.cancelled_at&&!finished&&!live&&Number.isFinite(start)&&seconds===0
+ const canStart=item.published&&!item.cancelled_at&&!finished&&!live&&Number.isFinite(start)
  const countdown=seconds>3600?new Date(start).toLocaleTimeString('nn-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}):showTime(seconds)
  const label=live?(live.status==='paused'?'Pause':clock?.phase||'Medgått tid'):finished?'Timen er avslutta':!item.published?'Kladd':seconds>3600?'Timestart':seconds?'Til start':'Klar til start'
  async function openBoard(){
@@ -96,7 +96,7 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
    <p style={{fontSize:'clamp(17px,2.4vw,34px)',marginBlock:'1vh'}}>{program.map(w=>w.name).join(' · ')||item.main_text||'Fellestrening'}</p>
    <p>{roster?.length?roster.join(' · '):'Ingen stadfesta deltakarar viste'}</p>
    {boardError&&<p role="alert">{boardError}</p>}
-   {live?<button type="button" className="primary-button" disabled={!!busy} onClick={()=>onBoardStatus(live.status==='paused'?'active':'paused')}>{live.status==='paused'?'Hald fram':'Pause fellesklokka'}</button>:!finished&&item.published&&<button type="button" className="primary-button" style={{minHeight:54}} disabled={!canStart||!!busy} onClick={onBoardStart}>{busy?'Vent …':canStart?'Start gruppetimen':'Startknappen opnar ved timestart'}</button>}
+   {live?<button type="button" className="primary-button" disabled={!!busy} onClick={()=>onBoardStatus(live.status==='paused'?'active':'paused')}>{live.status==='paused'?'Hald fram':'Pause fellesklokka'}</button>:!finished&&item.published&&<button type="button" className="primary-button" style={{minHeight:54}} disabled={!canStart||!!busy} onClick={onBoardStart}>{busy?'Vent …':'Start no'}</button>}
    {!live&&!finished&&<small style={{display:'block',marginTop:10}}>Du startar sjølv. Ingen automatisk start.</small>}
    {wide&&<div style={{maxWidth:900,margin:'18px auto',textAlign:'left'}}>
      {program.map(w=><StationSheet key={w.id} wod={w} roster={roster}/>)}
@@ -121,7 +121,7 @@ function ClassPrep({program,item,roster,now,live,finished,busy,boardError,onBoar
 export default function GroupClassDetails({clockNow=Date.now(),boardError,onBoardStart,onBoardStatus,onCopy,item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
  roster,guestNotes=item.coach_notes,guestList,resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
- const future=date>new Date()
+ const future=!live&&!finishedSession&&date>new Date()
  const program=(item.wod_ids||[]).map(id=>wods.find(w=>w.id===id)).filter(Boolean)
  const textProgram=[['Oppvarming',item.prep_text],['Hovuddel',item.main_text],['Avslutning',item.finish_text]].filter(([,text])=>text)
  const selfStatus=booking?.status==='waitlist'?'Du står på venteliste':booking?.status==='pending'?'Påmeldinga ventar':'Du er påmeld'
@@ -164,7 +164,7 @@ export default function GroupClassDetails({clockNow=Date.now(),boardError,onBoar
     :item.published&&<button type="button" className="primary-button" disabled={!future||busy===item.id} onClick={onBook}>{!future?'Påmeldinga er stengd':attendeeCount!=null&&attendeeCount>=item.capacity?'Meld på venteliste':'Meld på denne timen'}</button>}
    </div>}
    {(!bookingKnown||attendeeCount==null)&&onRetryBookingInfo&&<button type="button" className="secondary-button" onClick={onRetryBookingInfo}>Prøv igjen</button>}
-   {staff&&!live&&!finishedSession&&item.published&&!item.cancelled_at&&!future&&<button type="button" className="primary-button" onClick={onStartLive}><Play size={16}/> Start gruppetimen</button>}
+   {staff&&!live&&!finishedSession&&item.published&&!item.cancelled_at&&<button type="button" disabled={!!busy} className="primary-button" onClick={onStartLive}><Play size={16}/> Start no</button>}
    {staff&&<details className="gg-group-disclosure"><summary>Deltakarar og oppmøte · {attendeeCount??'–'} påmelde{guestList?' + gjester':''}</summary>
     <div className="class-attendee-list"><b>Medlemmer og venteliste</b>{attendanceList??<small>Oppmøtelista er ikkje tilgjengeleg.</small>}</div>
     {guestList}
