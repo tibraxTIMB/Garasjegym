@@ -136,11 +136,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
     {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{nextClass.instructor_id===memberId?'Førebu':'Opne'} ›</b></button>}
    </section>
    {personalTools}
-   {simpleCustomer?<><nav className="gg-simple-actions" aria-label="Trening og historikk">
-    {tile('Treningsplan',CalendarDays,onPlan)}
-    {tile('Logg økt',ClipboardList,onManual)}
-    {tile('Historikk',BarChart3,onOpenLog)}
-   </nav>
+   {simpleCustomer?<><SimpleActions plan={onPlan} log={onManual} history={onOpenLog}/>
    {modeSwitch}</>:<>
    <div className="gg-start-links gg-home-tools">
     {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
@@ -185,4 +181,12 @@ function PersonalList({mine,saved,compact,nextTraining}){
  return <details open={saved||undefined}><summary>Mine eigne økter · {mine.rows.length}</summary>
    {mine.rows.map(w=><button key={w.id} type="button" className="secondary-button" disabled={!compact||nextTraining.props.launchDisabled} onClick={()=>nextTraining.props.onOpenWod(w.id,null)}>{w.name} ›</button>)}
   </details>
+}
+
+function SimpleActions({plan,log,history}){
+ return <nav className="gg-simple-actions" aria-label="Trening og historikk">
+  <button type="button" onClick={plan}><CalendarDays size={18}/>Treningsplan</button>
+  <button type="button" onClick={log}><ClipboardList size={18}/>Logg økt</button>
+  <button type="button" onClick={history}><BarChart3 size={18}/>Historikk</button>
+ </nav>
 }
