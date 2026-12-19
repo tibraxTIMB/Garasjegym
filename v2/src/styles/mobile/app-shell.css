@@ -7,7 +7,7 @@
   --gg-shell-text: #f3f4ef;
   --gg-shell-muted: #aeb9b4;
   --gg-shell-accent: #f0a33a;
-  --gg-shell-nav-height: 68px;
+  --gg-shell-nav-height: 86px;
 }
 
 .app-shell {
@@ -334,7 +334,7 @@
 }
 
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 900px) {
-  :root { --gg-shell-nav-height: 58px; }
+  :root { --gg-shell-nav-height: 68px; }
   .app-shell .welcome { padding-top: 12px; padding-bottom: 10px; }
   .app-shell .welcome h1 { font-size: 29px; }
   .app-mobile-nav { min-height: var(--gg-shell-nav-height); }
