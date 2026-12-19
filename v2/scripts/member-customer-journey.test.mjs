@@ -86,11 +86,12 @@ test('optional after-action entry appears only after a confirmed save and is mem
  assert.match(app,/aria-label="Etter økta"/)
  assert.match(app,/setAfterActionMember\(session\.user\.id\);if\(!victories\.length\)navigateRoot\('mi-historikk'\)/)
  assert.match(app,/setAfterActionMember\(null\);navigateTo\('kaffi'\)/)
- assert.match(app,/setAfterActionMember\(null\);setScheduleTab\('booking'\)/)
+ assert.match(app,/setAfterActionMember\(null\);navigateRoot\('oversikt'\)/)
+ assert.match(app,/setAfterActionMember\(null\);navigateRoot\('mi-historikk'\);if\(savedSummary\?\.owner===session.user.id&&savedSummary.id\)openWorkout/)
  const acknowledged=training.indexOf('savedId=workoutId')
  assert.ok(acknowledged>=0&&acknowledged<training.indexOf('onSaved?.({victories,summary:'))
  assert.match(app,/savedSummary\?\.owner===session.user.id/)
- assert.match(training,/onSaved\?\.\(\{victories,summary:\{title:title\.trim\(\),date:[^\n]+sets:verifiedRows\.reduce[^\n]+\}\}\)\s+await loadAll\(\)/)
+ assert.match(training,/onSaved\?\.\(\{victories,summary:\{id:workoutId,workout_date:workoutDate,title:title\.trim\(\),date:[^\n]+sets:verifiedRows\.reduce[^\n]+\}\}\)\s+await loadAll\(\)/)
 })
 
 test('Mission Control preserves personal training routes for staff without duplicate coach entry',()=>{
