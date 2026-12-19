@@ -171,7 +171,7 @@ export default function MyPage({onMemberPractice,profile,email,watchAddon=false,
  },[logs,historyQuery,historyPeriod,historyKind])
  const historyMetrics=useMemo(()=>trainingMetrics(matchingHistory),[matchingHistory])
  const allMetrics=useMemo(()=>trainingMetrics(logs),[logs])
- const historyGroups=[...matchingHistory].sort((a,b)=>historyDateKey(b.workout_date).localeCompare(historyDateKey(a.workout_date))).reduce((acc,log)=>{const d=log.workout_date?new Date(log.workout_date+'T12:00:00'):null;const key=d?historyMonthLabel(d):'Ukjend dato';(acc[key] ||= []).push(log);return acc},{})
+ const historyGroups=[...matchingHistory].sort((a,b)=>historyDateKey(b.workout_date).localeCompare(historyDateKey(a.workout_date))||String(b.created_at||'').localeCompare(String(a.created_at||''))).reduce((acc,log)=>{const d=log.workout_date?new Date(log.workout_date+'T12:00:00'):null;const key=d?historyMonthLabel(d):'Ukjend dato';(acc[key] ||= []).push(log);return acc},{})
  const openLog=log=>{setHistoryMenu(null);onOpenWorkout?.({...log,historicalPRDisplay:historicalVictories.get(log.id)||[]})}
  const openHistoryEvent=event=>{setSelectedEvent(event);if(event.log)openLog(event.log)}
 
