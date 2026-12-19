@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown, ChevronRight, ClipboardList, Clock3, Dumbbell, Play, Radio, Settings2, UserRound, Users, X } from 'lucide-react'
-import {useState} from 'react'
+import {useState,useRef,useEffect} from 'react'
 import {platformStationPeople} from '../lib/platformStudio.js'
 import './group-class-details.css'
 
@@ -28,7 +28,64 @@ function StationSheet({wod,roster}){
  </details>
 }
 
-export default function GroupClassDetails({item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
+function ClassPrep({program,item,roster}){
+ const [wide,setWide]=useState(false),[awake,setAwake]=useState(false)
+ const panel=useRef(null)
+ useEffect(()=>{
+   if(!wide)return
+   let lock,closed=false
+   async function request(){
+     if(document.hidden||!navigator.wakeLock||lock&&!lock.released)return
+     try{
+       const token=await navigator.wakeLock.request('screen')
+       if(closed){token.release();return}
+       lock=token;setAwake(true)
+       token.addEventListener('release',()=>{if(!closed&&lock===token)setAwake(false)})
+     }catch{if(!closed)setAwake(false)}
+   }
+   function exit(){if(document.fullscreenElement!==panel.current)setWide(false)}
+   document.addEventListener('fullscreenchange',exit)
+   document.addEventListener('visibilitychange',request)
+   request()
+   return()=>{closed=true;lock?.release().catch(()=>{});document.removeEventListener('fullscreenchange',exit);document.removeEventListener('visibilitychange',request)}
+ },[wide])
+ const gear=new Set()
+ let elapsed=0
+ const rows=program.map(w=>{
+   const schema=w.timer_settings?.workout_schema
+   const phases=schema?.platform_studio?.phases||[]
+   for(const phase of phases)for(const s of phase.stations||[])if(s.equipment)gear.add(s.equipment)
+   for(const ex of schema?.items||[])for(const g of [ex.equipment].flat())if(typeof g==='string'&&g.trim())gear.add(g.trim())
+   const start=elapsed
+   elapsed+=Number(w.duration_minutes)||0
+   return <div className="gg-group-program-part" key={w.id}>
+    <strong>{w.name} · {w.duration_minutes?start+'–'+elapsed+' min':'Ukjend tid'}</strong>
+    {phases.map((phase,i)=><div key={i}><b>{phase.name}</b><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:6}}>
+     {phase.stations?.map((s,j)=><div key={j} style={{background:'#20333f',padding:10,borderRadius:10,color:'#fff'}}><strong>{j+1} · {s.name}</strong><br/>{s.equipment}<br/>{Array.isArray(roster)&&platformStationPeople(schema.platform_studio,phase,j,0).map(k=>roster[k]||'Ledig').join(' + ')}</div>)}
+    </div></div>)}
+    {wide&&<StationSheet wod={w} roster={roster}/>}
+   </div>
+ })
+ return <details className="gg-group-disclosure" onToggle={e=>{if(!e.currentTarget.open)setWide(false)}}>
+  <summary>Førebu timen · {elapsed} av {item.duration_minutes} min</summary>
+  <div ref={panel} style={wide?{background:'#101b24',color:'white',padding:20,overflow:'auto',fontSize:'1.15rem',height:'100%'}:undefined}>
+   <button type="button" className="secondary-button" onClick={async()=>{
+    if(wide){if(document.fullscreenElement===panel.current)await document.exitFullscreen();setWide(false);return}
+    try{await panel.current.requestFullscreen();setWide(true)}catch{panel.current.querySelector('small').textContent='Fullskjerm er ikkje tilgjengeleg her.'}
+   }}>{wide?'Lukk garasjemodus':'Garasjemodus · fullskjerm'}</button>
+   <small role="status">{wide?(awake?'Skjermen blir halden vaken':'Skjermlås kan slå inn'):''}</small>
+   <h3>{item.title}</h3>
+   <p>{roster?.length?roster.join(' · '):'Ingen stadfesta deltakarar viste'}</p>
+   <strong>Utstyr</strong>
+   {[...gear].map(g=><label key={g} style={{display:'flex',alignItems:'center',gap:8,minHeight:44}}><input style={{width:21,height:21}} type="checkbox"/>{g}</label>)}
+   <small>Kontroller utstyr og bytepausar for alle delar. Berre oppgitt tid og utstyr er rekna med.</small>
+   {elapsed>item.duration_minutes&&<p role="alert">Programmet er {elapsed-item.duration_minutes} min for langt.</p>}
+   {rows}
+  </div>
+ </details>
+}
+
+export default function GroupClassDetails({onCopy,item,booking,bookingKnown=true,onRetryBookingInfo,feedback,attendeeCount,instructor,live,finishedSession,staff,busy,wods,
  roster,guestNotes=item.coach_notes,guestList,resultActions,onClose,onOpenWod,onBook,onCancelBooking,onEdit,onCancelClass,onDelete,onStartLive,attendanceList}){
  const date=new Date(item.starts_at)
  const future=date>new Date()
@@ -47,6 +104,8 @@ export default function GroupClassDetails({item,booking,bookingKnown=true,onRetr
     <span><Users size={16} aria-hidden="true"/>{attendeeCount==null?'Tal på påmelde ukjent':attendeeCount+'/'+item.capacity+' påmelde'}</span>
     {item.instructor_id&&<span><UserRound size={16} aria-hidden="true"/>{instructor}</span>}
    </div>
+   {staff&&<ClassPrep key={item.id} item={item} roster={roster} program={program}/>}
+   {staff&&onCopy&&<button type="button" className="secondary-button" onClick={onCopy}>Kopier som ny time</button>}
    {item.cancelled_at&&<p className="auth-error" role="status">Gruppetimen er avlyst. {item.cancellation_note||''}</p>}
    {!item.published&&!item.cancelled_at&&<p className="booking-draft">Kladd · ikkje synleg for medlemmar</p>}
    {item.description&&<p className="gg-group-description">{item.description}</p>}
