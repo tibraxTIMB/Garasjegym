@@ -293,9 +293,8 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 .gg-quick-dosage .gg-floating-label-field{min-width:0;max-width:100%;height:52px}.gg-quick-dosage .gg-floating-label-field>.gg-floating-label{display:block!important;position:absolute;white-space:nowrap;font-size:inherit;line-height:1.1;margin:0}.gg-quick-dosage .gg-floating-label-field:has(.gg-floating-label-control:is(:focus,:not(:placeholder-shown)))>.gg-floating-label{font-size:10px}.gg-quick-dosage .gg-floating-label-field>.gg-floating-label-control{position:absolute;inset:0;width:100%;height:100%;min-height:0!important;box-sizing:border-box;padding:17px 8px 3px!important;border:0!important;background:transparent!important;font-size:18px}.gg-quick-dosage .gg-height-pair>div{min-width:0}
 
 /* Compact persistent navigation and a single, detailed review surface. */
-.gg-review-step-nav{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;gap:4px;position:sticky;top:0;z-index:8;background:var(--studio-surface,#182735);padding:5px 0;min-width:0}
+.gg-review-step-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--studio-surface,#182735);padding:4px 0;min-width:0}
 .gg-review-step-nav button{min-width:0;min-height:44px;border:1px solid var(--studio-line,#52616c);background:transparent;color:inherit;border-radius:7px;font-size:12px;line-height:1.15;display:flex;gap:5px;align-items:center;justify-content:center;padding:4px}
-.gg-review-step-nav button b{font-size:11px;border-radius:50%;padding:4px 6px;background:#35495b;color:white}
 .gg-review-step-nav button[aria-current=step]{border-color:#ffb45e;background:#51391d;color:#fff}
 .gg-review-step-nav button:disabled{opacity:.45}
 .gg-review-part{display:grid;gap:8px;border:1px solid var(--studio-line,#52616c);border-radius:9px;padding:9px;min-width:0;margin-block:8px}
@@ -323,3 +322,13 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 
 /* Review: combine only identical visible prescriptions, retaining every level label. */
 .gg-review-levels-grouped>div{grid-template-columns:minmax(76px,auto) minmax(0,1fr);gap:8px;padding:4px 0}.gg-review-levels-grouped>div>b{max-width:100px;line-height:1.35;overflow-wrap:normal}.gg-review-levels-grouped>div>span{white-space:pre-wrap}.gg-review-notes .gg-floating-label-field{width:100%;min-width:0}
+
+.gg-part-commands{display:flex;flex-wrap:wrap;gap:8px}
+.gg-part-commands button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 120px;min-height:46px;border:1px solid #577086;color:#f1f5fa;background:#1a3042;border-radius:11px;font:inherit;font-weight:650;cursor:pointer}
+.gg-part-commands button:last-child{color:#ffbe72;background:#172433}
+.gg-part-commands button:disabled{opacity:.5}
+.gg-row-more,.gg-level-options{grid-column:1/-1;min-width:0;width:100%}
+.gg-row-more>summary,.gg-level-options>summary{padding:11px 5px;min-height:44px;box-sizing:border-box;cursor:pointer;font-size:.86rem;color:#c5d9e7;overflow-wrap:anywhere}
+.gg-row-more[open]>summary,.gg-level-options[open]>summary{color:#ffbe72}
+.gg-part-chip [data-hold],.gg-focus-row-identity,.gg-direct-name,.gg-direct-part>header strong{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.gg-part-commands button:focus-visible,.gg-row-more>summary:focus-visible{outline:2px solid #ffbe72;outline-offset:2px}

@@ -2328,7 +2328,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       clearTimerSnapshot()
       setSaveToken(crypto.randomUUID())
       // Notify the parent once the save RPC is acknowledged, even if refresh fails.
-      onSaved?.({victories,summary:{title:title.trim(),date:workoutDate.split('-').reverse().join('.'),sets:verifiedRows.reduce((n,row)=>n+(row.sets||[]).filter(s=>s.flow_status==='done'||Number(s.reps)>0||Number(s.time_seconds)>0).length,0)}})
+      onSaved?.({victories,summary:{id:workoutId,workout_date:workoutDate,title:title.trim(),date:workoutDate.split('-').reverse().join('.'),sets:verifiedRows.reduce((n,row)=>n+(row.sets||[]).filter(s=>s.flow_status==='done'||Number(s.reps)>0||Number(s.time_seconds)>0).length,0)}})
       await loadAll()
     } catch (err) {
       if(savedId){pendingSave.current=null;clearWorkoutRetry(memberId,saveToken);setSyncNotice('');setNotice('Økta er lagra. Oppdatering av oversikta feila; opna treningsloggen på nytt.');setError('');return}
@@ -2349,7 +2349,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   retrySave.current=()=>saveWorkout(null,true)
   // Dedicated competition flow; never turn guest data into personal sets.
   const calorieBattle=mode==='active'?battlePlan(source?.timer_settings?.workout_schema):null
-  if(calorieBattle)return <GroupCalorieBattle key={saveToken} plan={calorieBattle} wod={source} memberId={memberId} saveToken={saveToken} workoutDate={workoutDate} retrospective={manualEntry} classSessionId={classSessionId} assignmentId={launchLinkContext.assignmentId} programSessionId={launchLinkContext.programSessionId} onSaved={()=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setFinishOpen(false);setReviewOpen(false);setMode('home');setSaveToken(crypto.randomUUID());setNotice('Mi økt er lagra.');onSaved?.({victories:[]});loadAll()}} onCancel={()=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setMode('home');setSource(null);setItems([]);setFinishOpen(false);setSessionPrepared(false);setManualEntry(false);setClassSessionId(null);setLaunchLinkContext(emptyTrainingLaunchContext());setSaveToken(crypto.randomUUID())}}/>
+  if(calorieBattle)return <GroupCalorieBattle key={saveToken} plan={calorieBattle} wod={source} memberId={memberId} saveToken={saveToken} workoutDate={workoutDate} retrospective={manualEntry} classSessionId={classSessionId} assignmentId={launchLinkContext.assignmentId} programSessionId={launchLinkContext.programSessionId} onSaved={workoutId=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setFinishOpen(false);setReviewOpen(false);setMode('home');setSaveToken(crypto.randomUUID());setNotice('Mi økt er lagra.');onSaved?.({victories:[],summary:{id:workoutId,workout_date:workoutDate,title:source.name,date:workoutDate.split('-').reverse().join('.')}});loadAll()}} onCancel={()=>{clearWorkoutDraft(memberId);clearTimerSnapshot();setMode('home');setSource(null);setItems([]);setFinishOpen(false);setSessionPrepared(false);setManualEntry(false);setClassSessionId(null);setLaunchLinkContext(emptyTrainingLaunchContext());setSaveToken(crypto.randomUUID())}}/>
   if (loading && mode!=='active' && !offline) return <div className="training-state"><LoaderCircle className="spin" size={20}/> Hentar treningsdata …</div>
 
   return <div ref={trainingRootRef} className={simpleMode && mode === "home" ? "training-module simple-mode" : "training-module"}>

@@ -118,26 +118,27 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
  const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
- if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
+ if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onLaunchWod={nextTraining.props.launchDisabled?undefined:id=>{setSaved(true);setBuilding(false);nextTraining.props.onOpenWod(id,null)}} onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
  const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools">
   {saved&&<small role="status">{mine.error?'Økta er lagra. Last inn på nytt for å sjå henne.':'Økta er lagra.'}</small>}
   {mine.rows.length>0&&<PersonalList mine={mine} saved={saved} compact={compact} nextTraining={nextTraining}/>}
   {mine.allowed&&compact&&<button className="text-button" type="button" onClick={build}>+ Bygg eiga WOD</button>}
  </section>:null
- const modeSwitch=customerNavigation&&onModeChange&&<div className="gg-member-foot">
-  <button type="button" onClick={onCoffee}><Coffee size={15}/> Bestill kaffi</button>
-  <button type="button" disabled={modeBusy} onClick={()=>onModeChange(!simpleCustomer)}>{simpleCustomer?'Avansert vising':'Superenkel vising'}</button>
+ const modeSwitch=customerNavigation&&onModeChange&&<div className="gg-home-mode">
+  <button type="button" disabled={modeBusy} onClick={()=>onModeChange(!simpleCustomer)}>{simpleCustomer?'Avansert vising':'Superenkel vising'} <ChevronRight size={14} aria-hidden="true"/></button>
   {modeMessage&&<small role="status">{modeMessage}</small>}
  </div>
- const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start">
+ const coffeeLink=customerNavigation&&onCoffee&&<div className="gg-member-foot"><button type="button" onClick={onCoffee}><Coffee size={15}/> Bestill kaffi</button></div>
+ const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start" data-simple={simpleCustomer?"yes":"no"}>
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
-    <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
+    <header className="gg-zone-heading"><div><h2>{simpleCustomer?'Mi trening':'Trening i dag'}</h2><time>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></div>{modeSwitch}</header>
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
-    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{nextClass.instructor_id===memberId?'Førebu':'Opne'} ›</b></button>}
+    {simpleCustomer&&!dailyCard&&onFree&&<button type="button" className="secondary-button gg-simple-free" onClick={onFree}><Play size={18} aria-hidden="true"/> Fri trening</button>}
+    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={19} aria-hidden="true"/><span><small>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small><strong>{nextClass.title}</strong></span><b>{nextClass.instructor_id===memberId?'Førebu':'Opne'} <ChevronRight size={15} aria-hidden="true"/></b></button>}
    </section>
    {personalTools}
-   {simpleCustomer?<><SimpleActions plan={onPlan} log={onManual} history={onOpenLog}/>
-   {modeSwitch}</>:<>
+   {simpleCustomer?<><SimpleActions plan={onPlan} log={onManual} history={onOpenLog} completed={dashboard?.week?.completed}/>
+   {coffeeLink}</>:<>
    <div className="gg-start-links gg-home-tools">
     {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
     {tile('Progresjonsstigar',TrendingUp,onProgress)}
@@ -155,7 +156,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
    </nav>
    <div className="gg-pulse" role="group" aria-label="Min treningsstatus">
     <button type="button" onClick={onProgress}><small>Rang</small><strong>{rank?.level??'–'}</strong></button>
-    <button type="button" onClick={onWeek}><small>Målstatus</small><strong>{Number.isInteger(dashboard?.week?.completed)&&goal?dashboard.week.completed+' / '+goal:'Vekelogg'}</strong>{goal&&Number.isInteger(dashboard?.week?.completed)&&<progress aria-label="Oppnådd vekemål" style={{width:'100%',height:7,accentColor:'#61dba6'}} max={goal} value={dashboard.week.completed}/>}</button>
+    <button type="button" onClick={onWeek}><small>Denne veka</small><strong>{Number.isInteger(dashboard?.week?.completed)?(goal?dashboard.week.completed+' / '+goal:sessionCount(dashboard.week.completed)):'–'}</strong>{goal&&Number.isInteger(dashboard?.week?.completed)&&<progress aria-label="Oppnådd vekemål" style={{width:'100%',height:7,accentColor:'#61dba6'}} max={goal} value={dashboard.week.completed}/>}</button>
     <label><small>Vekemål</small><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
    </div>
    {(onStudio||onDrafts||onAdmin)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
@@ -171,7 +172,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
    </div>
 
    </details>
-   {modeSwitch}
+   {coffeeLink}
    </>}
  </div>
  return <div className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
@@ -183,10 +184,10 @@ function PersonalList({mine,saved,compact,nextTraining}){
   </details>
 }
 
-function SimpleActions({plan,log,history}){
+function SimpleActions({plan,log,history,completed}){
  return <nav className="gg-simple-actions" aria-label="Trening og historikk">
   <button type="button" onClick={plan}><CalendarDays size={18}/>Treningsplan</button>
   <button type="button" onClick={log}><ClipboardList size={18}/>Logg økt</button>
-  <button type="button" onClick={history}><BarChart3 size={18}/>Historikk</button>
+  <button type="button" onClick={history}><BarChart3 size={18}/>Historikk{Number.isInteger(completed)&&<small>{sessionCount(completed)} i veka</small>}</button>
  </nav>
 }

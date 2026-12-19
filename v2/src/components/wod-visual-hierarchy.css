@@ -221,7 +221,7 @@ html .gg-studio-v2.gg-three-stage-2:has(.gg-compact-dose-row) .gg-exercise-actio
 /* The part rail belongs to the workspace, not a wizard stage. Its overflow
    stays inside the rail, with the Add control always visible. */
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline{
- display:flex!important;align-items:stretch;gap:6px;width:100%;min-width:0;max-width:100%;
+ display:flex!important;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-width:0;max-width:100%;
 }
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline>.gg-logical-parts{
  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
@@ -246,7 +246,7 @@ html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:fi
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child span{font-size:12px!important}
 html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child small{font-size:10px!important;white-space:normal!important}
 html .gg-studio-v2.gg-three-stage .gg-workspace-new-part{
- flex:0 0 44px;width:44px;min-height:44px;background:transparent;border:1px dashed var(--wod-focus);border-radius:8px;color:var(--wod-focus)
+ flex:1 1 120px;width:auto;min-height:46px;background:transparent;border:1px dashed var(--wod-focus);border-radius:8px;color:var(--wod-focus)
 }
 html .gg-studio-v2.gg-three-stage-0 .wizard-selected-stage,
 html .gg-studio-v2.gg-three-stage-0 .wizard-dose-stage{display:block!important;min-height:0!important;max-width:100%;padding:0!important}

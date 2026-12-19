@@ -1,5 +1,5 @@
 import FloatingLabelInput from './FloatingLabelInput.jsx'
-import {useState,useRef} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import {Clock,ChevronDown,RefreshCw} from 'lucide-react'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
@@ -7,8 +7,9 @@ import './wod-studio-v2.css'
 // Presentation only: all changes go through the existing builder's controlled state.
 export function StudioFormatPicker({format,onFormat,formats,primary,renderIcon,label}){
  const [more,setMore]=useState(false)
- const extra=formats.filter(f=>!primary.includes(f))
- const options=more?formats:[...primary.filter(f=>formats.includes(f)),...extra.filter(f=>f===format)]
+ const common=primary.filter(f=>formats.includes(f)).slice(0,6)
+ const extra=formats.filter(f=>!common.includes(f))
+ const options=more?formats:[...common,...formats.filter(f=>f===format&&!common.includes(f))]
  return <section className="gg-studio-setup" aria-label="Namn og format">
   <h3>Format</h3>
   <div className="gg-sixstep-formats gg-studio-formats" role="group" aria-label="Vel format">{options.map(f=><button type="button" key={f} aria-pressed={format===f} onClick={()=>onFormat(f)}><span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span><strong>{label(f)}</strong></button>)}</div>
@@ -42,7 +43,40 @@ export function useStudioSwipe(onSwipe){
   onPointerCancel:()=>{start.current=null}
  }
 }
-export function StudioExerciseRow({children,onSwipe,...props}){
+// A hold is a shortcut. Normal taps, keyboard activation and scrolling remain available.
+export function useHoldMenu(){
+ const pending=useRef(null),consumed=useRef(null)
+ function cancel(){clearTimeout(pending.current?.timer);pending.current=null}
+ useEffect(()=>cancel,[])
+ return action=>!action?{}:{
+  onPointerDownCapture:e=>{
+   cancel();consumed.current=null
+   if(!e.isPrimary||e.button!==0||e.target.closest('input,select,textarea,summary,a,button:not([data-hold])'))return
+   const node=e.currentTarget
+   const press={id:e.pointerId,x:e.clientX,y:e.clientY}
+   pending.current=press
+   press.timer=setTimeout(()=>{
+    if(!node.isConnected||pending.current!==press)return
+    pending.current=null
+    consumed.current=node
+    action()
+   },500)
+  },
+  onPointerMoveCapture:e=>{
+   const p=pending.current
+   if(p&&(p.id!==e.pointerId||Math.hypot(e.clientX-p.x,e.clientY-p.y)>10))cancel()
+  },
+  onPointerUpCapture:cancel,onPointerCancelCapture:cancel,onPointerLeave:cancel,
+  onContextMenu:e=>{if(pending.current||consumed.current===e.currentTarget)e.preventDefault()},
+  onClickCapture:e=>{
+   if(e.detail&&consumed.current===e.currentTarget){
+    consumed.current=null;e.preventDefault();e.stopPropagation()
+   }
+  }
+ }
+}
+export function StudioExerciseRow({children,onSwipe,onHold,...props}){
+ const hold=useHoldMenu()
  const gesture=useStudioSwipe(onSwipe)
- return <div {...props} {...gesture}>{children}</div>
+ return <div {...props} {...gesture} {...hold(onHold)}>{children}</div>
 }
