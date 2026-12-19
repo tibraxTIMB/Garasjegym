@@ -29,6 +29,24 @@ const demoClock=value=>{
  return hours>0?pad(hours)+':'+pad(minutes)+':'+pad(seconds):pad(minutes)+':'+pad(seconds)
 }
 
+function DemoNumber({value,min,max,disabled,commit}){
+ const [draft,setDraft]=useState(null)
+ return <input type="number" inputMode="numeric" enterKeyHint="done" min={min} max={max} disabled={disabled}
+  value={draft??value} onFocus={e=>e.currentTarget.select()}
+  onChange={e=>setDraft(e.target.value)}
+  onKeyDown={e=>{
+   if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}
+   if(e.key==='Escape'){e.stopPropagation();setDraft(null);e.currentTarget.select()}
+  }}
+  onBlur={()=>{
+   if(draft!==null&&draft!==''){
+    const next=Math.max(min,Math.min(max,Math.round(Number(draft))))
+    if(Number.isFinite(next)&&next!==value)commit(next)
+   }
+   setDraft(null)
+  }}/>
+}
+
 function DemoClock({onClose}){
  const [format,setFormat]=useState('stopwatch')
  const [formatLocked,setFormatLocked]=useState(false)
@@ -71,10 +89,35 @@ function DemoClock({onClose}){
  },[running,limited,elapsed,totalSeconds])
  useEffect(()=>{
   const sync=()=>setFullscreen(document.fullscreenElement===stage.current)
-  const keyboard=event=>{if(event.key==='Escape'){if(stage.current?.classList.contains('is-show'))setFullscreen(false);else closeDemo()}}
+  const previous=document.activeElement
+  const root=stage.current
+  root.focus({preventScroll:true})
+  const keyboard=event=>{
+   if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey)return
+   if(event.key==='Tab'){
+    const items=[...root.querySelectorAll('button:enabled,input:enabled,select:enabled')].filter(el=>el.getClientRects().length)
+    const first=items[0],last=items.at(-1)
+    if(!first)return
+    if(!items.includes(document.activeElement)||document.activeElement===(event.shiftKey?first:last)){
+     event.preventDefault()
+     ;(event.shiftKey?last:first).focus()
+    }
+    return
+   }
+   if(event.repeat||event.target.closest?.('input,select,textarea,[contenteditable]'))return
+   if(event.key==='Escape'){
+    if(root.classList.contains('is-show')){
+     setFullscreen(false)
+     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
+    }else closeDemo()
+   }else if(event.code==='Space'&&!event.target.closest?.('button')){
+    event.preventDefault()
+    root.querySelector('.infotainment-demo-actions button.primary')?.click()
+   }
+  }
   document.addEventListener('fullscreenchange',sync)
   window.addEventListener('keydown',keyboard)
-  return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',keyboard)}
+  return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',keyboard);previous?.focus?.({preventScroll:true})}
  },[])
  function reset(){elapsedMs.current=0;setRunning(false);setElapsed(0);demoStartedAt.current=null}
  async function closeDemo(){
@@ -105,7 +148,7 @@ function DemoClock({onClose}){
  }
  const stageClass='infotainment-demo-stage'+(screenFormat==='landscape'?' is-landscape':screenFormat==='portrait'?' is-portrait':'')
  return <div className="infotainment-demo-overlay" role="presentation" onClick={closeDemo}>
-  <section ref={stage} className={stageClass+(fullscreen?' is-show':'')} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
+  <section ref={stage} tabIndex={-1} className={stageClass+(fullscreen?' is-show':'')} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
    <header className="infotainment-demo-header">
     <div><span className="infotainment-kicker">INTRO · TEORI · DEMONSTRASJON</span><h2><TimerReset size={22}/> Demoklokke</h2><p>Vis tidstypane utan å påverka ei aktiv treningsøkt eller treningsloggen.</p></div>
     <div className="infotainment-demo-header-actions">
@@ -128,19 +171,19 @@ function DemoClock({onClose}){
     </div>
     <aside className="infotainment-demo-controls">
      <div className="infotainment-demo-control-head"><div><strong>Vel tidstype</strong><small>Vel kva du vil visa i introduksjonen</small></div><button type="button" className={formatLocked?'is-locked':''} onClick={()=>setFormatLocked(value=>!value)} aria-pressed={formatLocked}>{formatLocked?<><Lock size={15}/> Låst</>:<><Unlock size={15}/> Lås format</>}</button></div>
-     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-      {[[40,20,4],[20,10,8],[45,15,6]].map(([work,rest,count])=><button key={work} type="button" className="secondary-button" style={{flex:'1 1 auto',minHeight:44}} disabled={formatLocked||running} onClick={()=>{
+     <div className="demo-presets" role="group" aria-label="Snøggval for intervall">
+      {[[40,20,4],[20,10,8],[45,15,6]].map(([work,rest,count])=><button key={work} type="button" className="secondary-button" aria-pressed={isIntervals&&workSeconds===work&&restSeconds===rest&&rounds===count} disabled={formatLocked||running} onClick={()=>{
        chooseFormat(work===20?'tabata':'interval')
        setWorkSeconds(work);setRestSeconds(rest);setRounds(count)
       }}>{work}/{rest} × {count}</button>)}
      </div>
      {running&&<small>Set klokka på pause for å endre oppsettet.</small>}
-     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} className={format===item.id?'selected':''} disabled={formatLocked||running} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
+     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} aria-pressed={format===item.id} className={format===item.id?'selected':''} disabled={formatLocked||running} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
      <div className="infotainment-demo-setup">
       <strong>Demoinnstillingar</strong>
-      {isCountdown&&<label>Varigheit · minutt<input disabled={running||formatLocked} type="number" min="1" max="120" value={minutes} onChange={event=>{setMinutes(Math.max(1,Math.min(120,Number(event.target.value)||1)));reset()}}/></label>}
-      {isIntervals&&<><label>Arbeid · sekund<input disabled={running||formatLocked} type="number" min="1" max="600" value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(600,Number(event.target.value)||1)));reset()}}/></label><label>Pause · sekund<input disabled={running||formatLocked} type="number" min="0" max="600" value={restSeconds} onChange={event=>{setRestSeconds(Math.max(0,Math.min(600,Number(event.target.value)||0)));reset()}}/></label><label>Rundar<input disabled={running||formatLocked} type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
-      {isEmom&&<><label>Arbeid · sekund<input disabled={running||formatLocked} type="number" min="1" max={intervalSeconds} value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(intervalSeconds,Number(event.target.value)||1)));reset()}}/></label><label>Rundar<input disabled={running||formatLocked} type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
+      {isCountdown&&<label>Varigheit · minutt<DemoNumber disabled={running||formatLocked} min={1} max={120} value={minutes} commit={next=>{setMinutes(next);reset()}}/></label>}
+      {isIntervals&&<><label>Arbeid · sekund<DemoNumber disabled={running||formatLocked} min={1} max={600} value={workSeconds} commit={next=>{setWorkSeconds(next);reset()}}/></label><label>Pause · sekund<DemoNumber disabled={running||formatLocked} min={0} max={600} value={restSeconds} commit={next=>{setRestSeconds(next);reset()}}/></label><label>Rundar<DemoNumber disabled={running||formatLocked} min={1} max={50} value={rounds} commit={next=>{setRounds(next);reset()}}/></label></>}
+      {isEmom&&<><label>Arbeid · sekund<DemoNumber disabled={running||formatLocked} min={1} max={intervalSeconds} value={workSeconds} commit={next=>{setWorkSeconds(next);reset()}}/></label><label>Rundar<DemoNumber disabled={running||formatLocked} min={1} max={50} value={rounds} commit={next=>{setRounds(next);reset()}}/></label></>}
       {isEmom&&<small>Arbeidsdelen går først. Resten av minuttet er pause eller ventetid fram til neste arbeidsstart.</small>}
       {format==='fortime'&&<small>Stoppeklokka tel opp medan gruppa arbeider med ei oppgåve. Instruktøren stoppar demonstrasjonen manuelt.</small>}
       {format==='stopwatch'&&<small>Bruk stoppeklokka til å visa medgått tid og korleis ei vanleg klokke tel opp.</small>}
