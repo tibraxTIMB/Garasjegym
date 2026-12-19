@@ -1,3 +1,4 @@
+import {topDialog} from './lib/dialogLayers.js'
 import {userDoseProfile} from './lib/doseProfile.js'
 import DailyWodStrip from './components/DailyWodStrip.jsx'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -432,8 +433,10 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   backAction.current=()=>{
     if(quickMenu){setQuickMenu(false);return}
     const dialogs=[...document.querySelectorAll('dialog[open],[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&getComputedStyle(el).display!=='none')
-    const top=dialogs.at(-1)
+    const top=topDialog(dialogs)
     if(top){
+      if(top.matches('.gg-select-sheet')){top.querySelector('.gg-select-close')?.click();return}
+      if(top.matches('.gg-class-board')){top.querySelector('button')?.click();return}
       if(top.classList.contains('workout-detail-dialog')){window.dispatchEvent(new Event('gg:workout-back',{cancelable:true}));return}
       const close=[...top.querySelectorAll('button:not([disabled])')].find(b=>/^(lukk|avbryt|close|cancel)(\s*[×✕])?$/i.test((b.getAttribute('aria-label')||b.textContent||'').trim()))||[...top.querySelectorAll('button:not([disabled])')].find(b=>/^(←\s*)?tilbake$/i.test((b.getAttribute('aria-label')||b.textContent||'').trim()))
       if(close){close.click();return}
