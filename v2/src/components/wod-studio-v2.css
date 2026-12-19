@@ -293,9 +293,8 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 .gg-quick-dosage .gg-floating-label-field{min-width:0;max-width:100%;height:52px}.gg-quick-dosage .gg-floating-label-field>.gg-floating-label{display:block!important;position:absolute;white-space:nowrap;font-size:inherit;line-height:1.1;margin:0}.gg-quick-dosage .gg-floating-label-field:has(.gg-floating-label-control:is(:focus,:not(:placeholder-shown)))>.gg-floating-label{font-size:10px}.gg-quick-dosage .gg-floating-label-field>.gg-floating-label-control{position:absolute;inset:0;width:100%;height:100%;min-height:0!important;box-sizing:border-box;padding:17px 8px 3px!important;border:0!important;background:transparent!important;font-size:18px}.gg-quick-dosage .gg-height-pair>div{min-width:0}
 
 /* Compact persistent navigation and a single, detailed review surface. */
-.gg-review-step-nav{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;gap:4px;position:sticky;top:0;z-index:8;background:var(--studio-surface,#182735);padding:5px 0;min-width:0}
+.gg-review-step-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:var(--studio-surface,#182735);padding:4px 0;min-width:0}
 .gg-review-step-nav button{min-width:0;min-height:44px;border:1px solid var(--studio-line,#52616c);background:transparent;color:inherit;border-radius:7px;font-size:12px;line-height:1.15;display:flex;gap:5px;align-items:center;justify-content:center;padding:4px}
-.gg-review-step-nav button b{font-size:11px;border-radius:50%;padding:4px 6px;background:#35495b;color:white}
 .gg-review-step-nav button[aria-current=step]{border-color:#ffb45e;background:#51391d;color:#fff}
 .gg-review-step-nav button:disabled{opacity:.45}
 .gg-review-part{display:grid;gap:8px;border:1px solid var(--studio-line,#52616c);border-radius:9px;padding:9px;min-width:0;margin-block:8px}
