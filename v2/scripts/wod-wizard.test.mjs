@@ -161,7 +161,7 @@ test('mobile workspace has one exercise list and required review with preserved 
  assert.match(code,/mobileFlow\?"Sjå WOD":"Lagringsval"/)
  assert.match(code,/if\(step===4&&!selected.length\)\{setError\(/)
  assert.match(code,/disabled=\{mobileFlow&&\(busy\|\|loading\|\|!selected.length\)\} onClick=\{\(\)=>mobileFlow\?navigateMobileStage\(4\):goToStep\(4\)\}/)
- assert.match(code,/if\(mobileFlow&&!directEdit&&wizardStep!==4&&!previewOnly&&!stageOnly&&!copyParts\)/)
+ assert.match(code,/if\(mobileFlow&&wizardStep!==4&&!previewOnly&&!stageOnly&&!copyParts\)/)
  const actionsStart=code.indexOf('className="wizard-stage-actions gg-workspace-save-actions"')
  const actionsEnd=code.indexOf('wizardStep===4&&<div className="wizard-publish-stage ',actionsStart)
  assert.ok(actionsStart>=0&&actionsEnd>actionsStart,'Locate workbench actions before review')
