@@ -118,13 +118,11 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
  const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
- if(building&&mine?.allowed)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
+ if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
  const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools">
   {saved&&<small role="status">{mine.error?'Økta er lagra. Last inn på nytt for å sjå henne.':'Økta er lagra.'}</small>}
-  {mine.rows.length>0&&<details open={saved||undefined}><summary>Mine eigne økter · {mine.rows.length}</summary>
-   {mine.rows.map(w=><button key={w.id} type="button" className="secondary-button" disabled={!compact||nextTraining.props.launchDisabled} onClick={()=>nextTraining.props.onOpenWod(w.id,null)}>{w.name} ›</button>)}
-  </details>}
-  {mine.allowed&&<button className="text-button" type="button" onClick={build}>+ Bygg eiga WOD</button>}
+  {mine.rows.length>0&&<PersonalList mine={mine} saved={saved} compact={compact} nextTraining={nextTraining}/>}
+  {mine.allowed&&compact&&<button className="text-button" type="button" onClick={build}>+ Bygg eiga WOD</button>}
  </section>:null
  const modeSwitch=customerNavigation&&onModeChange&&<div className="gg-member-foot">
   <button type="button" onClick={onCoffee}><Coffee size={15}/> Bestill kaffi</button>
@@ -181,4 +179,10 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
    </>}
  </div>
  return <div className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
+}
+
+function PersonalList({mine,saved,compact,nextTraining}){
+ return <details open={saved||undefined}><summary>Mine eigne økter · {mine.rows.length}</summary>
+   {mine.rows.map(w=><button key={w.id} type="button" className="secondary-button" disabled={!compact||nextTraining.props.launchDisabled} onClick={()=>nextTraining.props.onOpenWod(w.id,null)}>{w.name} ›</button>)}
+  </details>
 }
