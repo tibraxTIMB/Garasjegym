@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
-import {ptFlowRows,ptNextAction,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
+import {isFlowTraining,ptFlowRows,ptNextAction,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
 import PTPreparation from './PTPreparation.jsx'
 import {PTWeekCalendar} from './PTSchedule.jsx'
 import {planDate,planTime} from '../lib/ptSchedule.js'
@@ -15,7 +15,7 @@ const SESSION_KIND_LABELS = { training: 'Treningsøkt', assessment: 'Test', reco
 const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:00' : '')).toLocaleDateString('nn-NO', { day: 'numeric', month: 'short' }) : ''
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
-export default function MyTraining({ onShowCalendar,onShowClass,onLogLinked, onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, renderHomeLayout, onOpenAppointments }) {
+export default function MyTraining({ customerHome=false,onShowCalendar,onShowClass,onLogLinked, onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, renderHomeLayout, onOpenAppointments }) {
   const [assignments, setAssignments] = useState([])
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
@@ -106,6 +106,11 @@ export default function MyTraining({ onShowCalendar,onShowClass,onLogLinked, onO
     return <article className="customer-next-session gg-compact-open-card" aria-label="Neste PT-økt"><div className="gg-compact-open-copy"><span className="section-kicker">{nextSession.status==='in_progress'?'HALD FRAM':'DI NESTE ØKT'}</span><h4>{nextSession.title}</h4><p>{activeProgram?.title}{planDate(activeProgram,nextSession)?' · '+formatDate(planDate(activeProgram,nextSession)):''}{nextSession.estimated_minutes?' · '+nextSession.estimated_minutes+' min':''}</p></div><button type="button" className="primary-button gg-compact-open" aria-label={launching?'Opnar …':nextSession.status==='in_progress'?'Hald fram':'Opne økta'} aria-busy={launching||undefined} disabled={launching||launchDisabled} onClick={()=>launchSession(nextSession)}><Play size={17} aria-hidden="true"/><span aria-hidden="true">{launching?'Vent':nextSession.status==='in_progress'?'Hald fram':'Opne økta'}</span></button><PTPreparation session={nextSession}/>{launchDisabled&&<small>Avslutt aktiv økt eller kontroller tilkopling først.</small>}</article>
   }
   if(compactHome) {
+    const planWork=orderedSessions.filter(row=>isFlowTraining(row)&&['planned','in_progress'].includes(row.status))
+    const tasks=[
+      ...planWork.map(row=>({row,plan:true,ready:row.flowState==='ready'})),
+      ...remainingAssignments.map(row=>({row,plan:false,ready:!!row.wod_id}))
+    ].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.row.status==='in_progress')-Number(a.row.status==='in_progress'))
     const personal=compactNextSession()
     const hasWorkout=!!personal&&!error
     // Dagens WOD kjem først, med unntak av ei personleg økt som allereie er i gang.
@@ -116,9 +121,29 @@ export default function MyTraining({ onShowCalendar,onShowClass,onLogLinked, onO
       ?<section className="gg-adaptive-workouts" aria-label="Økter">{personalInProgress?<>{personal}{renderDailyWorkout(true)}</>:<>{renderDailyWorkout(true)}{personal}</>}</section>
       :<>{renderDailyWorkout?.(false)}{personal}</>
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
-    const content=<>{workoutGroup}
+    const content=<>{customerHome?<div className="gg-member-work">
+     {error&&<div role="alert">Kunne ikkje hente alle øktene. <button type="button" onClick={()=>load(true)}>Prøv igjen</button></div>}
+     {tasks.length>0&&<section aria-label="Tildelte økter">
+      <h3>Frå PT · {tasks.length} {tasks.length===1?'økt':'økter'}</h3>
+      {tasks.map(({row,plan,ready})=>{
+       const title=(plan?row.title:row.wods?.name)||'Treningsøkt'
+       const date=plan?planDate(activeProgram,row):row.scheduled_date||row.due_date
+       const minutes=plan?row.estimated_minutes:row.wods?.duration_minutes
+       return <article className="gg-member-task" key={(plan?'plan':'wod')+row.id}>
+        <div><strong>{title}</strong><small>{[date?formatDate(date):null,minutes?minutes+' min':null,plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'].filter(Boolean).join(' · ')}</small></div>
+        {ready&&<div className="gg-task-buttons">
+         <button type="button" disabled={launchDisabled||launching} aria-label={'Start '+title} onClick={()=>plan?launchSession(row):onOpenWod?.(row.wod_id,row.id)}>{row.status==='in_progress'?'Hald fram':'Start'}</button>
+         {row.wod_id&&onLogLinked&&<button type="button" disabled={launchDisabled||launching} aria-label={'Logg '+title} onClick={()=>plan?launchSession(row,true):onLogLinked(row.wod_id,row.id)}>Logg</button>}
+        </div>}
+        <PTPreparation session={plan?row:{workout_snapshot:row.wods,coach_note:row.coach_note}}/>
+       </article>
+      })}
+     </section>}
+     {waitingSession&&<button type="button" className="secondary-button" onClick={onOpenPlan}>{waitingSession.title} · Ventar på PT</button>}
+     {renderDailyWorkout?.(tasks.length>0)}
+    </div>:workoutGroup}
       {appointment&&onOpenAppointments&&<button type="button" className="gg-adaptive-appointment secondary-button" onClick={()=>onOpenAppointments(appointment.id)}><CalendarDays size={17} aria-hidden="true"/><span><strong>Neste PT-time</strong><small>{appointment.title||'PT-time'} · <time dateTime={appointment.starts_at}>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(appointment.starts_at))}</time></small></span><ArrowRight size={16} aria-hidden="true"/></button>}
-      {dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
+      {!customerHome&&dashboard?.assignments?.total>(nextSession?0:1)&&onOpenPlan&&<button type="button" className="secondary-button gg-adaptive-more" onClick={onOpenPlan}>{dashboard.assignments.total===1?'Sjå tildelt økt':'Sjå fleire tildelte økter'}</button>}
     </>
     return renderHomeLayout?renderHomeLayout(content,dashboard):<>{content}{dashboardEnabled&&renderDashboard(dashboard)}</>
   }
