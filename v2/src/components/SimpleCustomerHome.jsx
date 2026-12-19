@@ -95,13 +95,14 @@ export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,r
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start">
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
-    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button" style={{minHeight:46,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{Date.parse(nextClass.starts_at)<=Date.now()?'Gruppetime no':'Påmeld · '+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span></button>}
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
+    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{Date.parse(nextClass.starts_at)<=Date.now()?'Gruppetime no':'Påmeld · '+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{onStudio?'Førebu':'Opne'} ›</b></button>}
    </section>
-   <div className="gg-start-links">
+   <div className="gg-start-links gg-home-tools">
     {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
     {tile('Progresjonsstigar',TrendingUp,onProgress)}
    </div>
+   <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>
    <nav className="gg-direct" aria-label="Treningsval">
     <ImpulsButton key={memberId} onUse={onImpuls}/>
     {tile('Fri trening',Play,onFree)}
@@ -114,15 +115,14 @@ export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,r
    </nav>
    <div className="gg-pulse" role="group" aria-label="Min treningsstatus">
     <button type="button" onClick={onProgress}><small>Rang</small><strong>{rank?.level??'–'}</strong></button>
-    <button type="button" onClick={onWeek}><small>Denne veka</small><strong>{Number.isInteger(dashboard?.week?.completed)?sessionCount(dashboard.week.completed):'–'}</strong></button>
+    <button type="button" onClick={onWeek}><small>Målstatus</small><strong>{Number.isInteger(dashboard?.week?.completed)&&goal?dashboard.week.completed+' / '+goal:'Vekelogg'}</strong></button>
     <label><small>Vekemål</small><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
    </div>
    {(onStudio||onDrafts||onAdmin)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
     {tile('PT Studio',Users,onStudio)}{tile('Kladdar',ClipboardList,onDrafts)}{tile('Administrasjon',Settings,onAdmin)}
    </nav>}
    {!!(dashboard?.courses?.length||dashboard?.activeSkills?.length)&&deck(dashboard,'plan')}
-   <details className="gg-extra"><summary>Treningsdetaljar og fleire val</summary>
-    {deck(dashboard,'status')}
+   <details className="gg-extra"><summary>Fleire val</summary>
     {staffSection}
    <div className="gg-start-links" aria-label="Snarvegar">
     {onCoffee&&<button type="button" onClick={onCoffee}><Coffee size={18} aria-hidden="true"/>Kaffi</button>}
