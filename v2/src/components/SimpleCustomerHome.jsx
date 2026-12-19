@@ -67,16 +67,22 @@ export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,r
    let live=true
    async function refresh(){
      try{
-       const {data,error}=await supabase.from('class_bookings').select('member_id,classes!inner(id,title,starts_at,duration_minutes,published,cancelled_at)').eq('member_id',memberId).eq('status','confirmed').gte('classes.starts_at',new Date(Date.now()-5*3600000).toISOString())
+       const since=new Date(Date.now()-5*3600000).toISOString()
+       const [bookings,teaching]=await Promise.allSettled([
+         supabase.from('class_bookings').select('member_id,classes!inner(id,title,starts_at,duration_minutes,published,cancelled_at)').eq('member_id',memberId).eq('status','confirmed').gte('classes.starts_at',since),
+         onStudio?supabase.from('classes').select('id,title,starts_at,duration_minutes,published,cancelled_at,instructor_id').eq('instructor_id',memberId).eq('published',true).is('cancelled_at',null).gte('starts_at',since).order('starts_at').limit(12):null
+       ])
        if(!live)return
-       const row=!error&&(data||[]).filter(b=>b.member_id===memberId).map(b=>b.classes).filter(c=>c?.published&&!c.cancelled_at&&Date.parse(c.starts_at)+c.duration_minutes*60000>Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]
+       const own=(teaching.value?.data||[]).filter(c=>c.instructor_id===memberId)
+       const booked=(bookings.value?.data||[]).filter(b=>b.member_id===memberId).map(b=>b.classes)
+       const row=[...own,...booked].filter(c=>c?.published&&!c.cancelled_at&&Date.parse(c.starts_at)+c.duration_minutes*60000>Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]
        setNextClass(row?{...row,owner:memberId}:null)
      }catch{if(live)setNextClass(null)}
    }
    refresh()
    const interval=setInterval(refresh,60000)
    return()=>{live=false;clearInterval(interval)}
- },[memberId,refreshToken,!!onNextClass])
+ },[memberId,refreshToken,!!onNextClass,!!onStudio])
  const goalKey='gg.weekGoal.'+memberId
  const readGoal=()=>{try{return localStorage.getItem(goalKey)||''}catch{return ''}}
  const [goal,setGoal]=useState(readGoal)
@@ -96,7 +102,7 @@ export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,r
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
-    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{Date.parse(nextClass.starts_at)<=Date.now()?'Gruppetime no':'Påmeld · '+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{onStudio?'Førebu':'Opne'} ›</b></button>}
+    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{nextClass.instructor_id===memberId?'Førebu':'Opne'} ›</b></button>}
    </section>
    <div className="gg-start-links gg-home-tools">
     {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
@@ -115,7 +121,7 @@ export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,r
    </nav>
    <div className="gg-pulse" role="group" aria-label="Min treningsstatus">
     <button type="button" onClick={onProgress}><small>Rang</small><strong>{rank?.level??'–'}</strong></button>
-    <button type="button" onClick={onWeek}><small>Målstatus</small><strong>{Number.isInteger(dashboard?.week?.completed)&&goal?dashboard.week.completed+' / '+goal:'Vekelogg'}</strong></button>
+    <button type="button" onClick={onWeek}><small>Målstatus</small><strong>{Number.isInteger(dashboard?.week?.completed)&&goal?dashboard.week.completed+' / '+goal:'Vekelogg'}</strong>{goal&&Number.isInteger(dashboard?.week?.completed)&&<progress aria-label="Oppnådd vekemål" style={{width:'100%',height:7,accentColor:'#61dba6'}} max={goal} value={dashboard.week.completed}/>}</button>
     <label><small>Vekemål</small><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
    </div>
    {(onStudio||onDrafts||onAdmin)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
