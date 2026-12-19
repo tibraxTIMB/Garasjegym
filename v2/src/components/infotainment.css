@@ -149,3 +149,34 @@
 @media(max-width:680px){.infotainment-screen{gap:10px;padding:12px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.infotainment-welcome h1{font-size:clamp(20px,6vw,30px)}.infotainment-panel{padding:12px}.infotainment-grid.is-focused-tab>.infotainment-side>.infotainment-timer{min-height:48dvh}.infotainment-tabs{top:0}.infotainment-calendar{max-height:none}}
 
 .gg-arena-context,.gg-arena-next{display:grid;gap:4px;text-align:center;color:#e4e9ed;margin:8px 0}.gg-arena-context small,.gg-arena-next small{color:#bdc7cf;font-size:13px}.gg-arena-focused .infotainment-timer-value{font-size:clamp(72px,14vw,180px)!important;line-height:1.05;font-variant-numeric:tabular-nums}.gg-arena-focused .infotainment-demo-open{display:none}.gg-arena-next{padding:10px;border-top:1px solid #ffffff23}.gg-arena-next strong{font-size:clamp(16px,3vw,26px)}
+
+/* The number keeps its own line even on narrow phones. */
+.infotainment-demo-overlay .infotainment-demo-stage{box-sizing:border-box;max-height:100dvh}
+.infotainment-demo-stage .infotainment-demo-footer,.infotainment-demo-stage .infotainment-demo-header p,.infotainment-demo-stage .infotainment-demo-header .infotainment-kicker{display:none}
+.infotainment-demo-stage .infotainment-demo-header{flex:none;align-items:center}
+.infotainment-demo-stage .infotainment-demo-display{gap:8px;overflow:auto;justify-content:safe center}
+.infotainment-demo-stage .infotainment-demo-display>*{flex-shrink:0}
+.infotainment-demo-display .infotainment-demo-clock{font:900 min(10vw,22dvh)/1.06 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.045em;color:#fff;overflow:visible}
+.infotainment-demo-display .infotainment-demo-clock[data-long=true]{font-size:min(7vw,20dvh)}
+@media(max-width:780px),(orientation:portrait){
+ .infotainment-demo-stage:not(.is-show) .infotainment-demo-body{display:flex;flex-direction:column;overflow:auto}
+ .infotainment-demo-stage:not(.is-show) .infotainment-demo-display,.infotainment-demo-stage:not(.is-show) .infotainment-demo-controls{flex:none;min-height:0;max-height:none;overflow:visible;height:auto}
+ .infotainment-demo-stage .infotainment-demo-clock{font-size:22vw}
+ .infotainment-demo-stage .infotainment-demo-clock[data-long=true]{font-size:15vw}
+ .infotainment-demo-stage .infotainment-demo-description{display:none}
+}
+.infotainment-demo-stage.is-show{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;border:0;border-radius:0;box-sizing:border-box;background:#070d14;gap:0}
+.infotainment-demo-stage.is-show .infotainment-demo-body{display:flex;flex:1;min-height:0}
+.infotainment-demo-stage.is-show :is(.infotainment-demo-controls,.infotainment-demo-caption:not([data-round=true]),.infotainment-demo-description){display:none}
+.infotainment-demo-stage.is-show .infotainment-demo-display{flex:1;min-height:0;border:0;background:none;gap:1.4dvh;padding:0}
+.infotainment-demo-stage.is-show .infotainment-demo-clock{font-size:min(30vw,43dvh)}
+.infotainment-demo-stage.is-show .infotainment-demo-clock[data-long=true]{font-size:min(19vw,42dvh)}
+.infotainment-demo-stage.is-show .infotainment-demo-phase{font-size:min(5vw,6dvh);color:#ffbe63}
+.infotainment-demo-stage.is-show .infotainment-demo-actions{width:min(100%,620px)}
+@media(max-height:480px){.infotainment-demo-stage.is-show .infotainment-demo-clock{font-size:min(25vw,32dvh)}.infotainment-demo-stage.is-show .infotainment-demo-header h2{font-size:1rem}.infotainment-demo-stage.is-show .infotainment-demo-progress{display:none}}
+
+.infotainment-screen[data-cinema=true]{position:fixed;inset:0;z-index:10000;width:100vw;height:100dvh;max-width:none;box-sizing:border-box;overflow:auto}
+.infotainment-screen[data-cinema=true] .infotainment-welcome,.infotainment-screen[data-cinema=true] .infotainment-footer{display:none}
+.infotainment-screen[data-cinema=true][data-tab=timer] .infotainment-timer-value{font-size:min(18vw,35dvh);line-height:1.05;font-variant-numeric:tabular-nums}
+.infotainment-screen .infotainment-header{flex-wrap:wrap;gap:8px}
+@media(max-width:620px){.infotainment-screen .infotainment-header .infotainment-clock-head{display:none}.infotainment-screen .infotainment-exit{padding:8px;font-size:.85rem;min-height:42px}}
