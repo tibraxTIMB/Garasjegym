@@ -118,7 +118,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
  const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
- if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
+ if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onLaunchWod={nextTraining.props.launchDisabled?undefined:id=>{setSaved(true);setBuilding(false);nextTraining.props.onOpenWod(id,null)}} onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
  const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools">
   {saved&&<small role="status">{mine.error?'Økta er lagra. Last inn på nytt for å sjå henne.':'Økta er lagra.'}</small>}
   {mine.rows.length>0&&<PersonalList mine={mine} saved={saved} compact={compact} nextTraining={nextTraining}/>}
