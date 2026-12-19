@@ -2328,7 +2328,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       clearTimerSnapshot()
       setSaveToken(crypto.randomUUID())
       // Notify the parent once the save RPC is acknowledged, even if refresh fails.
-      onSaved?.({victories,summary:{title:title.trim(),date:workoutDate.split('-').reverse().join('.'),sets:verifiedRows.reduce((n,row)=>n+(row.sets||[]).filter(s=>s.flow_status==='done'||Number(s.reps)>0||Number(s.time_seconds)>0).length,0)}})
+      onSaved?.({victories,summary:{id:workoutId,workout_date:workoutDate,title:title.trim(),date:workoutDate.split('-').reverse().join('.'),sets:verifiedRows.reduce((n,row)=>n+(row.sets||[]).filter(s=>s.flow_status==='done'||Number(s.reps)>0||Number(s.time_seconds)>0).length,0)}})
       await loadAll()
     } catch (err) {
       if(savedId){pendingSave.current=null;clearWorkoutRetry(memberId,saveToken);setSyncNotice('');setNotice('Økta er lagra. Oppdatering av oversikta feila; opna treningsloggen på nytt.');setError('');return}
