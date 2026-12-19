@@ -354,4 +354,6 @@ test('successful workout save opens its actual saved log, scoped to the active m
  assert.match(app,/savedSummary\?\.owner===session.user.id&&savedSummary.id\)openWorkout\(\{id:savedSummary.id/)
  assert.match(app,/eq\('id',log.id\)\.eq\('member_id',session.user.id\)/)
  assert.match(app,/Sjå øktresultat/)
+ assert.match(training,/summary:\{id:workoutId,workout_date:workoutDate,title:source.name/)
 })
+test('member WOD start is only offered when training launch is allowed',()=>{const home=src('../src/components/SimpleCustomerHome.jsx');assert.ok(home.includes('mine?.allowed&&compact'));assert.ok(home.includes('onLaunchWod={nextTraining.props.launchDisabled?undefined:'));assert.ok(home.includes('nextTraining.props.onOpenWod(id,null)'))})
