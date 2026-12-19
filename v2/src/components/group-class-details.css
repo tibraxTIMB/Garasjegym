@@ -26,3 +26,13 @@
 .gg-group-program-part{margin:.3rem 0 .5rem}
 .gg-group-program-part p{white-space:pre-wrap}
 .gg-group-admin-actions{margin-top:.45rem}
+
+.gg-class-board .gg-board-program{background:#142337;border-radius:16px;padding:12px;overflow-wrap:anywhere;margin:12px auto;max-width:880px}
+.gg-class-board .gg-board-program small{color:#ffbe66;font-weight:800}
+.gg-class-board .gg-board-program p{margin:5px 0}
+.gg-class-board>.primary-button{min-width:min(100%,330px);min-height:54px}
+@media(min-aspect-ratio: 3/2) and (min-width:600px){
+ .gg-class-board .gg-board-layout{display:grid;grid-template-columns:60% 40%;align-items:center}
+ .gg-class-board .gg-board-layout [role=timer]{font-size:min(17vw,32dvh)!important}
+ .gg-class-board .gg-board-program{width:95%;box-sizing:border-box}
+}
