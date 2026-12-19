@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 32">
+  <defs>
+    <linearGradient id="steel" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#71899b" />
+      <stop offset="26%" stop-color="#e1eff3" />
+      <stop offset="82%" stop-color="#8197aa" />
+      <stop offset="100%" stop-color="#415266" />
+    </linearGradient>
+    <linearGradient id="plate" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#657789" />
+      <stop offset="26%" stop-color="#304659" />
+      <stop offset="82%" stop-color="#162638" />
+      <stop offset="100%" stop-color="#415468" />
+    </linearGradient>
+    <linearGradient id="copper" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd193" />
+      <stop offset="26%" stop-color="#ffab48" />
+      <stop offset="82%" stop-color="#e36b1d" />
+      <stop offset="100%" stop-color="#ffaf51" />
+    </linearGradient>
+  </defs>
+  <rect x="7" y="14.0" width="130" height="4" rx="1" fill="url(#steel)" />
+  <g transform="translate(0 0)">
+    <rect x="4" y="12.5" width="17" height="7" rx="1" fill="url(#steel)" />
+    <rect x="16" y="10.0" width="5" height="12" rx="1.8" fill="url(#steel)" />
+    <rect x="22" y="7.0" width="6" height="18" rx="1.8" fill="url(#plate)" />
+    <rect x="29" y="4.0" width="7" height="24" rx="1.8" fill="url(#plate)" />
+    <rect x="37" y="1.0" width="8" height="30" rx="1.8" fill="url(#copper)" />
+    <rect x="46" y="10.0" width="4" height="12" rx="1.8" fill="url(#steel)" />
+    <path d="M54 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M56 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M58 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M60 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M62 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M64 14l-1 4" stroke="#263749" opacity=".65" />
+  </g>
+  <g transform="translate(144 0) scale(-1 1)">
+    <rect x="4" y="12.5" width="17" height="7" rx="1" fill="url(#steel)" />
+    <rect x="16" y="10.0" width="5" height="12" rx="1.8" fill="url(#steel)" />
+    <rect x="22" y="7.0" width="6" height="18" rx="1.8" fill="url(#plate)" />
+    <rect x="29" y="4.0" width="7" height="24" rx="1.8" fill="url(#plate)" />
+    <rect x="37" y="1.0" width="8" height="30" rx="1.8" fill="url(#copper)" />
+    <rect x="46" y="10.0" width="4" height="12" rx="1.8" fill="url(#steel)" />
+    <path d="M54 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M56 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M58 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M60 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M62 14l-1 4" stroke="#263749" opacity=".65" />
+    <path d="M64 14l-1 4" stroke="#263749" opacity=".65" />
+  </g>
+</svg>
