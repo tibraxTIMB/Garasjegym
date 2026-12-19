@@ -11,7 +11,12 @@
 .ptfollow-counts b{font-size:14px;color:#f9e2b1;font-variant-numeric:tabular-nums}
 .ptfollow-section{display:grid;gap:5px;min-width:0}
 .ptfollow-section h4{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:850;color:#cad8d2;letter-spacing:.02em;margin:5px 0}
-.ptfollow-wod-row{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 8px;border-bottom:1px solid #435653}
+.ptfollow-wod-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-width:0;padding:10px 8px;border-bottom:1px solid #435653}
+.ptfollow-wod-row .gg-assignment-row-prep{flex:1 0 100%;min-width:0;display:grid;gap:10px}
+.ptfollow-wod-main .pt-assignment-open{display:grid;gap:4px;min-height:46px;padding:5px 0;background:transparent;border:none;text-align:left;color:inherit;cursor:pointer}
+.pt-assignment-open span{color:#ffbd72;font-size:.82rem;font-weight:650}
+.pt-assignment-open:focus-visible{outline:2px solid #ffbd72;outline-offset:2px}
+.ptfollow-wod-row .gg-withdraw-assignment{min-height:46px;color:#ffbab2;border-color:#a95e57}
 .ptfollow-wod-row:last-child{border-bottom:0}
 .ptfollow-wod-icon{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;border-radius:9px;background:rgba(255,255,255,.06);color:#d1b47b}
 .ptfollow-wod-main{display:grid;gap:4px;min-width:0;flex:1}

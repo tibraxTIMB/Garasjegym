@@ -30,9 +30,11 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const [revision,setRevision]=useState(0)
  const cancelLock=useRef(false),[cancelling,setCancelling]=useState(null),[actionError,setActionError]=useState('')
  const [showAssign,setShowAssign]=useState(false)
+ const [expandedId,setExpandedId]=useState(null)
+ const [withdrawn,setWithdrawn]=useState('')
  const [hubPanel,setHubPanel]=useState(null)
  const hubPanelId=useId()
- useEffect(()=>setHubPanel(null),[clientId])
+ useEffect(()=>{setHubPanel(initialReview?null:'active');setExpandedId(null);setWithdrawn('')},[clientId])
  const [openedReview,setOpenedReview]=useState(null)
  const [replayMode,setReplayMode]=useState(null),[replayNotice,setReplayNotice]=useState('')
  useEffect(()=>{
@@ -84,28 +86,38 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
  const shownDone=preview?doneAssignments.slice(0,3):doneAssignments
  const shownProgram=preview?programWods.slice(0,2):programWods
  async function cancelAssignment(row){
-  if(cancelLock.current||!canCancelAssignment||row.member_id!==clientId||row.status!=='assigned'||row.workout_log_id||row.linked_session_id)return
-  if(!window.confirm('Trekk tilbake '+(row.wods?.name||'denne WOD-en')+' for '+clientName+'? Treningshistorikken blir ikkje sletta.'))return
-  cancelLock.current=true;setCancelling(row.id);setActionError('')
+  if(cancelLock.current||!canCancelAssignment||row.member_id!==clientId||row.status!=='assigned'||row.workout_log_id||row.linked_session_id||row.completed_at)return
+  if(!window.confirm('Trekk tilbake '+(row.wods?.name||'denne WOD-en')+' for '+clientName+(row.scheduled_date?' · '+shortDate(row.scheduled_date)+' '+String(row.scheduled_time||'').slice(0,5):row.created_at?' · tildelt '+shortDate(row.created_at):'')+'? Treningshistorikken blir ikkje sletta.'))return
+  cancelLock.current=true;setCancelling(row.id);setActionError('');setWithdrawn('')
   try{
-   let q=supabase.from('pt_wod_assignments').update({status:'cancelled'}).eq('id',row.id).eq('member_id',clientId).eq('status','assigned').is('workout_log_id',null).is('linked_session_id',null)
+   let q=supabase.from('pt_wod_assignments').update({status:'cancelled'}).eq('id',row.id).eq('member_id',clientId).eq('status','assigned').is('workout_log_id',null).is('linked_session_id',null).is('completed_at',null)
    if(row.updated_at)q=q.eq('updated_at',row.updated_at)
    const {data,error:e}=await q.select('id,status').maybeSingle()
    if(e||data?.status!=='cancelled')throw e||Error('Tildelinga vart ikkje trekt tilbake. Oppdater oversikta.')
+   setExpandedId(null);setWithdrawn((row.wods?.name||'Tildelinga')+' er trekt tilbake for '+clientName+'.')
    setAssignments(rows=>rows.filter(a=>a.id!==row.id));onAssignmentsChanged?.()
   }catch(e){setActionError(e.message||'Kunne ikkje trekkja tilbake tildelinga.')}finally{cancelLock.current=false;setCancelling(null)}
  }
  const renderAssignment=row=><article className="ptfollow-wod-row" key={row.id}>
    <div className="ptfollow-wod-icon"><Dumbbell size={17}/></div>
    <div className="ptfollow-wod-main">
-    <strong>{row.wods?.name||'WOD frå tidlegare tildeling'}</strong>
-    <small>{[row.wods?.format,row.scheduled_date?'Planlagt '+shortDate(row.scheduled_date)+(row.scheduled_time?' kl. '+String(row.scheduled_time).slice(0,5):''):null,row.due_date?'Frist '+shortDate(row.due_date):null,row.completed_at?'Fullført '+shortDate(row.completed_at):null].filter(Boolean).join(' · ')}</small>
+    {completedStatus(row.status)?<strong>{row.wods?.name||'WOD frå tidlegare tildeling'}</strong>:
+     <button type="button" className="pt-assignment-open" aria-expanded={expandedId===row.id} onClick={()=>setExpandedId(id=>id===row.id?null:row.id)}>
+      <strong>{row.wods?.name||'Tildelt WOD'}</strong>
+      <span>{expandedId===row.id?'Lukk':'Sjå økta ›'}</span>
+     </button>}
+    <small>{[row.wods?.format,row.wods?.duration_minutes?row.wods.duration_minutes+' min':null,!row.scheduled_date&&row.created_at?'Tildelt '+shortDate(row.created_at):null,row.scheduled_date?'Planlagt '+shortDate(row.scheduled_date)+(row.scheduled_time?' kl. '+String(row.scheduled_time).slice(0,5):''):null,row.due_date?'Frist '+shortDate(row.due_date):null,row.completed_at?'Fullført '+shortDate(row.completed_at):null].filter(Boolean).join(' · ')}</small>
    </div>
    <div className="ptfollow-wod-actions">
     <span className={'ptfollow-status '+(completedStatus(row.status)?'is-done':'')}>{statusLabel(row.status)}</span>
     {completedStatus(row.status)&&row.workout_log_id&&<button type="button" className="secondary-button" aria-expanded={openedReview==='assignment:'+row.id} onClick={()=>{const key='assignment:'+row.id;if(preview)onOpenReview(key);else setOpenedReview(openedReview===key?null:key)}}>{openedReview==='assignment:'+row.id?'Lukk resultat':'Sjå resultat'}</button>}
    </div>
-   {!completedStatus(row.status)&&row.wods&&<div className="gg-assignment-row-prep"><PTPreparation session={{workout_snapshot:row.wods,coach_note:row.coach_note}}/>{canCancelAssignment&&row.status==='assigned'&&!row.workout_log_id&&!row.linked_session_id&&<button type="button" className="text-button gg-withdraw-assignment" disabled={!!cancelling} onClick={()=>cancelAssignment(row)}>{cancelling===row.id?'Trekkjer tilbake …':'Trekk tilbake tildeling'}</button>}</div>}
+  {!completedStatus(row.status)&&expandedId===row.id&&<div className="gg-assignment-row-prep">
+   {row.wods?<PTPreparation expanded session={{workout_snapshot:row.wods,coach_note:row.coach_note}}/>:<p>Øktinnhaldet er ikkje tilgjengeleg. {row.coach_note}</p>}
+   {canCancelAssignment&&(row.status==='assigned'&&!row.workout_log_id&&!row.linked_session_id&&!row.completed_at?
+    <button type="button" className="secondary-button gg-withdraw-assignment" disabled={!!cancelling} onClick={()=>cancelAssignment(row)}>{cancelling===row.id?'Trekkjer tilbake …':'Fjern tildeling'}</button>:
+    <small>Økta er påbegynt eller knytt til ei økt og kan ikkje trekkjast tilbake her.</small>)}
+  </div>}
   </article>
  const renderProgram=session=><article className="ptfollow-wod-row" key={session.id}>
    <div className="ptfollow-wod-icon"><ClipboardList size={17}/></div>
@@ -151,9 +163,10 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
   return <section className="ptfollow ptfollow-full gg-pt-wod-hub" aria-label={'PT-tildelte WOD-ar for '+clientName}>
    <header className="gg-pt-wod-hero">
     <svg aria-hidden="true" viewBox="0 0 92 58"><path d="M12 42h22v-9H12zM45 52h22v-20H45zM74 45h12V22H74zM8 21l18-9 12 5 15-11m0 0h-8m8 0v8"/></svg>
-    <div><span className="section-kicker">KUNDEOPPFØLGING</span><h3>WOD-ar og resultat</h3></div>
+    <div><span className="section-kicker">KUNDEOPPFØLGING</span><h3>WOD-ar og resultat{clientName?' · '+clientName:''}</h3></div>
     <button type="button" className="primary-button" onClick={onAssign}><Plus size={16} aria-hidden="true"/> Tildel WOD</button>
    </header>
+   {withdrawn&&<p role="status">{withdrawn}</p>}
    {actionError&&<p role="alert" className="auth-error">{actionError}</p>}
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<div role="alert" className="auth-error">{error}<button type="button" className="text-button" onClick={()=>setRevision(x=>x+1)}>Prøv igjen</button></div>}
@@ -186,6 +199,7 @@ export default function PTClientWods({clientId,clientName='',clientRank=null,mod
       <button type="button" className="primary-button" onClick={()=>onAssign?onAssign():setShowAssign(value=>!value)}><Plus size={16}/>{showAssign?'Lukk tildeling':'Tildel WOD'}</button>}
     </div>
    </div>
+   {withdrawn&&<p role="status">{withdrawn}</p>}
    {actionError&&<p role="alert" className="auth-error">{actionError}</p>}
    {loading&&<p role="status" className="ptfollow-info">Hentar WOD-tildelingane …</p>}
    {error&&<p role="alert" className="auth-error">{error}</p>}

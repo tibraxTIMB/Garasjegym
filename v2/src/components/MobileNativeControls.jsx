@@ -1,3 +1,4 @@
+import {choiceHost} from '../lib/dialogLayers.js'
 import {useEffect,useId,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Check,X} from 'lucide-react'
@@ -129,7 +130,7 @@ export default function MobileNativeControls(){
  }
 
  if(!picker)return null
- return createPortal(<div className="gg-select-backdrop gg-native-select-backdrop" onPointerDown={event=>event.stopPropagation()} onClick={close}>
+ return createPortal(<div className="gg-select-backdrop gg-native-select-backdrop" onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();close()}}>
   <section ref={sheetRef} className="gg-select-sheet gg-native-select-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={event=>event.stopPropagation()} onKeyDown={onKeyDown}>
    <DnaSheetHandle onClose={close}/><header><div><span className="section-kicker">GARASJEGYM · VAL</span><h2 id={titleId}>{picker.title}</h2></div><button type="button" className="gg-select-close" onClick={close} aria-label="Lukk val"><X size={20}/></button></header>
    <div className="gg-select-options" role="listbox" ref={listRef} aria-label={picker.title}>
@@ -141,5 +142,5 @@ export default function MobileNativeControls(){
     </div>)}
    </div>
   </section>
- </div>,document.fullscreenElement||document.body)
+ </div>,choiceHost(picker.select))
 }

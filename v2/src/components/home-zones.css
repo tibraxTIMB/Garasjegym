@@ -60,19 +60,59 @@
 
 .gg-home-zones.gg-start{gap:9px}
 .gg-start .gg-direct,.gg-start .gg-pulse{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.gg-start .gg-direct button,.gg-start .gg-pulse>*{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:46px;height:auto;margin:0;padding:8px 10px;border:1px solid #364751;border-radius:12px;background:linear-gradient(125deg,#202e38,#152029);color:#f4f7f9;line-height:1.2;font-family:inherit;font-size:.88rem;font-weight:650;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.gg-start .gg-direct button,.gg-start .gg-pulse>*{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;min-height:46px;height:auto;margin:0;padding:8px 10px;border:1px solid #364751;border-radius:12px;background:linear-gradient(155deg,#20303e,#14202c);color:#f4f7f9;line-height:1.2;font-family:inherit;font-size:.88rem;font-weight:650;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .gg-start .gg-direct svg{color:#ffb466;flex:none}
-.gg-start .gg-direct .iw-open{background:#ffb465;color:#20170e;border-color:#ffb465}
+.gg-start .gg-direct:not(.gg-team) button.iw-open{
+ background:repeating-linear-gradient(120deg,transparent 0 4px,#56260008 4px 5px),linear-gradient(135deg,#ffcb80,#ff993e);
+ color:#20170e;border-color:#ffb465;box-shadow:inset 0 1px #ffe0a8,0 3px 12px #ff92221c
+}
 .gg-start .gg-direct .iw-open svg{color:inherit}
-.gg-start .gg-direct button:active{background:#344955;color:white}
+.gg-start .gg-direct button:enabled:active{filter:brightness(.82);box-shadow:inset 0 2px 5px #0005}
 .gg-start .gg-pulse,.gg-start .gg-team{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.gg-start .gg-pulse>*{flex-direction:column;align-items:flex-start;gap:3px;padding:7px;background:#101a21}
+.gg-start .gg-pulse>*{flex-direction:column;align-items:flex-start;gap:3px;padding:5px 8px;border:0;background:none}
 .gg-start .gg-pulse small{font-size:.72rem;color:#b7c6ce}
 .gg-start .gg-pulse strong,.gg-start .gg-pulse select{font-size:.93rem;color:#ffbd77}
-.gg-start .gg-pulse select{width:100%;min-height:22px;height:auto;padding:0;border:0;background:#101a21;cursor:pointer}
-.gg-start .gg-team button{justify-content:center;flex-direction:column;gap:4px;padding:6px 1px;font-size:.76rem;text-align:center}
+.gg-start .gg-pulse select{width:100%;min-height:36px;height:auto;padding:0;border:0;background:#101a21;cursor:pointer}
+
 .gg-start .gg-team svg{color:#9dcfd8}
 .gg-extra summary{cursor:pointer;padding:12px 4px;color:#c1d1dc;font-size:.85rem}
 .gg-extra[open]>*{margin-bottom:8px}
-@media(min-width:700px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:370px){.gg-start .gg-direct button{font-size:.76rem;gap:4px;padding-inline:4px}.gg-start .gg-team button{font-size:.69rem}}
+
+.gg-start .gg-next-meeting{width:100%;gap:10px;padding:8px 12px;border:1px solid #37566c;background:#122b39;color:#f3fcff;border-radius:14px;line-height:1.35;overflow-wrap:anywhere}
+.gg-start .gg-next-meeting b{font-size:.82rem;white-space:nowrap}
+.gg-start .gg-home-tools button,.gg-start .gg-team button{background:none;border:0;box-shadow:none;min-height:46px;padding:4px;flex-direction:row;justify-content:center;font-size:.79rem}
+.gg-start .gg-visible-history .gg-dash-metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.gg-start .gg-visible-history .gg-dash-card{min-width:0;min-height:93px;padding:9px 7px;overflow-wrap:anywhere}
+.gg-start .gg-visible-history .gg-dash-card:first-child{
+ background:url("./barbell.svg") center bottom 5px / min(78%, 90px) auto no-repeat,linear-gradient(145deg,#203449,#101c28);
+ padding-bottom:29px;color:#fff
+}
+.gg-start .gg-visible-history .gg-dash-chevron{display:none}
+.gg-start .gg-visible-history .gg-dash-label{font-size:.72rem;gap:3px;white-space:normal}
+.gg-start .gg-visible-history .gg-dash-value{font-size:1rem}
+.gg-start .gg-visible-history .gg-dash-detail{font-size:.68rem;line-height:1.2}
+.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.gg-start .gg-direct:not(.gg-team) button{grid-column:span 2;flex-direction:column;justify-content:center;text-align:center;font-size:.78rem;padding:6px 3px;min-height:56px;gap:4px}
+.gg-start .gg-direct:not(.gg-team) button:nth-of-type(-n+2){grid-column:span 3;flex-direction:row;font-size:.93rem;min-height:49px;gap:8px}
+.gg-start .gg-direct:not(.gg-team) button:nth-of-type(2){background:linear-gradient(130deg,#264057,#172b3c);border-color:#52738b}
+.gg-start .gg-pulse{background:#111f29;border-radius:10px}
+
+@media(min-width:740px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}.gg-start .gg-direct:not(.gg-team) button:nth-of-type(n){grid-column:span 1;flex-direction:row}}
+
+.gg-member-work,.gg-member-work>section,.gg-personal-tools{display:grid;gap:9px;min-width:0}
+.gg-member-work h3{margin:0;font-size:.94rem;color:#b8d0df}
+.gg-member-task{display:grid;gap:9px;padding:14px;border:1px solid #426078;border-left:4px solid #ffae53;border-radius:14px;background:linear-gradient(130deg,#203648,#101c2b);overflow-wrap:anywhere}
+.gg-member-task strong{font-size:1.06rem;color:#fff}
+.gg-member-task small{display:block;color:#c1d4de;line-height:1.5}
+.gg-task-buttons,.gg-simple-actions{display:grid;grid-template-columns:2fr 1fr;gap:7px}
+.gg-task-buttons button,.gg-simple-actions button,.gg-member-foot button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:650;background:#192c3d;border:1px solid #486073;border-radius:11px;color:#fff;cursor:pointer}
+.gg-task-buttons button:first-child{background:#ffb359;color:#19140c;border-color:#ffb359}
+.gg-task-buttons button:disabled{opacity:.55}
+.gg-simple-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gg-simple-actions button{flex-direction:column;min-width:0;padding:10px 2px;font-size:clamp(.74rem,3.3vw,.92rem);overflow-wrap:anywhere}
+.gg-simple-actions svg{color:#ffb359}
+.gg-member-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.gg-member-foot button{background:none;border:0;font-size:.83rem;color:#bad0dd;font-weight:500;padding:5px}
+.gg-personal-tools summary{padding:12px 0;cursor:pointer}
+.gg-personal-tools details button{width:100%;margin-bottom:6px}

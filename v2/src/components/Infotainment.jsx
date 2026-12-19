@@ -29,6 +29,24 @@ const demoClock=value=>{
  return hours>0?pad(hours)+':'+pad(minutes)+':'+pad(seconds):pad(minutes)+':'+pad(seconds)
 }
 
+function DemoNumber({value,min,max,disabled,commit}){
+ const [draft,setDraft]=useState(null)
+ return <input type="number" inputMode="numeric" enterKeyHint="done" min={min} max={max} disabled={disabled}
+  value={draft??value} onFocus={e=>e.currentTarget.select()}
+  onChange={e=>setDraft(e.target.value)}
+  onKeyDown={e=>{
+   if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}
+   if(e.key==='Escape'){e.stopPropagation();setDraft(null);e.currentTarget.select()}
+  }}
+  onBlur={()=>{
+   if(draft!==null&&draft!==''){
+    const next=Math.max(min,Math.min(max,Math.round(Number(draft))))
+    if(Number.isFinite(next)&&next!==value)commit(next)
+   }
+   setDraft(null)
+  }}/>
+}
+
 function DemoClock({onClose}){
  const [format,setFormat]=useState('stopwatch')
  const [formatLocked,setFormatLocked]=useState(false)
@@ -40,9 +58,19 @@ function DemoClock({onClose}){
  const [rounds,setRounds]=useState(8)
  const [elapsed,setElapsed]=useState(0)
  const [running,setRunning]=useState(false)
- const [fullscreen,setFullscreen]=useState(Boolean(document.fullscreenElement))
+ const [fullscreen,setFullscreen]=useState(false)
+ const stage=useRef(null)
+ const elapsedMs=useRef(0)
  const demoStartedAt=useRef(null)
- const toggleDemo=()=>{if(running){setElapsed(Math.floor((Date.now()-demoStartedAt.current)/1000));setRunning(false);demoStartedAt.current=null}else{demoStartedAt.current=Date.now()-elapsed*1000;setRunning(true)}}
+ const toggleDemo=()=>{
+  if(running){
+   elapsedMs.current=Math.max(0,Date.now()-demoStartedAt.current)
+   setElapsed(Math.floor(elapsedMs.current/1000));setRunning(false);demoStartedAt.current=null
+  }else{
+   demoStartedAt.current=Date.now()-elapsedMs.current
+   setRunning(true)
+  }
+ }
  const isCountdown=format==='countdown'||format==='amrap'
  const isEmom=format==='emom'||format==='e2mom'
  const isIntervals=format==='tabata'||format==='interval'
@@ -60,19 +88,44 @@ function DemoClock({onClose}){
   if(running&&limited&&elapsed>=totalSeconds)setRunning(false)
  },[running,limited,elapsed,totalSeconds])
  useEffect(()=>{
-  const sync=()=>setFullscreen(Boolean(document.fullscreenElement))
-  const keyboard=event=>{if(event.key==='Escape')closeDemo()}
+  const sync=()=>setFullscreen(document.fullscreenElement===stage.current)
+  const previous=document.activeElement
+  const root=stage.current
+  root.focus({preventScroll:true})
+  const keyboard=event=>{
+   if(event.defaultPrevented||event.isComposing||event.altKey||event.metaKey||event.ctrlKey)return
+   if(event.key==='Tab'){
+    const items=[...root.querySelectorAll('button:enabled,input:enabled,select:enabled')].filter(el=>el.getClientRects().length)
+    const first=items[0],last=items.at(-1)
+    if(!first)return
+    if(!items.includes(document.activeElement)||document.activeElement===(event.shiftKey?first:last)){
+     event.preventDefault()
+     ;(event.shiftKey?last:first).focus()
+    }
+    return
+   }
+   if(event.repeat||event.target.closest?.('input,select,textarea,[contenteditable]'))return
+   if(event.key==='Escape'){
+    if(root.classList.contains('is-show')){
+     setFullscreen(false)
+     if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
+    }else closeDemo()
+   }else if(event.code==='Space'&&!event.target.closest?.('button')){
+    event.preventDefault()
+    root.querySelector('.infotainment-demo-actions button.primary')?.click()
+   }
+  }
   document.addEventListener('fullscreenchange',sync)
   window.addEventListener('keydown',keyboard)
-  return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',keyboard)}
+  return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',keyboard);previous?.focus?.({preventScroll:true})}
  },[])
- function reset(){setRunning(false);setElapsed(0);demoStartedAt.current=null}
+ function reset(){elapsedMs.current=0;setRunning(false);setElapsed(0);demoStartedAt.current=null}
  async function closeDemo(){
-  try{if(document.fullscreenElement)await document.exitFullscreen?.()}catch{/* Lukking skal fungera også utan støtte for fullskjerm. */}
+  try{if(document.fullscreenElement===stage.current)await document.exitFullscreen?.()}catch{/* Lukking skal fungera også utan støtte for fullskjerm. */}
   onClose?.()
  }
  function chooseFormat(next){
-  if(formatLocked)return
+  if(formatLocked||running)return
   setFormat(next)
   reset()
   if(next==='tabata'){setWorkSeconds(20);setRestSeconds(10);setRounds(8)}
@@ -84,13 +137,18 @@ function DemoClock({onClose}){
  }
  async function toggleFullscreen(){
   try{
-   if(document.fullscreenElement)await document.exitFullscreen?.()
-   else await document.documentElement.requestFullscreen?.()
+   if(fullscreen){
+    setFullscreen(false)
+    if(document.fullscreenElement===stage.current)await document.exitFullscreen?.()
+   }else{
+    setFullscreen(true)
+    await stage.current?.requestFullscreen?.()
+   }
   }catch{/* Fullscreen er valfri på eininga. */}
  }
  const stageClass='infotainment-demo-stage'+(screenFormat==='landscape'?' is-landscape':screenFormat==='portrait'?' is-portrait':'')
  return <div className="infotainment-demo-overlay" role="presentation" onClick={closeDemo}>
-  <section className={stageClass} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
+  <section ref={stage} tabIndex={-1} className={stageClass+(fullscreen?' is-show':'')} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
    <header className="infotainment-demo-header">
     <div><span className="infotainment-kicker">INTRO · TEORI · DEMONSTRASJON</span><h2><TimerReset size={22}/> Demoklokke</h2><p>Vis tidstypane utan å påverka ei aktiv treningsøkt eller treningsloggen.</p></div>
     <div className="infotainment-demo-header-actions">
@@ -101,24 +159,31 @@ function DemoClock({onClose}){
    <div className="infotainment-demo-body">
     <div className="infotainment-demo-display">
      <div className="infotainment-demo-display-top"><span>{formatInfo.name.toUpperCase()}</span><span className={running?'is-running':''}>{running?'DEMO GÅR':'KLAR FOR DEMO'}</span></div>
-     <div className="infotainment-demo-phase">{phase}</div>
-     <strong className="infotainment-demo-clock">{demoClock(displayTime)}</strong>
-     <div className="infotainment-demo-caption">{roundLabel||formatInfo.description}</div>
+     <div className="infotainment-demo-phase" style={{color:/pause|kvile|vent/i.test(phase)?'#81e4ff':running?'#91f4bc':undefined}}>{phase}</div>
+     <strong role="timer" data-long={displayTime>=3600} className="infotainment-demo-clock">{demoClock(displayTime)}</strong>
+     <div data-round={!!roundLabel} className="infotainment-demo-caption">{roundLabel||formatInfo.description}</div>
      <div className="infotainment-demo-progress" aria-label="Framdrift"><span style={{width:(limited?Math.min(100,elapsed/Math.max(1,totalSeconds)*100):Math.min(100,elapsed%60/60*100))+'%'}}/></div>
      <div className="infotainment-demo-actions">
       <button type="button" className="primary" onClick={toggleDemo} disabled={limited&&elapsed>=totalSeconds}>{running?<><Pause size={18}/> Pause</>:<><Play size={18}/> {elapsed>0?'Hald fram':'Start demo'}</>}</button>
       <button type="button" onClick={reset}><RotateCcw size={17}/> Nullstill</button>
      </div>
-     <div className="infotainment-demo-description">{formatInfo.description}</div>
+     {roundLabel&&!fullscreen&&<div className="infotainment-demo-description">{formatInfo.description}</div>}
     </div>
     <aside className="infotainment-demo-controls">
      <div className="infotainment-demo-control-head"><div><strong>Vel tidstype</strong><small>Vel kva du vil visa i introduksjonen</small></div><button type="button" className={formatLocked?'is-locked':''} onClick={()=>setFormatLocked(value=>!value)} aria-pressed={formatLocked}>{formatLocked?<><Lock size={15}/> Låst</>:<><Unlock size={15}/> Lås format</>}</button></div>
-     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} className={format===item.id?'selected':''} disabled={formatLocked} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
+     <div className="demo-presets" role="group" aria-label="Snøggval for intervall">
+      {[[40,20,4],[20,10,8],[45,15,6]].map(([work,rest,count])=><button key={work} type="button" className="secondary-button" aria-pressed={isIntervals&&workSeconds===work&&restSeconds===rest&&rounds===count} disabled={formatLocked||running} onClick={()=>{
+       chooseFormat(work===20?'tabata':'interval')
+       setWorkSeconds(work);setRestSeconds(rest);setRounds(count)
+      }}>{work}/{rest} × {count}</button>)}
+     </div>
+     {running&&<small>Set klokka på pause for å endre oppsettet.</small>}
+     <div className="infotainment-demo-format-list">{DEMO_FORMATS.map(item=><button type="button" key={item.id} aria-pressed={format===item.id} className={format===item.id?'selected':''} disabled={formatLocked||running} onClick={()=>chooseFormat(item.id)}><strong>{item.name}</strong><small>{item.description}</small></button>)}</div>
      <div className="infotainment-demo-setup">
       <strong>Demoinnstillingar</strong>
-      {isCountdown&&<label>Varigheit · minutt<input type="number" min="1" max="120" value={minutes} onChange={event=>{setMinutes(Math.max(1,Math.min(120,Number(event.target.value)||1)));reset()}}/></label>}
-      {isIntervals&&<><label>Arbeid · sekund<input type="number" min="1" max="600" value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(600,Number(event.target.value)||1)));reset()}}/></label><label>Pause · sekund<input type="number" min="0" max="600" value={restSeconds} onChange={event=>{setRestSeconds(Math.max(0,Math.min(600,Number(event.target.value)||0)));reset()}}/></label><label>Rundar<input type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
-      {isEmom&&<><label>Arbeid · sekund<input type="number" min="1" max={intervalSeconds} value={workSeconds} onChange={event=>{setWorkSeconds(Math.max(1,Math.min(intervalSeconds,Number(event.target.value)||1)));reset()}}/></label><label>Rundar<input type="number" min="1" max="50" value={rounds} onChange={event=>{setRounds(Math.max(1,Math.min(50,Number(event.target.value)||1)));reset()}}/></label></>}
+      {isCountdown&&<label>Varigheit · minutt<DemoNumber disabled={running||formatLocked} min={1} max={120} value={minutes} commit={next=>{setMinutes(next);reset()}}/></label>}
+      {isIntervals&&<><label>Arbeid · sekund<DemoNumber disabled={running||formatLocked} min={1} max={600} value={workSeconds} commit={next=>{setWorkSeconds(next);reset()}}/></label><label>Pause · sekund<DemoNumber disabled={running||formatLocked} min={0} max={600} value={restSeconds} commit={next=>{setRestSeconds(next);reset()}}/></label><label>Rundar<DemoNumber disabled={running||formatLocked} min={1} max={50} value={rounds} commit={next=>{setRounds(next);reset()}}/></label></>}
+      {isEmom&&<><label>Arbeid · sekund<DemoNumber disabled={running||formatLocked} min={1} max={intervalSeconds} value={workSeconds} commit={next=>{setWorkSeconds(next);reset()}}/></label><label>Rundar<DemoNumber disabled={running||formatLocked} min={1} max={50} value={rounds} commit={next=>{setRounds(next);reset()}}/></label></>}
       {isEmom&&<small>Arbeidsdelen går først. Resten av minuttet er pause eller ventetid fram til neste arbeidsstart.</small>}
       {format==='fortime'&&<small>Stoppeklokka tel opp medan gruppa arbeider med ei oppgåve. Instruktøren stoppar demonstrasjonen manuelt.</small>}
       {format==='stopwatch'&&<small>Bruk stoppeklokka til å visa medgått tid og korleis ei vanleg klokke tel opp.</small>}
@@ -169,6 +234,22 @@ export default function Infotainment({onExit,timerSnapshot=null}){
   return()=>{live=false;window.clearInterval(id)}
  },[])
 
+ const screen=useRef(null)
+ const [cinema,setCinema]=useState(false)
+ useEffect(()=>{
+  const sync=()=>{if(!document.fullscreenElement)setCinema(false)}
+  document.addEventListener('fullscreenchange',sync)
+  return()=>document.removeEventListener('fullscreenchange',sync)
+ },[])
+ async function screenMode(){
+   if(cinema){
+    setCinema(false)
+    if(document.fullscreenElement===screen.current)await document.exitFullscreen?.()
+   }else{
+    setCinema(true)
+    try{await screen.current.requestFullscreen()}catch{/* Use viewport presentation without the browser API. */}
+   }
+ }
  const groups=useMemo(()=>groupEventsByLocalDay(events),[events])
  const arenaContext=arenaBlockContext(timerSnapshot)
  const trainingActive=Boolean(arenaContext&&timerSnapshot?.title)
@@ -177,10 +258,11 @@ export default function Infotainment({onExit,timerSnapshot=null}){
  const dayLabel=now.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})
  const timeLabel=now.toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
 
- return <main className="infotainment-screen" aria-label="GarasjeGym infotainment">
+ return <main ref={screen} data-cinema={cinema} data-tab={activeTab} className="infotainment-screen" aria-label="GarasjeGym infotainment">
   <header className="infotainment-header">
    <div className="infotainment-brand"><span className="infotainment-brand-mark"><MonitorUp size={24}/></span><div><strong>GARASJEGYM</strong><small>GARASJEN · INFOTAINMENT</small></div></div>
    <div className="infotainment-clock-head"><strong>{timeLabel}</strong><span>{dayLabel}</span></div>
+   <button type="button" className="infotainment-exit" onClick={screenMode}>{cinema?'Avslutt fullskjerm':'Fullskjerm'} <Maximize2 size={16}/></button>
    <button type="button" className="infotainment-exit" onClick={onExit}>Vanleg modus <MonitorUp size={16}/></button>
   </header>
   <section className="infotainment-welcome">

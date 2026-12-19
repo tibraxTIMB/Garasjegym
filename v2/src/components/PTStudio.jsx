@@ -808,6 +808,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
        </div>}
   </section>
   <div className="gg-pt-bento-tools" role="group" aria-label="Verktøy for kunden">
+   <button type="button" disabled={busy} onClick={()=>followupTab('wodar')}><Dumbbell size={16} aria-hidden="true"/>Sjå tildelingar</button>
    {(nextAppointment||nextAction.review||nextClientSession)&&<button type="button" disabled={busy} onClick={()=>openClientAssignment()}><Dumbbell size={16} aria-hidden="true"/>Tildel økt</button>}
    <button type="button" aria-controls={dashboardToolsId} aria-expanded={overviewTool==='prep'} onClick={()=>setOverviewTool(current=>current==='prep'?null:'prep')}><ClipboardList size={14} aria-hidden="true"/>Førebu økta</button>
    {!officeMode&&typeof onPrepareSynchron==='function'&&<button type="button" disabled={busy} aria-controls={dashboardToolsId} aria-expanded={overviewTool==='actions'&&syncOpen} onClick={()=>{setOverviewTool(overviewTool==='actions'&&syncOpen?null:'actions');setSyncOpen(!(overviewTool==='actions'&&syncOpen))}}>Fellesøkt</button>}
