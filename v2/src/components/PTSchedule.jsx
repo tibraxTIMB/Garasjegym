@@ -13,15 +13,31 @@ import './pt-schedule.css'
 const STATUS={planned:'Planlagd',assigned:'Tildelt',in_progress:'Påbegynt',completed:'Utført',done:'Utført',ready:'Klar',review:'Til vurdering',locked:'Låst',published:'Avtalt',booked:'Påmeld'}
 const KIND={plan:'Programøkt',assignment:'Tildelt WOD',appointment:'PT-avtale',class:'Gruppetime'}
 const fmt=d=>validDate(d)?new Date(d+'T12:00:00Z').toLocaleDateString('nn-NO',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short'}):''
-export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate,compact=false}){
- const [start,setStart]=useState(()=>weekStart(initialDate||osloDay()))
+export function PTWeekCalendar({calendarKey,program,plan=[],assignments=[],appointments=[],classes=[],onAdd,onOpen,onMove,onMoveAssignment,canOpen=()=>true,initialDate,compact=false}){
+ const storageKey=calendarKey?'gg:calendar:'+calendarKey:null
+ const [remembered]=useState(()=>{try{const d=storageKey&&sessionStorage.getItem(storageKey);return d&&validDate(d)?d:null}catch{return null}})
+ const [start,setStart]=useState(()=>weekStart(initialDate||remembered||osloDay()))
+ const dragging=useRef(null)
+ function movable(e){return e.kind==='plan'?!!onMove&&canMovePlan(e.row):e.kind==='assignment'&&!!onMoveAssignment&&canMoveDirect(e.row)}
+ function target(date){
+   return {onDragOver:event=>{if(dragging.current)event.preventDefault()},onDrop:event=>{
+     const entry=dragging.current
+     dragging.current=null
+     if(!entry||!movable(entry)||entry.date===date)return
+     event.preventDefault()
+     const row={...entry.row,dropDate:date}
+     if(entry.kind==='plan')onMove(row)
+     else onMoveAssignment(row)
+   }}
+ }
  const entries=useMemo(()=>calendarEntries({program,plan,assignments,appointments,classes}),[program,plan,assignments,appointments,classes])
  const days=Array.from({length:7},(_,i)=>addDays(start,i))
- const [pickedDay,setPickedDay]=useState(null)
+ const [pickedDay,setPickedDay]=useState(initialDate||remembered)
  const [scope,setScope]=useState('week')
  const today=osloDay()
  const populated=days.find(day=>entries.some(entry=>entry.date===day))
  const selected=days.includes(pickedDay)?pickedDay:days.includes(today)?today:populated||days[0]
+ useEffect(()=>{try{if(storageKey)sessionStorage.setItem(storageKey,selected)}catch{}},[storageKey,selected])
  const undated=entries.filter(e=>!e.date)
  const overdue=entries.filter(e=>e.dueDate&&e.dueDate<osloDay()&&['assigned','in_progress'].includes(e.status))
  const tasks=entries.filter(e=>e.kind==='assignment'||e.kind==='plan')
@@ -32,7 +48,7 @@ export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],c
    const date=e=>scope==='done'?e.row.completed_at||e.date||'':e.dueDate||e.date||'9999'
    return date(a).localeCompare(date(b))*(scope==='done'?-1:1)
  })
- function card(e){return <article className={'gg-schedule-entry gg-schedule-'+e.kind} key={e.key}>
+ function card(e){return <article draggable={movable(e)} onDragStart={ev=>{if(!movable(e))return;dragging.current=e;ev.dataTransfer.setData('text/plain','Flytt økt');ev.dataTransfer.effectAllowed='move'}} onDragEnd={()=>{dragging.current=null}} className={'gg-schedule-entry gg-schedule-'+e.kind} key={e.key}>
   <div className="gg-schedule-copy"><small>{e.time&&e.time+' · '}{e.deadline?'Frist':KIND[e.kind]}{e.minutes?' · '+e.minutes+' min':''}</small><strong>{e.title}</strong>{scope!=='week'&&<small>{e.date?fmt(e.date):'Utan dato'}{e.dueDate&&e.dueDate<today&&active.includes(e)?' · Over frist':''}</small>}<small>{STATUS[e.status]||e.status}{!e.deadline&&e.dueDate?' · Frist '+fmt(e.dueDate):''}</small></div>
   <div className="gg-schedule-actions">{onOpen&&canOpen(e)&&<button type="button" className="secondary-button" onClick={()=>onOpen(e)} aria-label={'Opna '+e.title}>Opna</button>}{onMoveAssignment&&e.kind==='assignment'&&canMoveDirect(e.row)&&<button type="button" className="text-button" onClick={()=>onMoveAssignment(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}{onMove&&e.kind==='plan'&&canMovePlan(e.row)&&<button type="button" className="text-button" onClick={()=>onMove(e.row)} aria-label={'Flytt '+e.title}>Flytt</button>}</div>
  </article>}
@@ -43,8 +59,8 @@ export function PTWeekCalendar({program,plan=[],assignments=[],appointments=[],c
   </div>}
   {scope!=='week'?<div><small>Programøkter og tildelte WOD-ar · alle datoar</small>{rows.length?rows.map(card):<p role="status">Ingen økter i dette utvalet.</p>}</div>:<>
   <div className="gg-schedule-week"><button type="button" className="secondary-button" aria-label="Førre veke" onClick={()=>setStart(addDays(start,-7))}><ChevronLeft size={18}/></button><strong>{fmt(start)} – {fmt(addDays(start,6))}</strong><button type="button" className="secondary-button" aria-label="Neste veke" onClick={()=>setStart(addDays(start,7))}><ChevronRight size={18}/></button></div>
-  {compact&&<div className="gg-schedule-day-picker" role="group" aria-label="Vel dag i kalenderen">{days.map(date=><button key={date} type="button" aria-label={fmt(date)+' · '+entriesForDay(entries,date).length+' avtalar og økter'} aria-current={date===today?'date':undefined} aria-pressed={date===selected} onClick={()=>setPickedDay(date)}><span>{fmt(date).split(' ')[0]}</span><b>{Number(date.slice(-2))}</b>{entries.some(entry=>entry.date===date)&&<small style={{fontSize:11}}>{entriesForDay(entries,date).length}</small>}</button>)}</div>}
-  <div className="gg-schedule-days">{(compact?[selected]:days).map(date=><div key={date} className={'gg-schedule-day'+(date===osloDay()?' today':'')}><div className="gg-schedule-date"><strong>{fmt(date)}</strong>{onAdd&&<button type="button" className="text-button" aria-label={'Legg til økt '+date} onClick={()=>onAdd(date)}><Plus size={17}/></button>}</div><div>{entriesForDay(entries,date).map(card)}{!entriesForDay(entries,date).length&&<small className="gg-schedule-empty">Ingen økter</small>}</div></div>)}</div>
+  {compact&&<div className="gg-schedule-day-picker" role="group" aria-label="Vel dag i kalenderen">{days.map(date=><button key={date} {...target(date)} type="button" aria-label={fmt(date)+' · '+entriesForDay(entries,date).length+' avtalar og økter'} aria-current={date===today?'date':undefined} aria-pressed={date===selected} onClick={()=>setPickedDay(date)}><span>{fmt(date).split(' ')[0]}</span><b>{Number(date.slice(-2))}</b>{entries.some(entry=>entry.date===date)&&<small style={{fontSize:11}}>{entriesForDay(entries,date).length}</small>}</button>)}</div>}
+  <div className="gg-schedule-days">{(compact?[selected]:days).map(date=><div key={date} {...target(date)} className={'gg-schedule-day'+(date===osloDay()?' today':'')}><div className="gg-schedule-date"><strong>{fmt(date)}</strong>{onAdd&&<button type="button" className="text-button" aria-label={'Legg til økt '+date} onClick={()=>onAdd(date)}><Plus size={17}/></button>}</div><div>{entriesForDay(entries,date).map(card)}{!entriesForDay(entries,date).length&&<small className="gg-schedule-empty">Ingen økter</small>}</div></div>)}</div>
   {!!overdue.length&&<details><summary>Passerte fristar ({overdue.length})</summary>{overdue.map(card)}</details>}
   {!!undated.length&&<details><summary>Utan dato ({undated.length})</summary>{undated.map(card)}</details>}
   </>}
@@ -133,9 +149,10 @@ export function PTScheduleDialog({clientId,clientName,program,existing=[],wods=[
  </ScheduleModal>
 }
 export function PTMoveDialog({program,session,clientId,onClose,onSaved}){
- const [date,setDate]=useState(()=>planDate(program,session)),[time,setTime]=useState(()=>planTime(session)),[week,setWeek]=useState(String(session.week_no||1)),[day,setDay]=useState(String(session.day_no||1)),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const [date,setDate]=useState(()=>session.dropDate||planDate(program,session)),[time,setTime]=useState(()=>planTime(session)),[week,setWeek]=useState(String(session.week_no||1)),[day,setDay]=useState(String(session.day_no||1)),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const lock=useRef(false)
  const changeDate=d=>{setDate(d);const s=dateSlot(program,d);if(s){setWeek(String(s.week));setDay(String(s.day))}}
+ useEffect(()=>{if(session.dropDate)changeDate(session.dropDate)},[session.dropDate])
  const changeSlot=(w,d)=>{setWeek(w);setDay(d);if(program.start_date)setDate(slotDate(program,Number(w),Number(d)))}
  async function save(){
   if(lock.current)return
@@ -157,7 +174,7 @@ export function PTMoveDialog({program,session,clientId,onClose,onSaved}){
 }
 
 export function PTDirectMoveDialog({assignment,clientId,onClose,onSaved}){
- const [date,setDate]=useState(assignment.scheduled_date||assignment.due_date||osloDay()),[time,setTime]=useState(String(assignment.scheduled_time||'').slice(0,5)),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const [date,setDate]=useState(assignment.dropDate||assignment.scheduled_date||assignment.due_date||osloDay()),[time,setTime]=useState(String(assignment.scheduled_time||'').slice(0,5)),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const lock=useRef(false)
  async function save(){
   if(lock.current)return
