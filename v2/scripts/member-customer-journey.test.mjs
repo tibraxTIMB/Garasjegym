@@ -87,8 +87,10 @@ test('optional after-action entry appears only after a confirmed save and is mem
  assert.match(app,/setAfterActionMember\(session\.user\.id\);if\(!victories\.length\)navigateRoot\('mi-historikk'\)/)
  assert.match(app,/setAfterActionMember\(null\);navigateTo\('kaffi'\)/)
  assert.match(app,/setAfterActionMember\(null\);setScheduleTab\('booking'\)/)
- assert.ok(training.indexOf('savedId=workoutId')<training.indexOf('onSaved?.({victories})'))
- assert.match(training,/onSaved\?\.\(\{victories\}\)\s+await loadAll\(\)/)
+ const acknowledged=training.indexOf('savedId=workoutId')
+ assert.ok(acknowledged>=0&&acknowledged<training.indexOf('onSaved?.({victories,summary:'))
+ assert.match(app,/savedSummary\?\.owner===session.user.id/)
+ assert.match(training,/onSaved\?\.\(\{victories,summary:\{title:title\.trim\(\),date:[^\n]+sets:verifiedRows\.reduce[^\n]+\}\}\)\s+await loadAll\(\)/)
 })
 
 test('Mission Control preserves personal training routes for staff without duplicate coach entry',()=>{
@@ -248,15 +250,15 @@ test('BEDIENWERK: the Settings gear always opens Settings after Help',()=>{
  const tab=app.match(/initialTab=\{(active==='profil'&&helpTopic\?'help'[^}]+)\}/)?.[1]
  assert.ok(handler&&tab)
  const entry=Function(
-  "let active='oversikt',helpTopic=null,navigationStack=[];\n"+
+  "let active='oversikt',helpTopic=null,navigationStack=[];const scrollTrail={current:[]},returnPoint={current:null},session={user:{id:'member'}},window={scrollY:117},document={querySelector:()=>({scrollTop:43})};\n"+
   "const setActive=v=>active=v,setHelpTopic=v=>helpTopic=v,setNavigationStack=fn=>navigationStack=fn(navigationStack),synchronNavigation=n=>n,synchronContext={current:null};\n"+
   ['openHelp','navigateTo','navigateBack'].map(fn).join('\n')+
-  "\nreturn {openHelp,navigateBack,gear:()=>"+handler+",current:()=>[active,"+tab+",navigationStack.length]};"
+  "\nreturn {openHelp,navigateBack,position:()=>returnPoint.current,gear:()=>"+handler+",current:()=>[active,"+tab+",navigationStack.length]};"
  )
  for(const closeHelp of [false,true]){
   const ui=entry()
   ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
-  if(closeHelp){ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','history',0])}
+  if(closeHelp){ui.navigateBack();assert.deepEqual(ui.position(),{owner:'member',route:'oversikt',outer:117,inner:43});assert.deepEqual(ui.current(),['oversikt','history',0])}
   ui.gear();assert.deepEqual(ui.current(),['profil','settings',1])
   ui.navigateBack();assert.deepEqual(ui.current(),['oversikt','history',0])
   ui.openHelp();assert.deepEqual(ui.current(),['profil','help',1])
