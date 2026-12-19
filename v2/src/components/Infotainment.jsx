@@ -40,9 +40,19 @@ function DemoClock({onClose}){
  const [rounds,setRounds]=useState(8)
  const [elapsed,setElapsed]=useState(0)
  const [running,setRunning]=useState(false)
- const [fullscreen,setFullscreen]=useState(Boolean(document.fullscreenElement))
+ const [fullscreen,setFullscreen]=useState(false)
+ const stage=useRef(null)
+ const elapsedMs=useRef(0)
  const demoStartedAt=useRef(null)
- const toggleDemo=()=>{if(running){setElapsed(Math.floor((Date.now()-demoStartedAt.current)/1000));setRunning(false);demoStartedAt.current=null}else{demoStartedAt.current=Date.now()-elapsed*1000;setRunning(true)}}
+ const toggleDemo=()=>{
+  if(running){
+   elapsedMs.current=Math.max(0,Date.now()-demoStartedAt.current)
+   setElapsed(Math.floor(elapsedMs.current/1000));setRunning(false);demoStartedAt.current=null
+  }else{
+   demoStartedAt.current=Date.now()-elapsedMs.current
+   setRunning(true)
+  }
+ }
  const isCountdown=format==='countdown'||format==='amrap'
  const isEmom=format==='emom'||format==='e2mom'
  const isIntervals=format==='tabata'||format==='interval'
@@ -60,15 +70,15 @@ function DemoClock({onClose}){
   if(running&&limited&&elapsed>=totalSeconds)setRunning(false)
  },[running,limited,elapsed,totalSeconds])
  useEffect(()=>{
-  const sync=()=>setFullscreen(Boolean(document.fullscreenElement))
-  const keyboard=event=>{if(event.key==='Escape')closeDemo()}
+  const sync=()=>setFullscreen(document.fullscreenElement===stage.current)
+  const keyboard=event=>{if(event.key==='Escape'){if(stage.current?.classList.contains('is-show'))setFullscreen(false);else closeDemo()}}
   document.addEventListener('fullscreenchange',sync)
   window.addEventListener('keydown',keyboard)
   return()=>{document.removeEventListener('fullscreenchange',sync);window.removeEventListener('keydown',keyboard)}
  },[])
- function reset(){setRunning(false);setElapsed(0);demoStartedAt.current=null}
+ function reset(){elapsedMs.current=0;setRunning(false);setElapsed(0);demoStartedAt.current=null}
  async function closeDemo(){
-  try{if(document.fullscreenElement)await document.exitFullscreen?.()}catch{/* Lukking skal fungera også utan støtte for fullskjerm. */}
+  try{if(document.fullscreenElement===stage.current)await document.exitFullscreen?.()}catch{/* Lukking skal fungera også utan støtte for fullskjerm. */}
   onClose?.()
  }
  function chooseFormat(next){
@@ -84,13 +94,18 @@ function DemoClock({onClose}){
  }
  async function toggleFullscreen(){
   try{
-   if(document.fullscreenElement)await document.exitFullscreen?.()
-   else await document.documentElement.requestFullscreen?.()
+   if(fullscreen){
+    setFullscreen(false)
+    if(document.fullscreenElement===stage.current)await document.exitFullscreen?.()
+   }else{
+    setFullscreen(true)
+    await stage.current?.requestFullscreen?.()
+   }
   }catch{/* Fullscreen er valfri på eininga. */}
  }
  const stageClass='infotainment-demo-stage'+(screenFormat==='landscape'?' is-landscape':screenFormat==='portrait'?' is-portrait':'')
  return <div className="infotainment-demo-overlay" role="presentation" onClick={closeDemo}>
-  <section className={stageClass} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
+  <section ref={stage} className={stageClass+(fullscreen?' is-show':'')} role="dialog" aria-modal="true" aria-label="Demoklokke for intro og teori" onClick={event=>event.stopPropagation()}>
    <header className="infotainment-demo-header">
     <div><span className="infotainment-kicker">INTRO · TEORI · DEMONSTRASJON</span><h2><TimerReset size={22}/> Demoklokke</h2><p>Vis tidstypane utan å påverka ei aktiv treningsøkt eller treningsloggen.</p></div>
     <div className="infotainment-demo-header-actions">
@@ -102,14 +117,14 @@ function DemoClock({onClose}){
     <div className="infotainment-demo-display">
      <div className="infotainment-demo-display-top"><span>{formatInfo.name.toUpperCase()}</span><span className={running?'is-running':''}>{running?'DEMO GÅR':'KLAR FOR DEMO'}</span></div>
      <div className="infotainment-demo-phase">{phase}</div>
-     <strong className="infotainment-demo-clock">{demoClock(displayTime)}</strong>
-     <div className="infotainment-demo-caption">{roundLabel||formatInfo.description}</div>
+     <strong role="timer" data-long={displayTime>=3600} className="infotainment-demo-clock">{demoClock(displayTime)}</strong>
+     <div data-round={!!roundLabel} className="infotainment-demo-caption">{roundLabel||formatInfo.description}</div>
      <div className="infotainment-demo-progress" aria-label="Framdrift"><span style={{width:(limited?Math.min(100,elapsed/Math.max(1,totalSeconds)*100):Math.min(100,elapsed%60/60*100))+'%'}}/></div>
      <div className="infotainment-demo-actions">
       <button type="button" className="primary" onClick={toggleDemo} disabled={limited&&elapsed>=totalSeconds}>{running?<><Pause size={18}/> Pause</>:<><Play size={18}/> {elapsed>0?'Hald fram':'Start demo'}</>}</button>
       <button type="button" onClick={reset}><RotateCcw size={17}/> Nullstill</button>
      </div>
-     <div className="infotainment-demo-description">{formatInfo.description}</div>
+     {roundLabel&&!fullscreen&&<div className="infotainment-demo-description">{formatInfo.description}</div>}
     </div>
     <aside className="infotainment-demo-controls">
      <div className="infotainment-demo-control-head"><div><strong>Vel tidstype</strong><small>Vel kva du vil visa i introduksjonen</small></div><button type="button" className={formatLocked?'is-locked':''} onClick={()=>setFormatLocked(value=>!value)} aria-pressed={formatLocked}>{formatLocked?<><Lock size={15}/> Låst</>:<><Unlock size={15}/> Lås format</>}</button></div>
@@ -169,6 +184,22 @@ export default function Infotainment({onExit,timerSnapshot=null}){
   return()=>{live=false;window.clearInterval(id)}
  },[])
 
+ const screen=useRef(null)
+ const [cinema,setCinema]=useState(false)
+ useEffect(()=>{
+  const sync=()=>{if(!document.fullscreenElement)setCinema(false)}
+  document.addEventListener('fullscreenchange',sync)
+  return()=>document.removeEventListener('fullscreenchange',sync)
+ },[])
+ async function screenMode(){
+   if(cinema){
+    setCinema(false)
+    if(document.fullscreenElement===screen.current)await document.exitFullscreen?.()
+   }else{
+    setCinema(true)
+    try{await screen.current.requestFullscreen()}catch{/* Use viewport presentation without the browser API. */}
+   }
+ }
  const groups=useMemo(()=>groupEventsByLocalDay(events),[events])
  const arenaContext=arenaBlockContext(timerSnapshot)
  const trainingActive=Boolean(arenaContext&&timerSnapshot?.title)
@@ -177,10 +208,11 @@ export default function Infotainment({onExit,timerSnapshot=null}){
  const dayLabel=now.toLocaleDateString('nn-NO',{weekday:'long',day:'numeric',month:'long'})
  const timeLabel=now.toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
 
- return <main className="infotainment-screen" aria-label="GarasjeGym infotainment">
+ return <main ref={screen} data-cinema={cinema} data-tab={activeTab} className="infotainment-screen" aria-label="GarasjeGym infotainment">
   <header className="infotainment-header">
    <div className="infotainment-brand"><span className="infotainment-brand-mark"><MonitorUp size={24}/></span><div><strong>GARASJEGYM</strong><small>GARASJEN · INFOTAINMENT</small></div></div>
    <div className="infotainment-clock-head"><strong>{timeLabel}</strong><span>{dayLabel}</span></div>
+   <button type="button" className="infotainment-exit" onClick={screenMode}>{cinema?'Avslutt fullskjerm':'Fullskjerm'} <Maximize2 size={16}/></button>
    <button type="button" className="infotainment-exit" onClick={onExit}>Vanleg modus <MonitorUp size={16}/></button>
   </header>
   <section className="infotainment-welcome">
