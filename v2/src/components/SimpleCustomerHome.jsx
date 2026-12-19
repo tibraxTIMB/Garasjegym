@@ -131,7 +131,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  </div>
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start">
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
-    <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
+    <header className="gg-zone-heading"><h2>{simpleCustomer?'Mi trening':'Trening i dag'}</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
     {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" style={{minHeight:54,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span><b style={{marginLeft:'auto',color:'#ffc67c'}}>{nextClass.instructor_id===memberId?'Førebu':'Opne'} ›</b></button>}
    </section>
