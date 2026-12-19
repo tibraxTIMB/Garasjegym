@@ -16,6 +16,9 @@ const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
 export default function MyTraining({ customerHome=false,onShowCalendar,onShowClass,onLogLinked, onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, renderHomeLayout, onOpenAppointments }) {
+  const [chosenTask,setChosenTask]=useState(null)
+  const [showTasks,setShowTasks]=useState(false)
+  const [prepTask,setPrepTask]=useState(null)
   const [assignments, setAssignments] = useState([])
   const [dailyWods, setDailyWods] = useState([])
   const [programs, setPrograms] = useState([])
@@ -111,6 +114,11 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
       ...planWork.map(row=>({row,plan:true,ready:row.flowState==='ready'})),
       ...remainingAssignments.map(row=>({row,plan:false,ready:!!row.wod_id}))
     ].sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.row.status==='in_progress')-Number(a.row.status==='in_progress'))
+    const taskKey=({row,plan})=>(plan?'plan:':'wod:')+row.id
+    const taskTitle=({row,plan})=>(plan?row.title:row.wods?.name)||'Treningsøkt'
+    const taskStatus=({row,plan})=>plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'
+    const currentTask=tasks.find(t=>taskKey(t)===chosenTask)||tasks[0]
+    const otherTasks=tasks.filter(t=>t!==currentTask)
     const personal=compactNextSession()
     const hasWorkout=!!personal&&!error
     // Dagens WOD kjem først, med unntak av ei personleg økt som allereie er i gang.
@@ -124,20 +132,30 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
     const content=<>{customerHome?<div className="gg-member-work">
      {error&&<div role="alert">Kunne ikkje hente alle øktene. <button type="button" onClick={()=>load(true)}>Prøv igjen</button></div>}
      {tasks.length>0&&<section aria-label="Tildelte økter">
-      <h3>Frå PT · {tasks.length} {tasks.length===1?'økt':'økter'}</h3>
-      {tasks.map(({row,plan,ready})=>{
-       const title=(plan?row.title:row.wods?.name)||'Treningsøkt'
+      <div className="gg-task-heading"><h3>Frå PT · {tasks.length} {tasks.length===1?'økt':'økter'}</h3>
+       {tasks.length>2&&<button type="button" aria-expanded={showTasks} onClick={()=>setShowTasks(v=>!v)}>{showTasks?'Vis færre':'Vis alle '+tasks.length}</button>}
+      </div>
+      {currentTask&&(()=>{
+       const {row,plan,ready}=currentTask
+       const title=taskTitle(currentTask)
        const date=plan?planDate(activeProgram,row):row.scheduled_date||row.due_date
        const minutes=plan?row.estimated_minutes:row.wods?.duration_minutes
-       return <article className="gg-member-task" key={(plan?'plan':'wod')+row.id}>
-        <div><strong>{title}</strong><small>{[date?formatDate(date):null,minutes?minutes+' min':null,plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'].filter(Boolean).join(' · ')}</small></div>
-        {ready&&<div className="gg-task-buttons">
-         <button type="button" disabled={launchDisabled||launching} aria-label={'Start '+title} onClick={()=>plan?launchSession(row):onOpenWod?.(row.wod_id,row.id)}>{row.status==='in_progress'?'Hald fram':'Start'}</button>
-         {row.wod_id&&onLogLinked&&<button type="button" disabled={launchDisabled||launching} aria-label={'Logg '+title} onClick={()=>plan?launchSession(row,true):onLogLinked(row.wod_id,row.id)}>Logg</button>}
-        </div>}
-        <PTPreparation session={plan?row:{workout_snapshot:row.wods,coach_note:row.coach_note}}/>
+       const prep=prepTask===taskKey(currentTask)
+       return <article className="gg-member-task" key={taskKey(currentTask)}>
+        <strong>{title}</strong>
+        <small>{[date?formatDate(date):null,minutes?minutes+' min':null,taskStatus(currentTask)].filter(Boolean).join(' · ')}</small>
+        <div className="gg-task-buttons">
+         {ready&&<button type="button" disabled={launchDisabled||launching} aria-label={'Start '+title} onClick={()=>plan?launchSession(row):onOpenWod?.(row.wod_id,row.id)}>{row.status==='in_progress'?'Hald fram':'Start'}</button>}
+         {ready&&row.wod_id&&onLogLinked&&<button type="button" disabled={launchDisabled||launching} aria-label={'Logg '+title} onClick={()=>plan?launchSession(row,true):onLogLinked(row.wod_id,row.id)}>Logg</button>}
+         <button type="button" aria-expanded={prep} onClick={()=>setPrepTask(prep?null:taskKey(currentTask))}>{prep?'Lukk':'Detaljar'}</button>
+        </div>
+        {prep&&<div><PTPreparation expanded session={plan?row:{workout_snapshot:row.wods,coach_note:row.coach_note}}/><button type="button" className="text-button" onClick={onOpenPlan}>Sjå heile planen</button></div>}
        </article>
-      })}
+      })()}
+      {otherTasks.slice(0,showTasks?otherTasks.length:1).map(task=>
+       <button type="button" className="gg-task-line" key={taskKey(task)} onClick={()=>{setChosenTask(taskKey(task));setPrepTask(null);setShowTasks(false)}}>
+        <span>{taskTitle(task)}</span><small>{task.ready?'Vel':taskStatus(task)}</small><span aria-hidden="true">›</span>
+       </button>)}
      </section>}
      {waitingSession&&<button type="button" className="secondary-button" onClick={onOpenPlan}>{waitingSession.title} · Ventar på PT</button>}
      {renderDailyWorkout?.(tasks.length>0)}
