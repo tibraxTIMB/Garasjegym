@@ -60,7 +60,23 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
  </div>
 }
 
-export default function SimpleCustomerHome({onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
+export default function SimpleCustomerHome({onNextClass,onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
+ const [nextClass,setNextClass]=useState(null)
+ useEffect(()=>{
+   if(!memberId||!onNextClass)return
+   let live=true
+   async function refresh(){
+     try{
+       const {data,error}=await supabase.from('class_bookings').select('member_id,classes!inner(id,title,starts_at,duration_minutes,published,cancelled_at)').eq('member_id',memberId).eq('status','confirmed').gte('classes.starts_at',new Date(Date.now()-5*3600000).toISOString())
+       if(!live)return
+       const row=!error&&(data||[]).filter(b=>b.member_id===memberId).map(b=>b.classes).filter(c=>c?.published&&!c.cancelled_at&&Date.parse(c.starts_at)+c.duration_minutes*60000>Date.now()).sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))[0]
+       setNextClass(row?{...row,owner:memberId}:null)
+     }catch{if(live)setNextClass(null)}
+   }
+   refresh()
+   const interval=setInterval(refresh,60000)
+   return()=>{live=false;clearInterval(interval)}
+ },[memberId,refreshToken,!!onNextClass])
  const goalKey='gg.weekGoal.'+memberId
  const readGoal=()=>{try{return localStorage.getItem(goalKey)||''}catch{return ''}}
  const [goal,setGoal]=useState(readGoal)
@@ -79,6 +95,7 @@ export default function SimpleCustomerHome({onDailyResult,memberId,refreshToken=
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start">
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><h2>Trening i dag</h2><time>{new Intl.DateTimeFormat('nn-NO',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></header>
+    {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button" style={{minHeight:46,justifyContent:'flex-start',textAlign:'left'}} onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={18}/><span>{Date.parse(nextClass.starts_at)<=Date.now()?'Gruppetime no':'Påmeld · '+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br/>{nextClass.title}</span></button>}
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
    </section>
    <div className="gg-start-links">
