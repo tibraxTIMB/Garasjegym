@@ -429,7 +429,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     finally{endAction()}
   }
   async function startLive(item){
-    if(!staff||!beginAction('live-'+item.id))return
+    if(!staff||!item.published||item.cancelled_at||!(Date.parse(item.starts_at)<=Date.now())||liveSessions.some(s=>s.class_id===item.id&&s.status!=='finished')||!beginAction('live-'+item.id))return
     try{
       const {data:{user}}=await supabase.auth.getUser()
       const selectedIds=(item.wod_ids||[]).length?item.wod_ids:(selectedWod[item.id]?[selectedWod[item.id]]:[])
@@ -608,6 +608,7 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
         onClose={()=>setSelectedClass(null)} onOpenWod={onOpenWod} onBook={()=>book(item)} onCancelBooking={()=>cancel(item)}
         onEdit={()=>{setSelectedClass(null);setEditClass({...item,originalNotes:item.coach_notes,coach_notes:guests.notes,capacity:Number(item.capacity)+guests.marks.length,guestCount:guests.marks.length,marks:guests.marks,starts_at:toLocalDateTimeInput(item.starts_at),wod_ids:item.wod_ids||[]})}}
         onCancelClass={()=>cancelClass(item)} onDelete={()=>deleteClass(item)}
+        clockNow={clockNow} boardError={error} onBoardStart={()=>startLive(item)} onBoardStatus={status=>live&&setLiveStatus(live,status)}
         onStartLive={()=>{setSelectedClass(null);startLive(item)}}
         attendanceList={staff&&bookingAvailability.attendance?attendance.filter(row=>row.class_id===item.id).map(row=><div className="class-attendance-row" key={row.id}><span>{memberNames[row.member_id]||'Medlem'} · {row.status==='waitlist'?'Venteliste':row.attendance_status==='present'?'Møtt':row.attendance_status==='absent'?'Fråvær':row.status==='pending'?'Ventande':'Påmeld'}</span>{['confirmed','pending'].includes(row.status)&&<div className="class-attendance-actions"><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'present')}>Møtt</button><button type="button" className="secondary-button" disabled={busy==='attendance-'+row.id} onClick={()=>markAttendance(row,'absent')}>Fråvær</button><button type="button" className="text-button" disabled={busy==='attendance-'+row.id||!row.attendance_status} onClick={()=>markAttendance(row,null)}>Nullstill</button></div>}</div>):null}/>
     })()}
