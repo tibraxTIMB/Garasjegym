@@ -1,3 +1,4 @@
+import {installDialogLayers} from './lib/dialogLayers.js'
 
 import React, { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -11,6 +12,8 @@ import UiShell,{initializeUiShell} from '@gg-ui-shell'
 
 applyFreiwerkProfile(document.documentElement, new URLSearchParams(location.search).get('design')!=='classic')
 initializeUiShell()
+const disposeLayers=installDialogLayers()
+if(import.meta.hot)import.meta.hot.dispose(disposeLayers)
 import { startupDelay } from './lib/startupIntro.js'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
