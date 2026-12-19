@@ -622,6 +622,20 @@ with sync_playwright() as pw:
                         expect(instruction).to_be_visible()
                         expect(instruction).to_have_value("Kontrollert rørsle")
                         detail.get_by_role("button",name="Ferdig",exact=True).tap()
+                        expect(detail).to_have_count(0)
+                        # The rail must retain a real, unobstructed touch surface
+                        # after the native dose dialog returns focus to the workspace.
+                        rail=direct.locator(".gg-workspace-partline > .gg-logical-parts")
+                        commands=direct.locator(".gg-workspace-partline > .gg-part-commands")
+                        expect(rail).to_be_visible()
+                        expect(commands).to_be_visible()
+                        rail_box=rail.bounding_box()
+                        command_box=commands.bounding_box()
+                        assert rail_box["height"]>=64,(w,h,rail_box)
+                        assert rail_box["y"]+rail_box["height"]<=command_box["y"]+1,(w,h,rail_box,command_box)
+                        for part in rail.locator(".gg-part-chip > button:first-child").all():
+                            part.tap()
+                            expect(part).to_have_attribute("aria-pressed","true")
                         complex_row=direct.locator(".gg-compact-dose-row").filter(has=direct.get_by_role("textbox",name=re.compile(" · RX · Syklusar$")))
                         if not complex_row.count():
                             for part in parts.locator(".gg-part-chip > button:first-child").all():
