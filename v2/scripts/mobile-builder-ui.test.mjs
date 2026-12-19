@@ -484,11 +484,12 @@ test('KLARWERK card shortcuts and local structural edits use the existing editor
  assert.match(builder,/function canReplaceItem/)
 })
 
-test('KLARWERK existing WOD quick save preserves source visibility and full save path',()=>{
+test('existing WOD uses the same review and preserves source visibility and scoped saves',()=>{
  const builder=source('../src/components/WodBuilder.jsx')
- assert.match(builder,/editingWodId&&canPublishWod&&!copyMode&&!assignedClientId&&!planContext/)
- assert.match(builder,/planContext&&editWodId&&onSavePlanWod&&selected.length>0/)
- assert.match(builder,/save\(e,\{publishOverride:planContext\?false:!!officeSource.current\?\.is_published\}\)/)
+ assert.doesNotMatch(builder,/if\(directEdit\)|setFullEditor/)
+ assert.match(builder,/setPublishToMembers\(!planContext&&!localCopy&&!copyMode&&canPublishWod&&!!w.is_published\)/)
+ assert.match(builder,/planContext&&onSavePlanWod/)
+ assert.match(builder,/if\(mobileFlow&&wizardStep!==4&&!previewOnly&&!stageOnly&&!copyParts\)/)
  assert.match(builder,/validateCompositeBlocks\(compositeBlocksWithItems,selected\)/)
 })
 
