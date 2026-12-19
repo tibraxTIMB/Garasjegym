@@ -76,3 +76,19 @@
 .gg-extra[open]>*{margin-bottom:8px}
 @media(min-width:700px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:370px){.gg-start .gg-direct button{font-size:.76rem;gap:4px;padding-inline:4px}.gg-start .gg-team button{font-size:.69rem}}
+
+.gg-start .gg-next-meeting{width:100%;gap:10px;padding:8px 12px;border:1px solid #37566c;background:#142839;border-radius:12px;line-height:1.3}
+.gg-start .gg-next-meeting b{font-size:.82rem;white-space:nowrap}
+.gg-start .gg-home-tools button,.gg-start .gg-team button{background:none;border:0;box-shadow:none;min-height:42px;padding:4px;flex-direction:row;font-size:.79rem}
+.gg-start .gg-visible-history .gg-dash-metrics{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.gg-start .gg-visible-history .gg-dash-card{min-width:0;min-height:93px;padding:9px 7px;overflow-wrap:anywhere}
+.gg-start .gg-visible-history .gg-dash-chevron{display:none}
+.gg-start .gg-visible-history .gg-dash-label{font-size:.72rem;gap:3px;white-space:normal}
+.gg-start .gg-visible-history .gg-dash-value{font-size:1rem}
+.gg-start .gg-visible-history .gg-dash-detail{font-size:.68rem;line-height:1.2}
+.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.gg-start .gg-direct:not(.gg-team) button{grid-column:span 2;flex-direction:column;justify-content:center;text-align:center;font-size:.78rem;padding:6px 3px;min-height:56px;gap:4px}
+.gg-start .gg-direct:not(.gg-team) button:nth-of-type(-n+2){grid-column:span 3;flex-direction:row;font-size:.93rem;min-height:49px;gap:8px}
+.gg-start .gg-pulse{background:#111f29;border-radius:10px}
+.gg-start .gg-pulse>*{border:0;background:none;min-height:44px;padding:5px 8px}
+@media(min-width:740px){.gg-start .gg-direct:not(.gg-team){grid-template-columns:repeat(4,minmax(0,1fr))}.gg-start .gg-direct:not(.gg-team) button:nth-of-type(n){grid-column:span 1;flex-direction:row}}
