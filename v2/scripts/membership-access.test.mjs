@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {
   canManageMemberAccess,
   getMembershipGate,
@@ -49,4 +50,15 @@ test('admin kan handtere medlemsprofilar, men ikkje manager eller seg sjølv via
   assert.equal(canManageMemberAccess(manager, { ...member, active:false }), false)
   assert.equal(canManageMemberAccess({ ...manager, membership_status:'pending' }, member), false)
   assert.equal(canManageMemberAccess(member, { ...member, id:'member-2' }), false)
+})
+
+test('both desktop and mobile membership rows render the same admin-only WOD grant control', () => {
+  const source=readFileSync(new URL('../src/components/Admin.jsx',import.meta.url),'utf8')
+  const table=source.slice(source.indexOf('<table aria-label="Tilgang og medlemskap på PC"'),source.indexOf('</table></div>:filteredMembers.map'))
+  const cards=source.slice(source.indexOf('</table></div>:filteredMembers.map'),source.indexOf("{adminTab==='rang'"))
+  assert.ok(table.includes('{builderAccessControl(m)}'))
+  assert.ok(cards.includes('{builderAccessControl(m)}'))
+  assert.match(source,/if\(!isAdmin\|\|m\.role!=='member'/)
+  assert.match(source,/role="switch" aria-checked=\{enabled\}/)
+  assert.match(source,/if\(!builderIds\)return <button[^>]*disabled/)
 })
