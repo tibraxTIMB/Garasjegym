@@ -1,6 +1,6 @@
 """Runs the built, actual App in a separate synthetic backend. No remote requests."""
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 BASE='http://127.0.0.1:4182'
 WOD={'name':'Ingeniørprøve AMRAP','format':'AMRAP','duration_minutes':4,'movements':'10 Air squat','timer_settings':{'workout_schema':{'version':6,'format':'AMRAP','duration_seconds':240,'items':[{'exercise_id':'lab-ex','exercise_name':'Air squat','category':'Styrke','equipment':'Kroppsvekt','sort_order':1,'reps':10}]}}}
 with sync_playwright() as pw:
@@ -98,7 +98,13 @@ with sync_playwright() as pw:
    context.set_offline(False)
   after=frame.get_by_role('region',name='Etter økta')
   after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
-  after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
+  after.get_by_role('button',name='Sjå øktresultat',exact=True).click(timeout=15000)
+  detail=frame.get_by_role('dialog',name='Detaljar om treningsøkt',exact=True)
+  detail.get_by_role('heading',name='Ingeniørprøve AMRAP',exact=True).wait_for(timeout=15000)
+  expect(detail.get_by_role('button',name='Fleire val for økta',exact=True)).to_be_enabled(timeout=15000)
+  expect(after).to_have_count(0)
+  detail.get_by_role('button',name='Tilbake',exact=True).click(timeout=15000)
+  expect(detail).to_have_count(0)
   history=frame.locator('.history-log-main').filter(has_text='Ingeniørprøve AMRAP')
   history.wait_for(timeout=20000)
   assert history.count()==1
@@ -133,7 +139,13 @@ with sync_playwright() as pw:
  result.get_by_role('button',name='Lagre økt',exact=True).click(timeout=15000)
  after=frame.get_by_role('region',name='Etter økta')
  after.get_by_text('Økta er lagra',exact=True).wait_for(timeout=20000)
- after.get_by_role('button',name='Treningslogg',exact=True).click(timeout=15000)
+ after.get_by_role('button',name='Sjå øktresultat',exact=True).click(timeout=15000)
+ detail=frame.get_by_role('dialog',name='Detaljar om treningsøkt',exact=True)
+ detail.get_by_role('heading',name='Retrospektiv Hardingboksen',exact=True).wait_for(timeout=15000)
+ expect(detail.get_by_role('button',name='Fleire val for økta',exact=True)).to_be_enabled(timeout=15000)
+ expect(after).to_have_count(0)
+ detail.get_by_role('button',name='Tilbake',exact=True).click(timeout=15000)
+ expect(detail).to_have_count(0)
  history=frame.locator('.history-log-main').filter(has_text='Retrospektiv Hardingboksen')
  history.wait_for(timeout=20000)
  assert history.count()==1
