@@ -10,3 +10,10 @@ export function selectHomeTasks(tasks,chosenKey,showAll,getDate=()=>null){
  const others=ranked.filter(task=>task!==current)
  return {current,visible:showAll?others:others.slice(0,1),total:ranked.length}
 }
+
+// The compact alternate card must convey the same date and real state as the expanded card.
+export function homeTaskSummary({row,plan},date,formatDate=String){
+ const minutes=plan?row.estimated_minutes:row.wods?.duration_minutes
+ const status=plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'
+ return [date?formatDate(date):null,minutes?minutes+' min':null,status].filter(Boolean).join(' · ')
+}
