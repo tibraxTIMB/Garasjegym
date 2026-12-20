@@ -2,6 +2,7 @@
 // male and female weights only where the exercise has external loading.
 import {isValidRirTarget} from './compositeWod.js'
 import {parseRoundReps} from './roundReps.js'
+import {flowKeyValue} from './flowKeypad.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 // One presentation rule for rep-capable exercises, independent of the editor surface.
 export function dosePresentation({ex={},dose={},metric:defaultMetric,format='',timed=false,prep=false}={}){
@@ -82,4 +83,13 @@ export function compactDoseInputAllowed(value,field,{partial=false}={}){
  if(field.id!=='reps')return false
  if(!partial)return parseRoundReps(value).length>0
  return /^\d+(?:-\d+){0,98}-(?:\d+)?$/.test(value)&&value.split('-').every(n=>n===''||Number(n)<=10000)
+}
+
+// The touch keypad supports the same repetitions as the direct editor; plain reps
+// retain numeric entry, while an explicit separator starts a round sequence.
+export function compactRepKeyValue(value,key,{fresh=false}={}){
+ const before=normalizeCompactDoseInput(value,{id:'reps'})
+ const nextKey=[',','/','-'].includes(key)?'-':key
+ const pattern=nextKey==='-'||(!fresh&&before.includes('-'))
+ return flowKeyValue(before,nextKey,{pattern,fresh})
 }
