@@ -358,3 +358,12 @@ test('successful workout save opens its actual saved log, scoped to the active m
  assert.match(training,/summary:\{id:workoutId,workout_date:workoutDate,title:source.name/)
 })
 test('member WOD start is only offered when training launch is allowed',()=>{const home=src('../src/components/SimpleCustomerHome.jsx');assert.ok(home.includes('mine?.allowed&&compact'));assert.ok(home.includes('onLaunchWod={nextTraining.props.launchDisabled?undefined:'));assert.ok(home.includes('nextTraining.props.onOpenWod(id,null)'))})
+
+
+test('EDEL home compacts layout without replacing routes or reducing touch targets',()=>{
+ const home=src('../src/components/SimpleCustomerHome.jsx'),css=src('../src/components/home-zones.css')
+ for(const [name,handler] of [['Fri trening','onFree'],['Ny WOD','onNewWod'],['Treningsplan','onPlan'],['Gruppetimar','onSchedule'],['Etterregistrer','onManual'],['Treningslogg','onOpenLog'],['Administrasjon','onAdmin']])assert.ok(new RegExp("tile\\('"+name+"',[^,]+,"+handler+"\\)").test(home),name)
+ assert.match(css,/\.gg-reference-greeting h1\{[^}]*letter-spacing:normal!important/)
+ assert.match(css,/\.gg-team button\{[^}]*min-height:44px!important[^}]*overflow-wrap:normal!important/)
+ assert.match(css,/\.gg-direct:not\(\.gg-team\) button\{[^}]*min-height:52px!important/)
+})
