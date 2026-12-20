@@ -1,6 +1,7 @@
 // Compact editor for the existing prescription schema. Shared repetitions;
 // male and female weights only where the exercise has external loading.
 import {isValidRirTarget} from './compositeWod.js'
+import {parseRoundReps} from './roundReps.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 // One presentation rule for rep-capable exercises, independent of the editor surface.
 export function dosePresentation({ex={},dose={},metric:defaultMetric,format='',timed=false,prep=false}={}){
@@ -68,4 +69,17 @@ export function doseNextAction(fields,activeKey){
  if(!current||!next)return {label:'Ferdig',ariaLabel:'Ferdig',last:true}
  if(current.row?.key!==next.row?.key)return {label:'Neste øving',ariaLabel:'Neste øving',last:false}
  return {label:'Neste felt',ariaLabel:'Neste talfelt',last:false}
+}
+
+// Native dose inputs share the same round-sequence grammar as the workout engine.
+// A comma is a rep separator, but remains a decimal separator for load and time.
+export function normalizeCompactDoseInput(value,field){
+ const raw=String(value??'').trim()
+ return field.id==='reps'?raw.replace(/\s*[-–—/,]\s*/g,'-'):raw.replace(',','.').replace(/[–—]/g,'-')
+}
+export function compactDoseInputAllowed(value,field,{partial=false}={}){
+ if(doseKeyAllowed(value,field,{partial}))return true
+ if(field.id!=='reps')return false
+ if(!partial)return parseRoundReps(value).length>0
+ return /^\d+(?:-\d+){0,98}-(?:\d+)?$/.test(value)&&value.split('-').every(n=>n===''||Number(n)<=10000)
 }
