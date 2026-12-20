@@ -58,12 +58,14 @@ export function getGroupClassLiveTimer({ format = '', elapsed = 0, settings = {}
     const phase = isComplete ? 'FERDIG' : within < work ? 'ARBEID' : within < work + rest ? 'KVILE' : 'VENTAR'
     const phaseRemaining = isComplete ? 0 : phase === 'ARBEID' ? work - within
       : phase === 'KVILE' ? work + rest - within : cycle - within
+    const remainingTotal = duration ? Math.max(0, duration - seconds) : null
     const rounds = duration ? Math.ceil(duration / cycle) : null
     return {
       kind: 'emom',
       phase,
-      phaseRemaining: Math.max(0, phaseRemaining),
-      remainingTotal: duration ? Math.max(0, duration - seconds) : null,
+      // A partial final cycle ends at the class deadline, not the usual phase boundary.
+      phaseRemaining: Math.max(0, remainingTotal === null ? phaseRemaining : Math.min(phaseRemaining, remainingTotal)),
+      remainingTotal,
       round: rounds ? (isComplete ? rounds : Math.min(rounds, Math.floor(seconds / cycle) + 1)) : Math.floor(seconds / cycle) + 1,
       rounds,
       cycleSeconds: cycle,
