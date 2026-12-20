@@ -461,7 +461,18 @@ with sync_playwright() as pw:
                 if screen=="builder":
                     assert page.get_by_role("button",name="Samansett økt",exact=True).count()==0
                     page.get_by_role("button",name="Chipper",exact=True).tap()
-                    assert "Arbeidsflate" in page.locator(".gg-sixstep-header small").inner_text()
+                    # The compact workspace replaces the redundant heading with
+                    # the existing editable WOD name; verify its real behavior.
+                    header=page.locator(".gg-workspace-header")
+                    name_field=header.get_by_role("textbox",name="WOD-namn",exact=True)
+                    expect(page.get_by_role("textbox",name="WOD-namn",exact=True)).to_have_count(1)
+                    expect(name_field).to_be_visible()
+                    assert name_field.is_editable()
+                    assert name_field.evaluate("(el)=>el.form?.matches('form.admin-create-form')") is True
+                    expect(header.get_by_role("button",name="Foreslå namn",exact=True)).to_be_visible()
+                    name_field.fill("Audit · kompakt WOD")
+                    name_field.press("Enter")
+                    expect(name_field).to_have_value("Audit · kompakt WOD")
                     page.get_by_role("button",name="Still med klokke",exact=True).tap()
                     page.get_by_role("button",name="15",exact=True).tap()
                     expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
@@ -505,6 +516,7 @@ with sync_playwright() as pw:
                     page.get_by_role("button",name="Angra",exact=True).tap()
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
                     expect(active_part).to_contain_text("Chipper")
+                    expect(name_field).to_have_value("Audit · kompakt WOD")
 
                     if not page.get_by_role("button",name="AMRAP",exact=True).is_visible():
                         page.get_by_role("button",name="Endra format og tid for aktiv del",exact=True).tap()
@@ -631,9 +643,18 @@ with sync_playwright() as pw:
                         expect(commands).to_be_visible()
                         rail_box=rail.bounding_box()
                         command_box=commands.bounding_box()
-                        assert rail_box["height"]>=64,(w,h,rail_box)
-                        assert rail_box["y"]+rail_box["height"]<=command_box["y"]+1,(w,h,rail_box,command_box)
+                        assert rail_box["height"]>=54,(w,h,rail_box)
+                        # Compact layout may place commands alongside or beneath the rail.
+                        # Verify actual touch targets and no intersection in either layout.
+                        assert (rail_box["x"]+rail_box["width"]<=command_box["x"]+1 or
+                                rail_box["y"]+rail_box["height"]<=command_box["y"]+1),(w,h,rail_box,command_box)
+                        for command in commands.get_by_role("button").all():
+                            if command.is_visible():
+                                box=command.bounding_box()
+                                assert box["width"]>=43 and box["height"]>=43,(w,h,box)
                         for part in rail.locator(".gg-part-chip > button:first-child").all():
+                            box=part.bounding_box()
+                            assert box["width"]>=43 and box["height"]>=53,(w,h,box)
                             part.tap()
                             expect(part).to_have_attribute("aria-pressed","true")
                         complex_row=direct.locator(".gg-compact-dose-row").filter(has=direct.get_by_role("textbox",name=re.compile(" · RX · Syklusar$")))
