@@ -125,3 +125,22 @@ assert.ok(longStrength.parts.flatMap(p=>p.items).length>shortStrength.parts.flat
 assert.ok(sets(longStrength)>sets(shortStrength))
 assert.equal(compositeTotalSeconds(toBuilder(longStrength).blocks),35*60)
 console.log('Duration-specific 5/35-minute cases passed')
+
+// Every selectable minute must work with the normal equipment presets.
+// Bodyweight lifting and Foundation technical lifting remain intentionally unavailable.
+let minuteCases=0
+for(const [gearName,equipment] of [['garage',garage],['all',all],['body',['body']]]){
+ for(const goal of keys)for(const level of [0,1,2])for(let minutes=5;minutes<=60;minutes++){
+  if(goal==='lift'&&(level===0||gearName==='body'))continue
+  const result=generate(pool,{goals:[goal],minutes,level,gear:equipment},()=>.5)
+  const payload=toBuilder(result)
+  assert.equal(payload.minutes,minutes)
+  const items=result.parts.flatMap(part=>part.items)
+  assert.equal(new Set(items.map(item=>item.key)).size,items.length)
+  assert.ok(items.every(item=>item.level<=level&&item.tools.every(tool=>equipment.includes(tool))))
+  if(payload.blocks.length)assert.equal(compositeTotalSeconds(payload.blocks),minutes*60)
+  minuteCases++
+ }
+}
+assert.equal(minuteCases,2240)
+console.log('All 2240 selectable minute/equipment/level cases passed')
