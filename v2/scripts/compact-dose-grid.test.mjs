@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compactDoseRows,doseKeyAllowed,normalizeCompactDoseInput,compactDoseInputAllowed} from '../src/lib/compactDoseRows.js'
+import {compactDoseRows,doseKeyAllowed,normalizeCompactDoseInput,compactDoseInputAllowed,compactRepKeyValue} from '../src/lib/compactDoseRows.js'
 import {flowKeyValue} from '../src/lib/flowKeypad.js'
 const row=(ex,dose,metric=null,fields={})=>({ex:{key:'a',name:'Test',...ex},dose,metric,fields})
 test('shared reps and independent male/female weight, decimal input',()=>{
@@ -104,4 +104,22 @@ test('mobile and desktop dose input preserve round sequence separators, while we
  assert.equal(normalizeCompactDoseInput('12,5',weight),'12.5')
  assert.equal(compactDoseInputAllowed('12.5',weight),true)
  assert.equal(compactDoseInputAllowed('12-5',weight),false)
+})
+
+test('touch keypad supports round repetition sequences without committing incomplete values',()=>{
+ const reps=compactDoseRows([row({}, {reps:'12'})],'rx')[0].cells[0]
+ let value='12',fresh=true,saved='12'
+ for(const key of ['2','1','-','1','5',',','9']){
+  value=compactRepKeyValue(value,key,{fresh});fresh=false
+  assert.equal(compactDoseInputAllowed(value,reps,{partial:true}),true)
+  if(compactDoseInputAllowed(value,reps))saved=value
+  if(key==='-'||key===',')assert.equal(saved,value.slice(0,-1))
+ }
+ assert.equal(saved,'21-15-9');assert.deepEqual(reps.patch(saved),{reps:'21-15-9'})
+ assert.equal(compactRepKeyValue('21-','-'),'21-')
+ assert.equal(compactRepKeyValue('21-15-9','4',{fresh:true}),'4')
+ assert.equal(compactRepKeyValue('10000','0'),'100000')
+ assert.equal(compactDoseInputAllowed('100000',reps),true)
+ assert.equal(compactRepKeyValue('21-15-9','backspace'),'21-15-')
+ assert.equal(compactDoseInputAllowed('21-15-',reps),false)
 })

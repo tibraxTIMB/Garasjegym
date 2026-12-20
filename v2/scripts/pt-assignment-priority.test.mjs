@@ -35,3 +35,21 @@ test('two assigned home workouts remain distinct and the alternate shows real da
  assert.equal(homeTaskSummary({plan:true,ready:false,row:{flowReason:'Ventar på PT-godkjenning'}},null,format),'Ventar på PT-godkjenning')
  assert.equal(homeTaskSummary({plan:false,ready:true,row:{status:'assigned'}},null,format),'Tildelt')
 })
+
+
+import {readFileSync} from 'node:fs'
+test('member workout entry points honour active-session and launch locks',()=>{
+ const source=readFileSync(new URL('../src/components/MyTraining.jsx',import.meta.url),'utf8')
+ const handler=source.match(/function openMemberWod\([^)]*\)\{[^\n]*\}/)?.[0]
+ assert.ok(handler)
+ const calls=[];const open=(disabled,locked)=>Function('launchDisabled','launchLock','onOpenWod',handler+';return openMemberWod')(disabled,{current:locked},(...args)=>calls.push(args))
+ open(true,false)('wod','assignment');open(false,true)('wod','assignment');open(false,false)(null,'assignment')
+ assert.deepEqual(calls,[])
+ open(false,false)('wod','assignment');open(false,false)('daily')
+ assert.deepEqual(calls,[['wod','assignment'],['daily',null]])
+ assert.equal((source.match(/onOpenWod\?\.\(/g)||[]).length,1)
+ assert.ok(source.includes('disabled={launchDisabled||launching||!day.wod_id} onClick={() => openMemberWod(day.wod_id, null)}'))
+ assert.ok(source.includes('disabled={launchDisabled||launching||!assignment.wod_id} onClick={() => openMemberWod(assignment.wod_id, assignment.id)}'))
+ assert.ok(source.includes("canOpen={entry=>!launchDisabled&&!launching&&"))
+ assert.equal((source.match(/disabled=\{launching\}/g)||[]).length,0)
+})
