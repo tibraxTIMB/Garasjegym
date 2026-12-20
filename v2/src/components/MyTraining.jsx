@@ -1,4 +1,4 @@
-import {homeTaskKey as taskKey,selectHomeTasks} from '../lib/homeTaskSelection.js'
+import {homeTaskKey as taskKey,selectHomeTasks,homeTaskSummary} from '../lib/homeTaskSelection.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
@@ -115,9 +115,10 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
       ...planWork.map(row=>({row,plan:true,ready:row.flowState==='ready'})),
       ...remainingAssignments.map(row=>({row,plan:false,ready:!!row.wod_id}))
     ]
-    const {current:currentTask,visible:otherTasks}=selectHomeTasks(tasks,chosenTask,showTasks,({row,plan})=>plan?planDate(activeProgram,row):row.scheduled_date||row.due_date)
+    const taskDate=({row,plan})=>plan?planDate(activeProgram,row):row.scheduled_date||row.due_date
+    const {current:currentTask,visible:otherTasks}=selectHomeTasks(tasks,chosenTask,showTasks,taskDate)
     const taskTitle=({row,plan})=>(plan?row.title:row.wods?.name)||'Treningsøkt'
-    const taskStatus=({row,plan})=>plan?row.flowReason:row.status==='in_progress'?'Påbegynt':'Tildelt'
+    const taskSummary=task=>homeTaskSummary(task,taskDate(task),formatDate)
     const personal=compactNextSession()
     const hasWorkout=!!personal&&!error
     // Dagens WOD kjem først, med unntak av ei personleg økt som allereie er i gang.
@@ -137,12 +138,10 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
       {currentTask&&(()=>{
        const {row,plan,ready}=currentTask
        const title=taskTitle(currentTask)
-       const date=plan?planDate(activeProgram,row):row.scheduled_date||row.due_date
-       const minutes=plan?row.estimated_minutes:row.wods?.duration_minutes
        const prep=prepTask===taskKey(currentTask)
        return <article className="gg-member-task" key={taskKey(currentTask)}>
         <strong>{title}</strong>
-        <small>{[date?formatDate(date):null,minutes?minutes+' min':null,taskStatus(currentTask)].filter(Boolean).join(' · ')}</small>
+        <small>{taskSummary(currentTask)}</small>
         <div className="gg-task-buttons">
          {ready&&<button type="button" disabled={launchDisabled||launching} aria-label={'Start '+title} onClick={()=>plan?launchSession(row):onOpenWod?.(row.wod_id,row.id)}>{row.status==='in_progress'?'Hald fram':'Start'}</button>}
          {ready&&row.wod_id&&onLogLinked&&<button type="button" disabled={launchDisabled||launching} aria-label={'Logg '+title} onClick={()=>plan?launchSession(row,true):onLogLinked(row.wod_id,row.id)}>Logg</button>}
@@ -153,7 +152,7 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
       })()}
       {otherTasks.map(task=>
        <button type="button" className="gg-task-line" key={taskKey(task)} onClick={()=>{setChosenTask(taskKey(task));setPrepTask(null);setShowTasks(false)}}>
-        <span>{taskTitle(task)}</span><small>{task.ready?'Klar':taskStatus(task)}</small><span aria-hidden="true">›</span>
+        <span>{taskTitle(task)}</span><small>{taskSummary(task)}</small><span aria-hidden="true">›</span>
        </button>)}
      </section>}
      {waitingSession&&<button type="button" className="secondary-button" onClick={onOpenPlan}>{waitingSession.title} · Ventar på PT</button>}
