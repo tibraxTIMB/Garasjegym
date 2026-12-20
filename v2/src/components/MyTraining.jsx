@@ -134,7 +134,7 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
     const content=<>{customerHome?<div className="gg-member-work">
      {error&&<div role="alert">Kunne ikkje hente alle øktene. <button type="button" onClick={()=>load(true)}>Prøv igjen</button></div>}
      {tasks.length>0&&<section aria-label="Tildelte økter">
-      <div className="gg-task-heading"><h3>Frå PT · {tasks.length} {tasks.length===1?'økt':'økter'}</h3>
+      <div className="gg-task-heading"><h3>Tildelte økter · {tasks.length}</h3>
        {tasks.length>2&&<button type="button" aria-expanded={showTasks} onClick={()=>setShowTasks(v=>!v)}>{showTasks?'Vis færre':'Vis alle '+tasks.length}</button>}
       </div>
       {currentTask&&(()=>{
