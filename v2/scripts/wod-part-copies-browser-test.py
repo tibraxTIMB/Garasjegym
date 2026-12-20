@@ -26,7 +26,7 @@ def run(page):
     expect(button(page,"Legg til øving")).to_be_visible()
     add_complex(page)
     button(page,"Ny øktdel").tap()
-    page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
+    button(page.get_by_role("region",name="Oppsett for aktiv del"),"AMRAP").tap()
     expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
     settings=page.get_by_role("region",name="Oppsett for aktiv del")
     button(settings,"4 min").tap()
@@ -116,21 +116,21 @@ def four_amrap(page):
     movements=("Power Clean","Dumbbell Hang Clean","Clean and Jerk","Front Squat")
     for name in movements[1:]:
         button(page,"Ny øktdel").tap()
-        page.get_by_role("region",name="Oppsett for aktiv del").get_by_label("Format for delen").select_option("AMRAP")
+        button(page.get_by_role("region",name="Oppsett for aktiv del"),"AMRAP").tap()
         expect(page.get_by_role("dialog",name="Format og tid for øktdelen")).to_have_count(0)
         settings=page.get_by_role("region",name="Oppsett for aktiv del")
         button(settings,"4 min").tap()
         exercise(name)
     timeline=page.get_by_role("navigation",name="Delar i WOD-en")
     expect(button(timeline,"Del D · AMRAP")).to_have_attribute("aria-pressed","true")
-    expect(button(timeline,"Endra format og tid for Del D")).to_have_count(1)
-    expect(button(timeline,"Endra format og tid for Del B")).to_have_count(0)
+    expect(button(page,"Rediger del D")).to_be_visible()
+    expect(button(page,"Rediger del B")).to_have_count(0)
     for letter in "ABCD":
         expect(button(timeline,"Del "+letter+" · AMRAP")).to_have_count(1)
     button(timeline,"Del B · AMRAP").tap()
     expect(button(timeline,"Del B · AMRAP")).to_have_attribute("aria-pressed","true")
-    expect(button(timeline,"Endra format og tid for Del B")).to_have_count(1)
-    expect(button(timeline,"Endra format og tid for Del D")).to_have_count(0)
+    expect(button(page,"Rediger del B")).to_be_visible()
+    expect(button(page,"Rediger del D")).to_have_count(0)
     if page.viewport_size["width"] <= 390:
         geometry=page.locator(".admin-create-form").evaluate("""box => {
           const bounds = node => node.getBoundingClientRect();
@@ -144,9 +144,13 @@ def four_amrap(page):
         assert geometry["rail"] <= 100 and geometry["rows"] == 1, geometry
         assert all(w >= 44 and h >= 44 for w,h in geometry["controls"]), geometry
         assert geometry["doseAt"] < 680, geometry
-    button(page,"Endra format og tid for Del B").tap()
+    button(page,"Rediger del B").tap()
     advanced=page.get_by_role("dialog",name="Format og tid for øktdelen")
-    expect(advanced.get_by_role("combobox",name="Format",exact=True)).to_have_value("AMRAP")
+    format_options=advanced.locator("details.gg-row-more").filter(has_text="Format · AMRAP")
+    expect(format_options.locator("summary")).to_be_visible()
+    format_options.locator("summary").tap()
+    expect(button(format_options,"AMRAP")).to_have_attribute("aria-pressed","true")
+    format_options.locator("summary").tap()
     expect(button(advanced,"Øktlengd · endra tid")).to_have_text("4")
     button(advanced,"Ferdig").tap()
     expect(button(timeline,"Del B · AMRAP")).to_have_attribute("aria-pressed","true")
