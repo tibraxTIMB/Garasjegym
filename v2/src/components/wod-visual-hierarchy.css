@@ -272,3 +272,41 @@ html .gg-studio-v2.gg-three-stage .gg-workspace-header>div:first-child{flex:1 1 
  html .gg-studio-v2.gg-three-stage-2 .admin-create-form>.wizard-selected-stage~*{order:1}
  html .gg-studio-v2.gg-three-stage-2 .admin-create-form>.wizard-selected-stage~:is(.gg-lean-setup-secondary,.gg-compact-participation,.gg-warmup-compact){order:0}
 }
+
+/* EDEL Compact: the same controlled WOD name lives in the top toolbar.
+   Keep all actions reachable, including a scrolling part rail and 44px targets. */
+html .gg-studio-v2.gg-three-stage .gg-workspace-header>.gg-workspace-title-row{
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;
+ gap:4px!important;height:auto!important;min-height:44px!important;align-items:center!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name{min-width:0;width:100%}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name .gg-studio-name{grid-template-columns:minmax(0,1fr) 44px;gap:4px}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name .gg-floating-label-field{min-width:0;min-height:44px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name input{width:100%!important;font-size:16px!important;min-height:44px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name .gg-floating-label{font-size:10px!important;line-height:1.1!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-name .gg-studio-name>button{width:44px;min-width:44px;min-height:44px;box-shadow:none}
+html .gg-studio-v2.gg-three-stage .gg-workspace-draft-status{align-self:flex-end;font-size:11px;line-height:1.25;margin:0 4px 0 0;color:var(--wod-muted)}
+html .gg-studio-v2.gg-three-stage .gg-review-step-nav{padding:2px 0;gap:5px}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline>.gg-logical-parts{min-width:0;min-height:54px!important;width:100%!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child{min-height:54px!important;padding:4px 7px!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-partline .gg-part-chip>button:first-child b{font-size:14px!important}
+html .gg-studio-v2.gg-three-stage .gg-part-commands{display:flex;flex-direction:column;gap:4px;min-width:0}
+html .gg-studio-v2.gg-three-stage .gg-part-commands button{flex:0 0 auto!important;min-height:44px!important;font-size:12px!important;padding:4px 7px!important;line-height:1.2}
+html .gg-studio-v2.gg-three-stage .gg-workspace-new-part{white-space:nowrap}
+html .gg-studio-v2.gg-three-stage .gg-studio-setup>h3{font-size:15px!important;margin:2px 0!important}
+html .gg-studio-v2.gg-three-stage .gg-studio-setup{gap:4px!important}
+html .gg-studio-v2.gg-three-stage .gg-studio-formats>button{min-height:44px!important;padding:4px!important}
+html .gg-studio-v2.gg-three-stage .gg-studio-more{margin:0!important;min-height:44px!important}
+html .gg-studio-v2.gg-three-stage .gg-architect-meta{margin:0!important}
+html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions{margin-top:4px!important;padding-block:4px!important}
+@media(max-width:355px){
+ html .gg-studio-v2.gg-three-stage .gg-workspace-partline{grid-template-columns:minmax(0,1fr)}
+ html .gg-studio-v2.gg-three-stage .gg-part-commands{flex-direction:row;flex-wrap:wrap}
+ html .gg-studio-v2.gg-three-stage .gg-part-commands button{flex:1 1 110px!important}
+}
+@media(max-height:450px) and (orientation:landscape){
+ html .gg-studio-v2.gg-three-stage .gg-workspace-header{flex-direction:column!important}
+}
