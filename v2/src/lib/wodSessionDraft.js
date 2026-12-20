@@ -83,3 +83,10 @@ export function openWodSessionDraft(storage,key,baseline){
   },
  }
 }
+
+// Invalid or no-longer-authorised navigation requests return to the library, not the editor.
+export function resolveWodHubTab(requested,{staff=false,draftWorkspaceEnabled=false}={}){
+ if(requested==='builder'&&staff)return 'builder'
+ if(requested==='drafts'&&staff&&draftWorkspaceEnabled)return 'drafts'
+ return 'library'
+}

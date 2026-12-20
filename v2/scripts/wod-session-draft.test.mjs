@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {openWodSessionDraft,wodSessionDraftKey,listWodSessionDrafts,removeWodSessionDraft} from '../src/lib/wodSessionDraft.js'
+import {openWodSessionDraft,wodSessionDraftKey,listWodSessionDrafts,removeWodSessionDraft,resolveWodHubTab} from '../src/lib/wodSessionDraft.js'
 
 const baseline={name:'Fresh',format:'AMRAP',notes:'',selected:[],samspel:null,compositeBlocks:[{id:'a',format:'AMRAP'}],wizardStep:0}
 const edited={...baseline,name:'Draft',notes:'Unfinished notes',selected:[{key:'squat',name:'Front Squat',levels:{rx:{reps:''}}}],wizardStep:2}
@@ -60,4 +60,17 @@ test('draft workspace lists independent slots and retains legacy draft without e
  assert.ok(storage.getItem(second))
  assert.ok(storage.getItem(a))
  assert.ok(storage.getItem(b))
+})
+
+test('WOD navigation falls back safely if the requested workspace is unavailable',()=>{
+ const coach={staff:true,draftWorkspaceEnabled:true}
+ assert.equal(resolveWodHubTab('drafts',coach),'drafts')
+ assert.equal(resolveWodHubTab('builder',coach),'builder')
+ assert.equal(resolveWodHubTab('library',coach),'library')
+ // Office, linked assignment/class, or missing account scope: no personal draft workspace.
+ const restricted={staff:true,draftWorkspaceEnabled:false}
+ assert.equal(resolveWodHubTab('drafts',restricted),'library')
+ assert.equal(resolveWodHubTab('builder',restricted),'builder')
+ // Stale coach entry after permission changes must never fall through to WodBuilder.
+ for(const requested of ['drafts','builder','unknown'])assert.equal(resolveWodHubTab(requested,{staff:false,draftWorkspaceEnabled:true}),'library')
 })
