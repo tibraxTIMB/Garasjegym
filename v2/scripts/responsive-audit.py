@@ -676,7 +676,8 @@ with sync_playwright() as pw:
                         expect(equipment).to_have_attribute("aria-expanded","false")
                         # The catalogue may contain similarly named records.
                         # Re-add the exact record already selected in this part.
-                        picked_row=picker.locator(".wod-exercise-card.is-picked").filter(has=picker.get_by_role("button",name="Vel øving: Row",exact=True))
+                        # The has locator is relative to the card, not the picker region.
+                        picked_row=picker.locator(".wod-exercise-card.is-picked").filter(has=direct.get_by_role("button",name="Vel øving: Row",exact=True))
                         expect(picked_row).to_have_count(1)
                         add_row=picked_row.get_by_role("button",name="Legg til Row på nytt. Vald 1 gonger.",exact=True)
                         expect(add_row).to_be_visible()
