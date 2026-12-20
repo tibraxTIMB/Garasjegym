@@ -101,3 +101,46 @@ assert.deepEqual(pyr.items.map(x=>x.quantity.value),[60,120,180,240,180,120,60])
 assert.deepEqual(pyr.blocks.map((b,i)=>compositeBlockForTimer({...b,items:pyr.items.filter(x=>x.block_id===b.id)},i).duration_seconds),[60,120,180,240,180,120,60])
 assert(!run({goals:['circuit'],minutes:15,exclude:['Row']}).parts[0].special)
 assert(!run({goals:['circuit'],minutes:18,level:0}).parts[0].special)
+
+// Duration changes the actual structure, not merely the time cap.
+for(const level of [0,1,2]){
+  for(let sample=0;sample<12;sample++){
+    const short=run({goals:['circuit'],minutes:5,level,gear:garage})
+    const long=run({goals:['circuit'],minutes:35,level,gear:garage})
+    assert.equal(short.parts.length,1)
+    assert.equal(short.parts[0].items.length,2)
+    assert.equal(short.parts[0].timing.format,'AMRAP')
+    assert.ok(long.parts.length>=2)
+    assert.ok(long.parts.some(p=>p.timing.format==='Intervall'))
+    const movements=long.parts.flatMap(p=>p.items.map(x=>x.key))
+    assert.ok(movements.length>=6)
+    assert.equal(new Set(movements).size,movements.length)
+    assert.equal(compositeTotalSeconds(toBuilder(long).blocks),35*60)
+  }
+}
+const shortStrength=generate(pool,{goals:['strength'],minutes:5,gear:garage},()=>.5)
+const longStrength=generate(pool,{goals:['strength'],minutes:35,gear:garage},()=>.5)
+const sets=result=>result.parts.reduce((sum,p)=>sum+p.items.length*p.timing.sets,0)
+assert.ok(longStrength.parts.flatMap(p=>p.items).length>shortStrength.parts.flatMap(p=>p.items).length)
+assert.ok(sets(longStrength)>sets(shortStrength))
+assert.equal(compositeTotalSeconds(toBuilder(longStrength).blocks),35*60)
+console.log('Duration-specific 5/35-minute cases passed')
+
+// Every selectable minute must work with the normal equipment presets.
+// Bodyweight lifting and Foundation technical lifting remain intentionally unavailable.
+let minuteCases=0
+for(const [gearName,equipment] of [['garage',garage],['all',all],['body',['body']]]){
+ for(const goal of keys)for(const level of [0,1,2])for(let minutes=5;minutes<=60;minutes++){
+  if(goal==='lift'&&(level===0||gearName==='body'))continue
+  const result=generate(pool,{goals:[goal],minutes,level,gear:equipment},()=>.5)
+  const payload=toBuilder(result)
+  assert.equal(payload.minutes,minutes)
+  const items=result.parts.flatMap(part=>part.items)
+  assert.equal(new Set(items.map(item=>item.key)).size,items.length)
+  assert.ok(items.every(item=>item.level<=level&&item.tools.every(tool=>equipment.includes(tool))))
+  if(payload.blocks.length)assert.equal(compositeTotalSeconds(payload.blocks),minutes*60)
+  minuteCases++
+ }
+}
+assert.equal(minuteCases,2240)
+console.log('All 2240 selectable minute/equipment/level cases passed')

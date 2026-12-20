@@ -61,7 +61,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
 }
 
 const PersonalBuilder=lazy(()=>import('./WodBuilder.jsx'))
-export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,modeBusy,modeMessage,onNextClass,onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
+export default function SimpleCustomerHome({simpleCustomer=false,displayName='',showIdentity=true,onModeChange,modeBusy,modeMessage,onNextClass,onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
  const [building,setBuilding]=useState(false)
  const [personal,setPersonal]=useState(null)
  const [saved,setSaved]=useState(false)
@@ -114,6 +114,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  const [rankData,setRankData]=useState(null)
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
+ const name=displayName?.trim().split(/\s+/).slice(0,2).join(' ')||'der'
  const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend}/>
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
@@ -130,6 +131,10 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
  </div>
  const coffeeLink=customerNavigation&&onCoffee&&<div className="gg-member-foot"><button type="button" onClick={onCoffee}><Coffee size={15}/> Bestill kaffi</button></div>
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start" data-simple={simpleCustomer?"yes":"no"}>
+   {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
+    <div className="gg-home-identity-name"><h1>Hei, {name}!</h1><p>{rank?.title||'Rang ikkje lasta enno'}</p></div>
+    {rank&&<div className="gg-home-identity-badge" data-gold={rank.gold} aria-label={'Rang '+rank.level+' · '+rank.stars+' av 3 stjerner'}><Trophy size={21} aria-hidden="true"/><strong>{rank.level}</strong><span className="gg-rank-stars" aria-hidden="true">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span></div>}
+   </header>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     <header className="gg-zone-heading"><div><h2>{simpleCustomer?'Mi trening':'Trening i dag'}</h2><time>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time></div>{modeSwitch}</header>
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
@@ -139,10 +144,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
    {personalTools}
    {simpleCustomer?<><SimpleActions plan={onPlan} log={onManual} history={onOpenLog} completed={dashboard?.week?.completed}/>
    {coffeeLink}</>:<>
-   <div className="gg-start-links gg-home-tools">
-    {onDailyResult&&tile('Logg dagens WOD',ClipboardList,onDailyResult)}
-    {tile('Progresjonsstigar',TrendingUp,onProgress)}
-   </div>
+   {onDailyResult&&<div className="gg-start-links gg-home-tools">{tile('Logg dagens WOD',ClipboardList,onDailyResult)}</div>}
    <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>
    <nav className="gg-direct" aria-label="Treningsval">
     <ImpulsButton key={memberId} onUse={onImpuls}/>
@@ -155,7 +157,6 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
     {tile('Treningslogg',BarChart3,onOpenLog)}
    </nav>
    <div className="gg-pulse" role="group" aria-label="Min treningsstatus">
-    <button type="button" onClick={onProgress}><small>Rang</small><strong>{rank?.level??'–'}</strong></button>
     <button type="button" onClick={onWeek}><small>Denne veka</small><strong>{Number.isInteger(dashboard?.week?.completed)?(goal?dashboard.week.completed+' / '+goal:sessionCount(dashboard.week.completed)):'–'}</strong>{goal&&Number.isInteger(dashboard?.week?.completed)&&<progress aria-label="Oppnådd vekemål" style={{width:'100%',height:7,accentColor:'#61dba6'}} max={goal} value={dashboard.week.completed}/>}</button>
     <label><small>Vekemål</small><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
    </div>
@@ -166,6 +167,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,onModeChange,mo
    <details className="gg-extra"><summary>Fleire val</summary>
     {staffSection}
    <div className="gg-start-links" aria-label="Snarvegar">
+    {tile('Progresjonsstigar',TrendingUp,onProgress)}
     {!customerNavigation&&onCoffee&&<button type="button" onClick={onCoffee}><Coffee size={18} aria-hidden="true"/>Kaffi</button>}
     {onCommunity&&<button type="button" onClick={onCommunity}><Users size={18} aria-hidden="true"/>Garasjeprat</button>}
     <button type="button" onClick={onHelp}><BookOpen size={18} aria-hidden="true"/>Hjelp</button>

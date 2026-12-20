@@ -9,7 +9,7 @@ const order=['lift','strength','endurance','circuit','mobility']
 const minimum={prep:3,lift:5,strength:5,endurance:4,circuit:4,mobility:3}
 const patterns={
  strength:[['knee','pull','push','core'],['hinge','push','knee','accessory'],['pull','knee','push','carry'],['push','hinge','pull','core'],['knee','push','core','pull'],['push','pull','core','accessory'],['hinge','knee','core','accessory'],['pull','push','accessory','core'],['core','hinge','push','accessory']],
- circuit:[['knee','push','pull','cardio'],['hinge','push','core','cardio'],['combo','pull','core','cardio'],['pull','knee','core','push'],['knee','core','push','cardio'],['push','pull','core','cardio'],['hinge','push','carry','core'],['push','core','knee','cardio'],['knee','carry','push','core'],['knee','push','core','hinge']],
+ circuit:[['knee','push','pull','cardio'],['hinge','push','core','cardio'],['combo','pull','core','cardio'],['pull','knee','core','push'],['knee','core','push','cardio'],['push','pull','core','cardio'],['hinge','push','carry','core'],['push','core','knee','cardio'],['knee','carry','push','core'],['knee','push','core','hinge'],['knee','accessory','core','cardio'],['hinge','accessory','core','cardio']],
  endurance:[['cardio','cardio','cardio'],['cardio','knee','cardio'],['cardio','core','cardio']],
  mobility:[['mob','mob','mob','mob','mob','mob']],prep:[['mob','knee','core'],['cardio','mob','hinge'],['mob','core','knee']],lift:[['tech','tech','tech']]
 }
@@ -38,6 +38,12 @@ function schedule(req){
   const target=parts.filter(x=>x.minutes<caps[x.goal]).sort((a,b)=>a.minutes/minimum[a.goal]-b.minutes/minimum[b.goal])[0]
   if(!target)throw Error('Vel kortare tid eller kombiner med eit anna mål. Maks for dette valet er '+(i)+' minutt.')
   target.minutes++
+ }
+ // Longer circuits alternate repeatable rounds with timed stations.
+ let circuitPart=0
+ for(const part of parts)if(part.goal==='circuit'){
+  part.stationStyle=req.minutes>=25&&circuitPart%2===1?'interval':'rounds'
+  circuitPart++
  }
  return parts
 }
@@ -110,7 +116,16 @@ strength:`120 air squat|push up
 120 dumbbell front squat|one arm dumbbell row|plank
 120 hip thrust|dumbbell shoulder press|pallof press
 135 front squat|trx row|push up|dead bug
-120 kettlebell markløft|dumbbell floor press|box step up|band pull apart`,
+120 kettlebell markløft|dumbbell floor press|box step up|band pull apart
+120 push up
+120 glute bridge
+120 walking lunge|i t y w|side plank
+120 glute bridge|scapular push ups|calf raise
+120 air squat|push up|dead bug
+120 single leg glute bridge|scapular push ups|bird dog
+120 walking lunge|i t y w|hollow hold
+120 calf raise|single leg glute bridge|plank
+120 walking lunge|push up|russian twist`,
 lift:`105 clean deadlift|clean pull
 90 medicine ball clean
 105 dumbbell hang clean
@@ -166,7 +181,28 @@ circuit:`6 air squat|push up
 16 box step up|dumbbell floor press|bird dog
 18 goblet squat|push up|trx row|sit up
 20 glute bridge|box incline push up|side plank|trx row
-20 step up|trx row|push up|dead bug`
+20 step up|trx row|push up|dead bug
+6 goblet squat|trx row
+6 step up|box incline push up
+6 air squat|dead bug
+8 dumbbell floor press|step up
+18 air squat|push up|trx row|dead bug|row
+20 step up|dumbbell floor press|trx row|dead bug|bike erg
+20 goblet squat|box incline push up|trx row|side plank|row
+18 air squat|push up|dead bug|jogging
+18 walking lunge|i t y w|plank
+20 glute bridge|scapular push ups|side plank|jogging
+18 single leg glute bridge|calf raise|sit up|bear crawl
+20 walking lunge|scapular push ups|bird dog|mountain climber
+20 air squat|i t y w|russian twist|bear crawl
+18 glute bridge|push up|plank|mountain climber
+18 walking lunge|calf raise|hollow hold|jogging
+18 single leg glute bridge|scapular push ups|side plank
+18 air squat|i t y w|bird dog
+20 air squat|push up|dead bug|bear crawl
+20 walking lunge|i t y w|plank|mountain climber
+20 single leg glute bridge|calf raise|sit up|jogging
+18 glute bridge|scapular push ups|russian twist|bear crawl`
 }
 const prepBank='35 cat cow|air squat|dead bug\n35 jogging|ankle rocks|glute bridge\n35 bike erg|cat cow|air squat'
 // Fixed prescriptions are offered only for a matching single session.
@@ -200,7 +236,7 @@ function builderParts(parts){
   return [p]
  })
 }
-function candidates({goal,minutes},pools,req){
+function candidates({goal,minutes,stationStyle},pools,req){
  const byName=new Map(Object.entries(pools).filter(([k])=>k.startsWith(goal+':')).flatMap(([,rows])=>rows.map(x=>[x.key,x])))
  const list=[]
  for(const [index,line] of (workoutBank[goal]||prepBank).split('\n').entries()){
@@ -217,13 +253,16 @@ function candidates({goal,minutes},pools,req){
   if(goal==='strength'&&minutes>12&&index===0)continue
   if(goal==='lift'&&index===1&&minutes>10)continue
   if(goal==='circuit'&&Math.abs(target-minutes)>9)continue
-  const timing=clock(goal,minutes,rows.length,req.level,target)
-  if(!timing)continue
-  const part=assess({goal,minutes,timing,slots:rows.map(x=>x.role),recipe:goal+'-'+(index+1)},rows,req)
-  if(!part)continue
-  if(goal==='circuit')part.value-=Math.abs(target-minutes)*2
-  if(goal==='endurance')part.value-=Math.abs(target-timing.workSeconds)/10
-  list.push(part)
+  const timings=[clock(goal,minutes,rows.length,req.level,target)]
+  if(goal==='circuit'&&(stationStyle==='interval'||minutes>=16))timings.unshift(clock('circuit-stations',minutes,rows.length,req.level,req.level===0?30:40))
+  for(const timing of timings.filter(Boolean)){
+   const part=assess({goal,minutes,timing,stationStyle,slots:rows.map(x=>x.role),recipe:goal+'-'+(index+1)},rows,req)
+   if(!part)continue
+   if(goal==='circuit')part.value-=Math.abs(target-minutes)*2
+   if(goal==='circuit'&&timing.format==='Intervall')part.value+=stationStyle==='interval'?50:-18
+   if(goal==='endurance')part.value-=Math.abs(target-timing.workSeconds)/10
+   list.push(part)
+  }
  }
  return list
 }
@@ -260,18 +299,18 @@ function assess(part,rows,req){
  const changes=items.map((x,i)=>x.gear===items[(i+1)%items.length].gear?4:8)
  if(timing.format==='EMOM'&&seconds.some((s,i)=>s+changes[i]+35>timing.emomIntervalSeconds))return null
  const lap=seconds.reduce((s,x,i)=>s+x+changes[i],0)
- if(goal==='circuit'&&(lap>minutes*30||minutes*60/lap>14))return null
+ if(goal==='circuit'&&timing.format==='AMRAP'&&(lap>minutes*30||minutes*60/lap>14))return null
  if(goal==='endurance'&&rows.some(x=>x.role!=='cardio')&&timing.workSeconds>60)return null
  if(goal==='endurance'&&rows.some(x=>x.gear==='rope')&&timing.workSeconds>90)return null
  const repeats=rows.filter(x=>req.recentSet.has(x.key)).length
  const redundant=rows.reduce((sum,x,i)=>sum+rows.slice(0,i).reduce((v,y)=>v+overlap(x.muscles,y.muscles),0),0)
- const ideal=goal==='strength'?Math.min(4,Math.max(1,Math.round(minutes/7))):goal==='lift'?(minutes>12?2:1):goal==='circuit'?(minutes>=15?4:3):goal==='mobility'?Math.min(6,minutes):goal==='prep'?2:1
+ const ideal=goal==='strength'?(minutes<=6?2:minutes<=12?2:minutes<=20?3:4):goal==='lift'?(minutes>12?2:1):goal==='circuit'?(minutes<=8?2:minutes<=12?3:minutes<=17?4:5):goal==='mobility'?Math.min(6,minutes):goal==='prep'?2:1
  const diverse=new Set(rows.flatMap(p=>p.regions)).size
  const mainLift=rows.some(p=>/squat|deadlift|markløft|press|pull up|chin up|lunge|row|push up|dips$|hip thrust/.test(p.key))
  const value=100-(goal==='strength'&&!mainLift&&req.focus==='all'?5:0)-(goal==='lift'&&!rows[0].tools.includes('bar')?4:0)-
  (timing.format==='EMOM'?Math.abs(timing.emomIntervalSeconds-120)/10:0)-
  (goal==='strength'&&rows.length===1&&minutes>=9?8:0)-
- (goal==='endurance'&&rows.length===1&&['bike','row','ski'].includes(rows[0].gear)?-3:0)-7*Math.abs(ideal-rows.length)-3*redundant-1.2*gearOf(rows).length-14*repeats+
+ (goal==='endurance'&&rows.length===1&&['bike','row','ski'].includes(rows[0].gear)?-3:0)-(goal==='circuit'||goal==='strength'?12:7)*Math.abs(ideal-rows.length)-3*redundant-1.2*gearOf(rows).length-14*repeats+
  (req.focus==='all'?diverse*3:focused*6)-rows.filter(p=>p.level>req.level).length*100-
  (goal==='strength'&&rows[0].role==='core'?7:0)-(goal==='endurance'&&rows.some(x=>x.role!=='cardio')?7:0)
  return {...part,items,value,lap,tools:gearOf(rows)}
@@ -330,7 +369,7 @@ export function generate(pool,options={},rng=Math.random,previous=null,swap=null
   join([],new Set())
  }
  if(!best)throw Error(swap?'Ingen andre øvingar passar i denne plassen med vala dine.':previous?'Ingen nye kombinasjonar med desse vala.':noMatch(lastFailure))
- const parts=best.parts.map((part,i)=>({...part,title:part.special||goals[part.goal]||'Oppvarming',instruction:specials[part.recipe]?.instruction||guidance[part.goal],transition:i<best.parts.length-1?60:0}))
+ const parts=best.parts.map((part,i)=>({...part,title:part.special||goals[part.goal]||'Oppvarming',instruction:specials[part.recipe]?.instruction||(part.goal==='circuit'&&part.timing.format==='Intervall'?'Arbeid kontrollert på kvar stasjon. Bruk pausane til å byta og halda teknikken god.':guidance[part.goal]),transition:i<best.parts.length-1?60:0}))
  const result={parts,minutes:req.minutes,level:req.level,valid,attempts,tools:gearOf(parts.flatMap(b=>b.items))}
  toBuilder(result)
  return result
