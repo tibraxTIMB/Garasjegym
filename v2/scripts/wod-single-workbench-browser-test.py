@@ -19,7 +19,11 @@ with sync_playwright() as pw:
   name=p.get_by_placeholder('Namn på WOD',exact=True)
   a0,b0,c0=formats.bounding_box(),timing.bounding_box(),name.bounding_box()
   assert 0<=b0['y']-(a0['y']+a0['height'])<=20,(a0,b0)
-  assert c0['y']>=b0['y']+b0['height']-1,(b0,c0)
+  # The new Studio header owns the WOD name; format and time remain adjacent.
+  expect(header.get_by_placeholder('Namn på WOD',exact=True)).to_have_count(1)
+  assert c0['y']+c0['height']<=a0['y']+1,(a0,c0)
+  name.fill('EDEL testøkt')
+  expect(name).to_have_value('EDEL testøkt')
   p.screenshot(path=str(OUT/f'lean-wod-setup-{w}x{h}.png'),full_page=True)
   a=p.locator('.gg-exercise-actions')
   expect(a).to_be_visible()
