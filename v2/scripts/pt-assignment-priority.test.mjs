@@ -19,3 +19,19 @@ test('retains original order for equivalent priorities and does not treat a dead
  const a={...row('a'),due_date:day},b=row('b','not-a-date')
  assert.deepEqual(orderOpenPtAssignments([a,b],day),[a,b])
 })
+
+import {homeTaskSummary,selectHomeTasks,homeTaskKey} from '../src/lib/homeTaskSelection.js'
+test('two assigned home workouts remain distinct and the alternate shows real date, duration and status',()=>{
+ const underway={plan:false,ready:true,row:{id:'a',wod_id:'same',status:'in_progress',scheduled_date:day,wods:{duration_minutes:15}}}
+ const upcoming={plan:false,ready:true,row:{id:'b',wod_id:'same',status:'assigned',due_date:'2026-12-12',wods:{duration_minutes:20}}}
+ const date=({row})=>row.scheduled_date||row.due_date
+ const format=d=>d.slice(8)+'. desember'
+ const result=selectHomeTasks([upcoming,underway],null,false,date)
+ assert.equal(result.total,2);assert.equal(homeTaskKey(result.current),'wod:a');assert.equal(homeTaskKey(result.visible[0]),'wod:b')
+ assert.equal(homeTaskSummary(result.current,date(result.current),format),'10. desember · 15 min · Påbegynt')
+ assert.equal(homeTaskSummary(result.visible[0],date(result.visible[0]),format),'12. desember · 20 min · Tildelt')
+ const switched=selectHomeTasks([upcoming,underway],'wod:b',false,date)
+ assert.equal(homeTaskSummary(switched.visible[0],date(switched.visible[0]),format),'10. desember · 15 min · Påbegynt')
+ assert.equal(homeTaskSummary({plan:true,ready:false,row:{flowReason:'Ventar på PT-godkjenning'}},null,format),'Ventar på PT-godkjenning')
+ assert.equal(homeTaskSummary({plan:false,ready:true,row:{status:'assigned'}},null,format),'Tildelt')
+})
