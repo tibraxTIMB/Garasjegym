@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compactDoseRows,doseKeyAllowed} from '../src/lib/compactDoseRows.js'
+import {compactDoseRows,doseKeyAllowed,normalizeCompactDoseInput,compactDoseInputAllowed} from '../src/lib/compactDoseRows.js'
 import {flowKeyValue} from '../src/lib/flowKeypad.js'
 const row=(ex,dose,metric=null,fields={})=>({ex:{key:'a',name:'Test',...ex},dose,metric,fields})
 test('shared reps and independent male/female weight, decimal input',()=>{
@@ -89,4 +89,19 @@ test('Format intelligence: fixed/max reps only for repetition-based interval mov
  for(const format of ['Tabata','Intervall','Stasjonssirkel']){const item={...row({repsMode:'amrap'},{reps:'10'},'height',{height:true}),format,timed:true};const result=compactDoseRows([item],'rx')[0];assert.equal(result.timedReps,true);assert.equal(result.amrap,true);assert.equal(result.cells.some(c=>c.id==='reps'),false);assert.ok(compactDoseRows([{...item,ex:{...item.ex,repsMode:'fixed'}}],'rx')[0].cells.some(c=>c.id==='reps'))}
  for(const format of ['AMRAP','For Time','EMOM','Strength','Superset','Chipper','Eigen økt','Death By']){const item={...row({repsMode:'fixed'},{reps:'10'}),format,timed:false};const result=compactDoseRows([item],'rx')[0];assert.equal(result.timedReps,false);assert.equal(result.cells.some(c=>c.id==='reps'),format!=='Death By')}
  const warmup={...row({}, {reps:'6',durationSeconds:'30'},'time'),prep:true,timed:true};assert.equal(dosePresentation(warmup).timedReps,true)
+})
+
+test('mobile and desktop dose input preserve round sequence separators, while weight uses decimal comma',()=>{
+ const cells=compactDoseRows([row({}, {reps:'21-15-9',loadMode:'kg',loadKgMen:'12.5'},null,{load:true})],'rx')[0].cells
+ const reps=cells.find(c=>c.id==='reps'),weight=cells.find(c=>c.id==='men')
+ for(const input of ['21,15,9','21 / 15 / 9','21–15—9','21-15-9']){
+  const value=normalizeCompactDoseInput(input,reps)
+  assert.equal(value,'21-15-9');assert.equal(compactDoseInputAllowed(value,reps),true);assert.deepEqual(reps.patch(value),{reps:'21-15-9'})
+ }
+ for(const input of ['21,0,9','21,,9','21,','21.5','21/10001'])assert.equal(compactDoseInputAllowed(normalizeCompactDoseInput(input,reps),reps),false)
+ assert.equal(compactDoseInputAllowed('21-',reps,{partial:true}),true)
+ assert.equal(compactDoseInputAllowed('21--',reps,{partial:true}),false)
+ assert.equal(normalizeCompactDoseInput('12,5',weight),'12.5')
+ assert.equal(compactDoseInputAllowed('12.5',weight),true)
+ assert.equal(compactDoseInputAllowed('12-5',weight),false)
 })

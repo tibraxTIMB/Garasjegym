@@ -5,8 +5,7 @@ import {DnaKeyMatrix,DnaWeightSteps} from './DesignDNA.jsx'
 import {flowKeyValue,flowHaptic,flowStepValue} from '../lib/flowKeypad.js'
 import ExerciseMark from './ExerciseMark.jsx'
 import {StudioExerciseRow} from './WodStudioSurface.jsx'
-import {parseRoundReps} from '../lib/roundReps.js'
-import {doseKeyAllowed,doseNextAction} from '../lib/compactDoseRows.js'
+import {doseKeyAllowed,doseNextAction,normalizeCompactDoseInput,compactDoseInputAllowed} from '../lib/compactDoseRows.js'
 import {DOSE_QUICK_VALUES,formatDoseValue} from './FloatingDoseField.jsx'
 const levels=[['rx','RX'],['scaled','Scaled'],['foundation','Foundation']]
 export default function CompactDoseGrid({rows,level,onLevel,onEdit,onItemEdit,onDetails,onActions,activeDetails,rowIssue,unified=false,allLevelRows=null,onLevelEdit=null,onLoadMode=null,desktopTable=false,renderRowExtras=null}){
@@ -62,8 +61,8 @@ export function DesktopDoseTable({rows,level,onLevel,onEdit,onItemEdit,onDetails
  const visible=rows.flatMap(row=>show.map(([id,label])=>({row:allLevelRows?.[id]?.find(x=>x.key===row.key)||row,id,label})))
  const columnKey=c=>c.id==='row'?c.id+':'+c.label:c.id
  const columns=[...new Map(visible.flatMap(({row})=>row.cells.map(c=>[columnKey(c),c.label]))).entries()]
- function change(row,id,cell,raw){const value=raw.replace(',','.'),key=row.key+'-'+id+'-'+columnKey(cell)
-  const valid=cell.id==='reps'?value===''||/^\d{1,5}$/.test(value)||parseRoundReps(value).length>0:doseKeyAllowed(value,cell)
+ function change(row,id,cell,raw){const value=normalizeCompactDoseInput(raw,cell),key=row.key+'-'+id+'-'+columnKey(cell)
+  const valid=compactDoseInputAllowed(value,cell)
   if(!valid){I(v=>({...v,[key]:'Ugyldig verdi. Bruk rett talformat og kontroller grensene.'}));return false}
   I(v=>({...v,[key]:null}));const apply=patch=>onLevelEdit?onLevelEdit(row.key,id,patch):onEdit(row.key,patch)
   if(cell.kind==='item')onItemEdit(row.key,cell.patch(value));else{if(cell.kind==='row')onItemEdit(row.key,{rowValue:value});apply(cell.patch(value))}return true
@@ -92,10 +91,10 @@ function DesktopDoseCell({cell,label,onCommit,onCancel,invalid}){
 export function InlineDoseInput({cell,label,onCommit}){
  const [draft,setDraft]=useState(cell.value),[invalid,setInvalid]=useState(false),original=useRef(cell.value),cancel=useRef(false),editing=useRef(false)
  useEffect(()=>{if(!editing.current){setDraft(cell.value);original.current=cell.value;setInvalid(false)}},[cell.value])
- const normalize=value=>String(value).trim().replace(',','.').replace(/[–—]/g,'-')
- const valid=value=>cell.id==='reps'&&parseRoundReps(value).length>0||doseKeyAllowed(value,cell)
+ const normalize=value=>normalizeCompactDoseInput(value,cell)
+ const valid=value=>compactDoseInputAllowed(value,cell)
  function commit(value){const v=normalize(value);if(!valid(v)){setInvalid(true);return false}if(v!==original.current){onCommit(v);original.current=v}setDraft(v);setInvalid(false);return true}
  function finish(){editing.current=false;if(cancel.current){cancel.current=false;return}if(!commit(draft)){setDraft(original.current);setInvalid(true)}}
  function keys(e){if(e.key==='Escape'){e.preventDefault();cancel.current=true;setDraft(original.current);setInvalid(false);e.currentTarget.blur();return}if(e.key!=='Enter'||e.nativeEvent.isComposing)return;e.preventDefault();if(!commit(draft))return;const el=e.currentTarget;const inputs=Array.from(el.closest('.gg-compact-dose-grid,.gg-direct-editor')?.querySelectorAll('input[data-inline-dose]')||[]).filter(node=>node.getClientRects().length&&!node.disabled);const next=inputs[inputs.indexOf(el)+(e.shiftKey?-1:1)];if(next){next.focus();next.select()}else el.blur()}
- return <FloatingLabelInput type="text" className="gg-compact-cell gg-floating-cell" inputClassName="gg-inline-dose-input" hint={invalid?"Ugyldig verdi – førre verdi er bevart":undefined} label={cell.label} accessibleLabel={label} data-inline-dose="true" aria-invalid={invalid} inputMode={cell.pattern?'text':cell.decimal?'decimal':'numeric'} enterKeyHint="next" autoComplete="off" spellCheck={false} value={draft.replace('.',',')} placeholderText="–" onFocus={e=>{editing.current=true;original.current=cell.value;setInvalid(false);e.currentTarget.select()}} onChange={e=>{const value=normalize(e.target.value);setDraft(value);setInvalid(!doseKeyAllowed(value,cell,{partial:true})&&!(cell.id==='reps'&&/^\d+(?:-\d*)*$/.test(value)))}} onBlur={finish} onKeyDown={keys}/>
+ return <FloatingLabelInput type="text" className="gg-compact-cell gg-floating-cell" inputClassName="gg-inline-dose-input" hint={invalid?"Ugyldig verdi – førre verdi er bevart":undefined} label={cell.label} accessibleLabel={label} data-inline-dose="true" aria-invalid={invalid} inputMode={cell.pattern?'text':cell.decimal?'decimal':'numeric'} enterKeyHint="next" autoComplete="off" spellCheck={false} value={draft.replace('.',',')} placeholderText="–" onFocus={e=>{editing.current=true;original.current=cell.value;setInvalid(false);e.currentTarget.select()}} onChange={e=>{const value=normalize(e.target.value);setDraft(value);setInvalid(!compactDoseInputAllowed(value,cell,{partial:true}))}} onBlur={finish} onKeyDown={keys}/>
 }
