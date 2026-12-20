@@ -30,9 +30,10 @@ test('mobile workspace exposes format, time and exercise selection without requi
   const setup=code.indexOf('{mobileSetup&&!isComposite&&<section className="gg-format-wizard"')
   const timing=code.indexOf('<TimeSurface className=',setup)
   const add=code.indexOf('onClick={openExercisePicker}',timing)
-  const name=code.indexOf('<StudioNameField',timing)
+  const header=code.indexOf('className="gg-sixstep-header gg-workspace-header"')
+  const name=code.indexOf('<StudioNameField',header)
   const warmup=code.indexOf('Hent oppvarming',add)
-  assert.ok(setup>=0&&timing>setup&&name>timing&&add>name&&warmup>add,'Format, time and name lead to exercise selection; optional warmup is under part actions')
+  assert.ok(header>=0&&name>header&&name<setup&&timing>setup&&add>timing&&warmup>add,'Editable name is in the header; format and time lead to exercise selection; optional warmup is under part actions')
   assert.match(code,/const mobileBuild=mobileFlow&&mobileStage!==4/)
   assert.match(code,/mobileBuild&&<div className="gg-workspace-partline">\{partNavigation\}/)
   assert.match(code,/\(mobileBuild\|\|!mobileFlow&&\(wizardStep===2\|\|wizardStep===3\)\)&&!libraryOpen&&<div className="wizard-selected-stage/)
@@ -238,4 +239,17 @@ test('direct warmup edits preserve independent scaling notes and loading prescri
 test('RX kg inheritance respects independent load modes and values',()=>{
  const rx={reps:'6',loadMode:'kg',loadKg:'40',rirRange:''};const levels={rx,scaled:{...rx,loadMode:'rir',loadKg:'',rirRange:'2-3'},foundation:{...rx}}
  const next=inheritPrepTestFields(levels,{loadKg:'45'});assert.equal(next.rx.loadKg,'45');assert.equal(next.foundation.loadKg,'45');assert.deepEqual(next.scaled,levels.scaled)
+})
+
+
+test('EDEL compact header retains one controlled name input and the original form association',()=>{
+ const studio=readFileSync(new URL('../src/components/WodStudioSurface.jsx',import.meta.url),'utf8')
+ const visual=readFileSync(new URL('../src/components/wod-visual-hierarchy.css',import.meta.url),'utf8')
+ assert.equal((code.match(/<StudioNameField /g)||[]).length,1)
+ assert.match(code,/<StudioNameField name=\{name\} onName=\{setName\} onSuggest=\{\(\)=>setName\(suggestUniqueWodName\(\)\)\} form=\{builderFormId\}/)
+ assert.match(code,/<form id=\{builderFormId\} className="admin-create-form" onSubmit=/)
+ assert.match(studio,/<FloatingLabelInput form=\{form\} label="WOD-namn" value=\{name\} onChange=\{e=>onName\(e.target.value\)\} maxLength=\{120\}/)
+ assert.match(visual,/grid-template-columns:44px minmax\(0,1fr\) 44px!important/)
+ assert.match(visual,/\.gg-workspace-name input\{[^}]*min-height:44px!important/)
+ assert.match(visual,/\.gg-workspace-partline>\.gg-logical-parts\{[^}]*overflow-x:auto!important/)
 })

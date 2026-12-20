@@ -130,3 +130,29 @@
 .gg-member-foot button{background:none;border:0;font-size:.83rem;color:#bad0dd;font-weight:500;padding:5px}
 .gg-personal-tools summary{padding:12px 0;cursor:pointer}
 .gg-personal-tools details button{width:100%;margin-bottom:6px}
+
+/* EDEL Compact home — only presentation; keep the exact links, goal and metrics. */
+@media(max-width:739px){
+ html .app-shell>.main[data-gg-home-route=true] .gg-reference-greeting h1{font-size:18px!important;letter-spacing:normal!important;word-spacing:normal!important;line-height:1.2!important;overflow-wrap:normal!important}
+ html .gg-formwerk-home .gg-home-zones.gg-start{gap:6px!important}
+ html .gg-formwerk-home .gg-start .gg-home-zone{gap:5px!important}
+ html .gg-formwerk-home .gg-start .gg-zone-heading{padding-block:2px!important}
+ html .gg-formwerk-home .gg-start .gg-next-meeting{padding:7px 8px!important;min-height:52px!important;gap:6px!important}
+ html .gg-formwerk-home .gg-start .gg-home-tools button{min-height:44px!important;padding-block:2px!important}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-metrics{gap:5px!important}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-card{min-height:76px!important;padding:6px!important;gap:3px!important;border-radius:10px!important}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-label{font-size:clamp(11px,2.9vw,13px)!important;line-height:1.18!important;display:flex!important;align-items:center;gap:3px!important}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-label svg{width:12px;height:12px}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-value{font-size:clamp(15px,4vw,19px)!important;line-height:1.1!important}
+ html .gg-formwerk-home .gg-start .gg-visible-history .gg-dash-detail{font-size:11px!important;line-height:1.18!important}
+ html .gg-formwerk-home .gg-start .gg-direct:not(.gg-team){gap:5px!important}
+ html .gg-formwerk-home .gg-start .gg-direct:not(.gg-team) button{min-height:52px!important;padding:5px 3px!important;gap:3px!important;border-radius:10px!important;line-height:1.16!important}
+ html .gg-formwerk-home .gg-start .gg-direct:not(.gg-team) button:nth-of-type(-n+2){min-height:52px!important;font-size:clamp(14px,3.8vw,17px)!important}
+ html .gg-formwerk-home .gg-start .gg-team button{min-height:44px!important;flex-direction:column!important;justify-content:center!important;text-align:center!important;font-size:clamp(11px,2.8vw,13px)!important;line-height:1.15!important;overflow-wrap:normal!important;word-break:normal!important;padding:3px 1px!important;gap:3px!important}
+ html .gg-formwerk-home .gg-start .gg-team svg{width:16px;height:16px}
+ html .gg-formwerk-home .gg-start .gg-pulse>*{padding:5px 6px!important;gap:2px!important}
+ html .gg-formwerk-home .gg-start .gg-pulse select{min-height:44px!important;font-size:clamp(12px,3.2vw,15px)!important}
+ html .gg-formwerk-home .gg-start .gg-extra summary{min-height:44px;display:flex;align-items:center;padding:4px!important}
+ html .gg-formwerk-home .gg-start .gg-extra summary::before{content:"▸";margin-inline-end:5px}
+ html .gg-formwerk-home .gg-start .gg-extra[open]>summary::before{content:"▾"}
+}
