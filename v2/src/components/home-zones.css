@@ -210,17 +210,10 @@ html .gg-formwerk-home .gg-edel-front .gg-dash-focus .gg-dash-label svg{width:15
 html .gg-formwerk-home .gg-edel-front .gg-dash-focus .gg-dash-progress{height:4px}
 html .gg-formwerk-home .gg-edel-front .gg-dash-card[data-photo="garage"]{--gg-dash-photo:url('../assets/formwerk-garasje.webp')}
 @media(min-width:800px){
- html .gg-formwerk-home .gg-edel-front.gg-start{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:9px 12px!important}
- html .gg-formwerk-home .gg-edel-front>.gg-home-identity{grid-column:1/-1}
- html .gg-formwerk-home .gg-edel-front>.gg-home-zone{grid-column:1/-1}
- html .gg-formwerk-home .gg-edel-front>.gg-primary-training{grid-column:1/-1}
- html .gg-formwerk-home .gg-edel-front>.gg-edel-tools{grid-column:1}
- html .gg-formwerk-home .gg-edel-front>.gg-visible-history{grid-column:2;grid-row:4}
- html .gg-formwerk-home .gg-edel-front>.gg-edel-goal{grid-column:2}
- html .gg-formwerk-home .gg-edel-front>.gg-reference-dashboard,
- html .gg-formwerk-home .gg-edel-front>.gg-extra,
- html .gg-formwerk-home .gg-edel-front>.gg-personal-tools{grid-column:1/-1}
- html .gg-formwerk-home .gg-edel-front>.gg-visible-history{grid-row:auto}
+ html .gg-formwerk-home .gg-edel-front.gg-start{grid-template-columns:minmax(0,1fr);gap:8px!important}
+ html .gg-formwerk-home .gg-edel-front.gg-start>*{grid-column:1;min-width:0;max-width:100%}
+ html .gg-formwerk-home .gg-edel-front .gg-edel-tools{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html .gg-formwerk-home .gg-edel-front .gg-edel-tools button:nth-of-type(n){flex-direction:row;justify-content:center}
 }
 
 html .gg-formwerk-home .gg-edel-front .gg-daily-strip.gg-reference-daily[data-gg-kachel-daily]{min-height:84px!important;padding:6px 8px!important;gap:8px;grid-template-columns:42px minmax(0,1fr)}
