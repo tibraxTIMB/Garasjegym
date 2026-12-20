@@ -138,3 +138,22 @@ test('composed 4×4 AMRAP stops each part at zero until explicit advance; final 
   assert.equal(getComposedAmrapClock(paused,time).remaining,121)
   assert.equal(nextComposedAmrapPatch(paused,time),null)
 })
+
+
+test('EMOM final partial cycle never promises time beyond the class deadline', () => {
+  const settings = { work_seconds:45, rest_seconds:15, workout_schema:{duration_seconds:140} }
+  for (const [elapsed,phase,remaining] of [[119,'KVILE',1],[130,'ARBEID',10],[139,'ARBEID',1],[140,'FERDIG',0],[155,'FERDIG',0]]) {
+    const state=getGroupClassLiveTimer({format:'E1MOM',elapsed,settings})
+    assert.equal(state.phase,phase)
+    assert.equal(state.phaseRemaining,remaining)
+    assert.ok(state.phaseRemaining<=state.remainingTotal)
+  }
+  for(const [duration,elapsed,phase] of [[110,105,'KVILE'],[140,135,'VENTAR']]) {
+    const state=getGroupClassLiveTimer({format:'E1.25MOM',elapsed,settings:{work_seconds:25,rest_seconds:15,workout_schema:{duration_seconds:duration}}})
+    assert.equal(state.phase,phase)
+    assert.equal(state.phaseRemaining,5)
+  }
+  const uncapped=getGroupClassLiveTimer({format:'E1MOM',elapsed:130,settings:{work_seconds:45,rest_seconds:15}})
+  assert.equal(uncapped.phaseRemaining,35)
+  assert.equal(uncapped.remainingTotal,null)
+})
