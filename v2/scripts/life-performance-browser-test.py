@@ -73,6 +73,26 @@ def check_mode(page,calls,expected_mode):
     expect(panel.get_by_text('Registrerte treningsdagar siste veke: 5 av 7 (Garmin + GarasjeGym)',exact=True)).to_be_visible()
     expect(panel.get_by_text('Garmin på 2 dagar utan GG-logg; 1 dagar med GG-logg.',exact=True)).to_be_visible()
     fits(page)
+    # Analysis is a real modal, never present on the collapsed home.
+    panel.get_by_role('button',name='Restitusjonsanalyse',exact=True).click()
+    dialog=page.get_by_role('dialog',name='Restitusjonsanalyse')
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role('heading',name='Veketrendar')).to_be_visible()
+    expect(dialog.get_by_role('heading',name='Endring siste 14 dagar')).to_be_visible()
+    expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
+    assert calls[before:]==['status','read'], 'Analysis must reuse the recent Garmin read'
+    dialog.get_by_label('Vel trendmåling').select_option('sleepSeconds')
+    assert dialog.evaluate('el => el.scrollWidth <= el.clientWidth+2'), 'Horizontal modal overflow'
+    if page.viewport_size['width']==360 and expected_mode=='yes':
+        # Exactly one additional read on explicit 56-day expansion (shared cooldown).
+        with page.expect_response(lambda r: API in r.url and 'start=' in r.url,timeout=30000):
+            dialog.get_by_role('button',name='Utvid til 56 dagar').click()
+        expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(8,timeout=12000)
+        assert calls[before:]==['status','read','read'],calls
+        dialog.get_by_role('button',name='Vis 28 dagar').click()
+        expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
+    page.keyboard.press('Escape')
+    expect(dialog).to_have_count(0)
     panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Ja',exact=True).click()
     expect(panel.locator('.gg-life-advice')).to_have_attribute('data-level','adapt')
     # Close and immediately regain the existing training path.
@@ -99,6 +119,14 @@ with sync_playwright() as pw:
     expect(panel.get_by_text('Garmin er ikkje kopla til denne kontoen.',exact=True)).to_be_visible()
     expect(panel.get_by_role('button',name='Hent data')).to_have_count(0)
     assert calls==['status'],calls
+    panel.get_by_role('button',name='Restitusjonsanalyse',exact=True).click()
+    dialog=p.get_by_role('dialog',name='Restitusjonsanalyse')
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role('button',name='Hent Garmin')).to_have_count(0)
+    expect(dialog.get_by_text('Garmin er ikkje tilgjengeleg for denne kontoen.',exact=False)).to_be_visible()
+    assert calls==['status'],calls
+    dialog.get_by_role('button',name='Lukk restitusjonsanalyse').click()
+    expect(dialog).to_have_count(0)
     assert not errors,errors
     ctx.close()
     browser.close()
