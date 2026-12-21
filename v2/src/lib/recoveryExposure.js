@@ -26,6 +26,24 @@ const patternGroups={
 // or carry, not as a press. They are shoulder exposure, not tendon dose.
 const shoulderSupport=new Set(['overhead squat','snatch','power snatch','hang power snatch','hang squat snatch','squat snatch','high hang snatch','muscle snatch','tall snatch','snatch balance','dumbbell snatch','kettlebell snatch','plate overhead carry','plate overhead lunge','medicine ball overhead lunge','kettlebell overhead march','burpee','burpee over dumbbell','burpee over barbell','lateral burpee over barbell','bar facing burpee over barbell'])
 const impactRun=new Set(['shuttle run','run','running','jogging','løping'])
+export function recoveryPatternKeys(name){
+ const anatomy=anatomyForExercise(name)
+ if(anatomy?.mode==='mobility')return []
+ const motion=movementPatterns(name),canonical=canonicalMuscleName(name)
+ return Object.entries(patternGroups).filter(([key,[,ids]])=>ids.some(id=>motion.includes(id))||key==='press'&&shoulderSupport.has(canonical)||key==='impact'&&impactRun.has(canonical)).map(([key])=>key)
+}
+export function plannedExposureOverlap(exercises,history,{today,partial=false}={}){
+ const exposure=recoveryExposure(history,{today,partial})
+ if(exposure.status!=='available')return {status:'unavailable',matches:[],partial:true}
+ const byKey=new Map()
+ for(const item of exercises||[]){
+  if(!item||item.is_rest)continue
+  const names=item.is_complex&&Array.isArray(item.complex_steps)&&item.complex_steps.length?item.complex_steps.map(s=>s.name||s.exercise_name).filter(Boolean):[item.name||item.exercise_name].filter(Boolean)
+  for(const name of names)for(const key of recoveryPatternKeys(name)){if(!byKey.has(key))byKey.set(key,new Set());byKey.get(key).add(name)}
+ }
+ const matches=exposure.patterns.filter(p=>p.days3>=2&&p.days7>=3&&byKey.has(p.key)).map(p=>({...p,plannedNames:[...byKey.get(p.key)]}))
+ return {status:'available',matches,partial:exposure.partial,recordedDays:exposure.recordedDays}
+}
 function groupMap(groups){return Object.fromEntries(Object.entries(groups).map(([key,[label]])=>[key,{key,label,dates:new Set(),names:new Set()}]))}
 function record(group,date,name){group.dates.add(date);group.names.add(name)}
 function summarize(groups,today){
@@ -56,12 +74,11 @@ export function recoveryExposure(logs,{today,partial=false}={}){
    if(!anatomy||(!motion.length&&!shoulderSupport.has(canonical)&&!impactRun.has(canonical)))unknown.add(name)
    const roles=[...(anatomy?.primary||[]),...(anatomy?.secondary||[])]
    for(const [key,[,ids]] of Object.entries(muscleGroups))if(ids.some(id=>roles.includes(id)))record(muscles[key],date,name)
-   for(const [key,[,ids]] of Object.entries(patternGroups)){
-    if(ids.some(id=>motion.includes(id))||key==='press'&&shoulderSupport.has(canonical)||key==='impact'&&impactRun.has(canonical))record(patterns[key],date,name)
-   }
+   for(const key of recoveryPatternKeys(name))record(patterns[key],date,name)
   }
  }
  const muscleRows=summarize(muscles,today),patternRows=summarize(patterns,today)
  return {status:'available',partial:partial||excluded>0||missing>0||partialSessions>0||unknown.size>0,workouts,recordedDays:allDays.size,eligibleDays:eligibleDays.size,excluded,missing,partialSessions,unknown:[...unknown],muscles:muscleRows,patterns:patternRows,
  repeated:patternRows.filter(p=>p.days3>=2&&p.days7>=3).map(p=>p.label)}
 }
+

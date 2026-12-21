@@ -3,6 +3,8 @@ import {HeartPulse,ChevronDown,RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {daysBefore,osloDay,recentMetric,recoveryAdvice} from '../lib/lifePerformance.js'
 import RecoveryExposure from './RecoveryExposure.jsx'
+import RecoveryDose from './RecoveryDose.jsx'
+import {readRecoveryHistory} from '../lib/recoveryHistory.js'
 import './life-performance.css'
 
 const choices=[
@@ -36,7 +38,7 @@ export default function LifePerformance({memberId}){
   const ctrl=new AbortController()
   setLink('loading');setLogs(null);setHistoryPartial(false)
   callHealth(memberId,{status:'1'},ctrl.signal).then(r=>{if(!ctrl.signal.aborted)setLink(r.status)}).catch(()=>{if(!ctrl.signal.aborted)setLink('unavailable')})
-  supabase?.from('workout_logs').select('id,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,result_data,workout_exercises(id,exercise_id,exercise_name,sort_order,workout_sets(id,set_number,reps,load_kg,height_cm,time_seconds))').eq('member_id',memberId).gte('workout_date',daysBefore(today,6)).lte('workout_date',today).order('workout_date',{ascending:false}).order('id',{ascending:true}).limit(101).abortSignal(ctrl.signal).then(({data,error})=>{if(!ctrl.signal.aborted&&!error){setHistoryPartial((data||[]).length>100);setLogs((data||[]).slice(0,100))}}).catch(()=>{})
+  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
   return()=>ctrl.abort()
  },[open,memberId,today])
  async function refresh(){
@@ -65,6 +67,7 @@ export default function LifePerformance({memberId}){
     <small>Innsjekken blir berre halden i minnet medan panelet er i bruk. Han blir ikkje lagra eller delt med PT.</small>
    </div>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
+   <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
     {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>Hent data når du ønskjer. Ingen automatisk synkronisering enno.</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
      <div className="gg-life-grid">{metrics.map(([key,label,unit])=>{const m=recentMetric(metricsResult.days||[],key,today);return <div key={key} className="gg-life-metric"><small>{label}</small><strong>{metricText(key,m.latest,unit)}</strong><small>{m.date?'Målt '+m.date:'Ingen data siste 7 dagar'}</small>{m.difference!==null&&<small>{m.difference>0?'+':''}{key==='sleepSeconds'?Math.round(m.difference/60)+' min':Math.round(m.difference)+' '+unit} vs. førre 7 dagar</small>}</div>})}</div>

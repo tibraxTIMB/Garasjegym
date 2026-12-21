@@ -14,3 +14,6 @@
 .gg-exposure-heading{font-size:.79rem}.gg-exposure-row{padding:7px 0;border-bottom:1px solid var(--line,#33414a)}
 .gg-exposure-row>div{display:grid;gap:3px;min-width:0}.gg-exposure-row strong{font-size:.82rem}.gg-exposure-row>span{display:grid;justify-items:end;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gg-exposure-row b{font-size:.87rem}.gg-life-exposure details>summary{cursor:pointer;font-size:.79rem;font-weight:600;padding:6px 0}
+
+.gg-life-dose>summary,.gg-life-wod-review>summary{cursor:pointer;font-weight:650;font-size:.85rem;padding:8px 0}.gg-life-dose,.gg-life-wod-review{border-top:1px solid var(--line,#33414a)}
+.gg-life-wod-review{margin:10px 0;padding:8px 12px;border:1px solid var(--line,#33414a);border-radius:10px}.gg-life-wod-body{display:grid;gap:6px;font-size:.85rem}.gg-life-wod-body p{margin:4px 0}.gg-life-wod-body small{color:var(--muted,#aab4c0);font-size:.75rem;line-height:1.4}
