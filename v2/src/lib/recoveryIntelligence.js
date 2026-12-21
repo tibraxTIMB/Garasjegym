@@ -6,7 +6,7 @@ import {recoveryExerciseTrend} from './recoveryExerciseTrend.js'
 import {recoveryMechanicalExposure} from './recoveryMechanicalExposure.js'
 import {recoveryActivityContext} from './recoveryActivityContext.js'
 
-export const RECOVERY_MODEL_VERSION='0.4.0'
+export const RECOVERY_MODEL_VERSION='0.5.0'
 const config={
  hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
  restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},
@@ -23,20 +23,22 @@ export function personalSignal(rows,key,today){
  const byDate=new Map()
  for(const row of Array.isArray(rows)?rows:[]){
   const d=row?.date,v=row?.[key]
-  if(!validDate(d)||d<daysBefore(today,27)||d>today||!Number.isFinite(v)||v<c.min||v>c.max)continue
+  if(!validDate(d)||d<daysBefore(today,27)||d>today||key==='stress'&&d===today||!Number.isFinite(v)||v<c.min||v>c.max)continue
   if(!byDate.has(d))byDate.set(d,v)
   else if(byDate.get(d)!==v)byDate.set(d,null)
  }
  const values=[...byDate.entries()].filter(([,v])=>v!==null).sort(([a],[b])=>a.localeCompare(b))
  const base=values.filter(([d])=>d<daysBefore(today,3)).map(([,v])=>v)
  const current=values.filter(([d])=>d>=daysBefore(today,3))
- const result={key,label:c.label,baselineDays:base.length,recentDays:current.length,lastDate:current.at(-1)?.[0]??null,baseline:null,recent:null,status:'insufficient'}
- if(base.length<14||current.length<3||result.lastDate<daysBefore(today,1))return result
+ const result={key,label:c.label,baselineDays:base.length,recentDays:current.length,lastDate:current.at(-1)?.[0]??null,baseline:null,recent:null,latest:current.at(-1)?.[1]??null,acute:false,status:'insufficient'}
+ if(base.length<14||!current.length||result.lastDate<daysBefore(today,1))return result
  const centre=median(base),recent=median(current.map(([,v])=>v)),mad=median(base.map(v=>Math.abs(v-centre)))
  // Conservative, provisional engineering thresholds: not physiological norms.
  const threshold=Math.max(c.floor,2.5*1.4826*mad)
  const beyond=current.filter(([,v])=>c.direction*(v-centre)>=threshold).length
- return {...result,baseline:centre,recent,status:beyond>=3&&c.direction*(recent-centre)>=threshold?'changed':'no-persistent-change'}
+ const fresh=key==='stress'?result.lastDate===daysBefore(today,1):result.lastDate===today
+ const acute=fresh&&c.direction*(result.latest-centre)>=Math.max(2*c.floor,threshold)
+ return {...result,baseline:centre,recent,acute,status:current.length<3?'insufficient':beyond>=3&&c.direction*(recent-centre)>=threshold?'changed':'no-persistent-change'}
 }
 export function recoveryIntelligence({today,checkin,history=null,health=null}={}){
  const valid=validDate(today)
