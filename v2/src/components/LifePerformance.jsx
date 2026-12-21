@@ -83,6 +83,10 @@ export default function LifePerformance({memberId,refreshToken=0}){
      {advice.exerciseTrend.higher.length?advice.exerciseTrend.higher.slice(0,3).map(t=>{const m=t.kg||t.reps,unit=t.kg?'kg × reps':'reps';return <small key={t.key}>{t.name}: {Math.round(m.value)} mot {Math.round(m.reference)} {unit} (median, {t.baselineDays} tidlegare treningsdagar)</small>}):<small>Ingen tydeleg auke i dei samanliknbare øvingane.</small>}
      <small>Siste registrerte øvingsdag mot dag 8–28. Registrert volum, ikkje fysiologisk belastning.</small>
     </div>}
+    {advice.mechanical?.profiles.length>0&&<div className="gg-life-metric"><strong>Rørsleeksponering</strong>
+     {advice.mechanical.profiles.slice(0,3).map(t=><small key={t.key}>{t.label}: {t.days7} av siste 7 dagar{t.baseline!==null?' · '+t.baseline+' dagar typisk i førre 3 veker':''}{t.aboveUsual?' · fleire registrerte dagar enn vanleg':''}</small>)}
+     <small>Berre klassifiserte, registrerte øvingar; ikkje mål på kraft, sener, ledd eller restitusjon.{advice.mechanical.status!=='available'?' Avgrensa samanlikningsgrunnlag.':''}</small>
+    </div>}
     <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
    </details>
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
