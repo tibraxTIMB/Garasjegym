@@ -3,6 +3,7 @@ import {Activity,CalendarDays,BarChart3,X,RefreshCw} from 'lucide-react'
 import {daysBefore} from '../lib/lifePerformance.js'
 import {recoveryPatternAnalysis} from '../lib/recoveryPatternAnalysis.js'
 import RecoveryTraffic from './RecoveryTraffic.jsx'
+import RecoveryAdaptive from './RecoveryAdaptive.jsx'
 
 const date=d=>d?.slice(8,10)+'.'+d?.slice(5,7)+'.'
 const round=(v,n=0)=>v==null?'—':v.toLocaleString('nn-NO',{minimumFractionDigits:n,maximumFractionDigits:n})
@@ -91,6 +92,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
    {!hasHistory&&<p className="gg-analysis-status">GarasjeGym-historikken er ikkje tilgjengeleg enno. Fråvær av data blir ikkje rekna som kvile.</p>}
    <RecoveryTraffic signal={traffic} compact/>
    {report&&<>
+    <RecoveryAdaptive report={report} history={span===56?wide:history} today={today}/>
     <div className="gg-analysis-kpis">
      <div><small>Registrerte treningsdagar</small><strong>{hasHistory||hasGarmin?coverage.trainingDays:'—'}<span> / {span}</span></strong><small>GG + Garmin, ein gong per dag</small></div>
      <div><small>Lengste registrerte rekkje</small><strong>{report.streak?.days??(hasHistory||hasGarmin?'0':'—')}<span> dagar</span></strong><small>{report.streak?date(report.streak.start)+'–'+date(report.streak.end):'Ingen rekkje dokumentert'}</small></div>
@@ -122,3 +124,4 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
   </div>
  </dialog>
 }
+
