@@ -49,7 +49,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
   if(!memberId)return
   const ctrl=new AbortController()
   setLogs(null);setHistoryPartial(false)
-  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
+  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal,days:28}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
   return()=>ctrl.abort()
  },[memberId,today,refreshToken])
  async function refresh(){
@@ -79,6 +79,10 @@ export default function LifePerformance({memberId,refreshToken=0}){
    </div>
    <details className="gg-life-dose"><summary>Grunnlag for vurderinga</summary>
     <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Endra':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
+    {advice.exerciseTrend?.status==='available'&&<div className="gg-life-metric"><strong>Øvingsvolum mot eigen historikk</strong>
+     {advice.exerciseTrend.higher.length?advice.exerciseTrend.higher.slice(0,3).map(t=>{const m=t.kg||t.reps,unit=t.kg?'kg × reps':'reps';return <small key={t.key}>{t.name}: {Math.round(m.value)} mot {Math.round(m.reference)} {unit} (median, {t.baselineDays} tidlegare treningsdagar)</small>}):<small>Ingen tydeleg auke i dei samanliknbare øvingane.</small>}
+     <small>Siste registrerte øvingsdag mot dag 8–28. Registrert volum, ikkje fysiologisk belastning.</small>
+    </div>}
     <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
    </details>
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>

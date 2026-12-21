@@ -2,8 +2,9 @@
 import {daysBefore,recoveryAdvice} from './lifePerformance.js'
 import {recoveryExposure} from './recoveryExposure.js'
 import {recoveryDose} from './recoveryDose.js'
+import {recoveryExerciseTrend} from './recoveryExerciseTrend.js'
 
-export const RECOVERY_MODEL_VERSION='0.1.0'
+export const RECOVERY_MODEL_VERSION='0.2.0'
 const config={
  hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
  restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},
@@ -41,6 +42,7 @@ export function recoveryIntelligence({today,checkin,history=null,health=null}={}
  const logs=Array.isArray(history?.logs)?history.logs:null
  const exposure=recoveryExposure(logs,{today,partial:history?.partial===true})
  const dose=recoveryDose(logs,{today,partial:history?.partial===true})
+ const exerciseTrend=recoveryExerciseTrend(logs,{today,partial:history?.partial===true})
  const local=exposure.status==='available'?exposure.patterns.filter(p=>p.days3>=2&&p.days7>=3):[]
  // Never use data fetched on a previous calendar day or sources known to have failed.
  // The caller passes fetch date derived using the authenticated user's calendar.
@@ -50,13 +52,14 @@ export function recoveryIntelligence({today,checkin,history=null,health=null}={}
  const usable=signals.filter(s=>s.status!=='insufficient')
  const quality={history:logs===null?'missing':exposure.partial?'partial':'available',garmin:usable.length===0?'missing':usable.length<signals.length?'partial':'available'}
  const own=recoveryAdvice({checkin,logs,today})
- const info={version:RECOVERY_MODEL_VERSION,signals,local,quality,effortDifference:dose.effortDifference??null}
+ const info={version:RECOVERY_MODEL_VERSION,signals,local,quality,exerciseTrend,effortDifference:dose.effortDifference??null}
  // Subjective symptoms override sensor and history guidance. Missing check-in
  // never implies the user feels well. No score or claim a tissue is recovered.
  if(['rest','adapt','light'].includes(own.level))return {...info,...own}
  if(local.length&&changed.length)return {...info,level:'review',label:'Vurder ei lettare økt',reason:'Gjenteken øvingseksponering ('+local.map(x=>x.label).join(', ')+') og endra '+changed.map(x=>x.label).join(', ')+'. Vurder variasjon og dagsform.'}
  if(changed.length)return {...info,level:'review',label:'Følg med på dagsforma',reason:changed.map(x=>x.label).join(', ')+' har endra seg over fleire dagar mot ditt eige normalnivå. Årsaka er ikkje kjend.'}
  if(local.length)return {...info,level:'review',label:'Vurder lokal belastning',reason:'Gjenteken eksponering: '+local.map(x=>x.label).join(', ')+'. Dette er ikkje målt vevsrestitusjon.'}
+ if(exerciseTrend.higher.length)return {...info,level:'review',label:'Sjå på øvingsvolumet',reason:exerciseTrend.higher.slice(0,2).map(t=>t.name).join(', ')+': høgare registrert dagsvolum enn tidlegare i perioden. Vurder dagsform og planlagd økt.'}
  if(own.level==='unknown'||own.label==='Vurder ei lettare økt')return {...info,...own}
  if(quality.history!=='available'||quality.garmin!=='available')return {...info,level:'review',label:'Avgrensa datagrunnlag',reason:'Trenings- eller Garmin-data er ufullstendige. Manglande signal er ikkje teikn på full restitusjon.'}
  return {...info,...own}
