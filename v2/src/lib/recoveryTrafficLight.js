@@ -1,6 +1,7 @@
 // Practical, non-clinical training signal. No estimated tissue recovery time,
 // injury probability, or permission to train. Positive evidence can raise a flag;
-// missing evidence cannot create a green light. Rules are provisional.
+// missing objective evidence cannot create a green light. Optional symptom
+// flags can only make a signal more cautious; absence is not absence of symptoms.
 import {daysBefore} from './lifePerformance.js'
 
 const labels={green:'Grøn · stabilt målebilete',orange:'Oransje · tilpass økta',red:'Raud · prioriter ro',unknown:'Grå · avgrensa grunnlag'}
@@ -12,12 +13,11 @@ export function recoveryTrafficLight({today,checkin,history,advice,health}={}){
  const empty=axis('unknown','For lite data')
  if(!validDate(today))return {tone:'unknown',label:labels.unknown,reason:'Dato manglar.',action:'Kontroller dagsform og historikk.',axes:{systemic:empty,training:empty,checkin:empty}}
  const c=checkin?.date===today?checkin:{}
- const complete=typeof c.sick==='boolean'&&typeof c.pain==='boolean'&&['low','normal','high'].includes(c.energy)&&['poor','normal','good'].includes(c.sleep)
  const low=c.energy==='low'||c.sleep==='poor'
  const self=c.sick===true?axis('red','Du har meldt sjukdomskjensle')
   :c.pain===true?axis('orange','Du har meldt smerte eller ubehag')
   :low?axis('orange','Lite overskot eller dårleg søvn')
-  :complete?axis('green','God rapportert dagsform'):axis('unknown','Svar på dagsformspørsmåla')
+  :axis('unknown','Ingen avvik meldt; dagsforma er ikkje føresett')
 
  const fresh=health?.status==='read-only'&&health.fetchedDay===today&&Array.isArray(health.days)
  const signs=fresh&&Array.isArray(advice?.signals)?advice.signals:[]
@@ -64,12 +64,12 @@ export function recoveryTrafficLight({today,checkin,history,advice,health}={}){
  }else if([self,sy,training].some(a=>a.tone==='orange')){
   tone='orange';reason=unique([self.tone==='orange'?self.reason+'.':null,sy.tone==='orange'?sy.reason:null,training.tone==='orange'?training.reason:null]).join(' ')
   action=c.pain===true?'Unngå rørsler som gir smerte, og tilpass eller utset økta.':repeated.length?'Vurder ei lettare økt eller andre rørslemønster.':'Vurder lettare intensitet eller volum i dag.'
- }else if(self.tone==='green'&&sy.tone==='green'&&knownFrequency){
+ }else if(sy.tone==='green'&&knownFrequency){
   tone='green';reason='Ingen tydelege varselsignal i dei tilgjengelege dataa.'+(!localKnown?' Øvingsdetaljane er avgrensa.':'')
-  action='Vurder den planlagde økta etter dagsform; tilpass ved ubehag.'
+  action='Vurder den planlagde økta; tilpass ved smerte, sjukdomskjensle eller uvanleg slitenheit.'
  }else{
-  reason=unique([self.tone==='unknown'?self.reason+'.':null,sy.tone==='unknown'?sy.reason+'.':null,!knownFrequency?'Samla treningshistorikk er avgrensa.':null]).join(' ')
-  action='Hent oppdaterte data og sjekk dagsforma.'
+  reason=unique([sy.tone==='unknown'?sy.reason+'.':null,!knownFrequency?'Samla treningshistorikk er avgrensa.':null]).join(' ')
+  action='Hent oppdaterte Garmin- og treningsdata.'
  }
  return {tone,label:labels[tone],reason,action,axes:{systemic:sy,training,checkin:self},
   flags:{persistent:changed.map(s=>s.label),acute:acute.map(s=>s.label),trainingDays:combined,knownFrequency,localKnown}}

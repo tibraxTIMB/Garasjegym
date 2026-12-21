@@ -14,18 +14,18 @@ const run=(args={})=>{
  const x={today,history,health,checkin:good,...args}
  return recoveryTrafficLight({...x,advice:recoveryIntelligence(x)})
 }
-test('stable current personal data + complete check-in + available calendar supports green, not clearance',()=>{
- const r=run();assert.equal(r.tone,'green');assert.equal(r.axes.systemic.tone,'green');assert.equal(r.axes.training.tone,'green');assert.equal(r.axes.checkin.tone,'green');assert.match(r.action,/vurder|Vurder/);assert.ok(!/trygg|godkjend/i.test(r.action))
+test('stable current personal data and available calendar support green without a check-in, not clearance',()=>{
+ const r=run({checkin:undefined});assert.equal(r.tone,'green');assert.equal(r.axes.systemic.tone,'green');assert.equal(r.axes.training.tone,'green');assert.equal(r.axes.checkin.tone,'unknown');assert.match(r.action,/vurder|Vurder/);assert.ok(!/trygg|godkjend/i.test(r.action))
 })
-test('missing day or check-in, absent activity coverage or truncated history must never be green',()=>{
- for(const x of [{checkin:{date:today}},{health:null},{health:{...health,fetchedDay:daysBefore(today,1)}},{history:{logs:[],partial:true}},{health:{...health,activities:[],sources:{...health.sources,activities:'partial'}}},{health:{...health,days:entries.slice(1)}}]){
+test('missing day, absent activity coverage or truncated history must never be green',()=>{
+ for(const x of [{health:null},{health:{...health,fetchedDay:daysBefore(today,1)}},{history:{logs:[],partial:true}},{health:{...health,activities:[],sources:{...health.sources,activities:'partial'}}},{health:{...health,days:entries.slice(1)}}]){
   assert.equal(run(x).tone,'unknown',JSON.stringify(x).slice(0,120))
  }
 })
 test('illness is red even without Garmin or history; pain and poor subjective energy orange',()=>{
  assert.equal(run({checkin:{date:today,sick:true},health:null,history:null}).tone,'red')
  for(const c of [{pain:true},{sleep:'poor'},{energy:'low'}])assert.equal(run({checkin:{...good,...c}}).tone,'orange')
- assert.equal(run({checkin:{date:daysBefore(today,1),sick:true}}).tone,'unknown')
+ assert.equal(run({checkin:{date:daysBefore(today,1),sick:true}}).tone,'green')
 })
 test('one persistent or isolated large fresh signal creates orange, not red',()=>{
  const one=run({health:alter({hrvMs:42})});assert.equal(one.tone,'orange');assert.deepEqual(one.flags.persistent,['HRV'])
@@ -72,4 +72,12 @@ test('incomplete individual exercise detail is exposed separately, not treated a
  const r=run({history:{logs:[{id:'team',workout_date:daysBefore(today,1),result_data:{team_score:true},workout_exercises:[]}]}})
  assert.equal(r.axes.training.tone,'unknown');assert.equal(r.flags.localKnown,false)
  if(r.tone==='green')assert.match(r.reason,/Øvingsdetaljane er avgrensa/)
+})
+
+test('optional symptom flags only downgrade, and clearing them restores objective signal',()=>{
+ const base=run({checkin:{date:today}});assert.equal(base.tone,'green')
+ assert.equal(run({checkin:{date:today,pain:true}}).tone,'orange')
+ assert.equal(run({checkin:{date:today,sick:true}}).tone,'red')
+ assert.equal(run({checkin:{date:today,sick:false,pain:false}}).tone,base.tone)
+ assert.equal(run({health:null,checkin:{date:today}}).tone,'unknown')
 })

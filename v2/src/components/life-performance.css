@@ -30,3 +30,8 @@
 .gg-traffic-action{font-size:.83rem;line-height:1.4}.gg-traffic-axes{display:grid;gap:5px;padding:6px 0;border-top:1px solid var(--line,#33414a);border-bottom:1px solid var(--line,#33414a)}
 .gg-traffic-axes>div{display:flex;gap:7px;align-items:flex-start}.gg-traffic-axes>div>.gg-traffic-dot{width:8px;height:8px;flex-basis:8px;margin-top:4px}.gg-traffic-axes b{display:block;font-size:.73rem}.gg-traffic-axes small{display:block}
 .gg-analysis .gg-recovery-traffic{padding:9px 12px;border-radius:6px}.gg-analysis .gg-traffic-action{font-size:.8rem}
+
+.gg-life-exception{border-top:1px solid var(--line,#33414a);font-size:.8rem}
+.gg-life-exception>summary{cursor:pointer;font-weight:550;padding:8px 0;color:var(--muted,#aab4c0)}
+.gg-life-exception .gg-life-choices{margin:4px 0 6px}
+.gg-life-exception .gg-life-choices button[aria-pressed=true]{border-color:#e0a45b;background:#e0a45b24}
