@@ -3,6 +3,8 @@ import {HeartPulse,ChevronDown,RefreshCw,BarChart3} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {daysBefore,osloDay,recentMetric} from '../lib/lifePerformance.js'
 import {recoveryIntelligence} from '../lib/recoveryIntelligence.js'
+import {recoveryTrafficLight} from '../lib/recoveryTrafficLight.js'
+import RecoveryTraffic from './RecoveryTraffic.jsx'
 import RecoveryExposure from './RecoveryExposure.jsx'
 import RecoveryDose from './RecoveryDose.jsx'
 import RecoveryWeek from './RecoveryWeek.jsx'
@@ -68,6 +70,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
  }
  const current=checkin.date===today?checkin:{date:today}
  const advice=useMemo(()=>recoveryIntelligence({today,checkin,history:logs===null?null:{logs,partial:historyPartial},health:metricsResult}),[today,checkin,logs,historyPartial,metricsResult])
+ const traffic=useMemo(()=>recoveryTrafficLight({today,checkin,history:logs===null?null:{logs,partial:historyPartial},advice,health:metricsResult}),[today,checkin,logs,historyPartial,advice,metricsResult])
  const setChoice=(field,value)=>setCheckin({...current,[field]:value})
  if(!memberId)return null
  return <section className="gg-life" aria-label="Helse og restitusjon">
@@ -75,13 +78,13 @@ export default function LifePerformance({memberId,refreshToken=0}){
    <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{advice.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
   </button>
   {open&&<div className="gg-life-body">
-   <div className="gg-life-advice" data-level={advice.level}><strong>{advice.label}</strong><p>{advice.reason}</p></div>
+   <RecoveryTraffic signal={traffic} level={advice.level}/>
    <div className="gg-life-checkin"><h4>Dagsform</h4>
     {choices.map(([field,label,options])=><fieldset key={field}><legend>{label}</legend><div className="gg-life-choices">{options.map(([value,text])=><button key={String(value)} type="button" aria-pressed={current[field]===value} onClick={()=>setChoice(field,value)}>{text}</button>)}</div></fieldset>)}
     <small>Innsjekken blir berre halden i minnet medan framsida er open. Han blir ikkje lagra eller delt med PT.</small>
    </div>
    <details className="gg-life-dose"><summary>Grunnlag for vurderinga</summary>
-    <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Endra':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
+    <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Vedvarande avvik':s.acute?'Nyleg avvik':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
     {advice.exerciseTrend?.status==='available'&&<div className="gg-life-metric"><strong>Øvingsvolum mot eigen historikk</strong>
      {advice.exerciseTrend.higher.length?advice.exerciseTrend.higher.slice(0,3).map(t=>{const m=t.kg||t.reps,unit=t.kg?'kg × reps':'reps';return <small key={t.key}>{t.name}: {Math.round(m.value)} mot {Math.round(m.reference)} {unit} (median, {t.baselineDays} tidlegare treningsdagar)</small>}):<small>Ingen tydeleg auke i dei samanliknbare øvingane.</small>}
      <small>Siste registrerte øvingsdag mot dag 8–28. Registrert volum, ikkje fysiologisk belastning.</small>
@@ -111,7 +114,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
    </div>
    <p className="gg-life-note">Ved vedvarande utmatting, sjukdomskjensle eller smerter bør du få ei fagleg vurdering.</p>
   </div>}
-  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} canFetch={link==='configured'} lastRead={lastRead}
+  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} traffic={traffic} canFetch={link==='configured'} lastRead={lastRead}
    readWindow={(params,signal)=>callHealth(memberId,params,signal)} readWideHistory={signal=>readRecoveryHistory(supabase,{memberId,today,signal,days:56})}
    onRecent={setMetricsResult} onClose={()=>setAnalysisMember(null)}/>}
  </section>

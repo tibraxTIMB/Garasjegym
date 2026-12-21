@@ -56,6 +56,7 @@ def check_mode(page,calls,expected_mode):
     toggle=panel.locator('.gg-life-toggle')
     expect(toggle).to_have_attribute('aria-expanded','false')
     expect(panel.locator('.gg-life-body')).to_have_count(0)
+    expect(panel.locator('.gg-recovery-traffic')).to_have_count(0)
     expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
     expect(home.get_by_role('button',name='Gruppetimar',exact=True)).to_be_visible()
     before=len(calls)
@@ -78,6 +79,7 @@ def check_mode(page,calls,expected_mode):
     dialog=page.get_by_role('dialog',name='Restitusjonsanalyse')
     expect(dialog).to_be_visible()
     expect(dialog.get_by_role('heading',name='Veketrendar')).to_be_visible()
+    expect(dialog.locator('.gg-recovery-traffic')).to_be_visible()
     expect(dialog.get_by_role('heading',name='Endring siste 14 dagar')).to_be_visible()
     expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
     assert calls[before:]==['status','read'], 'Analysis must reuse the recent Garmin read'
@@ -93,11 +95,21 @@ def check_mode(page,calls,expected_mode):
         expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
     page.keyboard.press('Escape')
     expect(dialog).to_have_count(0)
+    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Nei',exact=True).click()
     panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Ja',exact=True).click()
     expect(panel.locator('.gg-life-advice')).to_have_attribute('data-level','adapt')
+    expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
+    expect(panel.get_by_text('Oransje · tilpass økta',exact=True)).to_be_visible()
+    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Ja',exact=True).click()
+    expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','red')
+    expect(panel.get_by_text('Raud · prioriter ro',exact=True)).to_be_visible()
+    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Nei',exact=True).click()
+    panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Nei',exact=True).click()
+    # Keep the original panel, do not add traffic widgets to collapsed home.
     # Close and immediately regain the existing training path.
     toggle.click()
     expect(panel.locator('.gg-life-body')).to_have_count(0)
+    expect(panel.locator('.gg-recovery-traffic')).to_have_count(0)
     expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
     fits(page)
 

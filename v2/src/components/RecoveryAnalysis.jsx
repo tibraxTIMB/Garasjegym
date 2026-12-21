@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {Activity,CalendarDays,BarChart3,X,RefreshCw} from 'lucide-react'
 import {daysBefore} from '../lib/lifePerformance.js'
 import {recoveryPatternAnalysis} from '../lib/recoveryPatternAnalysis.js'
+import RecoveryTraffic from './RecoveryTraffic.jsx'
 
 const date=d=>d?.slice(8,10)+'.'+d?.slice(5,7)+'.'
 const round=(v,n=0)=>v==null?'—':v.toLocaleString('nn-NO',{minimumFractionDigits:n,maximumFractionDigits:n})
@@ -22,7 +23,7 @@ function Pair({title,first,second,unit,min=4,format=null}){
  return <div className="gg-analysis-pair"><span>{title}</span><div><strong>{ok?show(first.mean):'—'}</strong><small>{first?.n??0} målingar</small></div><div><strong>{ok?show(second.mean):'—'}</strong><small>{second?.n??0} målingar</small></div></div>
 }
 
-export default function RecoveryAnalysis({today,history,recent,canFetch,readWindow,readWideHistory,lastRead,onRecent,onClose}){
+export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,readWindow,readWideHistory,lastRead,onRecent,onClose}){
  const dialog=useRef(null),pending=useRef(null)
  const [older,setOlder]=useState(null),[wide,setWide]=useState(null),[span,setSpan]=useState(28),[busy,setBusy]=useState(''),[notice,setNotice]=useState('')
  const [metric,setMetric]=useState('hrvMs')
@@ -88,6 +89,7 @@ export default function RecoveryAnalysis({today,history,recent,canFetch,readWind
    {notice&&<p role="status" className="gg-analysis-status">{notice}</p>}
    {!hasGarmin&&<p className="gg-analysis-status">{canFetch?'Hent Garmin for å samanlikne øktene med fysiologiske målingar.':'Garmin er ikkje tilgjengeleg for denne kontoen. Analyse av eigen GG-historikk er framleis mogleg.'}</p>}
    {!hasHistory&&<p className="gg-analysis-status">GarasjeGym-historikken er ikkje tilgjengeleg enno. Fråvær av data blir ikkje rekna som kvile.</p>}
+   <RecoveryTraffic signal={traffic} compact/>
    {report&&<>
     <div className="gg-analysis-kpis">
      <div><small>Registrerte treningsdagar</small><strong>{hasHistory||hasGarmin?coverage.trainingDays:'—'}<span> / {span}</span></strong><small>GG + Garmin, ein gong per dag</small></div>
