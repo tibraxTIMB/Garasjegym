@@ -65,11 +65,15 @@ def check_mode(page,calls,expected_mode):
         toggle.click()
     expect(toggle).to_have_attribute('aria-expanded','true')
     expect(panel.get_by_role('button',name='Hent data')).to_be_visible()
-    assert calls[before:]==['status'],calls
-    with page.expect_response(lambda r: API in r.url and 'start=' in r.url):
-        panel.get_by_role('button',name='Hent data').click()
-    expect(panel.get_by_text('44 ms',exact=True)).to_be_visible()
-    assert calls[before:]==['status','read'],calls
+    # The first visit reads automatically, without a questionnaire or button press.
+    expect(panel.get_by_text('44 ms',exact=True)).to_be_visible(timeout=15000)
+    initial_calls=calls[before:].copy()
+    assert initial_calls in (['status','read'],['status']),calls
+    if before==0:
+        assert initial_calls==['status','read'],calls
+    expect(panel.locator('.gg-life-checkin')).to_have_count(0)
+    expect(panel.get_by_role('button',name='Smerte / ubehag',exact=True)).not_to_be_visible()
+    expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
     panel.get_by_text('Grunnlag for vurderinga',exact=True).click()
     expect(panel.get_by_text('Registrerte treningsdagar siste veke: 5 av 7 (Garmin + GarasjeGym)',exact=True)).to_be_visible()
     expect(panel.get_by_text('Garmin på 2 dagar utan GG-logg; 1 dagar med GG-logg.',exact=True)).to_be_visible()
@@ -82,7 +86,7 @@ def check_mode(page,calls,expected_mode):
     expect(dialog.locator('.gg-recovery-traffic')).to_be_visible()
     expect(dialog.get_by_role('heading',name='Endring siste 14 dagar')).to_be_visible()
     expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
-    assert calls[before:]==['status','read'], 'Analysis must reuse the recent Garmin read'
+    assert calls[before:]==initial_calls, 'Analysis must reuse the recent Garmin read'
     dialog.get_by_label('Vel trendmåling').select_option('sleepSeconds')
     assert dialog.evaluate('el => el.scrollWidth <= el.clientWidth+2'), 'Horizontal modal overflow'
     if page.viewport_size['width']==360 and expected_mode=='yes':
@@ -90,21 +94,22 @@ def check_mode(page,calls,expected_mode):
         with page.expect_response(lambda r: API in r.url and 'start=' in r.url,timeout=30000):
             dialog.get_by_role('button',name='Utvid til 56 dagar').click()
         expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(8,timeout=12000)
-        assert calls[before:]==['status','read','read'],calls
+        assert calls[before:]==initial_calls+['read'],calls
         dialog.get_by_role('button',name='Vis 28 dagar').click()
         expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
     page.keyboard.press('Escape')
     expect(dialog).to_have_count(0)
-    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Nei',exact=True).click()
-    panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Ja',exact=True).click()
+    panel.locator('.gg-life-exception summary').click()
+    panel.get_by_role('button',name='Smerte / ubehag',exact=True).click()
     expect(panel.locator('.gg-life-advice')).to_have_attribute('data-level','adapt')
     expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
-    expect(panel.get_by_text('Oransje · tilpass økta',exact=True)).to_be_visible()
-    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Ja',exact=True).click()
+    expect(panel.get_by_role('button',name='Smerte / ubehag',exact=True)).to_have_attribute('aria-pressed','true')
+    panel.get_by_role('button',name='Sjukdomskjensle',exact=True).click()
     expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','red')
-    expect(panel.get_by_text('Raud · prioriter ro',exact=True)).to_be_visible()
-    panel.get_by_role('group',name='Sjukdomskjensle').get_by_role('button',name='Nei',exact=True).click()
-    panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Nei',exact=True).click()
+    panel.get_by_role('button',name='Fjern meldingar',exact=True).click()
+    expect(panel.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
+    expect(panel.get_by_role('button',name='Sjukdomskjensle',exact=True)).to_have_attribute('aria-pressed','false')
+    panel.locator('.gg-life-exception summary').click()
     # Keep the original panel, do not add traffic widgets to collapsed home.
     # Close and immediately regain the existing training path.
     toggle.click()

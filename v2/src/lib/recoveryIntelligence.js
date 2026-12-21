@@ -6,7 +6,7 @@ import {recoveryExerciseTrend} from './recoveryExerciseTrend.js'
 import {recoveryMechanicalExposure} from './recoveryMechanicalExposure.js'
 import {recoveryActivityContext} from './recoveryActivityContext.js'
 
-export const RECOVERY_MODEL_VERSION='0.5.0'
+export const RECOVERY_MODEL_VERSION='0.5.1'
 const config={
  hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
  restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},

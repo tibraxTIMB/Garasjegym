@@ -14,12 +14,6 @@ import './life-performance.css'
 import './recovery-analysis.css'
 import RecoveryAnalysis from './RecoveryAnalysis.jsx'
 
-const choices=[
- ['energy','Overskot',[['low','Lågt'],['normal','Normalt'],['high','Godt']]],
- ['sleep','Søvn',[['poor','Dårleg'],['normal','Greitt'],['good','God']]],
- ['pain','Smerter eller ubehag',[[false,'Nei'],[true,'Ja']]],
- ['sick','Sjukdomskjensle',[[false,'Nei'],[true,'Ja']]]
-]
 const metrics=[['hrvMs','Nattleg HRV','ms'],['restingBpm','Kvilepuls','bpm'],['stress','Stress',''],['sleepSeconds','Søvn',''],['steps','Steg','']]
 function metricText(key,v,unit){if(v==null)return '—';if(key==='sleepSeconds')return Math.floor(v/3600)+'t '+Math.floor(v%3600/60)+'m';return Math.round(v)+(unit?' '+unit:'')}
 async function callHealth(memberId,params,signal){
@@ -40,9 +34,9 @@ export default function LifePerformance({memberId,refreshToken=0}){
  const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
  const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
  const week=weekDraft.start===mondayOf(today)?weekDraft:newWeek(today)
- const pending=useRef(null),lastRead=useRef(0)
+ const pending=useRef(null),lastRead=useRef(0),autoAttempt=useRef(null)
  const [analysisMember,setAnalysisMember]=useState(null)
- useEffect(()=>{setOpen(false);setAnalysisMember(null);lastRead.current=0;setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
+ useEffect(()=>{setOpen(false);setAnalysisMember(null);lastRead.current=0;autoAttempt.current=null;setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
  useEffect(()=>{
   if(!open||!memberId)return
   const ctrl=new AbortController()
@@ -58,7 +52,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
   return()=>ctrl.abort()
  },[memberId,today,refreshToken])
  async function refresh(){
-  if(busy||link!=='configured')return
+  if(busy||link!=='configured'||pending.current&&!pending.current.signal.aborted)return
   const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setBusy(true);lastRead.current=Date.now()
   try{
    const r=await callHealth(memberId,{start:daysBefore(today,27),end:today},ctrl.signal)
@@ -66,23 +60,39 @@ export default function LifePerformance({memberId,refreshToken=0}){
    if(r.status==='read-only')setMetricsResult({...r,fetchedDay:today})
    else setMetricsResult({error:r.status})
   }catch{if(!ctrl.signal.aborted)setMetricsResult({error:'unavailable'})}
-  finally{if(!ctrl.signal.aborted){lastRead.current=Date.now();setBusy(false)}}
+  finally{if(pending.current===ctrl)pending.current=null;if(!ctrl.signal.aborted){lastRead.current=Date.now();setBusy(false)}}
  }
+ // A single lazy refresh per member and local day in this app session.
+ // Opening the existing panel is the opt-in; there is no startup/background poll.
+ useEffect(()=>{
+  if(!open||!memberId||link!=='configured'||busy||metricsResult?.status==='read-only'&&metricsResult.fetchedDay===today)return
+  const key=memberId+':'+today
+  if(autoAttempt.current===key)return
+  autoAttempt.current=key
+  refresh()
+ },[open,memberId,today,link,busy,metricsResult])
  const current=checkin.date===today?checkin:{date:today}
  const advice=useMemo(()=>recoveryIntelligence({today,checkin,history:logs===null?null:{logs,partial:historyPartial},health:metricsResult}),[today,checkin,logs,historyPartial,metricsResult])
  const traffic=useMemo(()=>recoveryTrafficLight({today,checkin,history:logs===null?null:{logs,partial:historyPartial},advice,health:metricsResult}),[today,checkin,logs,historyPartial,advice,metricsResult])
- const setChoice=(field,value)=>setCheckin({...current,[field]:value})
+ const toggleException=field=>setCheckin({...current,[field]:current[field]!==true})
+ const hasException=current.pain===true||current.sick===true
+ const weekAdvice=traffic.tone==='red'?{level:'rest',label:traffic.label}:traffic.tone==='orange'?{level:'adapt',label:traffic.label}:advice
  if(!memberId)return null
  return <section className="gg-life" aria-label="Helse og restitusjon">
   <button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
-   <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{advice.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
+   <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{traffic.tone==='unknown'?'Treningssignal og analyse':traffic.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
   </button>
   {open&&<div className="gg-life-body">
    <RecoveryTraffic signal={traffic} level={advice.level}/>
-   <div className="gg-life-checkin"><h4>Dagsform</h4>
-    {choices.map(([field,label,options])=><fieldset key={field}><legend>{label}</legend><div className="gg-life-choices">{options.map(([value,text])=><button key={String(value)} type="button" aria-pressed={current[field]===value} onClick={()=>setChoice(field,value)}>{text}</button>)}</div></fieldset>)}
-    <small>Innsjekken blir berre halden i minnet medan framsida er open. Han blir ikkje lagra eller delt med PT.</small>
-   </div>
+   <details className="gg-life-exception">
+    <summary>{hasException?'Meldt avvik · endre':'Meld avvik (valfritt)'}</summary>
+    <div className="gg-life-choices">
+     <button type="button" aria-pressed={current.pain===true} onClick={()=>toggleException('pain')}>Smerte / ubehag</button>
+     <button type="button" aria-pressed={current.sick===true} onClick={()=>toggleException('sick')}>Sjukdomskjensle</button>
+     {hasException&&<button type="button" onClick={()=>setCheckin({date:today})}>Fjern meldingar</button>}
+    </div>
+    <small>Berre ved behov. Meldinga blir ikkje lagra eller delt med PT.</small>
+   </details>
    <details className="gg-life-dose"><summary>Grunnlag for vurderinga</summary>
     <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Vedvarande avvik':s.acute?'Nyleg avvik':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
     {advice.exerciseTrend?.status==='available'&&<div className="gg-life-metric"><strong>Øvingsvolum mot eigen historikk</strong>
@@ -103,11 +113,11 @@ export default function LifePerformance({memberId,refreshToken=0}){
     <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
    </details>
    <button type="button" className="gg-life-sync" onClick={()=>setAnalysisMember(memberId)} disabled={busy}><BarChart3 size={16}/> Restitusjonsanalyse</button>
-   <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
+   <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={weekAdvice}/>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
-    {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>Hent data når du ønskjer. Ingen automatisk synkronisering enno.</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
+    {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>{busy?'Hentar dagens data…':'Garmin-data blir henta når du opnar dette området.'}</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
      <div className="gg-life-grid">{metrics.map(([key,label,unit])=>{const m=recentMetric(metricsResult.days||[],key,today);return <div key={key} className="gg-life-metric"><small>{label}</small><strong>{metricText(key,m.latest,unit)}</strong><small>{m.date?'Målt '+m.date:'Ingen data siste 7 dagar'}</small>{m.difference!==null&&<small>{m.difference>0?'+':''}{key==='sleepSeconds'?Math.round(m.difference/60)+' min':Math.round(m.difference)+' '+unit} vs. førre 7 dagar</small>}</div>})}</div>
      <small>Trendar er ikkje eit mål på om kroppen er ferdig restituert. {Object.values(metricsResult.sources||{}).some(s=>s==='unavailable'||s==='partial')?'Nokre datakjelder var ikkje tilgjengelege. ':''}Henta {new Date(metricsResult.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}.</small>
     </>}
