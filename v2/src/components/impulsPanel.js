@@ -65,7 +65,7 @@ export function openImpuls({loadExercises,loadLogs,onUse}){
   number.setAttribute('aria-label','Minutt, 5 til 60')
   function sync(){for(const b of timeRow.children)b.setAttribute('aria-pressed',String(+b.textContent===req.minutes))}
   number.oninput=()=>{req.minutes=Number(number.value);sync()}
-  for(const n of [5,10,15,20,30,45])timeRow.append(button(n,()=>{number.value=String(n);req.minutes=n;sync()}))
+  for(const n of [5,10,15,20,30,35,45])timeRow.append(button(n,()=>{number.value=String(n);req.minutes=n;sync()}))
   sync()
   const title=el('div','','iw-line');title.append(el('strong','Tid i minutt'),number)
   const opts=el('details');opts.append(el('summary','Tilpass utstyr og fokus'))

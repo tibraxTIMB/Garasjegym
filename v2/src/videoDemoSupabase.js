@@ -124,6 +124,22 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('member-access')==='1'&&table==='member_builder_access'){
+      const role=new URLSearchParams(location.search).get('role')
+      const key='gg.audit.builder-access',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
+      const matching=rows.filter(row=>filters.every(fn=>fn(row)))
+      if(role==='manager')return {data:null,error:{message:'Ingen administratortilgang'}}
+      if(operation==='select')return {data:matching,error:null}
+      if(operation==='insert'&&input?.member_id==='demo-member'&&!rows.some(row=>row.member_id===input.member_id)){
+        sessionStorage.setItem(key,JSON.stringify([...rows,input]))
+        return {data:[input],error:null}
+      }
+      if(operation==='delete'&&matching.length===1){
+        sessionStorage.setItem(key,JSON.stringify(rows.filter(row=>!matching.includes(row))))
+        return {data:matching,error:null}
+      }
+      return {data:null,error:{message:'Ugyldig isolert WOD-tilgang'}}
+    }
     if(copyAssignmentAudit()&&table==='pt_wod_assignments'){
       const key='gg.audit.copy-assignment',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
       const copies=JSON.parse(sessionStorage.getItem('gg.audit.wod-copies')||'[]').flat()

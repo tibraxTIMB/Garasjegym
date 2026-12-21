@@ -97,6 +97,35 @@ def open_page(context,path):
     return page,errors
 with sync_playwright() as pw:
     browser=pw.chromium.launch(headless=True)
+    # The same real admin grant must work on mobile cards and the PC table.
+    for w,h,office in [(390,844,False),(1440,900,True)]:
+        ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")
+        ctx.route("**/*",lambda route:route.continue_() if route.request.url.startswith(BASE) else route.abort())
+        page=None
+        try:
+            path="/ui-audit.html?scenario=audit-admin&screen=platform-admin&member-access=1"+("&office=1" if office else "")
+            page,errors=open_page(ctx,path)
+            switch=page.get_by_role("switch",name="WOD-byggjar for Demomedlem med eit langt visningsnamn",exact=True)
+            expect(switch).to_be_visible()
+            expect(switch).to_have_attribute("aria-checked","false")
+            switch.click()
+            expect(switch).to_have_attribute("aria-checked","true")
+            page.reload(wait_until="domcontentloaded")
+            expect(switch).to_have_attribute("aria-checked","true")
+            switch.click()
+            expect(switch).to_have_attribute("aria-checked","false")
+            check(page,"member-builder-access",w,h)
+            assert not errors,errors
+            page.close()
+            page,errors=open_page(ctx,path+"&role=manager")
+            expect(page.get_by_role("switch",name="WOD-byggjar for Demomedlem med eit langt visningsnamn",exact=True)).to_have_count(0)
+            assert not errors,errors
+        except Exception as error:
+            failures.append(f"member-builder-access {w}x{h}: {type(error).__name__}: {error}")
+            print(traceback.format_exc(),flush=True)
+        finally:
+            if page:page.close()
+            ctx.close()
     # Platform Studio: real editor and standard timer, entirely synthetic data.
     for w,h in [(390,844),(1024,768)]:
         ctx=browser.new_context(viewport={"width":w,"height":h},has_touch=True,locale="nn-NO")

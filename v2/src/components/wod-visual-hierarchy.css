@@ -310,3 +310,10 @@ html .gg-studio-v2.gg-three-stage .gg-workspace-save-actions{margin-top:4px!impo
 @media(max-height:450px) and (orientation:landscape){
  html .gg-studio-v2.gg-three-stage .gg-workspace-header{flex-direction:column!important}
 }
+
+/* Preserve the 44px dosage targets even in a narrow desktop column. Wrap
+   instead of squeezing four level buttons into undersized touch surfaces. */
+html .gg-studio-v2.gg-three-stage .gg-compact-dose-tabs{
+ grid-template-columns:repeat(auto-fit,minmax(64px,1fr))!important;
+}
+html .gg-studio-v2.gg-three-stage .gg-compact-dose-tabs button{min-width:44px!important;min-height:44px!important}

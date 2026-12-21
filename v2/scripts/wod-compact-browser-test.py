@@ -34,7 +34,7 @@ with sync_playwright() as pw:
   try:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
    picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
-   assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
+   expect(page.get_by_role('navigation',name='Trinn i WOD-byggaren').get_by_role('button',name='Bygg økta',exact=True)).to_have_attribute('aria-current','step')
    assert page.get_by_role('region',name='Dosering',exact=True).locator('.gg-compact-dose-row').count()==1
    page.get_by_role('button',name='Legg til øving',exact=True).first.click()
    picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Air Squat')
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
   rows=grid.locator('.gg-compact-dose-row')
   assert rows.count()==2
   assert page.locator('.wod-selected-list').count()==0
-  assert page.locator('.gg-sixstep-header small').inner_text()=='Arbeidsflate'
+  expect(page.get_by_role('navigation',name='Trinn i WOD-byggaren').get_by_role('button',name='Bygg økta',exact=True)).to_have_attribute('aria-current','step')
   # Direct typing is the default: no second panel. Enter moves to the next field.
   first=rows.first.get_by_role('textbox',name='Air Squat · RX · Reps',exact=True)
   first.fill('23')
@@ -56,6 +56,9 @@ with sync_playwright() as pw:
   assert rows.nth(1).get_by_role('textbox',name='Air Squat · RX · Reps',exact=True).evaluate('(el)=>el===document.activeElement')
   assert first.input_value()=='23'
   assert grid.get_by_role('group',name='Dosering · talpanel',exact=True).count()==0
+  levels=grid.locator('details.gg-level-options')
+  expect(levels.locator('summary')).to_be_visible()
+  if not levels.evaluate('(el)=>el.open'): levels.locator('summary').click()
   grid.get_by_role('button',name='Bruk eige tastatur',exact=True).click()
   rows.first.get_by_role('button',name='Reps',exact=False).click()
   panel=grid.get_by_role('group',name='Dosering · talpanel',exact=True)
@@ -84,6 +87,7 @@ with sync_playwright() as pw:
   assert page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
   page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
   assert rows.count()==2
+  if not levels.evaluate('(el)=>el.open'): levels.locator('summary').click()
   assert grid.get_by_role('button',name='Scaled',exact=True).get_attribute('aria-pressed')=='true'
   if grid.get_by_role('button',name='Bruk eige tastatur',exact=True).count(): grid.get_by_role('button',name='Bruk eige tastatur',exact=True).click()
   assert '8' in rows.first.get_by_role('button',name='Reps',exact=False).inner_text()
