@@ -15,3 +15,8 @@ Garmin official references: https://developer.garmin.com/gc-developer-program/pe
 Run `node --test test.mjs` from this directory. Tests use mocked payloads, not live Garmin credentials.
 
 Next: verify owner and origin before enabling the separate health flag, test the normal signed-in owner flow, then consider owner-only persistence with RLS and explicit consent, deletion control and no PT sharing by default. Recovery advice helper is intentionally conservative, not a diagnosis or tissue recovery measurement. The existing training UI and workout logs are not modified.
+
+## R05: Activity metadata
+The reader performs one additional bounded GET request per explicitly requested health refresh: `/activitylist-service/activities/search/activities?start=0&limit=50&startDate=…&endDate=…`. The server removes duplicate activity IDs and discards conflicting repeats, returning only local calendar date, an allowlisted activity category, recorded seconds, distance in metres and average heart rate where valid. No raw ID, name, start time, precise location, route, profile identifier or raw response is returned or stored. Full/ambiguous/unrecognised pages are explicitly partial; no further paging or polling. Other health sources remain independent. Endpoint availability previously verified with a temporary read-only diagnostic; the new projection is tested with synthetic contract fixtures, not yet a live authenticated owner session.
+Official activity endpoint and client: https://developer.garmin.com/gc-developer-program/personal/swagger-docs/ and https://github.com/garmin/connect-personal-api-python.
+Deploy the entire folder, including new activity-reader.mjs; do not change owner/origin/flag or JWT settings. No new data persistence or per-activity requests.

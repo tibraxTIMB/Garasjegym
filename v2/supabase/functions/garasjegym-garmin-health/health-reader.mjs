@@ -1,4 +1,5 @@
 // Personal API pilot; only server-side, no raw payloads, identifiers or secrets returned.
+import {normalizeActivities} from './activity-reader.mjs'
 const BASE = 'https://personal.connectapi.garmin.com';
 const TOKEN = '/personalapitoken-service/personal-api/personal-api-key/token';
 const day = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
@@ -65,7 +66,10 @@ export function createReader({apiKey,fetcher=fetch,now=Date.now}) {
       try{results.push({ok:true,data:await query(path)})}catch{results.push({ok:false,data:null})}
     }
     const [h,s,l,p]=results;
-    return {days:normalizeHealth(h.data,s.data,l.data,start,end,p.data),sources:{hrv:h.ok?'available':'unavailable',summary:s.ok?'available':'unavailable',sleep:l.ok?'available':'unavailable',steps:p.ok?'available':'unavailable'}};
+    let activity={activities:[],status:'unavailable'};
+    const activityParams=new URLSearchParams({start:'0',limit:'50',startDate:start,endDate:end});
+    try{activity=normalizeActivities(await query('/activitylist-service/activities/search/activities?'+activityParams),start,end)}catch{/* independent source failure */}
+    return {activities:activity.activities,days:normalizeHealth(h.data,s.data,l.data,start,end,p.data),sources:{hrv:h.ok?'available':'unavailable',summary:s.ok?'available':'unavailable',sleep:l.ok?'available':'unavailable',steps:p.ok?'available':'unavailable',activities:activity.status}};
   };
 }
 export function createHandler({enabled,owner,origin,authenticate,read,now=Date.now}) {

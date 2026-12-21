@@ -65,3 +65,42 @@ test('step endpoint separate and failure does not spoil health metrics',async()=
  }});
  const out=await reader(...range);assert.equal(out.days[0].hrvMs,42);assert.equal(out.days[0].steps,null);assert.equal(out.sources.steps,'unavailable');assert.ok(calls.some(u=>u.includes('/stats/steps/daily/')));
 });
+
+import {normalizeActivities} from './activity-reader.mjs'
+const activity=(id,kind='running',extra={})=>({activityId:id,startTimeLocal:date+' 07:00:00',activityType:{typeKey:kind},duration:1800,distance:3000,averageHR:125,activityName:'private',startLatitude:1,ownerId:'private',...extra})
+test('activity projection strips identifiers, exact times, private names, location and unlisted fields',()=>{
+ const result=normalizeActivities([activity(123)],...range)
+ assert.deepEqual(result,{status:'available',activities:[{date,kind:'running',durationSeconds:1800,distanceMeters:3000,averageBpm:125}]})
+})
+test('activity IDs deduplicate server-side; conflicts discarded',()=>{
+ const r=normalizeActivities([activity(1),activity('1'),activity(2),activity(2,'strength_training')],...range)
+ assert.equal(r.activities.length,1);assert.equal(r.status,'partial')
+})
+test('invalid, unknown and out-of-range activity rows conservatively marked partial',()=>{
+ const r=normalizeActivities([activity(1,'unknown'),activity(2,'running',{duration:0}),activity(3,'running',{startTimeLocal:'2026-12-20 07:00:00'}),activity(null)],...range)
+ assert.equal(r.status,'partial');assert.equal(r.activities.length,1);assert.equal(r.activities[0].kind,'other')
+})
+test('activity page bounds and unrecognized envelopes are explicit',()=>{
+ const r=normalizeActivities(Array.from({length:52},(_,i)=>activity(i+1)),...range)
+ assert.equal(r.status,'partial');assert.equal(r.activities.length,50)
+ assert.equal(normalizeActivities({unexpected:[]},...range).status,'unavailable')
+ assert.deepEqual(normalizeActivities([],...range),{activities:[],status:'available'})
+})
+test('activity endpoint uses same token and bounded date/page parameters',async()=>{
+ let tokens=0,activityCalls=0
+ const reader=createReader({apiKey:'fake',fetcher:async(u,o)=>{
+  if(u.includes('personal-api-key/token')){tokens++;return new Response('a.b.c')}
+  if(u.includes('activitylist-service')){activityCalls++;const p=new URL(u).searchParams;assert.equal(p.get('start'),'0');assert.equal(p.get('limit'),'50');assert.equal(p.get('startDate'),date);assert.equal(p.get('endDate'),date);assert.equal(o.headers.Authorization,'Bearer a.b.c');return Response.json([activity(42,'indoor_cycling')])}
+  return Response.json([])
+ }})
+ const r=await reader(...range);assert.equal(tokens,1);assert.equal(activityCalls,1);assert.equal(r.sources.activities,'available');assert.equal(r.activities[0].kind,'cycling')
+})
+test('activity upstream failure cannot erase successful health data',async()=>{
+ const reader=createReader({apiKey:'fake',fetcher:async u=>{
+  if(u.includes('personal-api-key/token'))return new Response('a.b.c')
+  if(u.includes('activitylist-service'))return new Response('',{status:503})
+  if(u.includes('hrv-service'))return Response.json({hrvSummaries:[{calendarDate:date,lastNightAvg:40}]})
+  return Response.json([])
+ }})
+ const r=await reader(...range);assert.equal(r.sources.activities,'unavailable');assert.equal(r.days[0].hrvMs,40);assert.deepEqual(r.activities,[])
+})

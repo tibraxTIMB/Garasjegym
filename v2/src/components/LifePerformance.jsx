@@ -87,6 +87,13 @@ export default function LifePerformance({memberId,refreshToken=0}){
      {advice.mechanical.profiles.slice(0,3).map(t=><small key={t.key}>{t.label}: {t.days7} av siste 7 dagar{t.baseline!==null?' · '+t.baseline+' dagar typisk i førre 3 veker':''}{t.aboveUsual?' · fleire registrerte dagar enn vanleg':''}</small>)}
      <small>Berre klassifiserte, registrerte øvingar; ikkje mål på kraft, sener, ledd eller restitusjon.{advice.mechanical.status!=='available'?' Avgrensa samanlikningsgrunnlag.':''}</small>
     </div>}
+    {advice.activity?.status&&advice.activity.status!=='unavailable'&&<div className="gg-life-metric"><strong>Samla treningsfrekvens</strong>
+     <small>{advice.activity.combinedDays!==null?('Registrerte treningsdagar siste veke: '+advice.activity.combinedDays+' av 7 (Garmin + GarasjeGym)'):'Garmin: '+advice.activity.garminDays+' registrerte treningsdagar siste veke'}</small>
+     {advice.activity.garminOnlyDays!==null&&<small>Garmin på {advice.activity.garminOnlyDays} dagar utan GG-logg; {advice.activity.overlapDays} dagar med GG-logg.</small>}
+     {advice.activity.impactDays>0&&<small>Løp / hopp: {advice.activity.impactDays} registrerte dagar frå begge kjelder, ikkje tal på økter.</small>}
+     {advice.activity.groups.slice(0,3).map(g=><small key={g.kind}>{g.label} · {Math.round(g.seconds/60)} min på Garmin</small>)}
+     <small>Same kalenderdag tel ein gong. Ingen automatisk øktsamanfletting eller summering av treningsminutt på tvers av kjelder.{advice.activity.status==='partial'||!advice.activity.historyComplete?' Ufullstendig datagrunnlag.':''}</small>
+    </div>}
     <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
    </details>
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
@@ -95,7 +102,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
    <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
     {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>Hent data når du ønskjer. Ingen automatisk synkronisering enno.</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
      <div className="gg-life-grid">{metrics.map(([key,label,unit])=>{const m=recentMetric(metricsResult.days||[],key,today);return <div key={key} className="gg-life-metric"><small>{label}</small><strong>{metricText(key,m.latest,unit)}</strong><small>{m.date?'Målt '+m.date:'Ingen data siste 7 dagar'}</small>{m.difference!==null&&<small>{m.difference>0?'+':''}{key==='sleepSeconds'?Math.round(m.difference/60)+' min':Math.round(m.difference)+' '+unit} vs. førre 7 dagar</small>}</div>})}</div>
-     <small>Trendar er ikkje eit mål på om kroppen er ferdig restituert. {Object.values(metricsResult.sources||{}).includes('unavailable')?'Nokre datakjelder var ikkje tilgjengelege. ':''}Henta {new Date(metricsResult.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}.</small>
+     <small>Trendar er ikkje eit mål på om kroppen er ferdig restituert. {Object.values(metricsResult.sources||{}).some(s=>s==='unavailable'||s==='partial')?'Nokre datakjelder var ikkje tilgjengelege. ':''}Henta {new Date(metricsResult.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}.</small>
     </>}
    </div>
    <p className="gg-life-note">Ved vedvarande utmatting, sjukdomskjensle eller smerter bør du få ei fagleg vurdering.</p>

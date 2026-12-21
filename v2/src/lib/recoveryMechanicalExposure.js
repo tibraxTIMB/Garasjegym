@@ -64,7 +64,7 @@ export function recoveryMechanicalExposure(logs,{today,partial=false}={}){
   const prev=g.weeks.slice(1).map(s=>s.size)
   const baseline=comparable?median(prev):null
   return [{key,label:profiles[key].label,days7,days3:[...g.weeks[0]].filter(d=>d>=daysBefore(today,2)).length,measuredDays:g.measured.size,
-   names:[...g.recentNames],baselineWeeks:comparable?prev:null,baseline,
+   names:[...g.recentNames],recentDates:[...g.weeks[0]].sort(),baselineWeeks:comparable?prev:null,baseline,
    // A descriptive difference of at least two days, beyond all three prior weeks.
    // No physiological cut-off is inferred, and score-only observations alone cannot flag.
    aboveUsual:comparable&&g.measured.size>=2&&days7>=baseline+2&&days7>Math.max(...prev)}]

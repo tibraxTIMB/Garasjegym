@@ -4,8 +4,9 @@ import {recoveryExposure} from './recoveryExposure.js'
 import {recoveryDose} from './recoveryDose.js'
 import {recoveryExerciseTrend} from './recoveryExerciseTrend.js'
 import {recoveryMechanicalExposure} from './recoveryMechanicalExposure.js'
+import {recoveryActivityContext} from './recoveryActivityContext.js'
 
-export const RECOVERY_MODEL_VERSION='0.3.0'
+export const RECOVERY_MODEL_VERSION='0.4.0'
 const config={
  hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
  restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},
@@ -53,17 +54,20 @@ export function recoveryIntelligence({today,checkin,history=null,health=null}={}
  const changed=signals.filter(s=>s.status==='changed')
  const usable=signals.filter(s=>s.status!=='insufficient')
  const quality={history:logs===null?'missing':exposure.partial?'partial':'available',garmin:usable.length===0?'missing':usable.length<signals.length?'partial':'available'}
+ const activity=recoveryActivityContext(history,health,today,mechanical)
  const own=recoveryAdvice({checkin,logs,today})
- const info={version:RECOVERY_MODEL_VERSION,signals,local,quality,exerciseTrend,mechanical,effortDifference:dose.effortDifference??null}
+ const info={version:RECOVERY_MODEL_VERSION,signals,local,quality,exerciseTrend,mechanical,activity,effortDifference:dose.effortDifference??null}
  // Subjective symptoms override sensor and history guidance. Missing check-in
  // never implies the user feels well. No score or claim a tissue is recovered.
  if(['rest','adapt','light'].includes(own.level))return {...info,...own}
  if(mechanical.higher.length&&changed.length)return {...info,level:'review',label:'Vurder ei lettare økt',reason:mechanical.higher.slice(0,2).map(x=>x.label).join(', ')+': fleire registrerte dagar enn tidlegare, samtidig med endra '+changed.map(x=>x.label).join(', ')+'. Vurder dagsform og variasjon.'}
  if(local.length&&changed.length)return {...info,level:'review',label:'Vurder ei lettare økt',reason:'Gjenteken øvingseksponering ('+local.map(x=>x.label).join(', ')+') og endra '+changed.map(x=>x.label).join(', ')+'. Vurder variasjon og dagsform.'}
+ if(changed.length&&activity.historyComplete&&activity.newRunDays>0&&activity.impactDays>=3&&activity.impactRecentDays>=2)return {...info,level:'review',label:'Vurder løp og hopp',reason:'Registrert løp/hopp på '+activity.impactDays+' dagar siste veke (Garmin og GG), samtidig med endra '+changed.map(x=>x.label).join(', ')+'. Vurder dagsform og variasjon; dette er ikkje målt vevsbelastning.'}
  if(changed.length)return {...info,level:'review',label:'Følg med på dagsforma',reason:changed.map(x=>x.label).join(', ')+' har endra seg over fleire dagar mot ditt eige normalnivå. Årsaka er ikkje kjend.'}
  if(mechanical.higher.length)return {...info,level:'review',label:'Sjå på rørslevariasjonen',reason:mechanical.higher.slice(0,2).map(x=>x.label).join(', ')+': fleire registrerte dagar enn i dei førre vekene. Dette måler eksponering, ikkje vevsrestitusjon.'}
  if(local.length)return {...info,level:'review',label:'Vurder lokal belastning',reason:'Gjenteken eksponering: '+local.map(x=>x.label).join(', ')+'. Dette er ikkje målt vevsrestitusjon.'}
  if(exerciseTrend.higher.length)return {...info,level:'review',label:'Sjå på øvingsvolumet',reason:exerciseTrend.higher.slice(0,2).map(t=>t.name).join(', ')+': høgare registrert dagsvolum enn tidlegare i perioden. Vurder dagsform og planlagd økt.'}
+ if(activity.historyComplete&&activity.combinedDays>=5&&activity.ggDays<5&&activity.garminOnlyDays>0)return {...info,level:'review',label:'Sjå på samla treningsfrekvens',reason:'Garmin og GarasjeGym viser minst '+activity.combinedDays+' registrerte treningsdagar siste veke. Same kalenderdag er berre telt ein gong. Vurder dagsform og planlagd belastning.'}
  if(own.level==='unknown'||own.label==='Vurder ei lettare økt')return {...info,...own}
  if(quality.history!=='available'||quality.garmin!=='available')return {...info,level:'review',label:'Avgrensa datagrunnlag',reason:'Trenings- eller Garmin-data er ufullstendige. Manglande signal er ikkje teikn på full restitusjon.'}
  return {...info,...own}
