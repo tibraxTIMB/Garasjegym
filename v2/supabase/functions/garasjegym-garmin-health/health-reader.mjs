@@ -3,27 +3,38 @@ const BASE = 'https://personal.connectapi.garmin.com';
 const TOKEN = '/personalapitoken-service/personal-api/personal-api-key/token';
 const day = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
 const num = (v,min,max) => typeof v === 'number' && Number.isFinite(v) && v>=min && v<=max ? v:null;
-const list = v => Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : [];
-export function normalizeHealth(hrv, summaries, sleeps, start, end) {
+const list = (v,key='data') => Array.isArray(v) ? v : Array.isArray(v?.[key]) ? v[key] : Array.isArray(v?.data) ? v.data : [];
+const firstNum=(min,max,...values)=>values.map(v=>num(v,min,max)).find(v=>v!==null)??null;
+// Garmin may include repeated summaries. Missing values must not overwrite a valid one.
+const put=(row,key,value)=>{if(row&&value!==null)row[key]=value;};
+export function normalizeHealth(hrv, summaries, sleeps, start, end, steps=null) {
   const days = new Map();
   function row(date) {
     if (!day(date)||date<start||date>end) return null;
     if (!days.has(date)) days.set(date,{date,hrvMs:null,restingBpm:null,stress:null,steps:null,sleepSeconds:null});
     return days.get(date);
   }
-  for (const item of list(hrv)) {
+  for (const item of list(hrv,'hrvSummaries')) {
     const value=item?.hrvSummary??item;
     const r=row(value?.calendarDate??item?.calendarDate);
-    if(r) r.hrvMs=num(value.lastNightAvg,1,300);
+    put(r,'hrvMs',num(value?.lastNightAvg,1,300));
   }
   for (const value of list(summaries)) {
     const r=row(value?.calendarDate);
-    if(r){r.restingBpm=num(value.restingHeartRate,20,250);r.stress=num(value.averageStressLevel,0,100);r.steps=num(value.totalSteps,0,200000);}
+    if(r){
+      put(r,'restingBpm',firstNum(20,250,value?.heartRate?.restingValue,value?.restingHeartRate));
+      put(r,'stress',firstNum(0,100,value?.stress?.avgLevel,value?.averageStressLevel));
+      put(r,'steps',firstNum(0,200000,value?.totalSteps));
+    }
+  }
+  for (const value of list(steps)){
+    const r=row(value?.calendarDate);
+    put(r,'steps',firstNum(0,200000,value?.totalSteps,value?.steps));
   }
   for (const item of list(sleeps)) {
     const value=item?.dailySleepDTO??item;
     const r=row(value?.calendarDate??item?.calendarDate);
-    if(r) r.sleepSeconds=num(value.sleepTimeSeconds,0,86400);
+    put(r,'sleepSeconds',num(value?.sleepTimeSeconds,0,86400));
   }
   return [...days.values()].filter(r=>Object.entries(r).some(([k,v])=>k!=='date'&&v!==null)).sort((a,b)=>a.date.localeCompare(b.date));
 }
@@ -50,11 +61,11 @@ export function createReader({apiKey,fetcher=fetch,now=Date.now}) {
     const params=new URLSearchParams({startDate:start,endDate:end});
     // Sequential requests avoid concurrent token exchanges.
     const results=[];
-    for(const path of ['/hrv-service/hrv/daily/'+start+'/'+end,'/usersummary-service/v2/dailysummaries?'+params,'/sleep-service/sleep/dailySleepSummariesByDate?'+params]){
+    for(const path of ['/hrv-service/hrv/daily/'+start+'/'+end,'/usersummary-service/v2/dailysummaries?'+params,'/sleep-service/sleep/dailySleepSummariesByDate?'+params,'/usersummary-service/stats/steps/daily/'+start+'/'+end]){
       try{results.push({ok:true,data:await query(path)})}catch{results.push({ok:false,data:null})}
     }
-    const [h,s,l]=results;
-    return {days:normalizeHealth(h.data,s.data,l.data,start,end),sources:{hrv:h.ok?'available':'unavailable',summary:s.ok?'available':'unavailable',sleep:l.ok?'available':'unavailable'}};
+    const [h,s,l,p]=results;
+    return {days:normalizeHealth(h.data,s.data,l.data,start,end,p.data),sources:{hrv:h.ok?'available':'unavailable',summary:s.ok?'available':'unavailable',sleep:l.ok?'available':'unavailable',steps:p.ok?'available':'unavailable'}};
   };
 }
 export function createHandler({enabled,owner,origin,authenticate,read,now=Date.now}) {

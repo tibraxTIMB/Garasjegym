@@ -6,9 +6,9 @@ Bruk eksisterande Life & Performance-kandidat (PR #278), aldri legacy main. Mål
 
 ## Kontrollert grunnlag
 - Aktiv produksjonskode: v2/ på garasjegym-2.0-sturm­kopf. Sjekka produksjons-SHA cb2ed104; eksisterande kandidat a71b5131 var fire commits framfor.
-- Garmin Health-funksjon er installert. Offisiell Personal API er for den einskilde eigaren, ikkje ein fleirbrukar-integrasjon. Live key/token, aktivert status, faktisk datastruktur og fullstendigheit er ikkje verifiserte. Ingen nøkkelverdi skal lesast ut eller lagrast i repoet.
+- Garmin Health-funksjon er installert. Offisiell Personal API er for den einskilde eigaren, ikkje ein fleirbrukar-integrasjon. Autorisasjon og normalisert datadekning på dei fem kjernemålingane er verifisert med ein mellombels, skriveverna diagnostikk. Den ordinære eigarstyrte helselesaren har separat aktiveringsflagg som framleis er av. Ingen nøkkelverdi skal lesast ut eller lagrast i repoet.
 - Gjenbruk eksisterande anatomicalIntelligence, trainingActivity, recoveryExposure, recoveryDose, recoveryHistory og LifePerformance. Ingen parallelle databasar, ny hovudmeny eller nye abonnementsutgifter.
-- Eksisterande 46 relevante testar køyrde lokalt på henta kjeldefiler. 10 nye fusjons-/baseline-testar, totalt 56/56 lokalt; ikkje full appbuild eller live Garmin-test.
+- Eksisterande 46 relevante testar køyrde lokalt på henta kjeldefiler. 10 nye fusjons-/baseline-testar, tre nye Garmin-parser-/feiltestar, totalt 59/59 lokalt. Live test av parseren er gjennomført; full appbuild, ordinær eigarsesjon og mobilregresjon står att.
 
 ## Modell 0.1.0
 Brukar dokumentert individuell treningshistorikk, repetert rørslemønstereksponering og separate fysiologiske signal. Observasjonsvindauge fire kalenderdagar samanlikna med dei føregåande 24; minimum 14 baseline-dagar, tre nylege dagar, siste måling i dag/i går. Robust median/MAD og konservativt minimumsavvik er provisoriske ingeniørreglar, ikkje validerte kliniske grenser. Ingen automatisk friskmelding, skadeprediksjon eller prosent for vevsrestitusjon. Subjektive symptom har prioritet. Manglande eller utdaterte data vert aldri gjort om til normalverdiar. Ingen automatisk endring av WOD.
@@ -22,7 +22,10 @@ Garmin-data vert henta manuelt i dagens pilot og berre halde i minnet til framsi
 - Ingen modell for sene/brusk/ledd- eller nevromuskulær restitusjon er ferdig; eksponering er ikkje måling av vev.
 
 ## Neste
-1. Eigaren verifiserer live Garmin status og normaliserte data utan å eksponere nøkkel eller helsedata. Kartlegg Activity API, personleg scope og duplikat mot GG.
+1. Verifiser eigar/origin og aktiver det eksplisitte helseflagget etter eigarsamtykke; test ordinær autentisert eigarsesjon. Kartlegg Activity API, personleg scope og duplikat mot GG. Live-lesing av aktivitet og fem kjernemålingar er stadfesta utan å lagre helsedata.
 2. Full kandidatbuild, browser og sikkerheits-/rolletest; sjekk samtykke før automatisk Garmin-datahenting/persistens. Ingen produksjonsmigrering utan backup, replay og eksplisitt godkjenning.
 3. Utvid fysiologiske øvingsprofilar med dokumentert dosering og mekanisk eksponering, deretter historisk tilvenning og individuelle belastningstrendar. Valider både falskt positive/negative scenario og datadekning; ikkje bruk resultata som medisinsk diagnostikk.
 4. Integrer planlagt WOD og PT berre med godkjend samtykke, bygg eige kompakt vindauge og test begge brukarmodusane. Full regresjon og eigargodkjend release etter KLARHEIT.
+
+## Garmin adapter – live kontrakt 2026-12-21
+Garmin sine noverande payloadar bruker `hrvSummaries`, `data[].heartRate.restingValue`, `data[].stress.avgLevel` og eit eige dagleg steg-endepunkt. Implementert med kompatibel eldre struktur, ingen interpolering og uavhengig feilhandtering. Den oppdaterte lesaren vart verifisert med verkeleg API; diagnostikkfunksjonen vart deretter lukka att (HTTP 410). Ingen persondata, faktisk dekningsgrad per person eller nøkkel er lagra her. Helseflagget er separat og ikkje omgått.

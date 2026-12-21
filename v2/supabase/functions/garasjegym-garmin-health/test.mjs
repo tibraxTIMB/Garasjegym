@@ -45,3 +45,23 @@ test('owner status works while disabled without reading Garmin',async()=>{
  assert.equal(r.status,200);assert.equal((await r.json()).status,'disabled');
 });
 test('status denies non-owner',async()=>assert.equal((await handle(req({authorization:'Bearer '+'y'.repeat(24)},origin,'?status=1'))).status,403));
+
+test('current Garmin response envelopes and nested metrics (synthetic values)',()=>{
+ const r=normalizeHealth({hrvSummaries:[{calendarDate:date,lastNightAvg:44,weeklyAvg:46}]},{data:[{calendarDate:date,heartRate:{restingValue:56},stress:{avgLevel:26}}]},[{calendarDate:date,sleepTimeSeconds:25000}],...range,[{calendarDate:date,totalSteps:7000}]);
+ assert.deepEqual(r,[{date,hrvMs:44,restingBpm:56,stress:26,steps:7000,sleepSeconds:25000}]);
+});
+test('outer envelope supported; invalid or missing duplicate values never erase valid data',()=>{
+ const r=normalizeHealth({hrvSummaries:[{calendarDate:date,lastNightAvg:41},{calendarDate:date,lastNightAvg:null}]},{data:[{calendarDate:date,heartRate:{restingValue:51},stress:{avgLevel:0}},{calendarDate:date,heartRate:{restingValue:-1}}]},[{calendarDate:date,sleepTimeSeconds:23400}],...range,{data:[{calendarDate:date,totalSteps:0},{calendarDate:date,totalSteps:'unverified'}]});
+ assert.deepEqual(r,[{date,hrvMs:41,restingBpm:51,stress:0,steps:0,sleepSeconds:23400}])
+});
+test('step endpoint separate and failure does not spoil health metrics',async()=>{
+ const calls=[];
+ const reader=createReader({apiKey:'fake',fetcher:async(u)=>{
+   calls.push(u);
+   if(u.includes('personal-api-key/token'))return new Response('a.b.c');
+   if(u.includes('/hrv-service/'))return Response.json({hrvSummaries:[{calendarDate:date,lastNightAvg:42}]});
+   if(u.includes('/stats/steps/'))return new Response('',{status:503});
+   return Response.json([]);
+ }});
+ const out=await reader(...range);assert.equal(out.days[0].hrvMs,42);assert.equal(out.days[0].steps,null);assert.equal(out.sources.steps,'unavailable');assert.ok(calls.some(u=>u.includes('/stats/steps/daily/')));
+});
