@@ -1,7 +1,8 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {HeartPulse,ChevronDown,RefreshCw} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
-import {daysBefore,osloDay,recentMetric,recoveryAdvice} from '../lib/lifePerformance.js'
+import {daysBefore,osloDay,recentMetric} from '../lib/lifePerformance.js'
+import {recoveryIntelligence} from '../lib/recoveryIntelligence.js'
 import RecoveryExposure from './RecoveryExposure.jsx'
 import RecoveryDose from './RecoveryDose.jsx'
 import RecoveryWeek from './RecoveryWeek.jsx'
@@ -30,7 +31,7 @@ async function callHealth(memberId,params,signal){
  return res.json()
 }
 
-export default function LifePerformance({memberId}){
+export default function LifePerformance({memberId,refreshToken=0}){
  const today=osloDay()
  const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
  const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
@@ -40,36 +41,46 @@ export default function LifePerformance({memberId}){
  useEffect(()=>{
   if(!open||!memberId)return
   const ctrl=new AbortController()
-  setLink('loading');setLogs(null);setHistoryPartial(false)
+  setLink('loading')
   callHealth(memberId,{status:'1'},ctrl.signal).then(r=>{if(!ctrl.signal.aborted)setLink(r.status)}).catch(()=>{if(!ctrl.signal.aborted)setLink('unavailable')})
-  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
   return()=>ctrl.abort()
  },[open,memberId,today])
+ useEffect(()=>{
+  if(!memberId)return
+  const ctrl=new AbortController()
+  setLogs(null);setHistoryPartial(false)
+  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
+  return()=>ctrl.abort()
+ },[memberId,today,refreshToken])
  async function refresh(){
   if(busy||link!=='configured')return
   const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setBusy(true)
   try{
    const r=await callHealth(memberId,{start:daysBefore(today,27),end:today},ctrl.signal)
    if(ctrl.signal.aborted)return
-   if(r.status==='read-only')setMetricsResult(r)
+   if(r.status==='read-only')setMetricsResult({...r,fetchedDay:today})
    else setMetricsResult({error:r.status})
   }catch{if(!ctrl.signal.aborted)setMetricsResult({error:'unavailable'})}
   finally{if(!ctrl.signal.aborted)setBusy(false)}
  }
  const current=checkin.date===today?checkin:{date:today}
- const advice=recoveryAdvice({checkin:current,logs,today})
+ const advice=useMemo(()=>recoveryIntelligence({today,checkin,history:logs===null?null:{logs,partial:historyPartial},health:metricsResult}),[today,checkin,logs,historyPartial,metricsResult])
  const setChoice=(field,value)=>setCheckin({...current,[field]:value})
  if(!memberId)return null
  return <section className="gg-life" aria-label="Helse og restitusjon">
-  <button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setMetricsResult(null)}setOpen(v=>!v)}}>
+  <button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false)}setOpen(v=>!v)}}>
    <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{advice.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
   </button>
   {open&&<div className="gg-life-body">
    <div className="gg-life-advice" data-level={advice.level}><strong>{advice.label}</strong><p>{advice.reason}</p></div>
    <div className="gg-life-checkin"><h4>Dagsform</h4>
     {choices.map(([field,label,options])=><fieldset key={field}><legend>{label}</legend><div className="gg-life-choices">{options.map(([value,text])=><button key={String(value)} type="button" aria-pressed={current[field]===value} onClick={()=>setChoice(field,value)}>{text}</button>)}</div></fieldset>)}
-    <small>Innsjekken blir berre halden i minnet medan panelet er i bruk. Han blir ikkje lagra eller delt med PT.</small>
+    <small>Innsjekken blir berre halden i minnet medan framsida er open. Han blir ikkje lagra eller delt med PT.</small>
    </div>
+   <details className="gg-life-dose"><summary>Grunnlag for vurderinga</summary>
+    <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Endra':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
+    <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
+   </details>
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>

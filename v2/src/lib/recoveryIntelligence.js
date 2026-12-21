@@ -1,0 +1,63 @@
+// Experimental decision support. No clinical thresholds or tissue recovery scores.
+import {daysBefore,recoveryAdvice} from './lifePerformance.js'
+import {recoveryExposure} from './recoveryExposure.js'
+import {recoveryDose} from './recoveryDose.js'
+
+export const RECOVERY_MODEL_VERSION='0.1.0'
+const config={
+ hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
+ restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},
+ stress:{label:'Stress',direction:1,min:0,max:100,floor:5,source:'summary'},
+ sleepSeconds:{label:'Søvn',direction:-1,min:0,max:86400,floor:1800,source:'sleep'}
+}
+const median=xs=>{const s=[...xs].sort((a,b)=>a-b),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+// 24 preceding days, separate 4-day observation window. Each calendar day
+// contributes once. Conflicting duplicates are discarded, not averaged.
+export function personalSignal(rows,key,today){
+ const c=config[key]
+ if(!c||!validDate(today))return null
+ const byDate=new Map()
+ for(const row of Array.isArray(rows)?rows:[]){
+  const d=row?.date,v=row?.[key]
+  if(!validDate(d)||d<daysBefore(today,27)||d>today||!Number.isFinite(v)||v<c.min||v>c.max)continue
+  if(!byDate.has(d))byDate.set(d,v)
+  else if(byDate.get(d)!==v)byDate.set(d,null)
+ }
+ const values=[...byDate.entries()].filter(([,v])=>v!==null).sort(([a],[b])=>a.localeCompare(b))
+ const base=values.filter(([d])=>d<daysBefore(today,3)).map(([,v])=>v)
+ const current=values.filter(([d])=>d>=daysBefore(today,3))
+ const result={key,label:c.label,baselineDays:base.length,recentDays:current.length,lastDate:current.at(-1)?.[0]??null,baseline:null,recent:null,status:'insufficient'}
+ if(base.length<14||current.length<3||result.lastDate<daysBefore(today,1))return result
+ const centre=median(base),recent=median(current.map(([,v])=>v)),mad=median(base.map(v=>Math.abs(v-centre)))
+ // Conservative, provisional engineering thresholds: not physiological norms.
+ const threshold=Math.max(c.floor,2.5*1.4826*mad)
+ const beyond=current.filter(([,v])=>c.direction*(v-centre)>=threshold).length
+ return {...result,baseline:centre,recent,status:beyond>=3&&c.direction*(recent-centre)>=threshold?'changed':'no-persistent-change'}
+}
+export function recoveryIntelligence({today,checkin,history=null,health=null}={}){
+ const valid=validDate(today)
+ if(!valid)return {version:RECOVERY_MODEL_VERSION,level:'unknown',label:'Avgrensa datagrunnlag',reason:'Dato manglar.',signals:[],local:[],quality:{history:'missing',garmin:'missing'}}
+ const logs=Array.isArray(history?.logs)?history.logs:null
+ const exposure=recoveryExposure(logs,{today,partial:history?.partial===true})
+ const dose=recoveryDose(logs,{today,partial:history?.partial===true})
+ const local=exposure.status==='available'?exposure.patterns.filter(p=>p.days3>=2&&p.days7>=3):[]
+ // Never use data fetched on a previous calendar day or sources known to have failed.
+ // The caller passes fetch date derived using the authenticated user's calendar.
+ const verified=health?.fetchedDay===today&&health?.status==='read-only'&&Array.isArray(health.days)
+ const signals=Object.keys(config).map(key=>personalSignal(verified&&health.sources?.[config[key].source]==='available'?health.days:[],key,today))
+ const changed=signals.filter(s=>s.status==='changed')
+ const usable=signals.filter(s=>s.status!=='insufficient')
+ const quality={history:logs===null?'missing':exposure.partial?'partial':'available',garmin:usable.length===0?'missing':usable.length<signals.length?'partial':'available'}
+ const own=recoveryAdvice({checkin,logs,today})
+ const info={version:RECOVERY_MODEL_VERSION,signals,local,quality,effortDifference:dose.effortDifference??null}
+ // Subjective symptoms override sensor and history guidance. Missing check-in
+ // never implies the user feels well. No score or claim a tissue is recovered.
+ if(['rest','adapt','light'].includes(own.level))return {...info,...own}
+ if(local.length&&changed.length)return {...info,level:'review',label:'Vurder ei lettare økt',reason:'Gjenteken øvingseksponering ('+local.map(x=>x.label).join(', ')+') og endra '+changed.map(x=>x.label).join(', ')+'. Vurder variasjon og dagsform.'}
+ if(changed.length)return {...info,level:'review',label:'Følg med på dagsforma',reason:changed.map(x=>x.label).join(', ')+' har endra seg over fleire dagar mot ditt eige normalnivå. Årsaka er ikkje kjend.'}
+ if(local.length)return {...info,level:'review',label:'Vurder lokal belastning',reason:'Gjenteken eksponering: '+local.map(x=>x.label).join(', ')+'. Dette er ikkje målt vevsrestitusjon.'}
+ if(own.level==='unknown'||own.label==='Vurder ei lettare økt')return {...info,...own}
+ if(quality.history!=='available'||quality.garmin!=='available')return {...info,level:'review',label:'Avgrensa datagrunnlag',reason:'Trenings- eller Garmin-data er ufullstendige. Manglande signal er ikkje teikn på full restitusjon.'}
+ return {...info,...own}
+}
