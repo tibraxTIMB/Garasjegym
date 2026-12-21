@@ -4,6 +4,8 @@ import {supabase} from '../lib/supabase.js'
 import {daysBefore,osloDay,recentMetric,recoveryAdvice} from '../lib/lifePerformance.js'
 import RecoveryExposure from './RecoveryExposure.jsx'
 import RecoveryDose from './RecoveryDose.jsx'
+import RecoveryWeek from './RecoveryWeek.jsx'
+import {newWeek,mondayOf} from '../lib/recoveryWeek.js'
 import {readRecoveryHistory} from '../lib/recoveryHistory.js'
 import './life-performance.css'
 
@@ -31,8 +33,10 @@ async function callHealth(memberId,params,signal){
 export default function LifePerformance({memberId}){
  const today=osloDay()
  const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
+ const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
+ const week=weekDraft.start===mondayOf(today)?weekDraft:newWeek(today)
  const pending=useRef(null)
- useEffect(()=>{setOpen(false);setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});return()=>pending.current?.abort()},[memberId])
+ useEffect(()=>{setOpen(false);setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
  useEffect(()=>{
   if(!open||!memberId)return
   const ctrl=new AbortController()
@@ -66,6 +70,7 @@ export default function LifePerformance({memberId}){
     {choices.map(([field,label,options])=><fieldset key={field}><legend>{label}</legend><div className="gg-life-choices">{options.map(([value,text])=><button key={String(value)} type="button" aria-pressed={current[field]===value} onClick={()=>setChoice(field,value)}>{text}</button>)}</div></fieldset>)}
     <small>Innsjekken blir berre halden i minnet medan panelet er i bruk. Han blir ikkje lagra eller delt med PT.</small>
    </div>
+   <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
