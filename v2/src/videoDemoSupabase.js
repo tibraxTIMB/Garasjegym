@@ -1,5 +1,6 @@
 // Video recording only. Resolved through vite.video-demo.config.js and never
 // imported by the production app. No requests to Supabase are made here.
+import {daysBefore,osloDay} from './lib/lifePerformance.js'
 import {qualityRowConfig,pairedEmomConfig,teamChipperConfig} from './lib/samspel.js'
 import {buildZuendung} from './lib/zuendung.js'
 import {warmupLibraryPayload} from './lib/warmupLibrary49.js'
@@ -91,7 +92,7 @@ function rowsFor(table) {
     case 'pt_programs': return memberCalendarAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderplan',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'sequence'}]:scheduleAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Kalenderprøve',status:'active',weeks:6,start_date:scheduleStart(),archived_at:null,flow_unlock_mode:'open'}]:scenario()==='audit-folders'?[{id:'folder-plan',title:'Introkurs',archived_at:null},{id:'empty-plan',title:'Ny treningsplan',archived_at:null}]:isAudit()?[{id:'audit-plan',client_id:'demo-member',title:'Introkurs med eit ekstra langt programnamn',description:'Seks veker med styrke og teknikk.',status:'active',weeks:6,archived_at:null,flow_unlock_mode:'sequence'}]:[]
     case 'pt_wod_assignments': return memberCalendarAudit()?[calendarAssignment()]:scheduleAudit()?scheduleAssignments:scenario()==='audit-pt-plan'?[{id:'audit-assignment',member_id:'demo-member',wod_id:'demo-wod',status:'completed',completed_at:'2026-11-23T19:00:00Z',workout_log_id:'audit-log',wods:{id:'demo-wod',name:'Mancave Paincave med eit ekstra langt namn'}}]:[]
     case 'pt_program_sessions': return memberCalendarAudit()?calendarPlanRows():scheduleAudit()?scheduleRows:scenario()==='audit-folders'?[{program_id:'folder-plan',wod_id:'folder-wod-2',sequence_no:2,archived_at:null},{program_id:'folder-plan',wod_id:'folder-wod-1',sequence_no:1,archived_at:null}]:isAudit()?[1,2,3,4,5,6].map(n=>({id:'audit-session-'+n,program_id:'audit-plan',sequence_no:n,week_no:n,day_no:1,title:'Økt '+n+' – Alternating Dumbbell Push Jerk og grunnrørsler',status:'planned',session_kind:'training',estimated_minutes:35,focus_area:'Teknikk og styrke',coach_note:'Lett belastning.',wod_id:'demo-wod',archived_at:null,flow_requires_approval:true,flow_approved:false,flow_override:false})):[]
-    case 'workout_logs': return scenario()==='audit-folders'?[{member_id:'demo-member',source_wod_id:'folder-wod-1',workout_date:'2026-11-24',created_at:'2026-11-24T12:00:00Z'},{member_id:'demo-member',source_wod_id:'demo-wod',workout_date:'2026-11-25',created_at:'2026-11-25T12:00:00Z'},{member_id:'other',source_wod_id:'folder-wod-2',workout_date:'2026-11-25',created_at:'2026-11-25T13:00:00Z'}]:[]
+    case 'workout_logs': return scenario()==='audit-life'?[['Bench Press',0],['Row',1],['Back Squat',2]].map(([exercise_name,offset])=>({id:'audit-life-'+offset,member_id:'demo-member',workout_date:daysBefore(osloDay(),offset),result_data:{},workout_exercises:[{exercise_name,workout_sets:[{reps:5,load_kg:20}]}]})):scenario()==='audit-folders'?[{member_id:'demo-member',source_wod_id:'folder-wod-1',workout_date:'2026-11-24',created_at:'2026-11-24T12:00:00Z'},{member_id:'demo-member',source_wod_id:'demo-wod',workout_date:'2026-11-25',created_at:'2026-11-25T12:00:00Z'},{member_id:'other',source_wod_id:'folder-wod-2',workout_date:'2026-11-25',created_at:'2026-11-25T13:00:00Z'}]:[]
     case 'exercises': return scenario()==='audit-direct-edit'?[...auditCatalogue,...auditDirectEditWod().timer_settings.workout_schema.items.map(i=>({id:i.exercise_id,name:i.exercise_name,category:i.category,equipment:i.equipment,is_active:true}))]:['audit-admin','audit-frontdienst','audit-builder-warmup'].includes(scenario())?auditCatalogue:[]
     case 'personal_records': case 'class_live_sessions': return []
     default: return []
@@ -116,6 +117,7 @@ function query(table) {
     contains() { return self },
     order() { return self },
     limit() { return self },
+    abortSignal() { return self },
     insert(value) { operation='insert'; input=value; return self },
     update(value) { operation='update'; input=value; return self },
     delete() { operation='delete'; return self },
@@ -322,7 +324,7 @@ export const supabase = {
   },
   auth: {
     getUser: async () => ({data:{user:{id:currentDemoId(),email:'demo@example.invalid'}},error:null}),
-    getSession: async () => ({data:{session:null},error:null}),
+    getSession: async () => ({data:{session:scenario()==='audit-life'?{user:{id:currentDemoId()},access_token:'synthetic-audit-owner-token'}:null},error:null}),
     onAuthStateChange: () => ({data:{subscription:{unsubscribe(){}}}}),
     signOut: async () => ({error:null}),
   },

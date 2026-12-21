@@ -1,0 +1,105 @@
+"""Actual customer home/recovery components with isolated synthetic health data.
+Never contact a real backend or store any real health metrics."""
+from datetime import date, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit, parse_qs
+from playwright.sync_api import expect, sync_playwright
+
+BASE='http://127.0.0.1:4173'
+OUT=Path('ui-audit-results')
+OUT.mkdir(exist_ok=True)
+API='/functions/v1/garasjegym-garmin-health'
+
+def context(browser,width,height,deny=False):
+    ctx=browser.new_context(viewport={'width':width,'height':height},
+        has_touch=True,is_mobile=width<600,locale='nn-NO',timezone_id='Europe/Oslo')
+    calls=[]
+    def dispatch(route):
+        req=route.request
+        u=urlsplit(req.url)
+        if not req.url.startswith(BASE+'/'):
+            return route.abort()
+        if u.path!=API:
+            return route.continue_()
+        assert req.method=='POST'
+        assert req.headers.get('authorization')=='Bearer synthetic-audit-owner-token'
+        assert req.headers.get('apikey')=='sb_publishable_synthetic_fixture_only'
+        q=parse_qs(u.query)
+        if 'status' in q:
+            calls.append('status')
+            return route.fulfill(status=403 if deny else 200,
+                json={'status':'forbidden' if deny else 'configured','mode':'read-only'})
+        assert not deny, 'No data request from unauthorized user'
+        start=date.fromisoformat(q['start'][0]);end=date.fromisoformat(q['end'][0])
+        assert (end-start).days==27
+        calls.append('read')
+        days=[{'date':(end-timedelta(days=i)).isoformat(),'hrvMs':44,'restingBpm':56,
+               'stress':25,'sleepSeconds':25200,'steps':6000} for i in range(28)]
+        activities=[{'date':(end-timedelta(days=i)).isoformat(),'kind':kind,'durationSeconds':1800,
+                     'distanceMeters':3000,'averageBpm':125} for i,kind in [(0,'rowing'),(3,'running'),(4,'cycling')]]
+        return route.fulfill(status=200,json={'status':'read-only','syncedAt':end.isoformat()+'T12:00:00Z',
+            'days':days,'activities':activities,'sources':{k:'available' for k in ['hrv','summary','steps','sleep','activities']}})
+    ctx.route('**/*',dispatch)
+    p=ctx.new_page()
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(BASE+'/ui-audit.html?scenario=audit-life&screen=customer-home')
+    return ctx,p,calls,errors
+
+def fits(page):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), 'Horizontal overflow in customer home'
+
+def check_mode(page,calls,expected_mode):
+    home=page.locator('.gg-home-zones')
+    expect(home).to_have_attribute('data-simple',expected_mode)
+    panel=home.locator('.gg-life')
+    toggle=panel.locator('.gg-life-toggle')
+    expect(toggle).to_have_attribute('aria-expanded','false')
+    expect(panel.locator('.gg-life-body')).to_have_count(0)
+    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
+    expect(home.get_by_role('button',name='Gruppetimar',exact=True)).to_be_visible()
+    before=len(calls)
+    fits(page)
+    with page.expect_response(lambda r: API in r.url and 'status=1' in r.url):
+        toggle.click()
+    expect(toggle).to_have_attribute('aria-expanded','true')
+    expect(panel.get_by_role('button',name='Hent data')).to_be_visible()
+    assert calls[before:]==['status'],calls
+    with page.expect_response(lambda r: API in r.url and 'start=' in r.url):
+        panel.get_by_role('button',name='Hent data').click()
+    expect(panel.get_by_text('44 ms',exact=True)).to_be_visible()
+    assert calls[before:]==['status','read'],calls
+    panel.get_by_text('Grunnlag for vurderinga',exact=True).click()
+    expect(panel.get_by_text('Registrerte treningsdagar siste veke: 5 av 7 (Garmin + GarasjeGym)',exact=True)).to_be_visible()
+    expect(panel.get_by_text('Garmin på 2 dagar utan GG-logg; 1 dagar med GG-logg.',exact=True)).to_be_visible()
+    fits(page)
+    panel.get_by_role('group',name='Smerter eller ubehag').get_by_role('button',name='Ja',exact=True).click()
+    expect(panel.locator('.gg-life-advice')).to_have_attribute('data-level','adapt')
+    # Close and immediately regain the existing training path.
+    toggle.click()
+    expect(panel.locator('.gg-life-body')).to_have_count(0)
+    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
+    fits(page)
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch()
+    for width,height in [(360,800),(430,932),(820,1180)]:
+        ctx,p,calls,errors=context(browser,width,height)
+        expect(p.locator('.gg-home-zones')).to_have_attribute('data-simple','yes')
+        assert calls==[], 'Garmin must not poll on startup'
+        check_mode(p,calls,'yes')
+        p.locator('.gg-home-zones').get_by_role('button',name='Avansert vising',exact=False).click()
+        check_mode(p,calls,'no')
+        assert not errors,errors
+        p.screenshot(path=str(OUT/f'recovery-home-{width}.png'),full_page=True)
+        ctx.close()
+    ctx,p,calls,errors=context(browser,390,844,deny=True)
+    panel=p.locator('.gg-life')
+    panel.locator('.gg-life-toggle').click()
+    expect(panel.get_by_text('Garmin er ikkje kopla til denne kontoen.',exact=True)).to_be_visible()
+    expect(panel.get_by_role('button',name='Hent data')).to_have_count(0)
+    assert calls==['status'],calls
+    assert not errors,errors
+    ctx.close()
+    browser.close()
+print('Life Performance: 3 viewport sizes × 2 customer modes, owner flow and denied access; synthetic browser tests passed.')

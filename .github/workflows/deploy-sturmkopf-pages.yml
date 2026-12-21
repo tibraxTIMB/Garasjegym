@@ -124,11 +124,14 @@ jobs:
         if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
         working-directory: v2
         run: |
+          export VITE_SUPABASE_URL=http://127.0.0.1:4173
+          export VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic_fixture_only
           npm run help:demo > /tmp/gg-ui-audit-vite.log 2>&1 &
           PID=$!
           trap 'kill "$PID" || true' EXIT
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
           python scripts/responsive-audit.py
+          python scripts/life-performance-browser-test.py
       - name: Install production renderer for isolated release browser verification
         if: ${{ steps.release_gate.outputs.approved == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_production == true) }}
         working-directory: v2
@@ -183,7 +186,15 @@ jobs:
           grep -iq '^access-control-allow-origin: https://tibraxtimb.github.io' /tmp/watch-cors.txt
           status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://untrusted.invalid' "$url/member")"
           test "$status" = 403
-          echo 'Hosted pilot authentication boundary and CORS passed'
+          health='https://izwzwvlexqxqewzijhhd.supabase.co/functions/v1/garasjegym-garmin-health?status=1'
+          status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X POST -H "Origin: $origin" "$health")"
+          test "$status" = 401
+          status="$(curl -sS --max-time 30 -D /tmp/health-cors.txt -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $origin" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization, apikey' "$health")"
+          test "$status" = 204
+          grep -iq '^access-control-allow-origin: https://tibraxtimb.github.io' /tmp/health-cors.txt
+          status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -X OPTIONS -H 'Origin: https://untrusted.invalid' "$health")"
+          test "$status" = 403
+          echo 'Hosted watch and health pilot authentication boundary and CORS passed' 
       - name: DUALWERK pilot regression
         run: node --test v2/scripts/dualwerk-pilot-*.test.mjs
       - name: Build mobile web app
