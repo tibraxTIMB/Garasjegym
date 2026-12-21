@@ -1,0 +1,111 @@
+import {useEffect,useMemo,useRef,useState} from 'react'
+import {HeartPulse,ChevronDown,RefreshCw} from 'lucide-react'
+import {supabase} from '../lib/supabase.js'
+import {daysBefore,osloDay,recentMetric} from '../lib/lifePerformance.js'
+import {recoveryIntelligence} from '../lib/recoveryIntelligence.js'
+import RecoveryExposure from './RecoveryExposure.jsx'
+import RecoveryDose from './RecoveryDose.jsx'
+import RecoveryWeek from './RecoveryWeek.jsx'
+import {newWeek,mondayOf} from '../lib/recoveryWeek.js'
+import {readRecoveryHistory} from '../lib/recoveryHistory.js'
+import './life-performance.css'
+
+const choices=[
+ ['energy','Overskot',[['low','Lågt'],['normal','Normalt'],['high','Godt']]],
+ ['sleep','Søvn',[['poor','Dårleg'],['normal','Greitt'],['good','God']]],
+ ['pain','Smerter eller ubehag',[[false,'Nei'],[true,'Ja']]],
+ ['sick','Sjukdomskjensle',[[false,'Nei'],[true,'Ja']]]
+]
+const metrics=[['hrvMs','Nattleg HRV','ms'],['restingBpm','Kvilepuls','bpm'],['stress','Stress',''],['sleepSeconds','Søvn',''],['steps','Steg','']]
+function metricText(key,v,unit){if(v==null)return '—';if(key==='sleepSeconds')return Math.floor(v/3600)+'t '+Math.floor(v%3600/60)+'m';return Math.round(v)+(unit?' '+unit:'')}
+async function callHealth(memberId,params,signal){
+ if(!supabase)return {status:'unavailable'}
+ const {data:{session}}=await supabase.auth.getSession()
+ if(!session||session.user.id!==memberId)return {status:'unavailable'}
+ const base=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY
+ if(!base||!key)return {status:'unavailable'}
+ const res=await fetch(base+'/functions/v1/garasjegym-garmin-health?'+new URLSearchParams(params),{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:key},cache:'no-store',signal})
+ if(res.status===403)return {status:'not-owner'}
+ if(res.status===429)return {status:'try-later'}
+ if(!res.ok)return {status:res.status===503?'unavailable':'error'}
+ return res.json()
+}
+
+export default function LifePerformance({memberId,refreshToken=0}){
+ const today=osloDay()
+ const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
+ const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
+ const week=weekDraft.start===mondayOf(today)?weekDraft:newWeek(today)
+ const pending=useRef(null)
+ useEffect(()=>{setOpen(false);setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
+ useEffect(()=>{
+  if(!open||!memberId)return
+  const ctrl=new AbortController()
+  setLink('loading')
+  callHealth(memberId,{status:'1'},ctrl.signal).then(r=>{if(!ctrl.signal.aborted)setLink(r.status)}).catch(()=>{if(!ctrl.signal.aborted)setLink('unavailable')})
+  return()=>ctrl.abort()
+ },[open,memberId,today])
+ useEffect(()=>{
+  if(!memberId)return
+  const ctrl=new AbortController()
+  setLogs(null);setHistoryPartial(false)
+  readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal,days:28}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
+  return()=>ctrl.abort()
+ },[memberId,today,refreshToken])
+ async function refresh(){
+  if(busy||link!=='configured')return
+  const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setBusy(true)
+  try{
+   const r=await callHealth(memberId,{start:daysBefore(today,27),end:today},ctrl.signal)
+   if(ctrl.signal.aborted)return
+   if(r.status==='read-only')setMetricsResult({...r,fetchedDay:today})
+   else setMetricsResult({error:r.status})
+  }catch{if(!ctrl.signal.aborted)setMetricsResult({error:'unavailable'})}
+  finally{if(!ctrl.signal.aborted)setBusy(false)}
+ }
+ const current=checkin.date===today?checkin:{date:today}
+ const advice=useMemo(()=>recoveryIntelligence({today,checkin,history:logs===null?null:{logs,partial:historyPartial},health:metricsResult}),[today,checkin,logs,historyPartial,metricsResult])
+ const setChoice=(field,value)=>setCheckin({...current,[field]:value})
+ if(!memberId)return null
+ return <section className="gg-life" aria-label="Helse og restitusjon">
+  <button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false)}setOpen(v=>!v)}}>
+   <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{advice.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
+  </button>
+  {open&&<div className="gg-life-body">
+   <div className="gg-life-advice" data-level={advice.level}><strong>{advice.label}</strong><p>{advice.reason}</p></div>
+   <div className="gg-life-checkin"><h4>Dagsform</h4>
+    {choices.map(([field,label,options])=><fieldset key={field}><legend>{label}</legend><div className="gg-life-choices">{options.map(([value,text])=><button key={String(value)} type="button" aria-pressed={current[field]===value} onClick={()=>setChoice(field,value)}>{text}</button>)}</div></fieldset>)}
+    <small>Innsjekken blir berre halden i minnet medan framsida er open. Han blir ikkje lagra eller delt med PT.</small>
+   </div>
+   <details className="gg-life-dose"><summary>Grunnlag for vurderinga</summary>
+    <div className="gg-life-grid">{advice.signals.map(s=><div key={s.key} className="gg-life-metric"><small>{s.label}</small><strong>{s.status==='changed'?'Endra':s.status==='no-persistent-change'?'Ingen vedvarande endring':'For lite data'}</strong><small>{s.baselineDays} dagar normalnivå · {s.recentDays}/4 nylege dagar</small></div>)}</div>
+    {advice.exerciseTrend?.status==='available'&&<div className="gg-life-metric"><strong>Øvingsvolum mot eigen historikk</strong>
+     {advice.exerciseTrend.higher.length?advice.exerciseTrend.higher.slice(0,3).map(t=>{const m=t.kg||t.reps,unit=t.kg?'kg × reps':'reps';return <small key={t.key}>{t.name}: {Math.round(m.value)} mot {Math.round(m.reference)} {unit} (median, {t.baselineDays} tidlegare treningsdagar)</small>}):<small>Ingen tydeleg auke i dei samanliknbare øvingane.</small>}
+     <small>Siste registrerte øvingsdag mot dag 8–28. Registrert volum, ikkje fysiologisk belastning.</small>
+    </div>}
+    {advice.mechanical?.profiles.length>0&&<div className="gg-life-metric"><strong>Rørsleeksponering</strong>
+     {advice.mechanical.profiles.slice(0,3).map(t=><small key={t.key}>{t.label}: {t.days7} av siste 7 dagar{t.baseline!==null?' · '+t.baseline+' dagar typisk i førre 3 veker':''}{t.aboveUsual?' · fleire registrerte dagar enn vanleg':''}</small>)}
+     <small>Berre klassifiserte, registrerte øvingar; ikkje mål på kraft, sener, ledd eller restitusjon.{advice.mechanical.status!=='available'?' Avgrensa samanlikningsgrunnlag.':''}</small>
+    </div>}
+    {advice.activity?.status&&advice.activity.status!=='unavailable'&&<div className="gg-life-metric"><strong>Samla treningsfrekvens</strong>
+     <small>{advice.activity.combinedDays!==null?('Registrerte treningsdagar siste veke: '+advice.activity.combinedDays+' av 7 (Garmin + GarasjeGym)'):'Garmin: '+advice.activity.garminDays+' registrerte treningsdagar siste veke'}</small>
+     {advice.activity.garminOnlyDays!==null&&<small>Garmin på {advice.activity.garminOnlyDays} dagar utan GG-logg; {advice.activity.overlapDays} dagar med GG-logg.</small>}
+     {advice.activity.impactDays>0&&<small>Løp / hopp: {advice.activity.impactDays} registrerte dagar frå begge kjelder, ikkje tal på økter.</small>}
+     {advice.activity.groups.slice(0,3).map(g=><small key={g.kind}>{g.label} · {Math.round(g.seconds/60)} min på Garmin</small>)}
+     <small>Same kalenderdag tel ein gong. Ingen automatisk øktsamanfletting eller summering av treningsminutt på tvers av kjelder.{advice.activity.status==='partial'||!advice.activity.historyComplete?' Ufullstendig datagrunnlag.':''}</small>
+    </div>}
+    <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
+   </details>
+   <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={advice}/>
+   <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
+   <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
+   <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
+    {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>Hent data når du ønskjer. Ingen automatisk synkronisering enno.</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
+     <div className="gg-life-grid">{metrics.map(([key,label,unit])=>{const m=recentMetric(metricsResult.days||[],key,today);return <div key={key} className="gg-life-metric"><small>{label}</small><strong>{metricText(key,m.latest,unit)}</strong><small>{m.date?'Målt '+m.date:'Ingen data siste 7 dagar'}</small>{m.difference!==null&&<small>{m.difference>0?'+':''}{key==='sleepSeconds'?Math.round(m.difference/60)+' min':Math.round(m.difference)+' '+unit} vs. førre 7 dagar</small>}</div>})}</div>
+     <small>Trendar er ikkje eit mål på om kroppen er ferdig restituert. {Object.values(metricsResult.sources||{}).some(s=>s==='unavailable'||s==='partial')?'Nokre datakjelder var ikkje tilgjengelege. ':''}Henta {new Date(metricsResult.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}.</small>
+    </>}
+   </div>
+   <p className="gg-life-note">Ved vedvarande utmatting, sjukdomskjensle eller smerter bør du få ei fagleg vurdering.</p>
+  </div>}
+ </section>
+}

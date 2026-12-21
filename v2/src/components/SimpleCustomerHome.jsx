@@ -1,3 +1,4 @@
+import LifePerformance from './LifePerformance.jsx'
 import {lazy,Suspense,cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {metricsTimeLabel} from '../lib/trainingActivity.js'
@@ -145,6 +146,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     <ImpulsButton key={memberId} onUse={onImpuls}/>
     {tile('Fri trening',Play,onFree)}
    </nav>
+   <LifePerformance key={memberId} memberId={memberId} refreshToken={refreshToken}/>
    {personalTools}
    <nav className="gg-direct gg-edel-tools" aria-label="Treningsval">
     {tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}

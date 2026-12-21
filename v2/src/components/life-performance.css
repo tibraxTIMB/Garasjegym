@@ -1,0 +1,21 @@
+.gg-life{border:1px solid var(--line,#33414a);border-radius:13px;min-width:0;color:inherit;background:var(--panel,#1b222c);margin:7px 0}
+.gg-life-toggle{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 13px;border:0;border-radius:13px;background:transparent;color:inherit;min-height:50px}
+.gg-life-toggle>svg:first-child{color:#78bd97;flex-shrink:0}.gg-life-toggle>svg:last-child{margin-left:auto}.gg-life-toggle[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.gg-life-toggle span{display:grid;gap:2px}.gg-life-toggle strong{font-size:.94rem}.gg-life small{font-size:.75rem;color:var(--muted,#aab4c0);line-height:1.4}.gg-life-body{display:grid;gap:13px;padding:0 13px 13px}
+.gg-life-advice{border-left:3px solid #78bd97;background:#78bd9710;border-radius:6px;padding:9px 12px}.gg-life-advice[data-level=rest],.gg-life-advice[data-level=adapt]{border-color:#d6a565;background:#d6a56512}
+.gg-life p{font-size:.8rem;margin:4px 0;line-height:1.45}.gg-life h4{font-size:.9rem;margin:0 0 5px}.gg-life fieldset{border:none;margin:0 0 8px;padding:0}.gg-life legend{font-size:.79rem;margin-bottom:4px}
+.gg-life-choices{display:flex;gap:5px;flex-wrap:wrap}.gg-life-choices button,.gg-life-sync{min-height:36px;border:1px solid var(--line,#33414a);background:transparent;color:inherit;padding:6px 10px;border-radius:8px;font-size:.8rem;font-weight:600}
+.gg-life-choices button{flex:1}.gg-life-choices button[aria-pressed=true]{background:#78bd9726;border-color:#78bd97;color:inherit}.gg-life-heading{display:flex;align-items:center;justify-content:space-between}.gg-life-sync{display:inline-flex;align-items:center;gap:5px}
+.gg-life-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0}.gg-life-metric{display:grid;gap:3px;background:var(--panel2,#252e3a);padding:9px;border-radius:7px}.gg-life-metric strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.gg-life-note{color:var(--muted,#aab4c0);border-top:1px solid var(--line,#33414a);padding-top:8px}
+
+.gg-life-exposure{display:grid;gap:8px;border-top:1px solid var(--line,#33414a);padding-top:10px}
+.gg-exposure-heading,.gg-exposure-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gg-exposure-heading{font-size:.79rem}.gg-exposure-row{padding:7px 0;border-bottom:1px solid var(--line,#33414a)}
+.gg-exposure-row>div{display:grid;gap:3px;min-width:0}.gg-exposure-row strong{font-size:.82rem}.gg-exposure-row>span{display:grid;justify-items:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gg-exposure-row b{font-size:.87rem}.gg-life-exposure details>summary{cursor:pointer;font-size:.79rem;font-weight:600;padding:6px 0}
+
+.gg-life-dose>summary,.gg-life-wod-review>summary{cursor:pointer;font-weight:650;font-size:.85rem;padding:8px 0}.gg-life-dose,.gg-life-wod-review{border-top:1px solid var(--line,#33414a)}
+.gg-life-wod-review{margin:10px 0;padding:8px 12px;border:1px solid var(--line,#33414a);border-radius:10px}.gg-life-wod-body{display:grid;gap:6px;font-size:.85rem}.gg-life-wod-body p{margin:4px 0}.gg-life-wod-body small{color:var(--muted,#aab4c0);font-size:.75rem;line-height:1.4}
+
+.gg-life-week{border-top:1px solid var(--line,#33414a)}.gg-life-week>summary{font-size:.85rem;font-weight:650;cursor:pointer;padding:8px 0}.gg-life-week-body{display:grid;gap:9px}.gg-week-phase{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.8rem}.gg-life-week select{color:inherit;background:var(--panel2,#252e3a);border:1px solid var(--line,#33414a);border-radius:7px;padding:6px 8px;min-width:0;min-height:36px;font-size:.8rem}.gg-week-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.gg-week-summary>span{display:grid;gap:2px;padding:8px 5px;text-align:center;background:var(--panel2,#252e3a);border-radius:7px;font-size:.69rem}.gg-week-summary b{font-size:1.1rem;font-variant-numeric:tabular-nums}.gg-week-row{display:grid;grid-template-columns:43px minmax(0,1fr);gap:8px;padding:6px;border-bottom:1px solid var(--line,#33414a)}.gg-week-row[data-today=true]{border-left:2px solid #78bd97}.gg-week-date,.gg-week-day{display:grid;gap:4px;align-content:start}.gg-week-date{font-size:.82rem}.gg-week-adapt{border-left:2px solid #d6a565;padding-left:8px}
