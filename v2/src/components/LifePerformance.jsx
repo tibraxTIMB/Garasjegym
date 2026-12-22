@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {HeartPulse,ChevronDown,RefreshCw,BarChart3} from 'lucide-react'
+import {HeartPulse,ChevronDown,RefreshCw,BarChart3,ChevronRight} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import {daysBefore,osloDay,recentMetric} from '../lib/lifePerformance.js'
 import {recoveryIntelligence} from '../lib/recoveryIntelligence.js'
@@ -126,7 +126,7 @@ export default function LifePerformance({memberId,refreshToken=0,tile=false}){
   </div>
  const closeAnalysis=()=>{setAnalysisMember(null);if(tile){pending.current?.abort();pending.current=null;setBusy(false);setOpen(false)}}
  return <section className={tile?'gg-life-tile-wrap':'gg-life'} aria-label="Helse og restitusjon">
-  {tile?<button type="button" className="gg-dash-card gg-recovery-tile" data-tone="slate" aria-haspopup="dialog" onClick={()=>{setOpen(true);setAnalysisMember(memberId)}}><span className="gg-dash-label"><HeartPulse aria-hidden="true"/>Restitusjon</span><strong className="gg-dash-value" data-recovery-tone={metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000?traffic.tone:'unknown'}>{metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000&&traffic.tone!=='unknown'?({green:'Stabilt signal',orange:'Avvik',red:'Større avvik'}[traffic.tone]||'Analyse'):'Analyse'}</strong><small className="gg-dash-detail">{metricsResult?.status==='read-only'?'Garmin · historikk':'Garmin + trening'}</small></button>:<button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
+  {tile?<button type="button" className="gg-dash-card gg-recovery-tile" data-tone="slate" aria-haspopup="dialog" onClick={()=>{setOpen(true);setAnalysisMember(memberId)}}><span className="gg-dash-label"><HeartPulse aria-hidden="true"/>Restitusjon</span><strong className="gg-dash-value" data-recovery-tone={metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000?traffic.tone:'unknown'}>{metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000&&traffic.tone!=='unknown'?({green:'Stabilt signal',orange:'Avvik',red:'Større avvik'}[traffic.tone]||'Ukjent'):'Ukjent'}</strong><small className="gg-dash-detail">{metricsResult?.status==='read-only'?'Garmin · historikk':'Garmin + trening'}</small><span className="gg-recovery-open">Sjå analyse <ChevronRight size={12} aria-hidden="true"/></span></button>:<button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
    <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{traffic.tone==='unknown'?'Treningssignal og analyse':traffic.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
   </button>}
   {!tile&&open&&details}
@@ -135,3 +135,4 @@ export default function LifePerformance({memberId,refreshToken=0,tile=false}){
    onRecent={setMetricsResult} onClose={closeAnalysis} extra={tile?details:null}/>}
  </section>
 }
+
