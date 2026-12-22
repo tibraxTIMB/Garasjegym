@@ -17,3 +17,21 @@
 /* Individual response: aligned daily tracks, no chart library or additional network reads. */
 .gg-adaptive{min-width:0}.gg-adaptive-timeline{display:grid;gap:4px;min-width:0}.gg-adaptive-row{display:grid;grid-template-columns:67px repeat(var(--days),minmax(0,1fr));gap:3px;align-items:center;font-size:.72rem}.gg-adaptive-dates{font-size:.65rem;color:var(--muted,#aab4c0)}.gg-adaptive-dates>span:not(:first-child){text-align:center;overflow:visible;white-space:nowrap}.gg-adaptive-cell{display:inline-flex;height:20px;min-width:0;border-radius:3px;justify-content:center;align-items:center;font-size:.65rem;font-weight:700;line-height:1;color:#111;background:#68737d}.gg-adaptive [data-tone=green]{--gg-tone:#78bd97}.gg-adaptive [data-tone=orange]{--gg-tone:#ffb968}.gg-adaptive [data-tone=red]{--gg-tone:#f18b8b}.gg-adaptive [data-tone=unknown]{--gg-tone:#84919e}.gg-adaptive [data-tone=activity]{--gg-tone:#a4b5ff}.gg-adaptive [data-tone=none]{--gg-tone:#74808c}.gg-adaptive-cell,.gg-adaptive-profile-track>div{background:var(--gg-tone,#84919e)}.gg-adaptive-cell[data-tone=none]{background:transparent;color:var(--muted,#aab4c0);border:1px solid var(--line,#33414a)}.gg-adaptive-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:.68rem}.gg-adaptive-legend>span{display:flex;align-items:center;gap:4px}.gg-adaptive-legend .gg-adaptive-cell{width:17px;height:17px}.gg-adaptive-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.gg-adaptive-metric{display:grid;align-content:start;gap:4px;padding:8px;border:1px solid var(--line,#33414a);border-radius:7px;background:var(--panel2,#252e3a);min-width:0;font-size:.73rem}.gg-adaptive-metric strong{font-size:1rem;font-variant-numeric:tabular-nums}.gg-adaptive-delta{color:var(--gg-tone,#84919e);font-weight:600}.gg-adaptive-profiles,.gg-adaptive-responses{display:grid;gap:8px;margin:10px 0}.gg-adaptive-profiles>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;font-size:.78rem}.gg-adaptive-profile-track{height:8px;background:var(--line,#33414a);border-radius:5px;overflow:hidden;grid-column:1/-1}.gg-adaptive-profile-track>div{height:100%;border-radius:5px}.gg-adaptive-profiles small{grid-column:1/-1}.gg-adaptive-responses label{display:grid;gap:4px}.gg-adaptive-responses select{max-width:100%}.gg-adaptive-lag{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-bottom:1px solid var(--line,#33414a);padding:6px 0}.gg-adaptive-lag>strong{grid-column:1/-1}.gg-adaptive-lag>div{display:grid;gap:3px}.gg-adaptive-validation{display:grid;gap:4px;margin:10px 0}
 @media(max-width:430px){.gg-adaptive-row{grid-template-columns:60px repeat(var(--days),minmax(0,1fr));gap:2px;font-size:.65rem}.gg-adaptive-row .gg-adaptive-cell{font-size:.53rem;height:18px;overflow:hidden}.gg-adaptive-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.gg-adaptive-dates{font-size:.55rem}}
+
+.gg-analysis{width:min(820px,calc(100% - 12px));max-width:820px;max-height:calc(100dvh - 12px)}
+.gg-analysis-body{gap:9px;padding:10px 12px 15px}
+.gg-analysis-header{padding:9px 12px}
+.gg-analysis-section{gap:6px;padding-top:8px}
+.gg-analysis-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.gg-analysis-tabs button{min-height:44px;padding:4px 3px}
+.gg-analysis-tabs button[aria-pressed=true]{background:#2b4b42;border-color:#78bd97;color:#d6f6e2}
+.gg-analysis .gg-adaptive-timeline{overflow-x:auto;padding:2px 2px 5px}
+.gg-analysis .gg-adaptive-row{grid-template-columns:60px repeat(var(--days),minmax(29px,1fr))}
+.gg-analysis .gg-adaptive-dates button,.gg-analysis button.gg-adaptive-cell{width:100%;min-width:0;min-height:28px;height:28px;padding:0;border-radius:4px;font-size:10px}
+.gg-analysis button.gg-adaptive-cell{background:var(--gg-tone,#84919e);color:#101720;border:1px solid transparent}
+.gg-analysis button.gg-adaptive-cell[data-tone=none]{background:transparent;color:var(--muted,#aab4c0);border-color:var(--line,#33414a)}
+.gg-analysis .gg-adaptive-timeline button[aria-pressed=true]{outline:2px solid #f5d08e;outline-offset:-2px}
+.gg-analysis .gg-adaptive-log{display:grid;gap:3px;font-size:.8rem}
+.gg-analysis .gg-adaptive-lag{padding:4px 0}
+.gg-analysis .gg-adaptive-metric{padding:6px;gap:2px}
+.gg-analysis .gg-analysis-quality>summary{min-height:36px;align-content:center}

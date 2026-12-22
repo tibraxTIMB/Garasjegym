@@ -221,3 +221,19 @@ html .gg-formwerk-home .gg-edel-front .gg-reference-date b{font-size:25px}
 html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-copy{gap:2px}
 html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-title{font-size:clamp(16px,4.2vw,21px)}
 html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-link{margin:0;padding:3px 6px}
+
+/* Compact recovery and rank strip, shared by both home modes. */
+html .gg-formwerk-home .gg-edel-front .gg-primary-training{display:flex!important;justify-content:center;align-items:center;gap:8px!important}
+html .gg-formwerk-home .gg-edel-front .gg-primary-training button:nth-of-type(n){flex:0 1 auto;min-height:44px!important;padding:3px 12px!important;border:1px solid #415367!important;border-radius:7px;background:#172635!important;color:#dce7ef!important;font-size:12px!important;box-shadow:none!important}
+html .gg-formwerk-home .gg-edel-front .gg-primary-training button svg{width:14px;height:14px;color:#edb36f}
+html .gg-formwerk-home .gg-edel-front .gg-home-identity-badge{grid-template-columns:22px auto;gap:2px 6px;border-radius:5px;border-color:#687789;background:#172330;padding:5px 8px}
+html .gg-formwerk-home .gg-edel-front .gg-home-identity-badge strong{letter-spacing:.04em;font-size:13px}
+html .gg-formwerk-home .gg-edel-front .gg-home-identity-badge .gg-rank-stars{grid-column:2;justify-content:flex-start}
+.gg-rank-service{grid-column:1/-1;color:#c1ccd8;font-size:10px;line-height:1.2}
+.gg-life-tile-wrap{display:flex;min-width:0}
+.gg-life-tile-wrap>.gg-dash-card{width:100%;flex:1}
+.gg-recovery-tile [data-recovery-tone=green]{color:#78d4a2}
+.gg-recovery-tile [data-recovery-tone=orange]{color:#ffc076}
+.gg-recovery-tile [data-recovery-tone=red]{color:#ff9797}
+.gg-recovery-tile [data-recovery-tone=unknown]{color:#cbd5e1}
+html .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-recovery-tile .gg-dash-value{font-size:clamp(12px,3vw,15px)!important}
