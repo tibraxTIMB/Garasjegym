@@ -24,10 +24,10 @@ function Pair({title,first,second,unit,min=4,format=null}){
  return <div className="gg-analysis-pair"><span>{title}</span><div><strong>{ok?show(first.mean):'—'}</strong><small>{first?.n??0} målingar</small></div><div><strong>{ok?show(second.mean):'—'}</strong><small>{second?.n??0} målingar</small></div></div>
 }
 
-export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,readWindow,readWideHistory,lastRead,onRecent,onClose}){
+export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,parentBusy=false,readWindow,readWideHistory,lastRead,onRecent,onClose,extra=null}){
  const dialog=useRef(null),pending=useRef(null)
  const [older,setOlder]=useState(null),[wide,setWide]=useState(null),[span,setSpan]=useState(28),[busy,setBusy]=useState(''),[notice,setNotice]=useState('')
- const [metric,setMetric]=useState('hrvMs')
+ const [metric,setMetric]=useState('hrvMs'),[tab,setTab]=useState('day')
  useEffect(()=>{
   const el=dialog.current
   if(el&&!el.open)el.showModal()
@@ -39,7 +39,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
  ],[recent,today,older,span])
  const report=useMemo(()=>recoveryPatternAnalysis({today,span,history:span===56?wide:history,windows}),[today,span,wide,history,windows])
  const load=async next=>{
-  if(busy||pending.current&&!pending.current.signal.aborted)return
+  if(parentBusy||busy||pending.current&&!pending.current.signal.aborted)return
   const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setNotice('')
   const get=async(start,end,stage)=>{
    // Shared cooldown for the same owner-bound 28-day reader; no background polls.
@@ -83,16 +83,21 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
   <header className="gg-analysis-header"><div><h2 id="gg-analysis-title"><BarChart3 size={22}/> Restitusjonsanalyse</h2><small>Din historikk · berre synleg for deg</small></div><button type="button" className="gg-analysis-close" aria-label="Lukk restitusjonsanalyse" onClick={onClose}><X size={22}/></button></header>
   <div className="gg-analysis-body">
    <div className="gg-analysis-toolbar"><span><CalendarDays size={15}/> {date(report?.start)}–{date(today)} · {span} dagar</span><div>
-    {span===56?<button type="button" onClick={()=>setSpan(28)} disabled={!!busy}>Vis 28 dagar</button>:<button type="button" onClick={()=>older&&wide?setSpan(56):load(56)} disabled={!!busy}>Utvid til 56 dagar</button>}
-    {canFetch&&!ready(recent,today)&&<button type="button" onClick={()=>load(28)} disabled={!!busy}><RefreshCw size={14}/> Hent Garmin</button>}
+    {span===56?<button type="button" onClick={()=>setSpan(28)} disabled={parentBusy||!!busy}>Vis 28 dagar</button>:<button type="button" onClick={()=>older&&wide?setSpan(56):load(56)} disabled={parentBusy||!!busy}>Utvid til 56 dagar</button>}
+    {canFetch&&!ready(recent,today)&&<button type="button" onClick={()=>load(28)} disabled={parentBusy||!!busy}><RefreshCw size={14}/> Hent Garmin</button>}
    </div></div>
+   {parentBusy&&<p role="status" className="gg-analysis-status">Hentar Garmin-data…</p>}
    {busy&&<p role="status" className="gg-analysis-status">{busy}</p>}
    {notice&&<p role="status" className="gg-analysis-status">{notice}</p>}
    {!hasGarmin&&<p className="gg-analysis-status">{canFetch?'Hent Garmin for å samanlikne øktene med fysiologiske målingar.':'Garmin er ikkje tilgjengeleg for denne kontoen. Analyse av eigen GG-historikk er framleis mogleg.'}</p>}
    {!hasHistory&&<p className="gg-analysis-status">GarasjeGym-historikken er ikkje tilgjengeleg enno. Fråvær av data blir ikkje rekna som kvile.</p>}
-   <RecoveryTraffic signal={traffic} compact/>
+   <nav className="gg-analysis-tabs" aria-label="Analysevising">{[['day','Dagar'],['weeks','Veker'],['patterns','Mønster'],['data','Grunnlag']].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
+   {tab==='day'&&<RecoveryTraffic signal={traffic} compact/>}
+   {recent?.refreshError&&<small role="status">Siste oppdatering feila. Viser førre målingar.</small>}
+   {recent?.syncedAt&&<small>Garmin henta {new Date(recent.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}</small>}
    {report&&<>
-    <RecoveryAdaptive report={report} history={span===56?wide:history} today={today}/>
+    {tab==='day'&&<RecoveryAdaptive report={report} history={span===56?wide:history} today={today}/>}
+    {tab==='weeks'&&<>
     <div className="gg-analysis-kpis">
      <div><small>Registrerte treningsdagar</small><strong>{hasHistory||hasGarmin?coverage.trainingDays:'—'}<span> / {span}</span></strong><small>GG + Garmin, ein gong per dag</small></div>
      <div><small>Lengste registrerte rekkje</small><strong>{report.streak?.days??(hasHistory||hasGarmin?'0':'—')}<span> dagar</span></strong><small>{report.streak?date(report.streak.start)+'–'+date(report.streak.end):'Ingen rekkje dokumentert'}</small></div>
@@ -107,6 +112,8 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
      <div className="gg-analysis-pair"><span>Treningsdagar</span><div><strong>{report.comparison.prior.trainingDays}{report.comparison.prior.unknownDays?'+':''}</strong></div><div><strong>{report.comparison.recent.trainingDays}{report.comparison.recent.unknownDays?'+':''}</strong></div></div>
      <Pair title="HRV" first={report.comparison.prior.metrics.hrvMs} second={report.comparison.recent.metrics.hrvMs} unit="ms" min={7}/><Pair title="Kvilepuls" first={report.comparison.prior.metrics.restingBpm} second={report.comparison.recent.metrics.restingBpm} unit="bpm" min={7}/><Pair title="Stress" first={report.comparison.prior.metrics.stress} second={report.comparison.recent.metrics.stress} unit="" min={7}/><Pair title="Søvn" first={report.comparison.prior.metrics.sleepSeconds} second={report.comparison.recent.metrics.sleepSeconds} format={sleep} min={7}/>
      <small>To periodar på 14 dagar. Minst sju målingar per periode; samtidige endringar er ikkje årsakssamanheng.</small></section>
+    </>}
+    {tab==='patterns'&&<>
     {report.streak?.days>=2&&<section className="gg-analysis-section"><h3>Treningsrekkja {date(report.streak.start)}–{date(report.streak.end)}</h3><p>{report.streak.days} registrerte treningsdagar på rad. Gjennomsnitt i perioden:</p><div className="gg-analysis-kpis">{[['hrvMs','HRV',v=>round(v)+' ms'],['restingBpm','Kvilepuls',v=>round(v)+' bpm'],['sleepSeconds','Søvn',sleep]].map(([key,label,format])=><div key={key}><small>{label}</small><strong>{report.streak.metrics[key].mean==null?'—':format(report.streak.metrics[key].mean)}</strong><small>{report.streak.metrics[key].n} målingar</small></div>)}</div></section>}
     <section className="gg-analysis-section"><h3>Morgonen etter to dagar</h3><div className="gg-analysis-pair gg-analysis-pair-label"><span>Måling</span><span>Trening begge dagar</span><span>Ingen registrert trening</span></div><Pair title="HRV" first={report.nextMorning.trained.hrvMs} second={report.nextMorning.notRecorded.hrvMs} unit="ms"/><Pair title="Kvilepuls" first={report.nextMorning.trained.restingBpm} second={report.nextMorning.notRecorded.restingBpm} unit="bpm"/><small>Minst fire målingar i kvar gruppe før gjennomsnitt blir samanlikna. Ukjende dagar er utelatne. Ingen registrert økt er ikkje det same som stadfesta kvile.</small></section>
     <section className="gg-analysis-section"><h3>Søvn og HRV</h3>
@@ -114,12 +121,16 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
      <div className="gg-analysis-bands">{report.sleepBands.map(b=><div key={b.label}><span>{b.label}</span><div className="gg-analysis-hbar"><div style={{width:(b.metrics.hrvMs.n>=4?Math.min(100,b.metrics.hrvMs.mean/Math.max(1,...report.sleepBands.map(x=>x.metrics.hrvMs.mean??0))*100):0)+'%'}}/></div><strong>{b.metrics.hrvMs.n>=4?round(b.metrics.hrvMs.mean,1)+' ms':'—'}</strong><small>n={b.metrics.hrvMs.n}</small></div>)}</div>
      <small>Deskriptive, ikkje-overlappande søvngrupper. Fire samtidige søvn- og HRV-målingar krevst per søyle. Samanheng er ikkje årsak.</small>
     </section>
+    </>}
+    {tab==='data'&&<>
     <details className="gg-analysis-quality"><summary>Siste 7 dagar, dag for dag</summary><div className="gg-analysis-table-wrap"><table><thead><tr><th scope="col">Dato</th><th scope="col">Økt</th><th scope="col">HRV</th><th scope="col">Puls</th><th scope="col">Søvn</th></tr></thead><tbody>{report.rows.slice(-7).reverse().map(r=><tr key={r.date}><th scope="row">{date(r.date)}</th><td>{r.training===true?'Registrert':r.training===false?'Ingen logg':'Ukjend'}</td><td>{round(r.hrvMs)}</td><td>{round(r.restingBpm)}</td><td>{sleep(r.sleepSeconds)}</td></tr>)}</tbody></table></div><small>HRV og søvn er frå natta som endar denne datoen.</small></details>
     <section className="gg-analysis-section"><h3><Activity size={17}/> Dokumentert rørsleeksponering</h3>
      {!report.exposures.length?<p>Ingen klassifiserte individuelle øvingar i perioden.</p>:<div className="gg-analysis-exposures">{report.exposures.map(e=><details key={e.key}><summary><span>{e.label}</span><strong>{e.days} dagar <small>· {e.recentDays} siste 7</small></strong></summary><ul>{e.evidence.slice().reverse().map(d=><li key={d.date}><b>{date(d.date)}</b><span>{d.names.join(', ')}</span></li>)}</ul></details>)}</div>}
      <small>Dokumenterte øvingar, ikkje biologisk skade, senebelastning eller restitusjonstid. Lagresultat utan individuelt bevis blir ikkje fordelte på medlemmar.{coverage.localPartial?' Nokre loggar manglar individuelt øvingsgrunnlag.':''}</small>
     </section>
     <details className="gg-analysis-quality"><summary>Datagrunnlag og avgrensingar</summary><p>{coverage.ggLogs==null?'GG-loggar ikkje tilgjengelege':coverage.ggLogs+' GG-loggar'} · {coverage.garminActivities==null?'Garmin-aktivitetar ikkje tilgjengelege':coverage.garminActivities+' Garmin-aktivitetar'}. Same dag kan finnast i begge kjelder; økter og minutt blir ikkje summerte.</p><p>HRV: {coverage.metrics.hrvMs.n}/{span} dagar · søvn: {coverage.metrics.sleepSeconds.n}/{span} · kvilepuls: {coverage.metrics.restingBpm.n}/{span}. {coverage.unknownDays} dagar utan sikker aktivitetsdekning. {coverage.ggComplete?'GG-spørjinga er ikkje avkorta.':'GG-historikken er ufullstendig.'}</p><p>Analysen er deskriptiv, ikkje medisinsk diagnostikk eller klarsignal for trening. Søvn, sjukdom, anna stress og uregistrert aktivitet kan påverke resultata. Data blir berre haldne i minnet, utan ekstra lagring eller deling.</p></details>
+    {extra&&<details className="gg-analysis-quality"><summary>Treningsplan, signal og Garmin-synk</summary><div className="gg-life">{extra}</div></details>}
+    </>}
    </>}
   </div>
  </dialog>

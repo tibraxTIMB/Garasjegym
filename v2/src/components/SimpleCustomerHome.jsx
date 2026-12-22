@@ -4,7 +4,7 @@ import {supabase} from '../lib/supabase.js'
 import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import ImpulsButton from './ImpulsButton.jsx'
-import {Settings,Library,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,Plus,Play} from 'lucide-react'
+import {Settings,Library,Shield,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,Plus,Play} from 'lucide-react'
 import './customer-journey.css'
 import './formwerk-home.css'
 import './formwerk-reference-dashboard.css'
@@ -38,7 +38,7 @@ function WeekTrend({weeks}){
  </span>
 }
 
-export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTrend,part='all',goal=''}){
+export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTrend,part='all',goal='',recoveryTile=null}){
  const {courses=[],activeSkills=[],week,latestRecord}=dashboard||{}
  const focusCount=courses.length+activeSkills.length
  const trend=week?.previousWeeks
@@ -56,7 +56,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
     {goal&&Number.isInteger(week?.completed)&&<progress className="gg-dash-progress gg-week-goal-progress" max={Number(goal)} value={Math.min(week.completed,Number(goal))} aria-label={'Vekemål: '+week.completed+' av '+goal+' økter'}/>}
     <WeekDays days={week?.days}/>
    </DeckCard>
-   <DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>
+   {recoveryTile||<DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>}
    {onTrend&&<DeckCard icon={TrendingUp} label="Utvikling" headline={trend?'Økter':undefined} detail="Førre 4 heile veker" onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
   </div>}
  </div>
@@ -117,7 +117,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
  const name=displayName?.trim().split(/\s+/).slice(0,2).join(' ')||'GarasjeGym'
- const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend} goal={goal}/>
+ const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend} goal={goal} recoveryTile={<LifePerformance key={memberId} memberId={memberId} refreshToken={refreshToken} tile/>}/>
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
  const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
@@ -135,7 +135,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start gg-edel-front" data-simple={simpleCustomer?"yes":"no"}>
    {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
     <div className="gg-home-identity-name"><h1>{name}</h1>{rank?.title&&<p>{rank.title}</p>}</div>
-    {rank&&<div className="gg-home-identity-badge" data-gold={rank.gold} aria-label={'Rang '+rank.level+' · '+rank.stars+' av 3 stjerner'}><Trophy size={18} aria-hidden="true"/><strong>Rang {rank.level}</strong><span className="gg-rank-stars" aria-hidden="true">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span></div>}
+    {rank&&<div className="gg-home-identity-badge" data-gold={rank.gold} aria-label={'Rang '+rank.level+' · '+rank.stars+' av 3 stjerner'}><Shield size={20} aria-hidden="true"/><strong>Rang {String(rank.level).padStart(3,'0')}</strong><span className="gg-rank-stars" aria-hidden="true">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span><small className="gg-rank-service">{rankData.count} økter · {rank.gold?'Maks rang':rank.stars===3?'1 til neste rang':'1 til neste stjerne'}</small></div>}
    </header>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     {(!dailyCard||modeSwitch)&&<header className="gg-zone-heading"><div>{!dailyCard&&<time>{new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}).format(new Date())}</time>}</div>{modeSwitch}</header>}
@@ -146,7 +146,6 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     <ImpulsButton key={memberId} onUse={onImpuls}/>
     {tile('Fri trening',Play,onFree)}
    </nav>
-   <LifePerformance key={memberId} memberId={memberId} refreshToken={refreshToken}/>
    {personalTools}
    <nav className="gg-direct gg-edel-tools" aria-label="Treningsval">
     {tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}
@@ -155,6 +154,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     {tile('Gruppetimar',Users,onSchedule)}
     {tile('Etterregistrer',ClipboardList,onManual)}
     {tile('Treningslogg',BarChart3,onOpenLog)}
+    {tile('Rekordar',Trophy,onPR)}
    </nav>
    {onDailyResult&&<div className="gg-start-links gg-home-tools">{tile('Logg dagens WOD',ClipboardList,onDailyResult)}</div>}
    <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>

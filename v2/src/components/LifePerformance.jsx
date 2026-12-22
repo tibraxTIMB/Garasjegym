@@ -29,14 +29,14 @@ async function callHealth(memberId,params,signal){
  return res.json()
 }
 
-export default function LifePerformance({memberId,refreshToken=0}){
+export default function LifePerformance({memberId,refreshToken=0,tile=false}){
  const today=osloDay()
  const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
  const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
  const week=weekDraft.start===mondayOf(today)?weekDraft:newWeek(today)
- const pending=useRef(null),lastRead=useRef(0),autoAttempt=useRef(null)
+ const pending=useRef(null),lastRead=useRef(0)
  const [analysisMember,setAnalysisMember]=useState(null)
- useEffect(()=>{setOpen(false);setAnalysisMember(null);lastRead.current=0;autoAttempt.current=null;setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
+ useEffect(()=>{setOpen(false);setAnalysisMember(null);lastRead.current=0;setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
  useEffect(()=>{
   if(!open||!memberId)return
   const ctrl=new AbortController()
@@ -45,12 +45,12 @@ export default function LifePerformance({memberId,refreshToken=0}){
   return()=>ctrl.abort()
  },[open,memberId,today])
  useEffect(()=>{
-  if(!memberId)return
+  if(!memberId||tile&&!open)return
   const ctrl=new AbortController()
   setLogs(null);setHistoryPartial(false)
   readRecoveryHistory(supabase,{memberId,today,signal:ctrl.signal,days:28}).then(data=>{if(!ctrl.signal.aborted&&data){setLogs(data.logs);setHistoryPartial(data.partial)}}).catch(()=>{})
   return()=>ctrl.abort()
- },[memberId,today,refreshToken])
+ },[memberId,today,refreshToken,tile,open])
  async function refresh(){
   if(busy||link!=='configured'||pending.current&&!pending.current.signal.aborted)return
   const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setBusy(true);lastRead.current=Date.now()
@@ -58,18 +58,22 @@ export default function LifePerformance({memberId,refreshToken=0}){
    const r=await callHealth(memberId,{start:daysBefore(today,27),end:today},ctrl.signal)
    if(ctrl.signal.aborted)return
    if(r.status==='read-only')setMetricsResult({...r,fetchedDay:today})
-   else setMetricsResult({error:r.status})
-  }catch{if(!ctrl.signal.aborted)setMetricsResult({error:'unavailable'})}
+   else setMetricsResult(prev=>prev?.status==='read-only'?{...prev,refreshError:r.status}:{error:r.status})
+  }catch{if(!ctrl.signal.aborted)setMetricsResult(prev=>prev?.status==='read-only'?{...prev,refreshError:'unavailable'}:{error:'unavailable'})}
   finally{if(pending.current===ctrl)pending.current=null;if(!ctrl.signal.aborted){lastRead.current=Date.now();setBusy(false)}}
  }
- // A single lazy refresh per member and local day in this app session.
+ // Lazy refresh on open; at most once per five hours while open.
  // Opening the existing panel is the opt-in; there is no startup/background poll.
  useEffect(()=>{
-  if(!open||!memberId||link!=='configured'||busy||metricsResult?.status==='read-only'&&metricsResult.fetchedDay===today)return
-  const key=memberId+':'+today
-  if(autoAttempt.current===key)return
-  autoAttempt.current=key
-  refresh()
+  if(!open||!memberId||link!=='configured'||busy)return
+  const maybeRefresh=()=>{
+   if(document.visibilityState==='hidden'||Date.now()-lastRead.current<5*3600000&&lastRead.current>0)return
+   refresh()
+  }
+  maybeRefresh()
+  const interval=setInterval(maybeRefresh,60000)
+  document.addEventListener('visibilitychange',maybeRefresh)
+  return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',maybeRefresh)}
  },[open,memberId,today,link,busy,metricsResult])
  const current=checkin.date===today?checkin:{date:today}
  const advice=useMemo(()=>recoveryIntelligence({today,checkin,history:logs===null?null:{logs,partial:historyPartial},health:metricsResult}),[today,checkin,logs,historyPartial,metricsResult])
@@ -78,11 +82,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
  const hasException=current.pain===true||current.sick===true
  const weekAdvice=traffic.tone==='red'?{level:'rest',label:traffic.label}:traffic.tone==='orange'?{level:'adapt',label:traffic.label}:advice
  if(!memberId)return null
- return <section className="gg-life" aria-label="Helse og restitusjon">
-  <button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
-   <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{traffic.tone==='unknown'?'Treningssignal og analyse':traffic.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
-  </button>
-  {open&&<div className="gg-life-body">
+ const details=<div className="gg-life-body">
    <RecoveryTraffic signal={traffic} level={advice.level}/>
    <details className="gg-life-exception">
     <summary>{hasException?'Meldt avvik · endre':'Meld avvik (valfritt)'}</summary>
@@ -112,7 +112,7 @@ export default function LifePerformance({memberId,refreshToken=0}){
     </div>}
     <p>Gjeld endringar frå eige normalnivå, ikkje målt restitusjon eller medisinsk godkjenning. Treningshistorikk: {advice.quality.history==='available'?'registrerte økter':advice.quality.history==='partial'?'ufullstendig':'ikkje tilgjengeleg'}.</p>
    </details>
-   <button type="button" className="gg-life-sync" onClick={()=>setAnalysisMember(memberId)} disabled={busy}><BarChart3 size={16}/> Restitusjonsanalyse</button>
+   {!tile&&<button type="button" className="gg-life-sync" onClick={()=>setAnalysisMember(memberId)} disabled={busy}><BarChart3 size={16}/> Restitusjonsanalyse</button>}
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={weekAdvice}/>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
@@ -123,9 +123,15 @@ export default function LifePerformance({memberId,refreshToken=0}){
     </>}
    </div>
    <p className="gg-life-note">Ved vedvarande utmatting, sjukdomskjensle eller smerter bør du få ei fagleg vurdering.</p>
-  </div>}
-  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} traffic={traffic} canFetch={link==='configured'} lastRead={lastRead}
+  </div>
+ const closeAnalysis=()=>{setAnalysisMember(null);if(tile){pending.current?.abort();pending.current=null;setBusy(false);setOpen(false)}}
+ return <section className={tile?'gg-life-tile-wrap':'gg-life'} aria-label="Helse og restitusjon">
+  {tile?<button type="button" className="gg-dash-card gg-recovery-tile" data-tone="slate" aria-haspopup="dialog" onClick={()=>{setOpen(true);setAnalysisMember(memberId)}}><span className="gg-dash-label"><HeartPulse aria-hidden="true"/>Restitusjon</span><strong className="gg-dash-value" data-recovery-tone={metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000?traffic.tone:'unknown'}>{metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000&&traffic.tone!=='unknown'?({green:'Stabilt signal',orange:'Avvik',red:'Større avvik'}[traffic.tone]||'Analyse'):'Analyse'}</strong><small className="gg-dash-detail">{metricsResult?.status==='read-only'?'Garmin · historikk':'Garmin + trening'}</small></button>:<button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
+   <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{traffic.tone==='unknown'?'Treningssignal og analyse':traffic.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
+  </button>}
+  {!tile&&open&&details}
+  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} traffic={traffic} canFetch={link==='configured'} parentBusy={busy} lastRead={lastRead}
    readWindow={(params,signal)=>callHealth(memberId,params,signal)} readWideHistory={signal=>readRecoveryHistory(supabase,{memberId,today,signal,days:56})}
-   onRecent={setMetricsResult} onClose={()=>setAnalysisMember(null)}/>}
+   onRecent={setMetricsResult} onClose={closeAnalysis} extra={tile?details:null}/>}
  </section>
 }
