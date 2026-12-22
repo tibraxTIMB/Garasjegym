@@ -98,6 +98,30 @@ def check_mode(page,calls,expected_mode):
     before=len(calls)
     fits(page)
     check_home_geometry(home)
+    medal=home.locator('.gg-rank-insignia-card')
+    expect(medal).to_be_visible()
+    expect(medal).to_have_attribute('aria-label','Rang Garasjekadett · nivå 1 · 3 av 3 stjerner')
+    expect(medal.locator('.gg-rank-shield b')).to_have_text('1')
+    expect(medal.locator('.gg-rank-stars span[data-filled=true]')).to_have_count(3)
+    assert medal.bounding_box()['height']<=80
+    # On entry, assignments must occupy only a single touch-sized row.
+    assigned=home.locator('.gg-assigned-entry')
+    expect(assigned).to_be_visible()
+    expect(assigned).to_have_attribute('aria-expanded','false')
+    expect(home.locator('.gg-member-task')).to_have_count(0)
+    assert assigned.bounding_box()['height']<=58
+    expect(home.locator('.gg-home-mode')).not_to_be_visible()
+    assigned.click()
+    expect(assigned).to_have_attribute('aria-expanded','true')
+    expect(home.locator('.gg-member-task')).to_have_count(1)
+    expect(home.locator('.gg-member-task').get_by_role('button',name='Førebu')).to_be_visible()
+    if home.locator('.gg-task-heading button').count():
+        home.locator('.gg-task-heading button').click()
+        expect(home.locator('.gg-task-line')).to_have_count(5)
+        home.locator('.gg-task-heading button').click()
+    assigned.click()
+    expect(assigned).to_have_attribute('aria-expanded','false')
+    expect(home.locator('.gg-member-task')).to_have_count(0)
     with page.expect_response(lambda r: API in r.url and 'status=1' in r.url):
         tile.click()
     expect(dialog).to_be_visible()
@@ -183,7 +207,11 @@ with sync_playwright() as pw:
         expect(p.locator('.gg-home-zones')).to_have_attribute('data-simple','yes')
         assert calls==[], 'Garmin must not poll on startup'
         check_mode(p,calls,'yes')
-        p.locator('.gg-home-zones').get_by_role('button',name='Avansert vising',exact=False).click()
+        home=p.locator('.gg-home-zones')
+        home.locator('.gg-extra summary').click()
+        home.get_by_role('button',name='Avansert vising',exact=False).click()
+        if home.locator('.gg-extra').evaluate("el=>el.open"):
+            home.locator('.gg-extra summary').click()
         check_mode(p,calls,'no')
         assert not errors,errors
         p.screenshot(path=str(OUT/f'recovery-home-{width}.png'),full_page=True)

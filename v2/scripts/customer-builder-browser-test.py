@@ -30,7 +30,10 @@ with sync_playwright() as pw:
         expect(home.get_by_role('button',name='Historikk',exact=False)).to_be_visible()
         home.get_by_role('button',name='Historikk',exact=False).click()
         expect(p.get_by_label('Opna side')).to_have_text('Historikk')
+        home.locator('.gg-extra summary').click()
         home.get_by_role('button',name='Avansert vising',exact=False).click()
+        if home.locator('.gg-extra').evaluate("el=>el.open"):
+            home.locator('.gg-extra summary').click()
         expect(home).to_have_attribute('data-simple','no')
         expect(home.locator('.gg-visible-history .gg-dash-card')).to_have_count(3)
         expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()

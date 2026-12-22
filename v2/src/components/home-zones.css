@@ -373,3 +373,50 @@ html .gg-formwerk-home .gg-edel-front .gg-extra summary{padding:4px 2px!importan
  html .gg-formwerk-home .gg-edel-front .gg-direct.gg-edel-tools:not(.gg-team)>button:nth-of-type(n){flex-direction:row;gap:9px!important;min-height:50px!important}
  html .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-card{min-height:106px!important;padding:9px 11px!important}
 }
+
+/* EDEL FRONT 4 — customer entry: assignments are explicit, collapsed by default.
+   Rank shows the earned level on the shield and real stars, never a simulated reward. */
+html .gg-formwerk-home .gg-edel-front .gg-home-identity{
+ grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:9px;min-height:53px;padding:2px 1px 8px
+}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card{
+ display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto;align-items:center;
+ gap:7px;padding:4px 6px;border:1px solid #6a5942;border-radius:9px;
+ background:linear-gradient(120deg,#272720 0%,#1b2934 55%,#152230 100%);
+ box-shadow:inset 0 1px 0 #f4ce8421;color:#f2c37e;
+}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card[data-gold=true]{
+ border-color:#e7bd71;background:linear-gradient(110deg,#574322,#26313a 75%);box-shadow:inset 0 1px 0 #f9dc9a66
+}
+.gg-rank-medal{min-width:0;display:grid;justify-items:center;gap:1px}
+.gg-rank-shield{width:35px;height:36px;position:relative;display:grid;place-items:center;isolation:isolate;color:#f0bd73}
+.gg-rank-shield svg{position:absolute;inset:0;width:100%;height:100%;stroke-width:1.6;fill:#ac79342a;filter:drop-shadow(0 1px 3px #0006);z-index:-1}
+.gg-rank-shield b{font-size:clamp(12px,3.4vw,15px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums;margin-top:-2px;color:#ffdb9a}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card .gg-rank-stars{grid-column:1;font-size:10px;gap:1px;justify-content:center;line-height:1;color:#82919c}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card .gg-rank-stars span[data-filled=true]{color:#ffcb73;text-shadow:0 0 5px #d29b4c55}
+.gg-rank-medal-copy{min-width:0;display:grid;gap:2px}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card .gg-rank-medal-copy strong{grid-column:1;font-size:clamp(11px,3.1vw,15px);line-height:1.14;letter-spacing:.01em;color:#f1c181;overflow-wrap:anywhere}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card .gg-rank-service{grid-column:1;font-size:10px;color:#c4d1db;line-height:1.17}
+html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card .gg-rank-next{grid-column:1;font-size:10px;color:#e5bc81;line-height:1.15}
+html .gg-formwerk-home .gg-edel-front .gg-assigned-disclosure{min-width:0;gap:5px}
+html .gg-formwerk-home .gg-edel-front .gg-assigned-entry{
+ display:grid;grid-template-columns:20px minmax(0,1fr) auto 17px;align-items:center;gap:8px;width:100%;min-height:46px;
+ margin:0;padding:7px 10px;border:1px solid #405367;border-radius:9px;background:#192a39;color:#eef4f9;
+ font:inherit;text-align:left;cursor:pointer;box-shadow:none
+}
+html .gg-formwerk-home .gg-edel-front .gg-assigned-entry strong{font-size:clamp(13px,3.5vw,15px);line-height:1.15;min-width:0;overflow-wrap:anywhere}
+html .gg-formwerk-home .gg-edel-front .gg-assigned-entry>svg{color:var(--gg-home-icon,#efb26d)}
+.gg-assigned-count{display:grid;place-items:center;min-width:26px;min-height:23px;padding:2px 5px;border-radius:5px;background:#334252;color:#f7d29c;font-size:12px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+.gg-assigned-entry[aria-expanded=true] .gg-assigned-chevron{transform:rotate(180deg)}
+.gg-assigned-content{display:grid;gap:6px;padding:2px 0 4px}
+html .gg-formwerk-home .gg-edel-front .gg-extra .gg-home-mode{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px;max-width:100%;margin:3px 0 7px
+}
+html .gg-formwerk-home .gg-edel-front .gg-extra .gg-home-mode button{
+ min-height:44px;justify-content:space-between;width:100%;padding:6px 9px;font-size:13px;background:var(--gg-home-panel);border-color:var(--gg-home-line)
+}
+html .gg-formwerk-home .gg-edel-front .gg-extra .gg-home-mode small{font-size:11px}
+@media(min-width:740px){
+ html .gg-formwerk-home .gg-edel-front .gg-home-identity{grid-template-columns:minmax(0,1fr) minmax(0,260px)}
+ html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card{grid-template-columns:42px minmax(0,1fr);padding:5px 9px}
+}
