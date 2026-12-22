@@ -53,7 +53,7 @@ def check_home_geometry(home):
     # Every ordinary member/manager retains six evenly sized training shortcuts.
     # Primary and metric cards share the same left/right edges and equal heights.
     rects=home.evaluate("""el => {
-      const bounds=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
+      const bounds=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,font:getComputedStyle(e).fontSize}};
       const collect=s=>Array.from(el.querySelectorAll(s)).map(bounds);
       return {
         primary:collect('.gg-primary-training > button'),
@@ -74,6 +74,7 @@ def check_home_geometry(home):
     aligned(rects['tools'][3:])
     aligned(rects['metrics'])
     assert abs(rects['tools'][0]['h']-rects['tools'][3]['h'])<2,rects
+    assert len({x['font'] for x in rects['tools']})==1,rects
     for a,b in zip(rects['tools'][:3],rects['tools'][3:]):
         assert abs(a['x']-b['x'])<2,rects
     for row in (rects['primary'],rects['metrics']):
