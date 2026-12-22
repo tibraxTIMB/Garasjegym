@@ -49,6 +49,39 @@ def context(browser,width,height,deny=False):
 def fits(page):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+2'), 'Horizontal overflow in customer home'
 
+def check_home_geometry(home):
+    # Every ordinary member/manager retains six evenly sized training shortcuts.
+    # Primary and metric cards share the same left/right edges and equal heights.
+    rects=home.evaluate("""el => {
+      const bounds=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
+      const collect=s=>Array.from(el.querySelectorAll(s)).map(bounds);
+      return {
+        primary:collect('.gg-primary-training > button'),
+        tools:collect('.gg-edel-tools > button'),
+        metrics:collect('.gg-visible-history .gg-dash-metrics > .gg-dash-card,.gg-visible-history .gg-dash-metrics > .gg-life-tile-wrap > .gg-dash-card')
+      }
+    }""")
+    assert len(rects['primary'])==2,rects
+    assert len(rects['tools'])==6,rects
+    assert len(rects['metrics'])==3,rects
+    def aligned(items):
+        assert max(x['y'] for x in items)-min(x['y'] for x in items)<2,items
+        assert max(x['w'] for x in items)-min(x['w'] for x in items)<2,items
+        assert max(x['h'] for x in items)-min(x['h'] for x in items)<2,items
+        assert all(x['h']>=43 for x in items),items
+    aligned(rects['primary'])
+    aligned(rects['tools'][:3])
+    aligned(rects['tools'][3:])
+    aligned(rects['metrics'])
+    assert abs(rects['tools'][0]['h']-rects['tools'][3]['h'])<2,rects
+    for a,b in zip(rects['tools'][:3],rects['tools'][3:]):
+        assert abs(a['x']-b['x'])<2,rects
+    for row in (rects['primary'],rects['metrics']):
+        assert abs(row[0]['x']-rects['tools'][0]['x'])<2,rects
+        assert abs(row[-1]['right']-rects['tools'][2]['right'])<2,rects
+    # No duplicated record button or hidden route.
+    expect(home.get_by_role('button',name='Rekordar',exact=True)).to_have_count(1)
+
 def check_mode(page,calls,expected_mode):
     home=page.locator('.gg-home-zones')
     expect(home).to_have_attribute('data-simple',expected_mode)
@@ -63,6 +96,7 @@ def check_mode(page,calls,expected_mode):
     expect(home.get_by_role('button',name='Gruppetimar',exact=True)).to_be_visible()
     before=len(calls)
     fits(page)
+    check_home_geometry(home)
     with page.expect_response(lambda r: API in r.url and 'status=1' in r.url):
         tile.click()
     expect(dialog).to_be_visible()
@@ -173,4 +207,5 @@ with sync_playwright() as pw:
     ctx.close()
     browser.close()
 print('Life Performance: 3 viewport sizes × 2 customer modes, owner flow and denied access; synthetic browser tests passed.')
+
 
