@@ -1,6 +1,6 @@
 import {homeTaskKey as taskKey,selectHomeTasks,homeTaskSummary} from '../lib/homeTaskSelection.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
+import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, ChevronDown, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import {isFlowTraining,ptFlowRows,ptNextAction,FLOW_MODES,osloDate} from '../lib/ptFlow.js'
 import PTPreparation from './PTPreparation.jsx'
@@ -17,6 +17,7 @@ const formatDate = date => date ? new Date(date + (date.length === 10 ? 'T12:00:
 const sessionOrder = (a, b) => (Number(a.week_no) || 1) - (Number(b.week_no) || 1) || (Number(a.day_no) || 1) - (Number(b.day_no) || 1) || (Number(a.sequence_no) || 0) - (Number(b.sequence_no) || 0)
 
 export default function MyTraining({ customerHome=false,onShowCalendar,onShowClass,onLogLinked, onOpenWod, onLaunchProgramSession, onContactPT, simpleMode = false, compactHome=false, onOpenPlan, launchDisabled=false, renderDashboard, renderDailyWorkout, renderHomeLayout, onOpenAppointments }) {
+  const [assignedOpen,setAssignedOpen]=useState(false)
   const [chosenTask,setChosenTask]=useState(null)
   const [showTasks,setShowTasks]=useState(false)
   const [prepTask,setPrepTask]=useState(null)
@@ -133,8 +134,12 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
     const appointment=sessions.find(row=>['planned','published'].includes(row.status)&&Number.isFinite(Date.parse(row.starts_at))&&Date.parse(row.starts_at)>=Date.now())
     const content=<>{customerHome?<div className="gg-member-work">
      {error&&<div role="alert">Kunne ikkje hente alle øktene. <button type="button" onClick={()=>load(true)}>Prøv igjen</button></div>}
-     {tasks.length>0&&<section aria-label="Tildelte økter">
-      <div className="gg-task-heading"><h3>Tildelte økter · {tasks.length}</h3>
+     {tasks.length>0&&<section className="gg-assigned-disclosure" aria-label="Tildelte økter">
+      <button type="button" className="gg-assigned-entry" aria-expanded={assignedOpen} onClick={()=>{setAssignedOpen(v=>!v);setPrepTask(null);setShowTasks(false)}}>
+       <ClipboardList size={20} aria-hidden="true"/><strong>Tildelte økter</strong><span className="gg-assigned-count" aria-label={tasks.length+' tildelte økter'}>{tasks.length}</span><ChevronDown size={17} className="gg-assigned-chevron" aria-hidden="true"/>
+      </button>
+      {assignedOpen&&<div className="gg-assigned-content">
+      <div className="gg-task-heading"><h3>Vel økt</h3>
        {tasks.length>2&&<button type="button" aria-expanded={showTasks} onClick={()=>setShowTasks(v=>!v)}>{showTasks?'Vis færre':'Vis alle '+tasks.length}</button>}
       </div>
       {currentTask&&(()=>{
@@ -156,6 +161,7 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
        <button type="button" className="gg-task-line" key={taskKey(task)} onClick={()=>{setChosenTask(taskKey(task));setPrepTask(null);setShowTasks(false)}}>
         <span>{taskTitle(task)}</span><small>{taskSummary(task)}</small><span aria-hidden="true">›</span>
        </button>)}
+      </div>}
      </section>}
      {waitingSession&&<button type="button" className="secondary-button" onClick={onOpenPlan}>{waitingSession.title} · Ventar på PT</button>}
      {renderDailyWorkout?.(tasks.length>0)}

@@ -138,16 +138,20 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start gg-edel-front" data-simple={simpleCustomer?"yes":"no"}>
    {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
     <div className="gg-home-identity-name"><h1>{name}</h1><time>{dateLabel}</time></div>
-    {rank?.title&&<div className="gg-home-identity-badge" data-gold={rank.gold} aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}>
-     <Shield className="gg-identity-shield" size={23} aria-hidden="true"/>
-     <strong>{rank.title}</strong>
-     <span className="gg-rank-stars" aria-hidden="true">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span>
-     <small className="gg-rank-service">Nivå {rank.level} · {sessionCount(rankData.count)}</small>
-     <small className="gg-rank-next">{rank.gold?'Maks rang':rank.stars===3?'1 til neste rang':'1 til neste stjerne'}</small>
+    {rank?.title&&<div className="gg-home-identity-badge gg-rank-insignia-card" data-gold={rank.gold} data-stars={rank.stars} aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}>
+     <div className="gg-rank-medal" aria-hidden="true">
+      <div className="gg-rank-shield"><Shield size={36} aria-hidden="true"/><b>{rank.level}</b></div>
+      <span className="gg-rank-stars">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span>
+     </div>
+     <div className="gg-rank-medal-copy">
+      <strong>{rank.title}</strong>
+      <small className="gg-rank-service">{sessionCount(rankData.count)}</small>
+      <small className="gg-rank-next">{rank.gold?'Maks rang':rank.stars===3?'1 til neste rang':'1 til neste stjerne'}</small>
+     </div>
     </div>}
    </header>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
-    {((!dailyCard&&!showIdentity)||modeSwitch)&&<header className="gg-zone-heading"><div>{!dailyCard&&!showIdentity&&<time>{dateLabel}</time>}</div>{modeSwitch}</header>}
+    {!dailyCard&&!showIdentity&&<header className="gg-zone-heading"><time>{dateLabel}</time></header>}
     {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
     {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={19} aria-hidden="true"/><span><small>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small><strong>{nextClass.title}</strong></span><b>{nextClass.instructor_id===memberId?'Førebu':'Opne'} <ChevronRight size={15} aria-hidden="true"/></b></button>}
    </section>
@@ -176,6 +180,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
    </nav>}
    {!!(dashboard?.courses?.length||dashboard?.activeSkills?.length)&&deck(dashboard,'plan')}
    <details className="gg-extra"><summary>Fleire val</summary>
+    {modeSwitch}
     {staffSection}
    <div className="gg-start-links" aria-label="Snarvegar">
     {!dashboard?.activeSkills?.length&&tile('Progresjonsstigar',TrendingUp,onProgress)}

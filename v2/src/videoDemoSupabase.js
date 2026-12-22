@@ -103,8 +103,9 @@ function query(table) {
   let operation = 'select'
   let input = null
   let filters = []
+  let exactHead=false
   const self = {
-    select() { return self },
+    select(columns,options) {exactHead=options?.head===true&&options?.count==='exact';return self },
     eq(column,value) { filters.push(row=>row[column]===value); return self },
     not(column,operator,value) { if(operator==='is')filters.push(row=>row[column]!==value&&row[column]!==undefined);return self },
     neq(column,value) { filters.push(row=>row[column]!==value); return self },
@@ -126,6 +127,8 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    // The isolated life audit needs the same HEAD count contract as the real rank query.
+    if(scenario()==='audit-life'&&table==='workout_logs'&&operation==='select'&&exactHead)return {data:null,error:null,count:rowsFor(table).filter(row=>filters.every(fn=>fn(row))).length}
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('member-access')==='1'&&table==='member_builder_access'){
       const role=new URLSearchParams(location.search).get('role')
       const key='gg.audit.builder-access',rows=JSON.parse(sessionStorage.getItem(key)||'[]')
