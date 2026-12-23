@@ -1,0 +1,19 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'no.garasjegym.probe'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'no.garasjegym.probe.b02'
+        minSdk 26
+        targetSdk 35
+        versionCode 2
+        versionName '0.2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
