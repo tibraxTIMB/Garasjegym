@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="app/src/main/assets/card.css">
+<style>body{margin:0;font:14px Arial}dialog{margin:0;padding:0;border:0;width:100%;max-width:none}.gg-wod-footer{display:grid!important;width:100%}.gg-wod-swipe{display:flex!important}button{font:18px Arial}svg{height:18px;width:18px}</style>
+<dialog open class="gg-wod-screen gg-wod-can-register"><footer class="gg-wod-footer"><div class="gg-wod-swipe"><button>1 / 4</button></div><div class="gg-fw-card-actions gg-fw-card-actions-pair"><button class="gg-wod-start"><svg></svg> Tren no</button><button class="gg-fw-plan"><svg></svg> Planlegg</button></div><button class="secondary-button gg-wod-register"><svg></svg> Etterregistrer resultat</button><div class="gg-watch-send"><button class="secondary-button"><svg></svg> Send til klokka</button></div></footer></dialog>
+<script>
+onload=()=>{
+ const f=document.querySelector('footer'),d=document.querySelector('dialog'),w=f.querySelector('.gg-watch-send button');
+ for(const width of [300,320,360,393,430,640,768]){
+ d.style.width=width+'px';
+ let buttons=[...f.querySelectorAll('button')].filter(b=>b.offsetWidth);
+ if(buttons.length!==4||f.offsetHeight>70||f.scrollWidth>width||buttons.some(b=>b.offsetHeight<48||b.offsetWidth<48||b.scrollWidth>b.offsetWidth+1)||getComputedStyle(w).fontSize!=='0px'||getComputedStyle(w,'::after').width!=='16px'){document.title='failed-'+width;return}
+ }
+ let msg=document.createElement('small');msg.innerText='Lagt i kø til standardklokka.';w.parentNode.append(msg);
+ if(msg.offsetTop>=w.offsetTop+w.offsetHeight)document.title='layout-ok';
+}
+</script>

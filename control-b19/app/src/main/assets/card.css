@@ -1,0 +1,48 @@
+/* Only the embedded WOD detail. Tabs remain the accessible page selector. */
+html body dialog.gg-wod-screen[open],html body .gg-wod-screen.gg-wod-screen[open] {
+ grid-template-rows:auto auto minmax(0,1fr) auto!important;
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer {
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:6px!important;padding:7px 9px 8px!important;height:auto!important;
+ min-height:0!important;max-height:40dvh!important;overflow:auto!important;
+ border-top:1px solid #2a394e;box-sizing:border-box!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-swipe {display:none!important}
+html body .gg-wod-screen[open] .gg-wod-footer :is(.gg-fw-card-actions,.gg-watch-send) {display:contents!important}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button {
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;flex:1 1 58px!important;min-width:48px!important;
+ width:auto!important;max-width:none!important;height:52px!important;min-height:52px!important;
+ margin:0!important;padding:0 3px!important;gap:3px!important;
+ font-weight:650!important;font-size:11px!important;line-height:1.1!important;
+ flex-direction:column!important;border-radius:12px!important;white-space:nowrap!important;
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-start {
+ flex:1.8 1 84px!important;font-size:15px!important;flex-direction:row!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer button.gg-wod-start svg {display:none!important}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-register {
+ font-size:0!important;line-height:0!important;gap:0!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-register::after {
+ content:"Etterfør";font-size:11px;line-height:1.1;margin-top:3px
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer .gg-watch-send button {
+ flex:0 0 54px!important;flex-direction:row!important;font-size:0!important;
+ gap:0!important;color:#ffb05f!important;background:#172739!important;border:1px solid #40536a!important
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send svg {width:20px!important;height:20px!important}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send button::after {
+ content:"";width:16px;height:16px;background:currentColor;
+ clip-path:polygon(0 43%,70% 43%,42% 15%,53% 4%,100% 50%,53% 96%,42% 85%,70% 57%,0 57%);
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send button:disabled::after {
+ clip-path:none;background:transparent;border:2px dotted currentColor;border-radius:50%;width:10px;height:10px
+}
+html body .gg-wod-screen[open] .gg-wod-footer small {flex:1 0 100%!important;order:9;font-size:12px!important;line-height:1.35!important;white-space:normal!important}
+@media(min-width:520px){
+ html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button:is(.gg-fw-plan,.gg-wod-register){flex-direction:row!important;font-size:13px!important;line-height:1.2!important;gap:5px!important}
+ html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-register::after{content:none}
+ html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-register{flex-basis:175px!important}
+}
