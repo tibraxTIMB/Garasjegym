@@ -112,7 +112,7 @@ public final class MainActivity extends Activity {
     private void scan() {
         choices.removeAllViews();
         if (usb == null || !getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
-            label(choices, "Nettbrettet melder ikkje støtte for USB-vert.", 16);
+            label(choices, "Eininga melder ikkje støtte for USB-vert.", 16);
             return;
         }
         for (UsbDevice d : usb.getDeviceList().values()) {
@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
         if(DockService.live!=null){Toast.makeText(this,"Stopp USB før ny oppstart",0).show();return;}
         put("rotation",settings.getSelectedItemPosition());
         end("Vent på USB-løyve …");
-        DockService.detail="Godkjenn USB-tilgang på Redmi";
+        DockService.detail="Godkjenn USB-tilgang på eininga";
         if (!present(p)) { end("Kopla frå. Søk på nytt."); return; }
         pending = new Port(p.device, p.face, p.in); pending.init=init; int opt=settings.getSelectedItemPosition(); pending.side=opt==8?0:opt>=4?64:60; pending.angle=(opt%4)*90; if(!init)pending.side=-1;asked=SystemClock.elapsedRealtime();
         stop.setEnabled(true);
@@ -227,6 +227,7 @@ public final class MainActivity extends Activity {
     private final Runnable tick=new Runnable(){
         public void run(){if(visible){refresh();total.postDelayed(this,150);}}
     };
+    void showText(TextView v,String value){if(!value.contentEquals(v.getText()))v.setText(value);}
     void refresh(){
         if(hue!=null){
             String t=(hue.auto?"Auto · ":"")+hue.info;
@@ -244,13 +245,13 @@ public final class MainActivity extends Activity {
         }
         DockService dock=DockService.live;
         trainingTick();
-        usbBadge.setText(dock!=null?"●  AJAZZ":"AJAZZ  +");
-        status.setText(DockService.status);sample.setText(DockService.detail);
+        showText(usbBadge,dock!=null?"●  AJAZZ":"AJAZZ  +");
+        showText(status,DockService.status);showText(sample,DockService.detail);
         stop.setEnabled(dock!=null||pending!=null);
-        diagnostics.setText(DockService.stats);
+        showText(diagnostics,DockService.stats);
         int v=local.volume();
         if(!dragging){volume.setMax(local.max());volume.setProgress(v);}
-        total.setText("VOLUM   "+v+" / "+local.max()+(audio.isMusicActive()?"   •   SPELAR":""));
+        showText(total,"VOLUM   "+v+" / "+local.max()+(audio.isMusicActive()?"   •   SPELAR":""));
         int selected=dock!=null&&SystemClock.elapsedRealtime()-dock.lastTime<300?dock.lastId:0;
         if(selected!=glow){
             for(int i=1;i<=6;i++)pads[i].setBackground(bg(card,i==selected?mint:line,16));
@@ -269,7 +270,7 @@ public final class MainActivity extends Activity {
     TextView clock,counts,usbBadge,profileHint;
     SeekBar volume;
     boolean dragging;
-    long glowUntil;
+
     int glow;
     static final int ink=0xff09111d,card=0xff101b2a,line=0xff27384d,muted=0xffa3b5cb,orange=0xffffad52,mint=0xff68debd;
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -314,7 +315,7 @@ public final class MainActivity extends Activity {
         weight(cap(head,"LOKAL TRENING"),1);button(head,"Tilpass",v->trainSettings());
         LinearLayout data=row(training);
         counts=label(data,"",20);counts.setTypeface(Typeface.DEFAULT_BOLD);weight(counts,1);
-        clock=label(data,"",29);clock.setTypeface(Typeface.MONOSPACE,1);clock.setTextColor(orange);clock.setOnClickListener(v->perform(26));
+        clock=label(data,"",29);clock.setTypeface(Typeface.MONOSPACE,1);clock.setTextColor(orange);clock.setOnClickListener(v->{if(session.end==0)perform(26);else hint("Kvileklokka går");});
         LinearLayout sets=row(training);
         mini(sets,"+ Sett",v->perform(5));mini(sets,"+ Rep",v->perform(30));restButton=mini(sets,"Kvile",v->perform(session.end==0?7:8));
         LinearLayout music=block(right);
@@ -396,15 +397,25 @@ public final class MainActivity extends Activity {
         }
         button(form,"Nullstill denne profilen",v->new android.app.AlertDialog.Builder(this).setMessage("Erstatta eigne val i denne profilen?").setPositiveButton("Nullstill",(x,k)->{deck.reset();changed();d.dismiss();}).setNegativeButton("Avbryt",null).show());
     }
+    void pickAction(Change change){
+        String[] groups={"GarasjeGym","Sett og tid","Musikk og volum","Hue · Garasje","Deaktiver knapp"};
+        int[][] list={{1,2,3,4},{5,6,30,31,7,8,9,10,26,27},{28,11,12,13,14,16,15},{17,18,19,20,21,22,23,24,25,29},{0}};
+        new android.app.AlertDialog.Builder(this).setTitle("Vel funksjon").setItems(groups,(dialog,n)->{
+            if(n==4){change.apply(0);return;}
+            String[] labels=new String[list[n].length];
+            for(int k=0;k<labels.length;k++)labels[k]=Deck.names[list[n][k]];
+            new android.app.AlertDialog.Builder(this).setTitle(groups[n]).setItems(labels,(d,j)->change.apply(list[n][j])).show();
+        }).show();
+    }
     void edit(int i){
         LinearLayout f=column();int[] a={deck.action(i),deck.tint(i)};String[] sym={deck.symbol(i)};
         android.app.AlertDialog d=sheet("Rediger   /   "+Deck.slots[i],f);d.getButton(-1).setText("Avbryt");
         ImageView preview=new ImageView(this);f.addView(preview,new LinearLayout.LayoutParams(-1,dp(84)));
         Runnable paint=()->preview.setImageBitmap(Icons.icon(sym[0],Deck.colors[a[1]],160,0));paint.run();
         EditText name=new EditText(this);name.setSingleLine();name.setHint("Eige namn på skjermen");name.setText(deck.p.getString(deck.k(i)+"n",""));f.addView(name);
-        button(f,"Handling    ·    "+Deck.names[a[0]],v->new android.app.AlertDialog.Builder(this).setTitle("Vel handling").setItems(Deck.names,(x,n)->{
+        button(f,"Handling    ·    "+Deck.names[a[0]],v->pickAction(n->{
             a[0]=n;sym[0]=Deck.symbols[n];((Button)v).setText("Handling    ·    "+Deck.names[n]);paint.run();
-        }).show());
+        }));
         if(i<6){
             cap(f,"FARGE");LinearLayout colors=row(f);
             for(int n=0;n<6;n++){int j=n;Button b=mini(colors,"",v->{a[1]=j;paint.run();});b.setContentDescription(new String[]{"Oransje","Mint","Blå","Lilla","Rosa","Kvit"}[n]);b.setBackground(bg(Deck.colors[n],line,12));}
@@ -462,11 +473,11 @@ public final class MainActivity extends Activity {
                 clock.postDelayed(tone::release,400);
             }catch(RuntimeException ignored){}
         }
-        counts.setText(session.sets+" sett  ·  "+session.reps+" reps");
+        showText(counts,session.sets+" sett  ·  "+session.reps+" reps");
         String value=session.end>0?time(session.left(now)):time(session.watch(now)/1000);
         if(!value.contentEquals(clock.getText()))clock.setText(value);
         clock.setTextColor(session.end>0?mint:orange);
-        restButton.setText(session.end>0?"Stopp":"Kvile "+session.seconds+" s");
+        showText(restButton,session.end>0?"Stopp":"Kvile "+session.seconds+" s");
     }
     Button restButton;
     void perform(int a){

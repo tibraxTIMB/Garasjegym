@@ -138,7 +138,7 @@ final class Hue {
      String key=r.getJSONObject("success").getString("username");
      if(identity.isEmpty())throw new SSLException("ID");
      String cipher=secret(key,true);
-     prefs.edit().clear().putString("key",cipher).putString("ip",ip).putString("bridge",identity).apply();
+     prefs.edit().remove("lamp").remove("name").remove("auto").putString("key",cipher).putString("ip",ip).putString("bridge",identity).apply();
      token=key;lamp="";ui.post(()->{auto=false;});
     }else restore();
     String target=findZone();
@@ -193,6 +193,6 @@ final class Hue {
    });
   },90);
  }
- void forget(){rev++;auto=false;lamp="";io.execute(()->{prefs.edit().clear().apply();token=null;info="Lokal kopling sletta";});}
+ void forget(){rev++;auto=false;lamp="";io.execute(()->{prefs.edit().remove("lamp").remove("name").remove("auto").remove("key").remove("ip").remove("bridge").apply();token=null;info="Lokal kopling sletta";});}
  void close(){closed=true;rev++;io.shutdownNow();}
 }

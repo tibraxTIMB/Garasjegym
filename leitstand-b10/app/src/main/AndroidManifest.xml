@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <application android:usesCleartextTraffic="false" android:label="GG Leitstand B10" android:allowBackup="false"
+    <application android:icon="@drawable/leitstand" android:usesCleartextTraffic="false" android:label="GG Leitstand B10" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <service android:name="no.garasjegym.probe.DockService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="true" />
         <activity android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:name="no.garasjegym.probe.MainActivity" android:exported="true">
