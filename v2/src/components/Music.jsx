@@ -94,7 +94,10 @@ export function MusicProvider({ children, memberId = null }) {
     setSpotifyError('')
   },[stopLocal])
   const matchesTarget=device=>isUsableSpotifyDevice(device)&&device.id===(target.current||local.current?.id)
-  useEffect(()=>()=>{target.current='';stopLocal()},[memberId,stopLocal])
+  useEffect(()=>{
+    currentScope.current=memberId
+    return ()=>{currentScope.current=null;target.current='';stopLocal()}
+  },[memberId,stopLocal])
   const [spotifyPlaylists, setSpotifyPlaylists] = useState([])
   const [spotifyStatus, setSpotifyStatus] = useState('Kople til din private Spotify-konto.')
   const [spotifyBusy, setSpotifyBusy] = useState(false)
@@ -235,14 +238,14 @@ export function MusicProvider({ children, memberId = null }) {
     const code = params.get('code')
     const state = params.get('state')
     if (!code) return
-    const { state: expectedState, verifier } = readSpotifyOAuthSession(sessionStorage, STATE_KEY, VERIFIER_KEY)
+    const { state: expectedState, verifier } = readSpotifyOAuthSession(sessionStorage, STATE_KEY+":"+memberId, VERIFIER_KEY+":"+memberId)
     const cleanUrl = REDIRECT_URI()
     window.history.replaceState({},document.title,cleanUrl)
     if (!expectedState || state!==expectedState || !verifier) {
       setSpotifyError('Spotify-innlogginga kunne ikkje stadfestast. Prøv å kople til på nytt.')
       return
     }
-    clearSpotifyOAuthSession(sessionStorage, STATE_KEY, VERIFIER_KEY)
+    clearSpotifyOAuthSession(sessionStorage, STATE_KEY+":"+memberId, VERIFIER_KEY+":"+memberId)
     ;(async()=>{
       try {
         const response = await fetch('https://accounts.spotify.com/api/token',{
@@ -259,6 +262,7 @@ export function MusicProvider({ children, memberId = null }) {
         const token = await response.json().catch(()=>({}))
         if (!response.ok) throw new Error(token.error_description || 'Spotify kunne ikkje fullføre innlogginga.')
         const saved = {...token,expires_at:Date.now()+Number(token.expires_in||3600)*1000}
+        if(currentScope.current!==memberId)return
         saveToken(memberId,saved)
         setSpotifyToken(saved)
         setSpotifyStatus('Spotify er kopla til.')
@@ -312,9 +316,10 @@ export function MusicProvider({ children, memberId = null }) {
 
   const connectSpotify = useCallback(async () => {
     try {
+      if(!memberId)throw new Error('Logg inn i GarasjeGym først.')
       const verifier = randomString(64)
       const state = randomString(32)
-      if (!writeSpotifyOAuthSession(sessionStorage, STATE_KEY, VERIFIER_KEY, state, verifier)) {
+      if (!writeSpotifyOAuthSession(sessionStorage, STATE_KEY+":"+memberId, VERIFIER_KEY+":"+memberId, state, verifier)) {
         throw new Error('Nettlesaren blokkerer mellombels lagring. Tillat nettstadslagring og prøv igjen.')
       }
       const challenge = await sha256(verifier)
@@ -332,7 +337,7 @@ export function MusicProvider({ children, memberId = null }) {
     } catch(error) {
       setSpotifyError(error.message || 'Kunne ikkje starta Spotify-innlogginga.')
     }
-  },[])
+  },[memberId])
 
   const disconnectSpotify = useCallback(() => {
     clearToken(memberId)
@@ -350,7 +355,7 @@ export function MusicProvider({ children, memberId = null }) {
   },[memberId])
 
   const requireAvailableDevice = useCallback(async (activate=false) => {
-    const own=()=>currentScope.current===memberId&&!!readToken(memberId)?.access_token
+    const own=()=>!!memberId&&currentScope.current===memberId&&!!readToken(memberId)?.access_token
     if(!own())throw new Error('Kople til Spotify på nytt.')
     if(spotifyDeviceId){
       const {availableDevices}=await readSpotifyDeviceState(spotifyRequest)
