@@ -341,7 +341,6 @@ public final class MainActivity extends Activity {
         cap(usbBox,"IKON VED NESTE OVERFØRING");
         settings=spinner(usbBox,new String[]{"60 px · 0°","60 px · 90°","60 px · 180°","60 px · 270°","64 px · 0°","64 px · 90°","64 px · 180°","64 px · 270°"},deck.p.getInt("rotation",0));
         slider(usbBox,"Skjermlys",10,100,deck.p.getInt("lcd",65),v->put("lcd",v));
-        button(usbBox,"Profiloversikt og nullstilling",v->editor());
         label(usbBox,"Etter profilbyte eller redigering må du stoppa USB og starta med nye ikon for å oppdatera skjermane på AJAZZ.",14);
     }
     void put(String key,int n){deck.p.edit().putInt(key,n).apply();}
@@ -350,7 +349,7 @@ public final class MainActivity extends Activity {
         for(int n=0;n<3;n++){int j=n;Button b=mini(profiles,Deck.titles[n],v->{put("profile",j);changed();});if(deck.profile()==n)accent(b);}
         LinearLayout header=row(keysBox);
         TextView title=cap(header,"AKP03E    /    "+(editMode?"TILPASS":"BRUK"));weight(title,1);
-        button(header,"USB og ikon",v->usbSetup());
+        button(header,"Profilval",v->editor());
         face=new Face(this);keysBox.addView(face,new LinearLayout.LayoutParams(-1,-2));
     }
     void modeText(){
@@ -358,7 +357,7 @@ public final class MainActivity extends Activity {
         profileHint.setText(editMode?"Trykk på ein knapp eller eit hjul for å tilpassa.":"Trykk for å bruka · hald inne for å redigera.");
         drawPads();
     }
-    void changed(){drawPads();profileHint.setText("Lagra · oppdater skjermane via USB og ikon.");}
+    void changed(){drawPads();profileHint.setText("Lagra · oppdater skjermane via AJAZZ.");}
     android.app.AlertDialog sheet(String title,LinearLayout form){
         if(form.getParent()!=null)((ViewGroup)form.getParent()).removeView(form);
         ScrollView sc=new ScrollView(this);sc.addView(form);form.setPadding(dp(16),dp(8),dp(16),dp(12));
