@@ -1,0 +1,39 @@
+package no.garasjegym.probe;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk=33)
+public class ConsoleTest {
+ @Test public void phone(){panel(false);}
+ @Test @Config(qualifiers="w1024dp-h720dp-land") public void tablet(){panel(true);}
+ void panel(boolean wide){
+  try(var c=Robolectric.buildActivity(MainActivity.class).setup()){
+   MainActivity m=c.get();
+   assertEquals(wide?0:1,m.rootContent.getOrientation());
+   Deck d=m.deck;
+   assertEquals(Deck.names.length,Deck.symbols.length);
+   for(int k=0;k<3;k++){
+    m.put("profile",k);m.changed();
+    for(int i=0;i<12;i++)assertEquals(d.action(i),d.resolve(Deck.keys[i]));
+   }
+   for(int i=0;i<3;i++){
+    m.face.targets[i+6].performClick();
+    assertEquals(i,d.profile());assertEquals(22,d.resolve(6));
+    assertEquals(14,d.resolve(0x90));assertEquals(16,d.resolve(0x91));
+    for(int n:new int[]{0x50,0x60}){assertEquals(23,d.resolve(n));assertEquals(24,d.resolve(n+1));}
+   }
+   Hue h=new Hue(m);h.lamp="test";h.phase="work";h.mode(true);h.dim(-5);assertTrue(h.auto);assertEquals(2,h.scene);assertEquals(60,h.brightness);
+   h.phase("rest");assertTrue(h.auto);assertEquals(3,h.scene);assertEquals(60,h.brightness);h.close();
+   assertEquals(16,d.resolve(0x91));
+   d.set(0,5,2,"BAR","Sett");assertEquals(5,d.resolve(1));assertEquals("Sett",d.title(0));
+   m.perform(d.resolve(1));assertEquals(1,m.session.sets);assertTrue(m.session.end>0);
+   m.perform(6);assertEquals(0,m.session.sets);
+   m.put("profile",0);assertEquals(11,d.resolve(1));
+   m.put("profile",2);d.reset();assertEquals(1,d.resolve(1));
+   m.usbSetup();m.edit(0);m.soundSettings();m.trainSettings();m.sceneEditor(2);
+  }
+ }
+}
