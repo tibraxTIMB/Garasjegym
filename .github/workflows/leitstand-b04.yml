@@ -1,0 +1,49 @@
+name: GG Leitstand B04 APK
+on:
+  push:
+    branches: ['test/leitstand-b04-akp03e']
+    paths: ['leitstand-b04/**', '.github/workflows/leitstand-b04.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: leitstand-b04
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Assemble and verify offline USB test
+        working-directory: leitstand-b04
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -encoding UTF-8 -d /tmp/ggtest app/src/main/java/no/garasjegym/probe/InputFilter.java app/src/main/java/no/garasjegym/probe/Panel.java Check.java
+          java -cp /tmp/ggtest no.garasjegym.probe.Check
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk GG-Leitstand-B04.apk
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs GG-Leitstand-B04.apk | tee verify.txt
+          "$bt/aapt" dump badging GG-Leitstand-B04.apk >> verify.txt
+          grep -F "package: name='no.garasjegym.probe.b04'" verify.txt
+          grep -F "launchable-activity: name='no.garasjegym.probe.MainActivity'" verify.txt
+          grep -F "android.permission.MODIFY_AUDIO_SETTINGS" verify.txt
+          if grep "uses-permission:" verify.txt | grep -v "android.permission.MODIFY_AUDIO_SETTINGS"; then exit 1; fi
+          sha256sum GG-Leitstand-B04.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GG-Leitstand-B04
+          path: |
+            leitstand-b04/GG-Leitstand-B04.apk
+            leitstand-b04/verify.txt
+            leitstand-b04/SHA256SUMS
+          retention-days: 7
