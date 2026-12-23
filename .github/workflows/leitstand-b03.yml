@@ -1,0 +1,48 @@
+name: GG Leitstand B03 APK
+on:
+  push:
+    branches: ['test/leitstand-b03-akp03e']
+    paths: ['leitstand-b03/**', '.github/workflows/leitstand-b03.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: leitstand-b03
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Assemble and verify offline USB test
+        working-directory: leitstand-b03
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -encoding UTF-8 -d /tmp/ggtest app/src/main/java/no/garasjegym/probe/InputFilter.java Check.java
+          java -cp /tmp/ggtest no.garasjegym.probe.Check
+          gradle --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk GG-Leitstand-B03.apk
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs GG-Leitstand-B03.apk | tee verify.txt
+          "$bt/aapt" dump badging GG-Leitstand-B03.apk >> verify.txt
+          grep -F "package: name='no.garasjegym.probe.b03'" verify.txt
+          grep -F "launchable-activity: name='no.garasjegym.probe.MainActivity'" verify.txt
+          if grep -q 'uses-permission:' verify.txt; then exit 1; fi
+          sha256sum GG-Leitstand-B03.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GG-Leitstand-B03
+          path: |
+            leitstand-b03/GG-Leitstand-B03.apk
+            leitstand-b03/verify.txt
+            leitstand-b03/SHA256SUMS
+          retention-days: 7
