@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:icon="@drawable/leitstand" android:usesCleartextTraffic="false" android:label="GG Leitstand B14" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <service android:name="no.garasjegym.probe.DockService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="true" />
+        <activity android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:name="no.garasjegym.probe.MainActivity" android:launchMode="singleTask" android:exported="true">
+          <intent-filter><action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/></intent-filter>
+          <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/dock"/>
+        </activity>
+        <activity android:name="no.garasjegym.probe.GymIcon" android:label="GarasjeGym" android:icon="@drawable/gym" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:noHistory="true" android:exported="true">
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <activity android:name="no.garasjegym.probe.PanelIcon" android:label="AJAZZ" android:icon="@drawable/leitstand" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:noHistory="true" android:exported="true">
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+    </application>
+</manifest>
