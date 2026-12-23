@@ -1,0 +1,198 @@
+package no.garasjegym.probe;
+import android.content.*;
+import android.os.*;
+import android.security.keystore.*;
+import android.util.Base64;
+import java.net.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.security.*;
+import java.security.cert.*;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.*;
+import org.json.*;
+
+final class Hue {
+ static final String[] labels={"Grunnlys","Gjer klar","Arbeid","Kvile","Ferdig"};
+ static final double[][] xy={{.323,.329},{.55,.41},{.19,.68},{.16,.15},{.47,.47},{.67,.31},{.33,.16},{.16,.34},{.41,.39}};
+ final Context ctx;
+ final SharedPreferences prefs;
+ final Handler ui=new Handler(Looper.getMainLooper());
+ final ExecutorService io=Executors.newSingleThreadExecutor();
+
+ volatile String info="Hue er ikkje para";
+ String phase="idle";
+ boolean auto;
+ int brightness,scene=0;
+ volatile int rev;
+ volatile String lamp;
+ private String ip,identity,token;
+ private SSLSocketFactory ssl;
+ private volatile boolean closed;
+ Hue(Context c){
+  ctx=c.getApplicationContext();prefs=ctx.getSharedPreferences("bridge07",0);
+  lamp=prefs.getString("lamp","");brightness=prefs.getInt("brightness",65);
+  auto=prefs.getBoolean("auto",false)&&!lamp.isEmpty();
+  if(!lamp.isEmpty())info=prefs.getString("name","Hue")+" · lagra";
+ }
+ String address(){return prefs.getString("ip","");}
+ static boolean local(String s){
+  String[] a=s.split("\\.",-1);if(a.length!=4)return false;
+  for(String k:a)if(!k.matches("0|[1-9][0-9]{0,2}")||Integer.parseInt(k)>255)return false;
+  int n=Integer.parseInt(a[1]);
+  return a[0].equals("10")||a[0].equals("192")&&n==168||a[0].equals("172")&&n>=16&&n<=31;
+ }
+ String secret(String value,boolean encrypt)throws Exception{
+  KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+  String alias="gg.hue07";
+  if(!ks.containsAlias(alias)){
+   KeyGenerator gen=KeyGenerator.getInstance("AES","AndroidKeyStore");
+   gen.init(new KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+     .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());gen.generateKey();
+  }
+  Key k=ks.getKey(alias,null);
+  Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
+  if(encrypt){
+   c.init(Cipher.ENCRYPT_MODE,k);
+   return Base64.encodeToString(c.getIV(),2)+"."+Base64.encodeToString(c.doFinal(value.getBytes("UTF-8")),2);
+  }
+  String[] parts=value.split("\\.");
+  c.init(Cipher.DECRYPT_MODE,k,new GCMParameterSpec(128,Base64.decode(parts[0],2)));
+  return new String(c.doFinal(Base64.decode(parts[1],2)),"UTF-8");
+ }
+ void prepare()throws Exception{
+  if(ssl!=null)return;
+  // Signify Hue and Philips Hue roots from github.com/openhue/openhue-go/blob/main/certs.go
+  KeyStore trust=KeyStore.getInstance(KeyStore.getDefaultType());trust.load(null,null);
+  try(InputStream in=ctx.getAssets().open("hue.pem")){
+   int i=0;
+   for(java.security.cert.Certificate cert:CertificateFactory.getInstance("X.509").generateCertificates(in))
+    trust.setCertificateEntry("hue"+i++,cert);
+  }
+  TrustManagerFactory factory=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+  factory.init(trust);SSLContext c=SSLContext.getInstance("TLS");c.init(null,factory.getTrustManagers(),null);ssl=c.getSocketFactory();
+ }
+ static String cn(SSLSession s){
+  try{
+   X509Certificate leaf=(X509Certificate)s.getPeerCertificates()[0];
+   java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?:^|,)CN=([0-9a-fA-F]{16})(?:,|$)").matcher(leaf.getSubjectX500Principal().getName());
+   if(m.find())return m.group(1).toLowerCase(Locale.ROOT);
+  }catch(Exception ignored){}
+  return "";
+ }
+ String call(String method,String path,String body)throws Exception{
+  prepare();
+  if(!local(ip))throw new IOException();
+  HttpsURLConnection c=(HttpsURLConnection)new URL("https://"+ip+path).openConnection(Proxy.NO_PROXY);
+  c.setSSLSocketFactory(ssl);
+  c.setHostnameVerifier((host,s)->{
+   String id=cn(s);if(id.isEmpty()||(!identity.isEmpty()&&!identity.equals(id)))return false;
+   identity=id;return true;
+  });
+  c.setInstanceFollowRedirects(false);c.setConnectTimeout(2500);c.setReadTimeout(3000);
+  c.setRequestMethod(method);c.setRequestProperty("Connection","close");c.setUseCaches(false);
+  if(!path.equals("/api"))c.setRequestProperty("hue-application-key",token);
+  try{
+   if(body!=null){
+    c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");
+    try(OutputStream out=c.getOutputStream()){out.write(body.getBytes("UTF-8"));}
+   }
+   int status=c.getResponseCode();
+   if(status<200||status>=300)throw new IOException("HTTP "+status);
+   try(BufferedReader br=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
+    StringBuilder buf=new StringBuilder();String line;
+    while((line=br.readLine())!=null){buf.append(line);if(buf.length()>2000000)throw new IOException();}
+    return buf.toString();
+   }
+  }finally{c.disconnect();}
+ }
+ void restore()throws Exception{
+  if(token!=null)return;
+  ip=address();identity=prefs.getString("bridge","");
+  if(identity.isEmpty())throw new IOException();
+  token=secret(prefs.getString("key",""),false);
+ }
+ void fail(Exception e){
+  info=e instanceof SSLException?"Hue · sjekk sertifikat og Bridge-versjon":
+   e instanceof java.net.SocketTimeoutException?"Hue · sjekk IP og Wi-Fi":"Hue · ingen kontakt. Sjekk IP, Wi-Fi og paring.";
+ }
+ private String findZone()throws Exception{
+  JSONObject res=new JSONObject(call("GET","/clip/v2/resource/zone",null));
+  if(res.getJSONArray("errors").length()!=0)throw new IOException();
+  return Zone.group(res.getJSONArray("data"));
+ }
+ private long lastCheck=-60000;
+ void list(String host,boolean pair){
+  if(!local(host)){info="Skriv lokal IPv4-adresse utan https";return;}
+  if(!pair&&!host.equals(address())){info="Par denne adressa først";return;}
+  final int request=++rev;auto=false;lamp="";prefs.edit().remove("lamp").remove("auto").apply();info=pair?"Parar …":"Hentar lys …";
+  io.execute(()->{
+   try{
+    token=null;
+    if(pair){
+     ip=host;identity="";
+     JSONObject r=new JSONArray(call("POST","/api","{\"devicetype\":\"ggleitstand#android\"}")).getJSONObject(0);
+     if(!r.has("success")){info="Trykk på den runde Bridge-knappen og vel Par på nytt.";return;}
+     String key=r.getJSONObject("success").getString("username");
+     if(identity.isEmpty())throw new SSLException("ID");
+     String cipher=secret(key,true);
+     prefs.edit().remove("lamp").remove("name").remove("auto").putString("key",cipher).putString("ip",ip).putString("bridge",identity).apply();
+     token=key;lamp="";ui.post(()->{auto=false;});
+    }else restore();
+    String target=findZone();
+    lastCheck=SystemClock.elapsedRealtime();
+    ui.post(()->{
+     if(closed||request!=rev)return;
+     if(target.isEmpty()){info="Sjekk at Garasje er ei Hue-sone med akkurat to lys.";return;}
+     lamp=target;info="Garasje · 2 lys · klar";
+     prefs.edit().putString("lamp",target).putString("name","Garasje · 2 lys").apply();
+    });
+   }catch(Exception e){token=null;if(request==rev)fail(e);}
+  });
+ }
+ void mode(boolean on){
+  if(lamp.isEmpty()){info="Finn sona Garasje først";return;}
+  auto=on;prefs.edit().putBoolean("auto",on).apply();
+  if(on)follow();else{rev++;info="Manuell styring";}
+ }
+ void phase(String next){if(next.equals(phase))return;phase=next;if(auto)follow();}
+ static final String[] tones={"Kvit","Oransje","Grøn","Blå","Gull","Raud","Fiolett","Turkis","Varmkvit"};
+ int tone(int i){return prefs.getInt("tone"+i,i);}
+ int level(int i){return prefs.getInt("level"+i,65);}
+ void preset(){brightness=level(scene);send();}
+ void follow(){scene=phase.equals("work")?2:phase.equals("rest")?3:phase.equals("prepare")?1:phase.equals("done")?4:0;preset();}
+ void manual(int n){mode(false);scene=(n+5)%5;preset();}
+ void dim(int n){brightness=Math.max(5,Math.min(100,brightness+n));prefs.edit().putInt("brightness",brightness).apply();send();}
+ void off(){mode(false);send(false);}
+ void send(){send(true);}
+ void send(boolean on){
+  if(lamp.isEmpty()){info="Finn sona Garasje først";return;}
+  final int r=++rev,b=brightness,s=scene,t=tone(scene);final String id=lamp;
+  info=on?"Sender "+labels[s]+" …":"Slår av …";
+  ui.postDelayed(()->{
+   if(r!=rev||closed)return;
+   io.execute(()->{
+    if(r!=rev)return;
+    try{
+     restore();
+     if(SystemClock.elapsedRealtime()-lastCheck>=30000){
+      if(!id.equals(findZone())){
+       if(r==rev)info="Sona er endra. Vel Sjekk sona på nytt.";
+       return;
+      }
+      lastCheck=SystemClock.elapsedRealtime();
+     }
+     if(r!=rev||closed)return;
+     String data=String.format(Locale.US,"{\"on\":{\"on\":true},\"dimming\":{\"brightness\":%d},\"color\":{\"xy\":{\"x\":%.3f,\"y\":%.3f}}}",b,xy[t][0],xy[t][1]);
+     if(!on)data="{\"on\":{\"on\":false}}";
+     JSONObject res=new JSONObject(call("PUT","/clip/v2/resource/grouped_light/"+id,data));
+     if(r==rev)info=res.getJSONArray("errors").length()==0&&res.getJSONArray("data").length()>0?(on?"Garasje · "+labels[s]+" · "+b+" %":"Garasje · av"):"Hue avviste fargen";
+    }catch(Exception e){if(r==rev)fail(e);}
+   });
+  },90);
+ }
+ void forget(){rev++;auto=false;lamp="";io.execute(()->{prefs.edit().remove("lamp").remove("name").remove("auto").remove("key").remove("ip").remove("bridge").apply();token=null;info="Lokal kopling sletta";});}
+ void close(){closed=true;rev++;io.shutdownNow();}
+}
