@@ -118,6 +118,12 @@ final class Hue {
   info=e instanceof SSLException?"Hue · sjekk sertifikat og Bridge-versjon":
    e instanceof java.net.SocketTimeoutException?"Hue · sjekk IP og Wi-Fi":"Hue · ingen kontakt. Sjekk IP, Wi-Fi og paring.";
  }
+ private String findZone()throws Exception{
+  JSONObject res=new JSONObject(call("GET","/clip/v2/resource/zone",null));
+  if(res.getJSONArray("errors").length()!=0)throw new IOException();
+  return Zone.group(res.getJSONArray("data"));
+ }
+ private long lastCheck=-60000;
  void list(String host,boolean pair){
   if(!local(host)){info="Skriv lokal IPv4-adresse utan https";return;}
   if(!pair&&!host.equals(address())){info="Par denne adressa først";return;}
@@ -135,9 +141,8 @@ final class Hue {
      prefs.edit().clear().putString("key",cipher).putString("ip",ip).putString("bridge",identity).apply();
      token=key;lamp="";ui.post(()->{auto=false;});
     }else restore();
-    JSONObject res=new JSONObject(call("GET","/clip/v2/resource/zone",null));
-    if(res.getJSONArray("errors").length()!=0)throw new IOException();
-    String target=Zone.group(res.getJSONArray("data"));
+    String target=findZone();
+    lastCheck=SystemClock.elapsedRealtime();
     ui.post(()->{
      if(closed||request!=rev)return;
      if(target.isEmpty()){info="Sjekk at Garasje er ei Hue-sone med akkurat to lys.";return;}
@@ -166,6 +171,14 @@ final class Hue {
     if(r!=rev)return;
     try{
      restore();
+     if(SystemClock.elapsedRealtime()-lastCheck>=30000){
+      if(!id.equals(findZone())){
+       if(r==rev)info="Sona er endra. Vel Sjekk sona på nytt.";
+       return;
+      }
+      lastCheck=SystemClock.elapsedRealtime();
+     }
+     if(r!=rev||closed)return;
      String data=String.format(Locale.US,"{\"on\":{\"on\":true},\"dimming\":{\"brightness\":%d},\"color\":{\"xy\":{\"x\":%.3f,\"y\":%.3f}}}",b,xy[s][0],xy[s][1]);
      JSONObject res=new JSONObject(call("PUT","/clip/v2/resource/grouped_light/"+id,data));
      if(r==rev)info=res.getJSONArray("errors").length()==0&&res.getJSONArray("data").length()>0?"Garasje · "+labels[s]+" · "+b+" %":"Hue avviste fargen";

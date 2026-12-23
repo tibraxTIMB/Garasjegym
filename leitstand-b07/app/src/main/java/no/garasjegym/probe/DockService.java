@@ -193,7 +193,7 @@ public final class DockService extends Service {
                             if(key>=1&&key<=6&&key!=5||key==0x50||key==0x51||key==0x60||key==0x61){
                                 if(front!=null){
                                     lastId=key;lastTime=now;front.handle(key);
-                                }else detail="Opne B06 for GG og Hue";
+                                }else detail="Opne B07 for GG og Hue";
                                 return;
                             }
                             int action=Panel.action(key);

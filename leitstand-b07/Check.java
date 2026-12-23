@@ -14,6 +14,6 @@ class Check {
   feed(f,0x91,1,1902);feed(f,0x91,0,1903);ok(f.dial==2&&f.accepted==3);
   f.accept(ByteBuffer.allocate(3),3,2000);feed(f,0x34,0,2100);ok(f.other==1);
   for(int k:InputFilter.keys){InputFilter t=new InputFilter();for(int i=0;i<5;i++){feed(t,k,1,1000*i);feed(t,k,0,1000*i+100);}ok(t.accepted==5&&t.counts[k]==5);}
-  byte[] jpg=new byte[1555];jpg[1554]=72;java.util.List<byte[]> packets=Panel.image(6,jpg);ok(packets.size()==3);byte[] a=packets.get(0);ok(a[0]==67&&a[5]==66&&a[10]==6&&a[11]==19&&a[12]==6);ok(packets.get(2)[530]==72&&packets.get(2)[531]==0);ok(Panel.image(1,new byte[1024]).size()==2);ok(Panel.action(0x91)==6&&Panel.action(0x90)==4&&Panel.action(0x33)==5&&Panel.action(0x30)==2&&Panel.action(0x60)==4&&Panel.action(0x51)==6);System.out.println("B06 checks passed");
+  byte[] jpg=new byte[1555];jpg[1554]=72;java.util.List<byte[]> packets=Panel.image(6,jpg);ok(packets.size()==3);byte[] a=packets.get(0);ok(a[0]==67&&a[5]==66&&a[10]==6&&a[11]==19&&a[12]==6);ok(packets.get(2)[530]==72&&packets.get(2)[531]==0);ok(Panel.image(1,new byte[1024]).size()==2);ok(Panel.action(0x91)==6&&Panel.action(0x90)==4&&Panel.action(0x33)==5&&Panel.action(0x30)==2&&Panel.action(0x60)==4&&Panel.action(0x51)==6);System.out.println("B07 checks passed");
  }
 }
