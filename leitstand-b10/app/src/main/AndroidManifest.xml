@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="false" android:label="GG Leitstand B10" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <service android:name="no.garasjegym.probe.DockService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="true" />
+        <activity android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:name="no.garasjegym.probe.MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

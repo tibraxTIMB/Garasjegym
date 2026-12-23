@@ -1,0 +1,37 @@
+package no.garasjegym.probe;
+import android.content.*;
+final class Deck {
+ static final String[] titles={"WOD","Styrke","Musikk"};
+ static final int[] keys={1,2,3,4,5,6,0x25,0x30,0x31,0x33,0x34,0x35};
+ static final String[] slots={"01","02","03","04","05","06","Knapp 25","Knapp 30","Knapp 31","Hjultrykk 33","Hjultrykk 34","Hjultrykk 35"};
+ static final String[] names={"Av","Start / pause","+ Runde","Øvingar","Opne GG","+ Sett","Angre sett","Start kvile","Stopp kvile","+15 sek","−15 sek","Førre","Spel / pause","Neste","Volum −","Snakk","Volum +","Grunnlys","Gjer klar","Arbeid","Kvilelys","Ferdig","Auto Hue","Dim ned","Dim opp","Neste lys","Stoppeklokke","Ny måling","Spotify","Lys av","+ Rep","− Rep"};
+ static final String[] symbols={"—","PLAY","+1","LIST","GG","BAR","−1","TIME","STOP","+15","−15","PREV","PLAY","NEXT","−","MIC","+","SUN","KLAR","BOLT","MOON","MÅL","AUTO","−","+","SUN","TIME","0","MUSIC","OFF","+1","−1"};
+ static final int[][] presets={{1,2,3,17,15,22},{5,6,7,8,30,31},{11,12,13,14,15,16}};
+ static final int[] extra={11,12,13,15,17,22};
+ static final int[] colors={0xffffad52,0xff68debd,0xff7dbaff,0xffc1a6ff,0xffff7d8d,0xfff4f7fc};
+ static final String[] wheels={"Volum","Lysstyrke","Lysscene","Kviletid","Repetisjonar","Av"};
+ final SharedPreferences p;
+ Deck(Context c){p=c.getSharedPreferences("deck10",0);}
+ int profile(){return p.getInt("profile",0);}
+ String k(int i){return "p"+profile()+"."+i+".";}
+ int action(int i){return p.getInt(k(i)+"a",i<6?presets[profile()][i]:extra[i-6]);}
+ int tint(int i){return p.getInt(k(i)+"c",i%3);}
+ String title(int i){String s=p.getString(k(i)+"n","");return s.isEmpty()?names[action(i)]:s;}
+ String symbol(int i){return p.getString(k(i)+"s",symbols[action(i)]);}
+ int wheel(int i){return p.getInt(k(12+i)+"w",i);}
+ int resolve(int key){
+  for(int i=0;i<keys.length;i++)if(keys[i]==key)return action(i);
+  if(!Panel.dial(key))return 0;
+  int w=wheel(key>=0x90?0:key>=0x60?2:1);
+  return new int[][]{{14,16},{23,24},{32,25},{10,9},{31,30},{0,0}}[w][key&1];
+ }
+ void set(int i,int a,int color,String icon,String name){
+  String key=k(i);
+  p.edit().putInt(key+"a",a).putInt(key+"c",color).putString(key+"s",icon).putString(key+"n",name.trim()).apply();
+ }
+ void reset(){
+  SharedPreferences.Editor e=p.edit();
+  for(String key:p.getAll().keySet())if(key.startsWith("p"+profile()+"."))e.remove(key);
+  e.apply();
+ }
+}
