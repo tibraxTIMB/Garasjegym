@@ -1,3 +1,4 @@
+import PTLogHistory from './PTLogHistory.jsx'
 import {coachAppointmentOverview,coachAppointmentLabel,readCoachAppointmentWindows} from '../lib/ptAppointmentFollowup.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
 import PlanExchange from './PlanExchange.jsx'
@@ -789,6 +790,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     <svg className="gg-pt-tile-graphic" viewBox="0 0 92 64" aria-hidden="true"><path d="M5 52h17V39h16V25h16V11h26m-16 0h16v16"/><path d="M38 57h45m-30-9h30m-15-9h15" className="gg-pt-tile-traces"/></svg><span className="section-kicker">NESTE HANDLING</span>
     {nextAppointment?<><h3>{nextAppointment.title}</h3><small>PT-time · {coachAppointmentLabel(nextAppointment)}</small><button type="button" className="primary-button" disabled={busy} onClick={()=>{setLocalAppointmentId(nextAppointment.id);followupTab('pt-timar')}}><CalendarDays size={17}/> Opne PT-time</button></>:nextAction.review?<><h3>{nextAction.review.title}</h3><small>Ventar på PT-godkjenning</small><button type="button" className="primary-button" onClick={()=>followupTab('plan')}>Vurder framdrift <ArrowRight size={17}/></button></>:nextClientSession?<><h3>{nextClientSession.title}</h3><small>{activeProgram?.title} · {planDate(activeProgram,nextClientSession)?dateLabel(planDate(activeProgram,nextClientSession)):'Veke '+(nextClientSession.week_no||1)}</small><button type="button" className="primary-button" disabled={busy||previewLoading} onClick={()=>hasEquivalent()?openEvidence(nextClientSession):nextClientSession.wod_id?previewPlanWod(nextClientSession):followupTab('plan')}>{hasEquivalent()?'Kontroller tidlegare resultat':nextClientSession.wod_id?'Opne neste økt':'Opne treningsplan'} <ArrowRight size={17}/></button></>:<><h3>{activeProgram?'Planlegg neste steg':'Ingen aktiv plan'}</h3><button type="button" className="primary-button" disabled={busy} onClick={()=>openClientAssignment()}><Dumbbell size={17}/> Tildel økt</button></>}
   </section>
+  {staff&&rosterVerified&&!officeMode&&<PTLogHistory key={rosterScope+clientId} id={clientId}/>}
   <section className="gg-pt-plan-summary gg-pt-bento-grid" aria-label="Plan og programmering">
    <article className="gg-pt-bento-tile gg-pt-tile-plan">
     <div className="gg-pt-bento-eyebrow"><ClipboardList size={14} aria-hidden="true"/><span>TRENINGSPLAN</span></div>
@@ -831,6 +833,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </div>
  </div>}
  {authorizedClient&&selectedMember&&tab==='progresjon'&&<SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>}
+ {staff&&rosterVerified&&selectedMember&&!officeMode&&tab==='wodar'&&<PTLogHistory key={rosterScope+clientId} id={clientId}/>}
  {canManageClients&&selectedMember&&tab==='wodar'&&<PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="full" actorId={officeMode?null:profile.id} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAssign={()=>openClientAssignment()} revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} initialReview={focusedPtReview} onReviewClosed={()=>setFocusedPtReview(null)}/>}
  {!canManageClients&&tab==='oversikt'&&<div className="pt2-grid">
    <SkillProgress key={'my-skill-'+profile.id} memberId={profile.id} actorId={profile.id}/>
