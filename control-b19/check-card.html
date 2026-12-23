@@ -3,11 +3,14 @@
 <dialog open class="gg-wod-screen gg-wod-can-register"><footer class="gg-wod-footer"><div class="gg-wod-swipe"><button>1 / 4</button></div><div class="gg-fw-card-actions gg-fw-card-actions-pair"><button class="gg-wod-start"><svg></svg> Tren no</button><button class="gg-fw-plan"><svg></svg> Planlegg</button></div><button class="secondary-button gg-wod-register"><svg></svg> Etterregistrer resultat</button><div class="gg-watch-send"><button class="secondary-button"><svg></svg> Send til klokka</button></div></footer></dialog>
 <script>
 onload=()=>{
- const f=document.querySelector('footer'),d=document.querySelector('dialog'),w=f.querySelector('.gg-watch-send button');
+ const frame=document.createElement('iframe');frame.height=700;document.body.append(frame);
+ const doc=frame.contentDocument;doc.head.innerHTML='<style>'+[...document.styleSheets].map(sheet=>[...sheet.cssRules].map(r=>r.cssText).join('')).join('')+'</style>';
+ doc.body.append(doc.importNode(document.querySelector('dialog'),true));
+ const f=doc.querySelector('footer'),d=doc.querySelector('dialog'),w=f.querySelector('.gg-watch-send button');
  for(const width of [300,320,360,393,430,640,768]){
- d.style.width=width+'px';
+ frame.width=width;d.style.width=width+'px';
  let buttons=[...f.querySelectorAll('button')].filter(b=>b.offsetWidth);
- if(buttons.length!==4||f.offsetHeight>70||f.scrollWidth>width||buttons.some(b=>b.offsetHeight<48||b.offsetWidth<48||b.scrollWidth>b.offsetWidth+1)||getComputedStyle(w).fontSize!=='0px'||getComputedStyle(w,'::after').width!=='16px'){document.title='failed-'+width;return}
+ if(buttons.length!==4||f.offsetHeight>70||f.scrollWidth>width||buttons.some(b=>b.offsetHeight<48||b.offsetWidth<48||b.scrollWidth>b.offsetWidth+1)||getComputedStyle(w).fontSize!=='0px'||getComputedStyle(w,'::after').width!=='16px'){document.title='failed-'+width+' '+f.offsetHeight+' '+buttons.map(b=>b.offsetWidth+'/'+b.scrollWidth).join(' ');return}
  }
  let msg=document.createElement('small');msg.innerText='Lagt i kø til standardklokka.';w.parentNode.append(msg);
  if(msg.offsetTop>=w.offsetTop+w.offsetHeight)document.title='layout-ok';

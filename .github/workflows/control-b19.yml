@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           node CheckGG.cjs
-          google-chrome --headless --disable-gpu --window-size=1000,800 --dump-dom "file://$PWD/check-card.html" > /tmp/layout.html
+          google-chrome --allow-file-access-from-files --headless --disable-gpu --window-size=1000,800 --dump-dom "file://$PWD/check-card.html" > /tmp/layout.html
           grep -o "<title>[^<]*" /tmp/layout.html
           grep -q "<title>layout-ok" /tmp/layout.html
           javac -encoding UTF-8 -d /tmp/ggtest app/src/main/java/no/garasjegym/probe/InputFilter.java app/src/main/java/no/garasjegym/probe/Panel.java Check.java
