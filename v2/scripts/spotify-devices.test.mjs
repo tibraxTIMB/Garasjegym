@@ -106,3 +106,46 @@ test('working device list survives an unrelated playback status error',async()=>
  const state=await readSpotifyDeviceState(async path=>{if(path.endsWith('/devices'))return {devices:[device]};throw Error('Playback status unavailable')})
  assert.deepEqual(state,{availableDevices:[device],playback:null})
 })
+
+import {localSession,supportsLocal,targetPlayer} from '../src/lib/spotifyLocal.js'
+test('old authorisations must request streaming before playback',()=>{
+ assert.equal(supportsLocal({scope:'user-read-private'}),false)
+ assert.equal(supportsLocal({scope:'user-read-email streaming user-read-private'}),true)
+})
+test('a local session only uses its own SDK id and disconnects on account switch',async()=>{
+ let disconnected=0
+ const create=id=>localSession(async()=>'test',assert.fail,async()=>class {
+   events={}
+   addListener(k,f){this.events[k]=f}
+   async connect(){this.events.ready({device_id:id});return true}
+   disconnect(){disconnected++}
+ })
+ const phone=create('phone'),tablet=create('tablet')
+ assert.deepEqual(await Promise.all([phone.ready(),tablet.ready()]),['phone','tablet'])
+ phone.dispose()
+ await assert.rejects(phone.ready())
+ assert.equal(tablet.id,'tablet')
+ tablet.dispose()
+ assert.equal(disconnected,2)
+})
+test('transfer targets the exact local id and waits until confirmed',async()=>{
+ const calls=[]
+ let count=0
+ const api=async(path,options)=>{
+  if(options){calls.push(JSON.parse(options.body));return}
+  return {device:{id:++count<3?'speaker':'tablet',is_active:true}}
+ }
+ assert.equal(await targetPlayer(api,'tablet',true,()=>true,async()=>{}),'tablet')
+ assert.deepEqual(calls,[{device_ids:['tablet'],play:false}])
+ assert.equal(count,3)
+})
+test('no arbitrary fallback, stale session transfer or remote pause',async()=>{
+ let writes=0
+ const api=async(path,options)=>{if(options)writes++;return {device:{id:'speaker',is_active:true}}}
+ for(const [id,play,valid] of [['',true,true],['phone',true,false],['phone',false,true]]){
+  await assert.rejects(targetPlayer(api,id,play,()=>valid,async()=>{}))
+ }
+ assert.equal(writes,0)
+ await assert.rejects(targetPlayer(api,'phone',true,()=>true,async()=>{}))
+ assert.equal(writes,1)
+})
