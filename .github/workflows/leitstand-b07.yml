@@ -1,0 +1,50 @@
+name: GG Leitstand B07 APK
+on:
+  push:
+    branches: ['test/leitstand-b07-akp03e']
+    paths: ['leitstand-b07/**', '.github/workflows/leitstand-b07.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: leitstand-b07
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Assemble and verify offline USB test
+        working-directory: leitstand-b07
+        shell: bash
+        run: |
+          set -euo pipefail
+          node CheckGG.cjs
+          javac -encoding UTF-8 -d /tmp/ggtest app/src/main/java/no/garasjegym/probe/InputFilter.java app/src/main/java/no/garasjegym/probe/Panel.java Check.java
+          java -cp /tmp/ggtest no.garasjegym.probe.Check
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk GG-Leitstand-B07.apk
+          bt=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose --print-certs GG-Leitstand-B07.apk | tee verify.txt
+          "$bt/aapt" dump badging GG-Leitstand-B07.apk >> verify.txt
+          grep -F "package: name='no.garasjegym.probe.b07'" verify.txt
+          grep -F "launchable-activity: name='no.garasjegym.probe.MainActivity'" verify.txt
+          grep -F "android.permission.MODIFY_AUDIO_SETTINGS" verify.txt
+          if grep "uses-permission:" verify.txt | grep -Ev "android.permission.(INTERNET|MODIFY_AUDIO_SETTINGS|FOREGROUND_SERVICE(_CONNECTED_DEVICE)?)'"; then exit 1; fi
+          sha256sum GG-Leitstand-B07.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GG-Leitstand-B07
+          path: |
+            leitstand-b07/GG-Leitstand-B07.apk
+            leitstand-b07/verify.txt
+            leitstand-b07/SHA256SUMS
+          retention-days: 7

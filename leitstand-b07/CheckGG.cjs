@@ -1,0 +1,20 @@
+const fs=require('fs'),assert=require('assert/strict')
+global.location={origin:'https://tibraxtimb.github.io',pathname:'/Garasjegym/'}
+let clicks=0
+const target={getClientRects:()=>[1],getBoundingClientRect:()=>({}),contains:x=>x===target,click:()=>clicks++,getAttribute:k=>k==='aria-label'?'RUNDE FULLFØRT':null}
+const state={state:'ready'},label={textContent:'ARBEID ATT'},fmt={textContent:'AMRAP'}
+const map={'.gg-timer-secondary-actions[data-state]':{dataset:state},'.gg-live-timer__time-label':label,'.gg-dock-primary':target,'.gg-live-timer__pause':target,'button.gg-manual-action':target,'.gg-live-timer__identity strong':fmt,'button[aria-label="Vis WOD og øvingar"]':target}
+let modal=false
+global.getComputedStyle=()=>({visibility:'visible'})
+global.document={querySelectorAll:s=>s==='.gg-live-timer'?[{...target,querySelector:k=>map[k]}]:modal?[target]:[],elementFromPoint:()=>target}
+const control=eval(fs.readFileSync('app/src/main/assets/gg.js','utf8'))
+assert.equal(control(1),'sent')
+state.state='countdown';assert.equal(control(1),'blocked');assert.equal(control(0),'prepare')
+state.state='running';assert.equal(control(0),'work');assert.equal(control(2),'sent')
+fmt.textContent='For Time';assert.equal(control(2),'blocked')
+label.textContent='KVILE ATT';assert.equal(control(0),'rest');assert.equal(control(2),'blocked')
+state.state='paused';assert.equal(control(0),'paused');assert.equal(control(1),'sent')
+modal=true;assert.equal(control(1),'blocked');modal=false
+state.state='complete';assert.equal(control(0),'done');assert.equal(control(1),'blocked')
+location.pathname='/other';assert.equal(control(1),'idle');assert.equal(clicks,3)
+console.log('GG timer mapping OK')
