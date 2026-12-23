@@ -4,6 +4,7 @@ import android.view.KeyEvent;
 import android.os.SystemClock;
 import static android.media.AudioManager.*;
 final class Sound extends AudioDeviceCallback {
+ static boolean direct;
  final AudioManager audio;
  int saved=-1,low=-1;
  Sound(AudioManager a){audio=a;}
@@ -28,7 +29,7 @@ final class Sound extends AudioDeviceCallback {
   }else {
    saved=-1;dest=Math.min(max(),Math.max(0,v+(id==4?-1:1)));
   }
-  if(id==4||id==6)audio.adjustStreamVolume(STREAM_MUSIC,id==4?ADJUST_LOWER:ADJUST_RAISE,FLAG_SHOW_UI);
+  if(!direct&&(id==4||id==6))audio.adjustStreamVolume(STREAM_MUSIC,id==4?ADJUST_LOWER:ADJUST_RAISE,FLAG_SHOW_UI);
   else audio.setStreamVolume(STREAM_MUSIC,dest,FLAG_SHOW_UI);
   return msg+" · "+v+" → "+volume()+" / "+max();
  }

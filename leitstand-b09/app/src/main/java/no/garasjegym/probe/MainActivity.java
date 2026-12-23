@@ -85,11 +85,23 @@ public final class MainActivity extends Activity {
         stop=button(body,"Stopp USB",v->end("USB stoppa."));stop.setEnabled(false);
         total=label(body,"",21);
         total.setTextColor(0xffffbd70);
+        button(body,"Lær volumhjul · vri mot høgre",v->{
+            DockService d=DockService.live;
+            if(d==null)DockService.detail="Start AJAZZ først";else d.learn();
+        });
         LinearLayout test=new LinearLayout(this);body.addView(test);
         for(int id:new int[]{4,2,6}){
             Button key=button(test,id==4?"Volum −":id==6?"Volum +":"Spel / pause",v->testSound(id));
             key.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
         }
+        CheckBox direct=new CheckBox(this);
+        direct.setText("Alternativ volumstyring · set nivå direkte");
+        direct.setChecked(getSharedPreferences("knob",0).getBoolean("direct",false));
+        Sound.direct=direct.isChecked();
+        direct.setOnCheckedChangeListener((v,on)->{
+            Sound.direct=on;getSharedPreferences("knob",0).edit().putBoolean("direct",on).apply();
+        });
+        body.addView(direct);
         button(body,"Opne GarasjeGym",v->openGG());
         button(body,"Hue · oppsett og lystest",v->hueDialog());
         hueInfo=label(body,"",14);

@@ -11,6 +11,13 @@ class Check {
    java.util.List<String> ops=java.util.Arrays.asList(Panel.start(keep));
    ok(ops.contains("CONNECT")&&ops.get(ops.size()-1).equals("STP")&&ops.contains("CLE")!=keep);
   }
+  for(int up:new int[]{0x50,0x51,0x60,0x61,0x90,0x91}){
+    ok(Panel.action(Panel.route(up,up))==6&&Panel.action(Panel.route(up^1,up))==4);
+    ok(Panel.route(1,up)==1&&Panel.route(0x30,up)==0x30);
+    java.util.Set<Integer> mapped=new java.util.HashSet<>();
+    for(int raw:new int[]{0x50,0x51,0x60,0x61,0x90,0x91})mapped.add(Panel.route(raw,up));
+    ok(mapped.size()==6);
+  }
   InputFilter f=new InputFilter();
   feed(f,0x35,0,0);feed(f,0x34,1,1);feed(f,0x34,0,15);feed(f,0x34,1,30);feed(f,0x34,0,45);
   ok(f.raw==5&&f.accepted==1&&f.suppressed==1&&f.releases==3);

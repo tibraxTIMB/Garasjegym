@@ -19,6 +19,16 @@ final class Panel {
   }
   return list;
  }
+ static boolean dial(int code){
+  int pair=code&254;return pair==0x50||pair==0x60||pair==0x90;
+ }
+ static int route(int raw,int clockwise){
+  if(!dial(raw)||!dial(clockwise))return raw;
+  if(raw==clockwise)return 0x91;
+  if(raw==(clockwise^1))return 0x90;
+  if((raw&254)==0x90)return (clockwise&254)|(raw&1);
+  return raw;
+ }
  static int action(int key){
   if(key>=1&&key<=6)return key;
   switch(key){

@@ -32,12 +32,23 @@ public final class DockService extends Service {
     static String status="Kople til AJAZZ eller prøv knappane her.",detail="Start musikk på denne eininga.";
     static volatile String stats="USB 0";
     Sound sound;
-    int lastId;
+    int lastId,clockwise;
+    long learnUntil,muteUntil;
+    void learn(){
+        learnUntil=SystemClock.elapsedRealtime()+12000;
+        detail="Vri berre det store hjulet eitt hakk mot høgre";
+        main.postDelayed(()->{
+            if(live==this&&learnUntil!=0&&SystemClock.elapsedRealtime()>=learnUntil){
+                learnUntil=0;detail="Fann ingen hjulkode · prøv igjen";
+            }
+        },12100);
+    }
     long lastTime;
     void runOnUiThread(Runnable r){main.post(r);}
     @Override public android.os.IBinder onBind(Intent i){return null;}
     @Override public void onCreate(){
         super.onCreate();usb=getSystemService(UsbManager.class);
+        clockwise=getSharedPreferences("knob",0).getInt("up",0x91);
         sound=new Sound(getSystemService(AudioManager.class));
         sound.audio.registerAudioDeviceCallback(sound,main);
     }
@@ -192,9 +203,19 @@ public final class DockService extends Service {
                             lastWheel=now;
                         }else continue;
                         if(!confirmed){confirmed=true;tell(p,"AJAZZ · inngang stadfesta");}
-                        final int key=code;
+                        final int rawCode=code;
                         runOnUiThread(()->{
                             if(active!=p)return; if(SystemClock.elapsedRealtime()-now>500){detail="Seint USB-svar · trykk på nytt";return;}
+                            if(Panel.dial(rawCode)){
+                                if(now<learnUntil){
+                                    clockwise=rawCode;learnUntil=0;muteUntil=now+700;
+                                    getSharedPreferences("knob",0).edit().putInt("up",clockwise).apply();
+                                    detail=String.format(Locale.ROOT,"Volumhjul lagra · %02X · vent eitt sekund og vri",clockwise);
+                                    return;
+                                }
+                                if(now<muteUntil)return;
+                            }
+                            int key=Panel.route(rawCode,clockwise);
                             if(key==0x34){if(front!=null)front.handle(4);return;}
                             if(key==0x35){if(front!=null)front.handle(6);return;}
                             if(key>=1&&key<=6&&key!=5||key==0x50||key==0x51||key==0x60||key==0x61){
@@ -204,7 +225,7 @@ public final class DockService extends Service {
                                 return;
                             }
                             int action=Panel.action(key);
-                            if(p.init&&action>0)perform(action,key);
+                            if(p.init&&action>0)perform(action,rawCode);
                             else detail="Ingen handling for "+key;
                         });
                     }
