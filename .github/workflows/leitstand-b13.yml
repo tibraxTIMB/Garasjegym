@@ -37,6 +37,10 @@ jobs:
           "$bt/aapt" dump badging GG-Leitstand-B13.apk >> verify.txt
           grep -F "package: name='no.garasjegym.leitstand'" verify.txt
           grep -F "launchable-activity: name=" verify.txt
+          "$bt/aapt" dump xmltree app/build/outputs/apk/release/app-release-unsigned.apk AndroidManifest.xml > launchers.txt
+          grep -F "no.garasjegym.probe.GymIcon" launchers.txt
+          grep -F "no.garasjegym.probe.PanelIcon" launchers.txt
+          test "$(grep -c android.intent.category.LAUNCHER launchers.txt)" -ge 2
           grep -F "android.permission.MODIFY_AUDIO_SETTINGS" verify.txt
           if grep "uses-permission:" verify.txt | grep -Ev "android.permission.(INTERNET|MODIFY_AUDIO_SETTINGS|FOREGROUND_SERVICE(_CONNECTED_DEVICE)?)'"; then exit 1; fi
           cp "$bt/lib/apksigner.jar" apksigner.jar
