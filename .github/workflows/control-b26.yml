@@ -48,7 +48,7 @@ jobs:
           if grep "uses-permission:" verify.txt | grep -Ev "studio\.tinywerk\.pureerg\.control\.TRIGGER|android.permission.(BLUETOOTH(_SCAN|_CONNECT|_ADMIN)?|ACCESS_FINE_LOCATION|INTERNET|MODIFY_AUDIO_SETTINGS|FOREGROUND_SERVICE(_CONNECTED_DEVICE)?)'"; then exit 1; fi
           cp "$bt/lib/apksigner.jar" apksigner.jar
           cp app/build/outputs/apk/release/app-release-unsigned.apk unsigned.apk
-          sha266sum GG-Control-B26.apk > SHA266SUMS
+          sha256sum GG-Control-B26.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: GG-Control-B26
@@ -58,5 +58,5 @@ jobs:
             control-b26/apksigner.jar
             control-b26/unsigned.apk
             control-b26/app/build/panel.png
-            control-b26/SHA266SUMS
+            control-b26/SHA256SUMS
           retention-days: 7
