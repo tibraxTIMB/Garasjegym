@@ -26,7 +26,7 @@ jobs:
       - run: |
           sed -i "1iimport './styles/mobile-session.css'" src/uiAuditMain.jsx
           sed -i 's/<WodCard wod={wod}/<WodCard onRegister={()=>{}} onPlan={()=>{}} wod={wod}/' src/uiAuditMain.jsx
-          sed -i '/ <button type="button" onClick={()=>setConfirm(true)}>Forkast økta</button>/d; s|<button>Neste del</button></div>|<button className="secondary-button">← Førre</button><button className="primary-button">Kontroller resultat</button></div><button className="text-button gg-result-skip">Samla oversikt</button><button className="gg-result-discard" onClick={()=>setConfirm(true)}>Forkast</button>|' src/uiAuditMain.jsx
+          sed -i '/Forkast økta/d; s|<button>Neste del</button></div>|<button className="secondary-button">← Førre</button><button className="primary-button">Kontroller resultat</button></div><button className="text-button gg-result-skip">Samla oversikt</button><button className="gg-result-discard" onClick={()=>setConfirm(true)}>Forkast</button>|' src/uiAuditMain.jsx
           npx vite build --config vite.video-demo.config.js
       - run: |
           mkdir -p shots
