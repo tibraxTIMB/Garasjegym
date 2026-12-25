@@ -4,7 +4,7 @@
 // flags can only make a signal more cautious; absence is not absence of symptoms.
 import {daysBefore} from './lifePerformance.js'
 
-const labels={green:'Grøn · stabilt målebilete',orange:'Oransje · tilpass økta',red:'Raud · prioriter ro',unknown:'Grå · avgrensa grunnlag'}
+const labels={green:'Grøn · følg planen',orange:'Oransje · tilpass økta',red:'Raud · prioriter ro',unknown:'Grå · manglar data'}
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
 const unique=values=>[...new Set(values.filter(Boolean))]
 const axis=(tone,reason)=>({tone,reason})
@@ -27,7 +27,8 @@ export function recoveryTrafficLight({today,checkin,history,advice,health}={}){
  // No green based only on one daily reading or invalid/stale baseline.
  const core=['hrvMs','restingBpm','sleepSeconds']
  const coreReady=core.every(k=>signs.some(s=>s.key===k&&s.status==='no-persistent-change'&&s.lastDate===today))
- const signReason=adverse.length?adverse.join(', ')+': avvik frå ditt eige målte normalnivå.':''
+ const explain=s=>({hrvMs:'Lågare HRV',restingBpm:'Høgare kvilepuls',sleepSeconds:'Kortare søvn',stress:'Høgare stress'}[s.key]||s.label)
+ const signReason=[...changed,...acute].map(s=>explain(s)+(s.status==='changed'?' over fleire dagar.':' enn vanleg.')).join(' ')
  const physiologicalCore=changed.some(s=>s.key==='hrvMs'||s.key==='restingBpm')
  const sy=changed.length>=3&&physiologicalCore?axis('red',signReason)
   :adverse.length?axis('orange',signReason)
@@ -43,8 +44,8 @@ export function recoveryTrafficLight({today,checkin,history,advice,health}={}){
  const greaterVolume=unique((advice?.exerciseTrend?.higher??[]).map(p=>p.name))
  const trainingReasons=[]
  if(highFrequency)trainingReasons.push('Minst '+combined+' registrerte treningsdagar siste veke')
- if(repeated.length)trainingReasons.push('Gjenteken rørsleeksponering: '+repeated.slice(0,2).join(', '))
- if(greaterVolume.length)trainingReasons.push('Større registrert øvingsvolum: '+greaterVolume.slice(0,2).join(', '))
+ if(repeated.length)trainingReasons.push('Ofte trena i det siste – '+repeated.slice(0,2).join(', '))
+ if(greaterVolume.length)trainingReasons.push('Meir arbeid enn vanleg – '+greaterVolume.slice(0,2).join(', '))
  // This checks calendar/source coverage, not completeness of every set.
  const knownFrequency=knownHistory&&act?.historyComplete===true&&act.status==='available'
  const localKnown=advice?.quality?.history==='available'
@@ -59,17 +60,17 @@ export function recoveryTrafficLight({today,checkin,history,advice,health}={}){
  if(self.tone==='red'){
   tone='red';reason=self.reason+'.';action='Prioriter kvile og utset hard trening.'
  }else if(sy.tone==='red'||changed.length>=2&&physiologicalCore&&(low||highFrequency||repeated.length>0)){
-  tone='red';reason=[signReason,low?'Dagsforma er låg.':null,trainingReasons[0]??null].filter(Boolean).join(' ')
+  tone='red';reason=[signReason,c.pain===true?'Unngå rørsler som gir smerte.':null,low?'Dagsforma er låg.':null,trainingReasons[0]??null].filter(Boolean).join(' ')
   action='Prioriter ein roleg dag og vurder dagsforma på nytt før neste harde økt.'
  }else if([self,sy,training].some(a=>a.tone==='orange')){
   tone='orange';reason=unique([self.tone==='orange'?self.reason+'.':null,sy.tone==='orange'?sy.reason:null,training.tone==='orange'?training.reason:null]).join(' ')
-  action=c.pain===true?'Unngå rørsler som gir smerte, og tilpass eller utset økta.':repeated.length?'Vurder ei lettare økt eller andre rørslemønster.':'Vurder lettare intensitet eller volum i dag.'
- }else if(sy.tone==='green'&&knownFrequency){
+  action=c.pain===true?'Unngå rørsler som gir smerte, og tilpass eller utset økta.':repeated.length?'Vel andre øvingar eller færre sett for '+repeated.slice(0,2).join(' og ').toLowerCase()+'.':'Start roleg. Kutt eit sett eller kort ned den harde delen.'
+ }else if(sy.tone==='green'&&knownFrequency&&!health?.refreshError){
   tone='green';reason='Ingen tydelege varselsignal i dei tilgjengelege dataa.'+(!localKnown?' Øvingsdetaljane er avgrensa.':'')
-  action='Vurder den planlagde økta; tilpass ved smerte, sjukdomskjensle eller uvanleg slitenheit.'
+  action='Vurder dagsforma under oppvarminga før du aukar innsatsen.'
  }else{
-  reason=unique([sy.tone==='unknown'?sy.reason+'.':null,!knownFrequency?'Samla treningshistorikk er avgrensa.':null]).join(' ')
-  action='Hent oppdaterte Garmin- og treningsdata.'
+  reason=unique([health?.refreshError?'Siste Garmin-henting feila.':null,sy.tone==='unknown'?sy.reason+'.':null,!knownFrequency?'Samla treningshistorikk er avgrensa.':null]).join(' ')
+  action='Sjekk søvn og kvilepuls i Garmin. La oppvarminga avgjera intensiteten.'
  }
  return {tone,label:labels[tone],reason,action,axes:{systemic:sy,training,checkin:self},
   flags:{persistent:changed.map(s=>s.label),acute:acute.map(s=>s.label),trainingDays:combined,knownFrequency,localKnown}}

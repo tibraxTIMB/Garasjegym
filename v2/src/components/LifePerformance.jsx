@@ -30,11 +30,18 @@ async function callHealth(memberId,params,signal){
 }
 
 export default function LifePerformance({memberId,refreshToken=0,tile=false}){
- const today=osloDay()
+ const [today,setToday]=useState(()=>osloDay())
+ useEffect(()=>{
+  const update=()=>setToday(osloDay())
+  const timer=setInterval(update,60000)
+  document.addEventListener('visibilitychange',update)
+  return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',update)}
+ },[])
  const [open,setOpen]=useState(false),[link,setLink]=useState('idle'),[metricsResult,setMetricsResult]=useState(null),[logs,setLogs]=useState(null),[historyPartial,setHistoryPartial]=useState(false),[busy,setBusy]=useState(false),[checkin,setCheckin]=useState({date:today})
  const [weekDraft,setWeekDraft]=useState(()=>newWeek(today))
  const week=weekDraft.start===mondayOf(today)?weekDraft:newWeek(today)
- const pending=useRef(null),lastRead=useRef(0)
+ const analysisReading=useRef(false),pending=useRef(null),lastRead=useRef(0)
+ useEffect(()=>{lastRead.current=0},[today])
  const [analysisMember,setAnalysisMember]=useState(null)
  useEffect(()=>{setOpen(false);setAnalysisMember(null);lastRead.current=0;setLink('idle');setMetricsResult(null);setLogs(null);setBusy(false);setCheckin({date:osloDay()});setWeekDraft(newWeek(osloDay()));return()=>pending.current?.abort()},[memberId])
  useEffect(()=>{
@@ -65,9 +72,9 @@ export default function LifePerformance({memberId,refreshToken=0,tile=false}){
  // Lazy refresh on open; at most once per five hours while open.
  // Opening the existing panel is the opt-in; there is no startup/background poll.
  useEffect(()=>{
-  if(!open||!memberId||link!=='configured'||busy)return
+  if(!open||!memberId||analysisReading.current||link!=='configured'||busy)return
   const maybeRefresh=()=>{
-   if(document.visibilityState==='hidden'||Date.now()-lastRead.current<5*3600000&&lastRead.current>0)return
+   if(analysisReading.current||document.visibilityState==='hidden'||lastRead.current>0&&Date.now()-lastRead.current<5*3600000)return
    refresh()
   }
   maybeRefresh()
@@ -116,7 +123,7 @@ export default function LifePerformance({memberId,refreshToken=0,tile=false}){
    <RecoveryWeek week={week} onChange={setWeekDraft} today={today} history={logs===null?null:{logs,partial:historyPartial}} advice={weekAdvice}/>
    <RecoveryExposure history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
    <RecoveryDose history={logs===null?null:{logs,partial:historyPartial}} today={today}/>
-   <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent data'}</button>}</div>
+   <div className="gg-life-health"><div className="gg-life-heading"><h4>Garmin</h4>{!tile&&link==='configured'&&<button type="button" className="gg-life-sync" onClick={refresh} disabled={busy}><RefreshCw size={15}/>{busy?'Hentar…':'Hent frå Garmin'}</button>}</div>
     {link==='loading'?<p>Kontrollerer tilkopling…</p>:link==='disabled'?<p>Personleg Garmin-pilot er ikkje aktivert.</p>:link==='not-owner'?<p>Garmin er ikkje kopla til denne kontoen.</p>:link!=='configured'?<p>Garmin-tilkopling ikkje tilgjengeleg.</p>:!metricsResult?<p>{busy?'Hentar dagens data…':'Garmin-data blir henta når du opnar dette området.'}</p>:metricsResult.error?<p role="status">{metricsResult.error==='try-later'?'Vent litt før du prøver igjen.':'Kunne ikkje hente Garmin-data. Prøv igjen seinare.'}</p>:<>
      <div className="gg-life-grid">{metrics.map(([key,label,unit])=>{const m=recentMetric(metricsResult.days||[],key,today);return <div key={key} className="gg-life-metric"><small>{label}</small><strong>{metricText(key,m.latest,unit)}</strong><small>{m.date?'Målt '+m.date:'Ingen data siste 7 dagar'}</small>{m.difference!==null&&<small>{m.difference>0?'+':''}{key==='sleepSeconds'?Math.round(m.difference/60)+' min':Math.round(m.difference)+' '+unit} vs. førre 7 dagar</small>}</div>})}</div>
      <small>Trendar er ikkje eit mål på om kroppen er ferdig restituert. {Object.values(metricsResult.sources||{}).some(s=>s==='unavailable'||s==='partial')?'Nokre datakjelder var ikkje tilgjengelege. ':''}Henta {new Date(metricsResult.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}.</small>
@@ -126,13 +133,12 @@ export default function LifePerformance({memberId,refreshToken=0,tile=false}){
   </div>
  const closeAnalysis=()=>{setAnalysisMember(null);if(tile){pending.current?.abort();pending.current=null;setBusy(false);setOpen(false)}}
  return <section className={tile?'gg-life-tile-wrap':'gg-life'} aria-label="Helse og restitusjon">
-  {tile?<button type="button" className="gg-dash-card gg-recovery-tile" data-tone="slate" aria-haspopup="dialog" onClick={()=>{setOpen(true);setAnalysisMember(memberId)}}><span className="gg-dash-label"><HeartPulse aria-hidden="true"/>Restitusjon</span><strong className="gg-dash-value" data-recovery-tone={metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000?traffic.tone:'unknown'}>{metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000&&traffic.tone!=='unknown'?({green:'Stabilt signal',orange:'Avvik',red:'Større avvik'}[traffic.tone]||'Ukjent'):'Ukjent'}</strong><small className="gg-dash-detail">{metricsResult?.status==='read-only'?'Garmin · historikk':'Garmin + trening'}</small><span className="gg-recovery-open">Sjå analyse <ChevronRight size={12} aria-hidden="true"/></span></button>:<button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
+  {tile?<button type="button" className="gg-dash-card gg-recovery-tile" data-tone="slate" aria-haspopup="dialog" onClick={()=>{setOpen(true);setAnalysisMember(memberId)}}><span className="gg-dash-label"><HeartPulse aria-hidden="true"/>Restitusjon</span><strong className="gg-dash-value" data-recovery-tone={metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000?traffic.tone:'unknown'}>{metricsResult?.status==='read-only'&&!metricsResult.refreshError&&metricsResult.fetchedDay===today&&Date.now()-Date.parse(metricsResult.syncedAt)<5*3600000&&traffic.tone!=='unknown'?({green:'Følg planen',orange:'Tilpass økta',red:'Prioriter ro'}[traffic.tone]||'Ukjent'):'Sjå status'}</strong><small className="gg-dash-detail">{metricsResult?.status==='read-only'?'Garmin · historikk':'Garmin + trening'}</small><span className="gg-recovery-open">Sjå analyse <ChevronRight size={12} aria-hidden="true"/></span></button>:<button className="gg-life-toggle" type="button" aria-expanded={open} onClick={()=>{if(open){pending.current?.abort();setBusy(false);setAnalysisMember(null)}setOpen(v=>!v)}}>
    <HeartPulse size={19} aria-hidden="true"/><span><strong>Helse og restitusjon</strong><small>{traffic.tone==='unknown'?'Treningssignal og analyse':traffic.label}</small></span><ChevronDown size={17} aria-hidden="true"/>
   </button>}
   {!tile&&open&&details}
-  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} traffic={traffic} canFetch={link==='configured'} parentBusy={busy} lastRead={lastRead}
-   readWindow={(params,signal)=>callHealth(memberId,params,signal)} readWideHistory={signal=>readRecoveryHistory(supabase,{memberId,today,signal,days:56})}
+  {open&&analysisMember===memberId&&<RecoveryAnalysis key={memberId+':'+today} today={today} history={logs===null?null:{logs,partial:historyPartial}} recent={metricsResult} traffic={traffic} signals={advice.signals} link={link} canFetch={link==='configured'} parentBusy={busy} lastRead={lastRead}
+   readWindow={async(params,signal)=>{analysisReading.current=true;try{return await callHealth(memberId,params,signal)}finally{analysisReading.current=false}}} readWideHistory={signal=>readRecoveryHistory(supabase,{memberId,today,signal,days:56})}
    onRecent={setMetricsResult} onClose={closeAnalysis} extra={tile?details:null}/>}
  </section>
 }
-

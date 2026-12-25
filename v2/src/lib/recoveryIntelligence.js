@@ -6,7 +6,7 @@ import {recoveryExerciseTrend} from './recoveryExerciseTrend.js'
 import {recoveryMechanicalExposure} from './recoveryMechanicalExposure.js'
 import {recoveryActivityContext} from './recoveryActivityContext.js'
 
-export const RECOVERY_MODEL_VERSION='0.5.1'
+export const RECOVERY_MODEL_VERSION='0.6.0'
 const config={
  hrvMs:{label:'HRV',direction:-1,min:1,max:300,floor:3,source:'hrv'},
  restingBpm:{label:'Kvilepuls',direction:1,min:20,max:250,floor:3,source:'summary'},
@@ -37,7 +37,10 @@ export function personalSignal(rows,key,today){
  const threshold=Math.max(c.floor,2.5*1.4826*mad)
  const beyond=current.filter(([,v])=>c.direction*(v-centre)>=threshold).length
  const fresh=key==='stress'?result.lastDate===daysBefore(today,1):result.lastDate===today
- const acute=fresh&&c.direction*(result.latest-centre)>=Math.max(2*c.floor,threshold)
+ // Two consecutive adverse readings matter even if each misses the single-day alert.
+ const consecutive=fresh&&current.length>=2&&current.at(-2)[0]===daysBefore(result.lastDate,1)
+  &&current.slice(-2).every(([,v])=>c.direction*(v-centre)>=threshold)
+ const acute=consecutive||fresh&&c.direction*(result.latest-centre)>=Math.max(2*c.floor,threshold)
  return {...result,baseline:centre,recent,acute,status:current.length<3?'insufficient':beyond>=3&&c.direction*(recent-centre)>=threshold?'changed':'no-persistent-change'}
 }
 export function recoveryIntelligence({today,checkin,history=null,health=null}={}){

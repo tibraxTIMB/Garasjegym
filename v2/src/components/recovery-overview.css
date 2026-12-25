@@ -1,0 +1,52 @@
+dialog.gg-analysis[open]{background:#0c1423;color:#edf3ff;border-color:#33435c;font-variant-numeric:tabular-nums;font-family:system-ui,sans-serif}
+dialog.gg-analysis .gg-analysis-header{background:#101c30;border-color:#31405a;padding:12px 15px}
+dialog.gg-analysis .gg-analysis-header svg{color:#ffb365}
+dialog.gg-analysis .gg-analysis-body{grid-template-columns:minmax(0,1fr);gap:10px}
+.gg-analysis :is(.rp-view,.rp-inside){display:grid;gap:10px;grid-template-columns:minmax(0,1fr);min-width:0}
+.gg-analysis :is(.rp-view,.rp-sync) :is(select,button),.gg-analysis .gg-analysis-close{border-radius:11px;font-size:14px;min-height:44px;min-width:0;padding:7px 10px;color:#edf3ff;background:#19293e;border:1px solid #364b64;max-width:100%;line-height:1.25}
+.gg-analysis .gg-analysis-close{width:44px}
+.gg-analysis :is(.rp-view,.rp-sync) button,.rp-view nav,.rp-title,.rp-sync,.rp-verdict>div,.rp-chart>div,.rp-metrics :is(span,small){display:flex;align-items:center;gap:6px}
+.gg-analysis .rp-sync button{color:#ffbe78;justify-content:center;flex-shrink:0;font-weight:650}
+.rp-sync,.rp-title,.rp-chart>div{justify-content:space-between}
+.gg-analysis :is(.rp-sync,.rp-view) small,.rp-chart span{display:block;color:#b8c8de;font-size:12px;line-height:1.45}
+.gg-analysis .rp-verdict{--ink:#bfcee1;padding:14px;border:1px solid #344861;border-left:4px solid var(--ink);border-radius:14px;background:linear-gradient(105deg,color-mix(in srgb,var(--ink) 10%,#101b2c),#111d30)}
+.gg-analysis .rp-verdict[data-tone=green]{--ink:#68e1ab}
+.gg-analysis .rp-verdict[data-tone=orange]{--ink:#ffb35c}
+.gg-analysis .rp-verdict[data-tone=red]{--ink:#ff898d}
+.rp-verdict>div{color:var(--ink);gap:9px;font-size:clamp(18px,4.7vw,23px);line-height:1.22;letter-spacing:-.02em}
+.rp-verdict svg{flex:none}
+.gg-analysis .rp-view p{margin:6px 0;font-size:15px;line-height:1.45;color:#eef4ff}
+.rp-metrics,.rp-method>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.rp-metrics>div,.rp-method>div>div{border-radius:12px;background:#152339;display:grid;gap:5px;padding:10px 8px;align-content:start}
+.rp-metrics span{color:#c1cfe1;font-size:12px}
+.rp-metrics svg{color:#97cfff;flex:none}
+.gg-analysis .rp-metrics small{display:flex}
+.rp-metrics b{font-size:clamp(16px,4.6vw,21px);line-height:1.25;letter-spacing:-.03em}
+.gg-analysis .rp-title h3{font-size:17px;margin:6px 0}
+.rp-title{flex-wrap:wrap}
+.gg-analysis .rp-view nav button{flex:1;justify-content:center;padding:5px 2px}
+.gg-analysis .rp-view button[aria-pressed=true]{color:#ffbd75;border-color:#cf8b48;background:#39291f;font-weight:700}
+.rp-view select{width:100%;text-overflow:ellipsis}
+.gg-analysis .rp-view table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:right;font-size:14px}
+.gg-analysis .rp-view :is(td,th){padding:7px 3px;border-bottom:1px solid #304158;text-align:right;background:transparent;white-space:normal}
+.rp-view thead th{color:#bdcee4;font-size:12px}
+.gg-analysis .rp-view th:first-child{text-align:left}
+.rp-view summary,.rp-advanced>summary{cursor:pointer;padding:14px 2px;font-size:15px;font-weight:650;border-top:1px solid #364862}
+.gg-analysis .rp-list{display:grid;gap:5px;max-height:310px;overflow:auto}
+.gg-analysis .rp-list button{display:grid;justify-items:start;text-align:left;overflow-wrap:anywhere}
+.rp-chart{background:#101d31;padding:10px;border-radius:12px;font-size:13px}
+.rp-chart svg{display:block;width:100%;height:auto;max-height:190px}
+.rp-method{margin:12px 0;font-size:14px}
+.rp-method>div{margin-top:6px}
+.gg-analysis :is(button,select,summary):focus-visible{outline:2px solid #ffba71;outline-offset:1px}
+@media(max-width:370px){
+ .rp-metrics>div,.rp-method>div>div{padding:8px 4px}
+ .gg-analysis .rp-view table,.gg-analysis .rp-view nav button,.gg-analysis .rp-sync button{font-size:13px}
+ .rp-metrics span,.gg-analysis .rp-view small{font-size:11.5px}
+ .gg-analysis .rp-sync button{padding:6px}
+}
+.gg-analysis .rp-view table,.gg-analysis .rp-view td{color:#edf3ff}
+.gg-analysis .rp-view td small{color:#9acff4}
+.gg-analysis .rp-view td[colspan]{color:#b8c8de}
+.rp-view .rp-note{padding:9px 11px;border-radius:10px;background:#152339}
+.gg-analysis .rp-verdict>div strong{color:var(--ink)}

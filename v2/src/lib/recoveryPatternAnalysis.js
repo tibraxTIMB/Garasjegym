@@ -78,7 +78,7 @@ export function recoveryPatternAnalysis({today,span=28,history=null,windows=[]}=
    if(!inRange(a?.date)||!knownKinds.has(a.kind)||typeof a.durationSeconds!=='number'||!Number.isFinite(a.durationSeconds)||a.durationSeconds<1||a.durationSeconds>86400){complete=false;continue}
    const row=byDate.get(a.date);row.garmin++
    if(a.kind==='other'){row.activityUnknown=true;complete=false}
-   if(trainingKinds.has(a.kind)){row.garminTraining=true;row.garminMinutes+=a.durationSeconds/60}
+   if(trainingKinds.has(a.kind)){row.kinds=[...new Set([...(row.kinds||[]),a.kind])];row.garminTraining=true;row.garminMinutes+=a.durationSeconds/60}
   }
   for(const row of scope)row.garminComplete=complete
  }

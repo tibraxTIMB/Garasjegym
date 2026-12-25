@@ -2,11 +2,11 @@ import {useEffect,useMemo,useRef,useState} from 'react'
 import {Activity,CalendarDays,BarChart3,X,RefreshCw} from 'lucide-react'
 import {daysBefore} from '../lib/lifePerformance.js'
 import {recoveryPatternAnalysis} from '../lib/recoveryPatternAnalysis.js'
-import RecoveryTraffic from './RecoveryTraffic.jsx'
+import RecoveryOverview from './RecoveryOverview.jsx'
 import RecoveryAdaptive from './RecoveryAdaptive.jsx'
 
 const date=d=>d?.slice(8,10)+'.'+d?.slice(5,7)+'.'
-const round=(v,n=0)=>v==null?'—':v.toLocaleString('nn-NO',{minimumFractionDigits:n,maximumFractionDigits:n})
+const round=(v,n=0)=>v==null?'—':v.toLocaleString(['nn-NO','nb-NO','en-GB'],{minimumFractionDigits:n,maximumFractionDigits:n})
 const sleep=v=>v==null?'—':Math.floor(Math.round(v/60)/60)+'t '+Math.round(v/60)%60+'m'
 const ready=(r,today)=>r?.status==='read-only'&&r.fetchedDay===today
 const waiting=(ms,signal)=>new Promise(resolve=>{
@@ -24,7 +24,7 @@ function Pair({title,first,second,unit,min=4,format=null}){
  return <div className="gg-analysis-pair"><span>{title}</span><div><strong>{ok?show(first.mean):'—'}</strong><small>{first?.n??0} målingar</small></div><div><strong>{ok?show(second.mean):'—'}</strong><small>{second?.n??0} målingar</small></div></div>
 }
 
-export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,parentBusy=false,readWindow,readWideHistory,lastRead,onRecent,onClose,extra=null}){
+export default function RecoveryAnalysis({today,history,recent,traffic,signals,link,canFetch,parentBusy=false,readWindow,readWideHistory,lastRead,onRecent,onClose,extra=null}){
  const dialog=useRef(null),pending=useRef(null)
  const [older,setOlder]=useState(null),[wide,setWide]=useState(null),[span,setSpan]=useState(28),[busy,setBusy]=useState(''),[notice,setNotice]=useState('')
  const [metric,setMetric]=useState('hrvMs'),[tab,setTab]=useState('day')
@@ -38,7 +38,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
   ...(span===56&&older?[{start:daysBefore(today,55),end:daysBefore(today,28),result:older}]:[])
  ],[recent,today,older,span])
  const report=useMemo(()=>recoveryPatternAnalysis({today,span,history:span===56?wide:history,windows}),[today,span,wide,history,windows])
- const load=async next=>{
+ const load=async (next,force=false)=>{
   if(parentBusy||busy||pending.current&&!pending.current.signal.aborted)return
   const ctrl=new AbortController();pending.current?.abort();pending.current=ctrl;setNotice('')
   const get=async(start,end,stage)=>{
@@ -51,11 +51,11 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
   }
   try{
    let fresh=recent
-   if(canFetch&&!ready(fresh,today)){
+   if(canFetch&&(force||!ready(fresh,today))){
     fresh=await get(daysBefore(today,27),today,'Hentar siste 28 dagar…')
     if(ctrl.signal.aborted)return
     if(fresh?.status==='read-only')onRecent({...fresh,fetchedDay:today})
-    else{setNotice(fresh?.status==='try-later'?'Garmin ber oss vente. Prøv igjen litt seinare.':'Garmin-data kunne ikkje hentast.');return}
+    else{if(ready(recent,today))onRecent({...recent,refreshError:'error'});setNotice(fresh?.status==='try-later'?'Garmin ber oss vente. Prøv igjen litt seinare.':'Garmin-data kunne ikkje hentast.');return}
    }
    if(next===56){
     setBusy('Hentar utvida økthistorikk…')
@@ -70,7 +70,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
     }
     setWide(own);setSpan(56)
    }
-  }catch{if(!ctrl.signal.aborted)setNotice('Kunne ikkje hente analysegrunnlaget. Prøv igjen seinare.')}
+  }catch{if(!ctrl.signal.aborted&&force&&ready(recent,today))onRecent({...recent,refreshError:'error'});if(!ctrl.signal.aborted)setNotice('Kunne ikkje hente analysegrunnlaget. Prøv igjen seinare.')}
   finally{if(pending.current===ctrl)pending.current=null;if(!ctrl.signal.aborted)setBusy('')}
  }
  const values=report?.weeks.map(w=>w.metrics[metric]?.mean)
@@ -80,21 +80,24 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
  const hasGarmin=!!coverage?.garminWindows
  const hasHistory=coverage?.ggLogs!=null
  return <dialog ref={dialog} className="gg-analysis" aria-labelledby="gg-analysis-title" onCancel={e=>{e.preventDefault();onClose()}}>
-  <header className="gg-analysis-header"><div><h2 id="gg-analysis-title"><BarChart3 size={22}/> Restitusjonsanalyse</h2><small>Din historikk · berre synleg for deg</small></div><button type="button" className="gg-analysis-close" aria-label="Lukk restitusjonsanalyse" onClick={onClose}><X size={22}/></button></header>
+  <header className="gg-analysis-header"><div><h2 id="gg-analysis-title"><BarChart3 size={22}/> Restitusjon</h2><small>Berre synleg for deg</small></div><button type="button" className="gg-analysis-close" aria-label="Lukk restitusjonsanalyse" onClick={onClose}><X size={22}/></button></header>
   <div className="gg-analysis-body">
-   <div className="gg-analysis-toolbar"><span><CalendarDays size={15}/> {date(report?.start)}–{date(today)} · {span} dagar</span><div>
-    {span===56?<button type="button" onClick={()=>setSpan(28)} disabled={parentBusy||!!busy}>Vis 28 dagar</button>:<button type="button" onClick={()=>older&&wide?setSpan(56):load(56)} disabled={parentBusy||!!busy}>Utvid til 56 dagar</button>}
-    {canFetch&&!ready(recent,today)&&<button type="button" onClick={()=>load(28)} disabled={parentBusy||!!busy}><RefreshCw size={14}/> Hent Garmin</button>}
-   </div></div>
+   <div className="rp-sync">
+    <small>{recent?.syncedAt?'Henta '+new Date(recent.syncedAt).toLocaleString(['nn-NO','nb-NO','en-GB'],{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}):canFetch?'Garmin Connect':link==='loading'||link==='idle'?'Sjekkar tilkopling …':link==='not-owner'||link==='disabled'?'Garmin er ikkje kopla til denne kontoen.':'Får ikkje kontakt med Garmin.'}</small>
+    {canFetch&&<button type="button" onClick={()=>load(28,true)} disabled={parentBusy||!!busy}><RefreshCw size={16}/>Hent frå Garmin</button>}
+   </div>
    {parentBusy&&<p role="status" className="gg-analysis-status">Hentar Garmin-data…</p>}
    {busy&&<p role="status" className="gg-analysis-status">{busy}</p>}
    {notice&&<p role="status" className="gg-analysis-status">{notice}</p>}
-   {!hasGarmin&&<p className="gg-analysis-status">{canFetch?'Hent Garmin for å samanlikne øktene med fysiologiske målingar.':'Garmin er ikkje tilgjengeleg for denne kontoen. Analyse av eigen GG-historikk er framleis mogleg.'}</p>}
-   {!hasHistory&&<p className="gg-analysis-status">GarasjeGym-historikken er ikkje tilgjengeleg enno. Fråvær av data blir ikkje rekna som kvile.</p>}
+   {recent?.error&&!parentBusy&&!busy&&!notice&&<small role="status">{recent.error==='try-later'?'Vent litt før neste henting.':'Kunne ikkje henta Garmin-data. Prøv igjen.'}</small>}
+   {recent?.refreshError&&!busy&&<small role="status">Siste oppdatering feila. Viser førre målingar.</small>}
+   {report&&<RecoveryOverview report={report} history={span===56?wide:history} traffic={traffic} signals={signals}/>}
+   <details className="rp-advanced"><summary>Avansert innsyn</summary>
+   <div className="rp-inside">
+   <div className="gg-analysis-toolbar"><span><CalendarDays size={15}/> {date(report?.start)}–{date(today)} · {span} dagar</span><div>
+    {span===56?<button type="button" onClick={()=>setSpan(28)} disabled={parentBusy||!!busy}>Vis 28 dagar</button>:<button type="button" onClick={()=>older&&wide?setSpan(56):load(56)} disabled={parentBusy||!!busy}>Utvid til 56 dagar</button>}
+   </div></div>
    <nav className="gg-analysis-tabs" aria-label="Analysevising">{[['day','Dagar'],['weeks','Veker'],['patterns','Mønster'],['data','Grunnlag']].map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
-   {tab==='day'&&<RecoveryTraffic signal={traffic} compact/>}
-   {recent?.refreshError&&<small role="status">Siste oppdatering feila. Viser førre målingar.</small>}
-   {recent?.syncedAt&&<small>Garmin henta {new Date(recent.syncedAt).toLocaleString('nn-NO',{timeZone:'Europe/Oslo'})}</small>}
    {report&&<>
     {tab==='day'&&<RecoveryAdaptive report={report} history={span===56?wide:history} today={today}/>}
     {tab==='weeks'&&<>
@@ -129,10 +132,10 @@ export default function RecoveryAnalysis({today,history,recent,traffic,canFetch,
      <small>Dokumenterte øvingar, ikkje biologisk skade, senebelastning eller restitusjonstid. Lagresultat utan individuelt bevis blir ikkje fordelte på medlemmar.{coverage.localPartial?' Nokre loggar manglar individuelt øvingsgrunnlag.':''}</small>
     </section>
     <details className="gg-analysis-quality"><summary>Datagrunnlag og avgrensingar</summary><p>{coverage.ggLogs==null?'GG-loggar ikkje tilgjengelege':coverage.ggLogs+' GG-loggar'} · {coverage.garminActivities==null?'Garmin-aktivitetar ikkje tilgjengelege':coverage.garminActivities+' Garmin-aktivitetar'}. Same dag kan finnast i begge kjelder; økter og minutt blir ikkje summerte.</p><p>HRV: {coverage.metrics.hrvMs.n}/{span} dagar · søvn: {coverage.metrics.sleepSeconds.n}/{span} · kvilepuls: {coverage.metrics.restingBpm.n}/{span}. {coverage.unknownDays} dagar utan sikker aktivitetsdekning. {coverage.ggComplete?'GG-spørjinga er ikkje avkorta.':'GG-historikken er ufullstendig.'}</p><p>Analysen er deskriptiv, ikkje medisinsk diagnostikk eller klarsignal for trening. Søvn, sjukdom, anna stress og uregistrert aktivitet kan påverke resultata. Data blir berre haldne i minnet, utan ekstra lagring eller deling.</p></details>
-    {extra&&<details className="gg-analysis-quality"><summary>Treningsplan, signal og Garmin-synk</summary><div className="gg-life">{extra}</div></details>}
+    {extra&&<details className="gg-analysis-quality"><summary>Treningsplan og detaljar</summary><div className="gg-life">{extra}</div></details>}
     </>}
    </>}
+  </div></details>
   </div>
  </dialog>
 }
-
