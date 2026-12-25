@@ -34,6 +34,7 @@
    m.connectSpotify();return 'connect';
  }
  if(!m.spotifyConnected)return 'login';
+ if(m.autoLocal&&!m.spotifyDeviceId&&!m.localAllowed&&id!=='refresh'&&!id.startsWith('target'))return 'consent';
  if(id==='resume'){
    if(m.spotifyDeviceId)return 'remote';
    if(m.spotifyPlaying)return 'playing';

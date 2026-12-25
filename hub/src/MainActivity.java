@@ -1080,14 +1080,19 @@ public final class MainActivity extends Activity {
                 org.json.JSONArray names=s.getJSONArray("names");int idx=s.getInt("selected");
                 String dest=idx==-2?"Denne eininga":idx<0?"Vel eining":names.optString(idx);
                 playerInfo.setText((androidPlayer()?"Android · medietastar\n":"")+
-                    (!linked?"Kople til Spotify før økta":busy?"Spotify arbeider …":!error.isEmpty()?error:
+                    (!linked?"Kople til Spotify før økta":busy?"Spotify arbeider …":!error.isEmpty()?error:!s.optBoolean("local")&&idx==-2?"Godkjenning manglar":
                     dest+"   ·   "+(playing?"Spelar":"Klar")+(title.isEmpty()?"":"\n"+title)));
                 playerToggle.setText(androidPlayer()?"Spel / pause":playing?"Pause":"Spel");
+                connectBtn.setText(linked?"Godkjenn avspeling her":"Kople til Spotify i GG");
                 connectBtn.setVisibility(!linked||!s.optBoolean("local")?View.VISIBLE:View.GONE);
                 String k=linked+"|"+idx+"|"+names.toString()+"|"+s.optBoolean("local");
                 if(playerKey.equals(k))return;
                 playerKey=k;players.removeAllViews();
                 if(!linked)return;
+                if(idx==-2&&names.length()==0){
+                    label(players,s.optBoolean("local")?"Denne eininga · automatisk":"Godkjenn Spotify for å spela her.",14).setTextColor(mint);
+                    return;
+                }
                 LinearLayout line=row(players);
                 Button target=mini(line,dest+"  ⌄",v->{
                     String[] items=new String[names.length()+1];items[0]="Denne eininga";
@@ -1128,6 +1133,7 @@ public final class MainActivity extends Activity {
             if(ticket!=songTicket||!visible)return;
             if("\"missing\"".equals(r)||(id.equals("resume")&&("\"busy\"".equals(r)||"\"login\"".equals(r))&&tries<12)){retry.run();return;}
             if(gymTicket==ticket)gymTicket=-1;
+            if("\"consent\"".equals(r)){musicNotice("Opne Musikk og trykk Godkjenn avspeling her");return;}
             if("\"remote\"".equals(r)){musicNotice("Vel Denne eininga i Musikk");return;}
             if("\"playing\"".equals(r)){musicNotice("Spotify spelar allereie");return;}
             if("\"workout\"".equals(r)){musicNotice("Kople til Spotify før du opnar treningsklokka");return;}
@@ -1172,14 +1178,16 @@ public final class MainActivity extends Activity {
                 android.app.AlertDialog ask; PermissionRequest active;
                 @Override public void onPermissionRequest(PermissionRequest req){
                     String resource=PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID;
+                    String origin=req.getOrigin().toString().replaceAll("/$","");
+                    boolean trusted="https://tibraxtimb.github.io".equals(origin)||"https://sdk.scdn.co".equals(origin);
                     if(!visible||active!=null||web.getUrl()==null||!web.getUrl().startsWith(URL)||
-                        !"https://tibraxtimb.github.io".equals(req.getOrigin().toString().replaceAll("/$",""))||
+                        !trusted||
                         !java.util.Arrays.asList(req.getResources()).contains(resource)){req.deny();return;}
                     active=req;
                     ask=new android.app.AlertDialog.Builder(MainActivity.this).setTitle("Spela på denne eininga?")
-                      .setMessage("Tillat at tibraxtimb.github.io brukar medie-ID for verna innhald på denne eininga.")
+                      .setMessage("Tillat at "+origin+" brukar medie-ID for å spela verna innhald på denne eininga.")
                       .setPositiveButton("Tillat",(d,n)->{if(active==req){active=null;
-                        if(web.getUrl()!=null&&web.getUrl().startsWith(URL))req.grant(new String[]{resource});else req.deny();}})
+                        if(visible&&web.getUrl()!=null&&web.getUrl().startsWith(URL))req.grant(new String[]{resource});else req.deny();}})
                       .setNegativeButton("Avbryt",null).show();
                     ask.setOnDismissListener(d->{if(active==req){active=null;req.deny();}});
                 }
