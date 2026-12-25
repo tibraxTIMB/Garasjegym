@@ -146,7 +146,7 @@ def check_mode(page,calls,expected_mode):
         assert initial_calls==['status','read'],calls
     expect(dialog.locator('.gg-life-checkin')).to_have_count(0)
     expect(dialog.get_by_role('button',name='Smerte / ubehag',exact=True)).not_to_be_visible()
-    expect(dialog.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
+    expect(dialog.locator('.rp-verdict')).to_have_attribute('data-tone','orange')
     # The short timeline is the default; tap a recorded training day and inspect
     # all three subsequent days, including real Garmin values.
     expect(adaptive.locator('.gg-adaptive-row').nth(1).locator('.gg-adaptive-cell')).to_have_count(7)
