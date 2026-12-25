@@ -269,10 +269,10 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   }catch(deleteError){setError('Økta blei ikkje sletta: '+(deleteError.message||'Ukjend feil'))}
   finally{setDeleting(false)}
  }
- function beginMetrics(){if(isSynchron||workout.detailLoading||workout.detailError||!workout.result_data)return;setMetricDraft({minutes:data.session_duration_seconds>0?String(Math.round(data.session_duration_seconds/60)):'',rpe:sessionRpe(workout)==null?'':String(sessionRpe(workout))});setMetricBasis({id:workout.id,memberId,resultData:JSON.stringify(workout.result_data)});setMenuOpen(false);setError('');setNotice('');setEditMode('metrics');setEditing(true)}
+ function beginMetrics(){if(isSynchron||workout.detailLoading||workout.detailError||!workout.result_data)return;setMetricDraft({minutes:data.session_duration_seconds>0?String(Math.round(data.session_duration_seconds/60)):'',rpe:sessionRpe(workout)==null?'':String(sessionRpe(workout))});setMetricBasis({id:workout.id,memberId,version:workout.updated_at,resultData:JSON.stringify(workout.result_data)});setMenuOpen(false);setError('');setNotice('');setEditMode('metrics');setEditing(true)}
  function beginBuyIn(){
   if(!buyIn||workout.detailLoading||workout.detailError)return
-  setError('');setNotice('');setMenuOpen(false);setBuyInDraft(buyIn.personal_meters==null?'':String(buyIn.personal_meters));setBuyInBasis({id:workout.id,memberId,resultData:JSON.stringify(workout.result_data)});setEditMode('buyin');setEditing(true)
+  setError('');setNotice('');setMenuOpen(false);setBuyInDraft(buyIn.personal_meters==null?'':String(buyIn.personal_meters));setBuyInBasis({id:workout.id,memberId,version:workout.updated_at,resultData:JSON.stringify(workout.result_data)});setEditMode('buyin');setEditing(true)
  }
  async function save(event){
   event.preventDefault()
@@ -282,16 +282,16 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   try{
    if(isSynchron&&editMode!=='note')throw new Error('SYNCHRON-resultat kan ikkje korrigerast i den vanlege treningsloggen.')
    if(editMode==='metrics'){
-    if(!metricBasis||metricBasis.id!==workout.id||metricBasis.memberId!==memberId||metricBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
+    if(!metricBasis?.version||metricBasis.version!==workout.updated_at||metricBasis.id!==workout.id||metricBasis.memberId!==memberId||metricBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
     const patch=sessionMetricsPatch(data,metricDraft)
-    const {data:saved,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).eq('result_data',metricBasis.resultData).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').maybeSingle()
+    const {data:saved,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).eq('updated_at',metricBasis.version).select('id,updated_at,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').maybeSingle()
     if(saveError||!saved)throw saveError||Error('Økta kan ha blitt endra. Opna henne på nytt.')
     setEditing(false);setEditMode(null);setNotice('Treningstid og eigenvurdering er lagra.');await onSaved?.(saved);return
    }
    if(editMode==='buyin'){
-    if(!buyInBasis||buyInBasis.id!==workout.id||buyInBasis.memberId!==memberId||buyInBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
+    if(!buyInBasis?.version||buyInBasis.version!==workout.updated_at||buyInBasis.id!==workout.id||buyInBasis.memberId!==memberId||buyInBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
     const patch=personalBuyInPatch(data,buyInDraft)
-    const {data:saved,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).eq('result_data',buyInBasis.resultData).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').maybeSingle()
+    const {data:saved,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).eq('updated_at',buyInBasis.version).select('id,updated_at,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').maybeSingle()
     if(saveError||!saved)throw saveError||Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
     setEditing(false);setEditMode(null);setNotice('Personleg distanse er lagra. Lagresultatet er uendra.');await onSaved?.(saved);return
    }
