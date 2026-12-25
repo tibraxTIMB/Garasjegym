@@ -156,6 +156,7 @@ final class Hue {
      String key=r.getJSONObject("success").getString("username");
      if(identity.isEmpty())throw new SSLException("ID");
      String cipher=secret(key,true);if(request!=rev){token=null;return;}
+     if(!identity.equals(prefs.getString("bridge","")))prefs.edit().remove("motionId").remove("motionName").remove("motionActive").apply();
      prefs.edit().remove("lamp").remove("name").remove("auto").putString("key",cipher).putString("ip",ip).putString("bridge",identity).apply();
      token=key;lamp="";ui.post(()->{auto=Deck.autoNow=false;});
     }else restore();
@@ -170,6 +171,77 @@ final class Hue {
      prefs.edit().putString("lamp",target.id).putString("name",target.label()).apply();
     });
    }catch(Exception e){token=null;if(request==rev)fail(e);}
+  });
+ }
+ HueMotion movement=new HueMotion();
+ volatile String motionInfo="";
+ boolean foreground,reading,discovering;
+ int motionEpoch;
+ long nextRead;
+ String sensor(){return prefs.getString("motionId","");}
+ String sensorName(){return prefs.getString("motionName","Ingen sensor vald");}
+ boolean followsMotion(){return prefs.getBoolean("motionActive",false)&&HueMotion.valid(sensor());}
+ void foreground(boolean on){
+  foreground=on;motionEpoch++;nextRead=0;
+  if(!on)motionInfo="";
+ }
+ void selectMotion(String id,String name){
+  motionEpoch++;nextRead=0;motionInfo="";
+  prefs.edit().putString("motionId",id).putString("motionName",name).putBoolean("motionActive",false).apply();
+  movement=new HueMotion();
+ }
+ void enableMotion(boolean on){
+  prefs.edit().putBoolean("motionActive",on).apply();
+  motionEpoch++;nextRead=0;motionInfo="";
+  if(on)movement=new HueMotion();
+ }
+ interface Found {void show(List<HueMotion.Sensor> choices,String message);}
+ void discover(Found callback){
+  if(discovering)return;
+  if(lamp.isEmpty()){callback.show(Collections.emptyList(),"Par brua og finn Garasje først.");return;}
+  discovering=true;
+  final String bridge=address();
+  io.execute(()->{
+   List<HueMotion.Sensor> found=new ArrayList<>();
+   String error="";
+   try{restore();found=HueMotion.sensors(resources("motion"),resources("device"));}
+   catch(Exception e){error="Fekk ikkje lese sensorane. Sjekk Hue Bridge og Wi-Fi.";}
+   List<HueMotion.Sensor> sensors=found;String message=error;
+   ui.post(()->{
+    discovering=false;
+    if(foreground&&!closed&&bridge.equals(address()))callback.show(sensors,message);
+   });
+  });
+ }
+ void pollMotion(long now,boolean preview){
+  if(reading||discovering||!foreground||closed||lamp.isEmpty()||now<nextRead)return;
+  String sid=sensor(),gid=lamp;
+  if(!HueMotion.valid(sid)||(!followsMotion()&&!preview))return;
+  int epoch=motionEpoch,revision=rev;
+  boolean guard=followsMotion()&&HueMotion.guard(auto,phase);
+  reading=true;nextRead=now+3000;
+  io.execute(()->{
+   Boolean value=null;
+   boolean off=false,failed=false;
+   try{
+    restore();
+    if(guard)off=HueMotion.isOff(HueMotion.resource(resources("grouped_light/"+gid),"grouped_light",gid));
+    JSONObject sample=HueMotion.resource(resources("motion/"+sid),"motion",sid);
+    value=HueMotion.motion(sample,System.currentTimeMillis());
+    if(!guard&&Boolean.TRUE.equals(value))off=HueMotion.isOff(HueMotion.resource(resources("grouped_light/"+gid),"grouped_light",gid));
+   }catch(Exception e){failed=true;}
+   Boolean detected=value;boolean dark=off,lost=failed;
+   ui.post(()->{
+    reading=false;
+    if(closed||!foreground||epoch!=motionEpoch||!gid.equals(lamp)||!sid.equals(sensor()))return;
+    if(lost)nextRead=SystemClock.elapsedRealtime()+9000;
+    motionInfo=lost?"Sjekk sensor og Wi-Fi":detected==null?"Ugyldig eller inaktiv sensor":detected?"Rørsle no":"Ingen rørsle";
+    if(!followsMotion()||revision!=rev)return;
+    boolean arrived=movement.arrival(detected);
+    if(!dark)return;
+    if(guard&&HueMotion.guard(auto,phase)){send();return;}
+    if(!lost&&arrived&&!guard&&"idle".equals(phase)&&!Deck.timerOpen){scene=0;preset();}
+   });
   });
  }
  void mode(boolean on){
@@ -213,7 +285,7 @@ final class Hue {
   prefs.edit().putInt("brightness",brightness).putInt("trim",brightness-level(scene)).apply();
   send(true,true);
  }
- void off(){mode(false);send(false);}
+ void off(){movement.manualOff();mode(false);send(false);}
  void send(){send(true);}
  void send(boolean on){send(on,false);}
  volatile int pendingScene=-1;
@@ -249,7 +321,7 @@ final class Hue {
    });
   },90);
  }
- void forget(){rev++;auto=Deck.autoNow=false;lamp="";io.execute(()->{prefs.edit().remove("lamp").remove("name").remove("auto").remove("key").remove("ip").remove("bridge").apply();token=null;info="Lokal kopling sletta";});}
+ void forget(){selectMotion("","Ingen sensor vald");rev++;auto=Deck.autoNow=false;lamp="";io.execute(()->{prefs.edit().remove("lamp").remove("name").remove("auto").remove("key").remove("ip").remove("bridge").apply();token=null;info="Lokal kopling sletta";});}
  void close(){closed=true;rev++;io.shutdownNow();}
 }
 

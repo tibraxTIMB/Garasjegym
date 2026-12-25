@@ -339,7 +339,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        visible=true;front=this;if(ggFailed&&web!=null){retries=0;retryGG.run();} audio.registerAudioDeviceCallback(local,null);refresh();total.post(tick);
+        hue.foreground(true);visible=true;front=this;if(ggFailed&&web!=null){retries=0;retryGG.run();} audio.registerAudioDeviceCallback(local,null);refresh();total.post(tick);
         IntentFilter f = new IntentFilter(reply);
         f.addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED);
         f.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
@@ -348,6 +348,7 @@ public final class MainActivity extends Activity {
         scan();resumeDock();
     }
     @Override protected void onStop() {
+        hue.foreground(false);
         total.removeCallbacks(reconnectDock);
         if(web!=null)CookieManager.getInstance().flush();
         cancelGym();songTicket++;visible=false;if(front==this)front=null;audio.unregisterAudioDeviceCallback(local);local.saved=-1;total.removeCallbacks(tick);
@@ -376,6 +377,8 @@ public final class MainActivity extends Activity {
     void refresh(){
         if(deck!=null&&!shown.equals(deck.stamp()))drawPads();
         if(hue!=null){
+            hue.pollMotion(SystemClock.elapsedRealtime(),motionStatus!=null);
+            if(motionStatus!=null)showText(motionStatus,hue.sensorName()+(hue.motionInfo.isEmpty()?"":" · "+hue.motionInfo));
             String t=(hue.auto?"Auto · ":"")+hue.info;
             if(!t.equals(hueInfo.getText().toString()))hueInfo.setText(t);
             if(hueDialogStatus!=null)hueDialogStatus.setText(t);
@@ -975,6 +978,40 @@ public final class MainActivity extends Activity {
             d.dismiss();Toast.makeText(this,"Lagra · trykk på scenen for å testa",0).show();
         });
     }
+    TextView motionStatus;
+    void sensorSettings(LinearLayout form){
+        cap(form,"RØRSLESENSOR");
+        motionStatus=label(form,hue.sensorName(),14);motionStatus.setTextColor(mint);
+        Button choose=button(form,"Finn rørslesensor",null);
+        CheckBox follow=new CheckBox(this);
+        follow.setText("Velkomstlys og lysvakt under Auto GG");
+        follow.setTextColor(0xffedf3fa);follow.setTextSize(14);
+        follow.setEnabled(!hue.sensor().isEmpty());follow.setChecked(hue.followsMotion());
+        follow.setOnCheckedChangeListener((v,on)->hue.enableMotion(on));
+        form.addView(follow);
+        choose.setOnClickListener(v->{
+            if(hue.discovering)return;
+            choose.setText("Søkjer på Hue Bridge …");
+            choose.postDelayed(()->choose.setText("Finn rørslesensor"),12000);
+            hue.discover((items,error)->{
+                choose.setText("Finn rørslesensor");
+                if(!visible||isFinishing()||!choose.isAttachedToWindow())return;
+                if(!error.isEmpty()||items.isEmpty()){
+                    Toast.makeText(this,error.isEmpty()?"Ingen rørslesensor. Legg han til i Hue-appen først.":error,Toast.LENGTH_LONG).show();return;
+                }
+                String[] entries=new String[items.size()];
+                for(int i=0;i<items.size();i++)entries[i]=items.get(i).name;
+                new android.app.AlertDialog.Builder(this).setTitle("Vel sensoren i garasjen")
+                    .setItems(entries,(d,i)->{
+                        HueMotion.Sensor selected=items.get(i);
+                        follow.setChecked(false);
+                        hue.selectMotion(selected.id,selected.name);
+                        follow.setEnabled(true);follow.setChecked(true);
+                    }).setNegativeButton("Avbryt",null).show();
+            });
+        });
+        label(form,"Når GG Heim er synleg, tenner rørsle grunnlyset i mørk garasje. Under ei Auto GG-økt blir lyset tent att om det sløkkjer. Hue styrer sløkking ved fråvær.",13);
+    }
     void hueDialog(){
         ScrollView pane=new ScrollView(this);
         LinearLayout form=column();pane.addView(form);form.setPadding(30,12,30,20);
@@ -983,15 +1020,16 @@ public final class MainActivity extends Activity {
         if(!hue.address().isEmpty()) {
             button(form,"Oppdater lys",v->hue.list(hue.address(),false));
         }
+        if(!hue.address().isEmpty())sensorSettings(form);
         button(form,"Auto GG · følg økta",v->hue.mode(true));
-        button(form,"Stopp automatikk",v->hue.mode(false));
+        button(form,"Stopp Auto GG",v->hue.mode(false));
         CheckBox cue=new CheckBox(this);cue.setText("Gjer klar siste 5 sekund av kvila");
         cue.setChecked(hue.prefs.getBoolean("cue5",true));form.addView(cue);
         cue.setOnCheckedChangeListener((v,on)->hue.prefs.edit().putBoolean("cue5",on).apply());
         label(form,"Ved synleg nedteljing skiftar lyset utan blinking. Pause gir kvilelys. Etter mål går lyset tilbake til grunnlys.",14);
         EditText ip=new EditText(this);ip.setSingleLine(true);ip.setHint("IP-adressa til Hue Bridge");ip.setText(hue.address());
         ip.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);form.addView(ip);
-        label(form,"Ved ny paring må du vera på same nett som Hue Bridge. Trykk på knappen på brua før du parar.",14);
+        label(form,"Etter første paring, opna Lys på nytt for å velja sensor. Ved ny paring må du vera på same nett som Hue Bridge. Trykk på knappen på brua før du parar.",14);
         button(form,hue.address().isEmpty()?"Par og finn Garasje":"Par brua på nytt",v->hue.list(ip.getText().toString().trim(),true));
         label(form,"Rørslesensoren følgjer framleis reglane i Hue-appen. Ein fargetest slår på lysa og går over til manuell styring.",14);
         for(int i=0;i<5;i++){int j=i;LinearLayout r=row(form);mini(r,Hue.labels[i],v->hue.manual(j));mini(r,"Tilpass",v->sceneEditor(j));}
@@ -1001,7 +1039,7 @@ public final class MainActivity extends Activity {
 
         button(form,"Gløym lokal kopling",v->new android.app.AlertDialog.Builder(this).setMessage("Slette koplinga på denne eininga?").setPositiveButton("Slett",(d,i)->hue.forget()).setNegativeButton("Avbryt",null).show());
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setTitle("Hue · rommet Garasje").setView(pane).setPositiveButton("Ferdig",null).create();
-        dialog.setOnDismissListener(d->hueDialogStatus=null);dialog.show();
+        dialog.setOnDismissListener(d->{hueDialogStatus=null;motionStatus=null;});dialog.show();
     }
     static final String URL="https://tibraxtimb.github.io/Garasjegym/";
     boolean ggFailed;
