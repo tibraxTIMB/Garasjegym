@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Activity,CalendarDays,BarChart3,X,RefreshCw} from 'lucide-react'
+import {Activity,CalendarDays,X,RefreshCw} from 'lucide-react'
 import {daysBefore} from '../lib/lifePerformance.js'
 import {recoveryPatternAnalysis} from '../lib/recoveryPatternAnalysis.js'
 import RecoveryOverview from './RecoveryOverview.jsx'
@@ -80,7 +80,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,signals,l
  const hasGarmin=!!coverage?.garminWindows
  const hasHistory=coverage?.ggLogs!=null
  return <dialog ref={dialog} className="gg-analysis" aria-labelledby="gg-analysis-title" onCancel={e=>{e.preventDefault();onClose()}}>
-  <header className="gg-analysis-header"><div><h2 id="gg-analysis-title"><BarChart3 size={22}/> Restitusjon</h2><small>Berre synleg for deg</small></div><button type="button" className="gg-analysis-close" aria-label="Lukk restitusjonsanalyse" onClick={onClose}><X size={22}/></button></header>
+  <header className="gg-analysis-header"><div><h2 id="gg-analysis-title">Restitusjon</h2><small>Berre synleg for deg</small></div><button type="button" className="gg-analysis-close" aria-label="Lukk restitusjonsanalyse" onClick={onClose}><X size={22}/></button></header>
   <div className="gg-analysis-body">
    <div className="rp-sync">
     <small>{recent?.syncedAt?'Henta '+new Date(recent.syncedAt).toLocaleString(['nn-NO','nb-NO','en-GB'],{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}):canFetch?'Garmin Connect':link==='loading'||link==='idle'?'Sjekkar tilkopling …':link==='not-owner'||link==='disabled'?'Garmin er ikkje kopla til denne kontoen.':'Får ikkje kontakt med Garmin.'}</small>
@@ -91,7 +91,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,signals,l
    {notice&&<p role="status" className="gg-analysis-status">{notice}</p>}
    {recent?.error&&!parentBusy&&!busy&&!notice&&<small role="status">{recent.error==='try-later'?'Vent litt før neste henting.':'Kunne ikkje henta Garmin-data. Prøv igjen.'}</small>}
    {recent?.refreshError&&!busy&&<small role="status">Siste oppdatering feila. Viser førre målingar.</small>}
-   {report&&<RecoveryOverview report={report} history={span===56?wide:history} traffic={traffic} signals={signals}/>}
+   {report&&<RecoveryOverview report={report} history={span===56?wide:history} traffic={traffic} signals={signals}>
    <details className="rp-advanced"><summary>Avansert innsyn</summary>
    <div className="rp-inside">
    <div className="gg-analysis-toolbar"><span><CalendarDays size={15}/> {date(report?.start)}–{date(today)} · {span} dagar</span><div>
@@ -136,6 +136,7 @@ export default function RecoveryAnalysis({today,history,recent,traffic,signals,l
     </>}
    </>}
   </div></details>
+  </RecoveryOverview>}
   </div>
  </dialog>
 }

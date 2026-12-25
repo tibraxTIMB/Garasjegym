@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {HeartPulse,Activity,Moon,CheckCircle2,TriangleAlert,OctagonPause,CircleHelp,ChartLine,Table2,List,ArrowUpRight,ArrowDownRight,Minus} from 'lucide-react'
+import {HeartPulse,Activity,Moon,CheckCircle2,TriangleAlert,OctagonPause,CircleHelp,ChartLine,Table2,List,ChevronDown} from 'lucide-react'
 import {recoveryPath} from '../lib/recoveryPath.js'
 import './recovery-overview.css'
 
@@ -10,6 +10,14 @@ const fmt=(v,k,delta=false)=>{
  if(k==='sleepSeconds'&&!delta){const m=Math.round(v/60);return Math.floor(m/60)+' t '+String(m%60).padStart(2,'0')}
  const n=Math.round(k==='sleepSeconds'?v/60:v)
  return (delta&&n>0?'+':'')+n+({hrvMs:' ms',restingBpm:' bpm',sleepSeconds:' min'}[k])
+}
+function Reading({value,metric}){
+ if(!Number.isFinite(value))return <b aria-label="Manglar måling">–</b>
+ if(metric==='sleepSeconds'){
+  const m=Math.round(value/60)
+  return <b>{Math.floor(m/60)}<span> t </span>{String(m%60).padStart(2,'0')}</b>
+ }
+ return <b>{Math.round(value)}<span> {metric==='hrvMs'?'ms':'bpm'}</span></b>
 }
 const date=d=>d.slice(8)+'.'+d.slice(5,7)+'.'
 function Trend({rows,metric}){
@@ -29,7 +37,7 @@ function Trend({rows,metric}){
   <div><span>{date(a[0].date)}</span><span style={{color:"#ffad59"}}>▪ Treningsdag</span><span>{date(a.at(-1).date)}</span></div>
  </div>
 }
-export default function RecoveryOverview({report,history,traffic,signals}){
+export default function RecoveryOverview({report,history,traffic,signals,children}){
  const [mode,setMode]=useState('table'),[metric,setMetric]=useState('hrvMs'),[selected,select]=useState('')
  const {sessions,methods}=useMemo(()=>recoveryPath(report,history),[report,history])
  const s=sessions.find(x=>x.date===selected)||sessions.find(x=>x.date<report.end)||sessions[0],Icon=icons[traffic.tone]
@@ -38,16 +46,17 @@ export default function RecoveryOverview({report,history,traffic,signals}){
  const incomplete=report.coverage.unknownDays>0
  const tabs=[['table','Tabell',Table2],['chart','Graf',ChartLine],['list','Liste',List]]
  return <section className="rp-view">
-  <div className="rp-verdict" data-tone={traffic.tone}>
+  <div role="status" className="rp-verdict" data-tone={traffic.tone}>
    <div><Icon size={25} aria-hidden="true"/><strong>{traffic.label}</strong></div>
    <p>{traffic.action}</p><small>{traffic.reason}</small>
   </div>
   <div className="rp-metrics">{fields.map(([k,name,Symbol])=>{
    const v=today[k],base=signals?.find(x=>x.key===k)?.baseline
-   const Arrow=v==null||base==null||base===v?Minus:v>base?ArrowUpRight:ArrowDownRight
-   return <div key={k}><span><Symbol size={15}/>{name}</span><b>{fmt(v,k)}</b><small><Arrow size={13}/>{base!=null&&v!=null?fmt(v-base,k,true):'–'}</small></div>
+   return <div key={k}><span><Symbol size={16} aria-hidden="true"/>{name}</span><Reading value={v} metric={k}/><small>{base!=null&&v!=null?fmt(v-base,k,true):'–'}</small></div>
   })}</div>
-  <small>I dag mot ditt normalnivå. Pilene viser retning. Strek tyder at data manglar.</small>
+  <small className="rp-caption">I dag · endring frå ditt normalnivå</small>
+  <details className="rp-more"><summary>Etter trening · dag 1–3<ChevronDown size={18} aria-hidden="true"/></summary>
+  <div className="rp-inside">
   {repeated.length>0&&<small className="rp-note"><b>Fleire av dei siste tre dagane</b> · {repeated.slice(0,2).join(' og ')}. Legg merke til korleis desse rørslene kjennest i oppvarminga.</small>}
   <div className="rp-title"><h3>Treningsbane</h3><small>{incomplete&&!report.coverage.trainingDays?'Manglar aktivitetsdata':(incomplete?'Minst ':'')+report.coverage.trainingDays+' treningsdagar · '+report.span+' dagar'}</small></div>
   <nav aria-label="Vis treningsbane">{tabs.map(([key,label,I])=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}><I size={16}/>{label}</button>)}</nav>
@@ -74,5 +83,7 @@ export default function RecoveryOverview({report,history,traffic,signals}){
    {!methods.length?<p>Treng tilgjengeleg GG-logg og anten fullførte økter eller Garmin-dagar med éin kjend aktivitetstype.</p>:methods.map(m=><div className="rp-method" key={m.label}><b>{m.label} · {m.count} dagar</b><div>{m.lags.map((lag,i)=><div key={i}><small>Dag {i+1}</small><b>{fmt(lag[metric].delta,metric,true)}</b><small>{lag[metric].n} målingar</small></div>)}</div></div>)}
    <small>Éi fullført GG-økt på dagen gir øktformatet. Elles bruker vi Garmin på dagar utan GG-logg. Fleire aktivitetar same dag kan påverka tala. Dette viser samanhengar, ikkje nødvendig kviletid.</small>
   </details>
+  {children}
+  </div></details>
  </section>
 }
