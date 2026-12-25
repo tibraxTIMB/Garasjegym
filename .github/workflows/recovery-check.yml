@@ -1,0 +1,28 @@
+name: Recovery check
+on:
+  push:
+    branches: [review/recovery-20261225]
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          pip install -q playwright
+          export VITE_SUPABASE_URL=http://127.0.0.1:4173
+          export VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_synthetic_fixture_only
+          npm run help:demo >/tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4173/ui-audit.html >/dev/null && break; sleep 1; done
+          sed -i "s/pw.chromium.launch()/pw.chromium.launch(channel='chrome')/" scripts/life-performance-browser-test.py
+          python scripts/life-performance-browser-test.py
