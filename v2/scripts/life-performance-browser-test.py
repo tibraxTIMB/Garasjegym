@@ -89,7 +89,7 @@ def check_mode(page,calls,expected_mode):
     tile=home.locator('.gg-dash-metrics .gg-recovery-tile')
     expect(tile).to_be_visible()
     expect(tile).to_have_attribute('aria-haspopup','dialog')
-    dialog=page.get_by_role('dialog',name='Restitusjonsanalyse')
+    dialog=page.get_by_role('dialog',name='Restitusjon',exact=True)
     expect(dialog).to_have_count(0)
     expect(home.locator('.gg-life-body')).to_have_count(0)
     expect(home.locator('.gg-recovery-traffic')).to_have_count(0)
@@ -125,6 +125,17 @@ def check_mode(page,calls,expected_mode):
     with page.expect_response(lambda r: API in r.url and 'status=1' in r.url):
         tile.click()
     expect(dialog).to_be_visible()
+    expect(dialog.locator('.rp-verdict')).to_have_attribute('data-tone','orange',timeout=15000)
+    expect(dialog.locator('.rp-metrics b').first).to_have_text('44 ms')
+    expect(dialog.get_by_role('button',name='Hent frå Garmin')).to_be_visible()
+    expect(dialog.locator('.gg-adaptive')).not_to_be_visible()
+    dialog.locator('.rp-more > summary').click()
+    expect(dialog.locator('.rp-view > .rp-more > .rp-inside > table tbody tr')).to_have_count(3)
+    dialog.get_by_role('button',name='Graf',exact=True).click()
+    expect(dialog.locator('.rp-chart svg')).to_be_visible()
+    dialog.get_by_role('button',name='Liste',exact=True).click()
+    dialog.locator('.rp-list button').first.click()
+    dialog.locator('.rp-advanced > summary').click()
     expect(dialog.get_by_role('heading',name='Individuell respons')).to_be_visible()
     adaptive=dialog.locator('.gg-adaptive')
     # The first visit reads automatically, without a questionnaire or button press.
@@ -135,7 +146,7 @@ def check_mode(page,calls,expected_mode):
         assert initial_calls==['status','read'],calls
     expect(dialog.locator('.gg-life-checkin')).to_have_count(0)
     expect(dialog.get_by_role('button',name='Smerte / ubehag',exact=True)).not_to_be_visible()
-    expect(dialog.locator('.gg-recovery-traffic')).to_have_attribute('data-tone','orange')
+    expect(dialog.locator('.rp-verdict')).to_have_attribute('data-tone','orange')
     # The short timeline is the default; tap a recorded training day and inspect
     # all three subsequent days, including real Garmin values.
     expect(adaptive.locator('.gg-adaptive-row').nth(1).locator('.gg-adaptive-cell')).to_have_count(7)
@@ -161,7 +172,7 @@ def check_mode(page,calls,expected_mode):
     dialog.get_by_role('button',name='Veker',exact=True).click()
     expect(dialog.get_by_role('heading',name='Veketrendar')).to_be_visible()
     expect(dialog.get_by_role('heading',name='Endring siste 14 dagar')).to_be_visible()
-    expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
+    expect(dialog.locator('.gg-analysis-table-wrap table').first.locator('tbody tr')).to_have_count(4)
     assert calls[before:]==initial_calls, 'Analysis must reuse the recent Garmin read'
     dialog.get_by_label('Vel trendmåling').select_option('sleepSeconds')
     assert dialog.evaluate('el => el.scrollWidth <= el.clientWidth+2'), 'Horizontal modal overflow'
@@ -169,16 +180,16 @@ def check_mode(page,calls,expected_mode):
         # Exactly one additional read on explicit 56-day expansion (shared cooldown).
         with page.expect_response(lambda r: API in r.url and 'start=' in r.url,timeout=30000):
             dialog.get_by_role('button',name='Utvid til 56 dagar').click()
-        expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(8,timeout=12000)
+        expect(dialog.locator('.gg-analysis-table-wrap table').first.locator('tbody tr')).to_have_count(8,timeout=12000)
         assert calls[before:]==initial_calls+['read'],calls
         dialog.get_by_role('button',name='Vis 28 dagar').click()
-        expect(dialog.locator('table').first.locator('tbody tr')).to_have_count(4)
+        expect(dialog.locator('.gg-analysis-table-wrap table').first.locator('tbody tr')).to_have_count(4)
     dialog.get_by_role('button',name='Mønster',exact=True).click()
     expect(dialog.get_by_role('heading',name='Søvn og HRV')).to_be_visible()
     dialog.get_by_role('button',name='Grunnlag',exact=True).click()
-    dialog.get_by_text('Treningsplan, signal og Garmin-synk',exact=True).click()
+    dialog.get_by_text('Treningsplan og detaljar',exact=True).click()
     panel=dialog.locator('.gg-life')
-    expect(panel.get_by_role('button',name='Hent data')).to_be_visible()
+    expect(dialog.get_by_role('button',name='Hent frå Garmin')).to_be_visible()
     expect(panel.get_by_text('44 ms',exact=True)).to_be_visible()
     panel.get_by_text('Grunnlag for vurderinga',exact=True).click()
     expect(panel.get_by_text('Registrerte treningsdagar siste veke: 5 av 7 (Garmin + GarasjeGym)',exact=True)).to_be_visible()
@@ -220,15 +231,17 @@ with sync_playwright() as pw:
     tile=p.locator('.gg-dash-metrics .gg-recovery-tile')
     with p.expect_response(lambda r: API in r.url and 'status=1' in r.url):
         tile.click()
-    dialog=p.get_by_role('dialog',name='Restitusjonsanalyse')
+    dialog=p.get_by_role('dialog',name='Restitusjon',exact=True)
     expect(dialog).to_be_visible()
-    expect(dialog.get_by_role('button',name='Hent Garmin')).to_have_count(0)
-    expect(dialog.get_by_text('Garmin er ikkje tilgjengeleg for denne kontoen.',exact=False)).to_be_visible()
+    expect(dialog.get_by_role('button',name='Hent frå Garmin')).to_have_count(0)
+    expect(dialog.locator('.rp-sync').get_by_text('Garmin er ikkje kopla til denne kontoen.')).to_be_visible()
+    dialog.locator('.rp-more > summary').click()
+    dialog.locator('.rp-advanced > summary').click()
     dialog.get_by_role('button',name='Grunnlag',exact=True).click()
-    dialog.get_by_text('Treningsplan, signal og Garmin-synk',exact=True).click()
+    dialog.get_by_text('Treningsplan og detaljar',exact=True).click()
     panel=dialog.locator('.gg-life')
     expect(panel.get_by_text('Garmin er ikkje kopla til denne kontoen.',exact=True)).to_be_visible()
-    expect(panel.get_by_role('button',name='Hent data')).to_have_count(0)
+    expect(dialog.get_by_role('button',name='Hent frå Garmin')).to_have_count(0)
     assert calls==['status'],calls
     dialog.get_by_role('button',name='Lukk restitusjonsanalyse').click()
     expect(dialog).to_have_count(0)
@@ -236,5 +249,3 @@ with sync_playwright() as pw:
     ctx.close()
     browser.close()
 print('Life Performance: 3 viewport sizes × 2 customer modes, owner flow and denied access; synthetic browser tests passed.')
-
-
