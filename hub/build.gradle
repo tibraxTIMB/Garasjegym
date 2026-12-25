@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'no.garasjegym.start'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'no.garasjegym.start'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['src']
+        res.srcDirs = ['res']
+    }
+}
