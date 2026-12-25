@@ -77,6 +77,14 @@ public final class MainActivity extends Activity {
         }
         Toast.makeText(this,"Finn ikkje PURE ERG. Sjekk at appen er installert.",Toast.LENGTH_LONG).show();
     }
+    void pin(){
+        try{
+            android.appwidget.AppWidgetManager m=android.appwidget.AppWidgetManager.getInstance(this);
+            if(m.isRequestPinAppWidgetSupported()&&m.requestPinAppWidget(
+                new ComponentName(this,GymWidget.class),null,null))return;
+        }catch(RuntimeException e){android.util.Log.i("GG Heim","Bruk widgetmenyen");}
+        Toast.makeText(this,"Hald inne på startskjermen og vel Widgetar → GG Heim.",Toast.LENGTH_LONG).show();
+    }
     LinearLayout hub(){
         LinearLayout h=column();
         h.setBackgroundColor(ink);
@@ -91,7 +99,11 @@ public final class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setLetterSpacing(.08f);
         weight(title,1);
-        TextClock clock=new TextClock(this);clock.setTextSize(17);clock.setTextColor(muted);top.addView(clock);
+        Button pinButton=button(top,"+ Widget",v->pin());
+        pinButton.setTextColor(mint);
+        pinButton.setContentDescription("Legg GG Heim på startskjermen som widget");
+        if(getResources().getConfiguration().screenWidthDp>=400){
+        TextClock clock=new TextClock(this);clock.setTextSize(17);clock.setTextColor(muted);clock.setPadding(dp(12),0,0,0);top.addView(clock);}
         LinearLayout first=hubRow(h),second=hubRow(h);
         tile(first,0,"GarasjeGym","WOD og treningslogg",v->control(true));
         tile(first,1,"Sykling","PURE ERG",v->bike());

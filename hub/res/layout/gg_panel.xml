@@ -1,0 +1,40 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical" android:padding="6dp" android:background="@drawable/w_outer"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:id="@+id/brand" android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingHorizontal="8dp" android:layout_width="match_parent" android:layout_height="32dp" android:visibility="gone">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="GARASJEGYM  49" android:textSize="12sp" android:textStyle="bold" android:letterSpacing="0.10" android:textColor="#FFAD52"/>
+        <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#C3D2E7" android:textSize="14sp"/>
+    </LinearLayout>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/wod" android:orientation="vertical" android:gravity="center" android:contentDescription="GarasjeGym"
+            android:background="@drawable/w_hot" android:layout_margin="2dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+            <ImageView android:layout_height="0dp" android:layout_weight="1" android:layout_width="38dp" android:paddingTop="2dp" android:tint="#09111D" android:src="@drawable/weights"/>
+            <TextView android:id="@+id/wod_label" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:textColor="#09111D" android:text="WOD" android:textSize="12sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/bike" android:orientation="vertical" android:gravity="center" android:contentDescription="Sykling i PURE ERG"
+            android:background="@drawable/w_key" android:layout_margin="2dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+            <ImageView android:layout_height="0dp" android:layout_weight="1" android:layout_width="38dp" android:paddingTop="2dp" android:tint="#68DEBD" android:src="@drawable/cycle"/>
+            <TextView android:id="@+id/bike_label" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:textColor="#F0F6FF" android:text="Sykkel" android:textSize="12sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row" android:orientation="vertical" android:gravity="center" android:contentDescription="Roing med PM5"
+            android:background="@drawable/w_key" android:layout_margin="2dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+            <ImageView android:layout_height="0dp" android:layout_weight="1" android:layout_width="38dp" android:paddingTop="2dp" android:tint="#68DEBD" android:src="@drawable/rower"/>
+            <TextView android:id="@+id/row_label" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:textColor="#F0F6FF" android:text="Roing" android:textSize="12sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:textStyle="bold"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/control" android:orientation="vertical" android:gravity="center" android:contentDescription="Ajazz, lys og musikk"
+            android:background="@drawable/w_key" android:layout_margin="2dp" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+            <ImageView android:layout_height="0dp" android:layout_weight="1" android:layout_width="38dp" android:paddingTop="2dp" android:tint="#68DEBD" android:src="@drawable/sliders"/>
+            <TextView android:id="@+id/control_label" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:textColor="#F0F6FF" android:text="Control" android:textSize="12sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="13sp" android:autoSizeStepGranularity="1sp" android:maxLines="1" android:textStyle="bold"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="46dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <FrameLayout android:layout_width="0dp" android:layout_weight="1.45" android:layout_height="match_parent">
+            <Chronometer android:id="@+id/live" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="00:00" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="24sp" android:autoSizeStepGranularity="1sp" android:visibility="gone"/>
+            <TextView android:id="@+id/held" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="00:00" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="24sp" android:autoSizeStepGranularity="1sp" android:visibility="visible"/>
+        </FrameLayout>
+        <TextView android:id="@+id/toggle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp" android:text="Start" android:gravity="center" android:background="@drawable/w_go" android:textColor="#09111D" android:textStyle="bold" android:textSize="14sp" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
+        <TextView android:id="@+id/reset" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_margin="2dp" android:text="Nullstill" android:gravity="center" android:background="@drawable/w_key" android:textColor="#E1ECFC" android:textStyle="bold" android:textSize="14sp" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
+    </LinearLayout>
+</LinearLayout>
