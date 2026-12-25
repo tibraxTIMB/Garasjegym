@@ -18,9 +18,6 @@
           <intent-filter><action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/></intent-filter>
           <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/dock"/>
         </activity>
-        <activity android:name="no.garasjegym.probe.GymIcon" android:label="GarasjeGym" android:icon="@drawable/gym" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:noHistory="true" android:exported="true">
-          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-        </activity>
         <activity android:name="no.garasjegym.probe.PanelIcon" android:label="GG Control" android:icon="@drawable/leitstand" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:noHistory="true" android:exported="true">
           <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>

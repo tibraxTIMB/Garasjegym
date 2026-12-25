@@ -76,17 +76,97 @@ public final class MainActivity extends Activity {
         audio=getSystemService(AudioManager.class);local=new Sound(audio);setVolumeControlStream(STREAM_MUSIC);
         Deck.timerOpen=false;hue=Hue.shared(this);build(body,shell);shell.addView(page,new LinearLayout.LayoutParams(-1,0,1));
         refresh();
-        stack=new ViewFlipper(this);stack.addView(shell);setContentView(stack);
+        stack=new ViewFlipper(this);pages=new ViewFlipper(this);pages.addView(hub());pages.addView(shell);stack.addView(pages);setContentView(stack);
         try(java.io.InputStream in=getAssets().open("gg.js");java.util.Scanner sc=new java.util.Scanner(in,"UTF-8")){
             sc.useDelimiter("\\A");script=sc.next();
         }catch(Exception e){status.setText("Kan ikkje laste GG-styring");}
         enter(getIntent());
     }
+    ViewFlipper pages;
+    Button dockState;
+    void home(){
+        pages.setDisplayedChild(0);
+        stack.setDisplayedChild(0);
+        pages.requestApplyInsets();
+    }
+    void panel(){
+        pages.setDisplayedChild(1);
+        stack.setDisplayedChild(0);
+        pages.requestApplyInsets();
+    }
+    LinearLayout hub(){
+        LinearLayout h=column();
+        h.setBackgroundColor(ink);
+        h.setOnApplyWindowInsetsListener((v,i)->{
+            int pad=dp(getResources().getConfiguration().screenWidthDp>=600?22:10);
+            v.setPadding(i.getSystemWindowInsetLeft()+pad,i.getSystemWindowInsetTop()+dp(4),
+                i.getSystemWindowInsetRight()+pad,i.getSystemWindowInsetBottom()+dp(4));
+            return i;
+        });
+        LinearLayout top=row(h);
+        TextView title=label(top,"GG  /  CONTROL",16);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setLetterSpacing(.08f);
+        weight(title,1);
+        dockState=button(top,"AJAZZ",v->usbSetup());
+        LinearLayout first=hubRow(h),second=hubRow(h);
+        tile(first,0,"GarasjeGym","WOD og treningslogg",v->openGG());
+        tile(first,1,"PURE ERG","Sykkel og intervall",v->bike());
+        tile(second,2,"Concept2","Roing med PM5",v->perform(43));
+        tile(second,3,"Control","Utstyr og innstillingar",v->panel());
+        LinearLayout tools=row(h);
+        weight(button(tools,"Musikk",v->musicMenu()),1);
+        weight(button(tools,"Lys",v->hueDialog()),1);
+        return h;
+    }
+    LinearLayout hubRow(LinearLayout box){
+        LinearLayout r=row(box);
+        r.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+        return r;
+    }
+    void tile(LinearLayout box,int icon,String title,String detail,View.OnClickListener click){
+        LinearLayout t=column();
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);
+        int gap=dp(4);
+        lp.setMargins(gap,gap,gap,gap);
+        box.addView(t,lp);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setPadding(dp(3),dp(4),dp(3),dp(4));
+        t.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x4068debd),
+            bg(icon==0?0xff30241c:card,icon==0?orange:line,18),null));
+        t.setContentDescription(title+", "+detail);
+        t.setFocusable(true);
+        t.setOnClickListener(click);
+        ImageView pict=new ImageView(this);
+        pict.setImageResource(new int[]{R.drawable.weights,R.drawable.cycle,R.drawable.rower,R.drawable.sliders}[icon]);
+        pict.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        pict.setAdjustViewBounds(true);
+        pict.setMaxHeight(dp(52));
+        pict.setColorFilter(icon==0?orange:mint);
+        t.addView(pict,new LinearLayout.LayoutParams(dp(50),dp(42)));
+        TextView name=label(t,title,22);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setGravity(17);
+        name.setSingleLine(true);
+        name.setAutoSizeTextTypeUniformWithConfiguration(11,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        name.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(38)));
+        TextView sub=label(t,detail,13);
+        sub.setTextColor(muted);
+        sub.setGravity(17);
+        sub.setPadding(0,0,0,0);
+        sub.setMaxLines(2);
+        t.addOnLayoutChangeListener((view,l,u,r,b,ol,ou,or,ob)->{
+            int height=b-u;
+            pict.setVisibility(height>=dp(118)?View.VISIBLE:View.GONE);
+            sub.setVisibility(height>=dp(92)&&r-l>=dp(145)&&getResources().getConfiguration().fontScale<=1.35f?View.VISIBLE:View.GONE);
+        });
+    }
     void enter(Intent intent){
         String action=intent.getAction();
         if("gym".equals(action))openGG();
         if(UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(action)&&deck.p.getBoolean("usbGym",false))openGG();
-        if("panel".equals(action))stack.setDisplayedChild(0);
+        if("panel".equals(action))home();
     }
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);enter(i);
@@ -151,7 +231,7 @@ public final class MainActivity extends Activity {
                     button(choices, "Start med nye GG-ikon", v ->
                         new android.app.AlertDialog.Builder(this)
                         .setTitle("Aktivere AJAZZ?")
-                        .setMessage("B26 held kontakten i bakgrunnen, styrer den aktive mediespelaren og kan byte ut ikon på skjermane og setje vald skjermlysstyrke. Du kan måtte laste inn att profilen i Stream Dock. Avbryt om du vil behalde visinga. Ingen fastvare blir installert.")
+                        .setMessage("B27 held kontakten i bakgrunnen, styrer den aktive mediespelaren og kan byte ut ikon på skjermane og setje vald skjermlysstyrke. Du kan måtte laste inn att profilen i Stream Dock. Avbryt om du vil behalde visinga. Ingen fastvare blir installert.")
                         .setPositiveButton("Aktiver", (d0,which)->select(p,true))
                         .setNegativeButton("Avbryt",null).show());
 
@@ -277,6 +357,7 @@ public final class MainActivity extends Activity {
         }
         DockService dock=DockService.live;
         trainingTick();
+        if(dockState!=null){showText(dockState,dock!=null?"●  AJAZZ":"AJAZZ  +");dockState.setTextColor(dock!=null?mint:muted);}
         showText(usbBadge,dock!=null?"●  AJAZZ":"AJAZZ  +");
         showText(status,DockService.status);showText(sample,DockService.detail);
         stop.setEnabled(dock!=null||pending!=null||deck.p.getBoolean("resumeDock",false));
@@ -332,7 +413,7 @@ public final class MainActivity extends Activity {
         Sound.direct=deck.p.getBoolean("direct",false);Sound.step=deck.p.getInt("step",1);Sound.duck=deck.p.getInt("duck",15);
         session.seconds=deck.p.getInt("rest",90);session.sets=deck.p.getInt("sets",0);session.reps=deck.p.getInt("reps",0);
         LinearLayout header=row(shell);
-        TextView logo=label(header,"Control",17);logo.setTypeface(Typeface.DEFAULT_BOLD);logo.setLetterSpacing(.06f);weight(logo,1);
+        TextView logo=label(header,"‹ Heim",15);logo.setTypeface(Typeface.DEFAULT_BOLD);logo.setLetterSpacing(.06f);weight(logo,1);logo.setOnClickListener(v->home());logo.setMinHeight(dp(48));logo.setGravity(16);logo.setFocusable(true);
         button(header,"Musikk",v->musicMenu());jumpGG=button(header,"GG  ›",v->openGG());jumpGG.setTextColor(orange);jumpGG.setMinWidth(dp(48));jumpGG.setContentDescription("Opne GarasjeGym");
         usbBadge=button(header,"AJAZZ",v->usbSetup());usbBadge.setTextColor(mint);
         rootContent=new LinearLayout(this);body.addView(rootContent);left=column();right=column();rootContent.addView(left);rootContent.addView(right);fit();
@@ -681,9 +762,9 @@ public final class MainActivity extends Activity {
         if(request==515&&pm!=null)pm.authorized();
     }
     void bike(){
-        if(Deck.linked(this)){
+        if(getPackageManager().getLaunchIntentForPackage(Deck.BIKE)!=null){
             Intent bike=getPackageManager().getLaunchIntentForPackage(Deck.BIKE);
-            if(bike!=null)try{mode(5);startActivity(bike.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}catch(RuntimeException ignored){}
+            if(bike!=null)try{if(Deck.linked(this))mode(5);startActivity(bike.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));return;}catch(RuntimeException ignored){}
         }
         String key="bikeComponent";
         ComponentName c=ComponentName.unflattenFromString(deck.p.getString(key,""));
@@ -1030,7 +1111,7 @@ public final class MainActivity extends Activity {
             });
             gymBar=new LinearLayout(this);gymBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
             gymBar.setBackgroundColor(0xff0b1120);wrap.addView(gymBar,new LinearLayout.LayoutParams(-1,dp(40)));
-            barLink("‹ Control",v->stack.setDisplayedChild(0));
+            barLink("‹ Heim",v->home());
             barLink("Musikk",v->musicMenu());
             webStatus=new TextView(this);webStatus.setTextColor(muted);webStatus.setSingleLine(true);webStatus.setMaxLines(1);
             webStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);webStatus.setTextSize(12);
@@ -1097,7 +1178,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){
         cancelGym();
         if(stack.getDisplayedChild()==1&&gate.signingIn){gate.signingIn=false;web.loadUrl(URL);return;}
-        if(stack.getDisplayedChild()==1)stack.setDisplayedChild(0);else moveTaskToBack(true);
+        if(stack.getDisplayedChild()==1||pages.getDisplayedChild()==1)home();else moveTaskToBack(true);
     }
     int navTicket;
     void shortcut(int op,int ticket,int tries){
