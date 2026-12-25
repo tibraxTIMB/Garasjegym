@@ -1,21 +1,26 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="no.garasjegym.start" android:versionCode="3" android:versionName="1.2">
+<manifest package="no.garasjegym.start" android:versionCode="4" android:versionName="1.3" xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
-    <queries>
-        <package android:name="studio.tinywerk.pureerg.control"/>
-        <package android:name="studio.tinywerk.pureerg"/>
-    </queries>
+    <uses-permission android:name="studio.tinywerk.pureerg.control.TRIGGER"/>
+    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
-    <application android:label="GG Heim" android:icon="@drawable/home" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:launchMode="singleTop" android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
+    <application android:enableOnBackInvokedCallback="false" android:icon="@drawable/home" android:usesCleartextTraffic="false" android:label="GG Heim" android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <service android:name="no.garasjegym.start.DockService" android:foregroundServiceType="connectedDevice" android:exported="false" android:stopWithTask="true" />
+        <activity android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:name="no.garasjegym.start.MainActivity" android:launchMode="singleTask" android:exported="true">
+          <intent-filter><action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"/></intent-filter>
+          <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/dock"/>
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+
         <receiver android:name=".GymWidget" android:label="GG Heim" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/gg_widget"/>

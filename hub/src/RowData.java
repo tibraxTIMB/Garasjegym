@@ -20,3 +20,4 @@ final class RowData {
  }
  static String time(int cs){return cs<0?"—":String.format(Locale.ROOT,"%d:%02d.%d",cs/6000,cs/100%60,cs/10%10);}
 }
+
