@@ -2131,7 +2131,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         const set=item.sets?.[0]||{},kg=set.load_kg
         const repeated=f.simple&&!item.explicitTotal
         const field=(label,key,value,change)=><div style={{minWidth:0,flex:'1 1 95px'}}>
-          <FlowNumberInput floatingLabel={label} aria-label={item.exercise_name+' · '+label} field={key} data-result-field={key}
+          <FlowNumberInput floatingLabel={label} aria-label={item.exercise_name+(key==='load_kg'?(f.paired?' kg per hand':' arbeidsvekt kg'):key==='height_cm'?' høgd cm':' · '+label)} field={key} data-result-field={key}
             type="number" min="0" inputMode={key==='reps'?'numeric':'decimal'} step={key==='reps'?1:'any'}
             value={value??''} disabled={saving} onChange={e=>change(e.target.value)} placeholder="–"/>
         </div>
@@ -2160,6 +2160,25 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           {item.sets?.length>1&&<small>{item.sets.length} sett · juster kvart sett i Detaljar</small>}
         </article>
       })}
+      {resultGroupIndices.some(i=>!items[i].is_rest&&(items[i].uses_load||items[i].uses_height))&&
+        <details className="gg-flow-score-load">
+          <summary>Hurtigval for vekt og høgd</summary>
+          {resultGroupIndices.map(i=>{
+            const item=items[i],kg=item.sets?.[0]?.load_kg
+            if(item.is_rest||item.is_complex||isErgExercise(item)||(!item.uses_load&&!item.uses_height))return null
+            return <div key={item.key} style={{paddingBlock:6}}>
+              <strong>{item.exercise_name}</strong>
+              {item.uses_load&&<div className="gg-acta-height-presets">
+                {[-5,-2.5,2.5,5].map(delta=><button type="button" key={delta} disabled={saving||!entered(kg)||Number(kg)+delta<0}
+                  onClick={()=>setCompactWorkingWeight(item,String(Math.round((Number(kg)+delta)*100)/100))}>{delta>0?'+':''}{delta.toLocaleString('nn-NO')} kg</button>)}
+              </div>}
+              {item.uses_height&&<div className="gg-acta-height-presets" role="group" aria-label={item.exercise_name+' bokshøgd'}>
+                {BOX_HEIGHT_PRESETS.map(cm=><button type="button" key={cm} disabled={saving} aria-pressed={Number(item.sets?.[0]?.height_cm)===cm}
+                  onClick={()=>updateSet(item.key,0,{height_cm:String(cm)})}>{cm} cm</button>)}
+              </div>}
+            </div>
+          })}
+        </details>}
     </section>
   }
 
