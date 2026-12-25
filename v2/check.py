@@ -108,6 +108,7 @@ if __name__=='__main__':
         q.goto(BASE+'/ui-audit.html?screen='+n)
         shot(n)
         if n=="flow":
+          assert q.locator(".gg-flow-level-buttons button").evaluate_all("bs=>bs.length===4 && bs.every(b=>b.scrollWidth<=b.clientWidth+1)")
           q.locator(".gg-result-discard").click()
           q.get_by_text("Ja, forkast",exact=True).wait_for(timeout=2500)
           q.get_by_text("Avbryt",exact=True).click()
