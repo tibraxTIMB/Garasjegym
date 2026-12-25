@@ -712,7 +712,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   const Icon = current.icon
 
   return (
-    <MusicProvider memberId={session.user.id}>
+    <MusicProvider key={session.user.id+':'+profile.role} memberId={session.user.id} autoLocal={profile.role==='admin'}>
     <div className={officeMode?"app-shell gg-office-shell":simpleMode?"app-shell simple-app-shell":"app-shell"}>
       {!simpleMode&&<aside className="sidebar">
         <div className="brand">
