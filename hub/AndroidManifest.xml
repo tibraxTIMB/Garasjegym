@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="no.garasjegym.start" android:versionCode="1" android:versionName="1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="no.garasjegym.start" android:versionCode="2" android:versionName="1.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <queries>
         <package android:name="studio.tinywerk.pureerg.control"/>
@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <application android:label="GG Heim" android:icon="@drawable/home" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:exported="true">
+        <activity android:launchMode="singleTop" android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

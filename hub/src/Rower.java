@@ -58,7 +58,8 @@ final class Rower {
   goal.setTextColor(a.mint);
   a.button(f,"Gløym lagra PM5",v->forget());
   dialog=a.sheet("ROING   /   Concept2",f);
-  dialog.setOnDismissListener(d->close());resume();
+  dialog.setOnDismissListener(d->close());
+  if(remembered().isEmpty()){if(allowed())ask();}else resume();
  }
  String[] permissions(){return Build.VERSION.SDK_INT>=31?new String[]{BLUETOOTH_SCAN,BLUETOOTH_CONNECT}:new String[]{ACCESS_FINE_LOCATION};}
  boolean allowed(){for(String p:permissions())if(a.checkSelfPermission(p)!=0)return false;return true;}
@@ -89,8 +90,8 @@ final class Rower {
      }catch(SecurityException e){stop("Manglar Bluetooth-løyve");}
     });}
    };
-   scanner.startScan(scan);
-   ui.postDelayed(()->{endScan();if(found.isEmpty())state.setText("Ingen PM5. Vel Connect på monitoren og prøv igjen. På eldre Android må posisjon vera på.");},15000);
+   ScanCallback active=scan;scanner.startScan(active);
+   ui.postDelayed(()->{if(scan!=active)return;endScan();if(found.isEmpty())state.setText("Ingen PM5. Vel Connect på monitoren og prøv igjen. På eldre Android må posisjon vera på.");},15000);
   }catch(RuntimeException e){stop("Kunne ikkje søkja. Sjekk Bluetooth og løyve.");}
  }
  void endScan(){if(scan!=null)try{scanner.stopScan(scan);}catch(RuntimeException ignored){}scan=null;}

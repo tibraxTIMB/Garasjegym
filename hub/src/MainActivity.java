@@ -14,19 +14,60 @@ public final class MainActivity extends Activity {
         prefs=getSharedPreferences("row",MODE_PRIVATE);
         pm=new Rower(this);
         setContentView(hub());
+        if(state==null) shortcut(getIntent());
+        getWindow().getDecorView().post(this::installShortcuts);
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        shortcut(intent);
+    }
+    void shortcut(Intent i){
+        String action=i.getAction();
+        if("no.garasjegym.start.wod".equals(action))control(true);
+        else if("no.garasjegym.start.bike".equals(action))bike();
+        else if("no.garasjegym.start.row".equals(action))pm.show();
+        else if("no.garasjegym.start.control".equals(action))control(false);
+    }
+    void installShortcuts(){
+        try{
+            android.content.pm.ShortcutManager manager=getSystemService(android.content.pm.ShortcutManager.class);
+            if(manager==null||manager.isRateLimitingActive())return;
+            String[] ids={"wod","bike","row","control"};
+            String[] labels={"GarasjeGym","Sykling","Roing","Control"};
+            int[] icons={R.drawable.weights,R.drawable.cycle,R.drawable.rower,R.drawable.sliders};
+            int count=Math.min(ids.length,manager.getMaxShortcutCountPerActivity());
+            if(count==0||manager.getDynamicShortcuts().size()==count)return;
+            java.util.List<android.content.pm.ShortcutInfo> items=new java.util.ArrayList<>();
+            for(int n=0;n<count;n++){
+                Intent i=new Intent(this,MainActivity.class).setAction("no.garasjegym.start."+ids[n]);
+                items.add(new android.content.pm.ShortcutInfo.Builder(this,ids[n])
+                    .setShortLabel(labels[n]).setRank(n)
+                    .setIcon(android.graphics.drawable.Icon.createWithResource(this,icons[n]))
+                    .setIntent(i).build());
+            }
+            manager.setDynamicShortcuts(items);
+        }catch(RuntimeException unavailable){android.util.Log.w("GG Heim","Snarvegar er utilgjengelege",unavailable);}
     }
     @Override public void onDestroy(){pm.close();super.onDestroy();}
     @Override public void onRequestPermissionsResult(int request,String[] names,int[] results){
         super.onRequestPermissionsResult(request,names,results);
         if(request==515)pm.authorized();
     }
-    void control(String entry){
-        Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            .setClassName("no.garasjegym.leitstand","no.garasjegym.probe."+entry)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try{startActivity(i);}catch(ActivityNotFoundException|SecurityException ex){
-            Toast.makeText(this,"Denne snarvegen krev GG Control B26.",Toast.LENGTH_LONG).show();
-        }
+    boolean launch(Intent i){
+        try{startActivity(i);return true;}
+        catch(ActivityNotFoundException|SecurityException ex){return false;}
+    }
+    void control(boolean gym){
+        String pkg="no.garasjegym.leitstand";
+        String prefix="no.garasjegym.probe.";
+        // Same action and flags as B26 Entry. Reuse its WebView and USB session.
+        Intent direct=new Intent(gym?"gym":"panel").setClassName(pkg,prefix+"MainActivity")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if(launch(direct))return;
+        if(launch(Intent.makeMainActivity(new ComponentName(pkg,prefix+(gym?"GymIcon":"PanelIcon")))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))return;
+        if(gym&&launch(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://tibraxtimb.github.io/Garasjegym/"))))return;
+        Toast.makeText(this,"Finn ikkje GG Control. Sjekk at B26 er installert og aktiv.",Toast.LENGTH_LONG).show();
     }
     void bike(){
         for(String name:new String[]{"studio.tinywerk.pureerg.control","studio.tinywerk.pureerg"}){
@@ -52,10 +93,10 @@ public final class MainActivity extends Activity {
         weight(title,1);
         TextClock clock=new TextClock(this);clock.setTextSize(17);clock.setTextColor(muted);top.addView(clock);
         LinearLayout first=hubRow(h),second=hubRow(h);
-        tile(first,0,"GarasjeGym","WOD og treningslogg",v->control("GymIcon"));
-        tile(first,1,"PURE ERG","Sykkel og intervall",v->bike());
-        tile(second,2,"Concept2","Roing med PM5",v->pm.show());
-        tile(second,3,"Control","Ajazz, lys og musikk",v->control("PanelIcon"));
+        tile(first,0,"GarasjeGym","WOD og treningslogg",v->control(true));
+        tile(first,1,"Sykling","PURE ERG",v->bike());
+        tile(second,2,"Roing","Concept2 PM5",v->pm.show());
+        tile(second,3,"Control","Ajazz, lys og musikk",v->control(false));
         return h;
     }
     LinearLayout hubRow(LinearLayout box){
@@ -87,7 +128,7 @@ public final class MainActivity extends Activity {
         TextView name=label(t,title,22);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setGravity(17);
-        name.setSingleLine(true);
+        name.setMaxLines(1);name.setPadding(0,0,0,0);
         name.setAutoSizeTextTypeUniformWithConfiguration(11,24,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         name.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(38)));
         TextView sub=label(t,detail,13);
@@ -97,8 +138,8 @@ public final class MainActivity extends Activity {
         sub.setMaxLines(2);
         t.addOnLayoutChangeListener((view,l,u,r,b,ol,ou,or,ob)->{
             int height=b-u;
-            pict.setVisibility(height>=dp(118)?View.VISIBLE:View.GONE);
-            sub.setVisibility(height>=dp(92)&&r-l>=dp(145)&&getResources().getConfiguration().fontScale<=1.35f?View.VISIBLE:View.GONE);
+            pict.setVisibility(height>=dp(136)?View.VISIBLE:View.GONE);
+            sub.setVisibility(height>=dp(88)&&r-l>=dp(145)&&getResources().getConfiguration().fontScale<=1.35f?View.VISIBLE:View.GONE);
         });
     }
 
