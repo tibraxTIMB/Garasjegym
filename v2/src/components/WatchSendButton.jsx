@@ -35,5 +35,5 @@ export default function WatchSendButton({wodId,memberId}){
    if(alive.current)setStatus('Lagt i kø til '+('standardklokka')+'. Opne GG på klokka. Økta kjem fremst i biblioteket når ho blir henta. Brukar doseringsnivået på klokka.')
   }catch(e){if(alive.current)setStatus(e.name==='AbortError'?(sendStarted?'Svar manglar. Sjekk om økta ligg på klokka før du sender på nytt.':'Ingen svar frå GG. Prøv igjen.'):e.message||'Overføring feila.')}finally{clearTimeout(timeout);if(activeRequest.current===controller)activeRequest.current=null;lock.current=false;if(alive.current)setBusy(false)}
  }
- return <div className="gg-watch-send"><button type="button" className="secondary-button" disabled={busy} onClick={send}><Watch size={18}/> {busy?'Sender …':'Send til klokka'}</button>{status&&<small role="status" aria-live="polite">{status}</small>}</div>
+ return <div className="gg-watch-send"><button type="button" className="secondary-button" aria-label={busy?'Sender …':'Send til klokka'} title={busy?'Sender …':'Send til klokka'} disabled={busy} onClick={send}><Watch size={18}/> {busy?'Sender …':'Send til klokka'}</button>{status&&<small role="status" aria-live="polite">{status}</small>}</div>
 }
