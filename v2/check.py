@@ -60,7 +60,7 @@ def test(browser,size,role="admin",failed=False,receipt_faults=False):
                     return reply([m for m in members if m["id"] in scope])
                 return reply(members)
             return reply(profile if single else [profile])
-        if name=="member_preferences":return reply({"preferred_display_mode":"advanced"} if single else [{"preferred_display_mode":"advanced"}])
+        if name=="member_preferences":return reply({"preferred_display_mode":("simple" if size[0]==390 else "advanced")} if single else [{"preferred_display_mode":("simple" if size[0]==390 else "advanced")}])
         if name=="member_builder_access" and role=="member":return reply({"member_id":actor} if single else [{"member_id":actor}])
         if name=="pt_checkins":return reply({"message":"Prøvefeil"},400) if failed else reply(checkins)
         if name=="pt_programs":return reply([program])
@@ -71,14 +71,14 @@ def test(browser,size,role="admin",failed=False,receipt_faults=False):
     page.goto(BASE+"/Garasjegym/",wait_until="domcontentloaded")
     page.set_default_timeout(5000)
     page.locator('.app-mobile-nav').wait_for(state="attached")
-    page.wait_for_timeout(1400)
+    page.locator("#gg-startup").wait_for(state="detached",timeout=10000)
     return page
 if __name__=='__main__':
  with sync_playwright() as p:
     import shutil,traceback
     b=p.chromium.launch(executable_path=shutil.which('google-chrome'),args=['--no-sandbox'])
     issues=[]
-    for width,role in [(360,'member'),(320,'basic'),(430,'admin'),(820,'member')]:
+    for width,role in [(360,'member'),(390,'member'),(320,'basic'),(430,'admin'),(820,'member')]:
       def shot(name):
         q.wait_for_timeout(500)
         q.screenshot(path=f'shots/{name}-{width}.png')
@@ -107,6 +107,10 @@ if __name__=='__main__':
       for n in ['flow','card']:
         q.goto(BASE+'/ui-audit.html?screen='+n)
         shot(n)
+        if n=="flow":
+          q.locator(".gg-result-discard").click()
+          q.get_by_text("Ja, forkast",exact=True).wait_for(timeout=2500)
+          q.get_by_text("Avbryt",exact=True).click()
         if not q.locator('[role=dialog],dialog').count():issues.append((width,n,'missing'))
     print(issues)
     assert not issues

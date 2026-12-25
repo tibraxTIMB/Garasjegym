@@ -108,3 +108,9 @@ html body .gg-wod-screen[open] .gg-wod-footer small {flex:1 0 100%!important;ord
  html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-register{flex-basis:175px!important}
 }
 }
+@media(max-width:1024px){
+ html body .gg-training-home-actions>button.gg-home-pr{
+   background:#182437!important;color:#e3ebf6!important;border:1px solid #35465d!important
+ }
+ html body .gg-training-home-actions>button.gg-home-pr strong{color:#e3ebf6!important}
+}
