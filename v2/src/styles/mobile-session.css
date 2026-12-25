@@ -1,0 +1,110 @@
+/* Primary task: amber. Current destination: tinted surface. No timer state or
+   keypad visibility is changed by these rules. */
+@media (max-width:1024px) {
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] {
+   align-items:center!important; gap:2px!important; padding-inline:5px!important;
+   background:#0b1322!important; border-top:1px solid #304158!important;
+ }
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item {
+   --background:transparent;--color:#c2cfe0;--border-width:0;--box-shadow:none;
+   --padding-start:0;--padding-end:0;--padding-top:0;--padding-bottom:0;
+   background:transparent!important;color:#c2cfe0!important;box-shadow:none!important;
+   min-width:0!important;width:100%!important;min-height:52px!important;height:54px!important;
+   border:0!important;border-radius:12px!important;margin:0!important;padding:0!important;
+   top:auto!important;bottom:auto!important;transform:none!important;gap:3px!important;
+ }
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item::part(native){
+   display:flex;flex-direction:column;justify-content:center;gap:3px;border:0;background:transparent;color:inherit
+ }
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item svg{width:21px!important;height:21px!important;color:inherit!important}
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item span{font-weight:700;line-height:1.22;letter-spacing:0!important;font-size:clamp(10px,2.75vw,12px)!important;color:inherit!important}
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item--start:not(.is-active){--color:#ffad57;color:#ffad57!important}
+ html body .app-shell nav.app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item.is-active{
+   --background:#30261f;--color:#ffbc72;background:#30261f!important;color:#ffbc72!important;box-shadow:inset 0 -3px #ff9f43!important
+ }
+ .gg-training-home-actions>.gg-train-extra{grid-column:1/-1;order:5}
+ .gg-training-home-actions>.gg-train-extra summary{min-height:44px;line-height:1.4;padding:12px}
+ html body .gg-training-home-actions>button.gg-training-daily-action{
+   background:#24202a!important;border:1px solid #d28c44!important;border-left:4px solid #ffab50!important;color:#fff!important
+ }
+ html body .gg-training-home-actions>.gg-training-daily-action strong{color:#ffbe78!important;font-size:18px!important}
+ html body .gg-training-home-actions>button small{color:#c2cfe0!important;line-height:1.35}
+ html body .gg-live-timer .gg-context-dock[data-state=ready]>.gg-live-timer__pause,
+ html body .gg-live-timer .gg-context-dock[data-state=paused]>.gg-live-timer__pause,
+ html body .gg-result-wizard .gg-result-footer :is(.gg-result-save,.gg-result-nav .primary-button):not(:disabled){
+   background:#ffa34a!important;color:#171409!important;--background:#ffa34a;--color:#171409;
+   border-color:#ffa34a!important;font-weight:800!important;font-size:16px!important;line-height:1.23!important;min-height:50px!important
+ }
+ html body .gg-live-timer .gg-context-dock[data-state=ready]>.gg-dock-primary{
+   background:#18283b!important;color:#ffe2c1!important;border:1px solid #a27b56!important;min-height:46px!important;font-size:15px!important
+ }
+ html body .gg-result-wizard .gg-result-footer .gg-result-nav{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:8px}
+ html body .gg-result-wizard .gg-result-footer :is(.gg-result-discard,.gg-result-skip){
+   min-height:44px!important;font-size:13px!important;line-height:1.3!important;padding:4px 8px!important;background:transparent!important
+ }
+ html body .gg-result-wizard .gg-result-footer .gg-result-discard{color:#ffa8a8!important;border-color:transparent!important}
+ html body .gg-result-wizard .gg-result-footer .gg-result-skip{color:#c7d8f1!important}
+ html body .gg-result-wizard .gg-result-body input:not([type=checkbox],[type=radio],[type=range],[type=hidden]){
+   min-height:44px;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums
+ }
+ html body .gg-result-wizard .gg-result-body :is(input,textarea,select,button):focus-visible,
+ html body .gg-result-wizard .gg-result-footer button:focus-visible{outline:2px solid #ffbd70;outline-offset:-2px}
+ html body .gg-result-wizard .gg-result-header h3{font-size:clamp(18px,5vw,24px);line-height:1.15;overflow-wrap:anywhere}
+}
+html body .gg-formwerk-home .gg-personal-tools .gg-own-build{
+ display:flex;align-items:center;gap:9px;min-height:48px;width:100%;padding:8px 12px;
+ background:#152439;color:#edf4ff;border:1px solid #3a5069;border-radius:13px;
+ font-size:15px;font-weight:750;text-align:left;cursor:pointer
+}
+.gg-own-build small{margin-left:auto;color:#bdcbdf;font-size:12px}
+.gg-own-build svg{color:#ffad57;flex:none}
+@media(max-width:1024px){
+/* Mobile WOD detail. Tabs remain the accessible page selector. */
+html body dialog.gg-wod-screen[open],html body .gg-wod-screen.gg-wod-screen[open] {
+ grid-template-rows:auto auto minmax(0,1fr) auto!important;
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer {
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ gap:6px!important;padding:7px 9px 8px!important;height:auto!important;
+ min-height:0!important;max-height:40dvh!important;overflow:auto!important;
+ border-top:1px solid #2a394e;box-sizing:border-box!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-swipe {display:none!important}
+html body .gg-wod-screen[open] .gg-wod-footer :is(.gg-fw-card-actions,.gg-watch-send) {display:contents!important}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button {
+ box-sizing:border-box!important;display:flex!important;align-items:center!important;
+ justify-content:center!important;flex:1 1 56px!important;min-width:48px!important;
+ width:auto!important;max-width:none!important;height:52px!important;min-height:52px!important;
+ margin:0!important;padding:0 3px!important;gap:3px!important;
+ font-weight:650!important;font-size:11px!important;line-height:1.1!important;
+ flex-direction:column!important;border-radius:12px!important;white-space:nowrap!important;
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-start {
+ flex:1.8 1 80px!important;font-size:15px!important;flex-direction:row!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer button.gg-wod-start svg {display:none!important}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-register {
+ font-size:0!important;line-height:0!important;gap:0!important;
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-register::after {
+ content:"Etterfør";font-size:11px;line-height:1.1;margin-top:3px
+}
+html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer .gg-watch-send button {
+ flex:0 0 54px!important;flex-direction:row!important;font-size:0!important;
+ gap:0!important;color:#ffb05f!important;background:#172739!important;border:1px solid #40536a!important
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send svg {width:20px!important;height:20px!important}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send button::after {
+ content:"";width:16px;height:16px;background:currentColor;
+ clip-path:polygon(0 43%,70% 43%,42% 15%,53% 4%,100% 50%,53% 96%,42% 85%,70% 57%,0 57%);
+}
+html body .gg-wod-screen[open] .gg-wod-footer .gg-watch-send button:disabled::after {
+ clip-path:none;background:transparent;border:2px dotted currentColor;border-radius:50%;width:10px;height:10px
+}
+html body .gg-wod-screen[open] .gg-wod-footer small {flex:1 0 100%!important;order:9;font-size:12px!important;line-height:1.35!important;white-space:normal!important}
+@media(min-width:520px){
+ html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button:is(.gg-fw-plan,.gg-wod-register){flex-direction:row!important;font-size:13px!important;line-height:1.2!important;gap:5px!important}
+ html body .gg-wod-screen[open] .gg-wod-footer .gg-wod-register::after{content:none}
+ html body .gg-wod-screen.gg-wod-screen[open] .gg-wod-footer button.gg-wod-register{flex-basis:175px!important}
+}
+}

@@ -9,6 +9,7 @@ import './app-shell-mobile.css'
 import './styles/freiwerk.css'
 import {applyFreiwerkProfile} from './lib/freiwerkProfile.js'
 import UiShell,{initializeUiShell} from '@gg-ui-shell'
+import './styles/mobile-session.css'
 
 applyFreiwerkProfile(document.documentElement, new URLSearchParams(location.search).get('design')!=='classic')
 initializeUiShell()

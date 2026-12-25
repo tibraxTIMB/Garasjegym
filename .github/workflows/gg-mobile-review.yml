@@ -11,6 +11,7 @@ jobs:
       run:
         working-directory: v2
     env:
+      VITE_GG_WATCH_ENABLED: 'true'
       VITE_SUPABASE_URL: https://formwerk-audit.supabase.test
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_fixture_only
     steps:
@@ -22,12 +23,29 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run install:renderer && npx vite build
-      - run: npx vite build --config vite.video-demo.config.js
-      - uses: actions/upload-artifact@v4
+      - run: |
+          sed -i "1iimport './styles/mobile-session.css'" src/uiAuditMain.jsx
+          sed -i 's/<WodCard wod={wod}/<WodCard onRegister={()=>{}} onPlan={()=>{}} wod={wod}/' src/uiAuditMain.jsx
+          npx vite build --config vite.video-demo.config.js
+      - run: |
+          mkdir -p shots
+          pip install -q playwright
+          ln -s ../dist dist-audit/Garasjegym
+          python -m http.server 4227 -d dist-audit >/tmp/local.log 2>&1 &
+          python check.py >shots/report.txt 2>&1 || { tail -25 shots/report.txt; exit 1; }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: v2/shots
+          retention-days: 2
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: mobile
           path: |
             v2/dist-audit
             v2/dist
           retention-days: 2
-      - run: npm run test:member-customer-journey && npm run test:mobile-builder-ui && npm run test:training-launch-context && npm run test:flow-keypad-navigation && npm run test:pr-directory
+      - if: always()
+        run: npm run test:member-customer-journey && npm run test:mobile-builder-ui && npm run test:training-launch-context && npm run test:flow-keypad-navigation && npm run test:pr-directory

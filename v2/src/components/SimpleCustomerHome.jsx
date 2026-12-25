@@ -125,10 +125,10 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  const mine=personal?.id===memberId&&customerNavigation?personal:null
  const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
  if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onLaunchWod={nextTraining.props.launchDisabled?undefined:id=>{setSaved(true);setBuilding(false);nextTraining.props.onOpenWod(id,null)}} onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
- const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools">
+ const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools" aria-label="Eigne økter">
   {saved&&<small role="status">{mine.error?'Økta er lagra. Last inn på nytt for å sjå henne.':'Økta er lagra.'}</small>}
   {mine.rows.length>0&&<PersonalList mine={mine} saved={saved} compact={compact} nextTraining={nextTraining}/>}
-  {mine.allowed&&compact&&<button className="text-button" type="button" onClick={build}>+ Bygg eiga WOD</button>}
+  {mine.allowed&&compact&&<button className="gg-own-build" type="button" onClick={build}><Plus size={19} aria-hidden="true"/><span>Bygg eiga WOD</span><small>Privat</small><ChevronRight size={16} aria-hidden="true"/></button>}
  </section>:null
  const modeSwitch=customerNavigation&&onModeChange&&<div className="gg-home-mode">
   <button type="button" disabled={modeBusy} onClick={()=>onModeChange(!simpleCustomer)}>{simpleCustomer?'Avansert vising':'Superenkel vising'} <ChevronRight size={14} aria-hidden="true"/></button>
