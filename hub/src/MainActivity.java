@@ -978,7 +978,11 @@ public final class MainActivity extends Activity {
     void hueDialog(){
         ScrollView pane=new ScrollView(this);
         LinearLayout form=column();pane.addView(form);form.setPadding(30,12,30,20);
-        label(form,"Same Wi-Fi som Hue Bridge. Skriv inn lokal IP. Trykk på den runde knappen på brua, så på Par.",15);
+        hueDialogStatus=label(form,hue.info,16);hueDialogStatus.setTextColor(0xffffbb66);
+        label(form,"Legg nye lys i rommet Garasje i Hue-appen. Alle lysa i rommet blir styrte samla.",14);
+        if(!hue.address().isEmpty()) {
+            button(form,"Oppdater lys",v->hue.list(hue.address(),false));
+        }
         button(form,"Auto GG · følg økta",v->hue.mode(true));
         button(form,"Stopp automatikk",v->hue.mode(false));
         CheckBox cue=new CheckBox(this);cue.setText("Gjer klar siste 5 sekund av kvila");
@@ -987,12 +991,11 @@ public final class MainActivity extends Activity {
         label(form,"Ved synleg nedteljing skiftar lyset utan blinking. Pause gir kvilelys. Etter mål går lyset tilbake til grunnlys.",14);
         EditText ip=new EditText(this);ip.setSingleLine(true);ip.setHint("IP-adressa til Hue Bridge");ip.setText(hue.address());
         ip.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);form.addView(ip);
-        hueDialogStatus=label(form,hue.info,16);hueDialogStatus.setTextColor(0xffffbb66);
-        button(form,"Par og finn Garasje",v->hue.list(ip.getText().toString().trim(),true));
-        button(form,"Sjekk rommet på nytt",v->hue.list(ip.getText().toString().trim(),false));
-        label(form,"Fargetest slår på begge lysa i Garasje og byter til manuell styring.",14);
+        label(form,"Ved ny paring må du vera på same nett som Hue Bridge. Trykk på knappen på brua før du parar.",14);
+        button(form,hue.address().isEmpty()?"Par og finn Garasje":"Par brua på nytt",v->hue.list(ip.getText().toString().trim(),true));
+        label(form,"Rørslesensoren følgjer framleis reglane i Hue-appen. Ein fargetest slår på lysa og går over til manuell styring.",14);
         for(int i=0;i<5;i++){int j=i;LinearLayout r=row(form);mini(r,Hue.labels[i],v->hue.manual(j));mini(r,"Tilpass",v->sceneEditor(j));}
-        button(form,"Slå av begge lysa",v->hue.off());
+        button(form,"Slå av alle lys i Garasje",v->hue.off());
         button(form,"Dim ned",v->hue.dim(-10));button(form,"Dim opp",v->hue.dim(10));
         button(form,"Tilbakestill dimming",v->{hue.prefs.edit().remove("trim").apply();hue.preset();});
 

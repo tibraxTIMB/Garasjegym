@@ -3,7 +3,14 @@ import org.json.*;
 import java.util.*;
 final class HueRoom {
  static class Problem extends Exception { Problem(String msg){super(msg);} }
+ final String id;
+ final int count;
+ private HueRoom(String id,int count){this.id=id;this.count=count;}
+ String label(){return "Garasje · "+count+" lys";}
  static String group(JSONArray rooms,JSONArray devices)throws JSONException,Problem {
+  return inspect(rooms,devices).id;
+ }
+ static HueRoom inspect(JSONArray rooms,JSONArray devices)throws JSONException,Problem {
   JSONObject room=null;
   for(int i=0;i<rooms.length();i++){
    JSONObject item=rooms.getJSONObject(i);
@@ -40,8 +47,8 @@ final class HueRoom {
     if("light".equals(s.optString("rtype")))lights.add(s.getString("rid"));
    }
   }
-  if(lights.size()!=2)throw new Problem("Garasje har "+lights.size()+" lys. Venta to. Sjekk rommet i Hue.");
-  return id;
+  if(lights.contains(""))throw new Problem("Ufullstendig lysliste. Sjekk rommet på nytt.");
+  if(lights.isEmpty())throw new Problem("Ingen lys i Garasje. Legg til lys i Hue-appen og trykk Oppdater lys.");
+  return new HueRoom(id,lights.size());
  }
 }
-

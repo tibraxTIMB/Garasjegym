@@ -134,17 +134,17 @@ final class Hue {
   if(res.getJSONArray("errors").length()!=0)throw new HueRoom.Problem("Hue avviste oppslaget. Sjekk paringa.");
   return res.getJSONArray("data");
  }
- private String findRoom()throws Exception{
-  return HueRoom.group(resources("room"),resources("device"));
+ private HueRoom findRoom()throws Exception{
+  return HueRoom.inspect(resources("room"),resources("device"));
  }
- private long lastCheck=-60000;
+ private volatile long lastCheck=-60000;
  void list(String host,boolean pair){
   if(!local(host)){info="Skriv lokal IPv4-adresse utan https";return;}
   if(!pair&&!host.equals(address())){info="Par denne adressa først";return;}
   final int request=++rev;info=pair?"Parar …":"Hentar rommet Garasje …";
   io.execute(()->{
    try{
-    token=null;
+    token=null;lastCheck=-60000;
     if(pair){
      ip=host;identity="";
      JSONObject r=new JSONArray(call("POST","/api","{\"devicetype\":\"ggleitstand#android\"}")).getJSONObject(0);
@@ -160,13 +160,14 @@ final class Hue {
      token=key;lamp="";ui.post(()->{auto=Deck.autoNow=false;});
     }else restore();
     if(request==rev)info="Para · sjekkar rommet Garasje …";
-    String target=findRoom();
-    lastCheck=SystemClock.elapsedRealtime();
+    HueRoom target=findRoom();
     ui.post(()->{
      if(closed||request!=rev)return;
 
-     lamp=target;info="Garasje · 2 lys · klar";
-     prefs.edit().putString("lamp",target).putString("name","Garasje · 2 lys").apply();
+     lamp=target.id;
+     lastCheck=SystemClock.elapsedRealtime();
+     info=target.label()+" · klar";
+     prefs.edit().putString("lamp",target.id).putString("name",target.label()).apply();
     });
    }catch(Exception e){token=null;if(request==rev)fail(e);}
   });
@@ -228,10 +229,13 @@ final class Hue {
     try{
      restore();
      if(SystemClock.elapsedRealtime()-lastCheck>=30000){
-      if(!id.equals(findRoom())){
-       if(r==rev)info="Rommet er endra. Sjekk rommet på nytt.";
+      HueRoom room=findRoom();
+      if(r!=rev||closed)return;
+      if(!id.equals(room.id)){
+       if(r==rev)info="Rommet er endra. Trykk Oppdater lys.";
        return;
       }
+      if(!room.label().equals(prefs.getString("name","")))prefs.edit().putString("name",room.label()).apply();
       lastCheck=SystemClock.elapsedRealtime();
      }
      if(r!=rev||closed)return;
@@ -240,7 +244,7 @@ final class Hue {
      if(!on)data="{\"on\":{\"on\":false}}";
      JSONObject res=new JSONObject(call("PUT","/clip/v2/resource/grouped_light/"+id,data));
      if(res.getJSONArray("errors").length()==0&&res.getJSONArray("data").length()>0)if(r==rev)pendingScene=-1;
-     if(r==rev)info=res.getJSONArray("errors").length()==0&&res.getJSONArray("data").length()>0?(on?"Garasje · "+labels[s]+" · "+b+" %":"Garasje · av"):"Hue avviste fargen";
+     if(r==rev)info=res.getJSONArray("errors").length()==0&&res.getJSONArray("data").length()>0?prefs.getString("name","Garasje")+(on?" · "+labels[s]+" · "+b+" %":" · av"):"Hue avviste fargen";
     }catch(Exception e){if(r==rev)fail(e);}
    });
   },90);
