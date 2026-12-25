@@ -1,3 +1,4 @@
+import {measurementLabel} from './roundMeasurements.js'
 import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
 import {decodeAmrapMatrix,normalizeAmrapMatrix,amrapMatrixScore} from './amrapMatrix.js'
@@ -93,7 +94,9 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
    const exact=aligned&&snap[i]?.block_id===part.id
    const single=parts.length===1
    if(!exact&&!single)return []
-   used.add(i);return [aligned?{...ex,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
+   used.add(i);return [aligned?{...ex,row_value:snap[i].row_value??ex.row_value,row_unit:snap[i].row_unit??ex.row_unit,
+     calories:snap[i].calories,implement_count:snap[i].implement_count,per_round_value:snap[i].per_round_value,
+     measurement_rounds:snap[i].measurement_rounds,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
   })
   const names=new Set([...part.items.map(i=>norm(i.exercise_name||i.name)),...rows.map(x=>norm(x.exercise_name))])
   const complexes=complex.filter((x,i)=>{const matches=x.block_id?x.block_id===part.id: names.has(norm(x.name))&&parts.filter(p=>p.items.some(y=>norm(y.exercise_name||y.name)===norm(x.name))).length===1;if(matches)usedComplex.add(i);return matches})
@@ -131,6 +134,8 @@ export function compactExerciseResult(row={}){
   const text=[...groups].map(([label,n])=>n+' × '+label).join(' / ')
   return {name,text,sets:actual.length,reps:actual.reduce((a,s)=>a+Number(s.reps),0),volume:actual.every(s=>measured(s.load_kg))?actual.reduce((a,s)=>a+Number(s.reps)*Number(s.load_kg),0):null}
  }
+ const label=measurementLabel(row,weights)
+ if(label)return {name,text:label,sets:null,reps:null,volume:null}
  if(weights.length)return {name,text:weights.map(w=>w+' kg').join(' / '),sets:null,reps:null,volume:null}
  const values=sets.map(formatWorkoutSet).filter(t=>t!=='Ingen måleverdiar')
  return {name,text:values.length?values.join(' / '):measured(row.row_value)?row.row_value+' '+(row.row_unit||''):'Ikkje registrert',sets:null,reps:null,volume:null}
