@@ -442,7 +442,7 @@ public final class MainActivity extends Activity {
             if(wide)lp.setMargins(dp(6),0,dp(6),0);pane.setLayoutParams(lp);
         }
     }
-    @Override public void onConfigurationChanged(android.content.res.Configuration cfg){super.onConfigurationChanged(cfg);if(rootContent!=null)fit();}
+    @Override public void onConfigurationChanged(android.content.res.Configuration cfg){super.onConfigurationChanged(cfg);if(rootContent!=null)fit();if(web!=null)web.post(this::applyWebType);}
     void build(LinearLayout body,LinearLayout shell){
         deck=new Deck(this);
         Sound.direct=deck.p.getBoolean("direct",false);Sound.step=deck.p.getInt("step",1);Sound.duck=deck.p.getInt("duck",15);
@@ -490,7 +490,16 @@ public final class MainActivity extends Activity {
         LinearLayout light=block(right),lh=row(light);weight(cap(lh,"HUE   /   GARASJE"),1);button(lh,"Lys",v->hueDialog());
         hueInfo=label(light,"",14);hueInfo.setTextColor(mint);
         LinearLayout scenes=row(light);mini(scenes,"Arbeid",v->perform(19));mini(scenes,"Kvile",v->perform(20));mini(scenes,"Auto",v->perform(22));
-        usbBox=column();accent(button(usbBox,"Kalibrer alle tre hjula",v->wheelSetup()));usbBox.addView(showBar);choices=column();usbBox.addView(choices);diagnostics=label(usbBox,"USB 0",14);
+        usbBox=column();accent(button(usbBox,"Kalibrer alle tre hjula",v->wheelSetup()));usbBox.addView(showBar);
+        CheckBox systemText=new CheckBox(this);
+        systemText.setText("Bruk tekststorleiken frå Android i GarasjeGym");
+        systemText.setTextColor(muted);systemText.setTextSize(13);
+        systemText.setChecked(deck.p.getBoolean("systemText",false));
+        systemText.setOnCheckedChangeListener((v,on)->{
+            deck.p.edit().putBoolean("systemText",on).apply();
+            applyWebType();
+        });
+        usbBox.addView(systemText);choices=column();usbBox.addView(choices);diagnostics=label(usbBox,"USB 0",14);
         stop=button(usbBox,"Stopp USB",v->{deck.p.edit().putBoolean("resumeDock",false).apply();end("USB stoppa.");});button(usbBox,"Søk på nytt",v->scan());
         button(usbBox,"Lær hovudhjulet · vri mot høgre",v->{if(DockService.live!=null){DockService.live.learn();Toast.makeText(this,"Vri eitt hakk mot høgre",0).show();}else Toast.makeText(this,"Start AJAZZ først",0).show();});
         android.widget.CheckBox startGym=new android.widget.CheckBox(this);
@@ -912,6 +921,17 @@ public final class MainActivity extends Activity {
     ViewFlipper stack;
     TextView hueInfo,hueDialogStatus,webStatus;
     WebView web;
+    int defaultTextZoom=100;
+    void applyWebType(){
+        if(web==null)return;
+        web.getSettings().setTextZoom(deck.p.getBoolean("systemText",false)?defaultTextZoom:100);
+    }
+    void toolbarText(TextView t){
+        t.setMaxLines(1);
+        t.setHorizontallyScrolling(false);
+        t.setIncludeFontPadding(false);
+        t.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_DIP);
+    }
     LinearLayout gymBar; Button jumpGG; TextView quickAuto;
     void setGymBar(boolean show){
         deck.p.edit().putBoolean("gymBar",show).apply();
@@ -921,9 +941,9 @@ public final class MainActivity extends Activity {
         TextView t=label(gymBar,text,13);
         t.setGravity(android.view.Gravity.CENTER);t.setTextColor(orange);
         t.setTypeface(Typeface.DEFAULT_BOLD);t.setPadding(dp(5),0,dp(5),0);
-        t.setSingleLine();t.setMinimumWidth(dp(45));t.setOnClickListener(listener);
+        toolbarText(t);t.setMinimumWidth(dp(42));t.setOnClickListener(listener);
         t.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffac44),null,null));
-        t.setLayoutParams(new LinearLayout.LayoutParams(-2,-1));return t;
+        t.setLayoutParams(new LinearLayout.LayoutParams(0,-1,text.equals("Lys") ? 0.76f : text.contains("Heim") ? 1f : 1.17f));return t;
     }
     void fitHome(WebView w,String url){
         if(!url.startsWith(URL))return;
@@ -931,10 +951,7 @@ public final class MainActivity extends Activity {
         +"html body .gg-reference-daily .gg-reference-date{box-sizing:border-box!important;width:100%!important;max-width:none!important;padding:4px 1px!important}"
         +"html body .gg-reference-daily .gg-reference-date *{white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;letter-spacing:0!important;max-width:none!important}"
         +"html body .gg-reference-daily .gg-reference-date span{font-size:9px!important;line-height:1.35!important}"
-        +"html body .gg-reference-daily .gg-reference-date b{font-size:25px!important;line-height:1.12!important}"
-        +"@media(max-width:480px){html body .gg-formwerk-home .gg-edel-front .gg-edel-tools button:nth-of-type(n),html body .gg-formwerk-home .gg-edel-front .gg-edel-tools button span{font-size:clamp(10px,2.85vw,13px)!important;letter-spacing:0!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:auto!important}"
-        +"html body .gg-formwerk-home .gg-edel-front .gg-edel-tools button:nth-of-type(n){flex-direction:column!important;padding-inline:2px!important}"
-        +"html body .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item span{font-size:clamp(9px,2.65vw,12px)!important;letter-spacing:0!important}}";
+        +"html body .gg-reference-daily .gg-reference-date b{font-size:25px!important;line-height:1.12!important}";
         try(java.io.InputStream stream=getAssets().open("card.css");java.util.Scanner input=new java.util.Scanner(stream,"UTF-8")){
             css+="\n"+input.useDelimiter("\\A").next();
         }catch(java.io.IOException ignored){}
@@ -1158,7 +1175,7 @@ public final class MainActivity extends Activity {
             barLink("Musikk",v->musicMenu());
             webStatus=new TextView(this);webStatus.setTextColor(muted);webStatus.setSingleLine(true);webStatus.setMaxLines(1);
             webStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);webStatus.setTextSize(12);
-            webStatus.setGravity(android.view.Gravity.CENTER);
+            webStatus.setGravity(android.view.Gravity.CENTER);toolbarText(webStatus);
             gymBar.addView(webStatus,new LinearLayout.LayoutParams(0,-1,1));
             quickAuto=barLink("Auto GG",v->{hue.mode(!hue.auto);refresh();if(hue.lamp.isEmpty())hueDialog();});
             barLink("Lys",v->hueDialog());
@@ -1172,7 +1189,7 @@ public final class MainActivity extends Activity {
             web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
             webStatus.setOnClickListener(v->{if(ggFailed){retries=0;retryGG.run();}else if(!gate.signingIn)workoutMenu();});webStatus.setContentDescription("Øktmeny");
             CookieManager.getInstance().setAcceptCookie(true);
-            WebSettings st=web.getSettings();st.setJavaScriptEnabled(true);st.setDomStorageEnabled(true);
+            WebSettings st=web.getSettings();defaultTextZoom=st.getTextZoom();applyWebType();st.setJavaScriptEnabled(true);st.setDomStorageEnabled(true);
             st.setAllowFileAccess(false);st.setAllowContentAccess(false);st.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             web.setWebChromeClient(new WebChromeClient(){
                 android.app.AlertDialog ask; PermissionRequest active;

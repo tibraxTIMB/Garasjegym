@@ -62,3 +62,50 @@ html body .gg-formwerk-home .gg-edel-front > details.gg-extra[open] > summary::b
 html body .gg-formwerk-home .gg-edel-front > details.gg-extra[open] {display:flex!important;flex-direction:column}
 html body .gg-formwerk-home .gg-edel-front > details.gg-extra > .gg-home-pt-work {order:2}
 html body .gg-formwerk-home .gg-edel-front > details.gg-extra[open]::details-content {display:flex;flex-direction:column}
+
+/* GG Heim 1.5: keep the site's normal 100% typography in the embedded view. */
+@media (max-width:600px) {
+ html body .gg-formwerk-home .gg-edel-front.gg-start {
+   --gg-home-gap:5px; gap:5px!important; text-size-adjust:100%;-webkit-text-size-adjust:100%;
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-direct.gg-edel-tools:not(.gg-team)>button:nth-of-type(n){
+   min-height:48px!important;padding:4px 2px!important;gap:3px!important;
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-direct.gg-edel-tools:not(.gg-team)>button>span{
+   hyphens:none!important;-webkit-hyphens:none!important;word-break:normal!important;
+   overflow-wrap:normal;text-wrap:wrap;letter-spacing:normal!important
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-direct.gg-team>button:nth-of-type(n){
+   font-size:clamp(10px,3.1vw,13px)!important;min-height:44px!important;padding:3px 1px!important;gap:2px!important
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-home-identity{padding:1px 0 4px;gap:6px}
+ html body .gg-formwerk-home .gg-edel-front .gg-home-identity .gg-rank-insignia-card{
+   grid-template-columns:32px minmax(0,1fr);padding:3px 4px;gap:4px
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-card{padding:5px!important;gap:3px!important}
+ html body .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-label{gap:3px!important}
+ html body .gg-formwerk-home .gg-edel-front > details.gg-extra > summary{
+   min-height:40px!important;font-size:13px!important
+ }
+ html body .gg-formwerk-home .gg-edel-front .gg-primary-training button:nth-of-type(n){min-height:44px!important;padding:4px!important}
+ html body .app-shell .app-mobile-nav[data-gg-kachel-nav] .app-mobile-nav-item span{
+   font-size:clamp(9px,2.8vw,12px)!important;letter-spacing:0!important
+ }
+}
+@media(max-width:359px){
+ html body .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-label svg{width:11px;height:11px}
+ html body .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-label{font-size:10px!important}
+}
+@media(max-width:310px){
+ html body .gg-formwerk-home .gg-edel-front .gg-direct.gg-edel-tools:not(.gg-team)>button>span{overflow-wrap:anywhere}
+}
+/* Short phones: reclaim spacing before shrinking any text. Never clip longer workouts. */
+@media(max-width:600px) and (max-height:630px){
+ html body .gg-formwerk-home .gg-home-zones.gg-edel-front.gg-start{gap:4px!important;--gg-home-gap:4px}
+ html body .gg-formwerk-home .gg-home-zones.gg-edel-front.gg-start .gg-direct.gg-primary-training>button:nth-of-type(n){min-height:44px!important}
+ html body .gg-formwerk-home .gg-home-zones.gg-edel-front .gg-direct.gg-edel-tools:not(.gg-team)>button:nth-of-type(n){min-height:44px!important;padding-block:3px!important;gap:2px!important}
+ html body .gg-formwerk-home .gg-home-zones.gg-edel-front .gg-visible-history .gg-dash-card{min-height:84px!important;gap:2px!important}
+ html body .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-label{min-height:13px}
+ html body .gg-formwerk-home .gg-edel-front .gg-home-identity{padding-block:0 2px}
+ html body .app-shell>.main[data-gg-home-route=true]>.topbar{margin-bottom:4px!important}
+}
