@@ -1,0 +1,7 @@
+.gg-round-table{min-width:0;max-width:100%;contain:inline-size}
+.gg-round-table summary{cursor:pointer;color:#ffbf73;padding:12px 0;font-weight:600}
+.gg-round-table>div{overflow-x:auto}
+.gg-round-table table{border-collapse:collapse;width:100%;font-size:.83rem;font-variant-numeric:tabular-nums}
+.gg-round-table :is(td,th){text-align:right;white-space:nowrap;padding:8px 5px;border-bottom:1px solid #354659}
+.gg-round-table th:first-child{text-align:left;white-space:normal;min-width:65px;overflow-wrap:anywhere}
+.gg-round-table td:last-child{color:#9de5bb}

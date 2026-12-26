@@ -624,3 +624,16 @@ test('shared Buy-in personal distance never overwrites team distance, score, tim
  const partial={...data,buy_in:{...data.buy_in,team_meters:null}}
  assert.equal(personalBuyInPatch(partial,'220').result_data.buy_in.team_meters,null)
 })
+
+test('round breakdown requires explicit matching round data and retains the measured total',async()=>{
+ const {roundSummary,roundMeasure}=await import('../src/lib/roundSummary.js')
+ const row={exercise_name:'Row',measurement_rounds:3,per_round_value:400,row_value:1200,row_unit:'m'}
+ const reps={exercise_name:'Squat',measurement_rounds:3,sets:Array(3).fill({reps:10,load_kg:5})}
+ const summary=roundSummary([row,reps])
+ assert.deepEqual(summary.columns[0].values,['400 m','400 m','400 m'])
+ assert.equal(summary.columns[1].total,'30 rep')
+ assert.equal(summary.volume,150)
+ assert.equal(roundMeasure({...row,row_value:400}),null)
+ assert.equal(roundSummary([{meters:1200},reps]),null)
+ assert.equal(roundSummary([row,{...reps,block_id:'other'}]),null)
+})

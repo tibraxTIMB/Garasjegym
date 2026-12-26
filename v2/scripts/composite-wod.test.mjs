@@ -609,3 +609,15 @@ test('Finis Terrae shared cap: 40 shuttle runs then 150-rep AMRAP with exact rem
  assert.equal(sharedBuyInCap(blocks),1500);assert.equal(compositeTotalSeconds(blocks),1500);assert.equal(sharedBuyInRemaining(blocks,{},0),1500);assert.equal(sharedBuyInRemaining(blocks,{0:{elapsed:240}},1),1260);assert.equal(sharedBuyInRemaining(blocks,{0:{elapsed:1500}},1),0);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:40,chipper_all_goals_confirmed:false}),true);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:39}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'TIDSGRENSE',elapsed:1500}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'AVBROTEN',elapsed:240}),false);assert.equal(sharedBuyInCanAdvance(blocks,{phase:'FULLFØRT',elapsed:240,roundsCompleted:40,guided_rep_total:40,guided_rep_count:39}),false);
  const b=compositeTimerConfig({...blocks[1],minutes:sharedBuyInRemaining(blocks,{0:{elapsed:240}},1)/60});assert.equal(b.timerSettings.duration_seconds,1260);assert.equal(b.timerSettings.workout_schema.time_cap_seconds,1260);assert.equal(b.timerSettings.workout_schema.wod_engine.collaboration,'free_split');assert.equal(b.timerSettings.workout_schema.items.reduce((n,i)=>n+i.reps,0),150);assert.equal(sharedBuyInCap([{...blocks[0],transitionMode:'timed'},blocks[1]]),0)
 })
+
+test('saved coach instruction reaches card and timer alongside independent part instructions',async()=>{
+ const {trainingGoal,workoutInstruction,timerInstruction}=await import('../src/lib/partInstruction.js')
+ const schema={coach_notes:'  Auk gradvis.\nHald igjen. ',custom_instructions:'Byt på.'}
+ assert.equal(workoutInstruction(schema),'Auk gradvis.\nHald igjen.')
+ assert.equal(timerInstruction(schema),'Auk gradvis.\nHald igjen.\n\nByt på.')
+ assert.equal(timerInstruction({part_instruction:'Del B'},schema),'Auk gradvis.\nHald igjen.\n\nDel B')
+ assert.equal(timerInstruction({coach_notes:'A',custom_instructions:'A'}),'A')
+ assert.equal(timerInstruction({coach_notes:' ',custom_instructions:'Byt'}),'Byt')
+ assert.equal(trainingGoal('Jamn intensitet · teknisk kvalitet · kontrollert tempo'),'')
+ assert.equal(trainingGoal('Mitt mål'),'Mitt mål')
+})

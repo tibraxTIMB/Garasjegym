@@ -1,3 +1,4 @@
+import RoundTable from './RoundTable.jsx'
 import {sessionMetricsPatch,sessionDuration,sessionRpe,durationLabel} from '../lib/trainingActivity.js'
 import {useModalKeyboardFocus} from '../lib/useModalKeyboardFocus.js'
 import {exerciseDisplayLabel} from '../lib/exerciseDisplayName.js'
@@ -84,6 +85,7 @@ function ActaReport({report,historical,teamScore=false,victories=[],performed=[]
  {m&&m.type==='completion'&&<div className="acta-score"><small>{m.label||'HOVUDRESULTAT'}</small><strong>{m.value==null?'Ikkje registrert':m.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[m.value]||'Ikkje registrert'):m.value+' '+(m.unit||'')}</strong></div>}
  {p.deathByTotals?.length>0&&<div className="acta-score"><small>TOTAL REPS</small><strong>{p.deathByTotals[0].reps}</strong><span>Godkjende rundar og eventuelle stadfesta ekstra reps.</span>{s?.death_by_failed_round!=null&&<strong>Timeout i runde {s.death_by_failed_round}</strong>}</div>}
  <ComplexLines results={p.complexes}/>
+ {!p.warm&&<RoundTable rows={p.rows}/>}
  {p.rows.length>0&&!p.warm&&<details className="acta-sets"><summary>Registrerte sett og måleverdiar</summary>{p.rows.map((row,j)=>{const result=compactExerciseResult(row);return result.volume!=null&&result.reps>0?<small className="acta-volume" key={j}>{result.name} · {result.sets} sett · {result.reps} reps · {result.volume.toLocaleString('nn-NO')} kg volum</small>:null})}<ReportRows rows={p.rows} interval={/intervall|tabata/i.test(p.format||'')}/></details>}{p.warm&&p.rows.some(row=>row.workout_sets?.length>0)&&<details className="acta-sets"><summary>Registrerte oppvarmingsresultat</summary><ReportRows rows={p.rows}/></details>}
  {!status&&!scored&&!s&&(!m||m.type==='none')&&!p.complexes.length&&!p.rows.length&&<small>Ingen delresultat registrerte.</small>}
  </div></details>})}
