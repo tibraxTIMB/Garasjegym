@@ -71,3 +71,5 @@
 .gg-three-stage .gg-part-workbench .gg-logical-parts{gap:5px}
 @media(max-width:355px){.gg-three-stage .gg-wod-next-actions{grid-template-columns:1fr 1fr}.gg-three-stage .gg-wod-next-actions>button{font-size:13px;padding:6px}.gg-three-stage .gg-active-part-bar{padding:8px}.gg-three-stage .gg-active-part-bar>button{font-size:11px}}
 @media(orientation:landscape) and (max-height:550px){.gg-three-stage .gg-wod-next-actions>button{min-height:46px!important}.gg-three-stage .gg-active-part-bar{padding:5px 8px}}
+
+.gg-review-notes .gg-focus-intensity button{flex:1 1 auto;white-space:nowrap;font-size:clamp(12px,3.45vw,15px);padding-inline:3px}

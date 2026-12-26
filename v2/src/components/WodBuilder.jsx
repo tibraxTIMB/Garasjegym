@@ -1,3 +1,4 @@
+import {trainingGoal} from '../lib/partInstruction.js'
 import {ownedPersonal} from '../lib/ownedPersonal.js'
 import OwnWodRecoveryReview from './OwnWodRecoveryReview.jsx'
 import {useHoldMenu} from './WodStudioSurface.jsx'
@@ -331,7 +332,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
  const [copiedRowMax,setCopiedRowMax]=useState(false)
  const [selected,setSelected]=useState([]),[editingWodId,setEditingWodId]=useState(null),[name,setName]=useState(randomWodName()),[format,setFormat]=useState('AMRAP'),[libraryWods,setLibraryWods]=useState([]),[builderMode,setBuilderMode]=useState(assignedClientId?'library':'build'),[librarySearch,setLibrarySearch]=useState(''),[selectedLibraryWod,setSelectedLibraryWod]=useState(''),[classicChoice,setClassicChoice]=useState(''),[publishToMembers,setPublishToMembers]=useState(false),[libraryCategory,setLibraryCategory]=useState('standard'),[customLibraryCategory,setCustomLibraryCategory]=useState('')
  const [compositeBlocks,setCompositeBlocks]=useState(freshCompositeDraft),[activeBlockId,setActiveBlockId]=useState('a')
- const [minutes,setMinutes]=useState('20'),[durationSeconds,setDurationSeconds]=useState('0'),[notes,setNotes]=useState(''),[stimulus,setStimulus]=useState('Jamn intensitet · teknisk kvalitet · kontrollert tempo')
+ const [minutes,setMinutes]=useState('20'),[durationSeconds,setDurationSeconds]=useState('0'),[notes,setNotes]=useState(''),[stimulus,setStimulus]=useState('')
  const [rounds,setRounds]=useState('5'),[intervalExerciseCount,setIntervalExerciseCount]=useState('1'),[workSeconds,setWorkSeconds]=useState('60'),[restSeconds,setRestSeconds]=useState('10'),[timeCap,setTimeCap]=useState('20'),[timeCapSeconds,setTimeCapSeconds]=useState('0'),[stationCount,setStationCount]=useState('4'),[stationWork,setStationWork]=useState('45'),[stationTransition,setStationTransition]=useState('15'),[stationRounds,setStationRounds]=useState('3')
  const [ladderStart,setLadderStart]=useState('2'),[ladderStep,setLadderStep]=useState('2'),[ladderDirection,setLadderDirection]=useState('up')
  const [emomIntervalMin,setEmomIntervalMin]=useState('1'),[emomIntervalSec,setEmomIntervalSec]=useState('0')
@@ -372,7 +373,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
   const setters={
    name:setName,format:setFormat,equipmentPlan:setEquipmentPlan,samspel:setSamspel,selected:setSelected,
    libraryCategory:setLibraryCategory,customLibraryCategory:setCustomLibraryCategory,compositeBlocks:setCompositeBlocks,activeBlockId:setActiveBlockId,minutes:setMinutes,
-   durationSeconds:setDurationSeconds,notes:setNotes,stimulus:setStimulus,rounds:setRounds,intervalExerciseCount:setIntervalExerciseCount,
+   durationSeconds:setDurationSeconds,notes:setNotes,stimulus:v=>setStimulus(trainingGoal(v)),rounds:setRounds,intervalExerciseCount:setIntervalExerciseCount,
    workSeconds:setWorkSeconds,restSeconds:setRestSeconds,timeCap:setTimeCap,timeCapSeconds:setTimeCapSeconds,stationCount:setStationCount,
    stationWork:setStationWork,stationTransition:setStationTransition,stationRounds:setStationRounds,ladderStart:setLadderStart,ladderStep:setLadderStep,
    ladderDirection:setLadderDirection,emomIntervalMin:setEmomIntervalMin,emomIntervalSec:setEmomIntervalSec,emomLayout:setEmomLayout,deathByIntervalMin:setDeathByIntervalMin,
@@ -464,7 +465,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
   setMinutes(String(schema.duration_seconds?Math.floor(schema.duration_seconds/60):w.duration_minutes||20));setDurationSeconds(String(schema.duration_seconds?schema.duration_seconds%60:0))
   setEmomLayout(['all','rotate'].includes(schema.emom_layout)?schema.emom_layout:'legacy');const storedEmomSeconds=emomIntervalSeconds(legacyFormat,schema.interval)
   setEmomIntervalMin(String(Math.floor(storedEmomSeconds/60)));setEmomIntervalSec(String(storedEmomSeconds%60))
-  setNotes(schema.coach_notes??(schema.stimulus&&w.notes===schema.stimulus?'':w.notes||''));setStimulus(schema.stimulus||'Jamn intensitet · teknisk kvalitet · kontrollert tempo')
+  setNotes(schema.coach_notes??(schema.stimulus&&w.notes===schema.stimulus?'':w.notes||''));setStimulus(trainingGoal(schema.stimulus))
   setIntensity(String(schema.intensity||2));setPrescription(schema.prescription||'rx');setCustomInstructions(schema.custom_instructions||'');setRxNotes(schema.rx_notes||'');setScaledNotes(schema.scaled_notes||'');setWizardStep(!officeMode?2:0);setLibraryOpen(false);setOverviewLevel('rx');setDoseLevelByKey({});setEditingSelectedKey(null);setBuilderMode('build')
   if(schema.time_cap_seconds){setTimeCap(String(Math.floor(schema.time_cap_seconds/60)));setTimeCapSeconds(String(schema.time_cap_seconds%60))}else if(mappedFormat==='AMRAP'&&Number(schema.duration_seconds||w.duration_minutes*60)>0){const total=Number(schema.duration_seconds||w.duration_minutes*60);setTimeCap(String(Math.floor(total/60)));setTimeCapSeconds(String(total%60))}else{setTimeCap('');setTimeCapSeconds('0')}
   if(schema.rounds)setRounds(String(schema.rounds))
@@ -667,7 +668,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
    const base=blankItem(match||{id:null,name:movement,category:'Kondisjon',equipment:'',body_area:'Fullkropp',video_url:null,description:''})
    return {...base,reps,rowValue:'',coachNote:'',loadMode:'none'}
   })
-  setSelected(rows);setName(preset.name);setFormat(preset.format);setMinutes(String(preset.minutes));setDurationSeconds('0');setTimeCap(String(preset.minutes));setTimeCapSeconds('0');setRounds(String(preset.rounds||1));setNotes(preset.notes);setStimulus('Klassisk benchmark WOD · registrer resultat og samanlikn ved seinare gjennomføring.')
+  setSelected(rows);setName(preset.name);setFormat(preset.format);setMinutes(String(preset.minutes));setDurationSeconds('0');setTimeCap(String(preset.minutes));setTimeCapSeconds('0');setRounds(String(preset.rounds||1));setNotes(preset.notes);setStimulus('')
   setPrescription('rx');setClassicChoice('');setWizardStep(2);setNotice(preset.name+' er lasta inn. Kontroller øvingar, RX-belastning og skalering før publisering.');setError('')
  }
  function applyImportedWod(parsed){
@@ -703,7 +704,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
   if(isFixedInterval(parsed.format)){setIntervalExerciseCount(String(imported.length));setWorkSeconds(String(parsed.fixedTiming?.workSeconds??''));setRestSeconds(String(parsed.fixedTiming?.restSeconds??''))}
   if(isEmomFormat(parsed.format)){const every=emomIntervalSeconds(parsed.format,{work_every_seconds:parsed.emomIntervalSeconds});setEmomIntervalMin(String(Math.floor(every/60)));setEmomIntervalSec(String(every%60))}
   setEquipmentPlan({});setSamspel(null);const importedSeconds=Math.round((Number(parsed.minutes)||0)*60);setDurationSeconds(String(importedSeconds%60));setTimeCapSeconds(String(importedSeconds%60));
-  setCompositeBlocks(Array.isArray(parsed.blocks)&&parsed.blocks.length?parsed.blocks.map(block=>({...block,flowPurpose:flowPurpose(block)})):defaultCompositeBlocks());setActiveBlockId(parsed.blocks?.[0]?.id||'a');setName(parsed.name||'Importert WOD');setFormat(parsed.format||'Eigen økt');setMinutes(String(importedSeconds?Math.floor(importedSeconds/60):20));setTimeCap(importedSeconds?String(Math.floor(importedSeconds/60)):'');setRounds(String(parsed.rounds||1));setSelected(imported);setNotes(parsed.notes||'');setStimulus(parsed.warmupPreset||parsed.impuls?parsed.stimulus:'Importert WOD – kontroller format, øvingar og dosering før lagring.');setLibraryCategory(parsed.warmupPreset?'warmup':'standard');if(parsed.warmupPreset){setIntensity('1');setParticipation('individual');setCollaboration('solo')}setPublishToMembers(false);setWizardStep(2);setError('');setNotice(parsed.impuls?'HurtigWOD er klar. Kontroller teknikk, utstyr og belastning før lagring.':'WOD-teksten er tolka og lagd inn i byggjaren. Kontroller alle øvingar, belastningar og doseringsnivå før lagring.')
+  setCompositeBlocks(Array.isArray(parsed.blocks)&&parsed.blocks.length?parsed.blocks.map(block=>({...block,flowPurpose:flowPurpose(block)})):defaultCompositeBlocks());setActiveBlockId(parsed.blocks?.[0]?.id||'a');setName(parsed.name||'Importert WOD');setFormat(parsed.format||'Eigen økt');setMinutes(String(importedSeconds?Math.floor(importedSeconds/60):20));setTimeCap(importedSeconds?String(Math.floor(importedSeconds/60)):'');setRounds(String(parsed.rounds||1));setSelected(imported);setNotes(parsed.notes||'');setStimulus(trainingGoal(parsed.stimulus));setLibraryCategory(parsed.warmupPreset?'warmup':'standard');if(parsed.warmupPreset){setIntensity('1');setParticipation('individual');setCollaboration('solo')}setPublishToMembers(false);setWizardStep(2);setError('');setNotice(parsed.impuls?'HurtigWOD er klar. Kontroller teknikk, utstyr og belastning før lagring.':'WOD-teksten er tolka og lagd inn i byggjaren. Kontroller alle øvingar, belastningar og doseringsnivå før lagring.')
  }
  useEffect(()=>{
   if(!loading&&initialImport&&!editWodId){draftOrigin.current=!!(initialImport.impuls&&sessionDraftId);applyImportedWod(initialImport);onImportConsumed?.()}
@@ -901,11 +902,11 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
   const chosen=shuffle(pool).slice(0,3+Math.floor(Math.random()*4))
   setSelected(chosen.map(blankItem));setFormat(['AMRAP','E1MOM','For Time','Chipper','Intervall'][Math.floor(Math.random()*5)])
   setMinutes(String([10,12,15,18,20][Math.floor(Math.random()*5)]));setDurationSeconds('0');setTimeCap('20');setRounds('5')
-  setName(suggestUniqueWodName());setNotes('');setStimulus('Jamn intensitet · god teknikk · hald att litt kapasitet')
-  setNotice('Ny WOD er generert. Kontroller dosering og stimulus før publisering.');setError('')
+  setName(suggestUniqueWodName());setNotes('');setStimulus('')
+  setNotice('Ny WOD er generert. Kontroller doseringa før publisering.');setError('')
  }
  function reset(){setCopiedRowMax(false);setReplaceKey(null);setStructuralUndo(null);setPartCopyIds([]);setPartCopyError('');
-  setEmomLayout('legacy');setEquipmentPlan({});setSamspel(null);setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setIntensity('2');setNotes('');setCustomInstructions('');setCustomUseSets(false);setCombinationMode('For Time');setStimulus('Jamn intensitet · teknisk kvalitet · kontrollert tempo')
+  setEmomLayout('legacy');setEquipmentPlan({});setSamspel(null);setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setIntensity('2');setNotes('');setCustomInstructions('');setCustomUseSets(false);setCombinationMode('For Time');setStimulus('')
   setName(suggestUniqueWodName());setWizardStep(0);setError('');setNotice('Økta er forkasta. Du kan byrja på nytt.')
  }
   function priorProgrammedReps(ex,level){
@@ -1145,7 +1146,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
    }
    if(savedWodId)setLibraryWods(rows=>[{...wodPayload,id:savedWodId,is_archived:false},...rows.filter(w=>w.id!==savedWodId)])
    setNotice(assignedClientId?(canPublishWod&&shouldPublish?'WOD er publisert og tildelt kunden.':'Privat WOD er lagra og tildelt kunden.'):editingWodId?'WOD-en er oppdatert.':canPublishWod&&shouldPublish?'WOD lagra i biblioteket og publisert for medlemmene.':'WOD lagra i det interne biblioteket som utkast.')
-   setCopiedRowMax(false);setPartCopyIds([]);setPartCopyError('');setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setLibraryCategory('standard');setCustomLibraryCategory('');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
+   setCopiedRowMax(false);setPartCopyIds([]);setPartCopyError('');setEmomLayout('legacy');setOfficeReview(null);setOfficeApproved(false);setEquipmentPlan({});setSamspel(null);setSamspelHelp(false);setShowArchitectMenu(false);setShowArchitectIssues(false);setParticipation('individual');setCollaboration('solo');setCompositeBlocks(freshCompositeDraft());setActiveBlockId('a');setSelected([]);setNotes('');setStimulus('');setLibraryCategory('standard');setCustomLibraryCategory('');setCustomInstructions('');setRxNotes('');setScaledNotes('');setWizardStep(0);setName(suggestUniqueWodName());setEditingWodId(null);if(launchAfterSave&&savedWodId)onLaunchWod(savedWodId);else onSaved?.()
   }catch(e){(copyParts?setPartCopyError:setError)(e.message||'Kunne ikkje lagra WOD.')}finally{officeSaveLock.current=false;setBusy(false)}
  }
   function chooseFormat(item,advance=true){
@@ -1543,7 +1544,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
     {isStationCircuit&&<div className="wod-live-station-meta">{stationCount} stasjonar · {stationRounds} rundar</div>}
     <ol className="wod-live-exercises">{selected.map((ex,i)=><li key={ex.key}><span className="wod-live-number">{i+1}</span><div><strong>{ex.name}</strong>{ex.is_complex&&<small className="wod-complex-sequence">{formatComplexSequence(ex.complex_steps)}</small>}<small>{ex.is_rest?`Pause · ${Number(ex.pauseSeconds)||30} sek`:deathByItem(ex)?'Rundemål: '+deathByPreview(ex):isStationCircuit?(ex.repsMode==='amrap'?'AMRAP':(doseForItem(ex).reps||ex.reps||'Reps ikkje sett')+' reps'):showSets?ex.sets.length+' sett':isRow(ex)?(ex.rowValue||'Dosering manglar')+' '+ex.rowUnit:(doseForItem(ex).reps||ex.reps||'Dosering manglar')+' reps'}</small></div></li>)}</ol>
     {!selected.length&&<p className="wod-live-empty">Vel øvingar i biblioteket. Dei kjem opp her i rett rekkjefølgje.</p>}
-    <div className="wod-live-footer"><span>Stimulus</span><p>{stimulus}</p></div>
+    {stimulus&&<div className="wod-live-footer"><span>Treningsmål</span><p>{stimulus}</p></div>}
    </aside>}
   </div></div>}
  </div>
