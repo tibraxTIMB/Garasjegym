@@ -42,3 +42,15 @@ test('No planned totals for zero rounds, team scores or skipped sets',()=>{
  assert.equal(save([{...lift,sets:[{reps:5,flow_status:'skipped'}]}]).exercises[0].sets.length,1)
  assert.equal(save([{...bike,rowValue:6,measureScope:'round'}],3).exercises[0].calories,18)
 })
+test('erg distance takes precedence over stale strength fields on save and read',()=>{
+ const row={exercise_name:'Row',rowUnit:'m',rowValue:'400',measureScope:'round',sets:[{reps:3,height_cm:4000}]}
+ const p=save([row],3)
+ for(const item of [p.exercises[0],p.result_data.exercise_results[0]]){
+  assert.equal(item.meters,1200)
+  assert.equal(item.sets[0].reps,null)
+  assert.equal(item.sets[0].height_cm,null)
+ }
+ const result=compactExerciseResult({...p.result_data.exercise_results[0],workout_sets:row.sets})
+ assert.match(result.text,/1200 m.*3 × 400/)
+ assert.doesNotMatch(result.text,/cm|reps/)
+})

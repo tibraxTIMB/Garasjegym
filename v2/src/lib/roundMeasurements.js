@@ -13,7 +13,7 @@ export function roundFields(item,level,rounds,eligible,erg){
  const perRound=simple&&(item.measureScope==='round'||(!item.measureScope&&!filled(item.rowValue)))
  const value=filled(item.rowValue)?item.rowValue:perRound&&erg&&!item.measureEdited&&filled(plan)?plan:''
  const reps=set.reps===''&&!item.repsEdited&&simple&&!erg&&/^\d+$/.test(String(dose.reps))?dose.reps:set.reps
- return {simple,count,unit,perRound,value,reps,paired:farmer(item)&&item.implementCount!==1}
+ return {erg,simple,count,unit,perRound,value,reps,paired:farmer(item)&&item.implementCount!==1}
 }
 
 // Prepare a fresh payload. Never expand the live draft or PR candidates on retries.
@@ -47,6 +47,14 @@ export function applyMeasurements(payload,items,fields){
     work_seconds:f.unit==='s'?total:f.unit==='min'?60*total:null}
    Object.assign(row,measure)
    Object.assign(snap,measure,{per_round_value:Number(f.value),measurement_rounds:n})
+  }
+  if(f.erg&&filled(f.value)){
+   // The compact erg form only records its measurement, never box height or repetitions.
+   for(const target of [row,snap])for(const set of target.sets){
+    set.reps=null
+    set.height_cm=null
+   }
+   return
   }
   if(item.explicitTotal||!row.sets.length)return
   const reps=filled(f.reps)?Number(f.reps):null
