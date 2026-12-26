@@ -14,7 +14,7 @@
  .pt2 .gg-pt-direct-nav button{font-size:clamp(9px,2.55vw,12px);min-height:49px;gap:3px}
  .pt2 .gg-pt-direct-nav button[data-primary=false]{min-height:44px;font-size:clamp(9px,2.5vw,11px)}
 }
-@media(max-width:360px){.pt2 .gg-pt-direct-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:540px){.pt2 .gg-pt-direct-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pt2 .gg-pt-direct-nav+.pt-module{padding-top:0}
 .pt2 .pt2-customer-bar-secure .pt2-customer-person strong{overflow-wrap:anywhere}
 

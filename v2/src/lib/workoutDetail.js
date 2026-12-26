@@ -1,3 +1,4 @@
+import {roundMeasure} from './roundSummary.js'
 import {measurementLabel} from './roundMeasurements.js'
 import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
@@ -123,6 +124,7 @@ export function compactExerciseResult(row={}){
  const rawName=row.exercise_name||row.name||'Øving'
  const name=({'deadlift':'Markløft','bench press':'Benkpress','sumo deadlift high pull':'SDHP'}[String(rawName).toLowerCase()]||rawName)
  const sets=(row.workout_sets||[]).filter(s=>s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete'))
+ if(roundMeasure(row))return {name,text:measurementLabel(row,[]),sets:null,reps:null,volume:null}
  const actual=sets.filter(s=>measured(s.reps)&&Number(s.reps)>0)
  const weights=[...new Set(sets.filter(s=>measured(s.load_kg)).map(s=>Number(s.load_kg)))]
  if(actual.length){

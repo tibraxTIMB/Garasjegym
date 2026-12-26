@@ -24,9 +24,12 @@ function Details({id,row}){
   <RoundTable rows={items}/>
   {items.map((e,i)=>{
    const name=label(e.exercise_name),saved=stored.find(x=>x.exercise_name===name&&x.sort_order===i)||stored.filter(x=>x.exercise_name===name)[ex.slice(0,i).filter(x=>x.exercise_name===name).length]
+   const measure=roundMeasure(e)
+   if(measure&&measure.n<=1000)return <div key={i}><b>{name}</b> · {measure.total} totalt
+    <ol>{Array.from({length:measure.n},(_,j)=><li key={j}>{measure.each}</li>)}</ol></div>
    const sets=list(e.workout_sets||saved?.workout_sets).sort((a,b)=>a.set_number-b.set_number)
    const lines=(list(e.sets).length?list(e.sets):sets).map(s=>join([metric(s.reps,'rep'),metric(s.load_kg,'kg'),metric(s.height_cm,'cm'),metric(s.rir,'RIR'),clock(s.time_seconds)||label(s.time_text)])).filter(Boolean)
-   return <div key={i}><b>{name||'Øving '+(i+1)}</b> {roundMeasure(e)?.label||join([metric(e.meters,'m'),metric(e.calories,'kcal'),clock(e.work_seconds)])}
+   return <div key={i}><b>{name||'Øving '+(i+1)}</b> {measure?.label||join([metric(e.meters,'m'),metric(e.calories,'kcal'),clock(e.work_seconds)])}
     {lines.length>0&&<ol>{lines.map((s,n)=><li key={n}>{s}</li>)}</ol>}</div>
   })}
   {!parts.length&&!items.length&&<p>Ingen fleire øvingsresultat lagra.</p>}
