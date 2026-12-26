@@ -38,7 +38,7 @@ export async function readSpotifyDeviceState(request) {
   const availableDevices = response.devices.filter(isUsableSpotifyDevice)
   let playback = null
   try { playback = await request('/me/player') }
-  catch (error) { if (!availableDevices.length) throw error }
+  catch (error) { if (!availableDevices.length || [401,403,429].includes(error.status)) throw error }
   const active = playback?.device
   if (active?.is_active && isUsableSpotifyDevice(active) && !response.devices.some(device => device?.id === active.id)) {
     availableDevices.push(active)

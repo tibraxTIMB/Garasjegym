@@ -26,7 +26,7 @@ export function controlMusic(m,id){
    if(id==='local'&&!m.localAllowed)return 'login';
    const device=id==='local'?'':devices[Number(id.slice(6))]?.id;
    if(device===undefined||typeof m.setSpotifyDeviceId!=='function')return 'device';
-   if(device!==m.spotifyDeviceId)m.setSpotifyDeviceId(device);
+   if(device!==(m.control?m.manual:m.spotifyDeviceId))m.setSpotifyDeviceId(device);
    return 'chosen';
  }
  if(!m.spotifyCanControl&&id!=='refresh')return 'device';

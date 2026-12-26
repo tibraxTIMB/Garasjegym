@@ -1,9 +1,11 @@
+import '../styles/spotify-control.css'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Music2, Headphones, Disc3, Play, Pause, SkipBack, SkipForward, LogIn, LogOut,
   ExternalLink, RefreshCw, Search, ListMusic, Zap, Radio, Waves, Leaf, X,
   LoaderCircle, ChevronRight, Check, Settings2
 } from 'lucide-react'
+import { connectDevices,connectPreference,connectTarget,controlWebView,sendPlayback } from '../lib/spotifyConnect.js'
 import { controlMusic } from '../lib/controlMusic.js'
 import { supabase } from '../lib/supabase.js'
 import { localSession, supportsLocal, targetPlayer } from '../lib/spotifyLocal.js'
@@ -71,7 +73,16 @@ function shortSpotifyError(data, status, response) {
   return spotifyErrorMessage(status, data, response?.headers?.get('Retry-After') || '')
 }
 
-export function MusicProvider({ children, memberId = null, autoLocal=false }) {
+export function MusicProvider({ children, memberId = null, autoLocal:localRequested=false }) {
+  const control=controlWebView(globalThis.navigator?.userAgent)
+  const autoLocal=localRequested&&!control
+  const [manual,setManual]=useState('')
+  const [activeOutput,setActiveOutput]=useState(null)
+  const preference=useRef('')
+  const command=useRef(null)
+  const generation=useRef(0)
+  const snapshot=useRef(null)
+  const [outputWarning,setOutputWarning]=useState('')
   const clientId = getClientId()
   const [spotifyToken, setSpotifyToken] = useState(() => readToken(memberId))
   const [spotifyProfile, setSpotifyProfile] = useState(null)
@@ -86,23 +97,59 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     local.current=null
     session?.dispose()
   },[])
+  const acceptPlayback=useCallback(state=>{
+    const {playback}=state
+    const devices=control?connectDevices(state):state.availableDevices
+    snapshot.current=state
+    setSpotifyDevices(devices)
+    const selected=control?connectTarget(devices,target.current):null
+    if(control)updateTarget(target.current||selected?.id||'')
+    else if(!autoLocal)updateTarget(current=>target.current||chooseSpotifyDevice(devices,current))
+    const active=isUsableSpotifyDevice(playback?.device)&&playback.device.is_active?playback.device:null
+    const personal=active&&(control?selected?.id===active.id:(!autoLocal&&!target.current)||active.id===(target.current||local.current?.id))
+    setActiveOutput(active)
+    setSpotifyTrack(personal?trackFromPlayback(playback):null)
+    setSpotifyPlaying(Boolean(personal&&playback.is_playing))
+    setOutputWarning(personal&&playback.is_playing&&active.volume_percent===0?'Spotify-volumet på vald eining er 0. Skru opp i Spotify.':'')
+  },[autoLocal,control])
   const setSpotifyDeviceId=useCallback(id=>{
-    if(!autoLocal){updateTarget(id);return}
+    generation.current++
+    command.current=null
+    setSpotifyBusy(false)
     target.current=id
+    if(control){
+      setManual(id)
+      if(preference.current)try{
+        if(id)localStorage.setItem(preference.current,id)
+        else localStorage.removeItem(preference.current)
+      }catch{/* The session still remembers the user's choice. */}
+      if(snapshot.current)acceptPlayback(snapshot.current)
+      else updateTarget(id)
+      setSpotifyError('')
+      return
+    }
+    if(!autoLocal){
+      if(snapshot.current)acceptPlayback(snapshot.current)
+      else updateTarget(id)
+      return
+    }
     stopLocal()
     updateTarget(id)
     setSpotifyPlaying(false)
     setSpotifyTrack(null)
     setSpotifyError('')
-  },[stopLocal,autoLocal])
-  const matchesTarget=device=>isUsableSpotifyDevice(device)&&(!autoLocal||device.id===(target.current||local.current?.id))
-  const acceptDevices=useCallback(devices=>{
-    setSpotifyDevices(devices)
-    if(!autoLocal)updateTarget(current=>chooseSpotifyDevice(devices,current))
-  },[autoLocal])
+  },[stopLocal,autoLocal,control,acceptPlayback])
   useEffect(()=>{
     currentScope.current=memberId
-    return ()=>{currentScope.current=null;target.current='';stopLocal()}
+    return ()=>{
+      generation.current++
+      command.current=null
+      currentScope.current=null
+      preference.current=''
+      snapshot.current=null
+      target.current=''
+      stopLocal()
+    }
   },[memberId,stopLocal])
   const [spotifyPlaylists, setSpotifyPlaylists] = useState([])
   const [spotifyStatus, setSpotifyStatus] = useState('Kople til din private Spotify-konto.')
@@ -172,14 +219,20 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
       token = await refreshAccessToken(token)
     }
     if(currentScope.current!==memberId||readToken(memberId)?.access_token!==token.access_token)throw new Error("Spotify-økta er avslutta.")
+    const controller=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),12000)
     const response = await fetch(path.startsWith('http') ? path : SPOTIFY_API + path, {
+      signal:controller.signal,
       ...options,
       headers:{
         Authorization:'Bearer ' + token.access_token,
         ...(options.body ? {'Content-Type':'application/json'} : {}),
         ...options.headers,
       },
-    })
+    }).catch(error=>{
+      if(error.name==='AbortError')throw new Error('Spotify svara ikkje. Sjekk avspelinga før du prøver igjen.')
+      throw error
+    }).finally(()=>clearTimeout(timer))
     if (response.status === 401 && retry && token.refresh_token) {
       const current = readToken(memberId)
       if (!current?.access_token) throw new Error('Spotify-kontoen er ikkje lenger kopla til.')
@@ -188,19 +241,29 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     }
     if (response.status === 204) return null
     const data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(shortSpotifyError(data,response.status,response))
+    if (!response.ok) throw Object.assign(new Error(shortSpotifyError(data,response.status,response)),{status:response.status})
     return data
   },[memberId,refreshAccessToken])
 
   const loadSpotifyData = useCallback(async () => {
     try {
-      const {availableDevices,playback}=await readSpotifyDeviceState(spotifyRequest)
-      acceptDevices(availableDevices)
-      const playbackIsPersonal = matchesTarget(playback?.device)
-      setSpotifyTrack(playbackIsPersonal ? trackFromPlayback(playback) : null)
-      setSpotifyPlaying(Boolean(playbackIsPersonal && playback?.is_playing))
+      const ticket=generation.current
       const profile = await spotifyRequest('/me')
+      if(currentScope.current!==memberId||!readToken(memberId)?.access_token)return
+      if(control){
+        const key=connectPreference(memberId,profile?.id)
+        if(key!==preference.current){
+          preference.current=key
+          let id=''
+          if(key)try{id=localStorage.getItem(key)||''}catch{/* Device storage can be unavailable. */}
+          target.current=id
+          setManual(id)
+          updateTarget(id)
+        }
+      }
       setSpotifyProfile(profile)
+      const state=await readSpotifyDeviceState(spotifyRequest)
+      if(ticket===generation.current&&!command.current)acceptPlayback(state)
       setSpotifyStatus('Tilkopla ' + (profile.display_name || 'Spotify'))
       const pages = []
       let offset = 0
@@ -216,9 +279,13 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
       setSpotifyError(error.message || 'Kunne ikkje henta Spotify-data.')
       setSpotifyStatus('Spotify-data er mellombels utilgjengeleg.')
     }
-  },[spotifyRequest])
+  },[spotifyRequest,control,memberId,acceptPlayback])
 
   useEffect(() => {
+    preference.current=''
+    snapshot.current=null
+    setActiveOutput(null)
+    setOutputWarning('')
     setSpotifyToken(readToken(memberId))
     setSpotifyProfile(null)
     setSpotifyTrack(null)
@@ -303,14 +370,13 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     let inflight=false
     const update=async()=>{
       if (!live||inflight||document.visibilityState==='hidden') return
+      if(command.current)return
+      const ticket=generation.current
       inflight=true
       try {
-        const {availableDevices,playback}=await readSpotifyDeviceState(spotifyRequest)
-        if (!live) return
-        acceptDevices(availableDevices)
-        const personal = matchesTarget(playback?.device)
-        setSpotifyTrack(personal ? trackFromPlayback(playback) : null)
-        setSpotifyPlaying(Boolean(personal && playback?.is_playing))
+        const state=await readSpotifyDeviceState(spotifyRequest)
+        if (!live||command.current||generation.current!==ticket) return
+        acceptPlayback(state)
       } catch { /* Preserve last known state; explicit refresh reports errors. */ }
       finally {inflight=false}
     }
@@ -318,7 +384,7 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     window.addEventListener('focus',update)
     document.addEventListener('visibilitychange',update)
     return ()=>{live=false;window.clearInterval(timer);window.removeEventListener('focus',update);document.removeEventListener('visibilitychange',update)}
-  },[spotifyToken?.access_token,spotifyRequest])
+  },[spotifyToken?.access_token,spotifyRequest,acceptPlayback])
 
   const connectSpotify = useCallback(async () => {
     try {
@@ -346,6 +412,9 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
 
   const disconnectSpotify = useCallback(() => {
     clearToken(memberId)
+    snapshot.current=null
+    setActiveOutput(null)
+    setOutputWarning('')
     setSpotifyToken(null)
     setSpotifyProfile(null)
     setSpotifyTrack(null)
@@ -353,6 +422,7 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     setSpotifyPlaylists([])
     setSpotifyDevices([])
     setSpotifyDeviceId('')
+    preference.current=''
     setSelectedPlaylist('')
     setActiveGenre('')
     setSpotifyStatus('Spotify fråkopla.')
@@ -384,102 +454,86 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     return session
   },[autoLocal,memberId,refreshAccessToken,stopLocal])
 
-  const requireAvailableDevice = useCallback(async (activate=false) => {
-    if(!autoLocal){
-      const {availableDevices:available}=await readSpotifyDeviceState(spotifyRequest)
-      setSpotifyDevices(available)
-      const id=chooseSpotifyDevice(available,spotifyDeviceId)
-      updateTarget(id)
-      if(!id)throw new Error('Spotify finn inga tilgjengeleg eining. Opna Spotify på ynskt eining og prøv igjen.')
-      if(activate&&!available.find(device=>device.id===id)?.is_active){await spotifyRequest('/me/player',{method:'PUT',body:JSON.stringify({device_ids:[id],play:false})});await new Promise(resolve=>window.setTimeout(resolve,350))}
-      return id
-    }
-    const own=()=>!!memberId&&currentScope.current===memberId&&!!readToken(memberId)?.access_token
-    if(!own())throw new Error('Kople til Spotify på nytt.')
-    if(spotifyDeviceId){
-      const {availableDevices}=await readSpotifyDeviceState(spotifyRequest)
-      if(!availableDevices.some(d=>d.id===spotifyDeviceId))throw new Error('Den valde eininga er borte. Vel Denne eininga.')
-      return targetPlayer(spotifyRequest,spotifyDeviceId,activate,()=>own()&&target.current===spotifyDeviceId)
-    }
-    const session=await prepareLocal()
-    const id=session.id
-    return targetPlayer(spotifyRequest,id,activate,()=>own()&&local.current===session&&session.id===id)
-  },[memberId,spotifyDeviceId,spotifyRequest,autoLocal,prepareLocal])
-
-  const refreshPlayback = useCallback(async()=>{
-    const {availableDevices,playback}=await readSpotifyDeviceState(spotifyRequest)
-    acceptDevices(availableDevices)
-    const personal=matchesTarget(playback?.device)
-    setSpotifyTrack(personal?trackFromPlayback(playback):null)
-    setSpotifyPlaying(Boolean(personal&&playback?.is_playing))
-  },[spotifyRequest])
-
-  const spotifyAction = useCallback(async action => {
+  const runCommand=useCallback(async work=>{
+    if(command.current)return
+    const ticket=++generation.current
+    command.current=ticket
+    const valid=()=>command.current===ticket&&currentScope.current===memberId&&!!readToken(memberId)?.access_token
     setSpotifyBusy(true)
     setSpotifyError('')
-    try {
-      if (action==='refresh') {
-        await refreshPlayback()
-        return
+    try{await work(valid)}
+    catch(error){
+      if(command.current===ticket)setSpotifyError(error.message||'Spotify-handlinga feila.')
+    }finally{
+      if(command.current===ticket){command.current=null;setSpotifyBusy(false)}
+    }
+  },[memberId])
+
+  const execute=useCallback(async(valid,action,body,genreId='')=>{
+    const activate=action==='play'
+    const checked=async(path,options)=>{
+      if(!valid())throw new Error('Spotify-økta er avslutta.')
+      const result=await spotifyRequest(path,options)
+      if(!valid())throw new Error('Spotify-økta er avslutta.')
+      return result
+    }
+    const discover=async()=>{
+      const state=await readSpotifyDeviceState(checked)
+      if(!valid())throw new Error('Spotify-økta er avslutta.')
+      acceptPlayback(state)
+      return state
+    }
+    if(action==='refresh'){
+      if(!spotifyProfile)await loadSpotifyData()
+      await discover();return
+    }
+    let id,session
+    const stillSelected=()=>valid()&&(!session||local.current===session&&session.id===id)
+    if(control){
+      if(!spotifyProfile)throw new Error('Ventar på Spotify-kontoen. Prøv igjen om litt.')
+      const state=await discover()
+      const devices=connectDevices(state)
+      const selected=connectTarget(devices,target.current)
+      if(!selected)throw new Error(target.current?'Den valde eininga er fråkopla. Opna Spotify eller vel ei anna eining.':'Vel ei Spotify-eining eller start ein låt i Spotify-appen.')
+      id=selected.id
+      if(!target.current&&spotifyDeviceId&&id!==spotifyDeviceId)throw new Error('Aktiv Spotify-eining har endra seg. Sjekk valet før du prøver igjen.')
+      // Never transfer unpinned playback to an idle endpoint.
+      if(!target.current&&!selected.is_active)throw new Error('Vel ei aktiv Spotify-eining.')
+    }else if(!autoLocal||spotifyDeviceId){
+      const {availableDevices}=await discover()
+      id=target.current||chooseSpotifyDevice(availableDevices,spotifyDeviceId)
+      if(!id||!availableDevices.some(d=>d.id===id))throw new Error('Opna Spotify på vald eining eller vel ei anna eining.')
+    }else{
+      session=await prepareLocal()
+      id=session.id
+    }
+    try{
+      const active=snapshot.current?.playback?.device
+      if(session||!active?.is_active||active.is_restricted||active.id!==id){
+        await targetPlayer(checked,id,activate&&(!control||!!target.current),stillSelected)
       }
-      const id=await requireAvailableDevice(action==='play')
-      const device = '?device_id='+encodeURIComponent(id)
-      if (action==='play') await spotifyRequest('/me/player/play'+device,{method:'PUT'})
-      if (action==='pause') await spotifyRequest('/me/player/pause'+device,{method:'PUT'})
-      if (action==='next') await spotifyRequest('/me/player/next'+device,{method:'POST'})
-      if (action==='previous') await spotifyRequest('/me/player/previous'+device,{method:'POST'})
-      await new Promise(resolve=>window.setTimeout(resolve,450))
-      await refreshPlayback()
-    } catch(error) {
-      setSpotifyError(error.message || 'Spotify-handlinga feila.')
-    } finally {
-      setSpotifyBusy(false)
+    }catch(error){
+      if(error.status===404&&stillSelected())await discover()
+      throw error
     }
-  },[spotifyDeviceId,spotifyRequest,loadSpotifyData,refreshPlayback,requireAvailableDevice])
-
-  const playPlaylist = useCallback(async(playlistUri,genreId='')=>{
-    if (!playlistUri) return
-    setSpotifyBusy(true)
-    setSpotifyError('')
-    try {
-      const id=await requireAvailableDevice(true)
-      const device='?device_id='+encodeURIComponent(id)
-      await spotifyRequest('/me/player/play'+device,{
-        method:'PUT',
-        body:JSON.stringify({context_uri:playlistUri}),
-      })
-      setSelectedPlaylist(playlistUri)
+    await sendPlayback({request:checked,id,action,body,valid:stillSelected,update:acceptPlayback,known:snapshot.current?.availableDevices})
+    if(!stillSelected())return
+    if(body){
+      setSelectedPlaylist(body.context_uri||'')
       setActiveGenre(genreId)
-      await new Promise(resolve=>window.setTimeout(resolve,500))
-      if(genreId)await spotifyRequest('/me/player/shuffle?state=true&device_id='+encodeURIComponent(id),{method:'PUT'}).catch(()=>{})
-      await refreshPlayback()
-    } catch(error) {
-      setSpotifyError(error.message || 'Klarte ikkje starta spelelista.')
-    } finally {
-      setSpotifyBusy(false)
+      if(genreId&&body.context_uri)await checked('/me/player/shuffle?state=true&device_id='+encodeURIComponent(id),{method:'PUT'}).catch(()=>{})
     }
-  },[spotifyDeviceId,spotifyRequest,refreshPlayback,requireAvailableDevice])
+  },[autoLocal,control,spotifyProfile,spotifyDeviceId,spotifyRequest,prepareLocal,acceptPlayback,loadSpotifyData])
 
-  const playTrack = useCallback(async(track,genreId='')=>{
-    if (!track?.uri) return
-    setSpotifyBusy(true)
-    setSpotifyError('')
-    try {
-      const id=await requireAvailableDevice(true)
-      const device='?device_id='+encodeURIComponent(id)
-      await spotifyRequest('/me/player/play'+device,{
-        method:'PUT',
-        body:JSON.stringify({uris:[track.uri],position_ms:0}),
-      })
-      setActiveGenre(genreId)
-      await new Promise(resolve=>window.setTimeout(resolve,450))
-      await refreshPlayback()
-    } catch(error) {
-      setSpotifyError(error.message || 'Klarte ikkje spela songen.')
-    } finally {
-      setSpotifyBusy(false)
-    }
-  },[spotifyDeviceId,spotifyRequest,refreshPlayback,requireAvailableDevice])
+  const spotifyAction=useCallback(action=>{
+    if(['play','pause','next','previous','refresh'].includes(action))return runCommand(valid=>execute(valid,action))
+  },[execute,runCommand])
+  const playPlaylist=useCallback((uri,genreId='')=>{
+    if(uri)return runCommand(valid=>execute(valid,'play',{context_uri:uri},genreId))
+  },[execute,runCommand])
+  const playTrack=useCallback((track,genreId='')=>{
+    if(track?.uri)return runCommand(valid=>execute(valid,'play',{uris:[track.uri],position_ms:0},genreId))
+  },[execute,runCommand])
 
   const searchSpotify = useCallback(async query=>{
     const value=String(query||'').trim()
@@ -524,30 +578,23 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
       relax:'ambient chillout relaxation'
     }
     const genre=SPOTIFY_GENRES.find(item=>item.id===genreId)
-    setSpotifyBusy(true);setSpotifyError('')
-    try{
+    return runCommand(async valid=>{
       const query=queries[genreId]||genre?.label||genreId
       const playlistResults=await spotifyRequest('/search?q='+encodeURIComponent(query)+'&type=playlist&limit=10').catch(()=>null)
       const playlists=(playlistResults?.playlists?.items||[]).filter(p=>p?.uri&&Number(p.tracks?.total??p.items?.total??1)>0)
-      if(playlists.length){await playPlaylist(playlists[Math.floor(Math.random()*playlists.length)].uri,genreId);return}
+      if(playlists.length)return execute(valid,'play',{context_uri:playlists[Math.floor(Math.random()*playlists.length)].uri},genreId)
       const result=await searchSpotify(query)
       const uris=[...new Set(result.tracks.map(t=>t.uri).filter(Boolean))]
       if(uris.length<2)throw new Error('Fann ikkje nok låtar. Vel ei speleliste for '+(genre?.label||'sjangeren')+'.')
       for(let i=uris.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[uris[i],uris[j]]=[uris[j],uris[i]]}
-      const id=await requireAvailableDevice(true)
-      await spotifyRequest('/me/player/play?device_id='+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({uris,position_ms:0})})
-      setSelectedPlaylist('')
-      setActiveGenre(genreId)
-      await new Promise(resolve=>window.setTimeout(resolve,500))
-      await refreshPlayback()
-    }catch(error){setSpotifyError(error.message||'Klarte ikkje finna ein låt i sjangeren.')}
-    finally{setSpotifyBusy(false)}
-  },[genrePlaylists,playPlaylist,searchSpotify,spotifyRequest,requireAvailableDevice,refreshPlayback])
+      return execute(valid,'play',{uris,position_ms:0},genreId)
+    })
+  },[genrePlaylists,playPlaylist,searchSpotify,spotifyRequest,execute,runCommand])
 
   const value = useMemo(()=>({
     clientId,
     spotifyConfigured:Boolean(clientId),
-    autoLocal,prepareLocal,
+    autoLocal,prepareLocal,control,manual,activeOutput,
     localAllowed:autoLocal&&supportsLocal(spotifyToken),
     spotifyConnected:Boolean(spotifyToken?.access_token),
     spotifyProfile,
@@ -559,7 +606,7 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     spotifyPlaylists,
     spotifyStatus,
     spotifyBusy,
-    spotifyError,
+    spotifyError:spotifyError||outputWarning,
     setSpotifyError,
     spotifyCanControl:spotifyDeviceId?spotifyDevices.some(device=>device.id===spotifyDeviceId):autoLocal&&supportsLocal(spotifyToken),
     connectSpotify,
@@ -575,7 +622,7 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     playGenre,
     activeGenre,
   }),[
-    autoLocal,prepareLocal,clientId,spotifyToken,spotifyProfile,spotifyTrack,spotifyPlaying,spotifyDevices,spotifyDeviceId,
+    autoLocal,prepareLocal,control,manual,activeOutput,outputWarning,clientId,spotifyToken,spotifyProfile,spotifyTrack,spotifyPlaying,spotifyDevices,spotifyDeviceId,
     spotifyPlaylists,spotifyStatus,spotifyBusy,spotifyError,connectSpotify,disconnectSpotify,
     spotifyAction,playPlaylist,playTrack,searchSpotify,getPlaylistItems,selectedPlaylist,
     genrePlaylists,saveGenrePlaylist,playGenre,activeGenre
@@ -590,6 +637,29 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
 }
 
 export function useMusic() { return useContext(MusicContext) }
+
+function ConnectOutput({music}){
+  const chosen=music.spotifyDevices.find(d=>d.id===music.spotifyDeviceId)
+  const active=music.activeOutput
+  const model=String(window.ggControlAudioName||'').slice(0,75)
+  return <>
+    <div className="personal-spotify-selects">
+      <label><span><Headphones size={12}/> Spel på</span>
+        <select aria-label="Spotify-eining" disabled={music.spotifyBusy} value={music.manual} onChange={e=>music.setSpotifyDeviceId(e.target.value)}>
+          <option value="">Følg aktiv Spotify-eining</option>
+          {music.manual&&!chosen&&<option value={music.manual}>Fråkopla eining</option>}
+          {music.spotifyDevices.map(d=><option key={d.id} value={d.id}>{d.name||'Spotify'}{d.is_active?' · aktiv':''}</option>)}
+        </select>
+      </label>
+    </div>
+    <div className="spotify-hint" role="status">
+      {chosen?<p>{chosen.is_active?'Aktiv':'Vald'} · {chosen.name||'Spotify'}{active&&active.id!==chosen.id?' · Aktiv no på '+active.name:''}</p>
+        :<p>{music.manual?'Vald eining er fråkopla.':'Ingen aktiv Spotify-eining.'} Vel ei eining eller start ein låt i Spotify og gå tilbake hit.</p>}
+      <p>For lyd på JBL, vel mobilen eller brettet som er kopla til høgtalaren.{model?' Denne eininga heiter '+model+'.':''}</p>
+      <a className="secondary-button" data-gg-spotify-open="" href="https://open.spotify.com/">Opna Spotify</a>
+    </div>
+  </>
+}
 
 function SpotifyConnectCard({compact=false}) {
   const music=useMusic()
@@ -632,9 +702,10 @@ function SpotifyConnectCard({compact=false}) {
       {music.autoLocal&&!music.spotifyDeviceId&&<div className="spotify-hint">
         {music.localAllowed?(!compact&&'Denne eininga · automatisk'):<button type="button" className="secondary-button" onClick={music.connectSpotify}>Godkjenn avspeling her</button>}
       </div>}
-      {!music.autoLocal&&<>
+      {music.control&&!compact&&<ConnectOutput music={music}/>}
+      {!music.autoLocal&&!music.control&&<>
       {!compact&&<div className="personal-spotify-selects">
-        <label><span><Headphones size={12}/> Spotify-eining</span><select disabled={!music.spotifyDevices.length||music.spotifyBusy} value={music.spotifyDeviceId} onChange={event=>music.setSpotifyDeviceId(event.target.value)}><option value="">{music.spotifyDevices.length?'Vel eining …':'Ingen einingar funne'}</option>{music.spotifyDevices.map(device=><option key={device.id} value={device.id}>{device.name}{device.is_active?' · aktiv':''}</option>)}</select></label>
+        <label><span><Headphones size={12}/> Spotify-eining</span><select disabled={!music.spotifyDevices.length||music.spotifyBusy} value={music.spotifyDeviceId} onChange={event=>music.setSpotifyDeviceId(event.target.value)}><option value="">{music.spotifyDevices.length?'Vel eining …':'Ingen einingar funne'}</option>{music.spotifyDeviceId&&!music.spotifyDevices.some(d=>d.id===music.spotifyDeviceId)&&<option value={music.spotifyDeviceId}>Fråkopla</option>}{music.spotifyDevices.map(device=><option key={device.id} value={device.id}>{device.name}{device.is_active?' · aktiv':''}</option>)}</select></label>
       </div>}
       {!music.spotifyDeviceId&&<div className="spotify-hint"><p>Opna Spotify med same konto, start ein song og gå tilbake hit. GarasjeGym leitar etter eininga på nytt når du kjem tilbake.</p><a className="secondary-button" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/> Opna Spotify</a> <button type="button" className="secondary-button" disabled={music.spotifyBusy} onClick={()=>music.spotifyAction('refresh')}>Oppdater einingar</button></div>}
       </>}
