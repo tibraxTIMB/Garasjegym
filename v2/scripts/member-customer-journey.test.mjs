@@ -307,10 +307,13 @@ test('home shows training and status without a tab or disclosure',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx')
  assert.doesNotMatch(home,/setView|gg-start-switch/)
  const visible=home.slice(home.indexOf('{workouts||'),home.indexOf('<details'))
- for(const key of ['onManual','onSchedule','onPlan','onOpenLog','onFree','onWod','onNewWod','onDrafts','onStudio','onAdmin'])assert.equal(visible.split(','+key+')').length,2,key)
+ for(const key of ['onManual','onSchedule','onPlan','onDrafts','onStudio','onAdmin'])assert.equal(visible.split(','+key+')').length,2,key)
  assert.ok(home.includes('rank?.title')&&home.includes('rank.level')&&visible.includes('week?.completed'))
  assert.ok(home.slice(home.indexOf('<details')).includes('onClick={onHelp}'))
- assert.equal(home.split(',onManual)').length,2)
+ assert.equal(home.split(',onManual)').length,3)
+ assert.ok(visible.includes('onWod')&&visible.includes('buildButton'))
+ assert.ok(home.includes('const create=onNewWod||')&&home.includes('Bygg WOD'))
+ for(const key of ['onFree','onOpenLog'])assert.ok(home.slice(home.indexOf('<details')).includes(','+key+')'))
 })
 
  test('SIGNATURE role-specific bottom navigation reaches actual log and preserves training actions',()=>{
@@ -362,7 +365,7 @@ test('member WOD start is only offered when training launch is allowed',()=>{con
 
 test('EDEL home compacts layout without replacing routes or reducing touch targets',()=>{
  const home=src('../src/components/SimpleCustomerHome.jsx'),css=src('../src/components/home-zones.css')
- for(const [name,handler] of [['Fri trening','onFree'],['Ny WOD','onNewWod'],['Treningsplan','onPlan'],['Gruppetimar','onSchedule'],['Etterregistrer','onManual'],['Treningslogg','onOpenLog'],['Administrasjon','onAdmin']])assert.ok(new RegExp("tile\\('"+name+"',[^,]+,"+handler+"\\)").test(home),name)
+ for(const [name,handler] of [['Fri trening','onFree'],['Treningsplan','onPlan'],['Gruppetimar','onSchedule'],['Etterregistrer','onManual'],['Treningslogg','onOpenLog'],['Administrasjon','onAdmin']])assert.ok(new RegExp("tile\\('"+name+"',[^,]+,"+handler+"\\)").test(home),name)
  assert.match(css,/\.gg-reference-greeting h1\{[^}]*letter-spacing:normal!important/)
  assert.match(css,/\.gg-team button\{[^}]*min-height:44px!important[^}]*overflow-wrap:normal!important/)
  assert.match(css,/\.gg-direct:not\(\.gg-team\) button\{[^}]*min-height:52px!important/)

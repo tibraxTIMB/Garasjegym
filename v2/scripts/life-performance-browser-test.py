@@ -61,8 +61,8 @@ def check_home_geometry(home):
         metrics:collect('.gg-visible-history .gg-dash-metrics > .gg-dash-card,.gg-visible-history .gg-dash-metrics > .gg-life-tile-wrap > .gg-dash-card')
       }
     }""")
-    assert len(rects['primary'])==2,rects
-    assert len(rects['tools'])==6,rects
+    assert len(rects['primary'])==1,rects
+    assert len(rects['tools'])==3,rects
     assert len(rects['metrics'])==3,rects
     def aligned(items):
         assert max(x['y'] for x in items)-min(x['y'] for x in items)<2,items
@@ -71,12 +71,8 @@ def check_home_geometry(home):
         assert all(x['h']>=43 for x in items),items
     aligned(rects['primary'])
     aligned(rects['tools'][:3])
-    aligned(rects['tools'][3:])
     aligned(rects['metrics'])
-    assert abs(rects['tools'][0]['h']-rects['tools'][3]['h'])<2,rects
     assert len({x['font'] for x in rects['tools']})==1,rects
-    for a,b in zip(rects['tools'][:3],rects['tools'][3:]):
-        assert abs(a['x']-b['x'])<2,rects
     for row in (rects['primary'],rects['metrics']):
         assert abs(row[0]['x']-rects['tools'][0]['x'])<2,rects
         assert abs(row[-1]['right']-rects['tools'][2]['right'])<2,rects
@@ -93,7 +89,8 @@ def check_mode(page,calls,expected_mode):
     expect(dialog).to_have_count(0)
     expect(home.locator('.gg-life-body')).to_have_count(0)
     expect(home.locator('.gg-recovery-traffic')).to_have_count(0)
-    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
+    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_have_count(0)
+    expect(home.get_by_role('button',name='Mine WOD-ar',exact=True)).to_be_visible()
     expect(home.get_by_role('button',name='Gruppetimar',exact=True)).to_be_visible()
     before=len(calls)
     fits(page)
@@ -208,7 +205,8 @@ def check_mode(page,calls,expected_mode):
     expect(dialog).to_have_count(0)
     expect(home.locator('.gg-life-body')).to_have_count(0)
     expect(home.locator('.gg-recovery-traffic')).to_have_count(0)
-    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_be_visible()
+    expect(home.get_by_role('button',name='Fri trening',exact=True)).to_have_count(0)
+    expect(home.get_by_role('button',name='Mine WOD-ar',exact=True)).to_be_visible()
     fits(page)
 
 with sync_playwright() as pw:

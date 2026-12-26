@@ -90,8 +90,9 @@ if(location.search==='?home'){
             # Plan/Status/I dag tab switch. Verify the corresponding live routes.
             assert home.locator('.gg-home-zone').count()==1
             assert home.locator('.gg-start-switch').count()==0
-            assert home.get_by_text('Fri trening',exact=True).bounding_box()['y']<h-70
-            for label,action in [('Fri trening','free'),('Treningsplan','plan'),('WOD-bibliotek','library'),('Ny WOD','new-wod'),('Gruppetimar','schedule'),('Etterregistrer','manual'),('Treningslogg','log'),('Kladdar','drafts')]:
+            assert not home.get_by_text('Fri trening',exact=True).is_visible()
+            assert home.get_by_text('Bygg WOD',exact=True).bounding_box()['y']<h-70
+            for label,action in [('Treningsplan','plan'),('WOD-bibliotek','library'),('Bygg WOD','new-wod'),('Gruppetimar','schedule'),('Etterregistrer','manual'),('Kladdar','drafts')]:
                 control=home.get_by_role('button',name=label,exact=True)
                 assert control.is_visible(),(label,w)
                 control.tap()
@@ -99,6 +100,9 @@ if(location.search==='?home'){
                 assert home.evaluate('el=>el.scrollWidth<=el.clientWidth+1'),(label,w)
             more=home.locator('details.gg-extra')
             more.locator('summary').tap()
+            for label,action in [('Fri trening','free'),('Treningslogg','log')]:
+                home.get_by_role('button',name=label,exact=True).tap()
+                assert page.locator('body').get_attribute('data-action')==action
             home.get_by_role('button',name='Progresjonsstigar',exact=True).tap()
             assert page.locator('body').get_attribute('data-action')=='progress'
             home.get_by_role('button',name='Hjelp',exact=True).tap()

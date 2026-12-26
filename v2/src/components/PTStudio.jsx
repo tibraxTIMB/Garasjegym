@@ -1,3 +1,4 @@
+import ClientWods from './PersonalWods.jsx'
 import PTLogHistory from './PTLogHistory.jsx'
 import {coachAppointmentOverview,coachAppointmentLabel,readCoachAppointmentWindows} from '../lib/ptAppointmentFollowup.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
@@ -833,6 +834,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </div>
  </div>}
  {authorizedClient&&selectedMember&&tab==='progresjon'&&<SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>}
+ {staff&&rosterVerified&&selectedMember&&!officeMode&&tab==='wodar'&&<ClientWods key={clientId} member={selectedMember}/>}
  {staff&&rosterVerified&&selectedMember&&!officeMode&&tab==='wodar'&&<PTLogHistory key={rosterScope+clientId} id={clientId}/>}
  {canManageClients&&selectedMember&&tab==='wodar'&&<PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="full" actorId={officeMode?null:profile.id} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAssign={()=>openClientAssignment()} revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} initialReview={focusedPtReview} onReviewClosed={()=>setFocusedPtReview(null)}/>}
  {!canManageClients&&tab==='oversikt'&&<div className="pt2-grid">

@@ -1,10 +1,11 @@
+import {personalWods,PersonalList} from './PersonalWods.jsx'
 import LifePerformance from './LifePerformance.jsx'
 import {lazy,Suspense,cloneElement,isValidElement,useEffect,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import ImpulsButton from './ImpulsButton.jsx'
-import {Settings,Library,Shield,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,Plus,Play} from 'lucide-react'
+import {Settings,Library,Shield,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,SquarePen,Play,Folders} from 'lucide-react'
 import './customer-journey.css'
 import './formwerk-home.css'
 import './formwerk-reference-dashboard.css'
@@ -65,6 +66,7 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
 
 const PersonalBuilder=lazy(()=>import('./WodBuilder.jsx'))
 export default function SimpleCustomerHome({simpleCustomer=false,displayName='',showIdentity=true,onModeChange,modeBusy,modeMessage,onNextClass,onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
+ const [showMine,setShowMine]=useState(false)
  const [building,setBuilding]=useState(false)
  const [personal,setPersonal]=useState(null)
  const [saved,setSaved]=useState(false)
@@ -74,7 +76,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
   async function refreshPersonal(){
    const [access,own]=await Promise.all([
     supabase.from('member_builder_access').select('member_id').eq('member_id',memberId).maybeSingle(),
-    supabase.from('wods').select('id,name').eq('created_by',memberId).eq('audience','Personleg WOD').eq('is_archived',false).order('created_at',{ascending:false})
+    personalWods(memberId)
    ])
    if(live)setPersonal({id:memberId,allowed:access.data?.member_id===memberId,rows:own.data||[],error:own.error})
   }
@@ -120,16 +122,20 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  const name=displayName?.trim().split(/\s+/).slice(0,2).join(' ')||'GarasjeGym'
  const dateLabel=new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}).format(new Date())
  const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend} goal={goal} recoveryTile={<LifePerformance key={memberId} memberId={memberId} refreshToken={refreshToken} tile/>}/>
- const recordInTools=simpleCustomer||!onNewWod
+
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
  const mine=personal?.id===memberId&&customerNavigation?personal:null
- const build=()=>{setSaved(false);setBuilding(true);window.scrollTo(0,0)}
- if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder onLaunchWod={nextTraining.props.launchDisabled?undefined:id=>{setSaved(true);setBuilding(false);nextTraining.props.onOpenWod(id,null)}} onSaved={()=>{setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
- const personalTools=mine&&(mine.allowed||mine.rows.length>0||saved)?<section className="gg-personal-tools" aria-label="Eigne økter">
-  {saved&&<small role="status">{mine.error?'Økta er lagra. Last inn på nytt for å sjå henne.':'Økta er lagra.'}</small>}
-  {mine.rows.length>0&&<PersonalList mine={mine} saved={saved} compact={compact} nextTraining={nextTraining}/>}
-  {mine.allowed&&compact&&<button className="gg-own-build" type="button" onClick={build}><Plus size={19} aria-hidden="true"/><span>Bygg eiga WOD</span><small>Privat</small><ChevronRight size={16} aria-hidden="true"/></button>}
- </section>:null
+ const build=id=>{setSaved(false);setBuilding(id||true);window.scrollTo(0,0)}
+ if(building&&mine?.allowed&&compact)return <Suspense fallback={<p>Opnar WOD-byggjaren …</p>}><PersonalBuilder key={memberId} personalBuilder editWodId={building===true?null:building} onLaunchWod={nextTraining.props.launchDisabled?undefined:id=>{setSaved(true);setBuilding(false);nextTraining.props.onOpenWod(id,null)}} onSaved={()=>{setShowMine(true);setSaved(true);setBuilding(false)}} onCancel={()=>setBuilding(false)}/></Suspense>
+ const create=onNewWod||(mine?.allowed&&compact?()=>build():null)
+ const buildButton=create&&<button className="gg-build" type="button" onClick={create}><SquarePen aria-hidden="true"/> Bygg WOD</button>
+ if(showMine&&mine&&compact)return <section className="engine-section">
+  <button className="secondary-button" type="button" onClick={()=>{setShowMine(false);setSaved(false)}}>‹ Heim</button>
+  <h2>Mine WOD-ar</h2>
+  {saved&&<p role="status">Økta er lagra.</p>}
+  {mine.allowed&&<button className="primary-button" type="button" onClick={()=>build()}><SquarePen size={18}/> Bygg WOD</button>}
+  <PersonalList rows={mine.rows} error={mine.error} onEdit={mine.allowed?build:null} disabled={nextTraining.props.launchDisabled} onStart={id=>nextTraining.props.onOpenWod(id,null)}/>
+ </section>
  const modeSwitch=customerNavigation&&onModeChange&&<div className="gg-home-mode">
   <button type="button" disabled={modeBusy} onClick={()=>onModeChange(!simpleCustomer)}>{simpleCustomer?'Avansert vising':'Superenkel vising'} <ChevronRight size={14} aria-hidden="true"/></button>
   {modeMessage&&<small role="status">{modeMessage}</small>}
@@ -152,34 +158,38 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
    </header>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
     {!dailyCard&&!showIdentity&&<header className="gg-zone-heading"><time>{dateLabel}</time></header>}
-    {workouts||<p className="gg-home-empty">Vel fri trening eller opne planen din.</p>}
+    {workouts||<p className="gg-home-empty">Vel ei økt frå biblioteket eller planen din.</p>}
     {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={19} aria-hidden="true"/><span><small>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small><strong>{nextClass.title}</strong></span><b>{nextClass.instructor_id===memberId?'Førebu':'Opne'} <ChevronRight size={15} aria-hidden="true"/></b></button>}
    </section>
    <nav className="gg-direct gg-primary-training" aria-label="Start trening">
-    <ImpulsButton key={memberId} onUse={onImpuls}/>
-    {tile('Fri trening',Play,onFree)}
+    {buildButton}
+    {customerNavigation&&compact?tile('Mine WOD-ar',Folders,mine?()=>{setShowMine(true);window.scrollTo(0,0)}:null):tile('WOD-bibliotek',Library,onWod)}
    </nav>
-   {personalTools}
    <nav className="gg-direct gg-edel-tools" aria-label="Treningsval">
-    {tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}
-    {!simpleCustomer&&onNewWod&&tile('Ny WOD',Plus,onNewWod)}
+    {customerNavigation&&compact&&tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}
     {tile('Treningsplan',CalendarDays,onPlan)}
     {tile('Gruppetimar',Users,onSchedule)}
-    {tile('Etterregistrer',ClipboardList,onManual)}
-    {tile('Treningslogg',BarChart3,onOpenLog)}
-    {recordInTools&&tile('Rekordar',Trophy,onPR)}
+    {!customerNavigation&&tile('Etterregistrer',ClipboardList,onManual)}
    </nav>
    {onDailyResult&&<div className="gg-start-links gg-home-tools">{tile('Logg dagens WOD',ClipboardList,onDailyResult)}</div>}
    <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>
    <div className="gg-edel-goal gg-home-utility" data-measured={Number.isInteger(dashboard?.week?.completed)}>
     <label><span>Vekemål</span><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
-    {!recordInTools&&tile('Rekordar',Trophy,onPR)}
+    {tile('Rekordar',Trophy,onPR)}
    </div>
    {!simpleCustomer&&(onStudio||onDrafts||onAdmin)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
     {tile('PT Studio',Users,onStudio)}{tile('Kladdar',ClipboardList,onDrafts)}{tile('Administrasjon',Settings,onAdmin)}
    </nav>}
    {!!(dashboard?.courses?.length||dashboard?.activeSkills?.length)&&deck(dashboard,'plan')}
    <details className="gg-extra"><summary>Fleire val</summary>
+    <div className="gg-start-links">
+     <ImpulsButton key={memberId} onUse={onImpuls}/>
+     {tile('Fri trening',Play,onFree)}
+    </div>
+    <div className="gg-start-links">
+     {customerNavigation&&tile('Etterregistrer',ClipboardList,onManual)}
+     {tile('Treningslogg',BarChart3,onOpenLog)}
+    </div>
     {modeSwitch}
     {staffSection}
    <div className="gg-start-links" aria-label="Snarvegar">
@@ -194,11 +204,3 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  </div>
  return <div className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
 }
-
-function PersonalList({mine,saved,compact,nextTraining}){
- return <details open={saved||undefined}><summary>Mine eigne økter · {mine.rows.length}</summary>
-   {mine.rows.map(w=><button key={w.id} type="button" className="secondary-button" disabled={!compact||nextTraining.props.launchDisabled} onClick={()=>nextTraining.props.onOpenWod(w.id,null)}>{w.name} ›</button>)}
-  </details>
-}
-
-
