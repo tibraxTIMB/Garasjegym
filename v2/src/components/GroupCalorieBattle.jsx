@@ -27,7 +27,8 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  const progress=battleProgress(plan,state.events)
  const ended=state.end!==null||elapsed>=plan.cap_seconds||progress.done
  const awaitingSwap=progress.phase===1&&!state.swapped&&!ended
- const live=state.start!==null&&!ended&&!awaitingSwap
+ const left=state.start===null||ended?0:Math.max(0,Math.ceil((state.start-now)/1000))
+ const live=!left&&state.start!==null&&!ended&&!awaitingSwap
  useEffect(()=>{if(!live)setCalOpen(false)},[live])
  useEffect(()=>{const dialog=calDialog.current;if(calOpen&&live&&dialog&&!dialog.open)dialog.showModal();return()=>{if(dialog?.open)dialog.close()}},[calOpen,live])
  useEffect(()=>{if(state.end===null&&(elapsed>=plan.cap_seconds||progress.done))setState(x=>({...x,end:elapsed}))},[state.end,elapsed,progress.done,plan.cap_seconds])
@@ -38,7 +39,7 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  function round(team){
   const stamp=Date.now()
   setState(x=>{
-   if(x.start===null||x.end!==null||x.submitted)return x
+   if(x.start===null||stamp<x.start||x.end!==null||x.submitted)return x
    const time=Math.min(plan.cap_seconds,Math.max(0,Math.floor((stamp-x.start)/1000)))
    const p=battleProgress(plan,x.events)
    if(time>=plan.cap_seconds||p.teams[team].waiting||p.done||p.phase===1&&!x.swapped)return x
@@ -87,11 +88,14 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
  const disabled=busy||Boolean(state.submitted)
  const personalInput=(m)=> <label className="gg-cb-field" key={m}>Mine CAL · {labels[m]}<input disabled={disabled} type="number" min="0" step="1" inputMode="numeric" placeholder="CAL" value={state.personal[m]} onChange={e=>setState(x=>({...x,personal:{...x.personal,[m]:e.target.value}}))}/></label>
  const scoreInput=(i,caption)=> <label className="gg-cb-field">{caption}<input type="number" inputMode="numeric" min="0" step="1" placeholder="CAL" disabled={disabled} value={state.scores[i]} onChange={e=>setState(x=>({...x,scores:x.scores.map((v,j)=>i===j?e.target.value:v)}))}/></label>
- return <section className={'gg-cb'+(state.start!==null&&!ended?' gg-cb--focused':'')+(live?' gg-cb--live':'')}>
+ return <section data-gg-battle={ended?'done':left?'prepare':live?'work':awaitingSwap?'swap':'ready'} className={'gg-cb'+(state.start!==null&&!ended?' gg-cb--focused':'')+(live?' gg-cb--live':'')}>
   <header className="gg-cb-head"><div><small>GARASJEGYM · GRUPPETIME</small><h2>{wod.name}</h2></div><button type="button" className="secondary-button" onClick={()=>{const request=document.fullscreenElement?document.exitFullscreen?.():document.querySelector('.gg-cb')?.requestFullscreen?.();request?.catch(()=>setError('Fullskjerm er ikkje tilgjengeleg på denne eininga.'))}} aria-label="Fullskjerm">⛶</button></header>
   {!draftOK&&<p role="alert">Lokal sikring feila. Hald appen open.</p>}
   {error&&!ended&&<p role="alert">{error}</p>}
-  {!ended&&<div className="gg-cb-clock"><strong>{fmt(elapsed)}</strong><span>CAP {fmt(plan.cap_seconds)}{state.start!==null?` · FASE ${state.swapped?2:1}/2`:' · KLAR'}</span></div>}
+  {!ended&&<div className="gg-cb-clock"><strong>{left||fmt(elapsed)}</strong>
+   {left>0?<><span>START OM {left} S</span><button type="button" className="secondary-button" onClick={()=>setState(x=>x.start>Date.now()?{...x,start:null}:x)}>Avbryt nedteljing</button></>:<span>CAP {fmt(plan.cap_seconds)}{state.start!==null?` · FASE ${state.swapped?2:1}/2`:' · KLAR'}</span>}
+   {state.start===null&&<button type="button" data-start-ten="" className="primary-button" disabled={!state.names.partner.trim()} onClick={()=>{const stamp=Date.now();setNow(stamp);setField('start',stamp+10000)}}>{state.names.partner.trim()?'Start om 10 s':'Vel partnar først'}</button>}
+  </div>}
   {state.start===null&&!ended&&<div className="gg-cb-setup">
     <h3>Fire deltakarar · to lag</h3>
     <div className="gg-cb-roster">
@@ -115,7 +119,7 @@ export default function GroupCalorieBattle({plan,wod,memberId,saveToken,workoutD
       <div className="gg-cb-roundprogress"><div className="gg-cb-pips" aria-label={t.within+' fullførte rundar'}>{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><small>{t.waiting?plan.floor_rounds_per_turn:t.within}/{plan.floor_rounds_per_turn}</small></div>
       <div className="gg-cb-role"><small>{labels[t.machine]}</small><strong>{displayName(t.erg)}</strong></div>
       <div className="gg-cb-team-actions"><button type="button" className="primary-button" disabled={t.waiting} onClick={()=>round(i)}>{t.waiting?'Vent · ERG':'+ Runde'}</button><button type="button" className="secondary-button" aria-label={'Angre golvrunde lag '+(i+1)} disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}>↶</button></div>
-      <small className="gg-cb-splits" title={t.splitSeconds.map(fmt).join(' · ')}>Byte: {t.splitSeconds.map(fmt).join(' · ')||'–'}</small>
+      <small className="gg-cb-splits" title={t.splitSeconds.map(fmt).join(' · ')}>Byte {t.splitSeconds.length?t.splitSeconds.map((sec,j)=><time key={j}>{fmt(sec)}</time>):'–'}</small>
     </article>)}</div>
     <div className="gg-cb-floor"><h3>Golvrunde · {plan.floor.reduce((sum,x)=>sum+x.reps,0)} reps</h3><div className="gg-cb-floor-grid">{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div></div>
    </div>
