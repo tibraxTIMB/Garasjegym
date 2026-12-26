@@ -313,7 +313,9 @@ test('home shows training and status without a tab or disclosure',()=>{
  assert.equal(home.split(',onManual)').length,3)
  assert.ok(visible.includes('onWod')&&visible.includes('buildButton'))
  assert.ok(home.includes('const create=onNewWod||')&&home.includes('Bygg WOD'))
- for(const key of ['onFree','onOpenLog'])assert.ok(home.slice(home.indexOf('<details')).includes(','+key+')'))
+ assert.ok(home.slice(home.indexOf('<details')).includes(',onFree)'))
+ assert.equal(visible.split(',onOpenLog)').length,2)
+ assert.match(home,/onOpenLog,'history'/)
 })
 
  test('SIGNATURE role-specific bottom navigation reaches actual log and preserves training actions',()=>{

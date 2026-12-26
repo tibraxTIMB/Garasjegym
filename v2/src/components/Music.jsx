@@ -4,6 +4,7 @@ import {
   ExternalLink, RefreshCw, Search, ListMusic, Zap, Radio, Waves, Leaf, X,
   LoaderCircle, ChevronRight, Check, Settings2
 } from 'lucide-react'
+import { controlMusic } from '../lib/controlMusic.js'
 import { supabase } from '../lib/supabase.js'
 import { localSession, supportsLocal, targetPlayer } from '../lib/spotifyLocal.js'
 import { chooseSpotifyDevice, isUsableSpotifyDevice, spotifyErrorMessage, readSpotifyDeviceState } from '../lib/spotifyDevices.js'
@@ -579,6 +580,12 @@ export function MusicProvider({ children, memberId = null, autoLocal=false }) {
     spotifyAction,playPlaylist,playTrack,searchSpotify,getPlaylistItems,selectedPlaylist,
     genrePlaylists,saveGenrePlaylist,playGenre,activeGenre
   ])
+  useEffect(()=>{
+    if(!memberId||!navigator.userAgent.includes('GGControl/'))return
+    const handle=id=>controlMusic(value,id)
+    window.ggControlMusic=handle
+    return ()=>{if(window.ggControlMusic===handle)delete window.ggControlMusic}
+  },[memberId,value])
   return <MusicContext.Provider value={value}>{children}</MusicContext.Provider>
 }
 

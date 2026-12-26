@@ -1,3 +1,4 @@
+import {roundMeasure,savedMeasure} from './roundSummary.js'
 const filled=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))
 export const farmer=item=>/\bfarmer(?:['’]?s)?[ -]*(carry|walk|hold)\b/i.test(item.exercise_name||'')
 export function roundFields(item,level,rounds,eligible,erg){
@@ -8,12 +9,14 @@ export function roundFields(item,level,rounds,eligible,erg){
    (!item.reps_mode||item.reps_mode==='fixed')
  const count=Number(rounds)
  const unit=item.rowUnit||'m'
- const plan=({cal:dose.calories,m:dose.distanceMeters,s:dose.durationSeconds})[unit]
+ const plan=({cal:dose.calories,m:dose.distanceMeters,s:dose.durationSeconds,
+   km:filled(dose.distanceMeters)?Number(dose.distanceMeters)/1000:null,
+   min:filled(dose.durationSeconds)?Number(dose.durationSeconds)/60:null})[unit]
  // Pre-existing manual measurements are totals unless explicitly marked per round.
  const perRound=simple&&(item.measureScope==='round'||(!item.measureScope&&!filled(item.rowValue)))
  const value=filled(item.rowValue)?item.rowValue:perRound&&erg&&!item.measureEdited&&filled(plan)?plan:''
  const reps=set.reps===''&&!item.repsEdited&&simple&&!erg&&/^\d+$/.test(String(dose.reps))?dose.reps:set.reps
- return {simple,count,unit,perRound,value,reps,paired:farmer(item)&&item.implementCount!==1}
+ return {erg,simple,count,unit,perRound,value,reps,paired:farmer(item)&&item.implementCount!==1}
 }
 
 // Prepare a fresh payload. Never expand the live draft or PR candidates on retries.
@@ -48,6 +51,14 @@ export function applyMeasurements(payload,items,fields){
    Object.assign(row,measure)
    Object.assign(snap,measure,{per_round_value:Number(f.value),measurement_rounds:n})
   }
+  if(f.erg&&filled(f.value)){
+   // The compact erg form only records its measurement, never box height or repetitions.
+   for(const target of [row,snap])for(const set of target.sets){
+    set.reps=null
+    set.height_cm=null
+   }
+   return
+  }
   if(item.explicitTotal||!row.sets.length)return
   const reps=filled(f.reps)?Number(f.reps):null
   if(reps!=null&&(!Number.isInteger(reps)||reps<0))throw new Error('Kontroller reps for '+item.exercise_name)
@@ -61,10 +72,9 @@ export function applyMeasurements(payload,items,fields){
 }
 
 export function measurementLabel(row,weights){
- const measure=filled(row.row_value)?row.row_value+' '+(row.row_unit==='cal'?'kcal':row.row_unit||''):
-   filled(row.calories)?row.calories+' kcal':''
- const breakdown=filled(row.per_round_value)&&row.measurement_rounds>1?
-   ' ('+row.measurement_rounds+' × '+row.per_round_value+')':''
+ const saved=savedMeasure(row)
+ const measure=saved?saved.value+saved.suffix:filled(row.row_value)?row.row_value+' '+(row.row_unit||''):''
+ const breakdown=roundMeasure(row)?' ('+row.measurement_rounds+' × '+row.per_round_value+')':''
  const kg=row.implement_count===2&&weights.length?weights.map(w=>'2 × '+w+' kg ('+Number((2*w).toFixed(4))+' kg)').join(' / '):''
  return [kg,measure&&measure+breakdown].filter(Boolean).join(' · ')
 }

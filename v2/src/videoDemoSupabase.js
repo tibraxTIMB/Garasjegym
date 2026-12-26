@@ -127,6 +127,14 @@ function query(table) {
     then(ok,fail) { return execute().then(ok,fail) },
   }
   async function execute() {
+    if(scenario()==='audit-pt-plan'&&operation==='select'&&new URLSearchParams(location.search).get('screen')==='pt-workbench'){
+      if(table==='workout_logs')return {data:[],count:0,error:null}
+      if(table==='wods'){
+        const own={id:'demo-own',name:'Eiga testøkt',created_by:'demo-member',audience:'Personleg WOD',is_archived:false,is_published:false,format:'AMRAP',movements:'Air Squat'}
+        const data=[...rowsFor(table),own].filter(row=>filters.every(fn=>fn(row)))
+        return {data:exactHead?null:data,count:data.length,error:null}
+      }
+    }
     // The isolated life audit needs the same HEAD count contract as the real rank query.
     if(scenario()==='audit-life'&&table==='workout_logs'&&operation==='select'&&exactHead)return {data:null,error:null,count:rowsFor(table).filter(row=>filters.every(fn=>fn(row))).length}
     if(scenario()==='audit-admin'&&new URLSearchParams(location.search).get('member-access')==='1'&&table==='member_builder_access'){

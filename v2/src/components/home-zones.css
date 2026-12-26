@@ -216,7 +216,9 @@ html .gg-formwerk-home .gg-edel-front .gg-dash-card[data-photo="garage"]{--gg-da
  html .gg-formwerk-home .gg-edel-front .gg-edel-tools button:nth-of-type(n){flex-direction:row;justify-content:center}
 }
 
-html .gg-formwerk-home .gg-edel-front .gg-daily-strip.gg-reference-daily[data-gg-kachel-daily]{min-height:84px!important;padding:6px 8px!important;gap:8px;grid-template-columns:42px minmax(0,1fr)}
+html .gg-formwerk-home .gg-edel-front .gg-daily-strip.gg-reference-daily[data-gg-kachel-daily]{min-height:84px!important;padding:6px 8px!important;gap:8px;grid-template-columns:max(58px,4rem) minmax(0,1fr)}
+html .gg-formwerk-home .gg-edel-front .gg-reference-date{width:100%;max-width:none;padding-inline:2px;white-space:nowrap;box-sizing:border-box}
+html .gg-formwerk-home .gg-edel-front .gg-reference-date span{line-height:1.3;font-size:clamp(9px,2.35vw,10px);letter-spacing:.035em;white-space:nowrap}
 html .gg-formwerk-home .gg-edel-front .gg-reference-date b{font-size:25px}
 html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-copy{gap:2px}
 html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-title{font-size:clamp(16px,4.2vw,21px)}
@@ -419,4 +421,34 @@ html .gg-formwerk-home .gg-edel-front .gg-extra .gg-home-mode small{font-size:11
 @media(min-width:740px){
  html .gg-formwerk-home .gg-edel-front .gg-home-identity{grid-template-columns:minmax(0,1fr) minmax(0,260px)}
  html .gg-formwerk-home .gg-edel-front .gg-rank-insignia-card{grid-template-columns:42px minmax(0,1fr);padding:5px 9px}
+}
+
+.gg-action-row{display:contents}
+/* Log actions stay exposed to touch and hardware even when More is closed. */
+html .gg-formwerk-home .gg-edel-front .gg-home-tools{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gg-home-gap);align-items:stretch
+}
+html .gg-formwerk-home .gg-edel-front .gg-home-tools button{
+ min-height:44px;line-height:1.2;gap:6px;border-radius:10px;color:#e6edf6;
+ background:#101c2c;border:1px solid #29394c;font-weight:650;text-wrap:balance
+}
+html .gg-formwerk-home .gg-edel-front .gg-home-tools button:only-child{grid-column:1/-1}
+html .gg-formwerk-home .gg-edel-front .gg-home-tools button svg{color:var(--gg-home-icon);flex:none}
+html .gg-formwerk-home .gg-edel-front button:focus-visible{outline:3px solid #ffd59d;outline-offset:2px}
+html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-link svg{color:inherit}
+@media(min-width:800px) and (max-height:800px){
+ html .gg-formwerk-home .gg-edel-front .gg-primary-training{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html .gg-formwerk-home .gg-edel-front .gg-action-row{display:grid;grid-template-columns:2fr 3fr;gap:var(--gg-home-gap)}
+ html .gg-formwerk-home .gg-edel-front .gg-action-row>nav{height:100%;margin:0}
+ html .gg-formwerk-home .gg-edel-front .gg-action-row button:nth-of-type(n){font-size:14px!important}
+}
+/* A short landscape tablet still has room for the staff shortcuts. */
+@media(min-width:800px) and (max-height:675px){
+ html .gg-formwerk-home .gg-edel-front{gap:6px!important}
+ html .gg-formwerk-home .gg-edel-front .gg-home-identity{padding-block:0 4px}
+ html .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-card{min-height:78px!important}
+ html .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-label{font-size:13px!important}
+}
+@media(max-width:359px){
+ html .gg-formwerk-home .gg-edel-front .gg-home-tools button{font-size:12px;padding-inline:3px;gap:4px}
 }

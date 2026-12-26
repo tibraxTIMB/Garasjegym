@@ -1,12 +1,31 @@
+import {isErgExercise} from './exerciseMeasurements.js'
 const fmt=n=>Number(n).toLocaleString('nn-NO',{maximumFractionDigits:6})
+const finite=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))&&Number(v)>=0
+
+// New snapshots carry row_value in the chosen unit. Older ones may carry only
+// the base unit. Never interpret a box height or a repetition count as distance.
+export function savedMeasure(row){
+ const unit=row.row_unit||(finite(row.meters)?'m':finite(row.calories)?'cal':finite(row.work_seconds)?'s':null)
+ if(!['m','km','cal','s','min'].includes(unit))return null
+ const base=unit==='m'||unit==='km'?row.meters:unit==='cal'?row.calories:row.work_seconds
+ const divisor=unit==='km'?1000:unit==='min'?60:1
+ const value=finite(row.row_value)?Number(row.row_value):finite(base)?Number(base)/divisor:null
+ if(value===null)return null
+ const suffix=unit==='cal'?' kcal':' '+unit
+ return {unit,value,suffix,total:fmt(value)+suffix}
+}
+
+export function ergMeasure(row){
+ return isErgExercise(row)||/^roing\b/i.test(row.exercise_name||row.name||'')?savedMeasure(row):null
+}
+
 export function roundMeasure(row){
  const n=Number(row.measurement_rounds),each=Number(row.per_round_value)
- const unit=row.row_unit|| (row.meters!=null?'m':row.calories!=null?'cal':null)
- const total=Number(row.row_value??(unit==='m'?row.meters:unit==='cal'?row.calories:undefined))
- if(!Number.isInteger(n)||n<2||!Number.isFinite(each)||each<=0||!Number.isFinite(total)||
-   Math.abs(n*each-total)>0.000001||!['m','km','cal','s','min'].includes(unit))return null
- const suffix=unit==='cal'?' kcal':' '+unit
- return {n,each:fmt(each)+suffix,total:fmt(total)+suffix,label:n+' × '+fmt(each)+suffix+' · '+fmt(total)+suffix+' totalt'}
+ const m=savedMeasure(row)
+ if(!m||!Number.isSafeInteger(n)||n<2||!Number.isFinite(each)||each<=0||
+   Math.abs(n*each-m.value)>0.000001)return null
+ const perRound=fmt(each)+m.suffix
+ return {n,each:perRound,total:m.total,label:n+' × '+perRound+' · '+m.total+' totalt'}
 }
 
 export function roundSummary(rows){
@@ -19,7 +38,8 @@ export function roundSummary(rows){
   const name=r.exercise_name||r.name||'Øving'
   const m=measured[i]
   if(m){columns.push({name,values:Array(n).fill(m.each),total:m.total});return}
-  const sets=r.sets||r.workout_sets
+  if(ergMeasure(r))return
+  const sets=r.sets?.length?r.sets:r.workout_sets
   if(!Array.isArray(sets)||sets.length!==n||Number(r.measurement_rounds)!==n||
     !sets.every(s=>s?.reps>0&&s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete')))return
   const reps=sets.reduce((sum,s)=>sum+Number(s.reps),0)

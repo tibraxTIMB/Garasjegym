@@ -46,6 +46,7 @@ test('active WOD shows the chosen dosing level instead of three disabled choices
 })
 
 import {workoutCompletionFields} from '../src/lib/workoutFlow.js'
+import {timedRoundTarget,timedSnapshot} from '../src/lib/timedRounds.js'
 test('ending a composite before the last part never records completed even after a completed part or cap',()=>{
  for(const phase of ['Klar','FULLFØRT','AVBROTEN','TIDSGRENSE'])assert.deepEqual(workoutCompletionFields({phase,session_ended_early:true}),{completion_status:'incomplete',completed:false})
  assert.deepEqual(workoutCompletionFields({phase:'FULLFØRT'}),{completion_status:'completed',completed:true})
@@ -53,5 +54,21 @@ test('ending a composite before the last part never records completed even after
  assert.deepEqual(workoutCompletionFields({phase:'TIDSGRENSE'},{incomplete:true}),{completion_status:'time_cap',completed:false})
  assert.deepEqual(workoutCompletionFields({phase:'TIDSGRENSE'}),{completion_status:'time_cap',completed:true})
  assert.deepEqual(workoutCompletionFields({session_ended_early:true},{manualEntry:true}),{completion_status:'completed',completed:true})
- assert.match(readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8'),/\.\.\.workoutCompletionFields\(timerSnapshot,\{incomplete:/)
+ const source=readFileSync(new URL('../src/components/Training.jsx',import.meta.url),'utf8')
+ assert.match(source,/const\s+finishSnapshot\s*=\s*timedSnapshot\(timerSnapshot,\s*circuitTarget,\s*circuitCount\)/)
+ assert.match(source,/\.\.\.workoutCompletionFields\(finishSnapshot,\s*\{\s*incomplete:/)
+})
+
+test('confirming the rounds of one part cannot complete an early-ended session',()=>{
+ const composite={rounds:3,wod_engine:{blocks:[{format:'For Time'},{format:'AMRAP'}]}}
+ const target=timedRoundTarget(composite,'For Time')
+ assert.equal(target,0)
+ for(const phase of ['FULLFØRT','TIDSGRENSE']){
+  const timer={phase,session_ended_early:true,laps:[61,65,63]}
+  for(const roundTarget of [target,3]){
+   const finish=timedSnapshot(timer,roundTarget,3)
+   assert.equal(finish.session_ended_early,true)
+   assert.deepEqual(workoutCompletionFields(finish),{completion_status:'incomplete',completed:false})
+  }
+ }
 })

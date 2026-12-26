@@ -4,8 +4,33 @@ import {Pencil,Play} from 'lucide-react'
 import {supabase} from '../lib/supabase.js'
 import './personal-wods.css'
 
-export function personalWods(owner){
- return ownedPersonal(supabase.from('wods').select('id,name,format,duration_minutes,movements'),owner).order('updated_at',{ascending:false})
+export function personalWods(owner,options){
+ return ownedPersonal(supabase.from('wods').select('id,name,format,duration_minutes,movements',options),owner)
+  .order('updated_at',{ascending:false}).order('id',{ascending:false})
+}
+
+// The count shown on the coach's tile must not drop to the API's first-page
+// limit when the list opens. Keep the same ownership filter on every page.
+async function readClientWods(owner,open,signal){
+ if(!open){
+  const {count,error}=await ownedPersonal(supabase.from('wods').select('id',{count:'exact',head:true}),owner).abortSignal(signal)
+  if(error||!Number.isSafeInteger(count)||count<0)throw Error('Kunne ikkje telja øktene')
+  return {count}
+ }
+ const rows=[],seen=new Set()
+ let total
+ do{
+  const {data,count,error}=await personalWods(owner,{count:'exact'}).range(rows.length,rows.length+99).abortSignal(signal)
+  if(signal.aborted||error||!Array.isArray(data)||!Number.isSafeInteger(count)||count<0||
+     total!==undefined&&count!==total||!data.length&&rows.length<count)throw Error('Ufullstendig WOD-liste')
+  for(const row of data){
+   if(!row?.id||seen.has(row.id))throw Error('WOD-lista endra seg')
+   seen.add(row.id);rows.push(row)
+  }
+  total=count
+ }while(rows.length<total)
+ if(rows.length!==total)throw Error('Feil tal WOD-ar')
+ return {count:total,rows}
 }
 
 export function PersonalList({rows,error,onEdit,onStart,disabled}){
@@ -22,18 +47,35 @@ export function PersonalList({rows,error,onEdit,onStart,disabled}){
  </article>)}</div>
 }
 
-export default function ClientWods({member}){
- const [result,set]=useState(null)
+// Fetch just the count until the coach opens this customer's list.
+export function useClientWods(owner,open){
+ const [result,setResult]=useState(null)
+ const [revision,refresh]=useState(0)
  useEffect(()=>{
+  if(!owner)return
   const controller=new AbortController()
-  personalWods(member.id).abortSignal(controller.signal).then(({data,error})=>{
-   if(!controller.signal.aborted)set({owner:member.id,rows:data||[],error})
-  })
+  async function load(){
+   try{
+    const data=await readClientWods(owner,open,controller.signal)
+    if(!controller.signal.aborted)setResult({owner,open,...data})
+   }catch(error){
+    if(!controller.signal.aborted)setResult({owner,open,error})
+   }
+  }
+  load()
   return ()=>controller.abort()
- },[member.id])
- const current=result?.owner===member.id?result:null
- return <details className="engine-section gg-own-client">
-  <summary>Eigne WOD-ar · {member.display_name}{current&&!current.error?' ('+current.rows.length+')':''}</summary>
-  {current?<PersonalList {...current}/>:<p>Hentar økter …</p>}
- </details>
+ },[owner,open,revision])
+ const current=owner&&result?.owner===owner?result:null
+ return {count:current?.count,error:current?.open===open?current.error:null,rows:open&&current?.open?current.rows:null,
+  reload:()=>{setResult(null);refresh(n=>n+1)}}
+}
+
+export default function ClientWods({member,state}){
+ return <section className="pt2-panel gg-own-client" aria-label="Eigne WOD-ar">
+  <header><h3>Eigne WOD-ar · {member.display_name}</h3>
+   <button className="text-button" type="button" onClick={state.reload}>Oppdater</button>
+  </header>
+  {state.error?<p role="alert">Fekk ikkje henta øktene. Trykk Oppdater for å prøva igjen.</p>:
+   state.rows?<PersonalList rows={state.rows}/>:<p>Hentar økter …</p>}
+ </section>
 }

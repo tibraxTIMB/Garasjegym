@@ -54,12 +54,12 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
    </DeckCard>})}
   </div>}
   {part!=='plan'&&<div className="gg-dash-metrics" data-has-trend={onTrend?'yes':'no'}>
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?(goal?week.completed+' / '+goal:sessionCount(week.completed)):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):'Stadfesta fullførte'):'Sjå treningsloggen'} onClick={onWeek}>
+   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?(goal?week.completed+' / '+goal:sessionCount(week.completed)):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):'Stadfesta fullførte'):'Sjå veka'} onClick={onWeek}>
     {goal&&Number.isInteger(week?.completed)&&<progress className="gg-dash-progress gg-week-goal-progress" max={Number(goal)} value={Math.min(week.completed,Number(goal))} aria-label={'Vekemål: '+week.completed+' av '+goal+' økter'}/>}
     <WeekDays days={week?.days}/>
    </DeckCard>
    {recoveryTile||<DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>}
-   {onTrend&&<DeckCard icon={TrendingUp} label="Utvikling" headline={lastWeek!==null?sessionCount(lastWeek):undefined} detail="Førre veke" onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
+   {onTrend&&<DeckCard icon={TrendingUp} label="Utvikling" headline={lastWeek!==null?sessionCount(lastWeek):undefined} detail={lastWeek===null?'Sjå utviklinga':'Førre veke'} onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
   </div>}
  </div>
 }
@@ -73,17 +73,23 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  useEffect(()=>{
   if(!customerNavigation||!memberId||building)return
   let live=true
+  let request=0
   async function refreshPersonal(){
+   const current=++request
+   try{
    const [access,own]=await Promise.all([
     supabase.from('member_builder_access').select('member_id').eq('member_id',memberId).maybeSingle(),
     personalWods(memberId)
    ])
-   if(live)setPersonal({id:memberId,allowed:access.data?.member_id===memberId,rows:own.data||[],error:own.error})
+   if(live&&request===current)setPersonal({id:memberId,allowed:!access.error&&access.data?.member_id===memberId,rows:own.data||[],error:own.error,accessError:!!access.error})
+   }catch{
+    if(live&&request===current)setPersonal({id:memberId,allowed:false,accessError:true,rows:[],error:true})
+   }
   }
   refreshPersonal()
   window.addEventListener('focus',refreshPersonal)
   return()=>{live=false;window.removeEventListener('focus',refreshPersonal)}
- },[customerNavigation,memberId,building])
+ },[customerNavigation,memberId,building,refreshToken])
  const [nextClass,setNextClass]=useState(null)
  useEffect(()=>{
    if(!memberId||!onNextClass)return
@@ -115,12 +121,14 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
    setGoal(value)
    try{localStorage.setItem(goalKey,value)}catch{}
  }
- const tile=(label,Icon,action)=>action&&<button type="button" onClick={action}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>
+ // Stable hardware shortcuts, independent of language, icon and display mode.
+ const commandFor=new Map([[onSchedule,'classes'],[onStudio,'studio'],[onOpenLog,'history'],[onWod,'library'],[onPlan,'plan']])
+ const tile=(label,Icon,action)=>action&&<button type="button" data-gg-command={commandFor.get(action)} onClick={action}><Icon size={18} aria-hidden="true"/><span>{label}</span></button>
  const [rankData,setRankData]=useState(null)
  useEffect(()=>{let live=true;setRankData(null);if(memberId)supabase.from('workout_logs').select('id',{count:'exact',head:true}).eq('member_id',memberId).then(({count,error})=>{if(live&&!error&&Number.isFinite(count))setRankData({memberId,count})}).catch(()=>{});return()=>{live=false}},[memberId,refreshToken])
  const rank=rankData?.memberId===memberId&&rankData?rankForCount(rankData.count):null
  const name=displayName?.trim().split(/\s+/).slice(0,2).join(' ')||'GarasjeGym'
- const dateLabel=new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',weekday:'long',day:'numeric',month:'long'}).format(new Date())
+ const dateLabel=new Intl.DateTimeFormat('nn-NO',{timeZone:'Europe/Oslo',day:'numeric',month:'long',year:'numeric'}).format(new Date())
  const deck=(dashboard,part='all')=><ReferenceDashboard dashboard={dashboard} part={part} onPlan={onPlan} onProgress={onProgress} onPR={onPR} onWeek={onWeek} onTrend={onTrend} goal={goal} recoveryTile={<LifePerformance key={memberId} memberId={memberId} refreshToken={refreshToken} tile/>}/>
 
  const compact=isValidElement(nextTraining)&&nextTraining.props.compactHome===true
@@ -132,6 +140,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  if(showMine&&mine&&compact)return <section className="engine-section">
   <button className="secondary-button" type="button" onClick={()=>{setShowMine(false);setSaved(false)}}>‹ Heim</button>
   <h2>Mine WOD-ar</h2>
+  {mine.accessError&&<p role="status">Fekk ikkje sjekka tilgangen til WOD-byggjaren. Prøv igjen når du har nett.</p>}
   {saved&&<p role="status">Økta er lagra.</p>}
   {mine.allowed&&<button className="primary-button" type="button" onClick={()=>build()}><SquarePen size={18}/> Bygg WOD</button>}
   <PersonalList rows={mine.rows} error={mine.error} onEdit={mine.allowed?build:null} disabled={nextTraining.props.launchDisabled} onStart={id=>nextTraining.props.onOpenWod(id,null)}/>
@@ -161,6 +170,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     {workouts||<p className="gg-home-empty">Vel ei økt frå biblioteket eller planen din.</p>}
     {onNextClass&&nextClass?.owner===memberId&&nextClass&&<button type="button" className="secondary-button gg-next-meeting" onClick={()=>onNextClass(nextClass.id)}><CalendarDays size={19} aria-hidden="true"/><span><small>{(nextClass.instructor_id===memberId?'Instruktør · ':'Påmeld · ')+new Date(nextClass.starts_at).toLocaleString('nn-NO',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</small><strong>{nextClass.title}</strong></span><b>{nextClass.instructor_id===memberId?'Førebu':'Opne'} <ChevronRight size={15} aria-hidden="true"/></b></button>}
    </section>
+   <div className="gg-action-row">
    <nav className="gg-direct gg-primary-training" aria-label="Start trening">
     {buildButton}
     {customerNavigation&&compact?tile('Mine WOD-ar',Folders,mine?()=>{setShowMine(true);window.scrollTo(0,0)}:null):tile('WOD-bibliotek',Library,onWod)}
@@ -171,7 +181,11 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     {tile('Gruppetimar',Users,onSchedule)}
     {!customerNavigation&&tile('Etterregistrer',ClipboardList,onManual)}
    </nav>
-   {onDailyResult&&<div className="gg-start-links gg-home-tools">{tile('Logg dagens WOD',ClipboardList,onDailyResult)}</div>}
+   </div>
+   {(onDailyResult||onOpenLog)&&<nav className="gg-start-links gg-home-tools" aria-label="Resultat">
+    {tile('Logg dagens WOD',ClipboardList,onDailyResult)}
+    {tile('Treningslogg',BarChart3,onOpenLog)}
+   </nav>}
    <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>
    <div className="gg-edel-goal gg-home-utility" data-measured={Number.isInteger(dashboard?.week?.completed)}>
     <label><span>Vekemål</span><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
@@ -186,10 +200,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
      <ImpulsButton key={memberId} onUse={onImpuls}/>
      {tile('Fri trening',Play,onFree)}
     </div>
-    <div className="gg-start-links">
-     {customerNavigation&&tile('Etterregistrer',ClipboardList,onManual)}
-     {tile('Treningslogg',BarChart3,onOpenLog)}
-    </div>
+    {customerNavigation&&onManual&&<div className="gg-start-links">{tile('Etterregistrer',ClipboardList,onManual)}</div>}
     {modeSwitch}
     {staffSection}
    <div className="gg-start-links" aria-label="Snarvegar">

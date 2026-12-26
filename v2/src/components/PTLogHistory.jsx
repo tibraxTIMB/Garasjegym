@@ -1,5 +1,6 @@
 import RoundTable from './RoundTable.jsx'
-import {roundMeasure} from '../lib/roundSummary.js'
+import {ergMeasure,roundMeasure} from '../lib/roundSummary.js'
+import {measurementLabel} from '../lib/roundMeasurements.js'
 import React,{useState,useEffect} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {osloDate} from '../lib/ptFlow.js'
@@ -17,6 +18,9 @@ function Details({id,row}){
   return ()=>c.abort()
  },[id,row.id])
  if(!data)return <p>{data===null?'Hentar detaljar …':'Klarte ikkje henta detaljane. Lukk og opna økta på nytt.'}</p>
+ return <SavedResults data={data}/>
+}
+function SavedResults({data}){
  const parts=list(data.parts),ex=list(data.exercises),stored=list(data.workout_exercises).sort((a,b)=>a.sort_order-b.sort_order)
  const items=ex.length?ex:stored
  return <div className="ptlh-detail">
@@ -24,9 +28,18 @@ function Details({id,row}){
   <RoundTable rows={items}/>
   {items.map((e,i)=>{
    const name=label(e.exercise_name),saved=stored.find(x=>x.exercise_name===name&&x.sort_order===i)||stored.filter(x=>x.exercise_name===name)[ex.slice(0,i).filter(x=>x.exercise_name===name).length]
+   const measure=roundMeasure(e),erg=ergMeasure(e)
+   if(erg){
+    // Some historical erg results also have a placeholder strength set.
+    // Only a verified per-round value can split the saved total into rounds.
+    return <div key={i}><b>{name}</b> · {measure?.label||erg.total}
+     {measure&&measure.n<=1000&&<ul style={{listStyle:'none',paddingInlineStart:10,marginBlock:4}}>
+      {Array.from({length:measure.n},(_,j)=><li key={j}>Runde {j+1} · {measure.each}</li>)}
+     </ul>}</div>
+   }
    const sets=list(e.workout_sets||saved?.workout_sets).sort((a,b)=>a.set_number-b.set_number)
-   const lines=(list(e.sets).length?list(e.sets):sets).map(s=>join([metric(s.reps,'rep'),metric(s.load_kg,'kg'),metric(s.height_cm,'cm'),metric(s.rir,'RIR'),clock(s.time_seconds)||label(s.time_text)])).filter(Boolean)
-   return <div key={i}><b>{name||'Øving '+(i+1)}</b> {roundMeasure(e)?.label||join([metric(e.meters,'m'),metric(e.calories,'kcal'),clock(e.work_seconds)])}
+   const lines=(list(e.sets).length?list(e.sets):sets).map(s=>join([metric(s.reps,'rep'),e.implement_count===2&&metric(s.load_kg,'kg')?measurementLabel({implement_count:2},[Number(s.load_kg)]):metric(s.load_kg,'kg'),metric(s.height_cm,'cm'),metric(s.rir,'RIR'),clock(s.time_seconds)||label(s.time_text)])).filter(Boolean)
+   return <div key={i}><b>{name||'Øving '+(i+1)}</b> {measure?.label||join([metric(e.meters,'m'),metric(e.calories,'kcal'),clock(e.work_seconds)])}
     {lines.length>0&&<ol>{lines.map((s,n)=><li key={n}>{s}</li>)}</ol>}</div>
   })}
   {!parts.length&&!items.length&&<p>Ingen fleire øvingsresultat lagra.</p>}

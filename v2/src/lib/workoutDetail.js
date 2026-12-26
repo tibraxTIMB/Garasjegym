@@ -1,3 +1,4 @@
+import {roundMeasure,ergMeasure} from './roundSummary.js'
 import {measurementLabel} from './roundMeasurements.js'
 import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
@@ -95,7 +96,8 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
    const single=parts.length===1
    if(!exact&&!single)return []
    used.add(i);return [aligned?{...ex,row_value:snap[i].row_value??ex.row_value,row_unit:snap[i].row_unit??ex.row_unit,
-     calories:snap[i].calories,implement_count:snap[i].implement_count,per_round_value:snap[i].per_round_value,
+     calories:snap[i].calories??ex.calories,meters:snap[i].meters??ex.meters,work_seconds:snap[i].work_seconds??ex.work_seconds,
+     implement_count:snap[i].implement_count,per_round_value:snap[i].per_round_value,
      measurement_rounds:snap[i].measurement_rounds,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
   })
   const names=new Set([...part.items.map(i=>norm(i.exercise_name||i.name)),...rows.map(x=>norm(x.exercise_name))])
@@ -125,6 +127,8 @@ export function compactExerciseResult(row={}){
  const sets=(row.workout_sets||[]).filter(s=>s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete'))
  const actual=sets.filter(s=>measured(s.reps)&&Number(s.reps)>0)
  const weights=[...new Set(sets.filter(s=>measured(s.load_kg)).map(s=>Number(s.load_kg)))]
+ const erg=ergMeasure(row)
+ if(erg||roundMeasure(row))return {name,text:measurementLabel(row,erg?[]:weights),sets:null,reps:null,volume:null}
  if(actual.length){
   const groups=new Map()
   for(const s of actual){
@@ -143,6 +147,7 @@ export function compactExerciseResult(row={}){
 
 // Readback only. Never turn an unknown measurement into zero or infer a varying load.
 export function compactExerciseLoad(row={},derivedReps=null){
+ if(ergMeasure(row))return []
  const sets=(row.workout_sets||[]).filter(s=>s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete'))
  if(!sets.length)return []
  const outputs=[]
