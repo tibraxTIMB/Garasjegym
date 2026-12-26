@@ -1066,6 +1066,21 @@ with sync_playwright() as pw:
                     bench.wait_for()
                     assert assign.count()==0
                     check(page,"pt-workbench-return",w,h)
+                    nav=page.locator('.gg-pt-direct-nav')
+                    tile=nav.get_by_role("button",name="Eigne WOD-ar")
+                    for _ in range(2):
+                        expect(tile).to_have_count(1)
+                        expect(tile.locator('b')).to_have_text('1')
+                        nav.get_by_role("button",name="Resultat",exact=True).tap()
+                        for _refresh in range(3):
+                            page.locator('.ptlh').get_by_text('Oppdater',exact=True).tap()
+                            expect(page.locator('.gg-own-client')).to_have_count(0)
+                        tile.tap()
+                        expect(page.locator('.gg-own-client')).to_have_count(1)
+                        expect(page.locator('.gg-own-list article')).to_have_count(1)
+                        expect(page.locator('.gg-own-list')).to_contain_text('Eiga testøkt')
+                        expect(page.locator('.gg-own-list button')).to_have_count(0)
+                    check(page,"pt-own-wods",w,h)
                 if screen=="member-calendar":
                     calendar=page.get_by_role("region",name="Min timeplan")
                     calendar.wait_for()

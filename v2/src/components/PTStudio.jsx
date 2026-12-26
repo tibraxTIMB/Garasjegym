@@ -1,4 +1,4 @@
-import ClientWods from './PersonalWods.jsx'
+import ClientWods,{useClientWods} from './PersonalWods.jsx'
 import PTLogHistory from './PTLogHistory.jsx'
 import {coachAppointmentOverview,coachAppointmentLabel,readCoachAppointmentWindows} from '../lib/ptAppointmentFollowup.js'
 import {useVisibleRefresh} from '../lib/visibleRefresh.js'
@@ -17,7 +17,7 @@ import {PTWeekCalendar,PTScheduleDialog,PTMoveDialog,PTDirectMoveDialog} from '.
 import {dateSlot,planDate,planTime,slotDate,canMovePlan,resolvePlanSlot,selectPtSessionWod} from '../lib/ptSchedule.js'
 import {copyProgramWeekRows,nextCoachSession} from '../lib/programReuse.js'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, MessageSquareText, Plus, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
+import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Dumbbell, Flag, Folders, MessageSquareText, Plus, Target, UserRound, Users, Search, X, MoreVertical, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
 import Notifications from './Notifications.jsx'
 import PTManagement from './PTManagement.jsx'
@@ -193,6 +193,8 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
     return()=>{cancelled=true}
   },[authorizedClient,intakeScope,clientId,intakes])
  const rosterVerified=canManageClients&&verifiedRosterScope===rosterScope
+ const ownClientId=staff&&rosterVerified&&!officeMode?selectedMember?.id:null
+ const ownWods=useClientWods(ownClientId,tab==='eigne-wodar')
  const worklistCheckinsReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.checkins
  const worklistPlansReady=rosterVerified&&worklistReads?.scope===rosterScope&&worklistReads.plans
  const showCustomerQueue=rosterVerified&&tab==='oversikt'&&members.length>0
@@ -779,8 +781,9 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   {canManageClients&&selectedMember&&tab!=='administrasjon'&&<nav className="gg-pt-direct-nav" aria-label={'Oppfølging for '+selectedMember.display_name}>
    {[
     ['oversikt','Oversikt',UserRound],['plan','Treningsplan',ClipboardList],['wodar','Resultat',Dumbbell],['progresjon','Progresjon',Activity],['pt-timar','PT-timar',CalendarDays],['dialog','Meldingar',MessageSquareText],
-    ['mål','Mål',Target],['status','Status',CheckCircle2],['notat','Notat',ClipboardList],['kartlegging','Kartlegging',Search],['forespurnader','Førespurnader',Flag]
-   ].map(([id,label,Icon],index)=><button type="button" key={id} data-primary={index<6?'true':'false'} className={tab===id?'selected':''} aria-current={tab===id?'page':undefined} disabled={busy} onClick={()=>{setLocalAppointmentId(null);followupTab(id)}}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='status'&&pendingClientCheckin&&<i aria-label="Status ventar"/>}{id==='plan'&&reviewCount>0&&<i aria-label={reviewCount+' til vurdering'}/>}</button>)}
+    ['mål','Mål',Target],['status','Status',CheckCircle2],['notat','Notat',ClipboardList],['kartlegging','Kartlegging',Search],['forespurnader','Førespurnader',Flag],
+    ...(ownClientId?[['eigne-wodar','Eigne WOD-ar',Folders]]:[])
+   ].map(([id,label,Icon],index)=><button type="button" key={id} data-primary={index<6?'true':'false'} className={tab===id?'selected':''} aria-current={tab===id?'page':undefined} disabled={busy} onClick={()=>{setLocalAppointmentId(null);followupTab(id)}}><Icon size={18} aria-hidden="true"/><span>{label}</span>{id==='eigne-wodar'&&<b className="gg-own-count" aria-label={ownWods.count==null?'Talet er ikkje tilgjengeleg':ownWods.count+' økter'}>{ownWods.count??(ownWods.error?'!':'…')}</b>}{id==='status'&&pendingClientCheckin&&<i aria-label="Status ventar"/>}{id==='plan'&&reviewCount>0&&<i aria-label={reviewCount+' til vurdering'}/>}</button>)}
   </nav>}
   {canManageClients&&selectedMember&&tab==='meir'&&<section className="pt2-panel"><p>Vel ei oppgåve direkte i kundemenyen.</p><button type="button" className="secondary-button" onClick={()=>followupTab('oversikt')}>Til oversikt</button></section>}
 {!canManageClients&&(simpleMode? <><nav className="pt2-tabs pt2-member-primary-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['meldingar','Meldingar']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav><details className="pt2-member-extra"><summary>Fleire val</summary><nav className="pt2-tabs">{[['mål','Mine mål'],['status','Statussjekk']].map(([id,label])=><button key={id} className={tab===id?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav></details></> : <nav className="pt2-tabs">{[['tenester','Få hjelp frå PT'],['oversikt','Min PT'],['plan','Treningsplan'],['mål','Mine mål'],['status','Statussjekk'],['meldingar','Frå PT']].map(([id,label])=><button key={id} className={tab===id||(id==='tenester'&&tab==='forespurnader')?'selected':''} onClick={()=>setTab(id)}>{label}</button>)}</nav>)}
@@ -834,7 +837,7 @@ export default function PTStudio({ profile, dailyWod=null, coachMode=false, simp
   </div>
  </div>}
  {authorizedClient&&selectedMember&&tab==='progresjon'&&<SkillProgress key={'skill-'+clientId} memberId={clientId} actorId={profile.id} coach={canManageClients} onPlanPractice={activeProgram?openSkillPlan:undefined}/>}
- {staff&&rosterVerified&&selectedMember&&!officeMode&&tab==='wodar'&&<ClientWods key={clientId} member={selectedMember}/>}
+ {ownClientId&&tab==='eigne-wodar'&&<ClientWods key={'own-'+ownClientId} member={selectedMember} state={ownWods}/>}
  {staff&&rosterVerified&&selectedMember&&!officeMode&&tab==='wodar'&&<PTLogHistory key={rosterScope+clientId} id={clientId}/>}
  {canManageClients&&selectedMember&&tab==='wodar'&&<PTClientWods key={clientId} clientId={clientId} onRecordCalibration={onRecordCalibration} clientName={selectedMember.display_name} clientRank={selectedRank} mode="full" actorId={officeMode?null:profile.id} onPrepareSynchron={officeMode?null:onPrepareSynchron} onAssign={()=>openClientAssignment()} revisionToken={calendarRevision} canCancelAssignment={staff} onAssignmentsChanged={refreshCalendar} planSessions={clientProgramWods} wods={wods} initialReview={focusedPtReview} onReviewClosed={()=>setFocusedPtReview(null)}/>}
  {!canManageClients&&tab==='oversikt'&&<div className="pt2-grid">

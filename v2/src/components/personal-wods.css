@@ -1,5 +1,5 @@
 .gg-own-list{display:grid;gap:10px;min-width:0}
-.gg-own-client>summary,.gg-own-list summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}
+.gg-own-list summary{cursor:pointer;padding:12px 0;overflow-wrap:anywhere}
 .gg-own-list article{min-width:0;padding:0 14px 10px;border:1px solid #354659;border-radius:14px;background:#162434}
 .gg-own-list summary small{display:block;margin:4px 0 0 16px;color:#bbcad9}
 .gg-own-list article>div{display:flex;gap:8px}
@@ -10,3 +10,12 @@ html .gg-formwerk-home .gg-edel-front .gg-primary-training button.gg-build:nth-o
 }
 html .gg-formwerk-home .gg-edel-front .gg-primary-training button.gg-build svg{color:inherit;width:22px;height:22px}
 .gg-primary-training:empty{display:none!important}
+
+.pt2 .gg-pt-direct-nav .gg-own-count{
+ position:absolute;inset:2px 3px auto auto;display:grid;place-items:center;
+ min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:12px;
+ background:#ffb35c;color:#1a1510;font:700 10px/1 system-ui;font-variant-numeric:tabular-nums
+}
+.gg-own-client>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gg-own-client>header h3{min-width:0;overflow-wrap:anywhere}
+.gg-own-client>header button{min-height:44px;flex:none}

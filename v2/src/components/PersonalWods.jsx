@@ -22,18 +22,37 @@ export function PersonalList({rows,error,onEdit,onStart,disabled}){
  </article>)}</div>
 }
 
-export default function ClientWods({member}){
- const [result,set]=useState(null)
+// Fetch just the count until the coach opens this customer's list.
+export function useClientWods(owner,open){
+ const [result,setResult]=useState(null)
+ const [revision,refresh]=useState(0)
  useEffect(()=>{
+  if(!owner)return
   const controller=new AbortController()
-  personalWods(member.id).abortSignal(controller.signal).then(({data,error})=>{
-   if(!controller.signal.aborted)set({owner:member.id,rows:data||[],error})
-  })
+  async function load(){
+   try{
+    const query=open?personalWods(owner):ownedPersonal(supabase.from('wods').select('id',{count:'exact',head:true}),owner)
+    const {data,count,error}=await query.abortSignal(controller.signal)
+    if(error||(!Array.isArray(data)&&!Number.isInteger(count)))throw Error('Kunne ikkje henta eigne økter')
+    if(!controller.signal.aborted)setResult({owner,open,count:count??data.length,rows:data||[]})
+   }catch(error){
+    if(!controller.signal.aborted)setResult({owner,open,error})
+   }
+  }
+  load()
   return ()=>controller.abort()
- },[member.id])
- const current=result?.owner===member.id?result:null
- return <details className="engine-section gg-own-client">
-  <summary>Eigne WOD-ar · {member.display_name}{current&&!current.error?' ('+current.rows.length+')':''}</summary>
-  {current?<PersonalList {...current}/>:<p>Hentar økter …</p>}
- </details>
+ },[owner,open,revision])
+ const current=owner&&result?.owner===owner?result:null
+ return {count:current?.count,error:current?.error,rows:current?.open?current.rows:null,
+  reload:()=>{setResult(null);refresh(n=>n+1)}}
+}
+
+export default function ClientWods({member,state}){
+ return <section className="pt2-panel gg-own-client" aria-label="Eigne WOD-ar">
+  <header><h3>Eigne WOD-ar · {member.display_name}</h3>
+   <button className="text-button" type="button" onClick={state.reload}>Oppdater</button>
+  </header>
+  {state.error?<p role="alert">Fekk ikkje henta øktene. Trykk Oppdater for å prøva igjen.</p>:
+   state.rows?<PersonalList rows={state.rows}/>:<p>Hentar økter …</p>}
+ </section>
 }
