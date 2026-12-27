@@ -1,5 +1,5 @@
 import {useState,useRef} from 'react'
-import {Search,Star,History,Keyboard,X,Delete,Check} from 'lucide-react'
+import {Search,Star,Keyboard,X,Delete,Check} from 'lucide-react'
 import {PICKER_EQUIPMENT} from '../lib/exercisePicker.js'
 import './exercise-picker-compact.css'
 export default function CompactExerciseControls({query,onQuery,equipment='all',onEquipment,view='all',onView,filterOpen=false,onFilter,filterActive=false,children,inputRef,onReset}){
@@ -17,7 +17,7 @@ export default function CompactExerciseControls({query,onQuery,equipment='all',o
  {!keys&&<><div className="gg-ce-tabs" role="group" aria-label="Øvingsliste">
  <button type="button" aria-pressed={view==='all'} onClick={()=>{onView('all');closeFilters()}}>Alle</button>
  <button type="button" aria-label="Favorittar" title="Favorittar" aria-pressed={view==='favorites'} onClick={()=>{onView('favorites');closeFilters()}}><Star size={16}/></button>
- <button type="button" aria-label="Nyleg valde" title="Nyleg valde" aria-pressed={view==='recent'} onClick={()=>{onView('recent');closeFilters()}}><History size={16}/></button>
+ <button type="button" aria-label="Nyleg valde" title="Nyleg valde" aria-pressed={view==='recent'} onClick={()=>{onView('recent');closeFilters()}}>Nyleg valde</button>
  <button type="button" className="gg-ce-equipment-toggle" aria-expanded={equipmentOpen} aria-pressed={equipment!=='all'} onClick={()=>{if(filterOpen)onFilter?.();setEquipmentOpen(v=>!v)}}>{equipment==='all'?'Utstyr':activeEquipment} <span aria-hidden="true">⌄</span></button>
  {onFilter&&<button type="button" aria-label="Fleire filter" title="Fleire filter" aria-expanded={filterOpen} aria-pressed={filterActive} onClick={()=>{setEquipmentOpen(false);onFilter()}}>Filter</button>}
  {onReset&&(query||equipment!=='all'||view!=='all'||filterActive)&&<button type="button" aria-label="Nullstill alle filter og søk" title="Nullstill" onClick={()=>{closeKeys();closeFilters();onReset()}}><X size={16}/></button>}
