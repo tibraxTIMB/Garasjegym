@@ -18,7 +18,7 @@ export async function readHistory(db,id,signal){
  return rows
 }
 export async function readDetails(db,id,logId,signal){
- const {data,error}=await db.from('workout_logs').select('id,member_id,parts:result_data->block_primary_results,exercises:result_data->exercise_results,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,load_kg,height_cm,time_seconds,time_text))')
+ const {data,error}=await db.from('workout_logs').select('id,member_id,parts:result_data->block_primary_results,rounds:result_data->completed_rounds,extra:result_data->extra_reps,team:result_data->samspel->team_score,exercises:result_data->exercise_results,workout_exercises(exercise_name,sort_order,workout_sets(set_number,reps,load_kg,height_cm,time_seconds,time_text))')
  .eq('member_id',id).eq('id',logId).abortSignal(signal).single()
  if(signal.aborted||error||data?.member_id!==id||data?.id!==logId)throw Error('Ingen detaljar')
  return data

@@ -1,5 +1,5 @@
 import {timedRoundTarget,confirmedRounds,timedSnapshot} from '../lib/timedRounds.js'
-import {roundFields,farmer,applyMeasurements} from '../lib/roundMeasurements.js'
+import {roundFields,farmer,applyMeasurements,amrapCalories} from '../lib/roundMeasurements.js'
 import {sessionMetricsPatch} from '../lib/trainingActivity.js'
 import GroupCalorieBattle from './GroupCalorieBattle.jsx'
 import {battlePlan} from '../lib/groupCalorieBattle.js'
@@ -2139,13 +2139,15 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
   }
 
   function scoreMeasurements(){
+    const measurements=items.map(item=>measurementFields(item))
+    const extras=amrapCalories(format,scoreReps,items,measurements)
     return <section className="gg-flow-score-load" aria-label="Resultat per øving">
       <strong>Resultat per øving</strong>
-      <small>Kontroller førehandsutfylte tal før lagring. Ekstra reps blir førte separat.</small>
+      <small>Kontroller førehandsutfylte tal før lagring. {extras.some(Boolean)?'Kaloriar frå påbyrja runde er med i summen.':'Ekstra reps blir viste i poengsummen.'}</small>
       {resultGroupIndices.map(index=>{
         const item=items[index]
         if(item.is_rest)return null
-        const f=measurementFields(item),erg=isErgExercise(item),carry=farmer(item)
+        const f=measurements[index],extra=extras[index],erg=isErgExercise(item),carry=farmer(item)
         const set=item.sets?.[0]||{},kg=set.load_kg
         const repeated=f.simple&&!item.explicitTotal
         const field=(label,key,value,change)=><div style={{minWidth:0,flex:'1 1 95px'}}>
@@ -2174,7 +2176,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           </div>
           {carry&&<label><input type="checkbox" checked={f.paired} onChange={e=>updateExercise(item.key,{implementCount:e.target.checked?2:1})}/> To like vekter {f.paired&&entered(kg)&&<strong> · 2 × {kg} kg = {Number(kg)*2} kg</strong>}</label>}
           {erg&&<ErgRecordFields item={item} onChange={patch=>updateExercise(item.key,patch)}/>}
-          {f.count>0&&f.simple&&(erg?f.perRound&&entered(f.value):repeated&&entered(f.reps))&&<small>{f.count} × {erg?f.value:f.reps} = {Number((f.count*Number(erg?f.value:f.reps)).toFixed(6))} {erg?(f.unit==='cal'?'kcal':f.unit):'reps'} {!erg&&Number(kg)>0?' · '+Number((f.count*f.reps*kg).toFixed(4))+' kg volum':''}</small>}
+          {(f.count>0||extra>0)&&f.simple&&(erg?f.perRound&&entered(f.value):repeated&&entered(f.reps))&&<small>{f.count} × {erg?f.value:f.reps}{extra>0?' + '+extra:''} = {Number((f.count*Number(erg?f.value:f.reps)+extra).toFixed(6))} {erg?(f.unit==='cal'?'kcal':f.unit):'reps'} {!erg&&Number(kg)>0?' · '+Number((f.count*f.reps*kg).toFixed(4))+' kg volum':''}</small>}
           {item.sets?.length>1&&<small>{item.sets.length} sett · juster kvart sett i Detaljar</small>}
         </article>
       })}

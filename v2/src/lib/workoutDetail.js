@@ -1,5 +1,5 @@
 import {roundMeasure,ergMeasure} from './roundSummary.js'
-import {measurementLabel} from './roundMeasurements.js'
+import {measurementLabel,reportedAmrapRows} from './roundMeasurements.js'
 import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
 import {decodeAmrapMatrix,normalizeAmrapMatrix,amrapMatrixScore} from './amrapMatrix.js'
@@ -73,7 +73,7 @@ export function deathByConfirmedTotals(part,score,ladder){
  return [{name,reps}]
 }
 export function buildWorkoutReport(workout,partsFromSnapshot=[]){
- const data=workout.result_data||{},summary=Array.isArray(data.block_summary)?data.block_summary:[],primary=Array.isArray(data.block_primary_results)?data.block_primary_results:[],flow=Array.isArray(data.flow_completion)?data.flow_completion:[],complex=Array.isArray(data.complex_results)?data.complex_results:[],snap=Array.isArray(data.exercise_results)?data.exercise_results:[],exercises=workout.exercises||[]
+ const data=workout.result_data||{},summary=Array.isArray(data.block_summary)?data.block_summary:[],primary=Array.isArray(data.block_primary_results)?data.block_primary_results:[],flow=Array.isArray(data.flow_completion)?data.flow_completion:[],complex=Array.isArray(data.complex_results)?data.complex_results:[],snap=reportedAmrapRows(workout,data),exercises=workout.exercises||[]
  const saved=historicalPlan(workout)
  const parts=partsFromSnapshot.map(p=>({...p,items:p.items||[]}))
  for(const row of [...summary,...primary,...flow]){
@@ -98,7 +98,7 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
    used.add(i);return [aligned?{...ex,row_value:snap[i].row_value??ex.row_value,row_unit:snap[i].row_unit??ex.row_unit,
      calories:snap[i].calories??ex.calories,meters:snap[i].meters??ex.meters,work_seconds:snap[i].work_seconds??ex.work_seconds,
      implement_count:snap[i].implement_count,per_round_value:snap[i].per_round_value,
-     measurement_rounds:snap[i].measurement_rounds,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
+     measurement_rounds:snap[i].measurement_rounds,partial_round_value:snap[i].partial_round_value,workout_sets:recordedSetsWithStatus(ex,snap[i])}:ex]
   })
   const names=new Set([...part.items.map(i=>norm(i.exercise_name||i.name)),...rows.map(x=>norm(x.exercise_name))])
   const complexes=complex.filter((x,i)=>{const matches=x.block_id?x.block_id===part.id: names.has(norm(x.name))&&parts.filter(p=>p.items.some(y=>norm(y.exercise_name||y.name)===norm(x.name))).length===1;if(matches)usedComplex.add(i);return matches})

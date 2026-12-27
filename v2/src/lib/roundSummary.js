@@ -22,10 +22,12 @@ export function ergMeasure(row){
 export function roundMeasure(row){
  const n=Number(row.measurement_rounds),each=Number(row.per_round_value)
  const m=savedMeasure(row)
- if(!m||!Number.isSafeInteger(n)||n<2||!Number.isFinite(each)||each<=0||
-   Math.abs(n*each-m.value)>0.000001)return null
+ const extra=Number(row.partial_round_value??0)
+ if(!Number.isSafeInteger(extra)||extra<0||extra>each||(extra&&m?.unit!=='cal'))return null
+ if(!m||!Number.isSafeInteger(n)||n<(extra?1:2)||!Number.isFinite(each)||each<=0||
+   Math.abs(n*each+extra-m.value)>0.000001)return null
  const perRound=fmt(each)+m.suffix
- return {n,each:perRound,total:m.total,label:n+' × '+perRound+' · '+m.total+' totalt'}
+ return {n,each:perRound,total:m.total,...(extra?{extra:fmt(extra)+m.suffix}:{}),label:n+' × '+perRound+(extra?' + '+fmt(extra)+m.suffix:'')+' · '+m.total+' totalt'}
 }
 
 export function roundSummary(rows){
@@ -37,7 +39,7 @@ export function roundSummary(rows){
  rows.forEach((r,i)=>{
   const name=r.exercise_name||r.name||'Øving'
   const m=measured[i]
-  if(m){columns.push({name,values:Array(n).fill(m.each),total:m.total});return}
+  if(m){columns.push({name,values:Array(n).fill(m.each),total:m.total,...(m.extra?{extra:m.extra}:{})});return}
   if(ergMeasure(r))return
   const sets=r.sets?.length?r.sets:r.workout_sets
   if(!Array.isArray(sets)||sets.length!==n||Number(r.measurement_rounds)!==n||

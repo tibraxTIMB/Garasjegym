@@ -1,3 +1,4 @@
+import {correctedAmrapCalories} from '../lib/roundMeasurements.js'
 import RoundTable from './RoundTable.jsx'
 import {sessionMetricsPatch,sessionDuration,sessionRpe,durationLabel} from '../lib/trainingActivity.js'
 import {useModalKeyboardFocus} from '../lib/useModalKeyboardFocus.js'
@@ -368,6 +369,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       const complete=data.source==='handgelenk'?watchAfterEntryComplete(data,patch.result_data.block_summary,workout.format):patch.result_data.block_summary.every(b=>b.completed===true)
       if(Object.values(confirmedParts).some(Boolean)&&complete){patch.result_data.completed=true;patch.result_data.completion_status='completed'}
      }
+   }
+   if(workout.format==='AMRAP'&&editMode==='correction'&&!afterEntry&&!substitutions.length){
+    const original=patch.result_data||workout.result_data
+    const updated=correctedAmrapCalories(workout,original,patch)
+    if(updated!==original)patch.result_data=updated
    }
    for(const set of changedSets){
     const {data,error:saveError}=await supabase.from('workout_sets').update(set.values).eq('id',set.id).eq('workout_exercise_id',set.exerciseId).select('id').maybeSingle()
