@@ -26,33 +26,38 @@ def run(page,fmt,n,issues):
     page.goto(BASE+'/ui-audit.html?scenario=audit-admin&screen=builder-contract',wait_until='domcontentloaded')
     wizard=page.locator('.gg-format-wizard')
     wizard.wait_for(timeout=15000)
+    if not wizard.get_by_role('button',name=fmt,exact=True).count():
+        wizard.get_by_role('button',name='Fleire format',exact=True).click()
     wizard.get_by_role('button',name=fmt,exact=True).click()
     if fmt in ('Chipper','For Time'):
         page.get_by_role('button',name='Utan tidsgrense' if n%2==0 else 'Med tidsgrense',exact=True).click()
     if fmt=='AMRAP':
-        field=page.locator('.gg-studio-clock-field').filter(has=page.get_by_role('button',name='AMRAP-tid · endra tid',exact=True))
-        toggle=field.get_by_role('button',name='Still med klokke',exact=True)
+        field=page.locator('.gg-studio-clock-field').filter(has=page.get_by_role('spinbutton',name='AMRAP-tid (min)',exact=True))
+        toggle=field.get_by_role('button',name='Vis hurtigval',exact=True)
         if n==0:
             assert not field.locator('.gg-studio-clock-editor').count()
             assert field.bounding_box()['height']<=80, field.bounding_box()
             assert toggle.bounding_box()['width']>=43 and toggle.bounding_box()['height']>=43
         toggle.click()
-        duration=field.get_by_role('spinbutton',name='Eige tal (min)',exact=True)
+        duration=field.get_by_role('spinbutton',name='AMRAP-tid (min)',exact=True)
         if n==0:
             box=field.locator('.gg-studio-clock-editor').bounding_box()
             assert box['height']<=200,box
             assert not geometry(page,'.gg-studio-clock-editor .gg-compact-time-presets > button',44,44)
             assert not field.locator('.gg-studio-clock-face').count()
             duration.fill('120')
-            slider=field.get_by_role('slider',name='Finjuster',exact=True)
-            assert slider.get_attribute('max')==duration.get_attribute('max')
-            slider.press('Home')
+            assert field.get_by_role('spinbutton').count()==1
+            assert duration.input_value()=='120'
+            field.get_by_role('button',name='12',exact=True).click()
+            assert duration.input_value()=='12'
+            duration.fill('0')
+            duration.blur()
             assert duration.input_value()=='1'
-            assert slider.get_attribute('max')==duration.get_attribute('max')
-            slider.press('End')
+            duration.fill('999')
+            duration.blur()
             assert duration.input_value()==duration.get_attribute('max')
         duration.fill(str(5+n))
-        field.get_by_role('button',name='Ferdig med klokke',exact=True).click()
+        field.get_by_role('button',name='Skjul hurtigval',exact=True).click()
         if n==0:
             assert not field.locator('.gg-studio-clock-editor').count()
             assert field.bounding_box()['height']<=80
@@ -74,9 +79,11 @@ def run(page,fmt,n,issues):
     first.wait_for()
     issues.extend(geometry(page,'.wod-library-portal .wod-exercise-card',112,48))
     issues.extend(geometry(page,'.wod-library-portal .gg-picker-name',64,24))
-    first.click()
+    first.dblclick(delay=25)
+    assert picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).count()==1
     count=1 if fmt=='EMOM' else 2
     if count==2:
+        page.wait_for_timeout(700)
         picker.get_by_role('button',name='Legg til Air Squat på nytt. Vald 1 gonger.',exact=True).click()
     picker.get_by_role('button',name=f'Ferdig · {count} valde',exact=True).click()
     grid=page.get_by_role('region',name='Snøggdosering')

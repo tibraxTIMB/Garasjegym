@@ -489,6 +489,7 @@ with sync_playwright() as pw:
                     check(page,"card-dose",w,h)
                 if screen=="builder":
                     assert page.get_by_role("button",name="Samansett økt",exact=True).count()==0
+                    if not page.get_by_role("button",name="Chipper",exact=True).count(): page.get_by_role("button",name="Fleire format",exact=True).tap()
                     page.get_by_role("button",name="Chipper",exact=True).tap()
                     # The compact workspace replaces the redundant heading with
                     # the existing editable WOD name; verify its real behavior.
@@ -502,10 +503,10 @@ with sync_playwright() as pw:
                     name_field.fill("Audit · kompakt WOD")
                     name_field.press("Enter")
                     expect(name_field).to_have_value("Audit · kompakt WOD")
-                    page.get_by_role("button",name="Still med klokke",exact=True).tap()
+                    page.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                     page.get_by_role("button",name="15",exact=True).tap()
                     expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
-                    page.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
+                    page.get_by_role("button",name="Skjul hurtigval",exact=True).tap()
                     rail=page.get_by_role("navigation",name="Delar i WOD-en")
                     active_part=rail.get_by_role("button",name="Del A · Chipper",exact=True)
                     expect(active_part).to_be_visible()
@@ -727,11 +728,12 @@ with sync_playwright() as pw:
                         # The catalogue may contain similarly named records.
                         # Re-add the exact record already selected in this part.
                         # The has locator is relative to the card, not the picker region.
-                        picked_row=picker.locator(".wod-exercise-card.is-picked").filter(has=direct.get_by_role("button",name="Vel øving: Row",exact=True))
+                        picked_row=picker.locator(".wod-exercise-card.is-picked").filter(has=direct.get_by_role("button",name="Rediger Row",exact=True))
                         expect(picked_row).to_have_count(1)
                         add_row=picked_row.get_by_role("button",name="Legg til Row på nytt. Vald 1 gonger.",exact=True)
                         expect(add_row).to_be_visible()
                         check_builder_geometry(direct,"unified-edit-picker",w,h)
+                        direct.wait_for_timeout(700)
                         add_row.tap()
                         expect(picked_row.get_by_role("button",name="Legg til Row på nytt. Vald 2 gonger.",exact=True)).to_be_visible()
                         picker.locator(".wod-library-ok-top").tap()
@@ -748,6 +750,7 @@ with sync_playwright() as pw:
                     warm, warm_errors=open_page(context,"/ui-audit.html?scenario=audit-builder-warmup&screen=builder")
                     try:
                         assert warm.get_by_text("BENCHMARK COLLECTION",exact=True).count()==0
+                        if not warm.get_by_role("button",name="Chipper",exact=True).count(): warm.get_by_role("button",name="Fleire format",exact=True).tap()
                         warm.get_by_role("button",name="Chipper",exact=True).tap()
                         expect(warm.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
                         warm.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
@@ -762,10 +765,10 @@ with sync_playwright() as pw:
                         warm.get_by_role("button",name="Rediger del A",exact=True).tap()
                         settings=warm.get_by_role("dialog",name="Format og tid for øktdelen")
                         expect(settings.get_by_text("Format · Chipper",exact=True)).to_be_visible()
-                        settings.get_by_role("button",name="Still med klokke",exact=True).tap()
+                        settings.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                         settings.get_by_role("button",name="15",exact=True).tap()
                         expect(settings.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
-                        settings.get_by_role("button",name="Ferdig med klokke",exact=True).tap()
+                        settings.get_by_role("button",name="Skjul hurtigval",exact=True).tap()
                         settings.get_by_text("Gjennomføring, resultat og instruksjon",exact=True).tap()
                         collaboration=settings.get_by_role("combobox",name="Treningsform",exact=True)
                         expect(collaboration).to_have_value("solo")

@@ -332,3 +332,30 @@ html .gg-studio-v2 .gg-studio-time .wod-advanced-fields.gg-emom-compact{
 .gg-row-more[open]>summary,.gg-level-options[open]>summary{color:#ffbe72}
 .gg-part-chip [data-hold],.gg-focus-row-identity,.gg-direct-name,.gg-direct-part>header strong{touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .gg-part-commands button:focus-visible,.gg-row-more>summary:focus-visible{outline:2px solid #ffbe72;outline-offset:2px}
+
+/* Use the same logical order in the main and part pickers. */
+html body .gg-studio-v2 .gg-studio-setup .gg-studio-formats.gg-choice-grid{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important
+}
+html body .gg-studio-v2 .gg-studio-setup .gg-choice-grid>button[aria-pressed]{
+ display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;
+ gap:4px 6px!important;text-align:left!important;padding:10px!important;
+ border:1px solid #45576e!important;border-left:4px solid var(--kind)!important;
+ border-radius:12px!important;background:#19283c!important;color:#f6f8ff!important;
+ touch-action:manipulation;user-select:none;-webkit-touch-callout:none
+}
+html body .gg-studio-v2 .gg-studio-setup .gg-choice-grid>button[aria-pressed=true]{
+ background:#223449!important;box-shadow:inset 0 0 0 1px var(--kind)!important;border-color:var(--kind)!important
+}
+html body .gg-studio-v2 .gg-studio-setup .gg-choice-grid button strong{font-size:15px!important;overflow-wrap:anywhere!important;text-align:left}
+html body .gg-studio-v2 .gg-studio-setup .gg-choice-grid .gg-format-glyph{display:grid!important;color:var(--kind)}
+.gg-choice-grid button b,.gg-choice-grid button svg{color:var(--kind)!important}
+.gg-choice-grid button small{grid-column:1/-1;color:#c9d6e5;font-size:13px;line-height:1.25}
+.gg-kind-info{display:flex;align-items:center;gap:8px;color:#cedbec;font-size:14px;line-height:1.4}
+.gg-kind-info button{min-height:44px}
+html body .gg-studio-v2 .gg-studio-clock-row label input.gg-direct-time{font-size:23px!important;font-weight:700;padding:5px!important;border:1px solid #8194ad;border-radius:10px;background:#1c2c40;color:#fff}
+.gg-studio-v2 .gg-visible-category label,.gg-studio-v2 .gg-visible-category select{display:grid!important;width:100%;min-width:0;gap:5px}
+.gg-studio-v2 .gg-visible-category select{min-height:46px}
+.gg-studio-v2 .gg-choice-grid button:focus-visible,.gg-studio-v2 input.gg-direct-time:focus-visible{outline:3px solid #fff!important;outline-offset:2px}
+@media(min-width:850px){html body .gg-studio-v2 .gg-studio-setup .gg-studio-formats.gg-choice-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+html .wod-library-portal.gg-sixstep-library .wod-exercise-card.is-picked .wod-picked-count{display:block!important;white-space:normal;overflow-wrap:anywhere;line-height:1.35;height:auto}

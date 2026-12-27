@@ -5,7 +5,7 @@ import {supabase} from '../lib/supabase.js'
 import './personal-wods.css'
 
 export function personalWods(owner,options){
- return ownedPersonal(supabase.from('wods').select('id,name,format,duration_minutes,movements',options),owner)
+ return ownedPersonal(supabase.from('wods').select('id,name,format,duration_minutes,movements,category,kind:timer_settings->workout_schema->>library_category',options),owner)
   .order('updated_at',{ascending:false}).order('id',{ascending:false})
 }
 
@@ -33,11 +33,24 @@ async function readClientWods(owner,open,signal){
  return {count:total,rows}
 }
 
+const categories=new Map(Object.entries({standard:'Standard-WOD',main:'Standard-WOD',daily:'Standard-WOD',benchmark:'Benchmark',assessment:'Test',warmup:'Oppvarming',flow_prep:'Felles oppvarming',flow_build:'Teknikk',flow_recovery:'Nedtrapping',rehab:'Tilpassa',recovery:'Restitusjon',other:'Spesialøkt'}))
+function group(w){
+ const key=w.kind||(w.category==='warmup'?'warmup':'standard')
+ return categories.get(key)||key
+}
 export function PersonalList({rows,error,onEdit,onStart,disabled}){
+ const [filter,setFilter]=useState('')
  if(error)return <p role="alert">Kunne ikkje henta øktene. Prøv å opna sida på nytt.</p>
  if(!rows.length)return <p>Ingen eigne WOD-ar enno.</p>
- return <div className="gg-own-list">{rows.map(w=><article key={w.id}>
-  <details><summary><strong>{w.name}</strong><small>{w.format}{w.duration_minutes>0?' · '+w.duration_minutes+' min':''}</small></summary>
+ const choices=[...new Set(rows.map(group))].sort((a,b)=>a.localeCompare(b,'nn'))
+ const active=choices.includes(filter)?filter:''
+ return <div className="gg-own-list">
+  {choices.length>1&&<label>Kategori<select value={active} onChange={e=>setFilter(e.target.value)}>
+   <option value="">Alle kategoriar ({rows.length})</option>
+   {choices.map(c=><option key={c} value={c}>{c}</option>)}
+  </select></label>}
+  {rows.filter(w=>!active||group(w)===active).map(w=><article key={w.id}>
+  <details><summary><strong>{w.name}</strong><small>{group(w)} · {w.format}{w.duration_minutes>0?' · '+w.duration_minutes+' min':''}</small></summary>
    <p>{w.movements||'Ingen øvingar registrerte.'}</p>
   </details>
   {onStart&&<div>

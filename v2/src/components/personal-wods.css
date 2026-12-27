@@ -19,3 +19,6 @@ html .gg-formwerk-home .gg-edel-front .gg-primary-training button.gg-build svg{c
 .gg-own-client>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .gg-own-client>header h3{min-width:0;overflow-wrap:anywhere}
 .gg-own-client>header button{min-height:44px;flex:none}
+.gg-own-list>label{display:grid;gap:6px;min-width:0}
+.gg-own-list>label select{width:100%;min-height:46px;min-width:0}
+.gg-own-list article>div button:last-child:not(:only-child){border-color:#eaae68;color:#ffca8a}

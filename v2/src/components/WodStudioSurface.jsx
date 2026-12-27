@@ -4,16 +4,50 @@ import {Clock,ChevronDown,RefreshCw} from 'lucide-react'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
-// Presentation only: all changes go through the existing builder's controlled state.
-export function StudioFormatPicker({format,onFormat,formats,primary,renderIcon,label}){
+const popular=['AMRAP','For Time','EMOM','Stasjonssirkel']
+const types={
+ AMRAP:['#62e4c1','Fast tid','Gjer så mange rundar og ekstra repetisjonar du klarer innan tida går ut.'],
+ 'For Time':['#ffbd72','Fast mengd','Vel talet på rundar. Tida du brukar, er resultatet.'],
+ EMOM:['#89c8ff','Fast start','Start på nytt ved kvart intervall. Resten av intervallet er kvile.'],
+ Stasjonssirkel:['#d4afff','Byt stasjon','Vel arbeidstid, bytetid og rundar. Gå vidare når klokka gir signal.'],
+ Chipper:['#ffbd72','Éin gjennomgang','Fullfør ei øving før du går vidare.'],
+ Couplet:['#62e4c1','To øvingar','Veksla mellom to øvingar.'],
+ Triplet:['#62e4c1','Tre øvingar','Gjer tre øvingar i fast rekkjefølgje.'],
+ Ladder:['#62e4c1','Trapp','Endra repetisjonane for kvart trinn.'],
+ 'Death By':['#89c8ff','Aukande krav','Auk talet på repetisjonar til du ikkje rekk fleire innan intervallet.'],
+ Intervall:['#89c8ff','Arbeid og kvile','Veksla mellom arbeidstid og kviletid.'],
+ Tabata:['#89c8ff','Korte drag','Arbeid i 20 sekund og kvil i 10 sekund.'],
+ 'Row Intervals':['#89c8ff','Rodrag','Del roinga inn i drag med pause mellom.'],
+ Strength:['#ffbd72','Sett og reps','Planlegg sett, repetisjonar og belastning.'],
+ Superset:['#d4afff','Kopla sett','Gjer fleire øvingar etter kvarandre før du kviler.'],
+ Complex:['#d4afff','Sekvens','Kombiner fleire rørsler i éin sekvens.'],
+ 'Eigen økt':['#c6d3ea','Fritt oppsett','Vel sjølv korleis økta skal gjennomførast.']
+}
+export function StudioFormatPicker({format,onFormat,formats,renderIcon,label}){
  const [more,setMore]=useState(false)
- const common=primary.filter(f=>formats.includes(f)).slice(0,6)
+ const [help,setHelp]=useState('')
+ const hold=useHoldMenu()
+ const common=popular.filter(f=>formats.includes(f))
  const extra=formats.filter(f=>!common.includes(f))
- const options=more?formats:[...common,...formats.filter(f=>f===format&&!common.includes(f))]
+ const options=[...common,...extra.filter(f=>more||f===format)]
+ const info=help||format
  return <section className="gg-studio-setup" aria-label="Namn og format">
   <h3>Format</h3>
-  <div className="gg-sixstep-formats gg-studio-formats" role="group" aria-label="Vel format">{options.map(f=><button type="button" key={f} aria-pressed={format===f} onClick={()=>onFormat(f)}><span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span><strong>{label(f)}</strong></button>)}</div>
-  {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>setMore(v=>!v)}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
+  <div className="gg-sixstep-formats gg-studio-formats gg-choice-grid" role="group" aria-label="Vel format">{options.map(f=>{
+   const [color,caption,tip]=types[f]||['#c6d3ea','',label(f)]
+   return <button type="button" key={f} data-hold="" {...hold(()=>setHelp(f))} style={{'--kind':color}}
+    aria-label={label(f)} aria-pressed={format===f} aria-description={tip}
+    onKeyDown={e=>{if(e.key==='?'||e.key==='F1'){e.preventDefault();setHelp(f)}}}
+    onClick={()=>{setHelp('');if(format!==f)onFormat(f)}}>
+    <span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span>
+    <strong>{label(f)}</strong>{format===f&&<b aria-hidden="true">✓</b>}
+    {caption&&<small>{caption}</small>}
+   </button>
+  })}</div>
+  <div className="gg-kind-info" role="status">{types[info]?<span><b>{label(info)}</b> · {types[info][2]}</span>:<span>Hald inne eit format for å lesa meir.</span>}
+   {help&&<button type="button" onClick={()=>setHelp('')}>Lukk</button>}
+  </div>
+  {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>{setHelp('');setMore(v=>!v)}}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
  </section>
 }
 export function StudioNameField({name,onName,onSuggest,form}){
@@ -25,12 +59,14 @@ export function StudioClockField({label,value,onChange,unit='min',maximum=600,in
  const choose=n=>onChange(String(n))
  return <div className="gg-compact-time gg-studio-clock-field">
   <div className="gg-studio-clock-row">
-   <div className="gg-lean-time-value"><span>{label} ({unit})</span><button type="button" aria-label={label+' · endra tid'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{value||'–'}</button></div>
-   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Ferdig med klokke':'Still med klokke'} title={open?'Lukk klokke':'Still med klokke'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
+   <label><span>{label} ({unit})</span><input className="gg-direct-time" type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value}
+    onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value)}
+    onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}
+    onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
+   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Skjul hurtigval':'Vis hurtigval'} title={open?'Skjul hurtigval':'Vis hurtigval'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
   </div>
   {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
    <div className="gg-compact-time-presets" role="group" aria-label={'Hurtigval i '+unit}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>
-   <FloatingLabelInput className="gg-studio-clock-number" label={'Eige tal ('+unit+')'} type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value} onChange={e=>onChange(e.target.value)} onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/>
   </div>}
  </div>
 }
