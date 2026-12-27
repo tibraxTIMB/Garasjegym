@@ -23,10 +23,11 @@ const types={
  Complex:['#d4afff','Sekvens','Kombiner fleire rørsler i éin sekvens.'],
  'Eigen økt':['#c6d3ea','Fritt oppsett','Vel sjølv korleis økta skal gjennomførast.']
 }
-export function StudioFormatPicker({format,onFormat,formats,renderIcon,label}){
+export function StudioFormatPicker({format,onFormat:selectFormat,formats,renderIcon,label}){
  const [more,setMore]=useState(false)
  const [help,setHelp]=useState('')
  const hold=useHoldMenu()
+ function onFormat(f){setHelp('');if(format!==f)selectFormat(f)}
  const common=popular.filter(f=>formats.includes(f))
  const extra=formats.filter(f=>!common.includes(f))
  const options=[...common,...extra.filter(f=>more||f===format)]
@@ -38,7 +39,7 @@ export function StudioFormatPicker({format,onFormat,formats,renderIcon,label}){
    return <button type="button" key={f} data-hold="" {...hold(()=>setHelp(f))} style={{'--kind':color}}
     aria-label={label(f)} aria-pressed={format===f} aria-description={tip}
     onKeyDown={e=>{if(e.key==='?'||e.key==='F1'){e.preventDefault();setHelp(f)}}}
-    onClick={()=>{setHelp('');if(format!==f)onFormat(f)}}>
+    onClick={()=>onFormat(f)}>
     <span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span>
     <strong>{label(f)}</strong>{format===f&&<b aria-hidden="true">✓</b>}
     {caption&&<small>{caption}</small>}
