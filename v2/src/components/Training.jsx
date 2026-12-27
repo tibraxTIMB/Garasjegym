@@ -1256,7 +1256,7 @@ function CompositeTimer({doseVariant='common',schema,exerciseList=[],previousLog
  </section>
 }
 
-export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, linkedResult = false, classStartedAt = null, launchRetrospective = false, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, customerNavigation=false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard }) {
+export default function Training({ doseVariant='common', memberId = '', launchWodId = null, launchPTAppointmentId = null, linkedResult = false, classStartedAt = null, launchRetrospective = false, launchClassSessionId = null, launchClassResult = false, launchAssignmentId = null, launchProgramSessionId = null, launchProgramSessionTitle = '', onLaunchConsumed, onTimerSnapshot, onBackground, onOpenWodLibrary = () => {}, onOpenTrainingPlan = () => {}, onOpenSchedule = () => {}, onOpenDailyWod = () => {}, onOpenHistory = () => {}, onOpenPR = () => {}, visible = true, simpleMode = false, customerNavigation=false, quickStart = false, onQuickStartConsumed, quickManualEntry = false, onQuickManualEntryConsumed, skillLaunch=null, onSkillLaunchConsumed, onSaved, onDiscard, onVictoryClosed }) {
   const savedDraft = useRef(restoreWorkoutDraft(memberId)).current
   const [offlineLibrary]=useState(()=>readOfflineLibrary(memberId))
   const [offline,setOffline]=useState(()=>isOffline())
@@ -2464,7 +2464,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     {error && !finishOpen && <div className="auth-error" role="alert">{error}</div>}
     {notice && <div className="auth-message" role="status"><CheckCircle2 size={16}/> {notice}</div>}
     <FlowConfirmDialog dialog={flowConfirm.dialog} onClose={flowConfirm.finish}/>
-    {victoryOverlay.length>0&&<PRVictoryOverlay victories={victoryOverlay} onClose={()=>setVictoryOverlay([])}/>}
+    {victoryOverlay.length>0&&<PRVictoryOverlay victories={victoryOverlay} onClose={()=>{setVictoryOverlay([]);onVictoryClosed?.()}}/>}
     {victoryNotice.length>0&&<div className="gg-pr-victory-notice" role="status"><Trophy size={22}/><div><strong>Ny personleg rekord · The Big Seven</strong>{victoryNotice.map(p=><small key={p.name}>{p.label}: {p.previous_kg} → {p.load_kg} kg</small>)}</div><button type="button" aria-label="Lukk rekordmelding" onClick={()=>setVictoryNotice([])}><X size={18}/></button></div>}
     {mode === 'active' ? <form className="engine-form gg-training-session" onSubmit={saveWorkout} noValidate={finishOpen}>
       <div className="training-heading"><div><div className="section-kicker">{manualEntry?'RESULTAT · ETTERREGISTRERING':'TRENING · AKTIV ØKT'}</div><h3>{source?.name||title||'Fri trening'}</h3></div><button type="button" className="workout-return-types" disabled={saving} onClick={manualEntry?cancelManualEntry:returnToWorkoutTypes}>{manualEntry?'Avbryt':'← Vel økttype'}</button></div>
