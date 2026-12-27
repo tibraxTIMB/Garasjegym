@@ -1,3 +1,4 @@
+import RankCrest from './RankCrest.jsx'
 import {personalWods,PersonalList} from './PersonalWods.jsx'
 import LifePerformance from './LifePerformance.jsx'
 import {lazy,Suspense,cloneElement,isValidElement,useEffect,useState} from 'react'
@@ -5,7 +6,7 @@ import {supabase} from '../lib/supabase.js'
 import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import ImpulsButton from './ImpulsButton.jsx'
-import {Settings,Library,Shield,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,SquarePen,Play,Folders} from 'lucide-react'
+import {Settings,Library,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,SquarePen,Play,Folders} from 'lucide-react'
 import './customer-journey.css'
 import './formwerk-home.css'
 import './formwerk-reference-dashboard.css'
@@ -154,10 +155,7 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
    {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
     <div className="gg-home-identity-name"><h1>{name}</h1><time>{dateLabel}</time></div>
     {rank?.title&&<div className="gg-home-identity-badge gg-rank-insignia-card" data-gold={rank.gold} data-stars={rank.stars} aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}>
-     <div className="gg-rank-medal" aria-hidden="true">
-      <div className="gg-rank-shield"><Shield size={36} aria-hidden="true"/><b>{rank.level}</b></div>
-      <span className="gg-rank-stars">{[0,1,2].map(i=><span key={i} data-filled={i<rank.stars}>{i<rank.stars?'★':'☆'}</span>)}</span>
-     </div>
+     <RankCrest rank={rank}/>
      <div className="gg-rank-medal-copy">
       <strong>{rank.title}</strong>
       <small className="gg-rank-service">{sessionCount(rankData.count)}</small>
