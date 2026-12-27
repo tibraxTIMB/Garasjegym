@@ -899,9 +899,11 @@ with sync_playwright() as pw:
                         expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del B · "))
                         warm.get_by_role("button",name="Legg til øving",exact=True).tap()
                         assert "Del B" in picker.locator(".gg-picker-part-context").inner_text()
-                        picker.locator(".gg-picker-name").first.tap()
+                        # Two quick taps select once. Only the explicit + adds a copy.
+                        picker.locator(".gg-picker-name").first.dblclick(delay=25)
                         assert "1 valde" in picker.locator(".wod-library-ok-top").inner_text()
-                        picker.locator(".gg-picker-name").first.tap()
+                        warm.wait_for_timeout(700)
+                        picker.locator(".wod-exercise-card.is-picked .wod-add-button").first.tap()
                         assert "2 valde" in picker.locator(".wod-library-ok-top").inner_text()
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==2

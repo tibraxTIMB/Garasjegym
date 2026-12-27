@@ -67,3 +67,14 @@
 .gg-cb .control-prep strong,.gg-cb[data-gg-battle=prepare] .gg-cb-clock strong{font-size:min(38vw,40dvh);color:#ffb25d}
 @media(max-width:460px),(min-width:760px) and (max-width:1060px){.gg-cb.gg-cb--live .gg-cb-floor>.gg-cb-floor-grid{grid-template-columns:minmax(0,1fr)}}
 @media(orientation:landscape) and (max-height:500px){.gg-cb.gg-cb--live .gg-cb-clock strong{font-size:min(9vw,12dvh)}}
+
+/* Short phones: keep both team controls and the timer on screen. */
+@media (orientation:portrait) and (max-height:640px) {
+ .gg-cb.gg-cb--live .gg-cb-floor>.gg-cb-floor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
+ .gg-cb.gg-cb--live .gg-cb-floor-grid>div{gap:4px;font-size:13px;line-height:1.15}
+ .gg-cb.gg-cb--live .gg-cb-clock{gap:1px}
+ .gg-cb.gg-cb--live .gg-cb-clock strong{font-size:42px}
+ .gg-cb.gg-cb--live .gg-cb-live,.gg-cb.gg-cb--live .gg-cb-team,.gg-cb.gg-cb--live .gg-cb-floor{gap:3px}
+ .gg-cb.gg-cb--live .gg-cb-team,.gg-cb.gg-cb--live .gg-cb-floor{padding:5px}
+ .gg-cb.gg-cb--live .gg-cb-status{margin:0;padding:3px 6px}
+}
