@@ -905,6 +905,10 @@ with sync_playwright() as pw:
                         warm.wait_for_timeout(700)
                         picker.locator(".wod-exercise-card.is-picked .wod-add-button").first.tap()
                         assert "2 valde" in picker.locator(".wod-library-ok-top").inner_text()
+                        picker.locator(".gg-pick-count button").tap()
+                        expect(picker.locator(".wod-library-ok-top")).to_contain_text("1 valde")
+                        picker.get_by_role("button",name="Angra siste val",exact=True).tap()
+                        expect(picker.locator(".wod-library-ok-top")).to_contain_text("2 valde")
                         picker.locator(".wod-library-ok-top").tap()
                         assert warm.locator(".gg-compact-dose-row").count()==2
                         row=warm.locator(".gg-compact-dose-row").last

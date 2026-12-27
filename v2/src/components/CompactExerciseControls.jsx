@@ -1,5 +1,5 @@
 import {useState,useRef} from 'react'
-import {Search,Star,History,Keyboard,SlidersHorizontal,X,Delete,Check} from 'lucide-react'
+import {Search,Star,History,Keyboard,X,Delete,Check} from 'lucide-react'
 import {PICKER_EQUIPMENT} from '../lib/exercisePicker.js'
 import './exercise-picker-compact.css'
 export default function CompactExerciseControls({query,onQuery,equipment='all',onEquipment,view='all',onView,filterOpen=false,onFilter,filterActive=false,children,inputRef,onReset}){
@@ -19,7 +19,7 @@ export default function CompactExerciseControls({query,onQuery,equipment='all',o
  <button type="button" aria-label="Favorittar" title="Favorittar" aria-pressed={view==='favorites'} onClick={()=>{onView('favorites');closeFilters()}}><Star size={16}/></button>
  <button type="button" aria-label="Nyleg valde" title="Nyleg valde" aria-pressed={view==='recent'} onClick={()=>{onView('recent');closeFilters()}}><History size={16}/></button>
  <button type="button" className="gg-ce-equipment-toggle" aria-expanded={equipmentOpen} aria-pressed={equipment!=='all'} onClick={()=>{if(filterOpen)onFilter?.();setEquipmentOpen(v=>!v)}}>{equipment==='all'?'Utstyr':activeEquipment} <span aria-hidden="true">⌄</span></button>
- {onFilter&&<button type="button" aria-label="Fleire filter" title="Fleire filter" aria-expanded={filterOpen} aria-pressed={filterActive} onClick={()=>{setEquipmentOpen(false);onFilter()}}><SlidersHorizontal size={16}/></button>}
+ {onFilter&&<button type="button" aria-label="Fleire filter" title="Fleire filter" aria-expanded={filterOpen} aria-pressed={filterActive} onClick={()=>{setEquipmentOpen(false);onFilter()}}>Filter</button>}
  {onReset&&(query||equipment!=='all'||view!=='all'||filterActive)&&<button type="button" aria-label="Nullstill alle filter og søk" title="Nullstill" onClick={()=>{closeKeys();closeFilters();onReset()}}><X size={16}/></button>}
  </div>
  {equipmentOpen&&<div className="gg-ce-equipment-panel"><div className="gg-ce-equipment" role="group" aria-label="Vel utstyr">{PICKER_EQUIPMENT.map(([id,label])=><button key={id} type="button" aria-pressed={equipment===id} onClick={()=>{onEquipment(id===equipment?'all':id);setEquipmentOpen(false);closeKeys()}}>{label}</button>)}</div></div>}
