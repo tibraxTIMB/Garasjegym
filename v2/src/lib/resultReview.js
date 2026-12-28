@@ -1,8 +1,9 @@
+import {workingImplementCount} from './roundMeasurements.js'
 import {complexResultSummary} from './wodComplexes.js'
 import {isErgExercise} from './exerciseMeasurements.js'
 import {exerciseRecordType} from './prMetrics.js'
 const filled=v=>v!==null&&v!==undefined&&String(v).trim()!==''
-export function exerciseResultReview(item,reviewed=false,confirmedPlanned=false,flowStatus=''){
+export function exerciseResultReview(item,reviewed=false,confirmedPlanned=false,flowStatus='',level='rx'){
  if(item.is_rest)return {status:'rest',label:'Pause',summary:'Ingen registrering nødvendig'}
  if(['done','partial','skipped'].includes(flowStatus))return {status:'completion',label:flowStatus==='done'?'Utført':flowStatus==='partial'?'Delvis utført':'Ikkje utført',summary:'Gjennomføring registrert utan måleresultat'}
  const completionSets=(item.sets||[]).filter(s=>s.flow_status==='done').length
@@ -10,7 +11,7 @@ export function exerciseResultReview(item,reviewed=false,confirmedPlanned=false,
   const remaining=item.sets.filter(s=>s.flow_status!=='done')
   const text=completionSets+' sett berre utført'
   if(!remaining.length)return {status:'completion',label:'Utført',summary:text}
-  const result=exerciseResultReview({...item,sets:remaining},reviewed,confirmedPlanned)
+  const result=exerciseResultReview({...item,sets:remaining},reviewed,confirmedPlanned,flowStatus,level)
   return {...result,status:result.status==='missing'?'partial':result.status,label:result.status==='missing'?'Delvis registrert':result.label,summary:text+' · '+result.summary}
  }
  if(item.is_complex&&item.complex_family==='custom'){
@@ -20,8 +21,9 @@ export function exerciseResultReview(item,reviewed=false,confirmedPlanned=false,
  }
  if(isErgExercise(item))return filled(item.rowValue)?{status:'recorded',label:'Registrert',summary:item.rowValue+' '+(item.rowUnit||'m')}:{status:'missing',label:'Ikkje registrert',summary:'Resultat manglar'}
  const sets=item.sets||[],hold=exerciseRecordType(item.exercise_name,sets)==='hold'
+ const paired=workingImplementCount(item,level)===2
  const rows=sets.map(s=>{
-  const values=[!hold&&filled(s.reps)?s.reps+' reps':'',item.uses_load&&filled(s.load_kg)?s.load_kg+' kg':'',item.uses_height&&filled(s.height_cm)?s.height_cm+' cm':'',hold&&filled(s.time_seconds)?s.time_seconds+' sek':''].filter(Boolean)
+  const values=[!hold&&filled(s.reps)?s.reps+' reps':'',item.uses_load&&filled(s.load_kg)?(paired?'2×'+String(s.load_kg).replace('.',','):s.load_kg)+' kg':'',item.uses_height&&filled(s.height_cm)?s.height_cm+' cm':'',hold&&filled(s.time_seconds)?s.time_seconds+' sek':''].filter(Boolean)
   const complete=hold?filled(s.time_seconds):filled(s.reps)&&(!item.uses_load||filled(s.load_kg))&&(!item.uses_height||filled(s.height_cm))
   return {values,complete}
  })

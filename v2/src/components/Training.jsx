@@ -1,5 +1,5 @@
 import {timedRoundTarget,confirmedRounds,timedSnapshot} from '../lib/timedRounds.js'
-import {roundFields,farmer,applyMeasurements,amrapCalories} from '../lib/roundMeasurements.js'
+import {roundFields,farmer,workingImplementCount,applyMeasurements,amrapCalories} from '../lib/roundMeasurements.js'
 import {sessionMetricsPatch} from '../lib/trainingActivity.js'
 import GroupCalorieBattle from './GroupCalorieBattle.jsx'
 import {battlePlan} from '../lib/groupCalorieBattle.js'
@@ -23,7 +23,7 @@ import {youGoIGoConfig} from '../lib/samspel.js'
 import {warmupRuntimePlan,warmupManualSnapshot} from '../lib/warmupRuntime.js'
 import {appendSessionWarmup} from '../lib/sessionWarmupEdit.js'
 import {choosePrepAlternative} from '../lib/prepAlternatives.js'
-import {doseProfile,prescribedKgLabel,BOX_HEIGHT_PRESETS,prescribedHeightLabel} from '../lib/doseProfile.js'
+import {doseProfile,prescribedKg,prescribedKgLabel,BOX_HEIGHT_PRESETS,prescribedHeightLabel} from '../lib/doseProfile.js'
 import {compositePartLabel,skipZuendung,mergeCompositeSnapshot} from '../lib/zuendung.js'
 import WarmupGuide from './WarmupGuide.jsx'
 import SessionComposer from './SessionComposer.jsx'
@@ -93,7 +93,7 @@ const RESULT_UNITS = [{value:'m',label:'Meter (m)'},{value:'km',label:'Kilometer
 const emptyExercise = () => ({ key: crypto.randomUUID(), exercise_id: '', exercise_name: '', uses_height: false, uses_load: true, equipment:'', rowValue:'', rowUnit:'m', workSeconds:'', sets: [{ reps: '', load_kg: '', time_text: '', time_seconds: '', height_cm: '' }] })
 const pad = (n) => String(n).padStart(2, '0')
 const clock = (seconds) => `${pad(Math.floor(Math.max(0, seconds) / 60))}:${pad(Math.max(0, seconds) % 60)}`
-const doseLabel=(item,level='rx',variant='common')=>{const d=item?.levels?.[level]||(level==='intermediate'?item?.levels?.rx:null)||{};const parts=[];if(d.sets)parts.push(d.sets+' sett');if(d.reps)parts.push(d.reps+' reps');const height=prescribedHeightLabel(d,variant);if(height)parts.push(height);if(d.durationSeconds)parts.push(d.durationSeconds+' sek');if(d.distanceMeters)parts.push(d.distanceMeters+' m');if(d.calories)parts.push(d.calories+' cal');if(d.loadMode==='kg'){const kg=prescribedKgLabel(d,variant);if(kg)parts.push(kg)}else if(d.loadMode==='percent'&&d.percent1rm)parts.push(d.percent1rm+' % 1RM');else if(d.loadMode==='rir'&&(d.rirRange||d.rir!==''))parts.push('RIR '+(d.rirRange||d.rir));else if(d.loadMode==='bodyweight')parts.push('Kroppsvekt');if(d.tempo)parts.push('Tempo '+d.tempo);if(d.variant)parts.push('Variant: '+d.variant);if(d.instruction)parts.push(d.instruction);return parts.join(' · ')||''};
+const doseLabel=(item,level='rx',variant='common')=>{const levels=item?.prescription_levels||item?.levels;const d=levels?.[level]||(level==='intermediate'?levels?.rx:null)||{};const parts=[];if(d.sets)parts.push(d.sets+' sett');if(d.reps)parts.push(d.reps+' reps');const height=prescribedHeightLabel(d,variant);if(height)parts.push(height);if(d.durationSeconds)parts.push(d.durationSeconds+' sek');if(d.distanceMeters)parts.push(d.distanceMeters+' m');if(d.calories)parts.push(d.calories+' cal');if(d.loadMode==='kg'){const kg=prescribedKgLabel(d,variant,item);if(kg)parts.push(kg)}else if(d.loadMode==='percent'&&d.percent1rm)parts.push(d.percent1rm+' % 1RM');else if(d.loadMode==='rir'&&(d.rirRange||d.rir!==''))parts.push('RIR '+(d.rirRange||d.rir));else if(d.loadMode==='bodyweight')parts.push('Kroppsvekt');if(d.tempo)parts.push('Tempo '+d.tempo);if(d.variant)parts.push('Variant: '+d.variant);if(d.instruction)parts.push(d.instruction);return parts.join(' · ')||''};
 const wodRowUnit=(item,level='rx')=>{
   const prescribed=item?.levels?.[level]||item?.levels?.rx||{}
   if(prescribed.calories!=null&&prescribed.calories!=='')return 'cal'
@@ -724,7 +724,7 @@ export function Timer({ instructionSchema, personalYgig=false, personalSynkron=f
       savedLevel?.durationSeconds ? `${savedLevel.durationSeconds} sek` : '',
       savedLevel?.distanceMeters ? `${savedLevel.distanceMeters} m` : '',
       savedLevel?.calories ? `${savedLevel.calories} cal` : '',
-      savedLevel?.loadMode==='kg'? prescribedKgLabel(savedLevel,pairedSlot?'common':doseVariant):'',
+      savedLevel?.loadMode==='kg'? prescribedKgLabel(savedLevel,pairedSlot?'common':doseVariant,item):'',
       savedLevel?.loadMode==='bodyweight'?'Kroppsvekt':'',
       savedLevel?.loadMode==='percent'&&savedLevel.percent1rm?savedLevel.percent1rm+' % 1RM':'',
       savedLevel?.loadMode==='rir'&&String(savedLevel.rirRange||(savedLevel.rir??'')).trim()?'RIR '+(savedLevel.rirRange||savedLevel.rir):'',
@@ -741,7 +741,7 @@ export function Timer({ instructionSchema, personalYgig=false, personalSynkron=f
       steps:Array.isArray(item.complex_steps)?item.complex_steps:[],
     }
   })
-  const matrixPanel=matrixCurrent&&<section className="gg-current-doses" aria-label="Aktuell AMRAP-runde"><strong>RUNDE {matrixCurrent.number}</strong>{matrixCurrent.items.map(x=><div key={x.key}><strong>{x.name}</strong><small>{[x.reps+' reps',x.dose.loadMode==='kg'?prescribedKgLabel(x.dose,doseVariant):'',prescribedHeightLabel(x.dose,doseVariant),x.dose.loadMode==='percent'&&x.dose.percent1rm?x.dose.percent1rm+' % 1RM':'',x.dose.loadMode==='rir'&&String(x.dose.rirRange??x.dose.rir??'').trim()?'RIR '+(x.dose.rirRange||x.dose.rir):'',x.dose.tempo,x.dose.instruction].filter(Boolean).join(' · ')}</small></div>)}<small>Neste: {matrixRuntime.next.items.map(x=>x.reps+' '+x.name).join(' · ')}</small></section>
+  const matrixPanel=matrixCurrent&&<section className="gg-current-doses" aria-label="Aktuell AMRAP-runde"><strong>RUNDE {matrixCurrent.number}</strong>{matrixCurrent.items.map(x=><div key={x.key}><strong>{x.name}</strong><small>{[x.reps+' reps',x.dose.loadMode==='kg'?prescribedKgLabel(x.dose,doseVariant,schema.items.find((item,i)=>(item.key||'matrix-row-'+i)===x.key)):'',prescribedHeightLabel(x.dose,doseVariant),x.dose.loadMode==='percent'&&x.dose.percent1rm?x.dose.percent1rm+' % 1RM':'',x.dose.loadMode==='rir'&&String(x.dose.rirRange??x.dose.rir??'').trim()?'RIR '+(x.dose.rirRange||x.dose.rir):'',x.dose.tempo,x.dose.instruction].filter(Boolean).join(' · ')}</small></div>)}<small>Neste: {matrixRuntime.next.items.map(x=>x.reps+' '+x.name).join(' · ')}</small></section>
   const canSkipWarmup=Boolean(onSkipWarmup)&&!hasStarted&&!running&&elapsed===0&&countdownDeadline===null&&!laps.length
   const activeStageRows=guidedReps?[stageRows[guided.current?.index]].filter(Boolean):guidedChipper?[stageRows.find(row=>row.name===currentTarget?.exercise_name)].filter(Boolean):pairedSlot?[stageRows[pairedSlot.exerciseIndex]].filter(Boolean):samspelDouble(samspel)?stageRows:isEMOM?emomExerciseIndices(exerciseList,currentEmomRound).map(i=>stageRows[i]).filter(Boolean):isStationCircuit?[stageRows[visibleStationIndex]].filter(Boolean):isTimedInterval?[stageRows[intervalExerciseIndex]].filter(Boolean):roundSequence.length?stageRows:[stageRows.find(row=>row.name===stageExerciseName)].filter(Boolean)
   const pairedDoseSetup=pairedEmom&&onPairedLevelChange&&!hasStarted&&countdownDeadline===null&&<div className="gg-paired-dose-setup" aria-label="Doseringsval før start">{[1,2].map(slot=><div key={slot}><strong>P{slot}</strong><div className="gg-flow-level-buttons" role="group" aria-label={'Startdosering P'+slot}>{ACTIVE_WOD_LEVELS.map(level=><button type="button" key={level.id} aria-pressed={(pairedLevels[slot]?.level||prescriptionLevel)===level.id} className={(pairedLevels[slot]?.level||prescriptionLevel)===level.id?'selected':''} onClick={()=>onPairedLevelChange(slot,level.id)}>{level.label}</button>)}</div></div>)}</div>
@@ -1454,7 +1454,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const reached=!timerSnapshot.session_ended_early||!(timerSnapshot.block_summary||[]).some(b=>b.id===item.block_id&&b.index>timerSnapshot.active_block_index)
       const group=flowItemGroup(item,flowSchema,format)
       const eligible=source&&!personalFreeSplit&&!manualEntry&&reached&&group.reporting!=='done'&&!flowBlockForItem(item,flowSchema,format).samspel
-      return {...(eligible?suggestResultWeight(updated,level,resultDoseChoice,{workingWeight:group.reporting==='score',includeHeight:false}):updated),prescription_label:doseLabel({levels:item.prescription_levels},level,resultDoseChoice)}
+      return {...(eligible?suggestResultWeight(updated,level,resultDoseChoice,{workingWeight:group.reporting==='score',includeHeight:false}):updated),prescription_label:doseLabel(item,level,resultDoseChoice)}
     }))
   }
   function chooseReviewProfile(choice){
@@ -1464,7 +1464,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const reached=!timerSnapshot.session_ended_early||!(timerSnapshot.block_summary||[]).some(b=>b.id===item.block_id&&b.index>timerSnapshot.active_block_index)
       if(!reached)return item
       const updated=refreshResultPlan(item,wodLevel,choice)
-      return {...suggestResultWeight(updated,wodLevel,choice,{workingWeight:flowItemGroup(item,flowSchema,format).reporting==='score',includeHeight:false}),prescription_label:doseLabel({levels:item.prescription_levels},wodLevel,choice)}
+      return {...suggestResultWeight(updated,wodLevel,choice,{workingWeight:flowItemGroup(item,flowSchema,format).reporting==='score',includeHeight:false}),prescription_label:doseLabel(item,wodLevel,choice)}
     }))
   }
   function planCount(item){
@@ -1509,7 +1509,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
     setItems(rows=>rows.map(row=>{if(row.key!==item.key)return row;const plannedCount=Number.isFinite(count)?count:Math.max(1,row.sets.length);const expanded=plannedCount>row.sets.length?{...row,sets:[...row.sets,...Array.from({length:plannedCount-row.sets.length},()=>emptyFlowSet())]}:row;return fillResultPlan(expanded,wodLevel,choice,{count:plannedCount})}))
   }
   const reviewedCount=resultEligibleIndices.filter(index=>reviewedResults[items[index].key]||items[index].is_rest).length
-  const resultReviews=items.map(item=>exerciseResultReview(item,Boolean(reviewedResults[item.key]),confirmedPlannedEmom,flowRecorded.find(part=>part.id===flowItemGroup(item,flowSchema,format).id)?.status))
+  const resultReviews=items.map(item=>exerciseResultReview(item,Boolean(reviewedResults[item.key]),confirmedPlannedEmom,flowRecorded.find(part=>part.id===flowItemGroup(item,flowSchema,format).id)?.status,wodLevel))
   const unregisteredCount=resultEligibleIndices.filter(index=>flowItemGroup(items[index],flowSchema,format).reporting!=='score'&&['missing','partial','unconfirmed'].includes(resultReviews[index].status)).length
   function selectResult(index){if(!resultEligibleIndices.includes(index))return;setResultSummary(false);setActiveExerciseIndex(index);setResultSetIndex(0);setFlowDetailed(false);setError('')}
   function openResultDetail(index,fromSummary=false){
@@ -1918,6 +1918,11 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         const fillStandaloneEmom=standaloneSlots>0&&Number.isInteger(standaloneReps)&&standaloneReps>0&&!item.is_rest&&item.reps_mode!=='amrap'
         const setsForResult=fillStandaloneEmom?Array.from({length:standaloneSlots},(_,i)=>preparedSets[i]||preparedSets[0]||{}):preparedSets
         const plannedReps=fillStandaloneEmom?standaloneReps:prescribedReps
+        // The flat WOD weight may be the men's RX value. A level prescription
+        // takes precedence, and its suggestions stay editable on level change.
+        const levelDose=item.levels?.[selectedLevel]
+        const useLevelKg=!clearPlannedResults&&!customComplex&&levelDose?.loadMode==='kg'
+        const levelKg=useLevelKg?prescribedKg(levelDose,doseVariant)??'':''
         return ({
         ...emptyExercise(),
         exercise_id: item.exercise_id || '',
@@ -1934,6 +1939,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         rest_duration_seconds: item.rest_duration_seconds == null ? null : Number(item.rest_duration_seconds),
         reps_mode: item.reps_mode || 'fixed',
         prescription_levels: item.levels || null,
+        load_per_implement: item.load_per_implement===true,
         side_mode: item.side_mode || null,
         prescription_label: doseLabel(item,selectedLevel,doseVariant),
         prescribed_sets_prefilled:!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom),
@@ -1956,20 +1962,20 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
         }).usesLoad,
         sets: setsForResult.length ? setsForResult.map(set => ({
           reps: customComplex||retrospective?'':(fillFixedEmom||fillStandaloneEmom) ? String(plannedReps) : clearPlannedResults ? '' : set.reps == null ? '' : String(set.reps),
-          planned_fields:!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom)?['reps']:[],
-          load_kg: clearPlannedResults ? '' : customComplex ? '' : set.load_kg == null ? '' : String(set.load_kg),
+          planned_fields:[...(!retrospective&&!customComplex&&(fillFixedEmom||fillStandaloneEmom)?['reps']:[]),...(useLevelKg?['load_kg']:[])],
+          load_kg: useLevelKg ? levelKg : clearPlannedResults ? '' : customComplex ? '' : set.load_kg == null ? '' : String(set.load_kg),
           time_text: clearPlannedResults ? '' : set.tempo || '',
           time_seconds: '',
           rir:'',
           height_cm: '',
         })) : [{
           reps: clearPlannedResults ? '' : customComplex ? '' : item.reps == null ? '' : String(item.reps),
-          load_kg: clearPlannedResults ? '' : customComplex ? '' : item.load_kg == null ? '' : String(item.load_kg),
+          load_kg: useLevelKg ? levelKg : clearPlannedResults ? '' : customComplex ? '' : item.load_kg == null ? '' : String(item.load_kg),
           time_text: '',
           time_seconds: '',
           rir:'',
           height_cm: '',
-          planned_fields:[],
+          planned_fields:useLevelKg?['load_kg']:[],
         }],
       })}))
     } else if (wod?.movements) {
@@ -1993,7 +1999,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const change=choosePrepAlternative(source,choiceId,exerciseId),row=change.row
       if(items.filter(x=>x.prep_choice_id===choiceId).length!==1)throw Error('Øvingsvalet er ikkje eintydig i økta.')
       setSource(change.wod)
-      setItems(old=>old.map(x=>x.prep_choice_id===choiceId?{...x,exercise_id:row.exercise_id,exercise_name:row.exercise_name,equipment:row.equipment,description:row.description,uses_load:false,uses_height:false,prescription_levels:row.levels,prescription_label:doseLabel(row,wodLevel,doseVariant),rowValue:'',rowUnit:'s',workSeconds:'',sets:emptyExercise().sets}:x))
+      setItems(old=>old.map(x=>x.prep_choice_id===choiceId?{...x,exercise_id:row.exercise_id,exercise_name:row.exercise_name,equipment:row.equipment,description:row.description,uses_load:false,uses_height:false,load_per_implement:false,implementCount:undefined,implementCountLevel:undefined,prescription_levels:row.levels,prescription_label:doseLabel(row,wodLevel,doseVariant),rowValue:'',rowUnit:'s',workSeconds:'',sets:emptyExercise().sets}:x))
       setError('');return true
     }catch(e){setError(e.message);return false}
   }
@@ -2058,7 +2064,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
       const catalogExercise=exercises.find(exercise=>exercise.id===item.exercise_id)
       const equipment=item.equipment||catalogExercise?.equipment||''
       const measurementFlags=getExerciseMeasurementFlags({...item,name:item.exercise_name||item.name||catalogExercise?.name||'',equipment,levels:item.levels||{},sets:item.sets||[]})
-      return {...emptyExercise(),manual_wod_id:wod.id,exercise_id:item.exercise_id||'',exercise_name:item.exercise_name||item.name||'',equipment,uses_height:measurementFlags.usesHeight,uses_load:measurementFlags.usesLoad,is_rest:!!item.is_rest,is_complex:!!item.is_complex,complex_family:item.complex_family||null,complex_steps:Array.isArray(item.complex_steps)?item.complex_steps:[],rest_duration_seconds:item.rest_duration_seconds??null,prescription_levels:item.levels||null,prescription_label:doseLabel(item,wodLevel,doseVariant),description:item.description||item.instructions||catalogExercise?.description||'',rowUnit:wodRowUnit(item,wodLevel)}
+      return {...emptyExercise(),manual_wod_id:wod.id,exercise_id:item.exercise_id||'',exercise_name:item.exercise_name||item.name||'',equipment,uses_height:measurementFlags.usesHeight,uses_load:measurementFlags.usesLoad,is_rest:!!item.is_rest,is_complex:!!item.is_complex,complex_family:item.complex_family||null,complex_steps:Array.isArray(item.complex_steps)?item.complex_steps:[],rest_duration_seconds:item.rest_duration_seconds??null,prescription_levels:item.levels||null,load_per_implement:item.load_per_implement===true,prescription_label:doseLabel(item,wodLevel,doseVariant),description:item.description||item.instructions||catalogExercise?.description||'',rowUnit:wodRowUnit(item,wodLevel)}
     }):(wod.movements||'').split(/\n|,/).map(name=>name.trim()).filter(Boolean).map(name=>{const flags=getExerciseMeasurementFlags({name});return {...emptyExercise(),manual_wod_id:wod.id,exercise_name:name,uses_height:flags.usesHeight,uses_load:flags.usesLoad}})
     if(!additions.length){setError('WOD-en har ingen registrerte øvingar å leggje til.');return}
     setItems(rows=>[...rows,...additions]);setManualWodIds(ids=>[...ids,wod.id]);setManualWodSelect('');setManualWodQuery('');setManualWodPickerOpen(false);setNotice('Øvingane frå '+wod.name+' er lagde til. Stoppeklokka held fram som før.')
@@ -2178,9 +2184,9 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
             {item.uses_height&&field('Høgd (cm)','height_cm',set.height_cm,value=>updateSet(item.key,0,{height_cm:value}))}
           </>}
           </div>
-          {carry&&<label><input type="checkbox" checked={f.paired} onChange={e=>updateExercise(item.key,{implementCount:e.target.checked?2:1})}/> To like vekter {f.paired&&entered(kg)&&<strong> · 2 × {kg} kg = {Number(kg)*2} kg</strong>}</label>}
+          {f.implementCount!=null&&!erg&&<label><input type="checkbox" checked={f.paired} onChange={e=>updateExercise(item.key,{implementCount:e.target.checked?2:1,implementCountLevel:wodLevel})}/> To like vekter {f.paired&&entered(kg)&&<strong> · 2 × {kg} kg = {Number(kg)*2} kg</strong>}</label>}
           {erg&&<ErgRecordFields item={item} onChange={patch=>updateExercise(item.key,patch)}/>}
-          {(f.count>0||extra>0)&&f.simple&&(erg?f.perRound&&entered(f.value):repeated&&entered(f.reps))&&<small>{f.count} × {erg?f.value:f.reps}{extra>0?' + '+extra:''} = {Number((f.count*Number(erg?f.value:f.reps)+extra).toFixed(6))} {erg?(f.unit==='cal'?'kcal':f.unit):'reps'} {!erg&&Number(kg)>0?' · '+Number((f.count*f.reps*kg).toFixed(4))+' kg volum':''}</small>}
+          {(f.count>0||extra>0)&&f.simple&&(erg?f.perRound&&entered(f.value):repeated&&entered(f.reps))&&<small>{f.count} × {erg?f.value:f.reps}{extra>0?' + '+extra:''} = {Number((f.count*Number(erg?f.value:f.reps)+extra).toFixed(6))} {erg?(f.unit==='cal'?'kcal':f.unit):'reps'} {!erg&&Number(kg)>0?' · '+Number((f.count*f.reps*kg*(f.paired?2:1)).toFixed(4))+' kg volum':''}</small>}
           {item.sets?.length>1&&<small>{item.sets.length} sett · juster kvart sett i Detaljar</small>}
         </article>
       })}
@@ -2194,7 +2200,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
               <strong>{item.exercise_name}</strong>
               {item.uses_load&&<div className="gg-acta-height-presets">
                 {[-5,-2.5,2.5,5].map(delta=><button type="button" key={delta} disabled={saving||!entered(kg)||Number(kg)+delta<0}
-                  onClick={()=>setCompactWorkingWeight(item,String(Math.round((Number(kg)+delta)*100)/100))}>{delta>0?'+':''}{delta.toLocaleString('nn-NO')} kg</button>)}
+                  onClick={()=>setCompactWorkingWeight(item,String(Math.round((Number(kg)+delta)*100)/100))}>{delta>0?'+':''}{delta.toLocaleString('nn-NO')} {measurements[i].paired?'kg/hand':'kg'}</button>)}
               </div>}
               {item.uses_height&&<div className="gg-acta-height-presets" role="group" aria-label={item.exercise_name+' bokshøgd'}>
                 {BOX_HEIGHT_PRESETS.map(cm=><button type="button" key={cm} disabled={saving} aria-pressed={Number(item.sets?.[0]?.height_cm)===cm}
@@ -2508,10 +2514,10 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
           {!item.exercise_id && <input aria-label="Namn på øving" value={item.exercise_name} onChange={e => updateExercise(item.key,{exercise_name:e.target.value})} placeholder="Namn på øving"/>}
           {isSideSelectableExercise({name:item.exercise_name,equipment:item.equipment})&&<div className="training-side-picker training-choice-field"><span>Arm/side</span><GarageSelect label={'Vel arm eller side for '+item.exercise_name} value={item.side_mode||''} options={WOD_SIDE_OPTIONS} onChange={value=>updateExercise(item.key,{side_mode:value})}/></div>}
           {previousExerciseResult(previousLogs,item)&&<small className="gg-previous-result">Sist lagra · {previousExerciseResult(previousLogs,item).date}: {previousExerciseResult(previousLogs,item).summary}</small>}
-          {item.prescription_levels&&<div className="wod-prescription-target"><strong>Planlagt dosering · {wodLevel.toUpperCase()}</strong><span>{doseLabel({levels:item.prescription_levels},wodLevel,doseVariant)||'Ikkje dosert på dette nivået'}</span></div>}{item.sets.map((set, i) => <div className={item.uses_height&&item.uses_load?"set-grid height-load-set-grid":item.uses_height?"set-grid height-set-grid":"set-grid"} key={i}>
+          {item.prescription_levels&&<div className="wod-prescription-target"><strong>Planlagt dosering · {wodLevel.toUpperCase()}</strong><span>{doseLabel(item,wodLevel,doseVariant)||'Ikkje dosert på dette nivået'}</span></div>}{item.sets.map((set, i) => <div className={item.uses_height&&item.uses_load?"set-grid height-load-set-grid":item.uses_height?"set-grid height-set-grid":"set-grid"} key={i}>
             <span>{item.is_complex?`Syklus ${i+1}`:`Sett ${i+1}`}</span><input type="number" min="0" step="1" value={set.reps} onChange={e => updateSet(item.key,i,{reps:e.target.value})} placeholder={item.is_complex?"Syklusar":"Reps"}/>
             {item.uses_height&&<input type="number" min="1" step="1" value={set.height_cm||''} onChange={e=>updateSet(item.key,i,{height_cm:e.target.value})} placeholder="Høgd (cm)" aria-label={`Høgd i centimeter, sett ${i+1}`}/>}
-            {item.uses_load&&<input type="number" min="0" step="0.5" value={set.load_kg} onChange={e => updateSet(item.key,i,{load_kg:e.target.value})} placeholder="Kg" aria-label={`Belastning i kilo, sett ${i+1}`}/>}
+            {item.uses_load&&<input type="number" min="0" step="0.5" value={set.load_kg} onChange={e => updateSet(item.key,i,{load_kg:e.target.value})} placeholder={workingImplementCount(item,wodLevel)===2?'Kg/hand':'Kg'} aria-label={`Belastning i kilo${workingImplementCount(item,wodLevel)===2?' per hand':''}, sett ${i+1}`}/>}
             {exerciseRecordType(item.exercise_name,item.sets)==='hold'?<input type="number" min="0" step="1" value={set.time_seconds} onChange={e => updateSet(item.key,i,{time_seconds:e.target.value})} placeholder="Sekund" aria-label={`Haldetid i sekund, sett ${i+1}`}/>:!item.uses_height&&<input value={set.time_text} onChange={e => updateSet(item.key,i,{time_text:e.target.value})} placeholder="Tid" aria-label={`Tid, sett ${i+1}`}/>}
           </div>)}
           <details className="exercise-extra-result"><summary>Registrer distanse, kaloriar eller tid</summary><div className="exercise-extra-result-grid"><label>Resultat<input type="number" min="0" step="0.1" value={item.rowValue??''} onChange={e=>updateExercise(item.key,{rowValue:e.target.value})} placeholder="T.d. 500"/></label><div className="training-choice-field"><span>Eining</span><GarageSelect label={'Eining for '+item.exercise_name} value={item.rowUnit||'m'} options={RESULT_UNITS} onChange={value=>updateExercise(item.key,{rowUnit:value})}/></div></div></details>
@@ -2554,7 +2560,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
             </details>
             {flowGrid?<div className="gg-flow-grid" aria-label="Alle sett i denne delen">
  
- {resultGroupIndices.map(index=>{const item=items[index],complex=item.is_complex&&item.complex_family==='custom',hold=exerciseRecordType(item.exercise_name,item.sets)==='hold',columns=[...(complex?[]:!hold?[['reps','Reps','numeric','1']]:[['time_seconds','Sek','numeric','1']]),...(item.uses_load?[['load_kg','kg','decimal','any']]:[]),...(item.uses_height?[['height_cm','cm','numeric','1']]:[])];return <article key={item.key} className="gg-flow-grid-exercise" data-flow-item={index}>
+ {resultGroupIndices.map(index=>{const item=items[index],complex=item.is_complex&&item.complex_family==='custom',hold=exerciseRecordType(item.exercise_name,item.sets)==='hold',columns=[...(complex?[]:!hold?[['reps','Reps','numeric','1']]:[['time_seconds','Sek','numeric','1']]),...(item.uses_load?[['load_kg',workingImplementCount(item,wodLevel)===2?'kg/hand':'kg','decimal','any']]:[]),...(item.uses_height?[['height_cm','cm','numeric','1']]:[])];return <article key={item.key} className="gg-flow-grid-exercise" data-flow-item={index}>
   <div className="gg-flow-grid-name">{(resultGroupIndices.length>1||!String(resultGroup.title).includes(item.exercise_name))&&<strong><ExerciseMark exercise={item} size={30}/> {item.exercise_name}</strong>}{item.prescription_label&&<small className="gg-flow-info">Planlagt: {item.prescription_label}</small>}</div>
   {item.is_rest?<small>Pause · inga registrering nødvendig</small>:isErgExercise(item)?<div className="gg-flow-grid-erg"><label>Resultat<FlowNumberInput field="rowValue" data-result-field="rowValue" type="number" inputMode="decimal" min="0" step="any" value={item.rowValue??''} onChange={e=>updateExercise(item.key,{rowValue:e.target.value})} placeholder="–"/></label><GarageSelect label="Eining" value={item.rowUnit||'m'} options={RESULT_UNITS} onChange={value=>updateExercise(item.key,{rowUnit:value})}/><ErgRecordFields item={item} onChange={patch=>updateExercise(item.key,patch)}/></div>:<>
   {(()=>{const plan=resultPlan(item,wodLevel),count=planCount(item);if(personalFreeSplit||isOwnSplitItem(item)||!plan||count<=0||complex)return null;return <div className="gg-result-plan-actions"><button type="button" className="text-button" onClick={()=>useResultPlan(item)}>Hent plan</button>{[...plan.loads,...(plan.heights||[])].filter(load=>load.id!=='common').map(load=><button type="button" className="text-button" key={load.id+load.label} onClick={()=>useResultPlan(item,load.id)}>{load.label}</button>)}</div>})()}
@@ -2583,12 +2589,12 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
 
                   <div className="gg-result-set-fields" data-load={resultItem.uses_load?'yes':'no'}>
                     {customComplexResult?<label>Gjennomføring<select aria-label={'Sett '+(setIndex+1)+' gjennomføring'} data-result-field="complex_status" value={set.complex_status||''} onChange={e=>{const status=e.target.value;updateSet(resultItem.key,setIndex,{complex_status:status,reps:status==='complete'?(Number(set.reps)>0?set.reps:String(plannedComplexCycles(resultItem,wodLevel))):status?'0':''})}}><option value="">Ikkje registrert</option><option value="complete">Fullført</option><option value="partial">Delvis</option><option value="failed">Mislukka</option></select></label>:<FlowNumberInput floatingLabel={resultItem.is_complex?'Syklusar':'Reps'} aria-label={'Sett '+(setIndex+1)+' repetisjonar'} type="number" inputMode="numeric" min="0" step="1" data-result-field="reps" value={set.reps} onChange={e=>updateSet(resultItem.key,setIndex,{reps:e.target.value})} placeholder="Tast reps"/>}
-                    {resultItem.uses_load&&<div className="gg-result-weight" data-empty={!entered(set.load_kg)}><FlowNumberInput floatingLabel="Vekt (kg)" aria-label={'Sett '+(setIndex+1)+' vekt i kilo'} type="number" inputMode="decimal" min="0" step="0.5" data-result-field="load_kg" value={set.load_kg} onChange={e=>updateSet(resultItem.key,setIndex,{load_kg:e.target.value})} placeholder="Tast kg"/></div>}
+                    {resultItem.uses_load&&<div className="gg-result-weight" data-empty={!entered(set.load_kg)}><FlowNumberInput floatingLabel={workingImplementCount(resultItem,wodLevel)===2?'Kg per hand':'Vekt (kg)'} aria-label={'Sett '+(setIndex+1)+' vekt i kilo'+(workingImplementCount(resultItem,wodLevel)===2?' per hand':'')} type="number" inputMode="decimal" min="0" step="0.5" data-result-field="load_kg" value={set.load_kg} onChange={e=>updateSet(resultItem.key,setIndex,{load_kg:e.target.value})} placeholder="Tast kg"/></div>}
                     {resultItem.uses_height&&<FlowNumberInput aria-label={'Sett '+(setIndex+1)+' høgd i centimeter'} floatingLabel="Høgd (cm)" type="number" inputMode="numeric" min="1" step="1" data-result-field="height_cm" value={set.height_cm} onChange={e=>updateSet(resultItem.key,setIndex,{height_cm:e.target.value})} placeholder="Tast cm"/>}
                     {exerciseRecordType(resultItem.exercise_name,resultItem.sets)==='hold'&&<FlowNumberInput aria-label={'Sett '+(setIndex+1)+' haldetid i sekund'} floatingLabel="Tid (sek)" type="number" inputMode="numeric" min="0" step="1" data-result-field="time_seconds" value={set.time_seconds} onChange={e=>updateSet(resultItem.key,setIndex,{time_seconds:e.target.value})} placeholder="Tast sek"/>}
                   </div>
                   {!personalFreeSplit&&!isOwnSplitItem(resultItem)&&!customComplexResult&&!entered(set.reps)&&Number(resultItem.prescription_levels?.[wodLevel]?.reps)>0&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{reps:String(resultItem.prescription_levels[wodLevel].reps)})}>Utførte {resultItem.prescription_levels[wodLevel].reps} planlagde reps</button>}
-                  {setIndex>0&&entered(resultItem.sets[setIndex-1]?.load_kg)&&resultItem.uses_load&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{load_kg:resultItem.sets[setIndex-1].load_kg})}>Same vekt som førre · {resultItem.sets[setIndex-1].load_kg} kg</button>}
+                  {setIndex>0&&entered(resultItem.sets[setIndex-1]?.load_kg)&&resultItem.uses_load&&<button type="button" className="secondary-button" onClick={()=>updateSet(resultItem.key,setIndex,{load_kg:resultItem.sets[setIndex-1].load_kg})}>Same vekt som førre · {resultItem.sets[setIndex-1].load_kg} {workingImplementCount(resultItem,wodLevel)===2?'kg/hand':'kg'}</button>}
                   <button type="button" className="text-button" onClick={markFlowSet}>{set.flow_status==='done'?'Utført · gå vidare':'Berre utført · neste'}</button>
                 </div>)}</div>
                 {customComplexResult&&resultItem.sets.some(set=>!set.complex_status&&entered(set.load_kg))&&<button type="button" className="secondary-button gg-result-copy" onClick={confirmComplexWeights}>Stadfest alle uavklarte sett med vekt som fullførte</button>}

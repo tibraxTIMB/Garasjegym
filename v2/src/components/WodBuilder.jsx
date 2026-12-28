@@ -9,7 +9,7 @@ import DesktopWodWorkbench from './DesktopWodWorkbench.jsx'
 import EmomMatrix from './EmomMatrix.jsx'
 import ComplexComposer from './ComplexComposer.jsx'
 import PartBasics from './PartBasics.jsx'
-import {BOX_HEIGHT_PRESETS,boxHeightExercise,boxHeightDefaults,prescribedHeight,prescribedHeightLabel} from '../lib/doseProfile.js'
+import {BOX_HEIGHT_PRESETS,boxHeightExercise,boxHeightDefaults,prescribedHeight,prescribedHeightLabel,prescribedKgLabel,prescribedImplementCount} from '../lib/doseProfile.js'
 import {DnaChoice} from './DesignDNA.jsx'
 import {authorizeLibrary,same,stableJson} from '../lib/stacheldraht.js'
 import {applyQualityStarter,isMetconCandidate,hasQualityDuration} from '../lib/qualityPrescription.js'
@@ -239,6 +239,7 @@ function QuickDoseLevels({exercise,isStationCircuit,updateLevel,updateItem,copyR
  const metricField={m:'distanceMeters',cal:'calories',s:'durationSeconds',min:'durationSeconds'}
  const renderDose=level=>{
   const dose=levels[level]||{}
+  const count=prescribedImplementCount(dose,exercise)??1
   const update=patch=>updateLevel(exercise.key,level,patch)
   const noReps=roundTarget||rowing||['distance','calories','time'].includes(metric)||(isStationCircuit&&(exercise.repsMode||'fixed')==='amrap')
   const independent=level!=='rx'&&hasIndependentReps(levels,level)
@@ -262,7 +263,12 @@ function QuickDoseLevels({exercise,isStationCircuit,updateLevel,updateItem,copyR
     <div className="gg-direct-load-mode" data-selected={dose.loadMode==='rir'}><InlineDoseInput label="RIR" cell={{id:'rir',label:'RIR',pattern:true,max:10,value:dose.loadMode==='rir'?(dose.rirRange||String(dose.rir??'')):''}} onCommit={v=>update({loadMode:'rir',rirRange:v,rir:''})}/></div>
     <button type="button" aria-pressed={dose.loadMode==='bodyweight'} onClick={()=>update({loadMode:'bodyweight'})}>Kroppsvekt</button>
    </div>:<DnaChoice label="Belastning" value={dose.loadMode||"none"} onChange={value=>update({loadMode:value})} options={[{value:"none",label:"Ikkje oppgitt"},{value:"kg",label:"Kg"},{value:"percent",label:"% av 1RM"},{value:"rir",label:"RIR"},{value:"bodyweight",label:"Kroppsvekt"}]}/>}</div>}
-    {fields.load&&!['percent','rir','bodyweight'].includes(dose.loadMode)&&<><FloatingLabelInput label="Vekt M (kg)" type="number" min="0" step="0.5" value={dose.loadKgMen??''} onChange={e=>update({loadMode:'kg',loadKgMen:e.target.value,loadKg:''})}/><FloatingLabelInput label="Vekt K (kg)" type="number" min="0" step="0.5" value={dose.loadKgWomen??''} onChange={e=>update({loadMode:'kg',loadKgWomen:e.target.value,loadKg:''})}/></>}
+    {fields.load&&!['percent','rir','bodyweight'].includes(dose.loadMode)&&<>
+     <div className="gg-fw-choice-field" style={{gridColumn:'1 / -1',minWidth:0}}>
+      <strong>{count===2?'Kg per vekt':'Talet på vekter'}</strong>
+      <DnaChoice label="Talet på vekter" value={count} onChange={implementCount=>update({implementCount})} options={[{value:1,label:'Éi vekt'},{value:2,label:'To vekter'}]}/>
+     </div>
+     <FloatingLabelInput label="Vekt M (kg)" type="number" min="0" step="0.5" value={dose.loadKgMen??''} onChange={e=>update({loadMode:'kg',loadKgMen:e.target.value,loadKg:''})}/><FloatingLabelInput label="Vekt K (kg)" type="number" min="0" step="0.5" value={dose.loadKgWomen??''} onChange={e=>update({loadMode:'kg',loadKgWomen:e.target.value,loadKg:''})}/></>}
      {!compact&&fields.load&&dose.loadMode==='percent'&&<FloatingLabelInput label="% av 1RM" type="number" inputMode="decimal" min="1" max="150" value={dose.percent1rm??''} onChange={e=>update({percent1rm:e.target.value})}/>}
      {!compact&&fields.load&&dose.loadMode==='rir'&&<FloatingLabelInput label="RIR" type="text" value={dose.rirRange||String(dose.rir??'')} onChange={e=>update({rirRange:e.target.value,rir:''})} placeholder="T.d. 2–4"/>}
    </div>
@@ -309,7 +315,7 @@ function WodReviewOrder({ selected, onMove, onEdit }) {
  const describe=(ex,level)=>{
   if(ex.is_rest)return `${Number(ex.pauseSeconds)||30} sek pause`
   const d=ex.levels?.[level]||{}
-  const kg=d.loadMode==='kg'?[d.loadKgMen?'M '+d.loadKgMen+' kg':'',d.loadKgWomen?'K '+d.loadKgWomen+' kg':''].filter(Boolean).join(' / '):''
+  const kg=prescribedKgLabel(d,'common',ex)
   const rowField=ex.rowUnit==='cal'?'calories':ex.rowUnit==='s'||ex.rowUnit==='min'?'durationSeconds':'distanceMeters'
   const rawRowAmount=level==='rx'?ex.rowValue:(d[rowField]||'')
   const rowAmount=rawRowAmount?level!=='rx'&&ex.rowUnit==='min'?Number(rawRowAmount)/60:rawRowAmount:ex.rowValue
@@ -1011,7 +1017,7 @@ export default function WodBuilder({personalBuilder=false,assignedClientId=null,
    return {...base,reps:base.reps??x.reps??'',sets:base.sets??'',loadMode:base.loadMode||'none'}
   }
   function doseLoadLabel(d){
-   if(d.loadMode==='kg')return [d.loadKgMen!==''?'M '+d.loadKgMen+' kg':'',d.loadKgWomen!==''?'K '+d.loadKgWomen+' kg':''].filter(Boolean).join(' / ')
+   if(d.loadMode==='kg')return prescribedKgLabel(d)
    if(d.loadMode==='percent'&&d.percent1rm)return d.percent1rm+'% 1RM'
    if(d.loadMode==='rir'&&(d.rirRange||d.rir!==''))return 'RIR '+(d.rirRange||d.rir)
    if(d.loadMode==='bodyweight')return 'Kroppsvekt'

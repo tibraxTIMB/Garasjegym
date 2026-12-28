@@ -11,12 +11,20 @@ export function prescribedKg(dose,variant='common'){
  if(variant==='women')return has(k)?String(k):null
  return has(m)&&has(k)&&Number(m)===Number(k)?String(m):null
 }
-export function prescribedKgLabel(dose,variant='common'){
- const kg=prescribedKg(dose,variant)
- if(kg!==null)return kg+' kg'
+// Kilograms always describe one implement. A missing count keeps the
+// unmodified behaviour of older WODs and the result editor's carry defaults.
+export function prescribedImplementCount(dose,item){
+ if(dose?.implementCount===1||dose?.implementCount===2)return dose.implementCount
+ return item?.load_per_implement===true?2:undefined
+}
+export function prescribedKgLabel(dose,variant='common',item){
  if(dose?.loadMode!=='kg')return ''
+ const double=prescribedImplementCount(dose,item)===2
+ const label=value=>double?'2×'+String(value).replace('.',',')+' kg':value+' kg'
+ const kg=prescribedKg(dose,variant)
+ if(kg!==null)return label(kg)
  if(variant!=='common')return 'Vekt ikkje programmert'
- return [has(dose.loadKgMen)?'M '+dose.loadKgMen+' kg':'',has(dose.loadKgWomen)?'K '+dose.loadKgWomen+' kg':''].filter(Boolean).join(' / ')
+ return [has(dose.loadKgMen)?'M '+label(dose.loadKgMen):'',has(dose.loadKgWomen)?'K '+label(dose.loadKgWomen):''].filter(Boolean).join(' / ')
 }
 export async function saveDoseProfile(auth,actorId,variant){
  if(!actorId||!['common','men','women'].includes(variant))throw Error('Ugyldig doseringsprofil.')

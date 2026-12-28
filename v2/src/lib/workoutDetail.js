@@ -132,11 +132,11 @@ export function compactExerciseResult(row={}){
  if(actual.length){
   const groups=new Map()
   for(const s of actual){
-   const label=Number(s.reps)+(measured(s.load_kg)?' @ '+Number(s.load_kg)+' kg':' reps')+(measured(s.height_cm)?' · '+Number(s.height_cm)+' cm':'')
+   const label=Number(s.reps)+(measured(s.load_kg)?' @ '+(row.implement_count===2?'2×':'')+Number(s.load_kg)+' kg':' reps')+(measured(s.height_cm)?' · '+Number(s.height_cm)+' cm':'')
    groups.set(label,(groups.get(label)||0)+1)
   }
   const text=[...groups].map(([label,n])=>n+' × '+label).join(' / ')
-  return {name,text,sets:actual.length,reps:actual.reduce((a,s)=>a+Number(s.reps),0),volume:actual.every(s=>measured(s.load_kg))?actual.reduce((a,s)=>a+Number(s.reps)*Number(s.load_kg),0):null}
+  return {name,text,sets:actual.length,reps:actual.reduce((a,s)=>a+Number(s.reps),0),volume:actual.every(s=>measured(s.load_kg))?actual.reduce((a,s)=>a+Number(s.reps)*Number(s.load_kg),0)*(row.implement_count===2?2:1):null}
  }
  const label=measurementLabel(row,weights)
  if(label)return {name,text:label,sets:null,reps:null,volume:null}
@@ -153,16 +153,16 @@ export function compactExerciseLoad(row={},derivedReps=null){
  const outputs=[]
  const count=sets.every(s=>measured(s.reps))?sets.reduce((sum,s)=>sum+Number(s.reps),0):null
  const calculated=count===null&&sets.every(s=>!measured(s.reps))&&Number.isInteger(derivedReps)&&derivedReps>=0
- const amount=(field,scale,label)=>{
+ const amount=(field,scale,label,multiplier=1)=>{
   if(count!==null&&sets.every(s=>Number(s.reps)===0||measured(s[field]))){
-   const n=sets.reduce((sum,s)=>sum+Number(s.reps)*(Number(s.reps)===0?0:Number(s[field])),0)/scale
+   const n=sets.reduce((sum,s)=>sum+Number(s.reps)*(Number(s.reps)===0?0:Number(s[field])),0)*multiplier/scale
    if(count>0&&n>0)outputs.push({value:n,unit:label,calculated:false})
   }else if(calculated&&sets.every(s=>measured(s[field]))&&new Set(sets.map(s=>Number(s[field]))).size===1){
-   const n=derivedReps*Number(sets[0][field])/scale
+   const n=derivedReps*Number(sets[0][field])*multiplier/scale
    if(n>0)outputs.push({value:n,unit:label,calculated:true})
   }
  }
- amount('load_kg',1,'kg volum')
+ amount('load_kg',1,'kg volum',row.implement_count===2?2:1)
  if(/\bbox[\s-]*step[\s-]*ups?\b/i.test(row.exercise_name||row.name||''))amount('height_cm',100,'m nominell oppstiging')
  return outputs
 }

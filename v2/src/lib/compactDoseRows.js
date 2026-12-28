@@ -2,6 +2,7 @@
 // male and female weights only where the exercise has external loading.
 import {isValidRirTarget} from './compositeWod.js'
 import {parseRoundReps} from './roundReps.js'
+import {prescribedImplementCount} from './doseProfile.js'
 import {flowKeyValue} from './flowKeypad.js'
 const enteredDose=v=>v!=null&&String(v).trim()!==''
 // One presentation rule for rep-capable exercises, independent of the editor surface.
@@ -43,7 +44,8 @@ export function compactDoseRows(items,level){
    if(fields.load&&d.loadMode==='rir')add('rir','RIR',d.rirRange||d.rir,v=>({rirRange:v.replace(/[–—]/g,'-'),rir:''}),{pattern:true,max:10})
    if(fields.load&&d.loadMode==='percent')add('percent','% 1RM',d.percent1rm,v=>({percent1rm:v}),{decimal:true,max:150})
   }
-  return {key:ex.key,name:ex.name,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,timedReps,amrap,equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
+  const existingCount=fields.load?prescribedImplementCount(d,ex):undefined
+  return {key:ex.key,name:ex.name,implementCount:existingCount??1,existingCount,category:ex.category,body_area:ex.body_area,is_rest:ex.is_rest,is_complex:ex.is_complex,cells,timedReps,amrap,equipment:ex.equipment||'',special:d.loadMode==='bodyweight'?'Kroppsvekt':''}
  })
 }
 export function doseKeyAllowed(value,field,{partial=false}={}){

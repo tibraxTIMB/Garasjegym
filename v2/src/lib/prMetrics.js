@@ -94,6 +94,9 @@ export function deriveExerciseRecords(logs = []) {
       const calories = result.row_unit === 'cal' ? positive(result.row_value) : positive(result.calories)
       const seconds = result.row_unit === 'min' ? positive(result.row_value)*60 : result.row_unit === 's' ? positive(result.row_value) : positive(result.work_seconds)
       exercises.get(key).performances.push({
+        // Use the recorded weight count only for the matching exercise.
+        // Load records stay per implement. Volume counts both implements.
+        paired:result.implement_count===2&&String(result.exercise_name||'').trim().toLowerCase()===name.toLowerCase(),
         sets, distance, calories, seconds, ergAttempt:isIndividualPerformance(log)&&isErgExercise({name})&&String(result.exercise_name||'').trim().toLowerCase()===name.toLowerCase()?result.erg_attempt:null, individual:!log.result_data?.wod_engine?.participation||log.result_data.wod_engine.participation==='individual', date:log.workout_date || String(log.created_at || '').slice(0,10),
         title:log.title || 'Treningsøkt', logId:log.id,
       })
@@ -125,7 +128,7 @@ export function deriveExerciseRecords(logs = []) {
           if(p.individual)for(const reps of [1,2,3,5]){const eligible=countedLoads.filter(set=>Number(set.reps)===reps&&!['partial','failed'].includes(set.complex_status));if(eligible.length)candidates.push(record('best_'+reps+'rep','Beste registrerte '+reps+'-repssett','kg',Math.max(...eligible.map(set=>positive(set.load_kg))),date,title,logId,'Faktisk lagra sett, ikkje eit estimert RM.'))}
           const heavySets = countedLoads.filter(set=>positive(set.load_kg)>=threshold)
           if(heavySets.length) candidates.push(record('heavy_sets','Flest tunge sett','sett',heavySets.length,date,title,logId,`Minst 80 % av toppvekta (${Number(threshold.toFixed(1))} kg) · minst 1 rep per sett`))
-          const totalVolume = countedLoads.reduce((sum,set)=>sum+positive(set.load_kg)*positive(set.reps),0)
+          const totalVolume = countedLoads.reduce((sum,set)=>sum+positive(set.load_kg)*positive(set.reps),0)*(p.paired?2:1)
           candidates.push(record('volume','Størst registrerte øktvolum','kg·reps',Number(totalVolume.toFixed(1)),date,title,logId,'Berre sett med både kg og registrerte repetisjonar'))
         }
       }
