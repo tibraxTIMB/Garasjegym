@@ -5,6 +5,14 @@ import { Settings2, UsersRound, History } from 'lucide-react'
 const CUSTOMER_IDS = ['oversikt', 'trening', 'timeplan', 'mi-historikk']
 const STAFF_IDS = ['oversikt', 'trening', 'wod', 'timeplan', 'mi-historikk']
 
+// The bottom bar or sidebar owns these hardware shortcuts when its
+// matching home action is omitted. Class booking is separate from Calendar.
+export function homeCommand(id,studio){
+  if(id==='mi-historikk')return 'history'
+  if(id==='wod')return 'library'
+  if(id==='pt-studio'&&studio)return 'studio'
+}
+
 function labelFor(id) {
   if (id === 'oversikt') return 'Heim'
   if (id === 'trening') return 'Tren'
@@ -15,7 +23,7 @@ function labelFor(id) {
   return 'WOD'
 }
 
-export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu }) {
+export default function AppMobileNavigation({ items = [], active, staff = false, coach = false, admin = false, onNavigate,onQuickMenu,studio=false }) {
   const press=useRef(null),long=useRef(false),start=useRef(null)
   const cancel=()=>{clearTimeout(press.current);press.current=null;start.current=null}
   useEffect(()=>()=>clearTimeout(press.current),[])
@@ -41,6 +49,9 @@ export default function AppMobileNavigation({ items = [], active, staff = false,
             key={item.id}
             type="button"
             className={'app-mobile-nav-item' + (item.id === 'trening' ? ' app-mobile-nav-item--start' : '') + (selected ? ' is-active' : '')}
+            data-gg-destination={item.id}
+            data-gg-command={active==='oversikt'?homeCommand(item.id,studio):undefined}
+            title={item.id==='wod'?'WOD-bibliotek':undefined}
             aria-label={title}
             aria-current={selected ? 'page' : undefined}
             onPointerDown={item.id==='oversikt'&&onQuickMenu?e=>{if(e.button!==0)return;cancel();long.current=false;start.current=[e.clientX,e.clientY];press.current=setTimeout(()=>{long.current=true;onQuickMenu()},550)}:undefined}

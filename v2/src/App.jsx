@@ -60,7 +60,7 @@ const TrainingWeekLog=lazy(()=>import('./components/TrainingWeekLog.jsx'))
 const TrainingHistoryTrend=lazy(()=>import('./components/TrainingHistoryTrend.jsx'))
 const Infotainment = lazy(() => import('./components/Infotainment.jsx'))
 import CoachHomePreparation from './components/CoachHomePreparation.jsx'
-import AppMobileNavigation from './components/AppMobileNavigation.jsx'
+import AppMobileNavigation,{homeCommand} from './components/AppMobileNavigation.jsx'
 import WorkoutDetail from './components/WorkoutDetail.jsx'
 import { Music, MusicProvider } from './components/Music.jsx'
 import { useDeviceProfile } from './lib/deviceLayout.js'
@@ -428,7 +428,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
   function navigateRoot(next){scrollTrail.current=[];returnPoint.current=null;setNavigationStack([]);setActive(synchronNavigation(next,synchronContext.current?.presence))}
   function clearPTDeepLink(){setFocusPTSessionId(null);setFocusPTRequestId(null);setFocusPTServiceRequest(null);setFocusPTClientId(null);setFocusPTPanel(null);setFocusGroupClassId(null)}
   function preparePTEntry(tab){const previous=ptNavigationContext.current;ptNavigationContext.current=tab==='oversikt'&&previous?.owner===profile.id?{owner:profile.id,lastClientId:previous.clientId||previous.lastClientId||''}:null;clearPTDeepLink();setPTStudioWorkspace('studio');setPTStudioInitialTab(tab)}
-  function handleSectionNavigate(id){setHelpTopic(null);if(id==='mi-historikk')setLogRootRevision(value=>value+1);if(id===active){if(id==='admin'&&profile.role==='admin'){setAdminInitialTab('drift');setAdminFocusToken(value=>value+1)}return}if(id==='trening'){setFocusWodId(null);setHomeWodEntry(null)}if(id==='pt-studio'){preparePTEntry(isStaff(profile)||isPTCoach?'oversikt':'tenester')}if(id==='timeplan')setScheduleTab('mine');if(id==='admin'){setAdminInitialTab(profile.role==='admin'?'drift':'oversikt');setAdminFocusToken(value=>value+1)}navigateRoot(id)}
+  function handleSectionNavigate(id){setHelpTopic(null);if(id==='mi-historikk')setLogRootRevision(value=>value+1);if(id===active){if(id==='admin'&&profile.role==='admin'){setAdminInitialTab('drift');setAdminFocusToken(value=>value+1)}return}if(id==='trening'||id==='wod'){setFocusWodId(null);setHomeWodEntry(null)}if(id==='pt-studio'){preparePTEntry(isStaff(profile)||isPTCoach?'oversikt':'tenester')}if(id==='timeplan')setScheduleTab('mine');if(id==='admin'){setAdminInitialTab(profile.role==='admin'?'drift':'oversikt');setAdminFocusToken(value=>value+1)}navigateRoot(id)}
   function openPTClientWorkspace(){preparePTEntry('oversikt');navigateTo('pt-studio')}
   function navigateBack(fallback='oversikt'){returnPoint.current=scrollTrail.current.pop();const previous=navigationStack[navigationStack.length-1]||fallback;setNavigationStack(stack=>stack.slice(0,-1));setActive(synchronNavigation(previous,synchronContext.current?.presence))}
   backAction.current=()=>{
@@ -727,6 +727,8 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
               key={id}
               type="button"
               className={active === id ? 'nav-item selected' : 'nav-item'}
+              data-gg-destination={id}
+              data-gg-command={active==='oversikt'?homeCommand(id,showCoachHome):undefined}
               aria-label={label}
               aria-current={active === id ? 'page' : undefined}
               title={label}
@@ -792,7 +794,7 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
         <footer>GARASJEGYM · {RELEASE_NAME}</footer>
       </main>
     {officeDesktop&&tabletOpen&&<Suspense fallback={null}><TabletLabDock wod={tabletWod} onClose={()=>setTabletOpen(false)}/></Suspense>}
-      <AppMobileNavigation items={mobileNavItems} active={active} staff={!simpleMode&&isStaff(profile)} admin={profile.role==='admin'} coach={isPTCoach} onNavigate={handleSectionNavigate} onQuickMenu={()=>setQuickMenu(true)}/>
+      <AppMobileNavigation items={mobileNavItems} studio={showCoachHome} active={active} staff={!simpleMode&&isStaff(profile)} admin={profile.role==='admin'} coach={isPTCoach} onNavigate={handleSectionNavigate} onQuickMenu={()=>setQuickMenu(true)}/>
       {quickMenu&&<div className="modal-backdrop gg-quick-backdrop" onClick={()=>setQuickMenu(false)}><section className="gg-quick-menu" role="dialog" aria-modal="true" aria-label="Hurtigmeny" onClick={e=>e.stopPropagation()}><header><strong>Hurtigmeny</strong><button type="button" aria-label="Lukk" onClick={()=>setQuickMenu(false)}><X size={20}/></button></header><div className="gg-quick-items">{[
         ...(timerSnapshot.sessionOpen?[['trening','Tilbake til økta',PlayCircle]]:[]),
         ['profil','Innstillingar',Settings],['kaffi','Kaffibar',Coffee],['fellesskap','Garasjeprat',Users],['musikk','Musikk',Music2],
