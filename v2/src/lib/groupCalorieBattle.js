@@ -1,19 +1,21 @@
 // Result-triggered two-team rotation. Independent of timed circuit formats.
 export function battlePlan(schema){
  const p=schema?.group_calorie_battle;
- if(p?.version!==1||p.mode!=='partner_rep_triggered'||p.participant_count!==4||p.floor_turns_per_person!==2||p.turns_per_team!==4||p.teams?.length!==2||p.teams[0]?.slots?.join()!=='A,B'||p.teams[1]?.slots?.join()!=='C,D'||p.teams[0]?.machines?.join()!=='bike,row'||p.teams[1]?.machines?.join()!=='row,bike')return null;
+ if(p?.version!==1||p.mode!=='partner_rep_triggered'||![2,4].includes(p.participant_count)||p.floor_turns_per_person!==2||p.turns_per_team!==4||![2,p.participant_count/2].includes(p.teams?.length)||p.teams[0]?.slots?.join()!=='A,B'||p.teams.length===2&&p.teams[1]?.slots?.join()!=='C,D'||p.teams[0]?.machines?.join()!=='bike,row'||p.teams.length===2&&p.teams[1]?.machines?.join()!=='row,bike')return null;
  if(!Number.isInteger(p.floor_rounds_per_turn)||p.floor_rounds_per_turn<1||p.floor_rounds_per_turn>10||!Number.isInteger(p.cap_seconds)||p.cap_seconds<60||p.cap_seconds>7200)return null;
  const items=schema.items||[];
  const floor=items.filter(x=>Number.isInteger(x.reps)&&x.reps>0);
  const erg=items.filter(x=>x.reps==null);
  if(!floor.length||erg.length!==2||!erg.some(x=>/bike|sykkel/i.test(x.exercise_name))||!erg.some(x=>/^row$/i.test(x.exercise_name)))return null;
- return {...p,floor,erg};
+ const unit=p.unit==='m'?'m':'cal'
+ if(items.length!==floor.length+2||erg.some(x=>x.erg_max&&x.erg_max!==unit))return null
+ return {...p,floor,erg,unit};
 }
 export function battleProgress(plan,events=[]){
- const counts=[0,0],times=[[],[]],n=plan.floor_rounds_per_turn,half=2*n,total=4*n;
+ const counts=plan.participant_count===2?[0]:[0,0],times=counts.map(()=>[]),n=plan.floor_rounds_per_turn,half=2*n,total=4*n;
  for(const event of events){
   const i=event.team;
-  if(![0,1].includes(i)||!Number.isInteger(event.seconds)||event.seconds<0||event.seconds>plan.cap_seconds)continue;
+  if(!Number.isInteger(i)||i<0||i>=counts.length||!Number.isInteger(event.seconds)||event.seconds<0||event.seconds>plan.cap_seconds)continue;
   const barrier=counts.every(v=>v>=half)?total:half;
   if(counts[i]>=barrier)continue;
   counts[i]++;
@@ -32,6 +34,7 @@ export function battleProgress(plan,events=[]){
 export function personalFloorRounds(plan,events,slot){
  const i=slot==='A'||slot==='B'?0:1;
  const count=battleProgress(plan,events).counts[i],n=plan.floor_rounds_per_turn;
+ if(count==null)return 0;
  const parity=plan.teams[i].slots.indexOf(slot);
  if(parity<0)return 0;
  let result=0;
@@ -41,6 +44,7 @@ export function personalFloorRounds(plan,events,slot){
 export function calValue(v){return String(v??'').trim()!==''&&Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=100000?Number(v):null}
 export function battleTotals(scores){
  const clean=scores.map(calValue);
+ if(clean.length===2&&clean.every(v=>v!==null))return {totals:[clean[0]+clean[1]],winner:null};
  if(clean.length!==4||clean.some(v=>v===null))return null;
  const totals=[clean[0]+clean[1],clean[2]+clean[3]];
  return {totals,winner:totals[0]===totals[1]?null:totals[0]>totals[1]?1:2};
@@ -50,7 +54,7 @@ export function battleExercises(plan,rounds,personal){
  const floor=plan.floor.filter(()=>rounds>0).map(x=>({exercise_id:x.exercise_id,exercise_name:x.exercise_name,sets:Array.from({length:rounds},()=>({...blank,reps:x.reps}))}));
  const ergs=plan.erg.flatMap(x=>{
   const value=calValue(personal[/^row$/i.test(x.exercise_name)?'row':'bike']);
-  return value===null?[]:[{exercise_id:x.exercise_id,exercise_name:x.exercise_name,row_value:value,row_unit:'cal',calories:value,sets:[{...blank,reps:null}]}];
+  return value===null?[]:[{exercise_id:x.exercise_id,exercise_name:x.exercise_name,row_value:value,...(plan.unit==='m'?{row_unit:'m',meters:value}:{row_unit:'cal',calories:value}),sets:[{...blank,reps:null}]}];
  });
  return [...floor,...ergs].map((x,i)=>({...x,sort_order:i+1}));
 }

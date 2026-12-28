@@ -51,3 +51,25 @@ test('four named athletes retain identity across starting positions and all rota
  assert.equal(battleParticipantName('B','A',{}),'Partnar');
  assert.equal(battleParticipantName('C','A',{}),'Gjest 1');
 })
+
+test('one pair rotates independently, ignores absent opponents and finishes',()=>{
+ const duo=battlePlan({group_calorie_battle:{...plan,participant_count:2},items:[...plan.floor,...plan.erg]})
+ const log=events([1,0,0,0,0,0,0,0,0])
+ assert.equal(battleProgress(duo,log.slice(0,3)).teams[0].floor,'B')
+ const next=battleProgress(duo,log.slice(0,5))
+ assert.equal(next.phase,1)
+ assert.equal(next.teams[0].machine,'row')
+ assert.equal(next.teams.length,1)
+ assert.equal(battleProgress(duo,log).done,true)
+ assert.equal(personalFloorRounds(duo,log,'A'),4)
+ assert.deepEqual(battleTotals(['17','12']),{totals:[29],winner:null})
+})
+test('distance battle records actual metres separately from CAL',()=>{
+ const p={...plan,unit:'m'}
+ const erg=plan.erg.map(x=>({...x,erg_max:'m'}))
+ assert.equal(battlePlan({group_calorie_battle:plan,items:[...plan.floor,...erg]}),null)
+ const checked=battlePlan({group_calorie_battle:p,items:[...plan.floor,...erg]})
+ const [row]=battleExercises(checked,0,{row:442,bike:''})
+ assert.equal(row.meters,442)
+ assert.equal(row.calories,undefined)
+})
