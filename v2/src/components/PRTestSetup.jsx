@@ -1,4 +1,4 @@
-import {prWarmup} from '../lib/prWarmup.js'
+import {prWarmup,prAttemptPlan} from '../lib/prWarmup.js'
 import {useState} from 'react'
 import {Trophy,ChevronLeft} from 'lucide-react'
 import {exerciseRecordType} from '../lib/prMetrics.js'
@@ -17,7 +17,7 @@ export default function PRTestSetup({exercises=[],onStart,onCancel}){
    <div className="hub-tabs" role="group" aria-label="Vel PR-test">{options.map(x=><button type="button" key={x} aria-pressed={test===x} className={test===x?'selected':''} onClick={()=>setTest(x)}>{x}</button>)}</div>
    {isErgExercise(exercise)?<p>Still inn maskina på vald test. Registrer faktisk samanhengande distanse og tid frå displayet etter testen.</p>:exerciseRecordType(exercise.name)==='load'?<p>Varm opp gradvis. Bruk lette kontrollsett først, kvil 3–5 minutt ved tunge løft, og auk berre når teknikk og dagsform tillet det. Registrer berre faktisk utførte repetisjonar.</p>:<p>Bruk same rørsleutføring ved kvart forsøk. Registrer det faktiske resultatet.</p>}
    {['1RM','3RM','5RM'].includes(test)&&<details className="gg-pr-warmup"><summary>Føreslå opptrapping (valfritt)</summary><label>Målvekt (kg)<input type="number" inputMode="decimal" min="0.1" step="any" value={target} onChange={e=>setTarget(e.target.value)} placeholder="Valfritt"/></label>{prWarmup(target).map(s=><p key={s.kg}>{s.reps} × {s.kg} kg</p>)}<small>Forslag med 2,5 kg steg. Tilpass utstyret og bruk berre vekter du har kontroll på.</small></details>}
-   <button type="button" className="primary-button gg-pr-start" disabled={!options.includes(test)} onClick={()=>onStart(exercise,test,prWarmup(target).length?Number(target):null)}>Start PR-test</button>
+   <button type="button" className="primary-button gg-pr-start" disabled={!options.includes(test)} onClick={()=>onStart(exercise,test,prAttemptPlan(test,target).length?Number(target):null)}>Start PR-test</button>
   </>}
  </section>
 }

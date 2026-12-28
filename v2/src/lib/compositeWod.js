@@ -80,9 +80,12 @@ export function sharedBuyInRemaining(blocks,results={},index=0){
  if(!cap)return null
  return Math.max(0,cap-(index===0?0:Math.max(0,Math.floor(Number(results[0]?.elapsed)||0))))
 }
+function singleShuttleConfirmation(block){
+ return !!block?.shared_cap_seconds&&block.format==='For Time'&&block.collaboration==='you_go_i_go'&&/Stadfest éin gong etter alle lengdene/.test(blockInstruction(block))
+}
 export function sharedBuyInCanAdvance(blocks,snapshot){
  const cap=sharedBuyInCap(blocks)
- return !!cap&&['FULLFØRT','FERDIG'].includes(snapshot?.phase)&&Number.isFinite(Number(snapshot.elapsed))&&Number(snapshot.elapsed)>=0&&Number(snapshot.elapsed)<cap&&(blocks[0].format!=='Chipper'||snapshot.chipper_all_goals_confirmed===true)&&!(Number(blocks[0].rounds)>0&&(Number(snapshot.roundsCompleted)||0)<Number(blocks[0].rounds))&&!(Number(snapshot.guided_rep_total)>0&&Number(snapshot.guided_rep_count)<Number(snapshot.guided_rep_total))
+ return !!cap&&['FULLFØRT','FERDIG'].includes(snapshot?.phase)&&Number.isFinite(Number(snapshot.elapsed))&&Number(snapshot.elapsed)>=0&&Number(snapshot.elapsed)<cap&&(blocks[0].format!=='Chipper'||snapshot.chipper_all_goals_confirmed===true)&&!(Number(blocks[0].rounds)>0&&(Number(snapshot.roundsCompleted)||0)<(singleShuttleConfirmation(blocks[0])?1:Number(blocks[0].rounds)))&&!(Number(snapshot.guided_rep_total)>0&&Number(snapshot.guided_rep_count)<Number(snapshot.guided_rep_total))
 }
 export function compositeTotalSeconds(blocks) {
  const cap=sharedBuyInCap(blocks);if(cap)return cap
@@ -171,11 +174,11 @@ export function compositeTimerConfig(block) {
  }:null
  const timedCap=current.format==='AMRAP'||deathBy||every!==null||(['Couplet','Triplet'].includes(current.format)?current.combinationMode!=='Open':COMPOSITE_FOR_TIME_FORMATS.includes(current.format))
  const roundSequence=!current.samspel&&['For Time','AMRAP','EMOM'].includes(current.format)?sharedRoundReps(items):[]
- const plannedRounds=current.format==='For Time'?(roundSequence.length||(Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null)):null
+ const plannedRounds=singleShuttleConfirmation(current)?1:current.format==='For Time'?(roundSequence.length||(Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null)):null
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
-  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds}:{}),
+  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds,...(plannedRounds===1?{shared_buyin_single_confirm:true}:{})}:{}),
   part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
@@ -254,7 +257,7 @@ export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=fa
  const levelReps=item?.levels?.[level]?.reps
  const reps=Number(levelReps!==''&&levelReps!=null?levelReps:item?.reps)
  const configuredSets=Array.isArray(item?.sets)&&item.sets.length?item.sets:[]
- const autoFill=!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
+ const autoFill=!block?.parallel_station_round&&!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
  const sets=autoFill?Array.from({length:scheduledSets},(_,i)=>configuredSets[i]||configuredSets[0]||{}):configuredSets
  return {autoFill,reps,sets}
 }

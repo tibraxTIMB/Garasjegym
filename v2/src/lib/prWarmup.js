@@ -12,3 +12,10 @@ export function prWarmup(target,step=2.5){
 export function restRemaining(deadline,now){
  return Number.isFinite(deadline)&&Number.isFinite(now)?Math.max(0,Math.ceil((deadline-now)/1000)):0
 }
+
+// The goal is a suggested attempt, not an achieved record or a completed set.
+export function prAttemptPlan(protocol,target){
+ const reps=({'1RM':1,'3RM':3,'5RM':5})[protocol],kg=Number(target)
+ if(!reps||!Number.isFinite(kg)||kg<=0)return []
+ return [...prWarmup(kg).map(step=>({...step,kind:'warmup'})),{kg,reps,kind:'attempt'}]
+}
