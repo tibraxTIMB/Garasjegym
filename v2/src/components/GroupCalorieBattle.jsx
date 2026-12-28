@@ -107,7 +107,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     <div className="gg-cb-roster" style={duo?{gridTemplateColumns:"1fr"}:undefined}>
       <section className="gg-cb-roster-team team-0" aria-label="Lag 1"><h4>Lag 1</h4>
         <label>Eg startar på<select value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv · Deg</option><option value="B">Sykkel · Deg</option></select></label>
-        <label>Partnar · {state.slot==='A'?'Sykkel':'Golv'}<input type="text" maxLength={60} value={state.names.partner} placeholder="Partnar (valfritt)" onChange={e=>setState(x=>({...x,names:{...x.names,partner:e.target.value}}))}/></label>
+        <label>Partnar · {state.slot==='A'?'Sykkel':'Golv'}<input type="text" maxLength={60} value={state.names.partner} placeholder="Namn på partnar" onChange={e=>setState(x=>({...x,names:{...x.names,partner:e.target.value}}))}/></label>
         {members.length>0&&<label>Vel frå medlemslista<select value="" onChange={e=>{const m=members.find(m=>m.id===e.target.value);if(m)setState(x=>({...x,names:{...x.names,partner:m.display_name}}))}}><option value="">Vel medlem</option>{members.map(m=><option value={m.id} key={m.id}>{m.display_name}</option>)}</select></label>}
         {memberStatus==='unavailable'&&<small>Medlemslista er ikkje tilgjengeleg. Skriv namnet direkte.</small>}
       </section>
@@ -123,7 +123,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
       <header><b>LAG {i+1}</b><span>Tur {Math.min(4,t.waiting?t.stage:t.stage+1)}/4</span></header>
       <div className="gg-cb-role"><small>{t.waiting?'KVILE':'GOLV'}</small><strong>{displayName(t.floor)}</strong></div>
       <div className="gg-cb-roundprogress"><div className="gg-cb-pips" aria-label={t.within+' fullførte rundar'}>{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><small>{t.waiting?plan.floor_rounds_per_turn:t.within}/{plan.floor_rounds_per_turn}</small></div>
-      <div className="gg-cb-role"><small>{labels[t.machine]} · Maks {unit}</small><strong>{displayName(t.erg)}</strong></div>
+      <div className="gg-cb-role"><small>{labels[t.machine]}{meters?' · m':''}</small><strong>{displayName(t.erg)}</strong></div>
       <div className="gg-cb-team-actions"><button type="button" className="primary-button" disabled={t.waiting} onClick={()=>round(i)}>{t.waiting?'Vent · ERG':'+ Runde'}</button><button type="button" className="secondary-button" aria-label={'Angre golvrunde lag '+(i+1)} disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}>↶</button></div>
       <small className="gg-cb-splits" title={t.splitSeconds.map(fmt).join(' · ')}>Byte {t.splitSeconds.length?t.splitSeconds.map((sec,j)=><time key={j}>{fmt(sec)}</time>):'–'}</small>
     </article>)}</div>
