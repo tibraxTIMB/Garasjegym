@@ -96,6 +96,7 @@
 .gg-sketch .gg-station-clock small{margin-left:auto;color:var(--s-muted);font-size:12px}
 .gg-sketch .gg-station-clock select{width:70px!important}
 .gg-sketch .gg-emom-readout{color:#86caff!important;background:#13243a!important;border-radius:10px!important;margin:0!important}
+.gg-sketch .gg-plan-hint{display:block!important;color:var(--s-muted)!important;font-size:12px!important;line-height:1.4!important}
 .gg-sketch .gg-emom-layout{order:4;margin:0!important}
 .gg-sketch .gg-emom-layout button[aria-pressed=true]{color:#86caff!important;border-color:#86caff!important;background:#192f47!important}
 .gg-sketch .gg-exercise-actions{margin:0!important;padding:0!important;display:grid!important;grid-template-columns:1fr!important;width:100%!important}
