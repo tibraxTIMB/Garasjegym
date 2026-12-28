@@ -1,3 +1,6 @@
+import { emomIntervalSeconds, isEmomFormat } from './wodEngine.js'
+import { getFixedSlotTimerState } from './timerClock.js'
+
 const finitePositive = (value, fallback) => {
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? number : fallback
@@ -10,7 +13,7 @@ const finiteNonNegative = (value, fallback) => {
 
 /**
  * Derive the instructor-facing live class clock from the persisted timer snapshot.
- * Finite formats stop at their actual final work second; no final rest is added.
+ * A final rest is opt-in for intervals. Station circuits never end with a transition.
  */
 export function getGroupClassLiveTimer({ format = '', elapsed = 0, settings = {} } = {}) {
   const seconds = Math.max(0, Math.floor(Number(elapsed) || 0))
@@ -42,12 +45,9 @@ export function getGroupClassLiveTimer({ format = '', elapsed = 0, settings = {}
     }
   }
 
-  const emomMatch = String(format).trim().toUpperCase().match(/^E(\d+(?:\.\d+)?)MOM$/)
-  if (emomMatch || ['EMOM', 'EMOM 1', 'EMOM 2'].includes(format)) {
-    const configuredEvery = Number(schema?.interval?.work_every_minutes)
-    const everyMinutes = Math.max(0.25, Math.min(60,
-      finitePositive(configuredEvery, Number(emomMatch?.[1]) || (format === 'EMOM 2' ? 2 : 1))))
-    const cycle = Math.round(everyMinutes * 60)
+  if (isEmomFormat(format)) {
+    // Use the same second-precision interval and legacy fallback as Training.
+    const cycle = Math.max(5, Math.min(3600, emomIntervalSeconds(format, schema?.interval)))
     const work = Math.max(1, Math.min(cycle, finitePositive(
       settings?.work_seconds ?? schema?.interval?.work_seconds, cycle)))
     const rest = Math.max(0, Math.min(cycle - work, finiteNonNegative(
@@ -82,23 +82,20 @@ export function getGroupClassLiveTimer({ format = '', elapsed = 0, settings = {}
     const slotsPerRound = Math.max(1, Math.floor(Number(schema?.interval_exercise_count)
       || (Array.isArray(schema?.items) ? schema.items.filter(item => !item?.is_rest).length : 0)
       || 1))
-    const slots = rounds * slotsPerRound
-    const cycle = work + rest
-    const totalSeconds = work * slots + rest * Math.max(0, slots - 1)
-    const isComplete = seconds >= totalSeconds
-    const slot = isComplete ? slots - 1 : Math.min(slots - 1, Math.floor(seconds / cycle))
-    const within = isComplete ? work : seconds - slot * cycle
-    const isRest = !isComplete && slot < slots - 1 && within >= work
+    const clock = getFixedSlotTimerState({
+      elapsed: seconds, workSeconds: work, restSeconds: rest, rounds, slotsPerRound,
+      includeFinalRest: schema.include_final_rest === true,
+    })
     return {
       kind: 'interval',
-      phase: isComplete ? 'FERDIG' : isRest ? 'KVILE' : 'ARBEID',
-      phaseRemaining: isComplete ? 0 : Math.max(0, (isRest ? cycle : work) - within),
-      remainingTotal: Math.max(0, totalSeconds - seconds),
-      round: isComplete ? rounds : Math.floor(slot / slotsPerRound) + 1,
+      phase: clock.phase,
+      phaseRemaining: clock.phaseRemaining,
+      remainingTotal: clock.remainingSeconds,
+      round: clock.currentRound,
       rounds,
-      slot: slot % slotsPerRound + 1,
+      slot: clock.currentSlot,
       slotsPerRound,
-      isComplete,
+      isComplete: clock.isComplete,
     }
   }
 

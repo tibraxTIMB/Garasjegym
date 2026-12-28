@@ -1,6 +1,6 @@
 import FloatingLabelInput from './FloatingLabelInput.jsx'
 import {useEffect,useState,useRef} from 'react'
-import {Clock,ChevronDown,RefreshCw} from 'lucide-react'
+import {Clock,Plus,Minus,RefreshCw,X,Check,ChevronDown} from 'lucide-react'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
@@ -23,32 +23,52 @@ const types={
  Complex:['#d4afff','Sekvens','Kombiner fleire rørsler i éin sekvens.'],
  'Eigen økt':['#c6d3ea','Fritt oppsett','Vel sjølv korleis økta skal gjennomførast.']
 }
+const formatSections=[
+ ['Tid og intervall',['Intervall','Tabata','Row Intervals','Death By']],
+ ['Struktur',['Chipper','Ladder','Couplet','Triplet']],
+ ['Styrke',['Strength','Superset','Complex','Eigen økt']]
+]
 export function StudioFormatPicker({format,onFormat:selectFormat,formats,renderIcon,label}){
  const [more,setMore]=useState(false)
  const [help,setHelp]=useState('')
  const hold=useHoldMenu()
- function onFormat(f){setHelp('');if(format!==f)selectFormat(f)}
+ const toggle=useRef(null)
+ const panel=useRef(null)
  const common=popular.filter(f=>formats.includes(f))
  const extra=formats.filter(f=>!common.includes(f))
- const options=[...common,...extra.filter(f=>more||f===format)]
- const info=help||format
- return <section className="gg-studio-setup" aria-label="Namn og format">
-  <h3>Format</h3>
-  <div className="gg-sixstep-formats gg-studio-formats gg-choice-grid" role="group" aria-label="Vel format">{options.map(f=>{
-   const [color,caption,tip]=types[f]||['#c6d3ea','',label(f)]
-   return <button type="button" key={f} data-hold="" {...hold(()=>setHelp(f))} style={{'--kind':color}}
-    aria-label={label(f)} aria-pressed={format===f} aria-description={tip}
-    onKeyDown={e=>{if(e.key==='?'||e.key==='F1'){e.preventDefault();setHelp(f)}}}
-    onClick={()=>onFormat(f)}>
-    <span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span>
-    <strong>{label(f)}</strong>{format===f&&<b aria-hidden="true">✓</b>}
-    {caption&&<small>{caption}</small>}
-   </button>
-  })}</div>
-  <div className="gg-kind-info" role="status">{types[info]?<span><b>{label(info)}</b> · {types[info][2]}</span>:<span>Hald inne eit format for å lesa meir.</span>}
-   {help&&<button type="button" onClick={()=>setHelp('')}>Lukk</button>}
+ const others=extra.filter(f=>!formatSections.some(([,list])=>list.includes(f)))
+ const sections=[...formatSections,['Andre format',others]]
+ const currentExtra=extra.includes(format)
+ function close(){setMore(false);setHelp('');toggle.current?.focus({preventScroll:true})}
+ function onFormat(f){if(more)close();setHelp('');if(format!==f)selectFormat(f)}
+ useEffect(()=>{
+  if(more)panel.current?.querySelector('button[aria-pressed=true],button[data-hold]')?.focus({preventScroll:true})
+ },[more])
+ function tile(f){
+  const [color,,tip]=types[f]||['#c6d3ea','',label(f)]
+  return <button type="button" key={f} data-hold="" {...hold(()=>setHelp(f))} style={{'--kind':color}}
+   aria-label={label(f)} aria-pressed={format===f} aria-description={tip}
+   onKeyDown={e=>{if(e.key==='?'||e.key==='F1'){e.preventDefault();setHelp(f)}}}
+   onClick={()=>onFormat(f)}>
+   <span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span>
+   <strong>{label(f)}</strong>{format===f&&<Check size={12} className="gg-tile-check" aria-hidden="true"/>}
+  </button>
+ }
+ return <section className="gg-studio-setup" aria-label="Namn og format"
+  onKeyDown={e=>{if(e.key==='Escape'&&(more||help)){e.stopPropagation();e.preventDefault();close()}}}>
+  <div className="gg-sixstep-formats gg-studio-formats gg-choice-grid" role="group" aria-label="Vel format">
+   {common.map(tile)}
+   {extra.length>0&&<button type="button" ref={toggle} className="gg-studio-more" aria-label="Fleire format" title="Fleire format" aria-expanded={more} onClick={()=>{setHelp('');setMore(v=>!v)}}><Plus size={23} aria-hidden="true"/></button>}
   </div>
-  {extra.length>0&&<button type="button" className="gg-studio-more" aria-expanded={more} onClick={()=>{setHelp('');setMore(v=>!v)}}>{more?'Færre format':'Fleire format'} <ChevronDown size={16} aria-hidden="true"/></button>}
+  {currentExtra&&!more&&<button type="button" className="gg-other-chosen" style={{'--kind':types[format]?.[0]}} aria-label={'Valt format: '+label(format)} onClick={()=>setMore(true)}>{renderIcon(format)} {label(format)} <ChevronDown size={16}/></button>}
+  {more&&<div className="gg-format-list" role="group" aria-label="Fleire format" ref={panel}>
+   <header><strong>Fleire format</strong><button type="button" aria-label="Lukk formatval" onClick={close}><X size={20}/></button></header>
+   {sections.map(([title,all])=>{
+    const list=all.filter(f=>extra.includes(f))
+    return list.length?<section key={title}><h4>{title}</h4><div>{list.map(tile)}</div></section>:null
+   })}
+  </div>}
+  {help&&<div className="gg-kind-info" role="status"><span><b>{label(help)}</b> · {types[help]?.[2]||label(help)}</span><button type="button" onClick={()=>setHelp('')}>Lukk</button></div>}
  </section>
 }
 export function StudioNameField({name,onName,onSuggest,form}){
@@ -60,10 +80,12 @@ export function StudioClockField({label,value,onChange,unit='min',maximum=600,in
  const choose=n=>onChange(String(n))
  return <div className="gg-compact-time gg-studio-clock-field">
   <div className="gg-studio-clock-row">
-   <label><span>{label} ({unit})</span><input className="gg-direct-time" type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value}
+   <button type="button" className="gg-clock-step" aria-label={'Mindre '+label} disabled={Number(value)<=1} onClick={()=>choose(Math.max(1,Number(value)-1))}><Minus size={18}/></button>
+   <label><span>{label==='AMRAP-tid'?'Tid':label}</span><input aria-label={label+' ('+unit+')'} className="gg-direct-time" type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value}
     onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value)}
     onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}
-    onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/></label>
+    onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/><b aria-hidden="true">{unit}</b></label>
+   <button type="button" className="gg-clock-step" aria-label={'Meir '+label} disabled={Number(value)>=maximum} onClick={()=>choose(Math.min(maximum,Number(value)+1))}><Plus size={18}/></button>
    <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Skjul hurtigval':'Vis hurtigval'} title={open?'Skjul hurtigval':'Vis hurtigval'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
   </div>
   {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
