@@ -11,6 +11,8 @@ def button(page,text):
     return page.get_by_role("button",name=text,exact=True)
 
 def open_extras(page):
+    if not page.get_by_role('region',name='Neste WOD-del').is_visible():
+        button(page,"WOD-handlingar").tap()
     extras=page.get_by_role('region',name='Neste WOD-del').locator('details.gg-wod-extra-actions')
     if not extras.evaluate('(el) => el.open'): extras.locator('summary').first.tap()
     return extras

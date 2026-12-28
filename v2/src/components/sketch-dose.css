@@ -1,18 +1,17 @@
 /* Shared editor. Outside the mobile builder the desktop table keeps its own styles. */
 .gg-sketch .gg-dose-list.gg-compact-dose-grid{
- --dose-line:#2b3d56;--dose-muted:#b6c6da;--dose-ink:#f4f7ff;--dose-blue:#82c8ff;
- --dose-accent:#56dec4;--dose-qty:clamp(62px,22%,140px);--dose-weight:clamp(92px,26%,160px);
+ --dose-line:#33445a;--dose-fill:var(--s-fill,#141e2d);--dose-stroke:#526177;--dose-muted:#b6c6da;--dose-ink:#f4f7ff;--dose-blue:#82c8ff;
+ --dose-accent:#56dec4;--dose-qty:clamp(58px,22%,140px);--dose-weight:var(--dose-qty);
  display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;min-width:0;color:var(--dose-ink);container-type:inline-size
 }
 .gg-sketch .gg-dose-list[data-level=scaled]{--dose-accent:var(--dose-blue)}
 .gg-sketch .gg-dose-list[data-level=foundation]{--dose-accent:#c8abff}
 .gg-sketch .gg-dose-list .gg-dose-switch{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px;gap:2px;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:2px;gap:2px;
  border:1px solid var(--dose-line);border-radius:11px;background:#101b2d
 }
-.gg-sketch .gg-dose-list:has(>.gg-level-options[open])>.gg-dose-switch{display:none}
 .gg-sketch .gg-dose-list .gg-dose-switch button{
- font:inherit;font-size:clamp(13px,3.6vw,16px);font-weight:650;line-height:1.2;color:var(--dose-muted);
+ font:inherit;font-size:clamp(11px,3.1vw,15px);font-weight:650;line-height:1.2;color:var(--dose-muted);
  min-width:0;min-height:44px;padding:3px 0;margin:0;border-radius:9px;border:1px solid transparent;background:transparent;box-shadow:none
 }
 .gg-sketch .gg-dose-list .gg-dose-switch button[aria-pressed=true]{
@@ -31,11 +30,11 @@
 .gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-focus-row{
  display:grid!important;grid-template-columns:minmax(0,1fr) var(--dose-qty) var(--dose-weight)!important;align-items:center!important;gap:6px!important
 }
-.gg-sketch .gg-dose-list .gg-dose-head{min-height:36px;color:var(--dose-muted);text-align:center;font-size:12px;font-weight:650}
+.gg-sketch .gg-dose-list .gg-dose-head{min-height:42px;color:var(--dose-muted);text-align:center;font-size:clamp(12px,3.6vw,15px);font-weight:650;width:100%}
 .gg-sketch .gg-dose-list .gg-dose-head>span:first-child{display:flex;align-items:center;gap:3px}
-.gg-sketch .gg-dose-list .gg-dose-head svg:first-of-type{margin-left:5px}
+.gg-sketch .gg-dose-list .gg-dose-head b{display:flex;align-items:center;gap:2px;margin-left:4px;color:var(--dose-accent);font-size:12px;white-space:nowrap}
 .gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-focus-row{
- min-width:0;background:transparent;margin:0!important;padding:6px 0!important;border:0!important;border-bottom:1px solid var(--dose-line)!important;border-radius:0!important;scroll-margin-block:90px
+ min-width:0;background:transparent;margin:0!important;padding:4px 0!important;border:0!important;border-bottom:1px solid var(--dose-line)!important;border-radius:0!important;scroll-margin-block:90px
 }
 .gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-dose-wide,
 .gg-sketch .gg-dose-list.gg-leonardo-matrix>.gg-compact-dose-row.gg-focus-row{
@@ -53,13 +52,13 @@
  padding:0!important;min-width:0!important;min-height:44px!important;height:auto!important;align-self:stretch;margin:0!important;
  color:var(--dose-ink);background:transparent;border:0!important;box-shadow:none
 }
-.gg-sketch .gg-dose-list .gg-dose-name-actions>button.gg-dose-handle{width:44px!important;flex:0 0 44px;color:#98adc8}
+.gg-sketch .gg-dose-list .gg-dose-name-actions>button.gg-dose-handle{width:44px!important;flex:0 0 44px;color:#98adc8;margin-left:-8px!important}
 .gg-sketch .gg-dose-list .gg-dose-name-actions>button.gg-dose-handle[data-movable=true]{touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none}
 .gg-sketch .gg-dose-list .gg-dose-name-actions>button.gg-dose-name-button{
- flex:1;gap:6px;justify-content:flex-start;text-align:left;white-space:normal;font:inherit;touch-action:pan-y
+ flex:1;gap:5px;justify-content:flex-start;text-align:left;white-space:normal;font:inherit;touch-action:pan-y
 }
 .gg-sketch .gg-dose-list .gg-dose-name-button .gg-dose-name-text{
- min-width:0;font-size:clamp(13px,3.7vw,16px)!important;font-weight:650;line-height:1.22;overflow-wrap:anywhere;white-space:normal
+ min-width:0;font-size:clamp(13px,3.7vw,16px)!important;font-weight:650;line-height:1.22;overflow-wrap:anywhere;white-space:normal;text-wrap:pretty
 }
 .gg-sketch .gg-dose-list .gg-dose-name-button .gg-exercise-mark{color:inherit;--gg-motion-equipment:currentColor;flex-basis:24px;border:0!important;background:transparent!important;box-shadow:none!important}
 .gg-sketch .gg-dose-list .gg-dose-single{display:contents}
@@ -75,7 +74,7 @@
 .gg-sketch .gg-dose-list .gg-dose-value[data-origin=custom]{color:var(--dose-accent)}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-compact-cell.gg-floating-cell{
  display:flex;position:relative;align-items:center;justify-content:center;box-sizing:border-box;padding:0;min-width:0;width:100%;max-width:none;
- height:44px;min-height:44px;border-radius:9px;border:1px solid #3a5472;background:#1b2a40;color:inherit;overflow:hidden
+ height:44px;min-height:44px;border-radius:8px;border:1px solid var(--dose-stroke);background:var(--dose-fill);color:inherit;overflow:hidden
 }
 .gg-sketch .gg-dose-list .gg-dose-value[data-origin=custom] .gg-floating-cell{border-color:var(--dose-accent)}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-compact-cell.gg-floating-cell .gg-floating-label{
@@ -88,10 +87,14 @@
  font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1;border:0;box-shadow:none
 }
 .gg-sketch .gg-dose-list .gg-dose-value .gg-inline-dose-input::placeholder{color:#95aac2}
+/* Keep the full hit area for the input while centring the number and unit as one. */
+.gg-sketch .gg-dose-list .gg-dose-suffix{--unit-space:50%}
+.gg-sketch .gg-dose-list .gg-dose-suffix:has([data-digits="1"]){--unit-space:calc(50% + 5px)}
+.gg-sketch .gg-dose-list .gg-dose-suffix:has([data-digits="3"]){--unit-space:calc(50% - 5px)}
 .gg-sketch .gg-dose-list .gg-dose-quantity .gg-dose-value:only-child .gg-floating-cell.gg-dose-suffix .gg-floating-label{
- inset:50% 0 auto auto;transform:translateY(-50%);width:46%;text-align:left;color:inherit;font-size:13px;line-height:1.2;font-weight:650
+ inset:50% 0 auto auto;transform:translateY(-50%);width:var(--unit-space);text-align:left;color:inherit;font-size:14px;line-height:1.2;font-weight:650
 }
-.gg-sketch .gg-dose-list .gg-dose-quantity .gg-dose-value:only-child .gg-floating-cell.gg-dose-suffix .gg-inline-dose-input{padding:0 calc(46% + 3px) 0 1px;text-align:right}
+.gg-sketch .gg-dose-list .gg-dose-quantity .gg-dose-value:only-child .gg-floating-cell.gg-dose-suffix .gg-inline-dose-input{padding:0 calc(var(--unit-space) + 3px) 0 1px;text-align:right}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-floating-cell:is(:focus-within,:has(button.active)){border-color:#ffac5d;box-shadow:0 0 0 1px #ffac5d}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-floating-cell:has([aria-invalid=true],.gg-key-reject){border-color:#ff8a8c;box-shadow:0 0 0 1px #ff8a8c}
 .gg-sketch .gg-dose-list .gg-dose-load .gg-dose-value[data-origin] .gg-compact-cell .gg-floating-label{padding-right:8px}
@@ -102,8 +105,47 @@
  .gg-sketch .gg-dose-list .gg-dose-legend{gap:6px;font-size:11px}
 }
 
-@container (max-width:300px){
- .gg-sketch .gg-dose-list .gg-dose-head,.gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-focus-row{grid-template-columns:minmax(0,1fr)!important}
- .gg-sketch .gg-dose-list .gg-dose-head>span:not(:first-child){display:none}
- .gg-sketch .gg-dose-list .gg-dose-single{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:5px}
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair,
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-empty{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;
+ width:100%!important;min-width:0!important;min-height:44px!important;
+ background:var(--dose-fill);color:inherit;border:1px solid var(--dose-stroke);border-radius:8px;
+ font:inherit;font-variant-numeric:tabular-nums;font-weight:650;font-size:clamp(13px,3.9vw,16px);line-height:1.15;padding:3px 1px;margin:0;
+ overflow-wrap:anywhere;white-space:normal
 }
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-empty{color:var(--dose-muted);border-color:var(--dose-stroke);background:var(--dose-fill)}
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair[data-split=true]{font-size:12px;gap:2px}
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair:active{border-color:#ffa646}
+.gg-sketch .gg-dose-list .gg-dose-load [data-origin=custom] .gg-dose-pair{border-color:var(--dose-accent)}
+.gg-sketch .gg-dose-list .gg-dose-load [data-origin] .gg-dose-pair{padding-top:7px}
+.gg-sketch .gg-dose-list .gg-dose-head>span:not(:first-child){text-align:center;justify-self:center}
+.gg-sketch .gg-dose-list .gg-dose-toolbar>.gg-compact-dose-tabs.gg-dose-switch{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@container(min-width:355px){
+ .gg-sketch .gg-dose-list .gg-dose-toolbar>.gg-compact-dose-tabs.gg-dose-switch{grid-template-columns:0.65fr 1fr 1.38fr 1fr!important}
+}
+@container(max-width:330px){
+ .gg-sketch .gg-dose-list .gg-dose-head,.gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-focus-row{gap:4px!important}
+ .gg-sketch .gg-dose-list .gg-dose-name-button .gg-exercise-mark{flex:0 0 20px;width:20px}
+ .gg-sketch .gg-dose-list .gg-dose-name-button .gg-exercise-mark svg{width:20px;height:20px}
+ .gg-sketch .gg-dose-list .gg-dose-name-button .gg-dose-name-text{font-size:13px!important}
+ .gg-sketch .gg-dose-list .gg-dose-quantity .gg-dose-value:only-child .gg-floating-cell.gg-dose-suffix .gg-inline-dose-input{font-size:14px}
+ .gg-sketch .gg-dose-list .gg-dose-quantity .gg-dose-value:only-child .gg-floating-cell.gg-dose-suffix .gg-floating-label{font-size:13px}
+}
+.gg-sketch .gg-dose-pair-dialog{
+ width:min(360px,calc(100vw - 24px));padding:18px;box-sizing:border-box;background:#101b2d;
+ color:#f5f8ff;border:1px solid #42516b;border-radius:18px;max-height:88dvh;overflow-y:auto
+}
+.gg-sketch .gg-dose-pair-dialog::backdrop{background:#040914bf}
+.gg-sketch .gg-dose-pair-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 16px;font-size:17px;overflow-wrap:anywhere}
+.gg-sketch .gg-dose-pair-dialog header small{color:var(--dose-accent);font-weight:700;flex:none}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-fields,.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions{display:flex;align-items:center;gap:10px}
+.gg-sketch .gg-dose-pair-dialog label{display:grid;gap:6px;min-width:0;flex:1;color:var(--dose-ink);font:inherit;font-size:14px}
+.gg-sketch .gg-dose-pair-dialog input[type=text]{
+ box-sizing:border-box;width:100%;min-width:0;height:52px;min-height:44px;background:#1b2a40;color:#fff;font-size:21px;
+ font-weight:650;padding:5px 12px;border:1px solid #435c7b;border-radius:10px;text-align:center}
+.gg-sketch .gg-dose-pair-dialog input[type=text]:focus{border-color:#ffa647;outline:1px solid #ffa647}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-split{display:flex;gap:9px;align-items:center;min-height:52px;margin:4px 0 8px;cursor:pointer}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-split input{width:19px;height:19px;min-height:0;min-width:0;margin:0;accent-color:#ff9e42}
+.gg-sketch .gg-dose-pair-dialog [role=alert]{display:block;color:#ffab9b;margin-top:8px}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions button{flex:1;min-width:0;min-height:46px;font:inherit;font-weight:700;color:inherit;background:#1b2a40;padding:4px;border:1px solid #435c7b;border-radius:10px}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions button:last-child{background:#ff9e42;border-color:#ff9e42;color:#121823}

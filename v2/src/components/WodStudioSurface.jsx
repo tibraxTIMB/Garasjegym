@@ -1,6 +1,6 @@
 import FloatingLabelInput from './FloatingLabelInput.jsx'
 import {useEffect,useState,useRef} from 'react'
-import {Clock,Plus,Minus,RefreshCw,X,Check,ChevronDown} from 'lucide-react'
+import {Pencil,Plus,Minus,RefreshCw,X,ChevronDown} from 'lucide-react'
 import {clampWodDuration} from '../lib/wodTimeDial.js'
 import './wod-studio-v2.css'
 
@@ -51,7 +51,7 @@ export function StudioFormatPicker({format,onFormat:selectFormat,formats,renderI
    onKeyDown={e=>{if(e.key==='?'||e.key==='F1'){e.preventDefault();setHelp(f)}}}
    onClick={()=>onFormat(f)}>
    <span className="gg-format-glyph" aria-hidden="true">{renderIcon(f)}</span>
-   <strong>{label(f)}</strong>{format===f&&<Check size={12} className="gg-tile-check" aria-hidden="true"/>}
+   <strong>{label(f)}</strong>
   </button>
  }
  return <section className="gg-studio-setup" aria-label="Namn og format"
@@ -72,21 +72,30 @@ export function StudioFormatPicker({format,onFormat:selectFormat,formats,renderI
  </section>
 }
 export function StudioNameField({name,onName,onSuggest,form}){
- return <div className="gg-studio-name"><FloatingLabelInput form={form} label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholderText="Namn på WOD"/><button type="button" aria-label="Foreslå namn" onClick={onSuggest}><RefreshCw size={18}/></button></div>
+ const input=useRef(null)
+ const [editing,setEditing]=useState(false)
+ return <div className="gg-studio-name" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setEditing(false)}}>
+  <span className="gg-name-width" aria-hidden="true">{name||'Namn på WOD'}</span>
+  <FloatingLabelInput form={form} label="WOD-namn" value={name} onChange={e=>onName(e.target.value)} maxLength={120} placeholderText="Namn på WOD"
+   inputRef={input} onFocus={()=>setEditing(true)}
+   onKeyDown={e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();e.currentTarget.blur()}}}/>
+  {editing?<button type="button" aria-label="Foreslå namn" title="Foreslå namn" onMouseDown={e=>e.preventDefault()} onClick={()=>{onSuggest();input.current?.focus()}}><RefreshCw size={18}/></button>
+   :<button type="button" aria-label="Endra namn" title="Endra namn" onClick={()=>{input.current?.focus();input.current?.select()}}><Pencil size={17}/></button>}
+ </div>
 }
 export function StudioClockField({label,value,onChange,unit='min',maximum=600,includeFourMinutes=false}){
  const [open,setOpen]=useState(false)
  const presets=(unit==='sek'?[20,30,40,45,60,90]:[...(includeFourMinutes?[4]:[]),5,10,12,15,20,30,45]).filter(n=>n<=maximum)
- const choose=n=>onChange(String(n))
- return <div className="gg-compact-time gg-studio-clock-field">
+ const choose=n=>{onChange(String(n));setOpen(false)}
+ return <div className="gg-compact-time gg-studio-clock-field" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}>
   <div className="gg-studio-clock-row">
    <button type="button" className="gg-clock-step" aria-label={'Mindre '+label} disabled={Number(value)<=1} onClick={()=>choose(Math.max(1,Number(value)-1))}><Minus size={18}/></button>
-   <label><span>{label==='AMRAP-tid'?'Tid':label}</span><input aria-label={label+' ('+unit+')'} className="gg-direct-time" type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value}
+   <label><input aria-label={label+' ('+unit+')'} className="gg-direct-time" type="number" inputMode="numeric" min="1" max={maximum} step="1" value={value}
     onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value)}
     onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}
     onBlur={()=>{if(value!==''&&Number.isFinite(Number(value)))onChange(String(clampWodDuration(value,maximum)))}}/><b aria-hidden="true">{unit}</b></label>
    <button type="button" className="gg-clock-step" aria-label={'Meir '+label} disabled={Number(value)>=maximum} onClick={()=>choose(Math.min(maximum,Number(value)+1))}><Plus size={18}/></button>
-   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Skjul hurtigval':'Vis hurtigval'} title={open?'Skjul hurtigval':'Vis hurtigval'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><Clock size={19} aria-hidden="true"/></button>
+   <button type="button" className="gg-studio-clock-toggle" aria-label={open?'Skjul hurtigval':'Vis hurtigval'} title={open?'Skjul hurtigval':'Vis hurtigval'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><span>{label==='AMRAP-tid'?'Tid':label}</span></button>
   </div>
   {open&&<div className="gg-studio-clock-editor" role="group" aria-label={label+' · klokke'}>
    <div className="gg-compact-time-presets" role="group" aria-label={'Hurtigval i '+unit}>{presets.map(n=><button type="button" key={n} aria-pressed={Number(value)===n} onClick={()=>choose(n)}>{n}</button>)}</div>

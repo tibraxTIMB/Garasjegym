@@ -76,7 +76,70 @@ const doseUnits={Reps:'rep',Kaloriar:'cal',Meter:'m',Sekund:'sek',Minutt:'min','
  '♂ kg':'M kg','♀ kg':'K kg',Syklusar:'sykl.', 'Høgd (cm)':'cm'}
 const amountIds=new Set(['sets','reps','row','time','distance','cal','pause'])
 
+// Two prescription variants share a single column. Editing both values in
+// one patch keeps RX inheritance, including independently scaled values.
+function PairEditor({pair,onSave,onCancel}){
+ const {row,cells:[men,women],height,unit}=pair
+ const dialog=useRef(null)
+ const [split,setSplit]=useState(men.value!==women.value)
+ const [values,setValues]=useState([men.value,women.value])
+ const [invalid,setInvalid]=useState(null)
+ const noun=height?'Høgd':'Vekt'
+ useEffect(()=>{
+  const node=dialog.current
+  node.showModal()
+  node.querySelector('input').select()
+  return ()=>node.close()
+ },[])
+ function save(){
+  const [first,second]=values.map(value=>normalizeCompactDoseInput(value,men))
+  const other=split?second:first
+  const bad=[first,other].findIndex(value=>!compactDoseInputAllowed(value,men))
+  if(bad!==-1){
+   setInvalid(bad)
+   dialog.current.querySelectorAll('input')[bad].focus()
+   return
+  }
+  onSave(row.key,height
+   ?{heightCm:'',heightCmMen:first,heightCmWomen:other}
+   :{loadMode:first||other?'kg':'none',loadKg:'',loadKgMen:first,loadKgWomen:other})
+ }
+ function change(index,value){
+  setInvalid(null)
+  // A common edit fills both fields. Toggling the layout alone keeps drafts.
+  setValues(previous=>previous.map((n,i)=>!split||i===index?value:n))
+ }
+ function toggle(){
+  setInvalid(null)
+  setSplit(!split)
+ }
+ return <dialog ref={dialog} className="gg-dose-pair-dialog" aria-label={noun+' · '+row.name} onCancel={onCancel}>
+  <header><strong>{row.name}</strong><small>{pair.level}</small></header>
+  <div className="gg-dose-pair-fields">
+   {(split?['Menn','Kvinner']:[noun]).map((label,index)=>
+    <label key={index}>{label} ({unit})
+     <input type="text" inputMode={men.decimal?'decimal':'numeric'} autoComplete="off" placeholder="–" value={values[index].replace('.',',')}
+       aria-invalid={invalid===index} enterKeyHint={split&&!index?'next':'done'} onFocus={e=>e.currentTarget.select()}
+       onChange={e=>change(index,e.target.value)}
+       onKeyDown={e=>{
+        if(e.key!=='Enter'||e.nativeEvent.isComposing)return
+        e.preventDefault()
+        if(split&&!index)dialog.current.querySelectorAll('input')[1].focus()
+        else save()
+       }}/>
+    </label>)}
+  </div>
+  {invalid!==null&&<small role="alert">Bruk {height?'heile tal ':''}frå 0 til {men.max} {unit}.</small>}
+  <label className="gg-dose-pair-split"><input type="checkbox" checked={split} onChange={toggle}/> Ulik {noun.toLowerCase()} for menn og kvinner</label>
+  <div className="gg-dose-pair-actions">
+   <button type="button" onClick={onCancel}>Avbryt</button>
+   <button type="button" onClick={save}>Ferdig</button>
+  </div>
+ </dialog>
+}
+
 export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEdit,onItemEdit,onDetails,onActions,activeDetails,rowIssue,unified=false,allLevelRows=null,onLevelEdit=null,onLoadMode=null,desktopTable=false,renderRowExtras=null}){
+ const [pair,setPair]=useState(null)
  const [active,setActive]=useState(null),[feedback,setFeedback]=useState(null),[draft,setDraft]=useState(null)
  const [matrix,setMatrix]=useState(false),[keypadMode,setKeypadMode]=useState(false)
  const matrixActive=matrix&&Boolean(allLevelRows&&onLevelEdit)
@@ -120,9 +183,28 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
   setMatrix(false);onLevel(id)
  }
  const tabs=levels.map(([id,label])=><button type="button" key={id} aria-pressed={!matrixActive&&level===id} onClick={()=>changeLevel(id)}>{label}</button>)
+ const loadOnly=unified&&rows.length>0&&rows.every(row=>!row.amrap&&row.cells.length===2&&row.cells[0].id==='men'&&row.cells[1].id==='women'&&!row.is_complex)
+ const hasHeight=rows.some(row=>row.cells.some(c=>c.id.startsWith('height')))
+ const hasWeight=rows.some(row=>row.cells.some(c=>c.id==='men'))
  const loadTitle=rows.some(row=>row.cells.some(c=>['percent','rir'].includes(c.id)))?'Last':
-  rows.some(row=>row.cells.some(c=>c.id.startsWith('height')))?(rows.some(row=>row.hasLoad)?'Vekt / høgd':'Høgd'):'Vekt'
+  hasHeight?(hasWeight?'Vekt / høgd':'Høgd'):'Vekt'
  const rxRows=new Map((allLevelRows?.rx||[]).map(r=>[r.key,r]))
+ function renderPair(row,cells){
+  const height=cells[0].id==='heightMen'
+  const unit=height?'cm':'kg'
+  const [a,b]=cells.map(c=>c.value.replace('.',',')||'–')
+  const common=a===b
+  const variant=value=>hasHeight&&hasWeight&&value!=='–'?value+' '+unit:value
+  const title=common?(a==='–'?'–':a+' '+unit):'M '+a+' '+unit+' / K '+b+' '+unit
+  const origin=level!=='rx'?(cells.some(c=>doseOrigin(row,c,rxRows.get(row.key))==='custom')?'custom':'linked'):null
+  return <div className="gg-dose-value" data-origin={origin}>
+   <button className="gg-dose-pair" type="button" aria-haspopup="dialog" aria-label={row.name+' · '+currentLevel+' · '+(height?'Høgd':'Vekt')+' · '+title}
+     onClick={()=>setPair({row,cells,height,unit,level:currentLevel})} data-split={!common} title={title}>
+    {common?title:<><span>M {variant(a)}</span><span>K {variant(b)}</span></>}
+   </button>
+   {origin==='linked'?<Link2 size={11} aria-label="Følgjer RX"/>:origin==='custom'?<i role="img" aria-label="Tilpassa"/>:null}
+  </div>
+ }
  function renderCell(row,group,cell){
   const key=cellKey(row,cell),value=active===key&&draft!==null?draft:cell.value
   const label=row.name+' · '+(cell.level||level).toUpperCase()+' · '+cell.label
@@ -143,7 +225,6 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
  }
  return <section className={'gg-compact-dose-grid'+(matrixActive?' gg-leonardo-matrix':'')+(unified?' gg-dose-list':'')} aria-label="Dosering"
    data-keypad-open={Boolean(field)} data-level={level} onKeyDown={hardware}>
-  {unified&&<div className="gg-dose-switch" role="group" aria-label="Doseringsnivå">{tabs}</div>}
   {unified&&!matrixActive&&level!=='rx'&&<div className="gg-dose-legend">
    <span><Link2 size={14} aria-hidden="true"/> Følgjer RX</span><span><i/> Tilpassa</span>
    {onCopyRx&&<button type="button" onClick={()=>{
@@ -152,11 +233,11 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
   </div>}
   <details className="gg-level-options">
    <summary aria-label={unified?'Vis alle nivå og tastaturval':undefined} title="Vis alle nivå og tastaturval">{unified?<span className="gg-dose-head">
-    <span>Øving <Keyboard size={16} aria-hidden="true"/><ChevronDown size={13} aria-hidden="true"/></span>
-    {!matrixActive&&<><span>Mengd</span><span>{loadTitle}</span></>}
+    <span>Øving <b>{matrixActive?'Alle':currentLevel}<ChevronDown size={13} aria-hidden="true"/></b></span>
+    {!matrixActive&&<><span>{loadOnly?'M kg':'Mengd'}</span><span>{loadOnly?'K kg':loadTitle}</span></>}
    </span>:<>Nivå · {matrixActive?'Alle':currentLevel} · Tastatur</>}</summary>
    <div className="gg-dose-toolbar">
-    <div className="gg-compact-dose-tabs" role="group" aria-label="Doseringsnivå">
+    <div className={unified?"gg-compact-dose-tabs gg-dose-switch":"gg-compact-dose-tabs"} role="group" aria-label="Doseringsnivå">
      {tabs}
      {allLevelRows&&<button type="button" aria-pressed={matrixActive} onClick={()=>{setActive(null);setDraft(null);input.current=null;setMatrix(value=>!value)}}>Alle nivå</button>}
     </div>
@@ -172,6 +253,7 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
     if(unified&&!onActions&&activeDetails!==row.key)requestAnimationFrame(()=>document.querySelector('.gg-three-stage .gg-compact-advanced-exercises .wizard-dose-card')?.scrollIntoView({block:'nearest'}))
    }
    const amount=row.cells.filter(c=>amountIds.has(c.id)),load=row.cells.filter(c=>!amountIds.has(c.id))
+   const paired=!keypadMode&&load.length===2&&['men','heightMen'].includes(load[0].id)
    const extended=row.is_complex||row.cells.some(c=>c.label==='Syklusar')||amount.length>1||load.length>2
    return <StudioExerciseRow key={row.key} onHold={actions} onSwipe={()=>{if(unified&&activeDetails!==row.key){close();onDetails(row.key)}}}
       className={'gg-compact-dose-row'+(onActions?' gg-focus-row':'')+(extended?' gg-dose-wide':'')+(field?.row.key===row.key?' gg-dose-row-active':'')}>
@@ -189,8 +271,8 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
     {(matrixActive?row.groups:[{id:level,label:'',row,cells:row.cells}]).map(group=><div className={matrixActive?'gg-leonardo-dose-level':extended?'gg-dose-single gg-compact-dose-values':'gg-dose-single'} key={group.id}>
      {matrixActive&&<strong>{group.label}</strong>}
      {matrixActive||!unified?<div className="gg-compact-dose-values">{group.cells.map(c=>renderCell(row,group,c))}</div>:<>
-      <div className="gg-dose-quantity">{amount.length?amount.map(c=>renderCell(row,group,c)):<span>{row.amrap?'Maks reps':'–'}</span>}</div>
-      <div className="gg-dose-load">{load.length?load.map(c=>renderCell(row,group,c)):<span>–</span>}</div>
+      <div className="gg-dose-quantity">{loadOnly?renderCell(row,group,load[0]):amount.length?amount.map(c=>renderCell(row,group,c)):<span>{row.amrap?'Maks reps':'–'}</span>}</div>
+      <div className="gg-dose-load">{loadOnly?renderCell(row,group,load[1]):paired?renderPair(row,load):load.length?load.map(c=>renderCell(row,group,c)):<span className="gg-dose-empty">–</span>}</div>
      </>}
      {matrixActive&&group.row.amrap&&<small>Maks reps i intervallet</small>}
      {matrixActive&&group.row.special&&<small>{group.row.special}</small>}
@@ -203,6 +285,7 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
     {!matrixActive&&renderRowExtras&&<details className="gg-row-more"><summary>Tilpassing og instruks</summary><div className="gg-dose-row-extras">{renderRowExtras(row.key,level)}</div></details>}
    </StudioExerciseRow>
   })}
+  {pair&&<PairEditor pair={pair} onCancel={()=>setPair(null)} onSave={(key,patch)=>{onEdit(key,patch);setPair(null)}}/>}
   {!rows.length&&<small>Legg til øvingar først.</small>}
   {keypadMode&&field&&<div className="gg-compact-keypad" role="group" aria-label="Dosering · talpanel"><header><div className="gg-keypad-context"><strong>{field.row.name} · {field.label}</strong><small>{fields.indexOf(field)+1}/{fields.length} · {(field.level||level).toUpperCase()}</small></div><output className="gg-keypad-value" aria-live="off">{(draft??field.value).replace('.',',')||'–'}</output><button type="button" onClick={close} aria-label="Lukk tastatur"><Check size={20} aria-hidden="true"/></button></header>{(DOSE_QUICK_VALUES[field.id]||DOSE_QUICK_VALUES[field.id.startsWith('height')?'height':'']||[]).length>0&&<div className="gg-dose-quick-options" role="group" aria-label={'Hurtigval '+field.label}>{(DOSE_QUICK_VALUES[field.id]||DOSE_QUICK_VALUES[field.id.startsWith('height')?'height':'']||[]).filter(v=>doseKeyAllowed(v,field)).map(v=><button type="button" key={v} onClick={()=>{commitValue(v,v);close()}}>{formatDoseValue(v)}</button>)}</div>}{['men','women'].includes(field.id)&&<DnaWeightSteps onStep={adjust} feedback={feedback}/>}<DnaKeyMatrix nextLabel={nextAction.label} nextAriaLabel={nextAction.ariaLabel} wideNext onKey={write} onPrevious={()=>move(-1)} onNext={()=>move(1)} onSame={fields.slice(fields.indexOf(field)+1).some(cell=>cell.id===field.id&&cell.label===field.label)?moveSame:undefined} previousDisabled={fields.indexOf(field)===0} last={fields.indexOf(field)===fields.length-1} decimal={field.decimal} pattern={field.pattern||field.id==='reps'} feedback={feedback}/></div>}
  </section>
@@ -250,5 +333,5 @@ export function InlineDoseInput({cell,label,onCommit,unit}){
  function commit(value){const v=normalize(value);if(!valid(v)){setInvalid(true);return false}if(v!==original.current){onCommit(v);original.current=v}setDraft(v);setInvalid(false);return true}
  function finish(){editing.current=false;if(cancel.current){cancel.current=false;return}if(!commit(draft)){setDraft(original.current);setInvalid(true)}}
  function keys(e){if(e.key==='Escape'){e.preventDefault();cancel.current=true;setDraft(original.current);setInvalid(false);e.currentTarget.blur();return}if(e.key!=='Enter'||e.nativeEvent.isComposing)return;e.preventDefault();if(!commit(draft))return;const el=e.currentTarget;const inputs=Array.from(el.closest('.gg-compact-dose-grid,.gg-direct-editor')?.querySelectorAll('input[data-inline-dose]')||[]).filter(node=>node.getClientRects().length&&!node.disabled);const next=inputs[inputs.indexOf(el)+(e.shiftKey?-1:1)];if(next){next.focus();next.select()}else el.blur()}
- return <FloatingLabelInput type="text" className={'gg-compact-cell gg-floating-cell'+(unit&&draft.length<=3&&['reps','time','distance','cal','row','pause'].includes(cell.id)?' gg-dose-suffix':'')} inputClassName="gg-inline-dose-input" hint={invalid?"Ugyldig verdi – førre verdi er bevart":undefined} label={unit||cell.label} accessibleLabel={label} data-inline-dose="true" aria-invalid={invalid} inputMode={cell.pattern?'text':cell.decimal?'decimal':'numeric'} enterKeyHint="next" autoComplete="off" spellCheck={false} value={draft.replace('.',',')} placeholderText="–" onFocus={e=>{editing.current=true;original.current=cell.value;setInvalid(false);e.currentTarget.select()}} onChange={e=>{const value=normalize(e.target.value);setDraft(value);setInvalid(!compactDoseInputAllowed(value,cell,{partial:true}))}} onBlur={finish} onKeyDown={keys}/>
+ return <FloatingLabelInput type="text" className={'gg-compact-cell gg-floating-cell'+(unit&&draft.length<=3&&['reps','time','distance','cal','row','pause'].includes(cell.id)?' gg-dose-suffix':'')} inputClassName="gg-inline-dose-input" data-digits={draft.length} hint={invalid?"Ugyldig verdi – førre verdi er bevart":undefined} label={unit||cell.label} accessibleLabel={label} data-inline-dose="true" aria-invalid={invalid} inputMode={cell.pattern?'text':cell.decimal?'decimal':'numeric'} enterKeyHint="next" autoComplete="off" spellCheck={false} value={draft.replace('.',',')} placeholderText="–" onFocus={e=>{editing.current=true;original.current=cell.value;setInvalid(false);e.currentTarget.select()}} onChange={e=>{const value=normalize(e.target.value);setDraft(value);setInvalid(!compactDoseInputAllowed(value,cell,{partial:true}))}} onBlur={finish} onKeyDown={keys}/>
 }

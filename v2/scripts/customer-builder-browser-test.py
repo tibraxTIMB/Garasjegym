@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         review=p.get_by_role('region',name='Gjennomgang av WOD')
         expect(review).to_contain_text('13 reps')
         expect(p.locator('.wod-final-preview')).to_have_count(0)
-        p.get_by_role('button',name='Bygg økta',exact=True).click()
+        p.get_by_role('navigation',name='Trinn i WOD-byggaren').get_by_role('button',name='Tilbake',exact=True).click()
         expect(row).to_be_visible()
         fits(p)
         p.screenshot(path=str(OUT/f'new-wod-{w}.png'),full_page=True)
