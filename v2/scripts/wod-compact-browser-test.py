@@ -21,6 +21,8 @@ with sync_playwright() as pw:
   assert not page.locator('.gg-preview-empty').is_visible()
   assert not page.locator('.wizard-publish-stage').is_visible()
   assert wizard.is_visible()
+  header=page.get_by_role('navigation',name='Trinn i WOD-byggaren',exact=True)
+  expect(header).to_have_attribute('data-view','build')
   more=wizard.get_by_role('button',name='Fleire format',exact=True)
   more.click()
   expect(more).to_have_attribute('aria-expanded','true')
@@ -38,7 +40,7 @@ with sync_playwright() as pw:
   try:
    picker.get_by_role('button',name='Legg til Air Squat i WOD',exact=True).click(timeout=10000)
    picker.get_by_role('button',name='Ferdig · 1 valde',exact=True).click()
-   expect(page.get_by_role('navigation',name='Trinn i WOD-byggaren').get_by_role('button',name='Bygg økta',exact=True)).to_have_attribute('aria-current','step')
+   expect(header).to_have_attribute('data-view','build')
    assert page.get_by_role('region',name='Dosering',exact=True).locator('.gg-compact-dose-row').count()==1
    page.get_by_role('button',name='Legg til øving',exact=True).first.click()
    picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Air Squat')
@@ -52,7 +54,7 @@ with sync_playwright() as pw:
   rows=grid.locator('.gg-compact-dose-row')
   assert rows.count()==2
   assert page.locator('.wod-selected-list').count()==0
-  expect(page.get_by_role('navigation',name='Trinn i WOD-byggaren').get_by_role('button',name='Bygg økta',exact=True)).to_have_attribute('aria-current','step')
+  expect(header).to_have_attribute('data-view','build')
   # Direct typing is the default: no second panel. Enter moves to the next field.
   first=rows.first.get_by_role('textbox',name='Air Squat · RX · Reps',exact=True)
   first.fill('23')
@@ -88,8 +90,10 @@ with sync_playwright() as pw:
   pad.get_by_role('button',name='8',exact=True).click()
   panel.get_by_role('button',name='Lukk tastatur',exact=True).click()
   page.get_by_role('button',name='Sjå WOD',exact=True).click()
+  expect(header).to_have_attribute('data-view','review')
   assert page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
-  page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
+  header.get_by_role('button',name='Tilbake',exact=True).click()
+  expect(header).to_have_attribute('data-view','build')
   assert rows.count()==2
   if not levels.evaluate('(el)=>el.open'): levels.locator('summary').click()
   assert grid.get_by_role('button',name='Scaled',exact=True).get_attribute('aria-pressed')=='true'
@@ -104,12 +108,50 @@ with sync_playwright() as pw:
   assert '6' in matrix.nth(2).get_by_role('button',name='Reps',exact=False).inner_text()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.get_by_role('button',name='Sjå WOD',exact=True).click()
-  assert page.locator('.gg-sixstep-header small').inner_text()=='Førehandsvising'
+  expect(header).to_have_attribute('data-view','review')
+  expect(header).to_contain_text('Førehandsvising')
   assert page.get_by_role('button',name='Lagra privat og start økta →',exact=True).count()==0
-  page.locator('.gg-workspace-header').get_by_role('button',name='Tilbake',exact=True).click()
+  header.get_by_role('button',name='Tilbake',exact=True).click()
+  expect(header).to_have_attribute('data-view','build')
   assert not page.get_by_role('region',name='Gjennomgang av WOD').is_visible()
   assert rows.count()==2
   expect(page.locator('.gg-workspace-save-actions').get_by_role('button',name='Lagra for Testmedlem',exact=True)).to_have_count(0)
+  # Verify that a single shared weight can be split and reaches the timer payload.
+  page.get_by_role('button',name='Legg til øving',exact=True).click()
+  picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Back Squat')
+  picker.get_by_role('button',name='Legg til Back Squat i WOD',exact=True).click()
+  picker.get_by_role('button',name='Ferdig · 3 valde',exact=True).click()
+  expect(rows).to_have_count(3)
+  if not levels.evaluate('(el)=>el.open'): levels.locator('summary').click()
+  levels.get_by_role('button',name='RX',exact=True).click()
+  if levels.get_by_role('button',name='Skriv direkte',exact=True).count():
+   levels.get_by_role('button',name='Skriv direkte',exact=True).click()
+  levels.locator('summary').click()
+  expect(rows.last).to_contain_text('Back Squat')
+  load=rows.last.locator('.gg-dose-load button')
+  expect(load).to_have_count(1)
+  load.click()
+  dialog=page.get_by_role('dialog',name='Vekt · Back Squat',exact=True)
+  shared=dialog.get_by_role('textbox',name='Vekt (kg)',exact=True)
+  shared.fill('37,5')
+  shared.press('Enter')
+  expect(load).to_have_text('37,5 kg')
+  load.click()
+  dialog.get_by_role('checkbox',name='Ulik vekt for menn og kvinner',exact=True).check()
+  expect(dialog.get_by_label('Menn (kg)',exact=True)).to_have_value('37,5')
+  women=dialog.get_by_label('Kvinner (kg)',exact=True)
+  expect(women).to_have_value('37,5')
+  women.fill('25')
+  dialog.get_by_role('button',name='Ferdig',exact=True).click()
+  expect(load).to_contain_text('M 37,5')
+  expect(load).to_contain_text('K 25')
+  levels.locator('summary').click()
+  levels.get_by_role('button',name='Scaled',exact=True).click()
+  levels.locator('summary').click()
+  load.click()
+  women.fill('20')
+  dialog.get_by_role('button',name='Ferdig',exact=True).click()
+  expect(load).to_contain_text('K 20')
   page.get_by_role('button',name='Sjå WOD',exact=True).click()
   expect(page.get_by_role('region',name='Gjennomgang av WOD')).to_be_visible()
   page.get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
@@ -122,12 +164,16 @@ with sync_playwright() as pw:
   assert payload['is_published'] is False,payload
   s=payload['timer_settings']['workout_schema'];assert payload['format']=='Chipper'
   assert s['time_cap_seconds'] is None
-  assert [i['levels']['rx']['reps'] for i in s['items']]==['25','15']
+  assert len(s['items'])==3
+  assert [i['levels']['rx']['reps'] for i in s['items'][:2]]==['25','15']
   assert s['items'][0]['levels']['scaled']['reps']=='8'
   assert s['items'][0]['levels']['foundation']['reps']=='6'
+  weight=s['items'][2]['levels']['rx']
+  assert weight['loadMode']=='kg' and weight['loadKgMen']=='37.5' and weight['loadKgWomen']=='25',weight
+  assert s['items'][2]['levels']['scaled']['loadKgWomen']=='20'
   assert s['wod_engine']['blocks'][0]['items']==s['items']
   assert not errors,errors
   assert not external,external
-  print('PASS actual Chipper duplicate exercise / keypad / independent levels / saved schema',width,height,flush=True)
+  print('PASS actual Chipper duplicate exercise / keypad / split weights / independent levels / saved schema',width,height,flush=True)
   ctx.close()
  browser.close()

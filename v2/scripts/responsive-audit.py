@@ -499,12 +499,16 @@ with sync_playwright() as pw:
                     expect(name_field).to_be_visible()
                     assert name_field.is_editable()
                     assert name_field.evaluate("(el)=>el.form?.matches('form.admin-create-form')") is True
+                    header.get_by_role("button",name="Endra namn",exact=True).tap()
+                    expect(name_field).to_be_focused()
                     expect(header.get_by_role("button",name="Foreslå namn",exact=True)).to_be_visible()
                     name_field.fill("Audit · kompakt WOD")
                     name_field.press("Enter")
                     expect(name_field).to_have_value("Audit · kompakt WOD")
                     page.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                     page.get_by_role("button",name="15",exact=True).tap()
+                    expect(page.get_by_role("button",name="Vis hurtigval",exact=True)).to_have_attribute("aria-expanded","false")
+                    page.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                     expect(page.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
                     page.get_by_role("button",name="Skjul hurtigval",exact=True).tap()
                     rail=page.get_by_role("navigation",name="Delar i WOD-en")
@@ -517,6 +521,7 @@ with sync_playwright() as pw:
                     assert page.get_by_role("button",name="Sjå WOD",exact=True).is_disabled()
                     check(page,"architect-overview",w,h)
                     # Construct a complex from ordinary exercises, then undo without mutating the remaining WOD.
+                    page.get_by_role("button",name="WOD-handlingar",exact=True).tap()
                     extras=page.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions")
                     extras.locator("summary").first.tap()
                     extras.get_by_role("button",name="Legg til kompleks",exact=True).tap()
@@ -543,6 +548,8 @@ with sync_playwright() as pw:
                     composer.get_by_role("button",name="Legg til kompleks · 2 øvingar",exact=True).tap()
                     expect(composer).to_have_count(0)
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(1)
+                    expect(page.get_by_role("button",name="Vis hurtigval",exact=True)).to_be_visible()
+                    expect(page.locator(".gg-wod-next-part")).to_be_hidden()
                     page.get_by_role("button",name="Angra",exact=True).tap()
                     expect(page.locator(".gg-compact-dose-row")).to_have_count(0)
                     expect(active_part).to_contain_text("Chipper")
@@ -753,6 +760,7 @@ with sync_playwright() as pw:
                         if not warm.get_by_role("button",name="Chipper",exact=True).count(): warm.get_by_role("button",name="Fleire format",exact=True).tap()
                         warm.get_by_role("button",name="Chipper",exact=True).tap()
                         expect(warm.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
+                        warm.get_by_role("button",name="WOD-handlingar",exact=True).tap()
                         warm.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
                         warm.get_by_role("button",name="Hent oppvarming",exact=True).tap()
                         lib=warm.get_by_role("dialog",name="Vel lagra oppvarming")
@@ -767,6 +775,8 @@ with sync_playwright() as pw:
                         expect(settings.get_by_text("Format · Chipper",exact=True)).to_be_visible()
                         settings.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                         settings.get_by_role("button",name="15",exact=True).tap()
+                        expect(settings.get_by_role("button",name="Vis hurtigval",exact=True)).to_have_attribute("aria-expanded","false")
+                        settings.get_by_role("button",name="Vis hurtigval",exact=True).tap()
                         expect(settings.get_by_role("button",name="15",exact=True)).to_have_attribute("aria-pressed","true")
                         settings.get_by_role("button",name="Skjul hurtigval",exact=True).tap()
                         settings.get_by_text("Gjennomføring, resultat og instruksjon",exact=True).tap()
@@ -875,7 +885,8 @@ with sync_playwright() as pw:
                         if 390<=w<=430 and h>=800:
                             row=warm.locator(".gg-compact-dose-row").first
                             assert row.bounding_box()["y"]+row.bounding_box()["height"]<=h+1, "First dose row must fit initial portrait workspace"
-                            assert warm.locator(".gg-wod-next-part").bounding_box()["y"]>=row.bounding_box()["y"], "Secondary settings must follow dosage"
+                            expect(warm.locator(".gg-wod-next-part")).to_be_hidden()
+                            assert warm.locator(".gg-workspace-save-actions").bounding_box()["y"]>=row.bounding_box()["y"], "Review must follow dosage"
 
                         expect(parts.locator(".gg-part-chip > button[aria-pressed=true]").first).to_have_attribute("aria-label",re.compile("^Del A · "))
                         assert warm.get_by_role("button",name="Legg til øving",exact=True).count()==1
@@ -981,6 +992,7 @@ with sync_playwright() as pw:
                         count.fill("8")
                         expect(emom.get_by_label("Total tid · ekstra sekund",exact=True)).to_have_count(0)
                         expect(emom.get_by_role("button",name="Legg til øving",exact=True)).to_be_visible()
+                        emom.get_by_role("button",name="WOD-handlingar",exact=True).tap()
                         emom.get_by_role("region",name="Neste WOD-del").locator("details.gg-wod-extra-actions > summary").tap()
                         emom.get_by_role("button",name="Hent oppvarming",exact=True).tap()
                         emom.get_by_role("dialog",name="Vel lagra oppvarming").get_by_role("button",name="Blitz Herz",exact=True).tap()

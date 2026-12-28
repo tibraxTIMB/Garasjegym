@@ -1,0 +1,40 @@
+/* The WOD route supplies its own header and back action. Keep the outer
+   navigation intact for embedded PT editors, the library and other routes. */
+@layer wodSketch {
+  @media (max-width: 999px) {
+    .app-shell:not(.gg-office-shell):has(
+      > .main
+      > .training-content:not([hidden], [aria-hidden="true"], [style*="display: none"], [style*="display:none"])
+      > .wod-hub:not([hidden], [aria-hidden="true"], [style*="display: none"], [style*="display:none"])
+      > .gg-sketch:not([hidden], [aria-hidden="true"], [style*="display: none"], [style*="display:none"])
+    ) {
+      display: block !important;
+      background: #0a1221 !important;
+      --gg-shell-nav-height: 0px;
+
+      & > .sidebar,
+      & > .app-mobile-nav,
+      & > .main > .topbar,
+      & > .main > footer {
+        display: none !important;
+      }
+
+      & > .main {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+                 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px) !important;
+        scroll-padding-block: 0;
+      }
+
+      & > .main > .training-content:has(> .wod-hub > .gg-sketch) {
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+    }
+  }
+}

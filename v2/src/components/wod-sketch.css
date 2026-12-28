@@ -2,9 +2,9 @@
    Legacy mobile sheets use !important throughout. This layer scopes those overrides. */
 @layer wodSketch {
 .gg-sketch.gg-studio-v2 {
- --s-bg:#0a1221;--s-fill:#142136;--s-panel:#1b2b43;--s-line:#354d6a;--s-muted:#b6c6dd;--s-orange:#ff9e42;--s-mint:#5ce6cb;--s-ink:#f6f8ff;
+ --s-bg:#0b1320;--s-fill:#141e2d;--s-panel:#182233;--s-line:#445166;--s-muted:#b5c3d9;--s-orange:#ff9c33;--s-mint:#5ce6cb;--s-ink:#f6f8ff;
  --studio-surface:var(--s-bg);--studio-accent:var(--s-orange);--studio-text:var(--s-ink);--wod-hairline:#273a53;
- background:var(--s-bg)!important;color:var(--s-ink)!important;padding:4px clamp(8px,3vw,20px) 12px!important;
+ background:var(--s-bg)!important;color:var(--s-ink)!important;padding:0 clamp(12px,3.6vw,20px) 12px!important;
  margin:0 auto!important;max-width:960px!important;width:100%!important;gap:0!important;box-sizing:border-box!important;
 }
 /* This editor has no legacy setup sidebar. Keep its form full width
@@ -17,14 +17,8 @@
 .gg-sketch .gg-workspace-header :is(button, .gg-floating-label-field,.gg-workspace-name input){border:none!important;box-shadow:none!important;background:transparent!important;color:var(--s-ink)!important;min-height:44px!important;padding:0!important;margin:0!important}
 .gg-sketch .gg-workspace-header button{display:grid!important;place-items:center!important;min-width:44px!important;color:var(--s-muted)!important}
 .gg-sketch .gg-workspace-header .gg-workspace-name{position:relative!important}
-.gg-sketch .gg-workspace-name>svg{position:absolute;left:1px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--s-muted)}
-.gg-sketch .gg-workspace-name input{font-size:clamp(17px,5.7vw,23px)!important;font-weight:750!important;line-height:1.15!important;text-overflow:ellipsis!important}
-.gg-sketch .gg-workspace-name .gg-studio-name{padding-left:22px!important;display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;align-items:center!important}
 .gg-sketch .gg-workspace-name input:focus{box-shadow:inset 0 -2px var(--s-orange)!important}
 .gg-sketch .gg-workspace-name .gg-floating-label,.gg-sketch .gg-visually-hidden,.gg-sketch .gg-workspace-draft-status{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
-.gg-sketch .gg-review-step-nav{display:flex!important;width:100%!important;gap:4px!important;margin:0 0 6px!important;padding:0!important;background:transparent!important;border:0!important}
-.gg-sketch .gg-review-step-nav button{display:flex!important;align-items:center!important;justify-content:center!important;min-height:36px!important;flex:1!important;background:transparent!important;border-radius:0!important;color:var(--s-muted)!important;padding:0!important;border:none!important;border-bottom:2px solid #263853!important;font-size:13px!important}
-.gg-sketch .gg-review-step-nav button[aria-current=step]{color:var(--s-orange)!important;border-color:var(--s-orange)!important}
 .gg-sketch .gg-architect-overview{margin:0!important;padding:0!important;border:0!important;background:transparent!important}
 .gg-sketch .gg-architect-overview:has(.gg-architect-map[open]){display:block!important}
 .gg-sketch .gg-architect-map[open]{display:block!important}
@@ -39,7 +33,7 @@
 .gg-sketch .gg-workspace-partline .gg-part-chip>button:first-child.active{background:#30231e!important;color:var(--s-orange)!important;border:1.5px solid var(--s-orange)!important}
 .gg-sketch:not(.gg-logical-composite) .gg-part-chip>button:first-child{min-width:0!important;min-height:44px!important;height:44px!important}
 .gg-sketch:not(.gg-logical-composite) .gg-part-chip>button:first-child>b::before{content:'Del '}
-.gg-sketch:not(.gg-logical-composite) .gg-part-chip>button:first-child>b::after{content:' ⌄'}
+
 .gg-sketch:not(.gg-logical-composite) .gg-part-chip>button:first-child>:is(span,small){display:none!important}
 .gg-sketch.gg-logical-composite .gg-workspace-partline{grid-template-columns:minmax(0,1fr) auto!important}
 .gg-sketch.gg-logical-composite .gg-part-chip>button:first-child{flex-direction:column!important;align-items:flex-start!important;gap:1px!important;min-height:56px!important;padding:5px 9px!important}
@@ -54,18 +48,17 @@
 .gg-sketch .admin-create-form{gap:8px!important}
 .gg-sketch :is(.gg-format-wizard,.gg-studio-setup,.gg-sixstep-time-panel,.gg-studio-time,.gg-inline-part-setup){margin:0!important;background:transparent!important;border:none!important;padding:0!important;min-width:0!important}
 .gg-sketch .gg-studio-setup{display:grid!important;gap:7px!important}
-.gg-studio-setup .gg-studio-formats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(44px,.65fr)!important;gap:5px!important;margin:0!important;padding:0!important}
+.gg-studio-setup .gg-studio-formats{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(44px,.73fr)!important;gap:clamp(4px,1.3vw,8px)!important;margin:0!important;padding:0!important}
 .gg-studio-setup :is(.gg-studio-formats,.gg-format-list) button,.gg-studio-setup .gg-other-chosen{
  display:flex!important;position:relative!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;
- margin:0!important;padding:6px 1px!important;min-height:60px!important;min-width:0!important;width:100%!important;gap:6px!important;
- border:1px solid #3a506d!important;border-radius:11px!important;background:#142136!important;box-shadow:none!important;color:#f6f8ff!important;
+ margin:0!important;padding:6px 1px!important;min-height:clamp(55px,15.6vw,65px)!important;min-width:0!important;width:100%!important;gap:5px!important;
+ border:1px solid var(--s-line)!important;border-radius:11px!important;background:var(--s-fill)!important;box-shadow:none!important;color:#f6f8ff!important;
 }
 .gg-studio-setup .gg-format-glyph{display:grid!important;place-items:center!important;flex:none!important;color:var(--kind)!important;width:auto!important;height:auto!important}
 .gg-studio-setup .gg-format-glyph svg{width:21px!important;height:21px!important}
-.gg-studio-setup :is(.gg-studio-formats,.gg-format-list) button strong{font-size:clamp(11px,3.3vw,14px)!important;font-weight:700!important;color:inherit!important;white-space:nowrap!important;text-align:center!important}
-.gg-studio-setup :is(.gg-studio-formats,.gg-format-list) button[aria-pressed=true],.gg-studio-setup .gg-other-chosen{color:var(--kind)!important;border-color:var(--kind)!important;background:color-mix(in srgb,var(--kind) 14%,#0a1221)!important;box-shadow:inset 0 0 0 .5px var(--kind)!important}
-.gg-studio-setup .gg-tile-check{position:absolute;right:3px;top:3px}
-.gg-studio-setup .gg-studio-formats .gg-studio-more{color:#ff9e42!important}
+.gg-studio-setup :is(.gg-studio-formats,.gg-format-list) button strong{font-size:clamp(11px,3.38vw,15px)!important;font-weight:700!important;color:inherit!important;white-space:nowrap!important;text-align:center!important}
+.gg-studio-setup :is(.gg-studio-formats,.gg-format-list) button[aria-pressed=true],.gg-studio-setup .gg-other-chosen{color:var(--s-ink)!important;border-color:var(--kind)!important;background:color-mix(in srgb,var(--kind) 14%,#0a1221)!important;box-shadow:inset 0 0 0 .5px var(--kind)!important}
+.gg-studio-setup .gg-studio-formats .gg-studio-more{color:var(--s-ink)!important}
 .gg-studio-setup .gg-studio-formats .gg-studio-more[aria-expanded=true]{background:#ff9e42!important;color:#101725!important}
 .gg-studio-setup .gg-format-list{padding:6px 12px 12px;background:#111d31;border:1px solid #415978;border-radius:14px;color:#f5f8ff}
 .gg-studio-setup .gg-format-list header{display:flex;align-items:center;justify-content:space-between;font-size:19px}
@@ -75,13 +68,11 @@
 .gg-studio-setup .gg-format-list section>div{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .gg-studio-setup .gg-format-list section button,.gg-studio-setup .gg-other-chosen{flex-direction:row!important;min-height:44px!important;justify-content:flex-start!important;gap:9px!important;padding:4px 10px!important}
 .gg-studio-setup .gg-other-chosen svg:last-child{margin-left:auto}
-.gg-sketch .gg-studio-clock-row{display:grid!important;grid-template-columns:minmax(0,1fr) 44px 44px 84px 44px!important;gap:0!important;align-items:center!important}
+.gg-sketch .gg-studio-clock-row{display:grid!important;grid-template-columns:minmax(0,1fr) 0 44px 78px 44px!important;gap:0!important;align-items:center!important}
 .gg-sketch .gg-studio-clock-row label{display:contents!important}
-.gg-sketch .gg-studio-clock-row label>span{grid-row:1;grid-column:1;color:var(--s-ink);font-size:15px;font-weight:650}
 .gg-sketch .gg-studio-clock-row button{grid-row:1;display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;color:var(--s-orange)!important;box-shadow:none!important}
 .gg-sketch .gg-studio-clock-row .gg-clock-step{grid-column:3;background:var(--s-panel)!important;border:1px solid var(--s-line)!important;border-radius:10px 0 0 10px!important;border-right:none!important}
 .gg-sketch .gg-studio-clock-row label+.gg-clock-step{grid-column:5;border-radius:0 10px 10px 0!important;border:1px solid var(--s-line)!important;border-left:none!important}
-.gg-sketch .gg-studio-clock-row .gg-studio-clock-toggle{grid-column:2;background:none!important;border:none!important}
 .gg-sketch .gg-studio-clock-row :is(input,b){grid-row:1;grid-column:4}
 .gg-sketch .gg-studio-clock-row label input{background:var(--s-panel)!important;color:var(--s-ink)!important;width:100%!important;height:44px!important;min-width:0!important;padding:0 36px 0 0!important;margin:0!important;font-size:18px!important;font-weight:750!important;text-align:right!important;border:solid var(--s-line)!important;border-width:1px 0!important;border-radius:0!important;appearance:textfield!important}
 .gg-sketch input[type=number]::-webkit-inner-spin-button{appearance:none}
@@ -105,11 +96,9 @@
 .gg-sketch .gg-emom-layout{order:4;margin:0!important}
 .gg-sketch .gg-emom-layout button[aria-pressed=true]{color:#86caff!important;border-color:#86caff!important;background:#192f47!important}
 .gg-sketch .gg-exercise-actions{margin:0!important;padding:0!important;display:grid!important;grid-template-columns:1fr!important;width:100%!important}
-.gg-sketch .gg-exercise-actions .wod-open-library{width:100%!important;min-height:46px!important;max-width:none!important;padding:6px!important;gap:7px!important;justify-content:center!important;display:flex!important;align-items:center!important;border:1px solid #a8662b!important;border-radius:11px!important;background:#1b1b23!important;color:var(--s-orange)!important;box-shadow:none!important;font-size:15px!important;font-weight:700!important}
+.gg-sketch .gg-exercise-actions .wod-open-library{width:100%!important;min-height:46px!important;max-width:none!important;padding:6px!important;gap:7px!important;justify-content:center!important;display:flex!important;align-items:center!important;border:1.5px dashed #dc8c38!important;border-radius:11px!important;background:#0d1724!important;color:var(--s-orange)!important;box-shadow:none!important;font-size:15px!important;font-weight:700!important}
 .gg-sketch .wizard-stage-actions,.gg-sketch .gg-wod-next-part{background:var(--s-bg)!important;margin:0!important;border:0!important;padding-block:4px!important}
 .gg-sketch .wizard-stage-actions button.primary-button,.gg-sketch .gg-forward-save{border-radius:11px!important;box-shadow:none!important;color:#0a1221!important;background:var(--s-orange)!important;font-size:17px!important;font-weight:750!important;min-height:50px!important;border:0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important}
-.gg-sketch .gg-klar-undo{display:flex;gap:6px;background:transparent!important;margin:0!important;padding:0!important;color:var(--s-muted)!important;font-size:12px}
-.gg-sketch .gg-klar-undo button{border:0!important;background:none!important;color:var(--s-orange)!important;gap:7px!important;display:flex!important;align-items:center!important;padding:0 7px!important}
 .gg-sketch .gg-wod-extra-actions>summary,.gg-sketch .gg-shared-toggle>summary{min-height:40px!important;display:flex!important;align-items:center!important;font-size:13px!important;color:var(--s-muted)!important}
 .gg-sketch .gg-review-level-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px;gap:2px;border:1px solid var(--s-line);border-radius:11px;background:#101b2d}
 .gg-sketch .gg-review-level-picker button{min-height:43px;background:none;border:none;border-radius:9px;color:var(--s-muted);font-size:14px;font-weight:700}
@@ -134,10 +123,10 @@
 .gg-sketch .gg-sketch-equipment input{width:100%!important;min-width:0!important}
 .gg-sketch .gg-forward-save{width:100%}
 @media(max-width:360px){
- .gg-sketch.gg-studio-v2{padding-inline:5px!important}
+ .gg-sketch.gg-studio-v2{padding-inline:10px!important}
  .gg-sketch .gg-workspace-partline{gap:4px!important}
  .gg-sketch .gg-part-commands>button,.gg-sketch .gg-sketch-participants>summary{padding:0 7px!important;font-size:13px!important}
- .gg-sketch .gg-studio-clock-row{grid-template-columns:minmax(0,1fr) 35px 44px 76px 44px!important}
+ .gg-sketch .gg-studio-clock-row{grid-template-columns:minmax(0,1fr) 0 44px 72px 44px!important}
 }
 @media(min-width:700px) and (max-height:500px) and (orientation:landscape){
  .gg-sketch .admin-create-form{display:grid!important;grid-template-columns:minmax(220px, .8fr) minmax(0,1.2fr)!important}
@@ -163,15 +152,13 @@
 .gg-sketch .gg-review-level-picker button{font-size:14px!important;font-weight:700!important;border-radius:8px!important}
 .gg-sketch .gg-review-level-picker button:nth-child(2)[aria-pressed=true]{color:#89c8ff!important;background:#1d3147!important}
 .gg-sketch .gg-review-level-picker button:last-child[aria-pressed=true]{color:#c9adff!important;background:#2d2446!important}
-.gg-sketch .gg-klar-undo{border:0!important}
 .gg-sketch .gg-part-workbench{gap:5px!important}
 .gg-sketch .gg-workspace-save-actions{padding:5px 0 max(5px,env(safe-area-inset-bottom))!important}
 .gg-sketch .gg-compact-dose-grid{margin-top:3px!important}
 @media(max-width:699px),(min-height:501px),(orientation:portrait){
- .gg-sketch .admin-create-form{display:flex!important;flex-direction:column!important;gap:8px!important;align-items:stretch!important}
+ .gg-sketch .admin-create-form{display:flex!important;flex-direction:column!important;gap:10px!important;align-items:stretch!important}
  .gg-sketch .wizard-selected-stage,.gg-sketch .gg-part-workbench,.gg-sketch .wizard-dose-stage{display:contents!important}
  .gg-sketch .gg-exercise-actions{order:2!important}
- .gg-sketch .gg-klar-undo,.gg-sketch .gg-shared-toggle,.gg-sketch .gg-wod-next-part{order:3!important}
  .gg-sketch .gg-workspace-save-actions{order:4!important}
 }
 @media(min-width:700px) and (max-height:500px) and (orientation:landscape){
@@ -194,4 +181,85 @@
  .gg-sketch .gg-emom-compact button,.gg-sketch .gg-emom-compact summary{min-height:44px!important}
  .gg-sketch .gg-station-clock>p,.gg-sketch .gg-station-clock>p strong{color:#c9adff!important}
  .gg-sketch .gg-workspace-header .gg-visually-hidden{overflow:hidden!important;position:absolute!important;width:1px!important;height:1px!important}
+}
+
+@layer wodSketch {
+ .gg-sketch.gg-studio-v2 .gg-workspace-header{
+  margin:0 0 12px!important;padding:5px 0!important;
+  border-bottom:1px solid #2c384b!important;
+ }
+ .gg-sketch .gg-workspace-header>div:first-child:has(.gg-head-undo){
+  grid-template-columns:44px minmax(0,1fr) 44px 44px!important
+ }
+ .gg-sketch .gg-workspace-header .gg-head-undo{color:var(--s-orange)!important}
+ .gg-sketch .gg-workspace-header .gg-workspace-name{min-width:0!important;display:block!important}
+ .gg-sketch .gg-workspace-name .gg-studio-name{
+  display:grid!important;grid-template-columns:minmax(0,max-content) 44px!important;align-items:center!important;
+  width:100%!important;gap:0!important;padding:0!important;margin:0!important
+ }
+ .gg-sketch .gg-workspace-name .gg-studio-name:has(input:focus){grid-template-columns:minmax(0,1fr) 44px!important}
+ .gg-sketch .gg-studio-name :is(.gg-name-width,.gg-floating-label-field){grid-area:1/1;min-width:0!important}
+ .gg-sketch .gg-studio-name .gg-floating-label-field{contain:inline-size;width:100%!important}
+ .gg-sketch .gg-studio-name .gg-name-width,.gg-sketch .gg-workspace-name input{
+  font:800 clamp(19px,5.8vw,24px)/1.15 system-ui,sans-serif!important;letter-spacing:-.45px!important;
+  text-overflow:ellipsis!important;text-align:left!important
+ }
+ .gg-sketch .gg-studio-name .gg-name-width{display:block;white-space:pre;overflow:hidden;visibility:hidden;padding-right:3px}
+ .gg-sketch .gg-studio-name button{grid-area:1/2}
+ .gg-sketch .gg-studio-name input{width:100%!important;min-width:0!important}
+ .gg-sketch .gg-workspace-header>div:first-child>button:first-child{justify-items:start!important;padding-left:5px!important}
+ .gg-sketch .gg-workspace-header>div:first-child>button:last-child{justify-items:end!important;padding-right:5px!important}
+ .gg-sketch:not(.gg-logical-composite) .gg-workspace-partline .gg-part-chip{
+  width:auto!important;max-width:none!important;min-width:0!important;border:0!important;background:none!important
+ }
+ .gg-sketch:not(.gg-logical-composite) .gg-workspace-partline>.gg-logical-parts{
+  min-height:44px!important;max-height:none!important;background:none!important;border:0!important;position:static!important
+ }
+ .gg-sketch:not(.gg-logical-composite) .gg-part-chip>button:first-child>b{font-size:14px!important}
+ .gg-sketch .gg-workspace-partline {gap:8px!important}
+ .gg-sketch .gg-studio-clock-row .gg-studio-clock-toggle{
+  grid-column:1!important;background:none!important;border:none!important;width:100%!important;justify-items:start!important;
+  color:var(--s-ink)!important;text-align:left!important;font-size:16px!important;font-weight:700!important
+ }
+ .gg-sketch .gg-studio-clock-toggle span{color:inherit!important;font:inherit!important}
+ .gg-sketch .gg-studio-clock-row label input{padding-right:36px!important;font-size:17px!important}
+ .gg-sketch .gg-studio-clock-row .gg-clock-step svg{width:21px!important;height:21px!important}
+ .gg-sketch .gg-studio-clock-editor{margin:0!important}
+ .gg-sketch .gg-wod-next-part[hidden]{display:none!important}
+ .gg-sketch .gg-wod-next-part:not([hidden]){display:grid!important;order:-1!important;gap:6px!important;grid-column:1/-1}
+ .gg-sketch .gg-wod-next-part .gg-shared-toggle{margin:0!important}
+ .gg-sketch .gg-exercise-actions{margin:4px 0 0!important}
+ .gg-sketch .gg-workspace-save-actions{padding:5px 0 max(5px,env(safe-area-inset-bottom))!important}
+ .gg-sketch .gg-workspace-save-actions button.primary-button{font-weight:800!important;font-size:18px!important}
+ @media(max-width:480px){
+  .gg-sketch .gg-workspace-partline:not(:has(.gg-sketch-participants[open])){gap:6px!important}
+ }
+}
+@layer wodSketch {
+ .gg-sketch.gg-studio-v2 .gg-studio-time .wizard-format-panel{
+  display:flex!important;flex-direction:column!important;padding:5px 0!important;gap:4px!important;
+  border:none!important;background:none!important;box-shadow:none!important
+ }
+ .gg-sketch .gg-studio-time :is(.wod-name-field,.wod-setup-format){display:none!important}
+ .gg-sketch .gg-studio-clock-row .gg-studio-clock-toggle{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;padding:0!important
+ }
+ .gg-sketch .gg-architect-menu{
+  background:#101b2c!important;border:1px solid #2c384b!important;padding:8px!important;border-radius:12px!important;gap:7px!important
+ }
+ .gg-sketch .gg-architect-menu button,.gg-sketch .gg-wod-extra-buttons button{
+  background:#172338!important;color:#f0f4fa!important;border:1px solid #394861!important;border-radius:9px!important;
+  font-size:13px!important;font-weight:600!important;min-height:44px!important
+ }
+ .gg-sketch .gg-architect-menu small{align-self:center}
+ .gg-sketch .gg-wod-next-part>.gg-emom-matrix-open,
+ .gg-sketch .gg-wod-next-part>details>summary{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:44px!important;padding:8px 12px!important;
+  border:1px solid #30405a!important;border-radius:9px!important;background:#131e30!important;
+  font:600 14px/1.3 system-ui,sans-serif!important;color:var(--s-ink)!important;cursor:pointer
+ }
+ .gg-sketch .gg-wod-next-part>.gg-emom-matrix-open::after,
+ .gg-sketch .gg-wod-next-part>details>summary::after{content:'›';font-size:18px;color:var(--s-orange)}
+ .gg-sketch .gg-wod-next-part>details[open]>summary::after{transform:rotate(90deg)}
 }
