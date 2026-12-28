@@ -65,3 +65,29 @@ export function battleParticipantName(slot,ownSlot,names={}){
  if(slot==='A'||slot==='B')return String(names.partner||'').trim()||'Partnar';
  return String(names[slot]||'').trim()||('Gjest '+(slot==='C'?1:2));
 }
+
+// Keep an absolute start time so running drafts survive reloads. A paused
+// draft freezes at pausedAt, including fractions of a second on resume.
+export function battleClock(state,cap,now){
+ const {start,end,pausedAt}=state
+ const left=start==null||end!=null?0:Math.max(0,Math.ceil((start-now)/1000))
+ const elapsed=end??(start==null?0:Math.min(cap,Math.max(0,Math.floor(((pausedAt??now)-start)/1000))))
+ return {left,elapsed,remaining:cap-elapsed}
+}
+export function changeBattleClock(state,action,now,cap){
+ if(state.end!=null||state.submitted||state.retrospective)return state
+ if(action==='reset')return {...state,start:null,pausedAt:null,prepared:true,events:[],swapped:false,scores:['','','',''],personal:{row:'',bike:''}}
+ if(state.start==null){
+  if(action==='prepare')return {...state,prepared:true}
+  if(action==='back')return {...state,prepared:false}
+  if(state.prepared&&(action==='start'||action==='countdown'))return {...state,start:now+(action==='countdown'?10000:0),pausedAt:null}
+  return state
+ }
+ const {left,elapsed}=battleClock(state,cap,now)
+ if(left)return action==='cancel'?{...state,start:null,prepared:true}:state
+ if(elapsed>=cap)return {...state,end:cap}
+ if(action==='pause'&&state.pausedAt==null)return {...state,pausedAt:now}
+ if(action==='resume'&&state.pausedAt!=null)return {...state,start:state.start+Math.max(0,now-state.pausedAt),pausedAt:null}
+ if(action==='finish')return {...state,end:elapsed}
+ return state
+}

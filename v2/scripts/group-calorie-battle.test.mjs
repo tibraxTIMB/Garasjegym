@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue,battleParticipantName} from '../src/lib/groupCalorieBattle.js'
+import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue,battleParticipantName} from '../src/lib/groupCalorieBattle.js'
 const plan={version:1,mode:'partner_rep_triggered',participant_count:4,floor_turns_per_person:2,turns_per_team:4,cap_seconds:2700,floor_rounds_per_turn:2,teams:[{slots:['A','B'],machines:['bike','row']},{slots:['C','D'],machines:['row','bike']}],floor:[{exercise_id:'f',exercise_name:'Burpee',reps:4}],erg:[{exercise_id:'b',exercise_name:'Bike erg'},{exercise_id:'r',exercise_name:'Row'}]}
 const events=a=>a.map((team,i)=>({team,seconds:i+1}))
 test('asynchronous teams cannot enter the occupied machine',()=>{
@@ -72,4 +72,37 @@ test('distance battle records actual metres separately from CAL',()=>{
  const [row]=battleExercises(checked,0,{row:442,bike:''})
  assert.equal(row.meters,442)
  assert.equal(row.calories,undefined)
+})
+
+const roster={start:null,end:null,slot:'B',names:{partner:'Ada'},events:[],personal:{bike:'',row:''},scores:['','','','']}
+const change=(state,action,now)=>changeBattleClock(state,action,now,60)
+test('roster is separate from timer and cancelling countdown restores the ready screen',()=>{
+ assert.equal(change(roster,'start',100),roster)
+ assert.equal(change(roster,'countdown',100),roster)
+ const ready=change(roster,'prepare',200)
+ assert.equal(ready.start,null)
+ const countdown=change(ready,'countdown',500)
+ assert.deepEqual(battleClock(countdown,60,500),{left:10,elapsed:0,remaining:60})
+ const cancel=change(countdown,'cancel',10499)
+ assert.equal(cancel.start,null)
+ assert.equal(cancel.prepared,true)
+ assert.equal(change(cancel,'back',10500).names.partner,'Ada')
+ assert.equal(change(countdown,'cancel',10500),countdown)
+ assert.deepEqual(battleClock(countdown,60,12200),{left:0,elapsed:1,remaining:59})
+})
+test('reload during pause excludes paused wall time from results and time cap',()=>{
+ const live=change(change(roster,'prepare',1000),'start',1500)
+ const paused=JSON.parse(JSON.stringify(change(live,'pause',5450)))
+ assert.equal(battleClock(paused,60,80000).elapsed,3)
+ assert.equal(change(paused,'finish',80000).end,3)
+ const resumed=change(paused,'resume',80000)
+ assert.equal(battleClock(resumed,60,80050).elapsed,4)
+ assert.equal(change(resumed,'pause',136050).end,60)
+})
+test('reset retains roster, clears results and never reopens a finished session',()=>{
+ const oldDraft={...roster,start:2000,events:[{team:0,seconds:3}],personal:{bike:'12',row:'6'},swapped:true}
+ assert.equal(battleClock(oldDraft,60,11000).elapsed,9)
+ assert.deepEqual(change(oldDraft,'reset',11000),{...roster,prepared:true,pausedAt:null,swapped:false})
+ const finished=change(oldDraft,'finish',11000)
+ assert.equal(change(finished,'reset',11500),finished)
 })
