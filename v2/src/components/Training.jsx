@@ -1,3 +1,4 @@
+import {canChooseTwoWeights} from '../lib/weightChoice.js'
 import {timedRoundTarget,confirmedRounds,timedSnapshot} from '../lib/timedRounds.js'
 import {roundFields,farmer,workingImplementCount,applyMeasurements,amrapCalories} from '../lib/roundMeasurements.js'
 import {sessionMetricsPatch} from '../lib/trainingActivity.js'
@@ -2184,7 +2185,7 @@ export default function Training({ doseVariant='common', memberId = '', launchWo
             {item.uses_height&&field('Høgd (cm)','height_cm',set.height_cm,value=>updateSet(item.key,0,{height_cm:value}))}
           </>}
           </div>
-          {f.implementCount!=null&&!erg&&<label><input type="checkbox" checked={f.paired} onChange={e=>updateExercise(item.key,{implementCount:e.target.checked?2:1,implementCountLevel:wodLevel})}/> To like vekter {f.paired&&entered(kg)&&<strong> · 2 × {kg} kg = {Number(kg)*2} kg</strong>}</label>}
+          {f.implementCount!=null&&!erg&&canChooseTwoWeights(item)&&<label><input type="checkbox" checked={f.paired} onChange={e=>updateExercise(item.key,{implementCount:e.target.checked?2:1,implementCountLevel:wodLevel})}/> To like vekter {f.paired&&entered(kg)&&<strong> · 2 × {kg} kg = {Number(kg)*2} kg</strong>}</label>}
           {erg&&<ErgRecordFields item={item} onChange={patch=>updateExercise(item.key,patch)}/>}
           {(f.count>0||extra>0)&&f.simple&&(erg?f.perRound&&entered(f.value):repeated&&entered(f.reps))&&<small>{f.count} × {erg?f.value:f.reps}{extra>0?' + '+extra:''} = {Number((f.count*Number(erg?f.value:f.reps)+extra).toFixed(6))} {erg?(f.unit==='cal'?'kcal':f.unit):'reps'} {!erg&&Number(kg)>0?' · '+Number((f.count*f.reps*kg*(f.paired?2:1)).toFixed(4))+' kg volum':''}</small>}
           {item.sets?.length>1&&<small>{item.sets.length} sett · juster kvart sett i Detaljar</small>}
