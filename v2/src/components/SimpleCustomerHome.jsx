@@ -195,7 +195,8 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
     <div className="gg-home-identity-name"><h1>{name}</h1>{!dailyCard&&<time>{dateLabel}</time>}</div>
     {rank?.title&&<div className="gg-rank-insignia-card" role="img" data-gold={rank.gold}
      title={rank.title+' · '+sessionCount(rankData.count)}
-     aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner · '+sessionCount(rankData.count)}>
+     aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}
+     aria-description={sessionCount(rankData.count)}>
      <RankCrest rank={rank}/>
     </div>}
    </header>}
