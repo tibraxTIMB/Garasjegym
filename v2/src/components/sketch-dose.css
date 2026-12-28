@@ -34,7 +34,7 @@
 .gg-sketch .gg-dose-list .gg-dose-head>span:first-child{display:flex;align-items:center;gap:3px}
 .gg-sketch .gg-dose-list .gg-dose-head b{display:flex;align-items:center;gap:2px;margin-left:4px;color:var(--dose-accent);font-size:12px;white-space:nowrap}
 .gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-focus-row{
- min-width:0;background:transparent;margin:0!important;padding:4px 0!important;border:0!important;border-bottom:1px solid var(--dose-line)!important;border-radius:0!important;scroll-margin-block:90px
+ min-width:0;background:transparent;margin:0!important;padding:3px 0!important;border:0!important;border-bottom:1px solid var(--dose-line)!important;border-radius:0!important;scroll-margin-block:90px
 }
 .gg-sketch .gg-dose-list.gg-compact-dose-grid>.gg-compact-dose-row.gg-dose-wide,
 .gg-sketch .gg-dose-list.gg-leonardo-matrix>.gg-compact-dose-row.gg-focus-row{
@@ -74,7 +74,7 @@
 .gg-sketch .gg-dose-list .gg-dose-value[data-origin=custom]{color:var(--dose-accent)}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-compact-cell.gg-floating-cell{
  display:flex;position:relative;align-items:center;justify-content:center;box-sizing:border-box;padding:0;min-width:0;width:100%;max-width:none;
- height:44px;min-height:44px;border-radius:8px;border:1px solid var(--dose-stroke);background:var(--dose-fill);color:inherit;overflow:hidden
+ height:46px;min-height:46px;border-radius:8px;border:1px solid var(--dose-stroke);background:var(--dose-fill);color:inherit;overflow:hidden
 }
 .gg-sketch .gg-dose-list .gg-dose-value[data-origin=custom] .gg-floating-cell{border-color:var(--dose-accent)}
 .gg-sketch .gg-dose-list .gg-dose-value .gg-compact-cell.gg-floating-cell .gg-floating-label{
@@ -168,3 +168,38 @@
 .gg-sketch .gg-dose-pair-dialog [role=alert]{display:block;color:#ffab9b;margin-top:8px}
 .gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions button{flex:1;min-width:0;min-height:46px;font:inherit;font-weight:700;color:inherit;background:#1b2a40;padding:4px;border:1px solid #435c7b;border-radius:10px}
 .gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions button:last-child{background:#ff9e42;border-color:#ff9e42;color:#121823}
+
+/* One inline field for quick workouts. Keep the row width stable while typing. */
+.gg-sketch .gg-dose-list .gg-quick-kg .gg-compact-cell .gg-floating-label{display:none!important}
+.gg-sketch .gg-dose-list .gg-quick-kg .gg-compact-cell .gg-inline-dose-input{
+ text-align:center!important;padding:0 3px!important;min-width:0!important;max-width:100%;font-weight:650!important
+}
+.gg-sketch .gg-dose-list .gg-quick-kg:not(:focus-within) .gg-inline-dose-input{opacity:0}
+.gg-sketch .gg-dose-list .gg-quick-label{
+ position:absolute;inset:1px;display:grid;place-items:center;pointer-events:none;
+ font-variant-numeric:tabular-nums;font-size:clamp(13px,3.9vw,16px);font-weight:650;
+ line-height:1.1;white-space:nowrap;letter-spacing:-.01em
+}
+.gg-sketch .gg-dose-list .gg-quick-kg[data-long=true] .gg-quick-label{font-size:clamp(11px,3.55cqi,14px);letter-spacing:-.035em}
+.gg-sketch .gg-dose-list .gg-quick-kg:focus-within .gg-quick-label{display:none}
+.gg-sketch .gg-dose-list .gg-quick-kg[data-origin] .gg-quick-label{padding-top:6px}
+.gg-sketch .gg-dose-list .gg-quick-kg[data-origin=custom] .gg-floating-cell{border-color:var(--dose-accent)}
+.gg-sketch .gg-dose-list .gg-quick-options{
+ display:none;grid-column:1/-1;align-items:center;justify-content:space-between;
+ gap:8px;min-width:0;padding:2px 0 5px
+}
+.gg-sketch .gg-dose-list .gg-dose-single:has(.gg-quick-kg:focus-within)>.gg-quick-options,
+.gg-sketch .gg-dose-list .gg-quick-options:is(:focus-within,[data-hold-open]){display:flex}
+.gg-sketch .gg-dose-list .gg-quick-options>span{padding:0 8px;font-size:13px;font-weight:650;color:var(--dose-muted)}
+.gg-sketch .gg-dose-list .gg-quick-options .gg-dose-implements{max-width:240px;min-width:0;flex:1 1 auto}
+.gg-sketch .gg-dose-list .gg-quick-options button{cursor:pointer;font-size:clamp(12px,3.6vw,14px);line-height:1.2;min-height:44px}
+.gg-sketch .gg-dose-list .gg-quick-options>button{
+ flex:0 0 auto;margin:0;border-radius:9px;border:1px solid var(--dose-stroke);
+ background:#111f31;color:var(--dose-ink);padding:6px 10px;font-weight:650
+}
+.gg-sketch .gg-dose-list .gg-quick-options>.gg-pt-open{color:#93caff;border-color:#3f5c82}
+.gg-sketch .gg-dose-list .gg-dose-head b{padding:3px 5px 3px 7px;border-radius:6px;background:#142c34}
+.gg-sketch .gg-dose-list .gg-pt-toolbar-title{
+ display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:12px;color:var(--dose-muted);margin:3px 0 7px
+}
+.gg-sketch .gg-dose-list .gg-pt-toolbar-title strong{font-size:13px;color:var(--dose-accent)}
