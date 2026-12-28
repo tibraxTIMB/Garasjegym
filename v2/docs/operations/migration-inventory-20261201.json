@@ -1,0 +1,1653 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-01",
+  "sourceCommit": "44bdcce0173bb17b68eb6abf9ffe1d64804df218",
+  "scope": "GarasjeGym only; migration metadata, no operational data",
+  "policy": "Exact version match is not proof of identical SQL; never apply, rename, or repair ledger from this inventory alone.",
+  "liveCount": 183,
+  "repoCount": 181,
+  "matchingVersionCount": 167,
+  "liveOnly": [
+    {
+      "version": "20261121124105",
+      "name": "owner_first_signup_bootstrap_verified_gate"
+    },
+    {
+      "version": "20261121223022",
+      "name": "expand_trx_olympic_core_library"
+    },
+    {
+      "version": "20261122101637",
+      "name": "member_profile_name_and_public_pt_coaches"
+    },
+    {
+      "version": "20261122105843",
+      "name": "coffee_menu_and_member_cancellation"
+    },
+    {
+      "version": "20261122115744",
+      "name": "garage_cleaning_maintenance"
+    },
+    {
+      "version": "20261122205222",
+      "name": "notify_pt_service_requests_reliably"
+    },
+    {
+      "version": "20261123132401",
+      "name": "gg011_group_result_notification_deep_link"
+    },
+    {
+      "version": "20261123132452",
+      "name": "gg026_remove_verified_exercise_duplicates"
+    },
+    {
+      "version": "20261123134825",
+      "name": "pt_customer_scoped_onboarding_request"
+    },
+    {
+      "version": "20261124055509",
+      "name": "pt_wod_result_feedback_for_verified_assignments"
+    },
+    {
+      "version": "20261124055539",
+      "name": "pt_feedback_rls_explicit_client_correlation"
+    },
+    {
+      "version": "20261126150410",
+      "name": "ordre006_inventory_schedule_result_provenance"
+    },
+    {
+      "version": "20261127202758",
+      "name": "synchron_private_server_staged"
+    },
+    {
+      "version": "20261127203907",
+      "name": "synchron_dedicated_login_staged"
+    },
+    {
+      "version": "20261127204348",
+      "name": "synchron_managed_rpc_bridge"
+    },
+    {
+      "version": "20261128205528",
+      "name": "stufenwerk_skill_progress"
+    }
+  ],
+  "repoOnly": [
+    {
+      "path": "v2/supabase/migrations/202611172000_daily_wod.sql",
+      "version": "202611172000",
+      "blob": "f2ec40f9e22807fe89f12f1469841222d18ea09c"
+    },
+    {
+      "path": "v2/supabase/migrations/20261120124750_membership_gate_prerequisites.sql",
+      "version": "20261120124750",
+      "blob": "3ab687406a19c155cbdc9858bb7710d88744b866"
+    },
+    {
+      "path": "v2/supabase/migrations/20261121000100_revoke_public_execute_from_trigger_functions.sql",
+      "version": "20261121000100",
+      "blob": "48baf237fb30da7bf0f2abde9f49dd5c4c418f21"
+    },
+    {
+      "path": "v2/supabase/migrations/20261121090000_preserve_production_exercise_catalogue.sql",
+      "version": "20261121090000",
+      "blob": "3e5b2f804ff24706246e85ba8f7ea10118f9ef30"
+    },
+    {
+      "path": "v2/supabase/migrations/20261121100000_seed_reconciled_exercise_catalogue.sql",
+      "version": "20261121100000",
+      "blob": "37fd0080cd9856fbd3b732a8a838b7765f40a685"
+    },
+    {
+      "path": "v2/supabase/migrations/20261121223000_expand_trx_olympic_core_library.sql",
+      "version": "20261121223000",
+      "blob": "95d60b7b2bdacebddd122bbe8f79abe1725719e5"
+    },
+    {
+      "path": "v2/supabase/migrations/20261122010000_expand_burpees_and_accessory_strength.sql",
+      "version": "20261122010000",
+      "blob": "fcbccaf65f7013bf85defd851b786de9a92a48d4"
+    },
+    {
+      "path": "v2/supabase/migrations/20261122021500_member_display_mode_explicit_choice.sql",
+      "version": "20261122021500",
+      "blob": "aec50c16dd53ad407d17a1fb4d5ca5b9d49fe157"
+    },
+    {
+      "path": "v2/supabase/migrations/20261122204937_notify_pt_service_requests_reliably.sql",
+      "version": "20261122204937",
+      "blob": "5d6e65965f8e2eef3ef110fc46403fbdddbb5df9"
+    },
+    {
+      "path": "v2/supabase/migrations/20261123125000_group_result_notification_deep_link.sql",
+      "version": "20261123125000",
+      "blob": "f4135f38d99207c62c45e37ff859c80dcf1447a2"
+    },
+    {
+      "path": "v2/supabase/migrations/20261123135500_gg026_deduplicate_exercise_names.sql",
+      "version": "20261123135500",
+      "blob": "5e2b256c4294da961c78ba9d01f2ee8a734ccf03"
+    },
+    {
+      "path": "v2/supabase/migrations/20261123204500_pt_intake_request_to_existing_form.sql",
+      "version": "20261123204500",
+      "blob": "b344e8e8f8796110ea319afba7243e50d27671e0"
+    },
+    {
+      "path": "v2/supabase/migrations/20261124065100_pt_wod_results_feedback.sql",
+      "version": "20261124065100",
+      "blob": "205d144a077fffe2e6b52d44a393cc6296d30e22"
+    },
+    {
+      "path": "v2/supabase/migrations/20261124070000_pt_feedback_rls_explicit_client.sql",
+      "version": "20261124070000",
+      "blob": "3f3e8bfb2d5d934fd12e8bd6908bd10df8e5463f"
+    }
+  ],
+  "matched": [
+    {
+      "version": "20261116225942",
+      "name": "baseline_from_production_schema_no_data",
+      "source": {
+        "path": "v2/supabase/test-fixtures/migrations/20261116225942_baseline_from_production_schema_no_data.sql",
+        "version": "20261116225942",
+        "blob": "7c3713775d44cc2618df3a6fe62ac084e5c69040"
+      }
+    },
+    {
+      "version": "20261116225954",
+      "name": "save_workout_atomic",
+      "source": {
+        "path": "v2/supabase/migrations/20261116225954_save_workout_atomic.sql",
+        "version": "20261116225954",
+        "blob": "c21c378c580fc844d392c8ca5cb20c84217c65f0"
+      }
+    },
+    {
+      "version": "20261116225958",
+      "name": "coffee_bar",
+      "source": {
+        "path": "v2/supabase/migrations/20261116225958_coffee_bar.sql",
+        "version": "20261116225958",
+        "blob": "5fc4312dca405afb9ac9fb9df619fa3af905e97d"
+      }
+    },
+    {
+      "version": "20261116230000",
+      "name": "exercise_favorites",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230000_exercise_favorites.sql",
+        "version": "20261116230000",
+        "blob": "635c8b00ef6c2d6ec5aa24c08242be02374140b3"
+      }
+    },
+    {
+      "version": "20261116230002",
+      "name": "lock_class_capacity",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230002_lock_class_capacity.sql",
+        "version": "20261116230002",
+        "blob": "c0ed74c7776023e032f8785367e7f505ae851df6"
+      }
+    },
+    {
+      "version": "20261116230005",
+      "name": "class_live_sessions",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230005_class_live_sessions.sql",
+        "version": "20261116230005",
+        "blob": "3cda9847b138a13dba88b6641bb21d7848043178"
+      }
+    },
+    {
+      "version": "20261116230008",
+      "name": "wod_timer_settings",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230008_wod_timer_settings.sql",
+        "version": "20261116230008",
+        "blob": "c634a2038baeab55a68f88429e6b73efbf7eecf0"
+      }
+    },
+    {
+      "version": "20261116230010",
+      "name": "group_session_wod_timer",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230010_group_session_wod_timer.sql",
+        "version": "20261116230010",
+        "blob": "7ab89b113a6c845d0d8d8a3fe8063db5fcb9aebb"
+      }
+    },
+    {
+      "version": "20261116230012",
+      "name": "class_workout_results",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230012_class_workout_results.sql",
+        "version": "20261116230012",
+        "blob": "85b152d9ec90f26a3da4185f4ff5670c27329512"
+      }
+    },
+    {
+      "version": "20261116230015",
+      "name": "social_reactions",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230015_social_reactions.sql",
+        "version": "20261116230015",
+        "blob": "893bd09e424c6381c101605ea081b9ef3469fb30"
+      }
+    },
+    {
+      "version": "20261116230018",
+      "name": "challenges",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230018_challenges.sql",
+        "version": "20261116230018",
+        "blob": "b38894e451790a805d4428f0765eca0b88d9a3f2"
+      }
+    },
+    {
+      "version": "20261116230023",
+      "name": "harden_rpc_grants",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230023_harden_rpc_grants.sql",
+        "version": "20261116230023",
+        "blob": "b73d9973a12709aa62959431d25375f51312b499"
+      }
+    },
+    {
+      "version": "20261116230042",
+      "name": "restrict_trigger_rpc",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230042_restrict_trigger_rpc.sql",
+        "version": "20261116230042",
+        "blob": "83f9d7247205dc5c817a691e32e2e78a1f535975"
+      }
+    },
+    {
+      "version": "20261116230108",
+      "name": "test_seed_data",
+      "source": {
+        "path": "v2/supabase/test-fixtures/migrations/20261116230108_test_seed_data.sql",
+        "version": "20261116230108",
+        "blob": "751929319aabfe888ce7cd6d78b6b7a1c30c18bc"
+      }
+    },
+    {
+      "version": "20261116230153",
+      "name": "index_foreign_keys",
+      "source": {
+        "path": "v2/supabase/migrations/20261116230153_index_foreign_keys.sql",
+        "version": "20261116230153",
+        "blob": "309018fa072903495c8c4f0cbc35548f0807532c"
+      }
+    },
+    {
+      "version": "20261117090304",
+      "name": "test_first_signup_admin_bootstrap",
+      "source": {
+        "path": "v2/supabase/test-fixtures/migrations/20261117090304_test_first_signup_admin_bootstrap.sql",
+        "version": "20261117090304",
+        "blob": "d1852417fd5e453682e7b82eaee694e1dc9b3a50"
+      }
+    },
+    {
+      "version": "20261117094416",
+      "name": "create_notification_center",
+      "source": {
+        "path": "v2/supabase/migrations/20261117094416_create_notification_center.sql",
+        "version": "20261117094416",
+        "blob": "d8ca252b57cc2263e837749cd753a50781d11800"
+      }
+    },
+    {
+      "version": "20261117095242",
+      "name": "notify_admin_pt_requests",
+      "source": {
+        "path": "v2/supabase/migrations/20261117095242_notify_admin_pt_requests.sql",
+        "version": "20261117095242",
+        "blob": "34b004d0962f691abb66a375b1c1c32bc9095706"
+      }
+    },
+    {
+      "version": "20261117095757",
+      "name": "notify_pt_client_session_and_request_status",
+      "source": {
+        "path": "v2/supabase/migrations/20261117095757_notify_pt_client_session_and_request_status.sql",
+        "version": "20261117095757",
+        "blob": "68ddba77779219822a1b6288b0604947de8b0e0e"
+      }
+    },
+    {
+      "version": "20261117100311",
+      "name": "link_pt_request_notifications_to_request",
+      "source": {
+        "path": "v2/supabase/migrations/20261117100311_link_pt_request_notifications_to_request.sql",
+        "version": "20261117100311",
+        "blob": "b511d062bf5f5d0b0227f05a6ea82a0dfb7a37ca"
+      }
+    },
+    {
+      "version": "20261117100953",
+      "name": "expand_exercise_library_metadata",
+      "source": {
+        "path": "v2/supabase/migrations/20261117100953_expand_exercise_library_metadata.sql",
+        "version": "20261117100953",
+        "blob": "2dead2ecd1e176186bf35052114011df6246abde"
+      }
+    },
+    {
+      "version": "20261117120058",
+      "name": "pt_request_archive",
+      "source": {
+        "path": "v2/supabase/migrations/20261117120058_pt_request_archive.sql",
+        "version": "20261117120058",
+        "blob": "cb9ea4686248b83309828f5389d8ee894c692c12"
+      }
+    },
+    {
+      "version": "20261117120517",
+      "name": "social_post_author_role",
+      "source": {
+        "path": "v2/supabase/migrations/20261117120517_social_post_author_role.sql",
+        "version": "20261117120517",
+        "blob": "6f9876d7fc7275d54f28c5b0abbc952a9fa340f0"
+      }
+    },
+    {
+      "version": "20261117123639",
+      "name": "wod_favorites_calendar_and_assigned_visibility",
+      "source": {
+        "path": "v2/supabase/migrations/20261117123639_wod_favorites_calendar_and_assigned_visibility.sql",
+        "version": "20261117123639",
+        "blob": "cbe6f55c884934607d8275c65be0517dbbbb4efb"
+      }
+    },
+    {
+      "version": "20261117124030",
+      "name": "coffee_order_manual_archive",
+      "source": {
+        "path": "v2/supabase/migrations/20261117124030_coffee_order_manual_archive.sql",
+        "version": "20261117124030",
+        "blob": "263765b2f0dc6c6e3215fb199d26b06fa5741f88"
+      }
+    },
+    {
+      "version": "20261117140136",
+      "name": "pt_training_and_group_class_foundation",
+      "source": {
+        "path": "v2/supabase/migrations/20261117140136_pt_training_and_group_class_foundation.sql",
+        "version": "20261117140136",
+        "blob": "411fa0d90a3c3341f777c4826a3a4bcdf96b7724"
+      }
+    },
+    {
+      "version": "20261117140845",
+      "name": "multi_wod_training_sessions_and_archive",
+      "source": {
+        "path": "v2/supabase/migrations/20261117140845_multi_wod_training_sessions_and_archive.sql",
+        "version": "20261117140845",
+        "blob": "6a806989c0f1bf77a26398067626eeb34f80493d"
+      }
+    },
+    {
+      "version": "20261117203914",
+      "name": "add_workout_log_score_fields",
+      "source": {
+        "path": "v2/supabase/migrations/20261117203914_add_workout_log_score_fields.sql",
+        "version": "20261117203914",
+        "blob": "ce3cfde1fac31d630d493e29d561d80e89672a82"
+      }
+    },
+    {
+      "version": "20261117210959",
+      "name": "align_workout_log_result_data",
+      "source": {
+        "path": "v2/supabase/migrations/20261117210959_align_workout_log_result_data.sql",
+        "version": "20261117210959",
+        "blob": "76aadbd77f64a7480f5ca2b8858f7dc448011352"
+      }
+    },
+    {
+      "version": "20261117211706",
+      "name": "member_preferences",
+      "source": {
+        "path": "v2/supabase/migrations/20261117211706_member_preferences.sql",
+        "version": "20261117211706",
+        "blob": "d86bddd0ea2340165860023b4be3962c88424960"
+      }
+    },
+    {
+      "version": "20261117211846",
+      "name": "atomic_workout_result_save",
+      "source": {
+        "path": "v2/supabase/migrations/20261117211846_atomic_workout_result_save.sql",
+        "version": "20261117211846",
+        "blob": "28813d61079e596d5d2596ab66d5302f038f6c22"
+      }
+    },
+    {
+      "version": "20261117212345",
+      "name": "202611171820_allow_quick_workout_logs",
+      "source": {
+        "path": "v2/supabase/migrations/20261117212345_202611171820_allow_quick_workout_logs.sql",
+        "version": "20261117212345",
+        "blob": "7a042cde33b2009751a390c12349cb15c085c9ec"
+      }
+    },
+    {
+      "version": "20261117222555",
+      "name": "member_pt_wod_seen_marker",
+      "source": {
+        "path": "v2/supabase/migrations/20261117222555_member_pt_wod_seen_marker.sql",
+        "version": "20261117222555",
+        "blob": "2039d0d738e02d848226f0792ff83ea88e1fda83"
+      }
+    },
+    {
+      "version": "20261118084152",
+      "name": "wod_exercise_catalog_expansion",
+      "source": {
+        "path": "v2/supabase/migrations/20261118084152_wod_exercise_catalog_expansion.sql",
+        "version": "20261118084152",
+        "blob": "429cbdb9a6d6f6512e0887bef3fc2e464e87e0e6"
+      }
+    },
+    {
+      "version": "20261118194828",
+      "name": "exercise_prescription_profiles",
+      "source": {
+        "path": "v2/supabase/migrations/20261118194828_exercise_prescription_profiles.sql",
+        "version": "20261118194828",
+        "blob": "d24bac346d511ff9d7bc38121078055f5ca844fb"
+      }
+    },
+    {
+      "version": "20261118202548",
+      "name": "link_personal_records_to_workout_logs",
+      "source": {
+        "path": "v2/supabase/migrations/20261118202548_link_personal_records_to_workout_logs.sql",
+        "version": "20261118202548",
+        "blob": "0b440d1e0484661a8584656af749c7952454e3c2"
+      }
+    },
+    {
+      "version": "20261118202830",
+      "name": "multi_wod_class_live_sessions",
+      "source": {
+        "path": "v2/supabase/migrations/20261118202830_multi_wod_class_live_sessions.sql",
+        "version": "20261118202830",
+        "blob": "af33aebaf96e745f8e78f1fabeaaf411b2309d31"
+      }
+    },
+    {
+      "version": "20261118204834",
+      "name": "group_class_result_delivery",
+      "source": {
+        "path": "v2/supabase/migrations/20261118204834_group_class_result_delivery.sql",
+        "version": "20261118204834",
+        "blob": "3c1141cebfcad6dc6e58ab4b85f6982d2d5c1ae2"
+      }
+    },
+    {
+      "version": "20261118212320",
+      "name": "workout_save_idempotency",
+      "source": {
+        "path": "v2/supabase/migrations/20261118212320_workout_save_idempotency.sql",
+        "version": "20261118212320",
+        "blob": "9c502581b87cbb086b88ed0e010104b4d223146d"
+      }
+    },
+    {
+      "version": "20261118222052",
+      "name": "pt_studio_2",
+      "source": {
+        "path": "v2/supabase/migrations/20261118222052_pt_studio_2.sql",
+        "version": "20261118222052",
+        "blob": "ae623f4a4f538f91467a2e723e8cdec0e0caea9e"
+      }
+    },
+    {
+      "version": "20261118222127",
+      "name": "pt_studio_policy_hardening",
+      "source": {
+        "path": "v2/supabase/migrations/20261118222127_pt_studio_policy_hardening.sql",
+        "version": "20261118222127",
+        "blob": "d142e79211448755ede4ee37849274c38dfbbc2a"
+      }
+    },
+    {
+      "version": "20261118222247",
+      "name": "pt_program_session_wod_edit",
+      "source": {
+        "path": "v2/supabase/migrations/20261118222247_pt_program_session_wod_edit.sql",
+        "version": "20261118222247",
+        "blob": "c781115ed111684db6d0afad5d266d2fb8a2d308"
+      }
+    },
+    {
+      "version": "20261118222321",
+      "name": "pt_program_workout_link",
+      "source": {
+        "path": "v2/supabase/migrations/20261118222321_pt_program_workout_link.sql",
+        "version": "20261118222321",
+        "blob": "120c9b4ee31ef8e951d3f7338dca2bb4e919318b"
+      }
+    },
+    {
+      "version": "20261118222837",
+      "name": "202611190001_notification_center_workflow",
+      "source": {
+        "path": "v2/supabase/migrations/20261118222837_202611190001_notification_center_workflow.sql",
+        "version": "20261118222837",
+        "blob": "ddc64782f0936b65f8895f4d659dc14c7ae24aa2"
+      }
+    },
+    {
+      "version": "20261118223047",
+      "name": "202611190002_notification_event_rules",
+      "source": {
+        "path": "v2/supabase/migrations/20261118223047_202611190002_notification_event_rules.sql",
+        "version": "20261118223047",
+        "blob": "cdf1cfb6e96c14e6945711cc925970977954f9a6"
+      }
+    },
+    {
+      "version": "20261118223240",
+      "name": "202611190003_pt_message_notifications",
+      "source": {
+        "path": "v2/supabase/migrations/20261118223240_202611190003_pt_message_notifications.sql",
+        "version": "20261118223240",
+        "blob": "12fe7c2526b938b7a8eb1bd94dcbf03fe65189fa"
+      }
+    },
+    {
+      "version": "20261119084342",
+      "name": "202611190004_pt_coach_registry_and_service_requests",
+      "source": {
+        "path": "v2/supabase/migrations/20261119084342_202611190004_pt_coach_registry_and_service_requests.sql",
+        "version": "20261119084342",
+        "blob": "974ce2045f62cb3024ea43d151460b611bae1650"
+      }
+    },
+    {
+      "version": "20261119084523",
+      "name": "202611190005_pt_admin_policy_hardening",
+      "source": {
+        "path": "v2/supabase/migrations/20261119084523_202611190005_pt_admin_policy_hardening.sql",
+        "version": "20261119084523",
+        "blob": "17b43aac78fb8e681ab0bc6b71b54368f16d0587"
+      }
+    },
+    {
+      "version": "20261119084924",
+      "name": "202611190006_pt_program_weekly_structure",
+      "source": {
+        "path": "v2/supabase/migrations/20261119084924_202611190006_pt_program_weekly_structure.sql",
+        "version": "20261119084924",
+        "blob": "53ac1b6764547321cdeee009de6e377e9c3ecc52"
+      }
+    },
+    {
+      "version": "20261119094959",
+      "name": "pt_member_update_guards",
+      "source": {
+        "path": "v2/supabase/migrations/20261119094959_pt_member_update_guards.sql",
+        "version": "20261119094959",
+        "blob": "4c10810654ebad48e2c5949cfea16fb81854cb76"
+      }
+    },
+    {
+      "version": "20261119095214",
+      "name": "restrict_trigger_function_execute",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095214_restrict_trigger_function_execute.sql",
+        "version": "20261119095214",
+        "blob": "b9367bfe7977d588725332c3210c3fba199d1118"
+      }
+    },
+    {
+      "version": "20261119095258",
+      "name": "harden_member_pt_mutations",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095258_harden_member_pt_mutations.sql",
+        "version": "20261119095258",
+        "blob": "eedaf11fd4d4536a4b8ab3c8b77e529fc73b2bff"
+      }
+    },
+    {
+      "version": "20261119095335",
+      "name": "atomic_pt_workflows",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095335_atomic_pt_workflows.sql",
+        "version": "20261119095335",
+        "blob": "0af88a83351ec17e38a19a2686b11945ab137375"
+      }
+    },
+    {
+      "version": "20261119095559",
+      "name": "grant_pt_workflow_updates",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095559_grant_pt_workflow_updates.sql",
+        "version": "20261119095559",
+        "blob": "007c067eaf7cd066f59611df084cf17e88a93939"
+      }
+    },
+    {
+      "version": "20261119095700",
+      "name": "allow_waitlist_trigger_updates",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095700_allow_waitlist_trigger_updates.sql",
+        "version": "20261119095700",
+        "blob": "db24ccdeeb280debd26c650a4ea7a24a063d9bb4"
+      }
+    },
+    {
+      "version": "20261119095912",
+      "name": "atomic_workout_pt_linkage",
+      "source": {
+        "path": "v2/supabase/migrations/20261119095912_atomic_workout_pt_linkage.sql",
+        "version": "20261119095912",
+        "blob": "c428173b796508fc3a1a085777d2a34b8c07fe62"
+      }
+    },
+    {
+      "version": "20261119105049",
+      "name": "wod_member_assigned_visibility",
+      "source": {
+        "path": "v2/supabase/migrations/20261119105049_wod_member_assigned_visibility.sql",
+        "version": "20261119105049",
+        "blob": "6eef50ee10ef43a88ad8f8370e2bc1200573d7e8"
+      }
+    },
+    {
+      "version": "20261119105159",
+      "name": "wod_assignment_atomic_save",
+      "source": {
+        "path": "v2/supabase/migrations/20261119105159_wod_assignment_atomic_save.sql",
+        "version": "20261119105159",
+        "blob": "ecc8109a211c9a5051e33369eb714ba15a0f0f36"
+      }
+    },
+    {
+      "version": "20261119105650",
+      "name": "wod_group_class_visibility",
+      "source": {
+        "path": "v2/supabase/migrations/20261119105650_wod_group_class_visibility.sql",
+        "version": "20261119105650",
+        "blob": "528f2cb27eaea62b55a33a2fbe0d5bf6291fa8b5"
+      }
+    },
+    {
+      "version": "20261119105700",
+      "name": "notification_group_category",
+      "source": {
+        "path": "v2/supabase/migrations/20261119105700_notification_group_category.sql",
+        "version": "20261119105700",
+        "blob": "fb611275120b21e72830e8af840a5cae94a1ec9b"
+      }
+    },
+    {
+      "version": "20261119105934",
+      "name": "class_booking_attendance_privacy",
+      "source": {
+        "path": "v2/supabase/migrations/20261119105934_class_booking_attendance_privacy.sql",
+        "version": "20261119105934",
+        "blob": "9d98183454e721a3d49afe982a4bc686185b9385"
+      }
+    },
+    {
+      "version": "20261119110126",
+      "name": "class_published_visibility",
+      "source": {
+        "path": "v2/supabase/migrations/20261119110126_class_published_visibility.sql",
+        "version": "20261119110126",
+        "blob": "262c992fb0d31798b8b3395c662137ab9a11a089"
+      }
+    },
+    {
+      "version": "20261119110412",
+      "name": "pt_completion_link_guard",
+      "source": {
+        "path": "v2/supabase/migrations/20261119110412_pt_completion_link_guard.sql",
+        "version": "20261119110412",
+        "blob": "6c73dc0ecb71a68927ceb59e966ab0b3cc8a0f8d"
+      }
+    },
+    {
+      "version": "20261119110653",
+      "name": "class_booking_published_future_only",
+      "source": {
+        "path": "v2/supabase/migrations/20261119110653_class_booking_published_future_only.sql",
+        "version": "20261119110653",
+        "blob": "d47c1e6a1c8efbb52fefe0a23df3b7b31197e077"
+      }
+    },
+    {
+      "version": "20261119111306",
+      "name": "class_booking_manager_staff",
+      "source": {
+        "path": "v2/supabase/migrations/20261119111306_class_booking_manager_staff.sql",
+        "version": "20261119111306",
+        "blob": "4b64df27e41400f75b32e3bf46cd08d0d97c004d"
+      }
+    },
+    {
+      "version": "20261119120415",
+      "name": "class_group_waitlist_attendance",
+      "source": {
+        "path": "v2/supabase/migrations/20261119120415_class_group_waitlist_attendance.sql",
+        "version": "20261119120415",
+        "blob": "dd4039422fe4a793f7dd5f74e4c904521b9c2f58"
+      }
+    },
+    {
+      "version": "20261119120805",
+      "name": "class_cancellation_and_waitlist_notifications",
+      "source": {
+        "path": "v2/supabase/migrations/20261119120805_class_cancellation_and_waitlist_notifications.sql",
+        "version": "20261119120805",
+        "blob": "c9cc01c38419a0a06d66a0c8d27f081e7674dede"
+      }
+    },
+    {
+      "version": "20261119121002",
+      "name": "class_booking_cancellation_guard",
+      "source": {
+        "path": "v2/supabase/migrations/20261119121002_class_booking_cancellation_guard.sql",
+        "version": "20261119121002",
+        "blob": "a7359750bba285a0a885034c94b7adb18489d98f"
+      }
+    },
+    {
+      "version": "20261119121017",
+      "name": "class_booking_insert_cancelled_guard",
+      "source": {
+        "path": "v2/supabase/migrations/20261119121017_class_booking_insert_cancelled_guard.sql",
+        "version": "20261119121017",
+        "blob": "0e3e54c1ec1377aa91ac05464e61497f1a143755"
+      }
+    },
+    {
+      "version": "20261119121125",
+      "name": "calendar_event_group_class_link_indexes",
+      "source": {
+        "path": "v2/supabase/migrations/20261119121125_calendar_event_group_class_link_indexes.sql",
+        "version": "20261119121125",
+        "blob": "cee8be99876ff8e1b35651702030a49df55c4389"
+      }
+    },
+    {
+      "version": "20261119121247",
+      "name": "class_booking_invoker_capacity_security",
+      "source": {
+        "path": "v2/supabase/migrations/20261119121247_class_booking_invoker_capacity_security.sql",
+        "version": "20261119121247",
+        "blob": "67739f350f437cec605c62bac92aee631abe0dad"
+      }
+    },
+    {
+      "version": "20261119121445",
+      "name": "workout_set_height_cm_and_pr",
+      "source": {
+        "path": "v2/supabase/migrations/20261119121445_workout_set_height_cm_and_pr.sql",
+        "version": "20261119121445",
+        "blob": "83206ebba4d53822a163ce1b6d37b7d9342b5e77"
+      }
+    },
+    {
+      "version": "20261119123514",
+      "name": "group_class_builder_and_pt_information_sessions",
+      "source": {
+        "path": "v2/supabase/migrations/20261119123514_group_class_builder_and_pt_information_sessions.sql",
+        "version": "20261119123514",
+        "blob": "363a86e66b44a2d0c7180c1713d5718c8d1f53ce"
+      }
+    },
+    {
+      "version": "20261119132525",
+      "name": "wod_daily_schedules",
+      "source": {
+        "path": "v2/supabase/migrations/20261119132525_wod_daily_schedules.sql",
+        "version": "20261119132525",
+        "blob": "16f362181c81ce79f4b872ad960507b7fa0689a3"
+      }
+    },
+    {
+      "version": "20261119142745",
+      "name": "coffee_reviews_options_and_settings",
+      "source": {
+        "path": "v2/supabase/migrations/20261119142745_coffee_reviews_options_and_settings.sql",
+        "version": "20261119142745",
+        "blob": "52eb6fb08f4c59c87fe0d550510401e8e8d4f39f"
+      }
+    },
+    {
+      "version": "20261119143323",
+      "name": "coffee_legacy_rpc_and_skip_guard",
+      "source": {
+        "path": "v2/supabase/migrations/20261119143323_coffee_legacy_rpc_and_skip_guard.sql",
+        "version": "20261119143323",
+        "blob": "2ef20997324b3a595c210ac8b96b2607b13e6977"
+      }
+    },
+    {
+      "version": "20261119145210",
+      "name": "spotify_genre_preferences",
+      "source": {
+        "path": "v2/supabase/migrations/20261119145210_spotify_genre_preferences.sql",
+        "version": "20261119145210",
+        "blob": "a85d7d0f0652a082e369c826afe26f60eac47274"
+      }
+    },
+    {
+      "version": "20261119151942",
+      "name": "revoke_anon_coffee_trigger_execute",
+      "source": {
+        "path": "v2/supabase/migrations/20261119151942_revoke_anon_coffee_trigger_execute.sql",
+        "version": "20261119151942",
+        "blob": "790eafe455444531018cee5dd9eb43b5517258be"
+      }
+    },
+    {
+      "version": "20261119153823",
+      "name": "pt_rebooking_and_unique_class_bookings",
+      "source": {
+        "path": "v2/supabase/migrations/20261119153823_pt_rebooking_and_unique_class_bookings.sql",
+        "version": "20261119153823",
+        "blob": "ac32cba861603b10ad7031bf69fff202a99e1984"
+      }
+    },
+    {
+      "version": "20261119154417",
+      "name": "drop_duplicate_index_and_add_fk_indexes",
+      "source": {
+        "path": "v2/supabase/migrations/20261119154417_drop_duplicate_index_and_add_fk_indexes.sql",
+        "version": "20261119154417",
+        "blob": "6c2c4b2271b140ee5f8ea9425e9b480c231b80aa"
+      }
+    },
+    {
+      "version": "20261119160431",
+      "name": "fix_book_class_row_lock_security",
+      "source": {
+        "path": "v2/supabase/migrations/20261119160431_fix_book_class_row_lock_security.sql",
+        "version": "20261119160431",
+        "blob": "f1a8b960bf31cb1b19cff526ee16213f8927c92d"
+      }
+    },
+    {
+      "version": "20261119163640",
+      "name": "202611192100_pt_studio_progression_and_infotainment",
+      "source": {
+        "path": "v2/supabase/migrations/20261119163640_202611192100_pt_studio_progression_and_infotainment.sql",
+        "version": "20261119163640",
+        "blob": "3e49221a26a19afd59de2221d38d49669974bdad"
+      }
+    },
+    {
+      "version": "20261119164821",
+      "name": "202611192115_allow_progression_program_steps",
+      "source": {
+        "path": "v2/supabase/migrations/20261119164821_202611192115_allow_progression_program_steps.sql",
+        "version": "20261119164821",
+        "blob": "1aca9664813c1d955c49be2bfa6dbeff5bfd1c4c"
+      }
+    },
+    {
+      "version": "20261119165048",
+      "name": "202611192130_privacy_safe_infotainment_event_keys",
+      "source": {
+        "path": "v2/supabase/migrations/20261119165048_202611192130_privacy_safe_infotainment_event_keys.sql",
+        "version": "20261119165048",
+        "blob": "6c4200780307fb3dd9892af78c699ea54b78bdff"
+      }
+    },
+    {
+      "version": "20261119202903",
+      "name": "harden_security_definer_search_paths",
+      "source": {
+        "path": "v2/supabase/migrations/20261119202903_harden_security_definer_search_paths.sql",
+        "version": "20261119202903",
+        "blob": "668e2e861ee4e94764ea80c19aa1e7e481c9a89f"
+      }
+    },
+    {
+      "version": "20261120091100",
+      "name": "revoke_anon_public_table_access",
+      "source": {
+        "path": "v2/supabase/migrations/20261120091100_revoke_anon_public_table_access.sql",
+        "version": "20261120091100",
+        "blob": "4ab1479fe025fce8f09d7fa45fa05aa04b95a262"
+      }
+    },
+    {
+      "version": "20261120095818",
+      "name": "live_hr_member_preferences",
+      "source": {
+        "path": "v2/supabase/migrations/20261120095818_live_hr_member_preferences.sql",
+        "version": "20261120095818",
+        "blob": "42948bc13663a3b2712beda2373239899a42baba"
+      }
+    },
+    {
+      "version": "20261120110502",
+      "name": "secure_pt_session_capacity",
+      "source": {
+        "path": "v2/supabase/migrations/20261120110502_secure_pt_session_capacity.sql",
+        "version": "20261120110502",
+        "blob": "50125f1de834b1980a0ba6bed3a2cb26ba6eb27d"
+      }
+    },
+    {
+      "version": "20261120123330",
+      "name": "optimize_rls_and_lock_down_rpc_grants",
+      "source": {
+        "path": "v2/supabase/migrations/20261120123330_optimize_rls_and_lock_down_rpc_grants.sql",
+        "version": "20261120123330",
+        "blob": "4b01049c8cacd427aba876cc21a295c6e57a96a4"
+      }
+    },
+    {
+      "version": "20261120123711",
+      "name": "20261120140000_consolidate_overlapping_rls_policies",
+      "source": {
+        "path": "v2/supabase/migrations/20261120123711_20261120140000_consolidate_overlapping_rls_policies.sql",
+        "version": "20261120123711",
+        "blob": "29bd107bfd80febc5db42c27898139e2705d1a6f"
+      }
+    },
+    {
+      "version": "20261120124103",
+      "name": "20261120150000_restore_pt_request_update_policy_boundaries",
+      "source": {
+        "path": "v2/supabase/migrations/20261120124103_20261120150000_restore_pt_request_update_policy_boundaries.sql",
+        "version": "20261120124103",
+        "blob": "f310f3efeffadc661e1f495b742438188d261d70"
+      }
+    },
+    {
+      "version": "20261120124308",
+      "name": "20261120160000_combine_pt_request_update_policy",
+      "source": {
+        "path": "v2/supabase/migrations/20261120124308_20261120160000_combine_pt_request_update_policy.sql",
+        "version": "20261120124308",
+        "blob": "412c9dba7ffaceb21619fea69ecf0f1210891a87"
+      }
+    },
+    {
+      "version": "20261120124555",
+      "name": "20261120170000_drop_redundant_pt_program_order_index",
+      "source": {
+        "path": "v2/supabase/migrations/20261120124555_20261120170000_drop_redundant_pt_program_order_index.sql",
+        "version": "20261120124555",
+        "blob": "79f5c7824271186ecbb85d43749a887c840e7771"
+      }
+    },
+    {
+      "version": "20261120124818",
+      "name": "20261120180000_require_approved_membership_for_staff_helpers",
+      "source": {
+        "path": "v2/supabase/migrations/20261120124818_20261120180000_require_approved_membership_for_staff_helpers.sql",
+        "version": "20261120124818",
+        "blob": "cddd6fd319cb4728f790ea89a52fa37fd64d0aeb"
+      }
+    },
+    {
+      "version": "20261120125210",
+      "name": "20261120190000_notify_only_approved_pt_staff",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125210_20261120190000_notify_only_approved_pt_staff.sql",
+        "version": "20261120125210",
+        "blob": "31b4b8ac96127ec97a0ed1262589cc1aac3995a8"
+      }
+    },
+    {
+      "version": "20261120125513",
+      "name": "20261120200000_pt_program_archive_restore",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125513_20261120200000_pt_program_archive_restore.sql",
+        "version": "20261120125513",
+        "blob": "266ea1589b054bf9ba0cc9ae1ae384d01cb71307"
+      }
+    },
+    {
+      "version": "20261120125623",
+      "name": "20261120201000_fix_pt_archive_status_and_restore",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125623_20261120201000_fix_pt_archive_status_and_restore.sql",
+        "version": "20261120125623",
+        "blob": "8acf977434e7373f93e2d4cb3e086ca4c51a85b0"
+      }
+    },
+    {
+      "version": "20261120125635",
+      "name": "20261120202000_preserve_pt_program_status_on_archive",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125635_20261120202000_preserve_pt_program_status_on_archive.sql",
+        "version": "20261120125635",
+        "blob": "36740bad850d3df9736d0e84c36bedcd79e634eb"
+      }
+    },
+    {
+      "version": "20261120125706",
+      "name": "20261120203000_index_pt_archive_audit_columns",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125706_20261120203000_index_pt_archive_audit_columns.sql",
+        "version": "20261120125706",
+        "blob": "8da6d92981baa6d03701dd7295a3ed46a34ebf46"
+      }
+    },
+    {
+      "version": "20261120125938",
+      "name": "20261120210000_add_safe_pt_session_week_day_move",
+      "source": {
+        "path": "v2/supabase/migrations/20261120125938_20261120210000_add_safe_pt_session_week_day_move.sql",
+        "version": "20261120125938",
+        "blob": "a24984c3c718ff73684e17515c257ce51f4aceb0"
+      }
+    },
+    {
+      "version": "20261120130034",
+      "name": "20261120211000_guard_member_pt_session_plan_fields",
+      "source": {
+        "path": "v2/supabase/migrations/20261120130034_20261120211000_guard_member_pt_session_plan_fields.sql",
+        "version": "20261120130034",
+        "blob": "fa521d2152fe3c531249b37875252ad655b49cf7"
+      }
+    },
+    {
+      "version": "20261120130052",
+      "name": "20261120212000_fix_pt_session_move_lock_order",
+      "source": {
+        "path": "v2/supabase/migrations/20261120130052_20261120212000_fix_pt_session_move_lock_order.sql",
+        "version": "20261120130052",
+        "blob": "cca748c71446ab56a502f9c22cea320d02aaacba"
+      }
+    },
+    {
+      "version": "20261120130152",
+      "name": "20261120213000_remove_duplicate_pt_member_update_guard",
+      "source": {
+        "path": "v2/supabase/migrations/20261120130152_20261120213000_remove_duplicate_pt_member_update_guard.sql",
+        "version": "20261120130152",
+        "blob": "5e59e0b367554b17e4806c5afdea86c2f8dc1c22"
+      }
+    },
+    {
+      "version": "20261120132732",
+      "name": "20261120214000_harden_pt_session_reorder",
+      "source": {
+        "path": "v2/supabase/migrations/20261120132732_20261120214000_harden_pt_session_reorder.sql",
+        "version": "20261120132732",
+        "blob": "4ab34c84a20a07c96b57ec05e60b8a51d033627f"
+      }
+    },
+    {
+      "version": "20261120133632",
+      "name": "20261120220000_add_assigned_pt_coach_access",
+      "source": {
+        "path": "v2/supabase/migrations/20261120133632_20261120220000_add_assigned_pt_coach_access.sql",
+        "version": "20261120133632",
+        "blob": "4e0aacaf975de58bff0051207cc8d624bb1fe4a2"
+      }
+    },
+    {
+      "version": "20261120134150",
+      "name": "20261120221000_allow_coach_private_wod_writes",
+      "source": {
+        "path": "v2/supabase/migrations/20261120134150_20261120221000_allow_coach_private_wod_writes.sql",
+        "version": "20261120134150",
+        "blob": "e6e9d30c917cf13b01fdc47ad30de651aa8cef38"
+      }
+    },
+    {
+      "version": "20261120134358",
+      "name": "20261120222000_require_member_accounts_for_pt_coaches",
+      "source": {
+        "path": "v2/supabase/migrations/20261120134358_20261120222000_require_member_accounts_for_pt_coaches.sql",
+        "version": "20261120134358",
+        "blob": "a5157435acb8d8c0dba915c03d9f41e2b629274a"
+      }
+    },
+    {
+      "version": "20261120134835",
+      "name": "20261120223000_harden_pt_private_wod_library",
+      "source": {
+        "path": "v2/supabase/migrations/20261120134835_20261120223000_harden_pt_private_wod_library.sql",
+        "version": "20261120134835",
+        "blob": "3459fcdf5f6b21e12eeb2d8dd731af1ca3064b37"
+      }
+    },
+    {
+      "version": "20261120135015",
+      "name": "20261120224000_optimize_pt_coach_rls_auth_calls",
+      "source": {
+        "path": "v2/supabase/migrations/20261120135015_20261120224000_optimize_pt_coach_rls_auth_calls.sql",
+        "version": "20261120135015",
+        "blob": "bd5fc82011bfb719c37d1783f819413598409de8"
+      }
+    },
+    {
+      "version": "20261120135158",
+      "name": "20261120225000_consolidate_pt_coach_rls_policies",
+      "source": {
+        "path": "v2/supabase/migrations/20261120135158_20261120225000_consolidate_pt_coach_rls_policies.sql",
+        "version": "20261120135158",
+        "blob": "ad6e79e656286d80a2f46e49661969eed1f2600a"
+      }
+    },
+    {
+      "version": "20261120135242",
+      "name": "20261120226000_merge_private_pt_wod_read_policy",
+      "source": {
+        "path": "v2/supabase/migrations/20261120135242_20261120226000_merge_private_pt_wod_read_policy.sql",
+        "version": "20261120135242",
+        "blob": "b17618fa6d47faab96ea6e3d189dd0bbdf40e6a3"
+      }
+    },
+    {
+      "version": "20261120135607",
+      "name": "20261120226000_merge_private_pt_wod_read_policy",
+      "source": {
+        "path": "v2/supabase/migrations/20261120135607_20261120226000_merge_private_pt_wod_read_policy.sql",
+        "version": "20261120135607",
+        "blob": "0e399665e9087f15fb7e494ea3663e9f34208941"
+      }
+    },
+    {
+      "version": "20261120151731",
+      "name": "hide_private_pt_sessions_from_infotainment",
+      "source": {
+        "path": "v2/supabase/migrations/20261120151731_hide_private_pt_sessions_from_infotainment.sql",
+        "version": "20261120151731",
+        "blob": "951b2df073b2b279e9b01e4d78e80de39b9e7f70"
+      }
+    },
+    {
+      "version": "20261120152217",
+      "name": "notify_staff_pt_booking",
+      "source": {
+        "path": "v2/supabase/migrations/20261120152217_notify_staff_pt_booking.sql",
+        "version": "20261120152217",
+        "blob": "69c000da36d5ce63cc0491fe6ca7fe792ea3e88a"
+      }
+    },
+    {
+      "version": "20261120152827",
+      "name": "pt_session_change_and_cancellation_workflow",
+      "source": {
+        "path": "v2/supabase/migrations/20261120152827_pt_session_change_and_cancellation_workflow.sql",
+        "version": "20261120152827",
+        "blob": "e0bd3a194f8c2be77c970fc5527a7e1df8da61c4"
+      }
+    },
+    {
+      "version": "20261120153459",
+      "name": "fix_pt_session_booking_visibility_policy",
+      "source": {
+        "path": "v2/supabase/migrations/20261120153459_fix_pt_session_booking_visibility_policy.sql",
+        "version": "20261120153459",
+        "blob": "4356a5be9a33e4dc12a11a813287803136a13baa"
+      }
+    },
+    {
+      "version": "20261120153704",
+      "name": "atomic_pt_request_session_creation",
+      "source": {
+        "path": "v2/supabase/migrations/20261120153704_atomic_pt_request_session_creation.sql",
+        "version": "20261120153704",
+        "blob": "61c3ef91e8e32533df565bc71d06f52471536be6"
+      }
+    },
+    {
+      "version": "20261120153755",
+      "name": "preserve_pt_session_notification_history",
+      "source": {
+        "path": "v2/supabase/migrations/20261120153755_preserve_pt_session_notification_history.sql",
+        "version": "20261120153755",
+        "blob": "f597cd1e4bdee38082d508a9769bb434014a147b"
+      }
+    },
+    {
+      "version": "20261120154014",
+      "name": "skip_duplicate_pt_request_approval_notice",
+      "source": {
+        "path": "v2/supabase/migrations/20261120154014_skip_duplicate_pt_request_approval_notice.sql",
+        "version": "20261120154014",
+        "blob": "bee133cce14f2125d3911acf3f8b29c21fca92f6"
+      }
+    },
+    {
+      "version": "20261120154721",
+      "name": "realtime_and_pt_message_notification_sync",
+      "source": {
+        "path": "v2/supabase/migrations/20261120154721_realtime_and_pt_message_notification_sync.sql",
+        "version": "20261120154721",
+        "blob": "f74b487255d693f488ce7a601af20b178ea447c9"
+      }
+    },
+    {
+      "version": "20261120155525",
+      "name": "route_pt_notifications_to_context",
+      "source": {
+        "path": "v2/supabase/migrations/20261120155525_route_pt_notifications_to_context.sql",
+        "version": "20261120155525",
+        "blob": "0eee91f29126fe8d1778bc4dc1ab9f3b453eecb1"
+      }
+    },
+    {
+      "version": "20261120155654",
+      "name": "notify_assigned_coaches_of_pt_activity",
+      "source": {
+        "path": "v2/supabase/migrations/20261120155654_notify_assigned_coaches_of_pt_activity.sql",
+        "version": "20261120155654",
+        "blob": "86ed20d5a87ec8cebc2c11a60fec66ca3f00e68d"
+      }
+    },
+    {
+      "version": "20261120160032",
+      "name": "allow_assigned_coach_to_review_pt_checkins",
+      "source": {
+        "path": "v2/supabase/migrations/20261120160032_allow_assigned_coach_to_review_pt_checkins.sql",
+        "version": "20261120160032",
+        "blob": "25b25d0337f8e003f98070904e393e20f5fb3580"
+      }
+    },
+    {
+      "version": "20261120160637",
+      "name": "notify_pt_rebookings_separately",
+      "source": {
+        "path": "v2/supabase/migrations/20261120160637_notify_pt_rebookings_separately.sql",
+        "version": "20261120160637",
+        "blob": "dfe2d88bf84671c5c01f3b3183d1fdee890662ef"
+      }
+    },
+    {
+      "version": "20261120160716",
+      "name": "dedupe_each_pt_waitlist_promotion",
+      "source": {
+        "path": "v2/supabase/migrations/20261120160716_dedupe_each_pt_waitlist_promotion.sql",
+        "version": "20261120160716",
+        "blob": "d5f4ba77dee5aa4988b58e28f8d110b944f62c18"
+      }
+    },
+    {
+      "version": "20261120160955",
+      "name": "member_pt_booking_cancellation",
+      "source": {
+        "path": "v2/supabase/migrations/20261120160955_member_pt_booking_cancellation.sql",
+        "version": "20261120160955",
+        "blob": "2854c997e4512f3c1263ee991ae7d80f04ae97e0"
+      }
+    },
+    {
+      "version": "20261120161325",
+      "name": "allow_assigned_coaches_to_handle_pt_requests",
+      "source": {
+        "path": "v2/supabase/migrations/20261120161325_allow_assigned_coaches_to_handle_pt_requests.sql",
+        "version": "20261120161325",
+        "blob": "15c7dfd4aa4745dc57d865cfcd3f4adad237d1a7"
+      }
+    },
+    {
+      "version": "20261120161848",
+      "name": "allow_assigned_coach_to_read_client_pt_bookings",
+      "source": {
+        "path": "v2/supabase/migrations/20261120161848_allow_assigned_coach_to_read_client_pt_bookings.sql",
+        "version": "20261120161848",
+        "blob": "61d2b4d3fa815dd5f3805df7759ce453a6162f0a"
+      }
+    },
+    {
+      "version": "20261120162045",
+      "name": "only_promote_open_future_class_waitlists",
+      "source": {
+        "path": "v2/supabase/migrations/20261120162045_only_promote_open_future_class_waitlists.sql",
+        "version": "20261120162045",
+        "blob": "e345242d6b184410b363843f8be75459dde0a27a"
+      }
+    },
+    {
+      "version": "20261120162303",
+      "name": "prevent_duplicate_active_pt_wod_assignments",
+      "source": {
+        "path": "v2/supabase/migrations/20261120162303_prevent_duplicate_active_pt_wod_assignments.sql",
+        "version": "20261120162303",
+        "blob": "5813351b32e5b3df52960bb3fd8aed74946a0a46"
+      }
+    },
+    {
+      "version": "20261120163006",
+      "name": "prevent_archiving_active_wods",
+      "source": {
+        "path": "v2/supabase/migrations/20261120163006_prevent_archiving_active_wods.sql",
+        "version": "20261120163006",
+        "blob": "cb70ea41b15aea2a4c3ea9be68149a6202cc4a91"
+      }
+    },
+    {
+      "version": "20261120163326",
+      "name": "harden_notification_recipient_updates",
+      "source": {
+        "path": "v2/supabase/migrations/20261120163326_harden_notification_recipient_updates.sql",
+        "version": "20261120163326",
+        "blob": "16f82c3657ea2e61a6466d282c4a27e67c76e7e3"
+      }
+    },
+    {
+      "version": "20261120163702",
+      "name": "require_active_members_for_pt_records",
+      "source": {
+        "path": "v2/supabase/migrations/20261120163702_require_active_members_for_pt_records.sql",
+        "version": "20261120163702",
+        "blob": "fee1d617f9931c331b327355d6c0fd2d952454b8"
+      }
+    },
+    {
+      "version": "20261120163851",
+      "name": "prevent_reusing_workout_logs_across_pt_tasks",
+      "source": {
+        "path": "v2/supabase/migrations/20261120163851_prevent_reusing_workout_logs_across_pt_tasks.sql",
+        "version": "20261120163851",
+        "blob": "7bdd3bcbe1a412662c62fa40b7f939e2e8e7a086"
+      }
+    },
+    {
+      "version": "20261120164004",
+      "name": "notify_assigned_coaches_of_pt_bookings",
+      "source": {
+        "path": "v2/supabase/migrations/20261120164004_notify_assigned_coaches_of_pt_bookings.sql",
+        "version": "20261120164004",
+        "blob": "78f2045221e4b7f16ac9ee8171f69f3b7631840e"
+      }
+    },
+    {
+      "version": "20261120164056",
+      "name": "fix_member_pt_program_completion_locking",
+      "source": {
+        "path": "v2/supabase/migrations/20261120164056_fix_member_pt_program_completion_locking.sql",
+        "version": "20261120164056",
+        "blob": "f619d41e3b2fc273a8bd22163be5a409e6c5a571"
+      }
+    },
+    {
+      "version": "20261120164123",
+      "name": "guard_group_class_capacity_updates",
+      "source": {
+        "path": "v2/supabase/migrations/20261120164123_guard_group_class_capacity_updates.sql",
+        "version": "20261120164123",
+        "blob": "eeb7b43aefc6e361e4b74693b97c94946e55f5ca"
+      }
+    },
+    {
+      "version": "20261120164146",
+      "name": "allow_idempotent_retry_for_completed_program_sessions",
+      "source": {
+        "path": "v2/supabase/migrations/20261120164146_allow_idempotent_retry_for_completed_program_sessions.sql",
+        "version": "20261120164146",
+        "blob": "c34f1b12b29a91eb37105ece2c76c3432889cb92"
+      }
+    },
+    {
+      "version": "20261120164851",
+      "name": "personal_record_workout_integrity",
+      "source": {
+        "path": "v2/supabase/migrations/20261120164851_personal_record_workout_integrity.sql",
+        "version": "20261120164851",
+        "blob": "ee1e455be43ce8c9eb55bfe47cd940b3ee337970"
+      }
+    },
+    {
+      "version": "20261120165018",
+      "name": "prevent_deleting_referenced_wods",
+      "source": {
+        "path": "v2/supabase/migrations/20261120165018_prevent_deleting_referenced_wods.sql",
+        "version": "20261120165018",
+        "blob": "1f97e0131cbfe68c8df4cb75bc46b79803172cbc"
+      }
+    },
+    {
+      "version": "20261120165105",
+      "name": "require_active_members_for_preferences",
+      "source": {
+        "path": "v2/supabase/migrations/20261120165105_require_active_members_for_preferences.sql",
+        "version": "20261120165105",
+        "blob": "0df8ddc1241a323064c4c918ace2e423214b9c1b"
+      }
+    },
+    {
+      "version": "20261120165537",
+      "name": "hide_client_linked_published_pt_sessions",
+      "source": {
+        "path": "v2/supabase/migrations/20261120165537_hide_client_linked_published_pt_sessions.sql",
+        "version": "20261120165537",
+        "blob": "3621c0076779efa95d77a925755d89a010f720f7"
+      }
+    },
+    {
+      "version": "20261120165750",
+      "name": "include_ongoing_classes_in_infotainment",
+      "source": {
+        "path": "v2/supabase/migrations/20261120165750_include_ongoing_classes_in_infotainment.sql",
+        "version": "20261120165750",
+        "blob": "8bb5fb93e56eaf95cf63cbcecb30b1a8ed85d7e2"
+      }
+    },
+    {
+      "version": "20261120170230",
+      "name": "limit_pt_bookings_to_public_slots",
+      "source": {
+        "path": "v2/supabase/migrations/20261120170230_limit_pt_bookings_to_public_slots.sql",
+        "version": "20261120170230",
+        "blob": "f3a7ddb185716182065c0a08b8bc448daa5c5a9a"
+      }
+    },
+    {
+      "version": "20261120170854",
+      "name": "require_active_members_for_pt_program_data",
+      "source": {
+        "path": "v2/supabase/migrations/20261120170854_require_active_members_for_pt_program_data.sql",
+        "version": "20261120170854",
+        "blob": "e46f76d2afc020e8ec558e0b446d73cea119cdbe"
+      }
+    },
+    {
+      "version": "20261120171028",
+      "name": "protect_private_pt_session_exercises",
+      "source": {
+        "path": "v2/supabase/migrations/20261120171028_protect_private_pt_session_exercises.sql",
+        "version": "20261120171028",
+        "blob": "dccc74db9b7b5d5e4df8ddeb9de9b13db284a830"
+      }
+    },
+    {
+      "version": "20261120192823",
+      "name": "guard_single_active_pt_program",
+      "source": {
+        "path": "v2/supabase/migrations/20261120192823_guard_single_active_pt_program.sql",
+        "version": "20261120192823",
+        "blob": "c6dc7f0a9065b242aa8d0239bc731ae7408a0911"
+      }
+    },
+    {
+      "version": "20261120192925",
+      "name": "guard_single_pending_pt_checkin",
+      "source": {
+        "path": "v2/supabase/migrations/20261120192925_guard_single_pending_pt_checkin.sql",
+        "version": "20261120192925",
+        "blob": "d2073daaf083ba26d85275b590fc9cedc52ab7fc"
+      }
+    },
+    {
+      "version": "20261120193430",
+      "name": "guard_future_pt_session_inserts",
+      "source": {
+        "path": "v2/supabase/migrations/20261120193430_guard_future_pt_session_inserts.sql",
+        "version": "20261120193430",
+        "blob": "cc202b319e22a8b962846eca3717225c69f8c4af"
+      }
+    },
+    {
+      "version": "20261120193755",
+      "name": "create_training_session_atomically",
+      "source": {
+        "path": "v2/supabase/migrations/20261120193755_create_training_session_atomically.sql",
+        "version": "20261120193755",
+        "blob": "107fb22d0195f8fd813f4d039f47c9500e7218f5"
+      }
+    },
+    {
+      "version": "20261120193841",
+      "name": "allow_favorites_for_assigned_private_wods",
+      "source": {
+        "path": "v2/supabase/migrations/20261120193841_allow_favorites_for_assigned_private_wods.sql",
+        "version": "20261120193841",
+        "blob": "2b787321a041017d1991960885c62fdd226506a5"
+      }
+    },
+    {
+      "version": "20261120193934",
+      "name": "add_wod_to_class_atomically",
+      "source": {
+        "path": "v2/supabase/migrations/20261120193934_add_wod_to_class_atomically.sql",
+        "version": "20261120193934",
+        "blob": "ad800d748794689f7120ff2bd9a7f39cb0e1f2d6"
+      }
+    },
+    {
+      "version": "20261120194505",
+      "name": "require_workout_link_for_completed_pt_assignments",
+      "source": {
+        "path": "v2/supabase/migrations/20261120194505_require_workout_link_for_completed_pt_assignments.sql",
+        "version": "20261120194505",
+        "blob": "89161d536c3317a0d65fec5286ee697c536011fc"
+      }
+    },
+    {
+      "version": "20261120194653",
+      "name": "secure_member_workout_leaderboard",
+      "source": {
+        "path": "v2/supabase/migrations/20261120194653_secure_member_workout_leaderboard.sql",
+        "version": "20261120194653",
+        "blob": "3e9261b53a13c56c2534d336c4aa5a44f71988f3"
+      }
+    },
+    {
+      "version": "20261120194737",
+      "name": "secure_member_workout_leaderboard_active_users",
+      "source": {
+        "path": "v2/supabase/migrations/20261120194737_secure_member_workout_leaderboard_active_users.sql",
+        "version": "20261120194737",
+        "blob": "66be19387839a34385b90339d74767183cb8991e"
+      }
+    },
+    {
+      "version": "20261120195439",
+      "name": "allow_manual_completion_for_pt_progression_steps",
+      "source": {
+        "path": "v2/supabase/migrations/20261120195439_allow_manual_completion_for_pt_progression_steps.sql",
+        "version": "20261120195439",
+        "blob": "4f57af5e2ecd5ebcc3e3fedd4cac812e19a70a6f"
+      }
+    },
+    {
+      "version": "20261120195819",
+      "name": "guard_group_class_workout_wod_link",
+      "source": {
+        "path": "v2/supabase/migrations/20261120195819_guard_group_class_workout_wod_link.sql",
+        "version": "20261120195819",
+        "blob": "7de556240a3686541b05386becf7e47435dd79d2"
+      }
+    },
+    {
+      "version": "20261120200205",
+      "name": "prevent_pt_waitlist_promotion_after_start",
+      "source": {
+        "path": "v2/supabase/migrations/20261120200205_prevent_pt_waitlist_promotion_after_start.sql",
+        "version": "20261120200205",
+        "blob": "5707b7aa0d63f16e278c2284228fb6c73d2cd01b"
+      }
+    },
+    {
+      "version": "20261120200326",
+      "name": "detach_personal_records_when_workout_deleted",
+      "source": {
+        "path": "v2/supabase/migrations/20261120200326_detach_personal_records_when_workout_deleted.sql",
+        "version": "20261120200326",
+        "blob": "7340f80f40858eab7bed18dc7301c63e03b0a4bd"
+      }
+    },
+    {
+      "version": "20261120200432",
+      "name": "remove_duplicate_pr_source_index",
+      "source": {
+        "path": "v2/supabase/migrations/20261120200432_remove_duplicate_pr_source_index.sql",
+        "version": "20261120200432",
+        "blob": "e9ebf90f2d63aee5ca0b6315f354de17f0d6c4c1"
+      }
+    },
+    {
+      "version": "20261120201549",
+      "name": "revoke_trigger_function_execute",
+      "source": {
+        "path": "v2/supabase/migrations/20261120201549_revoke_trigger_function_execute.sql",
+        "version": "20261120201549",
+        "blob": "c8e1e1765543b5ed8210dab33133f46e391afd5e"
+      }
+    },
+    {
+      "version": "20261120205011",
+      "name": "reconcile_untracked_schema_objects",
+      "source": {
+        "path": "v2/supabase/migrations/20261120205011_reconcile_untracked_schema_objects.sql",
+        "version": "20261120205011",
+        "blob": "71db800626b40f15d19a853c2b3b2f1b7aaa920c"
+      }
+    },
+    {
+      "version": "20261120205122",
+      "name": "reconcile_membership_gate_and_exercise_metadata",
+      "source": {
+        "path": "v2/supabase/migrations/20261120205122_reconcile_membership_gate_and_exercise_metadata.sql",
+        "version": "20261120205122",
+        "blob": "afcc4779bf10a41dd86f101348afa59dedf7f528"
+      }
+    },
+    {
+      "version": "20261120230300",
+      "name": "add_member_rank_to_profiles",
+      "source": {
+        "path": "v2/supabase/migrations/20261120230300_add_member_rank_to_profiles.sql",
+        "version": "20261120230300",
+        "blob": "37eca78a7671bad1ac60ad3ef2642ab61740f5f8"
+      }
+    },
+    {
+      "version": "20261122090925",
+      "name": "allow_duration_only_free_training",
+      "source": {
+        "path": "v2/supabase/migrations/20261122090925_allow_duration_only_free_training.sql",
+        "version": "20261122090925",
+        "blob": "2c1ef1ba5664afcd696f5eb9ab16b9040c103b8f"
+      }
+    },
+    {
+      "version": "20261122225344",
+      "name": "allow_staff_as_pt_coaches_and_reviewed_requests",
+      "source": {
+        "path": "v2/supabase/migrations/20261122225344_allow_staff_as_pt_coaches_and_reviewed_requests.sql",
+        "version": "20261122225344",
+        "blob": "334d7146cb335884e9bf1b01f8a91b77a19ee52e"
+      }
+    },
+    {
+      "version": "20261125132414",
+      "name": "pt_flow_unlock",
+      "source": {
+        "path": "v2/supabase/migrations/20261125132414_pt_flow_unlock.sql",
+        "version": "20261125132414",
+        "blob": "203a5327fa776941d8165256c20ecad608e2ea20"
+      }
+    }
+  ]
+}
