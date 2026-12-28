@@ -863,6 +863,10 @@ export default function WodBuilder({betaMode=false,betaSource=null,personalBuild
   }catch(e){setError(e.message||'Kunne ikkje lasta oppvarming.')}
  }
  function changePartFormat(block,nextFormat){
+  if(nextFormat==='Teknikkøving'&&!block.format){
+   setCompositeBlocks(rows=>rows.map(row=>row.id===block.id?{...row,format:'Eigen økt',flowPurpose:'build',prep_countdown:false,minutes:0,scoreMode:'auto',participation:'individual',collaboration:'solo',samspel:null,title:'Teknikkøving'}:row))
+   return
+  }
   if(nextFormat===block.format)return
   const previousDefault=scoreForWodFormat(block.format,block.combinationMode||'For Time').type
    const patch={format:nextFormat,...(!block.scoreMode||block.scoreMode==='auto'||block.scoreMode===previousDefault?{scoreMode:'auto'}:{}),samspel:nextFormat==='Eigen økt'&&samspelNoncompetitive(block.samspel)||nextFormat==='EMOM'&&samspelClockedEmom(block.samspel)||nextFormat==='Strength'&&samspelStrength(block.samspel)||nextFormat==='AMRAP'&&samspelRelay(block.samspel)||nextFormat==='Chipper'&&samspelChipper(block.samspel)?block.samspel:null,workSeconds:nextFormat==='Tabata'?20:45,restSeconds:nextFormat==='Tabata'?10:15,rounds:nextFormat==='For Time'?'':nextFormat==='Tabata'?8:3,includeFinalRest:false,...(nextFormat==='Death By'?{ladderStart:1,ladderStep:1,ladderDirection:'up',deathByIntervalSeconds:60}:{}),...(nextFormat==='EMOM'?{emomIntervalSeconds:60,emomLayout:selected.some(x=>x.blockId===block.id&&x.minuteSlot)?'legacy':'rotate'}:{emomLayout:null})}
@@ -1383,7 +1387,7 @@ export default function WodBuilder({betaMode=false,betaSource=null,personalBuild
  </div>
  const emomPeriodFields=<div className="gg-emom-clock-pair"><label>Start nytt intervall kvart · minutt<input type="number" inputMode="numeric" min="0" max="60" step="1" value={emomIntervalMin} onChange={e=>updateEmomTiming(e.target.value,emomIntervalSec,intervalCount)}/></label><label>Sekund<input type="number" inputMode="numeric" min="0" max="59" step="1" value={emomIntervalSec} onChange={e=>updateEmomTiming(emomIntervalMin,e.target.value,intervalCount)}/></label></div>
  const TimeSurface=mobileFlow?'section':'details'
- const renderPartFormats=block=><StudioFormatPicker key={block.id} format={block.format||''} onFormat={f=>changePartFormat(block,f)} formats={COMPOSITE_BLOCK_FORMATS.filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f))} primary={MOBILE_MAIN_FORMATS} renderIcon={f=><MobileFormatIcon format={f}/>} label={f=>f==='Strength'?'Styrke':f==='Row Intervals'?'Ro-intervall':f==='Stasjonssirkel'?'Stasjon':f}/>
+ const renderPartFormats=block=><StudioFormatPicker key={block.id} format={block.format||''} onFormat={f=>changePartFormat(block,f)} formats={(block.format?COMPOSITE_BLOCK_FORMATS:[...COMPOSITE_BLOCK_FORMATS,"Teknikkøving"]).filter(f=>!/^E\d+(?:\.\d+)?MOM$/.test(f))} primary={MOBILE_MAIN_FORMATS} renderIcon={f=><MobileFormatIcon format={f}/>} label={f=>f==='Strength'?'Styrke':f==='Row Intervals'?'Ro-intervall':f==='Stasjonssirkel'?'Stasjon':f}/>
  const partNavigation=<>
  <nav className="gg-architect-parts gg-logical-parts" aria-label="Delar i WOD-en">{logicalParts.map(p=><div key={p.id} className={'gg-part-chip'+(p.warmup_group||partWorkIntent(p)!=='solo'||!p.format||p.format.length>8?' gg-part-chip--wide':'')}><button type="button" data-hold="part" {...holdPart(mobileFlow&&!p.warmup_group?()=>{if(isComposite){activatePart(p);setPartSettings(p.id)}else navigateMobileStage(0)}:null)} className={'gg-arch-tone-'+p.tone+(p.id===activeLogicalPart?.id?' active':'')} aria-pressed={p.id===activeLogicalPart?.id} data-complete={Boolean(p.format&&p.group.length&&p.group.every(x=>!issueFor(x)))} aria-label={'Del '+p.partLabel+' · '+(p.warmup_group?p.title:p.format||'Vel format')} onClick={()=>{if(mobileFlow&&!isComposite){if(mobileStage===4){navigateMobileStage(0);return}
      if(!selected.length){setPartAddPicker(true);return}
