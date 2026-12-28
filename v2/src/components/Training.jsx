@@ -395,7 +395,7 @@ export function Timer({ instructionSchema, personalYgig=false, personalSynkron=f
   const phaseRemaining = fixedSlotState.phaseRemaining
   const currentRound = (isStationCircuit || isTimedInterval)
     ? fixedSlotState.currentRound
-    : isEMOM ? Math.floor(elapsed / emomCycle) + 1
+    : isEMOM ? currentEmomRound
     : isDeathBy ? deathByStatus.round
     : isLadder ? ladderProgress.currentRound
     : Math.floor(elapsed / 60) + 1
@@ -681,9 +681,13 @@ export function Timer({ instructionSchema, personalYgig=false, personalSynkron=f
   const visibleStationIndex = Math.min(stationCount - 1, fixedSlotState.currentSlotIndex % stationCount)
   const currentStationName = stationList[visibleStationIndex]?.exercise_name || stationList[visibleStationIndex]?.name || `Stasjon ${visibleStationIndex + 1}`
   const stageExerciseName = guidedReps?(guided.current?.name||'Alle øvingar ferdige'):guidedChipper?(currentTarget?.exercise_name||'Alle mål ferdige'):isStationCircuit ? currentStationName : isTimedInterval ? currentIntervalExercise : isEMOM ? currentEmomExercise : activeExercise || exerciseList[0]?.exercise_name || exerciseList[0]?.name || ''
-  const stageNextExercise = guidedReps?(guided.next?guided.next.reps+' reps · '+guided.next.name:''):guidedChipper?(nextTarget?.exercise_name||''):pairedEmom?(pairedFrame?.next?'P'+pairedFrame.next.worker+' · '+samspel.tracks[pairedFrame.next.exerciseIndex]:''):samspelDouble(samspel)?'':isEMOM&&currentEmomRound<Math.ceil(target/emomCycle)?emomExerciseIndices(exerciseList,currentEmomRound+1).map(i=>exerciseList[i]?.exercise_name||exerciseList[i]?.name).filter(Boolean).join(' + '):isStationCircuit ? stationList[(visibleStationIndex + 1) % stationCount]?.exercise_name : isTimedInterval ? exerciseList[(intervalExerciseIndex + 1) % intervalExerciseCount]?.exercise_name : nextExercise
-  const stageTimeLabel = platform?platform.phase+' ATT':vierkraft ? vierkraft.phase+' ATT' : isDeathBy ? 'INTERVALL ATT' : isCountdown ? 'TID ATT' : isStationCircuit ? (inWorkPhase ? 'ARBEID ATT' : 'BYTE ATT') : isTimedInterval ? (inWorkPhase ? 'ARBEID ATT' : 'KVILE ATT') : isEMOM ? (isEmomWorkPhase ? 'ARBEID ATT' : isEmomRestPhase ? 'KVILE ATT' : 'NESTE START') : 'MEDGÅTT TID'
   const stageIsComplete = phase === 'FERDIG' || phase === 'TIDSGRENSE' || phase==='FULLFØRT' || phase==='AVBROTEN'
+  // A rotation wraps only if the programmed plan still has another work slot.
+  const lastSlot = (isStationCircuit || isTimedInterval)
+    ? fixedSlotState.currentSlotIndex + 1 >= fixedSlotState.totalSlots
+    : isEMOM && currentEmomRound >= Math.ceil(target / emomCycle)
+  const stageNextExercise = stageIsComplete || lastSlot ? '' : guidedReps?(guided.next?guided.next.reps+' reps · '+guided.next.name:''):guidedChipper?(nextTarget?.exercise_name||''):pairedEmom?(pairedFrame?.next?'P'+pairedFrame.next.worker+' · '+samspel.tracks[pairedFrame.next.exerciseIndex]:''):samspelDouble(samspel)?'':isEMOM?emomExerciseIndices(exerciseList,currentEmomRound+1).map(i=>exerciseList[i]?.exercise_name||exerciseList[i]?.name).filter(Boolean).join(' + '):isStationCircuit ? stationList[(visibleStationIndex + 1) % stationCount]?.exercise_name : isTimedInterval ? exerciseList[(intervalExerciseIndex + 1) % intervalExerciseCount]?.exercise_name : nextExercise
+  const stageTimeLabel = platform?platform.phase+' ATT':vierkraft ? vierkraft.phase+' ATT' : timerLimitReached && (isStationCircuit || isTimedInterval || isEMOM) ? 'TID ATT' : isDeathBy ? 'INTERVALL ATT' : isCountdown ? 'TID ATT' : isStationCircuit ? (inWorkPhase ? 'ARBEID ATT' : 'BYTE ATT') : isTimedInterval ? (inWorkPhase ? 'ARBEID ATT' : 'KVILE ATT') : isEMOM ? (isEmomWorkPhase ? 'ARBEID ATT' : isEmomRestPhase ? 'KVILE ATT' : 'NESTE START') : 'MEDGÅTT TID'
   // The hardware reads the same clock as the display. Count-up seconds must
   // never be interpreted as a warning before a transition.
   const controlGroup=!!(platform||vierkraft||isStationCircuit||samspel||personalSynkron||/GRUPPE|FELLESØKT/i.test(originLabel))
@@ -950,7 +954,7 @@ export function Timer({ instructionSchema, personalYgig=false, personalSynkron=f
         {isLadder && <div className="timer-round-total"><span>{ladderProgress.finished?'LADDER FERDIG':`TRINN ${ladderProgress.currentRound} AV ${ladderProgress.maxRounds}`}</span><b>{ladderProgress.finished?`${ladderCompletedRounds} trinn`:`${ladderProgress.targetReps} reps`}</b></div>}
         {isDeathBy && <div className="timer-round-total"><span>{deathByStatus.failed?`STOPPA I RUNDE ${deathByStatus.failedRound}`:`RUNDE ${deathByStatus.round} · MÅL`}</span><b>{deathByStatus.targetReps} reps</b><small>{deathByCompletedRounds} fullførte rundar</small></div>}{deathByTimeoutPanel}
         {pairedEmom&&stageNextExercise&&<div className="timer-next-exercise"><span>NESTE</span><b>{stageNextExercise}</b></div>}
-        {!pairedEmom&&!isStationCircuit && !isAmrap && (isTimedInterval ? (exerciseList[intervalExerciseIndex + 1]?.exercise_name || exerciseList[0]?.exercise_name) : nextExercise) && <div className="timer-next-exercise"><span>NESTE ØVING</span><b>{isTimedInterval ? (exerciseList[intervalExerciseIndex + 1]?.exercise_name || exerciseList[0]?.exercise_name) : nextExercise}</b></div>}
+        {!pairedEmom&&!isStationCircuit&&!isAmrap&&stageNextExercise&&stageNextExercise!==stageExerciseName&&<div className="timer-next-exercise"><span>NESTE ØVING</span><b>{stageNextExercise}</b></div>}
         {manualButtonVisible&&<div className="gg-manual-desktop"><div className={'gg-timer-work-actions'+(samspelManual?' gg-timer-work-actions--swap':'')}>{manualButton}{samspelSwapButton}</div>{undoButton}</div>}
         <div className="timer-actions">
           <button type="button" className="secondary-button" onClick={toggleRunning} disabled={!!partnerSetupIssue||stageIsComplete}>{running ? <><Pause size={14}/> Pause</> : phase==='PAUSE' ? <><Play size={14}/> Gjenoppta</> : <><Play size={14}/> Start</>}</button>
