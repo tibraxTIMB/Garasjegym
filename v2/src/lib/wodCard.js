@@ -16,7 +16,7 @@ export function cardParts(wod){
  return [{id:'main',title:wod?.format||'Økt',format:wod?.format,formatLabel:wod?.format,intervalSeconds:Number(schema.interval?.work_every_seconds)||0,seconds:Number(schema.duration_seconds||wod?.timer_settings?.duration_seconds)||Number(wod?.duration_minutes||0)*60,items:all,instruction:partInstruction(schema.custom_instructions),warm:schema.library_category==='warmup',purpose:flowPurpose({title:wod?.name,flowPurpose:schema.flowPurpose},schema),reporting:flowReporting({format:wod?.format,flowReporting:schema.flowReporting},schema)}]
 }
 export function cardTone(p){if(p.warm)return 'warmup';const f=String(p.format||'').toLowerCase();if(/amrap/.test(f))return 'amrap';if(/emom|^e\d/.test(f))return 'emom';if(/strength|complex|superset|styrke/.test(f))return 'strength';if(/intervall|interval|tabata|stasjon/.test(f))return 'interval';if(/for time|chipper|couplet|triplet|ladder|death by/.test(f))return 'time';return 'neutral'}
-export function cardDose(item,level='rx',compact=false,variant='common'){
+export function cardDose(item,level='rx',compact=false,variant='common'){if(item?.erg_max)return item.erg_max==='m'?'Maks meter':'Maks CAL';
  if(item.is_rest)return formatCardTime(item.rest_duration_seconds||item.work_seconds)
  const d=item.levels?.[level];if(item.levels&&!d)return 'Ikkje dosert på dette nivået'
  const p=[],v=d||{};const steps=item.complex_steps||[]
