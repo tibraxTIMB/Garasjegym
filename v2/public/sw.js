@@ -89,3 +89,28 @@ self.addEventListener('fetch', event => {
     }
   })())
 })
+
+const assignmentIdPattern=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+self.addEventListener('push',event=>{
+ let id
+ try{id=event.data.json().assignment}catch{}
+ event.waitUntil(self.registration.showNotification('GarasjeGym · Ny WOD',{
+  body:'Trykk for å opna økta frå PT.',icon:APP_SCOPE+'garasjegym-49-192.png',
+  tag:assignmentIdPattern.test(id)?'wod-'+id:'gg-wod',data:{assignment:id}
+ }))
+})
+self.addEventListener('notificationclick',event=>{
+ const id=event.notification.data?.assignment
+ event.notification.close()
+ if(!assignmentIdPattern.test(id))return
+ event.waitUntil((async()=>{
+  const windows=await self.clients.matchAll({type:'window'})
+  const existing=windows.find(c=>new URL(c.url).pathname===APP_SCOPE&&!new URL(c.url).searchParams.has('office'))
+  if(existing){
+   await existing.focus()
+   existing.postMessage({type:'gg-wod-assignment',id})
+   return
+  }
+  await self.clients.openWindow(APP_SCOPE+'?ggWod='+encodeURIComponent(id))
+ })())
+})
