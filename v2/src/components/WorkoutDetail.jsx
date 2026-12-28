@@ -99,6 +99,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const inputPad=useResultInputPad(editing)
  const [editMode,setEditMode]=useState(null)
  const [menuOpen,setMenuOpen]=useState(false)
+ const [removal,setRemoval]=useState(null)
  const [form,setForm]=useState(()=>initialForm(workout))
  const [setDrafts,setSetDrafts]=useState({})
  const [teamDraft,setTeamDraft]=useState({})
@@ -190,8 +191,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   requestBack()
  }
  function requestBack(){if(saving||deleting)return;if(editing&&!window.confirm('Gå tilbake utan å lagra endringane?'))return;onBack()}
- function cancelEdit(){setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setError('')}
- function beginEdit(nextMode,completeEntry=false){
+ function cancelEdit(){setRemoval(null);setEditing(false);setEditMode(null);setForm(initialForm(workout));setSetDrafts(Object.fromEntries(exercises.flatMap(ex=>(ex.workout_sets||[]).map(set=>[set.id,initialSetValues(set)]))));setAddedSets({});setError('')}
+ function beginEdit(nextMode,completeEntry=false){setRemoval(null);
   setError('');setNotice('');setMenuOpen(false)
   if(nextMode==='correction'&&isSynchron){setError('SYNCHRON-resultat krev samordna korrigering av lagfordelinga. Notat kan redigerast.');return}
   if(nextMode==='correction'&&isSamspel){if(!samspelCorrectionFields(workout).length){setError('Dette eldre lagoppsettet kan ikkje korrigerast her. Notat kan redigerast.');return}setTeamDraft(samspelCorrectionDraft(workout));setForm(initialForm(workout));setEditMode('team');setEditing(true);return}
@@ -359,6 +360,13 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
     if(!snapshot||snapshot.exercise_name!==ex.exercise_name)throw Error('Kan ikkje identifisera øvinga sikkert i den lagra økta.')
     return [{ex,choice,snapshot:actualExerciseSnapshot(ex,snapshot,choice,draft.standard||'')}]
    }):[]
+   if(editMode==='correction'&&removal){
+    if(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean)||JSON.stringify(form)!==JSON.stringify(initialForm(workout)))throw Error('Lagra andre endringar separat. Du kan angra fjerninga først.')
+    const {set,exercise}=removal
+    const {data:saved,error:err}=await supabase.rpc('gg_remove_saved_set',{p_log:workout.id,p_set:set.id,p_values:Object.fromEntries(['set_number','reps','load_kg','height_cm','time_seconds','time_text'].filter(k=>set[k]!==undefined).map(k=>[k,set[k]])),p_previous:workout.result_data??null,p_index:savedCorrectionSnapshotIndex(data.exercise_results||[],exercises,exercise)??-1})
+    if(err||saved?.id!==workout.id)throw err||Error('Kunne ikkje stadfesta fjerning.')
+    setRemoval(null);setEditing(false);setEditMode(null);setNotice('Settet er fjerna.');await onSaved?.(saved);return
+   }
    if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
      const snapshots=mergeSavedExerciseCorrections(data.exercise_results,exercises,changedSets,newValues,substitutions)
      patch.result_data={...workout.result_data,...(snapshots!==undefined?{exercise_results:snapshots}:{})}
@@ -441,13 +449,14 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      {exercises.some(ex=>suggestedCompletedRoundSets(workout,exercises,ex)?.length>0)&&<section className="workout-detail-edit-card"><small>Klokka har registrert fullførte rundar. Stadfest berre dersom alle dei planlagde repetisjonane faktisk vart utførte.</small><button type="button" className="secondary-button" onClick={fillMissingRoundSets}>Fyll manglande sett frå fullførte rundar</button></section>}
      {sourceSchema&&<button type="button" className="secondary-button" onClick={fillPlannedEmom}><Dumbbell size={16}/> Hent planlagde EMOM-sett og reps</button>}
      <p className="workout-finish-help">Kontroller kvar øving. Legg til sett der resultat manglar; inga vekt blir gjetta.</p>
+     {removal&&<p role="status">{removal.exercise.exercise_name} · sett {removal.set.set_number} blir fjerna når du lagrar. <button type="button" onClick={()=>setRemoval(null)}>Angra</button></p>}
      <div className="workout-detail-exercise-list">
       {exercises.map((exercise,index)=><article className="workout-detail-exercise" key={exercise.id}>
        <div className="workout-detail-exercise-title"><span>{String(index+1).padStart(2,'0')}</span><strong><ExerciseMark exercise={exercise} size={28}/> {exercise.exercise_name}</strong></div>
        {variantsFor(exercise).length>0&&<div className="workout-detail-edit-card"><label>Faktisk utført øving<select value={variantDraft[exercise.id]?.id||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{id:e.target.value,standard:''}}))}><option value="">{exercise.exercise_name} · uendra</option>{variantsFor(exercise).filter(x=>x.id!==exercise.exercise_id).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>{variantDraft[exercise.id]?.id&&<label>Standard / oppsett (t.d. ringhøgd, fotplassering, strikk)<input maxLength={120} value={variantDraft[exercise.id]?.standard||''} onChange={e=>setVariantDraft(v=>({...v,[exercise.id]:{...v[exercise.id],standard:e.target.value}}))}/></label>}</div>}
        {afterEntry&&!exercise.workout_sets?.length&&<div className="workout-detail-edit-grid">{[['count','Sett'],['reps','Reps / mønster'],['load','Kg per sett']].map(([field,label])=><ResultNumberInput key={field} floatingLabel={label} aria-label={exercise.exercise_name+' · '+label} pattern={field==='reps'} decimal={field==='load'} field={'batch-'+field} placeholder={field==='reps'?'6 eller 21-15-9':''} value={batchDraft[exercise.id]?.[field]||''} onValueChange={value=>setBatchDraft(v=>({...v,[exercise.id]:{...v[exercise.id],[field]:value}}))}/>)}<button type="button" className="secondary-button" onClick={()=>batchSets(exercise)}>Fyll inn sett</button></div>}
        {[...(exercise.workout_sets||[])].sort((a,b)=>a.set_number-b.set_number).map(set=><div className="workout-detail-edit-set" key={set.id}>
-        <span>Sett {set.set_number}</span>
+        <span>Sett {set.set_number}{editMode==='correction'&&!afterEntry&&!workout.class_live_session_id&&exercise.workout_sets.length>1&&<button className="text-button" type="button" disabled={saving||!!removal&&removal.set.id!==set.id} onClick={()=>setRemoval(removal?null:{exercise,set})}>{removal?.set.id===set.id?'Angra fjerning':'Fjern'}</button>}</span>
         {[['reps','Reps'],['load_kg','Kg'],['height_cm','Cm'],['time_seconds','Sek']].map(([field,label])=><ResultNumberInput key={field} floatingLabel={label} aria-label={label+' · sett '+set.set_number+' · '+exercise.exercise_name} decimal={field!=='reps'} field={field} value={setDrafts[set.id]?.[field]??''} onValueChange={value=>setField(set.id,field,value)}/>)}
         <label className="workout-detail-edit-time">Tidsnotat<input aria-label={'Tidsnotat for sett '+set.set_number} value={setDrafts[set.id]?.time_text??''} onChange={e=>setField(set.id,'time_text',e.target.value)}/></label>
        </div>)}
