@@ -16,11 +16,12 @@ export function previousExerciseResult(logs,item,setsOnly=false){
    const matched=normalized(snapshot?.exercise_name)===normalized(e.exercise_name)
    const savedSide=getWodSideMode(matched?snapshot:e)
    if(savedSide!==side)return []
-   return recordedSetsWithStatus(e,snapshot)
+   const recorded=recordedSetsWithStatus(e,snapshot)
+   return matched&&snapshot.implement_count===2&&!setsOnly?recorded.map(s=>({...s,paired:true})):recorded
   }).filter(s=>isUsablePerformedSet(s)&&[s.reps,s.time_seconds].some(v=>present(v)&&Number(v)>0))
   if(!sets.length)continue
   if(setsOnly)return sets
-  const values=sets.map(s=>[present(s.reps)?s.reps+' reps':'',present(s.load_kg)?s.load_kg+' kg':'',present(s.height_cm)?s.height_cm+' cm':'',present(s.time_seconds)?s.time_seconds+' sek':''].filter(Boolean).join(' × '))
+  const values=sets.map(s=>[present(s.reps)?s.reps+' reps':'',present(s.load_kg)?(s.paired?'2×':'')+s.load_kg+' kg':'',present(s.height_cm)?s.height_cm+' cm':'',present(s.time_seconds)?s.time_seconds+' sek':''].filter(Boolean).join(' × '))
   return {date:log.workout_date,summary:values.slice(0,4).join(' · ')+(values.length>4?' · +'+(values.length-4)+' sett':'')}
  }
  return null

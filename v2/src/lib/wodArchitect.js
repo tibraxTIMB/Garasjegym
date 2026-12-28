@@ -54,6 +54,11 @@ export function hydrateArchitectLevels(item,defaults){
  const result={...defaults,...stored,rx:{...old,...stored.rx}}
  // Old WODs may store one common kg value instead of the two visible weight fields.
  for(const level of ['rx','scaled','foundation']){
+  // Migrate the old, row-wide two-dumbbell flag when opening a saved WOD.
+  // A later choice on an individual level must take precedence.
+  if(item.load_per_implement===true&&result[level]&&result[level].implementCount==null){
+   result[level]={...result[level],implementCount:2}
+  }
   const dose=result[level]
   if(!dose||dose.loadMode!=='kg'||dose.loadKg==null||dose.loadKg===''||dose.loadKgMen||dose.loadKgWomen)continue
   result[level]={...dose,loadKgMen:String(dose.loadKg),loadKgWomen:String(dose.loadKg)}

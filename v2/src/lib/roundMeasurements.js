@@ -1,6 +1,19 @@
 import {roundMeasure,savedMeasure} from './roundSummary.js'
+import {prescribedImplementCount} from './doseProfile.js'
 const filled=v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))
 export const farmer=item=>/\bfarmer(?:['’]?s)?[ -]*(carry|walk|hold)\b/i.test(item.exercise_name||'')
+// Keep the chosen count on the dose. Only a result edit may override it, and
+// only on the level being edited. Older Farmer Carry drafts have no level tag.
+export function workingImplementCount(item,level){
+ if(!item||item.is_rest)return undefined
+ const dose=item.prescription_levels?.[level]||item.levels?.[level]
+ const carry=farmer(item)
+ if(['percent','rir','bodyweight'].includes(dose?.loadMode))return undefined
+ const planned=prescribedImplementCount(dose,item)
+ if(!carry&&planned==null)return undefined
+ if((item.implementCountLevel===level||carry&&!item.implementCountLevel)&&[1,2].includes(item.implementCount))return item.implementCount
+ return planned??2
+}
 export function roundFields(item,level,rounds,eligible,erg){
  const dose=item.prescription_levels?.[level]||{}
  const set=item.sets?.[0]||{}
@@ -16,7 +29,8 @@ export function roundFields(item,level,rounds,eligible,erg){
  const perRound=simple&&(item.measureScope==='round'||(!item.measureScope&&!filled(item.rowValue)))
  const value=filled(item.rowValue)?item.rowValue:perRound&&erg&&!item.measureEdited&&filled(plan)?plan:''
  const reps=set.reps===''&&!item.repsEdited&&simple&&!erg&&/^\d+$/.test(String(dose.reps))?dose.reps:set.reps
- return {simple,count,unit,perRound,value,reps,erg,paired:farmer(item)&&item.implementCount!==1}
+ const implementCount=workingImplementCount(item,level)
+ return {simple,count,unit,perRound,value,reps,erg,implementCount,paired:implementCount===2}
 }
 
 
@@ -98,9 +112,9 @@ export function applyMeasurements(payload,items,fields){
   const f=fields[i]
   if(!f||item.is_rest)return
   const row=payload.exercises[i],snap=snapshots[i]
-  if(farmer(item)){
+  if(f.implementCount!=null){
    const kg=row.sets[0]?.load_kg
-   snap.implement_count=f.paired?2:1
+   snap.implement_count=f.implementCount
    if(f.paired&&filled(kg)&&row.sets.every(s=>s.load_kg===kg)){
     snap.load_per_hand_kg=Number(kg)
     snap.total_load_kg=Number(kg)*2

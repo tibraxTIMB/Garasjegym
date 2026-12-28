@@ -1,4 +1,4 @@
-import {heightChoices} from './doseProfile.js'
+import {heightChoices,prescribedKgLabel} from './doseProfile.js'
 export const ACTIVE_WOD_LEVELS=Object.freeze([{id:'rx',label:'RX'},{id:'scaled',label:'Scaled'},{id:'foundation',label:'Foundation'}])
 const entered=v=>v!=null&&String(v).trim()!==''
 const positive=v=>entered(v)&&Number.isFinite(Number(v))&&Number(v)>0
@@ -15,12 +15,13 @@ export function resultPlan(item,level){
  if(item.uses_load&&dose.loadMode==='kg'){
   const m=nonnegative(dose.loadKgMen)?String(Number(dose.loadKgMen)):null
   const k=nonnegative(dose.loadKgWomen)?String(Number(dose.loadKgWomen)):null
-  if(m!==null&&k!==null&&m===k)loads.push({id:'common',label:m+' kg',value:m})
+  const kg=id=>prescribedKgLabel(dose,id,item)
+  if(m!==null&&k!==null&&m===k)loads.push({id:'common',label:kg('common'),value:m})
   else {
-   if(m!==null)loads.push({id:'men',label:'M '+m+' kg',value:m})
-   if(k!==null)loads.push({id:'women',label:'K '+k+' kg',value:k})
+   if(m!==null)loads.push({id:'men',label:'M '+kg('men'),value:m})
+   if(k!==null)loads.push({id:'women',label:'K '+kg('women'),value:k})
   }
-  if(!loads.length&&nonnegative(dose.loadKg))loads.push({id:'common',label:Number(dose.loadKg)+' kg',value:String(Number(dose.loadKg))})
+  if(!loads.length&&nonnegative(dose.loadKg))loads.push({id:'common',label:kg('common'),value:String(Number(dose.loadKg))})
  }
  return Object.keys(values).length||loads.length||heights.length?{values,loads,...(heights.length?{heights}:{})}:null
 }

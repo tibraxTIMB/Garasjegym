@@ -1,3 +1,4 @@
+import {prescribedImplementCount} from './doseProfile.js'
 import {resultPlan,editPlannedSet} from './compactWorkout.js'
 const entered=v=>v!=null&&String(v).trim()!==''
 export function fixedRoundDose(items,level){
@@ -78,7 +79,7 @@ export function staleFixedRoundDraft(blocks,scores){
 
 // One explicitly entered actual barbell weight, only for homogeneous fixed-rep blocks.
 export function canUseCommonRoundWeight(items,level){
- return !!fixedRoundDose(items,level)&&items.length>1&&items.every(item=>item.uses_load&&/^(?:vektstong|stong|barbell)(?:\s+og\s+rack)?$/i.test(String(item.equipment||'').trim())&&!item.load_per_implement&&!item.uses_height)
+ return !!fixedRoundDose(items,level)&&items.length>1&&items.every(item=>item.uses_load&&/^(?:vektstong|stong|barbell)(?:\s+og\s+rack)?$/i.test(String(item.equipment||'').trim())&&prescribedImplementCount(item.prescription_levels?.[level],item)!==2&&!item.uses_height)
 }
 export function applyCommonRoundWeight(items,level,value){
  if(!entered(value))return items

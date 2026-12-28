@@ -66,6 +66,7 @@ function ReorderHandle({rows,index,onMove,onActions}){
 
 function doseOrigin(row,cell,rx){
  if(!rx||cell.kind==='item')return null
+ if(isWeightCell(cell)&&implementCount(row)!==implementCount(rx))return 'custom'
  const source=rx.cells.find(c=>c.id===cell.id)
  const sameMode=!['men','women','rir','percent'].includes(cell.id)||row.loadMode===rx.loadMode
  const same=cell.id==='reps'&&row.repsOverride!=null?!row.repsOverride:source&&source.value===cell.value
@@ -76,19 +77,32 @@ const doseUnits={Reps:'rep',Kaloriar:'cal',Meter:'m',Sekund:'sek',Minutt:'min','
  '♂ kg':'M kg','♀ kg':'K kg',Syklusar:'sykl.', 'Høgd (cm)':'cm'}
 const amountIds=new Set(['sets','reps','row','time','distance','cal','pause'])
 
+const isWeightCell=cell=>cell.id==='men'||cell.id==='women'
+const implementCount=row=>row.implementCount===2?2:1
+
+function ImplementChoice({count,onChange}){
+ return <div role="group" aria-label="Talet på vekter" className="gg-dose-implements">
+  {['Éi vekt','To vekter'].map((name,i)=>
+   <button key={name} type="button" aria-pressed={count===i+1} onClick={()=>onChange(i+1)}>{name}</button>
+  )}
+ </div>
+}
+
 // Two prescription variants share a single column. Editing both values in
 // one patch keeps RX inheritance, including independently scaled values.
 function PairEditor({pair,onSave,onCancel}){
  const {row,cells:[men,women],height,unit}=pair
  const dialog=useRef(null)
  const [split,setSplit]=useState(men.value!==women.value)
+ const [choice,setChoice]=useState(row.existingCount)
+ const count=height?1:choice??implementCount(row)
  const [values,setValues]=useState([men.value,women.value])
  const [invalid,setInvalid]=useState(null)
  const noun=height?'Høgd':'Vekt'
  useEffect(()=>{
   const node=dialog.current
   node.showModal()
-  node.querySelector('input').select()
+  node.querySelector('input').focus()
   return ()=>node.close()
  },[])
  function save(){
@@ -102,7 +116,7 @@ function PairEditor({pair,onSave,onCancel}){
   }
   onSave(row.key,height
    ?{heightCm:'',heightCmMen:first,heightCmWomen:other}
-   :{loadMode:first||other?'kg':'none',loadKg:'',loadKgMen:first,loadKgWomen:other})
+   :{loadMode:first||other?'kg':'none',loadKg:'',loadKgMen:first,loadKgWomen:other,...(choice==null?{}:{implementCount:choice})})
  }
  function change(index,value){
   setInvalid(null)
@@ -115,9 +129,10 @@ function PairEditor({pair,onSave,onCancel}){
  }
  return <dialog ref={dialog} className="gg-dose-pair-dialog" aria-label={noun+' · '+row.name} onCancel={onCancel}>
   <header><strong>{row.name}</strong><small>{pair.level}</small></header>
+  {!height&&<ImplementChoice count={count} onChange={setChoice}/>}
   <div className="gg-dose-pair-fields">
    {(split?['Menn','Kvinner']:[noun]).map((label,index)=>
-    <label key={index}>{label} ({unit})
+    <label key={index}><span>{label} <span>({count===2?'kg per vekt':unit})</span></span>
      <input type="text" inputMode={men.decimal?'decimal':'numeric'} autoComplete="off" placeholder="–" value={values[index].replace('.',',')}
        aria-invalid={invalid===index} enterKeyHint={split&&!index?'next':'done'} onFocus={e=>e.currentTarget.select()}
        onChange={e=>change(index,e.target.value)}
@@ -192,14 +207,15 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
  function renderPair(row,cells){
   const height=cells[0].id==='heightMen'
   const unit=height?'cm':'kg'
-  const [a,b]=cells.map(c=>c.value.replace('.',',')||'–')
+  const doubled=!height&&implementCount(row)===2
+  const [a,b]=cells.map(c=>c.value?(doubled?'2×':'')+c.value.replace('.',','):'–')
   const common=a===b
-  const variant=value=>hasHeight&&hasWeight&&value!=='–'?value+' '+unit:value
+  const variant=value=>!doubled&&hasHeight&&hasWeight&&value!=='–'?value+' '+unit:value
   const title=common?(a==='–'?'–':a+' '+unit):'M '+a+' '+unit+' / K '+b+' '+unit
   const origin=level!=='rx'?(cells.some(c=>doseOrigin(row,c,rxRows.get(row.key))==='custom')?'custom':'linked'):null
   return <div className="gg-dose-value" data-origin={origin}>
    <button className="gg-dose-pair" type="button" aria-haspopup="dialog" aria-label={row.name+' · '+currentLevel+' · '+(height?'Høgd':'Vekt')+' · '+title}
-     onClick={()=>setPair({row,cells,height,unit,level:currentLevel})} data-split={!common} title={title}>
+     onClick={()=>setPair({row,cells,height,unit,level:currentLevel})} data-split={!common} data-long={doubled&&title.length>7} title={title}>
     {common?title:<><span>M {variant(a)}</span><span>K {variant(b)}</span></>}
    </button>
    {origin==='linked'?<Link2 size={11} aria-label="Følgjer RX"/>:origin==='custom'?<i role="img" aria-label="Tilpassa"/>:null}
@@ -207,15 +223,17 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
  }
  function renderCell(row,group,cell){
   const key=cellKey(row,cell),value=active===key&&draft!==null?draft:cell.value
-  const label=row.name+' · '+(cell.level||level).toUpperCase()+' · '+cell.label
+  const doubled=isWeightCell(cell)&&implementCount(group.row)===2
+  const label=row.name+' · '+(cell.level||level).toUpperCase()+' · '+cell.label+(doubled?' per vekt':'')
+  const unit=doubled?(cell.id==='men'?'M':'K')+' 2×kg':unified&&!matrixActive?doseUnits[cell.label]:null
   const control=keypadMode?<div className="gg-compact-cell gg-floating-cell" data-filled={Boolean(value)}>
-   <span className="gg-floating-label">{cell.label}</span>
+   <span className="gg-floating-label">{doubled?unit:cell.label}</span>
    <button type="button" ref={el=>{if(el)buttons.current.set(key,el);else buttons.current.delete(key)}}
      className={(active===key?'active':'')+(active===key&&feedback?.kind==='reject'?' gg-key-reject':'')} aria-pressed={active===key}
-     aria-label={row.name+' · '+(cell.level?cell.level+' · ':'')+cell.label+' · '+(cell.value||'tomt')} onClick={()=>select({...cell,key})}>
+     aria-label={row.name+' · '+(cell.level?cell.level+' · ':'')+cell.label+' · '+(doubled?'2×':'')+(cell.value||'tomt')} onClick={()=>select({...cell,key})}>
     {value.replace('.',',')||'–'}
    </button>
-  </div>:<InlineDoseInput cell={cell} label={label} unit={unified&&!matrixActive?doseUnits[cell.label]:null} onCommit={value=>applyCell(cell,row,value)}/>
+  </div>:<InlineDoseInput cell={cell} label={label} unit={unit} onCommit={value=>applyCell(cell,row,value)}/>
   if(!unified||matrixActive)return <Fragment key={group.id+key}>{control}</Fragment>
   const origin=level!=='rx'?doseOrigin(row,cell,rxRows.get(row.key)):null
   return <div key={group.id+key} className="gg-dose-value" data-origin={origin} data-unit={cell.id}>
@@ -274,6 +292,9 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
       <div className="gg-dose-quantity">{loadOnly?renderCell(row,group,load[0]):amount.length?amount.map(c=>renderCell(row,group,c)):<span>{row.amrap?'Maks reps':'–'}</span>}</div>
       <div className="gg-dose-load">{loadOnly?renderCell(row,group,load[1]):paired?renderPair(row,load):load.length?load.map(c=>renderCell(row,group,c)):<span className="gg-dose-empty">–</span>}</div>
      </>}
+     {(matrixActive||loadOnly||!paired)&&group.cells.some(isWeightCell)&&
+      <ImplementChoice count={implementCount(group.row)} onChange={count=>matrixActive
+       ?onLevelEdit(row.key,group.id,{implementCount:count}):onEdit(row.key,{implementCount:count})}/>}
      {matrixActive&&group.row.amrap&&<small>Maks reps i intervallet</small>}
      {matrixActive&&group.row.special&&<small>{group.row.special}</small>}
      {matrixActive&&group.row.hasLoad&&onLoadMode&&<label className="gg-leonardo-load-mode">Belastning<select aria-label={row.name+' · '+group.label+' · belastningstype'}

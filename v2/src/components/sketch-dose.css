@@ -115,6 +115,9 @@
 }
 .gg-sketch .gg-dose-list .gg-dose-load .gg-dose-empty{color:var(--dose-muted);border-color:var(--dose-stroke);background:var(--dose-fill)}
 .gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair[data-split=true]{font-size:12px;gap:2px}
+.gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair[data-long=true]{
+ font-size:clamp(11.5px,4cqi,14px);letter-spacing:-.02em
+}
 .gg-sketch .gg-dose-list .gg-dose-load .gg-dose-pair:active{border-color:#ffa646}
 .gg-sketch .gg-dose-list .gg-dose-load [data-origin=custom] .gg-dose-pair{border-color:var(--dose-accent)}
 .gg-sketch .gg-dose-list .gg-dose-load [data-origin] .gg-dose-pair{padding-top:7px}
@@ -138,7 +141,23 @@
 .gg-sketch .gg-dose-pair-dialog::backdrop{background:#040914bf}
 .gg-sketch .gg-dose-pair-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 16px;font-size:17px;overflow-wrap:anywhere}
 .gg-sketch .gg-dose-pair-dialog header small{color:var(--dose-accent);font-weight:700;flex:none}
+.gg-sketch .gg-dose-implements{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:5px;
+ width:100%;max-width:330px;justify-self:end
+}
+.gg-sketch .gg-leonardo-dose-level .gg-dose-implements{grid-column:2}
+.gg-sketch .gg-dose-implements>button{
+ min-width:0;min-height:44px;margin:0;padding:4px;border:1px solid var(--dose-stroke);
+ border-radius:9px;background:var(--dose-fill);color:var(--dose-muted);font:inherit;font-size:14px;font-weight:650
+}
+.gg-sketch .gg-dose-implements>button[aria-pressed=true]{
+ color:var(--dose-accent);border-color:var(--dose-accent);
+ background:color-mix(in srgb,var(--dose-accent) 12%,#122231)
+}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-implements{margin-bottom:14px}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-fields label>span>span{white-space:nowrap}
 .gg-sketch .gg-dose-pair-dialog .gg-dose-pair-fields,.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-actions{display:flex;align-items:center;gap:10px}
+.gg-sketch .gg-dose-pair-dialog .gg-dose-pair-fields{align-items:flex-end}
 .gg-sketch .gg-dose-pair-dialog label{display:grid;gap:6px;min-width:0;flex:1;color:var(--dose-ink);font:inherit;font-size:14px}
 .gg-sketch .gg-dose-pair-dialog input[type=text]{
  box-sizing:border-box;width:100%;min-width:0;height:52px;min-height:44px;background:#1b2a40;color:#fff;font-size:21px;

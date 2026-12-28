@@ -30,7 +30,7 @@ export function inheritRxDoseFields(levels,patch){
  const source=levels||{},rx=source.rx||{},next={...source,rx:{...rx,...patch}}
  const keys=Object.keys(patch).filter(k=>!['reps','repsOverride','variant','instruction'].includes(k))
  // A mode switch is atomic; within a matching mode, unchanged fields still inherit.
- const loadFields=new Set(['loadMode','loadKg','loadKgMen','loadKgWomen','percent1rm','rir','rirRange'])
+ const loadFields=new Set(['loadMode','loadKg','loadKgMen','loadKgWomen','implementCount','percent1rm','rir','rirRange'])
  const switching=Object.hasOwn(patch,'loadMode')&&String(patch.loadMode??'')!==String(rx.loadMode??'')
  const sameLoad=dose=>String(dose.loadMode??'')===String(rx.loadMode??'')&&(!switching||[...loadFields].every(key=>String(dose[key]??'')===String(rx[key]??'')))
  for(const id of ['scaled','foundation']){
@@ -48,6 +48,6 @@ export function inheritRxDoseFields(levels,patch){
 export function matchingPrepDoseLevels(levels,patch){
  const source=levels||{},rx=source.rx||{}
  if(Object.hasOwn(patch,'variant')||Object.hasOwn(patch,'instruction'))return []
- const fields=new Set(['sets','reps','durationSeconds','distanceMeters','calories','loadMode','loadKg','loadKgMen','loadKgWomen','percent1rm','rir','rirRange','heightCm','heightCmMen','heightCmWomen',...Object.keys(patch).filter(k=>k!=='repsOverride')])
+ const fields=new Set(['sets','reps','durationSeconds','distanceMeters','calories','loadMode','loadKg','loadKgMen','loadKgWomen','implementCount','percent1rm','rir','rirRange','heightCm','heightCmMen','heightCmWomen',...Object.keys(patch).filter(k=>k!=='repsOverride')])
  return Object.entries(source).filter(([key,d])=>key!=='rx'&&d&&!d.repsOverride&&[...fields].every(field=>String(d[field]??'')===String(rx[field]??''))).map(([key])=>key)
 }

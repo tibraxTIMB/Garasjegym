@@ -45,7 +45,7 @@ export function roundSummary(rows){
   if(!Array.isArray(sets)||sets.length!==n||Number(r.measurement_rounds)!==n||
     !sets.every(s=>s?.reps>0&&s.flow_status!=='skipped'&&(!s.complex_status||s.complex_status==='complete')))return
   const reps=sets.reduce((sum,s)=>sum+Number(s.reps),0)
-  volume+=sets.reduce((sum,s)=>sum+s.reps*(Number(s.load_kg)||0),0)
+  volume+=sets.reduce((sum,s)=>sum+s.reps*(Number(s.load_kg)||0),0)*(r.implement_count===2?2:1)
   columns.push({name,values:sets.map(s=>fmt(s.reps)),total:fmt(reps)+' rep'})
  })
  return {n,columns,volume}

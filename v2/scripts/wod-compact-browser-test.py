@@ -152,8 +152,64 @@ with sync_playwright() as pw:
   women.fill('20')
   dialog.get_by_role('button',name='Ferdig',exact=True).click()
   expect(load).to_contain_text('K 20')
+
+  # Number of implements is independent of the M/K split. The kilogram
+  # prescription is always per implement, including after changing level.
+  def select_level(label):
+   if not levels.evaluate('(el)=>el.open'): levels.locator('summary').click()
+   levels.get_by_role('button',name=label,exact=True).click()
+   levels.locator('summary').click()
+  select_level('RX')
+  page.get_by_role('button',name='Legg til øving',exact=True).click()
+  picker.get_by_role('searchbox',name='Finn øving',exact=True).fill('Devil Press')
+  picker.get_by_role('button',name='Legg til Devil Press i WOD',exact=True).click()
+  picker.get_by_role('button',name='Ferdig · 4 valde',exact=True).click()
+  expect(rows).to_have_count(4)
+  press=rows.filter(has_text='Devil Press').locator('.gg-dose-pair')
+  weights=page.get_by_role('dialog',name='Vekt · Devil Press',exact=True)
+  count=weights.get_by_role('group',name='Talet på vekter',exact=True)
+  one=count.get_by_role('button',name='Éi vekt',exact=True)
+  two=count.get_by_role('button',name='To vekter',exact=True)
+  done=weights.get_by_role('button',name='Ferdig',exact=True)
+  press.click()
+  two.click()
+  expect(two).to_have_attribute('aria-pressed','true')
+  weights.get_by_label('Vekt (kg per vekt)',exact=True).fill('12,5')
+  done.click()
+  expect(press).to_have_text('2×12,5 kg')
+  press.click()
+  one.click()
+  expect(weights.get_by_label('Vekt (kg)',exact=True)).to_have_value('12,5')
+  weights.get_by_role('button',name='Avbryt',exact=True).click()
+  expect(press).to_have_text('2×12,5 kg')
+  select_level('Scaled')
+  press.click()
+  expect(two).to_have_attribute('aria-pressed','true')
+  one.click()
+  weights.get_by_label('Vekt (kg)',exact=True).fill('8')
+  done.click()
+  expect(press).to_have_text('8 kg')
+  select_level('RX')
+  press.click()
+  weights.get_by_role('checkbox',name='Ulik vekt for menn og kvinner',exact=True).check()
+  expect(weights.get_by_label('Menn (kg per vekt)',exact=True)).to_have_value('12,5')
+  weights.get_by_label('Kvinner (kg per vekt)',exact=True).fill('10')
+  assert weights.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  done.click()
+  select_level('Foundation')
+  expect(press).to_contain_text('M 2×12,5')
+  expect(press).to_contain_text('K 2×10')
+  select_level('Scaled')
+  expect(press).to_have_text('8 kg')
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
   page.get_by_role('button',name='Sjå WOD',exact=True).click()
-  expect(page.get_by_role('region',name='Gjennomgang av WOD')).to_be_visible()
+  review=page.get_by_role('region',name='Gjennomgang av WOD')
+  expect(review).to_be_visible()
+  dose=review.locator('.gg-review-dose-card').filter(has_text='Devil Press').locator('.gg-review-levels > div:visible')
+  expect(dose).to_contain_text('8 kg')
+  review.get_by_role('button',name='RX',exact=True).click()
+  expect(dose).to_contain_text(re.compile(r'2\s*×'))
+  expect(dose).to_contain_text(re.compile(r'12[,.]5 kg'))
   page.get_by_role('button',name='Lagra for Testmedlem',exact=True).click()
   try:
    page.wait_for_function("document.querySelector('[data-testid=builder-payload]').textContent.length>0",timeout=10000)
@@ -164,16 +220,22 @@ with sync_playwright() as pw:
   assert payload['is_published'] is False,payload
   s=payload['timer_settings']['workout_schema'];assert payload['format']=='Chipper'
   assert s['time_cap_seconds'] is None
-  assert len(s['items'])==3
+  assert len(s['items'])==4
   assert [i['levels']['rx']['reps'] for i in s['items'][:2]]==['25','15']
   assert s['items'][0]['levels']['scaled']['reps']=='8'
   assert s['items'][0]['levels']['foundation']['reps']=='6'
   weight=s['items'][2]['levels']['rx']
   assert weight['loadMode']=='kg' and weight['loadKgMen']=='37.5' and weight['loadKgWomen']=='25',weight
   assert s['items'][2]['levels']['scaled']['loadKgWomen']=='20'
+  press_item=s['items'][3]
+  assert press_item['exercise_name']=='Devil Press'
+  assert press_item['load_kg']==12.5,press_item
+  for level,n,men,ladies in [('rx',2,'12.5','10'),('scaled',1,'8','8'),('foundation',2,'12.5','10')]:
+   d=press_item['levels'][level]
+   assert (d['implementCount'],d['loadMode'],d['loadKgMen'],d['loadKgWomen'])==(n,'kg',men,ladies),(level,d)
   assert s['wod_engine']['blocks'][0]['items']==s['items']
   assert not errors,errors
   assert not external,external
-  print('PASS actual Chipper duplicate exercise / keypad / split weights / independent levels / saved schema',width,height,flush=True)
+  print('PASS actual Chipper duplicate exercise / keypad / split weights / one or two implements / independent levels / saved schema',width,height,flush=True)
   ctx.close()
  browser.close()
