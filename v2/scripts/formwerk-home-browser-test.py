@@ -16,6 +16,60 @@ APPOINTMENT="00000000-0000-4000-8000-000000000089"
 WODTITLE="Stålsnakke · 12 min roing og kontrollert styrke"
 LONG="Testmedlem med eit uvanleg langt visningsnamn"
 def b64(v): return base64.urlsafe_b64encode(json.dumps(v,separators=(",",":")).encode()).decode().rstrip("=")
+
+def check_home(page, hero, coach_tools, width):
+    home=page.locator(".gg-home-zones")
+    header=home.locator(".gg-home-identity")
+    expect(header.locator("h1")).to_contain_text("Testmedlem med")
+    # Seven completed sessions in the fixture mean level 3 with one star.
+    rank=header.get_by_role("img",name=re.compile(r"^Rang .*nivå 3\b.*1 av 3 stjerner",re.I))
+    expect(rank).to_be_visible()
+    expect(header.locator(".gg-rank-medal svg, svg.gg-rank-medal").first).to_be_visible()
+    expect(header).not_to_contain_text(re.compile(r"til neste (stjerne|rang)",re.I))
+    nav=page.get_by_role("navigation",name="Hovudnavigasjon")
+    for destination,shortcut in [("Logg","Treningslogg"),("WOD","WOD-bibliotek"),
+                                 ("Drift","Administrasjon"),("PT Studio","PT Studio")]:
+        if nav.get_by_role("button",name=destination,exact=True).is_visible():
+            expect(home.get_by_role("button",name=shortcut,exact=True)).to_have_count(0)
+    # The calendar and class booking go to different views.
+    expect(home.get_by_role("button",name="Gruppetimar",exact=True)).to_be_visible()
+    more=home.locator("details.gg-extra")
+    summary=more.locator(":scope > summary")
+    summary.click()
+    shortcuts=more.locator(".gg-home-shortcuts")
+    expect(shortcuts).to_be_visible()
+    if width<700:
+        # Measure visible words, including labels inside spans, so a single
+        # final letter wrapped onto another line fails even without overflow.
+        layout=shortcuts.evaluate(r"""root=>{
+          const buttons=[...root.querySelectorAll('button')].filter(b=>b.getClientRects().length)
+          const columns=new Set(buttons.map(b=>Math.round(b.getBoundingClientRect().left)))
+          const broken=buttons.filter(b=>{
+            if(b.scrollWidth>b.clientWidth+1)return true
+            const walker=document.createTreeWalker(b,NodeFilter.SHOW_TEXT)
+            for(let t=walker.nextNode();t;t=walker.nextNode()){
+              for(const m of t.data.matchAll(/\S+/g)){
+                const range=document.createRange()
+                range.setStart(t,m.index)
+                range.setEnd(t,m.index+m[0].length)
+                if(range.getClientRects().length>1)return true
+              }
+            }
+            return false
+          })
+          return [columns.size,broken.map(b=>b.textContent)]
+        }""")
+        assert layout==[2,[]],(width,layout)
+    if coach_tools:
+        prep=page.locator(".gg-coach-home-prep")
+        expect(prep).to_be_visible()
+        expect(prep).to_contain_text("Teknikk på romaskin")
+        assert hero.bounding_box()["y"]<prep.bounding_box()["y"]
+        expect(prep).to_contain_text("Planlagd")
+    summary.click()
+    expect(shortcuts).to_be_hidden()
+    header.scroll_into_view_if_needed()
+
 def test(browser, role, w, h):
     context=browser.new_context(viewport={"width":w,"height":h}, has_touch=w<1024, locale="nn-NO",timezone_id="Europe/Oslo",service_workers="block",reduced_motion="reduce")
     staff=role in ("admin","manager")
@@ -71,22 +125,22 @@ def test(browser, role, w, h):
         if TARGET:
             expect(page.locator("[data-gg-kachel-daily]")).to_have_count(1)
             # The decorative offline-capable source is served by this build, not a remote CDN.
-            background=hero.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+            # The loading view and the loaded training view each render a
+            # hero. Read the connected node and its style in one browser task.
+            background=page.wait_for_function("""()=>{
+                const hero=document.querySelector('[data-gg-kachel-daily]')
+                const bg=hero&&getComputedStyle(hero).backgroundImage
+                return bg?.includes('.webp')&&bg
+            }""",timeout=6000).json_value()
             found=re.search(r'url\(["\']?([^"\')]+\.webp)',background)
             assert found and found.group(1).startswith(ORIGIN+"/"),background
             size=page.evaluate("""async(url)=>{const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]}""",found.group(1))
             assert size==[960,320],size
-            if (staff or coach):
-                prep=page.locator(".gg-coach-home-prep")
-                expect(prep).to_contain_text("Teknikk på romaskin")
-                assert hero.bounding_box()["y"]<prep.bounding_box()["y"]
-                expect(prep).to_contain_text("Planlagd")
             if os.getenv("FORM_CHECK_DATE","1")=="1":
                 date=hero.locator("time")
                 if "gg-reference-daily" in (hero.get_attribute("class") or ""):
                     expected=date.evaluate("""e=>{const d=new Date(e.dateTime+'T12:00:00Z');return [['sundag','måndag','tysdag','onsdag','torsdag','fredag','laurdag'][d.getUTCDay()],String(d.getUTCDate()),['jan','feb','mars','apr','mai','juni','juli','aug','sep','okt','nov','des'][d.getUTCMonth()]]}""")
                     assert date.locator("span,b").all_text_contents()==expected
-                    expect(page.locator(".gg-reference-greeting h1")).to_contain_text("Hei,")
                 else:
                     expected=date.evaluate("(e)=>new Intl.DateTimeFormat('nn-NO',{weekday:'short',day:'numeric',month:'short'}).format(new Date(e.dateTime+'T12:00:00'))")
                     expect(date).to_have_text(expected)
@@ -103,6 +157,7 @@ def test(browser, role, w, h):
         tag=f"{role}-{w}x{h}"
         page.screenshot(path=str(OUT/(tag+".png")))
         result={"case":tag,**sizes,"writes":writes}
+        if TARGET: check_home(page,hero,staff or coach,w)
         if w<700:
             nav=page.get_by_role("navigation",name="Hovudnavigasjon")
             expect(nav).to_be_visible()
@@ -137,9 +192,16 @@ def test(browser, role, w, h):
             expect(search).to_be_visible()
             search.fill("søk utan treff xyz")
             expect(page.get_by_text("Ingen WOD-ar samsvarar med søket.")).to_be_visible()
+            # In the library the daily flag belongs to the matching WOD card.
+            # The dated hero belongs to Home only.
+            marker=page.get_by_role("img",name="Dagens WOD",exact=True)
+            listed=page.locator(".librarium-open").filter(has_text=WODTITLE)
+            expect(marker).to_have_count(0)
+            expect(listed).to_have_count(0)
             expect(page.locator("[data-gg-kachel-daily]")).to_have_count(0)
             page.get_by_role("button",name="Tøm søket",exact=True).click()
-            expect(page.locator("[data-gg-kachel-daily]")).to_be_visible()
+            expect(marker).to_be_visible()
+            expect(listed).to_be_visible()
             expect(page.get_by_text("Ingen WOD-ar i dette utvalet.")).to_have_count(0)
         assert not off,off
         assert not writes,writes

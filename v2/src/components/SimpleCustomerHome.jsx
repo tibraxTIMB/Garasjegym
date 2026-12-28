@@ -1,12 +1,12 @@
 import RankCrest from './RankCrest.jsx'
 import {personalWods,PersonalList} from './PersonalWods.jsx'
 import LifePerformance from './LifePerformance.jsx'
-import {lazy,Suspense,cloneElement,isValidElement,useEffect,useState} from 'react'
+import {lazy,Suspense,cloneElement,isValidElement,useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {metricsTimeLabel} from '../lib/trainingActivity.js'
 import {rankForCount} from './Overview.jsx'
 import ImpulsButton from './ImpulsButton.jsx'
-import {Settings,Library,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,SquarePen,Play,Folders} from 'lucide-react'
+import {Settings,Library,Activity,BarChart3,BookOpen,CalendarDays,ChevronRight,ClipboardList,Coffee,GraduationCap,TrendingUp,Trophy,Users,SquarePen,Play,Folders,Target,ChevronDown,FilePenLine} from 'lucide-react'
 import './customer-journey.css'
 import './formwerk-home.css'
 import './formwerk-reference-dashboard.css'
@@ -15,9 +15,9 @@ import './home-zones.css'
 const sessionCount=n=>n===1?'1 økt':n+' økter'
 const weekdays=['M','T','O','T','F','L','S']
 
-function DeckCard({tone='slate',photo,icon:Icon,label,headline,detail,onClick,children}){
+function DeckCard({metric,tone='slate',photo,icon:Icon,label,headline,detail,onClick,children}){
  const Tag=onClick?'button':'article'
- return <Tag {...(onClick?{type:'button',onClick}:{})} className="gg-dash-card" data-tone={tone} data-photo={photo}>
+ return <Tag {...(onClick?{type:'button',onClick}:{})} className="gg-dash-card" data-metric={metric} data-tone={tone} data-photo={photo}>
   <span className="gg-dash-label"><Icon aria-hidden="true"/><span>{label}</span></span>
   {headline!=null&&<strong className="gg-dash-value">{headline}</strong>}
   {detail&&<small className="gg-dash-detail">{detail}</small>}
@@ -55,20 +55,53 @@ export function ReferenceDashboard({dashboard,onPlan,onProgress,onPR,onWeek,onTr
    </DeckCard>})}
   </div>}
   {part!=='plan'&&<div className="gg-dash-metrics" data-has-trend={onTrend?'yes':'no'}>
-   <DeckCard icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?(goal?week.completed+' / '+goal:sessionCount(week.completed)):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):'Stadfesta fullførte'):'Sjå veka'} onClick={onWeek}>
+   <DeckCard metric="week" icon={CalendarDays} label="Denne veka" headline={Number.isInteger(week?.completed)?(goal?week.completed+' / '+goal:sessionCount(week.completed)):undefined} detail={Number.isInteger(week?.completed)?(week.metrics?.durationCount?metricsTimeLabel(week.metrics):goal?'Økter fullførte':null):'Opne veka'} onClick={onWeek}>
     {goal&&Number.isInteger(week?.completed)&&<progress className="gg-dash-progress gg-week-goal-progress" max={Number(goal)} value={Math.min(week.completed,Number(goal))} aria-label={'Vekemål: '+week.completed+' av '+goal+' økter'}/>}
     <WeekDays days={week?.days}/>
    </DeckCard>
    {recoveryTile||<DeckCard icon={Trophy} tone="gold" label={latestRecord?'Siste rekord':'Rekordar'} headline={latestRecord?latestRecord.result+' '+latestRecord.unit:undefined} detail={latestRecord?latestRecord.exercise+' · '+Number(latestRecord.day.slice(8))+'.'+Number(latestRecord.day.slice(5,7)):'Sjå rekordar'} onClick={onPR}/>}
-   {onTrend&&<DeckCard icon={TrendingUp} label="Utvikling" headline={lastWeek!==null?sessionCount(lastWeek):undefined} detail={lastWeek===null?'Sjå utviklinga':'Førre veke'} onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
+   {onTrend&&<DeckCard metric="trend" icon={TrendingUp} label="Utvikling" headline={lastWeek!==null?sessionCount(lastWeek):undefined} detail={lastWeek===null?'Sjå historikk':'Førre veke'} onClick={onTrend}>{trend&&<WeekTrend weeks={trend}/>}</DeckCard>}
   </div>}
  </div>
+}
+
+// Use the controls on screen rather than a guessed phone breakpoint.
+// In simple desktop mode and in embedded views there may be no shell nav.
+function useHomeNavigation(root,building,showMine){
+ const [ids,setIds]=useState([])
+ useLayoutEffect(()=>{
+  const shell=root.current?.closest('.app-shell')
+  if(!shell)return
+  const bars=shell.querySelectorAll(':scope > .app-mobile-nav, :scope > .sidebar')
+  const sync=()=>{
+   const visible=[]
+   for(const bar of bars){
+    for(const button of bar.querySelectorAll('[data-gg-destination]')){
+     if(button.getClientRects().length&&getComputedStyle(button).visibility==='visible'){
+      visible.push(button.dataset.ggDestination)
+     }
+    }
+   }
+   setIds(previous=>previous.join(' ')===visible.join(' ')?previous:visible)
+  }
+  sync()
+  const size=new ResizeObserver(sync)
+  const routes=new MutationObserver(sync)
+  for(const bar of bars){
+   size.observe(bar)
+   routes.observe(bar,{childList:true,subtree:true,attributes:true,attributeFilter:['data-gg-destination']})
+  }
+  return ()=>{size.disconnect();routes.disconnect()}
+ },[root,building,showMine])
+ return ids
 }
 
 const PersonalBuilder=lazy(()=>import('./WodBuilder.jsx'))
 export default function SimpleCustomerHome({simpleCustomer=false,displayName='',showIdentity=true,onModeChange,modeBusy,modeMessage,onNextClass,onDailyResult,memberId,refreshToken=0,nextTraining,dailyCard,staffSection,onPlan,onManual,onPR,onCoffee,onCommunity,onWeek,onTrend,onProgress,onHelp=()=>{},onFree,onWod,onImpuls,onStudio,onAdmin,onNewWod,onDrafts,onSchedule,onOpenLog,customerNavigation=false}){
  const [showMine,setShowMine]=useState(false)
  const [building,setBuilding]=useState(false)
+ const root=useRef(null)
+ const homeNav=useHomeNavigation(root,building,showMine)
  const [personal,setPersonal]=useState(null)
  const [saved,setSaved]=useState(false)
  useEffect(()=>{
@@ -150,17 +183,20 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
   <button type="button" disabled={modeBusy} onClick={()=>onModeChange(!simpleCustomer)}>{simpleCustomer?'Avansert vising':'Superenkel vising'} <ChevronRight size={14} aria-hidden="true"/></button>
   {modeMessage&&<small role="status">{modeMessage}</small>}
  </div>
- const coffeeLink=customerNavigation&&onCoffee&&<div className="gg-member-foot"><button type="button" onClick={onCoffee}><Coffee size={15}/> Bestill kaffi</button></div>
+ // Booking and the calendar are different views. The library, history,
+ // administration and staff PT overview have direct navigation equivalents.
+ const libraryHere=!homeNav.includes('wod')
+ const logHere=onOpenLog&&!homeNav.includes('mi-historikk')
+ const adminHere=onAdmin&&!homeNav.includes('admin')
+ const studioHere=onStudio&&!homeNav.includes('pt-studio')
+ const draftsFirst=!libraryHere&&onDrafts
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start gg-edel-front" data-simple={simpleCustomer?"yes":"no"}>
    {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
-    <div className="gg-home-identity-name"><h1>{name}</h1><time>{dateLabel}</time></div>
-    {rank?.title&&<div className="gg-home-identity-badge gg-rank-insignia-card" data-gold={rank.gold} data-stars={rank.stars} aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}>
+    <div className="gg-home-identity-name"><h1>{name}</h1>{!dailyCard&&<time>{dateLabel}</time>}</div>
+    {rank?.title&&<div className="gg-rank-insignia-card" role="img" data-gold={rank.gold}
+     title={rank.title+' · '+sessionCount(rankData.count)}
+     aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner · '+sessionCount(rankData.count)}>
      <RankCrest rank={rank}/>
-     <div className="gg-rank-medal-copy">
-      <strong>{rank.title}</strong>
-      <small className="gg-rank-service">{sessionCount(rankData.count)}</small>
-      <small className="gg-rank-next">{rank.gold?'Maks rang':rank.stars===3?'1 til neste rang':'1 til neste stjerne'}</small>
-     </div>
     </div>}
    </header>}
    <section className="gg-home-zone gg-home-zone-now" aria-label="Trening">
@@ -171,45 +207,53 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
    <div className="gg-action-row">
    <nav className="gg-direct gg-primary-training" aria-label="Start trening">
     {buildButton}
-    {customerNavigation&&compact?tile('Mine WOD-ar',Folders,mine?()=>{setShowMine(true);window.scrollTo(0,0)}:null):tile('WOD-bibliotek',Library,onWod)}
+    {customerNavigation&&compact
+     ?tile('Mine WOD-ar',Folders,mine?()=>{setShowMine(true);window.scrollTo(0,0)}:null)
+     :libraryHere?tile('WOD-bibliotek',Library,onWod):draftsFirst&&tile('Kladdar',FilePenLine,draftsFirst)}
    </nav>
    <nav className="gg-direct gg-edel-tools" aria-label="Treningsval">
-    {customerNavigation&&compact&&tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}
+    {customerNavigation&&compact&&libraryHere&&tile(simpleCustomer?'Finn ei økt':'WOD-bibliotek',Library,onWod)}
     {tile('Treningsplan',CalendarDays,onPlan)}
     {tile('Gruppetimar',Users,onSchedule)}
     {!customerNavigation&&tile('Etterregistrer',ClipboardList,onManual)}
    </nav>
    </div>
-   {(onDailyResult||onOpenLog)&&<nav className="gg-start-links gg-home-tools" aria-label="Resultat">
+   {(onDailyResult||logHere)&&<nav className="gg-start-links gg-home-tools" aria-label="Resultat">
     {tile('Logg dagens WOD',ClipboardList,onDailyResult)}
-    {tile('Treningslogg',BarChart3,onOpenLog)}
+    {logHere&&tile('Treningslogg',BarChart3,onOpenLog)}
    </nav>}
    <div className="gg-visible-history" aria-label="Treningshistorikk">{deck(dashboard,'status')}</div>
+   <div className="gg-home-secondary">
    <div className="gg-edel-goal gg-home-utility" data-measured={Number.isInteger(dashboard?.week?.completed)}>
-    <label><span>Vekemål</span><select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select></label>
+    <label>
+     <Target aria-hidden="true" size={17}/>
+     <span>Vekemål{goal&&!Number.isInteger(dashboard?.week?.completed)?' · '+goal:''}</span>
+     <select aria-label="Vekemål i økter på denne eininga" value={goal} onChange={changeGoal}><option value="">Vel mål</option>{Array.from({length:14},(_,i)=><option key={i} value={i+1}>{sessionCount(i+1)}</option>)}</select>
+     <ChevronDown size={14} aria-hidden="true"/>
+    </label>
     {tile('Rekordar',Trophy,onPR)}
    </div>
-   {!simpleCustomer&&(onStudio||onDrafts||onAdmin)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
-    {tile('PT Studio',Users,onStudio)}{tile('Kladdar',ClipboardList,onDrafts)}{tile('Administrasjon',Settings,onAdmin)}
+   {!simpleCustomer&&(studioHere||(onDrafts&&!draftsFirst)||adminHere)&&<nav className="gg-direct gg-team" aria-label="Oppfølging og drift">
+    {studioHere&&tile('PT Studio',Users,onStudio)}{!draftsFirst&&tile('Kladdar',ClipboardList,onDrafts)}{adminHere&&tile('Administrasjon',Settings,onAdmin)}
    </nav>}
+   </div>
    {!!(dashboard?.courses?.length||dashboard?.activeSkills?.length)&&deck(dashboard,'plan')}
-   <details className="gg-extra"><summary>Fleire val</summary>
-    <div className="gg-start-links">
+   <details className="gg-extra"><summary>Fleire val <ChevronDown size={17} aria-hidden="true"/></summary>
+    <div className="gg-start-links gg-quick-training">
      <ImpulsButton key={memberId} onUse={onImpuls}/>
      {tile('Fri trening',Play,onFree)}
     </div>
     {customerNavigation&&onManual&&<div className="gg-start-links">{tile('Etterregistrer',ClipboardList,onManual)}</div>}
     {modeSwitch}
     {staffSection}
-   <div className="gg-start-links" aria-label="Snarvegar">
+   <div className="gg-start-links gg-home-shortcuts" aria-label="Snarvegar">
     {!dashboard?.activeSkills?.length&&tile('Progresjonsstigar',TrendingUp,onProgress)}
-    {!customerNavigation&&onCoffee&&<button type="button" onClick={onCoffee}><Coffee size={18} aria-hidden="true"/>Kaffi</button>}
-    {onCommunity&&<button type="button" onClick={onCommunity}><Users size={18} aria-hidden="true"/>Garasjeprat</button>}
-    <button type="button" onClick={onHelp}><BookOpen size={18} aria-hidden="true"/>Hjelp</button>
+    {onCoffee&&!homeNav.includes('kaffi')&&<button type="button" onClick={onCoffee}><Coffee size={18} aria-hidden="true"/><span>{customerNavigation?'Bestill kaffi':'Kaffi'}</span></button>}
+    {onCommunity&&!homeNav.includes('fellesskap')&&<button type="button" onClick={onCommunity}><Users size={18} aria-hidden="true"/><span>Garasjeprat</span></button>}
+    <button type="button" onClick={onHelp}><BookOpen size={18} aria-hidden="true"/><span>Hjelp</span></button>
    </div>
 
    </details>
-   {coffeeLink}
  </div>
- return <div className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
+ return <div ref={root} className="simple-home customer-home gg-formwerk-home">{compact?cloneElement(nextTraining,{renderDashboard:deck,renderDailyWorkout:dailyCard,renderHomeLayout:layout}):layout(<>{dailyCard?.(false)}{nextTraining}</>,null)}</div>
 }
