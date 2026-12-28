@@ -403,7 +403,37 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
     if(result.sessionId&&['pt-studio','wod'].includes(latest.active))enterSynchron('synchron-session:'+result.sessionId)
     return result
   }
+  const [noticeAssignment,setNoticeAssignment]=useState(()=>new URL(location.href).searchParams.get('ggWod'))
+  useEffect(()=>{
+    if(!navigator.serviceWorker)return
+    const receive=e=>{if(e.data?.type==='gg-wod-assignment')setNoticeAssignment(e.data.id)}
+    navigator.serviceWorker.addEventListener('message',receive)
+    return ()=>navigator.serviceWorker.removeEventListener('message',receive)
+  },[])
+  useEffect(()=>{
+    if(!noticeAssignment||labMode||!profileReady||!simpleModeReady||profile?.id!==session?.user?.id||!profile?.id||getMembershipGate(profile)!=='approved'||discoveryStatus==='pending')return
+    let live=true
+    const url=new URL(location.href)
+    if(url.searchParams.has('ggWod')){url.searchParams.delete('ggWod');history.replaceState(history.state,'',url)}
+    async function openAssigned(){
+      if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(noticeAssignment)){setNoticeAssignment(null);return}
+      if(trainingLaunchLocked||localSessionOpen||officeMode||dualGate){
+        setNoticeAssignment(null);window.alert('Opna varselet igjen etter at du har avslutta aktiv økt eller gått tilbake til treningsmodus.');return
+      }
+      const {data,error}=await supabase.from('pt_wod_assignments').select('id,wod_id').eq('id',noticeAssignment).eq('member_id',profile.id).in('status',['assigned','in_progress']).maybeSingle()
+      if(!live)return
+      setNoticeAssignment(null)
+      if(error||!data?.wod_id){window.alert(error?'Kunne ikkje henta økta. Prøv igjen frå innboksen.':'Økta er ikkje lenger tildelt denne kontoen.');return}
+      setQuickManualEntry(false);setQuickStart(false);setSkillLaunch(null)
+      setLaunchClassSessionId(null);setLaunchClassResult(false);setLaunchProgramSessionId(null)
+      setLaunchAssignmentId(data.id);setLaunchWodId(data.wod_id);navigateTo('trening')
+      void supabase.from('notifications').update({is_read:true}).eq('recipient_id',profile.id).eq('href','wod-assignment:'+data.id).then(()=>{})
+    }
+    void openAssigned()
+    return ()=>{live=false}
+  },[noticeAssignment,profileReady,simpleModeReady,profile?.id,session?.user?.id,discoveryStatus,trainingLaunchLocked,localSessionOpen,officeMode,dualGate,labMode])
   function handleNotificationNavigate(item){
+    if(item.href?.startsWith('wod-assignment:')){setNoticeAssignment(item.href.slice('wod-assignment:'.length));return}
     const href=item.href||''
     if(href.startsWith('pt-')||item.category==='pt'||href.startsWith('group-class:')||href.startsWith('booking:'))clearPTDeepLink()
     if(href.startsWith('synchron-session:')){enterSynchron(href);return}
@@ -602,6 +632,9 @@ export default function App({synchronRuntime:injectedSynchronRuntime=undefined,t
     let live=true, eventRevision=0
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!live || event==='INITIAL_SESSION') return
+      if(event==='SIGNED_OUT'&&navigator.serviceWorker){
+        void navigator.serviceWorker.getRegistration('/Garasjegym/').then(r=>r?.pushManager?.getSubscription()).then(s=>s?.unsubscribe()).catch(()=>{})
+      }
       eventRevision++
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setStartupError('')
