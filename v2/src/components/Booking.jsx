@@ -275,8 +275,9 @@ export default function Booking({ profile, onLogResult, onOpenWod, initialClassI
     try{
       const {data,error:e}=await supabase.rpc('book_class',{p_class_id:item.id})
       if(e)throw e
-      const booking=Array.isArray(data)?data[0]:data
+      const booking=Array.isArray(data)?(data.length===1?data[0]:null):data
       await load(true)
+      if(!booking?.booking_id||!['confirmed','pending','waitlist'].includes(booking.booking_status))throw Error('Uklart svar. Sjekk påmeldinga på timekortet før du prøver igjen.')
       const status=booking?.booking_status||booking?.status
       const notice=status==='waitlist'?'Du står på venteliste. Du får plass automatisk om nokon melder seg av.':status==='pending'?'Påmeldinga ventar på stadfesting.':status==='confirmed'?'Du er påmeld.':'Sjekk påmeldingsstatus på timekortet.'
       setBookingFeedback({classId:item.id,notice:item.title+' · '+notice})

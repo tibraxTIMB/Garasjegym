@@ -171,11 +171,11 @@ export function compositeTimerConfig(block) {
  }:null
  const timedCap=current.format==='AMRAP'||deathBy||every!==null||(['Couplet','Triplet'].includes(current.format)?current.combinationMode!=='Open':COMPOSITE_FOR_TIME_FORMATS.includes(current.format))
  const roundSequence=!current.samspel&&['For Time','AMRAP','EMOM'].includes(current.format)?sharedRoundReps(items):[]
- const plannedRounds=current.format==='For Time'?(roundSequence.length||(Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null)):null
+ const plannedRounds=current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&/Stadfest éin gong etter alle lengdene/.test(blockInstruction(current))?1:current.format==='For Time'?(roundSequence.length||(Number.isInteger(Number(current.rounds))&&Number(current.rounds)>0?Number(current.rounds):null)):null
  const samspel=compositeSamspelConfig(current)
  const schema={
   ...(samspel?{samspel}:{}),
-  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds}:{}),
+  ...(current.shared_cap_seconds&&current.format==='For Time'&&current.collaboration==='you_go_i_go'&&plannedRounds?{shared_buyin_turns:plannedRounds,...(plannedRounds===1?{shared_buyin_single_confirm:true}:{})}:{}),
   part_instruction:blockInstruction(current),
   prep_countdown:current.prep_countdown===true&&current.flowPurpose==='prep',
   prep_only:['prep','build','recovery'].includes(current.flowPurpose),
@@ -254,7 +254,7 @@ export function plannedFixedEmomSets(item, blocks=[], level='rx', manualEntry=fa
  const levelReps=item?.levels?.[level]?.reps
  const reps=Number(levelReps!==''&&levelReps!=null?levelReps:item?.reps)
  const configuredSets=Array.isArray(item?.sets)&&item.sets.length?item.sets:[]
- const autoFill=!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
+ const autoFill=!block?.parallel_station_round&&!block?.samspel&&!manualEntry&&scheduledSets>0&&Number.isInteger(reps)&&reps>0&&item?.reps_mode!=='amrap'&&!item?.is_rest
  const sets=autoFill?Array.from({length:scheduledSets},(_,i)=>configuredSets[i]||configuredSets[0]||{}):configuredSets
  return {autoFill,reps,sets}
 }

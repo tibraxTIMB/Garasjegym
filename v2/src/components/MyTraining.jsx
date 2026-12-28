@@ -1,4 +1,5 @@
 import {homeTaskKey as taskKey,selectHomeTasks,homeTaskSummary} from '../lib/homeTaskSelection.js'
+import {PartnerLogInbox} from './PartnerLogShare.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CalendarCheck2, CalendarDays, CheckCircle2, ClipboardList, ChevronDown, LoaderCircle, MessageSquareText, Play, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase.js'
@@ -177,6 +178,7 @@ export default function MyTraining({ customerHome=false,onShowCalendar,onShowCla
       <button type="button" className="secondary-button customer-plan-refresh" onClick={() => load(true)}><RefreshCw size={16} /> Oppdater</button>
     </header>
     {onShowCalendar&&<button type="button" className="secondary-button" onClick={onShowCalendar}><CalendarDays size={16}/> Mine PT-avtalar og gruppetimar</button>}
+    <PartnerLogInbox onSaved={()=>load()}/>
     {error && <div className="auth-error" role="alert">{error}</div>}
 
     <section className="customer-plan-program" aria-label="Aktiv treningsplan frå PT">

@@ -733,6 +733,9 @@
 @media(orientation:portrait){.gg-live-timer--vierkraft .gg-live-timer__body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.62fr) minmax(0,1.38fr)}}
 @media(max-height:560px) and (orientation:landscape){.gg-live-timer--vierkraft .gg-live-timer__body{grid-template-columns:minmax(0,.48fr) minmax(0,1.52fr)}.gg-live-timer--vierkraft .gg-live-timer__music-dock{display:none}.gg-live-timer--vierkraft .gg-vierkraft-card>header{font-size:clamp(9px,min(14cqh,6cqw),14px)}.gg-live-timer--vierkraft .gg-vierkraft-moves>div{font-size:clamp(8px,min(14cqh,6cqw),14px);padding:0 2px;gap:2px}.gg-live-timer--vierkraft .gg-vierkraft-moves>div>span:last-child{display:none}.gg-live-timer--vierkraft .gg-vierkraft-card{padding:3px;gap:2px}.gg-live-timer--vierkraft .gg-vierkraft-card[data-own=true]{padding:2px}.gg-live-timer--vierkraft .gg-live-timer__wod-name{max-width:100%}}
 
+/* Generic station plans share the tested compact timer without changing legacy layout. */
+.gg-group-station-live .gg-vierkraft-grid[data-count="2"]{grid-template-rows:minmax(0,1fr)}.gg-group-live-dose{font-size:.78em;color:inherit;font-weight:500}.gg-group-station-live .gg-vierkraft-moves>div{min-width:0}.gg-group-station-live .gg-vierkraft-row>strong{overflow-wrap:anywhere}.gg-group-station-live .gg-vierkraft-grid[data-count="3"]>article:last-child{grid-column:1/-1}.gg-group-station-live .gg-vierkraft-card:has(.gg-vierkraft-moves>div:nth-child(7)){overflow:auto}.gg-group-station-live .gg-vierkraft-card:has(.gg-vierkraft-moves>div:nth-child(7)) .gg-vierkraft-moves{grid-template-rows:none!important;grid-auto-rows:minmax(15px,auto)}
+
 /* Compact instruction entry: leave the working area to the clock and movements. */
 .gg-timer-name-line{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0}
 .gg-timer-name-line .gg-live-timer__wod-name{min-width:0;max-width:min(60vw,340px)}
@@ -742,6 +745,20 @@
 .gg-timer-instruction-popup p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;line-height:1.5}
 .gg-timer-instruction-popup small{color:#b9cbd1}
 .gg-timer-instruction-popup>.secondary-button{min-height:44px;flex-shrink:0}
+
+/* PR plan is visible only in a deliberate strength record test. */
+.gg-pr-live-plan{display:grid;gap:6px;min-width:0;width:100%;max-width:520px;margin-inline:auto;text-align:left}
+.gg-pr-live-plan>header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.gg-pr-live-plan>header strong{font-size:clamp(14px,3.8vw,20px);overflow-wrap:anywhere}
+.gg-pr-live-plan>header span{color:var(--timer-accent,#f0a33a);font-weight:800;font-size:13px}
+.gg-pr-live-plan>small{font-size:11px;color:#b9cbd1}
+.gg-pr-live-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;list-style:none;margin:0;padding:0}
+.gg-pr-live-steps li{display:flex;align-items:baseline;justify-content:space-between;gap:4px;min-width:0;padding:5px 7px;border:1px solid #53636b;border-radius:7px;background:#19262e;color:#f3f7f8}
+.gg-pr-live-steps li small{font-size:10px;color:#b9cbd1}
+.gg-pr-live-steps li b{font-size:clamp(13px,3.3vw,18px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gg-pr-live-steps li[data-attempt=true]{grid-column:1/-1;border-color:#e0a449;background:#30271b}
+.gg-pr-live-steps li[data-attempt=true] small{color:#ffc080}
+@media(max-height:530px) and (orientation:landscape){.gg-pr-live-plan{gap:3px}.gg-pr-live-steps li{padding:3px 5px}.gg-pr-live-plan>header strong{font-size:14px}}
 
 .gg-live-timer .gg-ready-note{display:block;width:100%;min-width:0;text-align:left;color:#eef4fa;background:#192839;border:0;border-left:3px solid #edb36f;border-radius:6px;padding:7px 10px;line-height:1.35;font-size:14px;min-height:44px}
 .gg-ready-note strong{display:block;color:#ffc479;font-size:12px}

@@ -52,6 +52,46 @@
     </div>
     <div id="root" inert></div>
     <noscript><style>#gg-startup{display:none}</style><p>GarasjeGym krev JavaScript for å starta.</p></noscript>
+    <script>
+      // Independent of the module graph: show a recovery action if React never mounts.
+      (function(){
+        var timer=setTimeout(function(){
+          var splash=document.getElementById('gg-startup');
+          if(!splash)return;
+          var panel=document.createElement('div');
+          panel.setAttribute('role','alert');
+          panel.style.cssText='display:grid;gap:12px;text-align:center;padding:12px;max-width:320px';
+          var message=document.createElement('p');
+          message.textContent='GarasjeGym fekk ikkje starta. Prøv å laste appen på nytt.';
+          panel.appendChild(message);
+          var retry=document.createElement('button');
+          retry.textContent='Last på nytt';
+          retry.style.cssText='min-height:48px;border:1px solid #ffbe58;background:#36291a;color:#fff;border-radius:8px;font:inherit';
+          retry.onclick=function(){location.reload()};
+          panel.appendChild(retry);
+          var repair=document.createElement('button');
+          repair.textContent='Reparer app-mellomlager';
+          repair.style.cssText=retry.style.cssText;
+          repair.onclick=async function(){
+            repair.disabled=true;
+            try{
+              if('serviceWorker' in navigator){
+                var regs=await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.filter(function(r){return new URL(r.scope).pathname==='/Garasjegym/'}).map(function(r){return r.unregister()}));
+              }
+              if('caches' in window){
+                var keys=await caches.keys();
+                await Promise.all(keys.filter(function(k){return k.indexOf('garasjegym-app-shell-')===0}).map(function(k){return caches.delete(k)}));
+              }
+              var url=new URL(location.href);url.searchParams.set('recovery',String(Date.now()));location.replace(url.href);
+            }catch(e){repair.disabled=false;message.textContent='Reparasjon kunne ikkje fullførast. Prøv Last på nytt.'}
+          };
+          panel.appendChild(repair);
+          splash.replaceChildren(panel);
+        },12000);
+        window.addEventListener('gg-app-mounted',function(){clearTimeout(timer)},{once:true});
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
