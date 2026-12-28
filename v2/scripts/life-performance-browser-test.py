@@ -98,8 +98,14 @@ def check_mode(page,calls,expected_mode):
     medal=home.locator('.gg-rank-insignia-card')
     expect(medal).to_be_visible()
     expect(medal).to_have_attribute('aria-label','Rang Garasjekadett · nivå 1 · 3 av 3 stjerner')
-    expect(medal.locator('.gg-rank-shield b')).to_have_text('1')
-    expect(medal.locator('.gg-rank-stars span[data-filled=true]')).to_have_count(3)
+    expect(medal).to_have_accessible_description('3 økter')
+    level=medal.locator('svg.gg-rank-medal text.gg-rank-level')
+    expect(level).to_have_text('1')
+    expect(level).to_be_visible()
+    stars=medal.locator('svg.gg-rank-medal .gg-earned-stars use')
+    expect(stars).to_have_count(3)
+    for star in stars.all(): expect(star).to_be_visible()
+    expect(medal).not_to_contain_text('til neste')
     assert medal.bounding_box()['height']<=80
     # On entry, assignments must occupy only a single touch-sized row.
     assigned=home.locator('.gg-assigned-entry')

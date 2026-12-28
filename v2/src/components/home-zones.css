@@ -403,7 +403,7 @@ html .gg-formwerk-home .gg-edel-front .gg-reference-daily .gg-formwerk-daily-lin
 
 /* A single silhouette for the level, stars and title. */
 html .gg-formwerk-home .gg-edel-front .gg-home-identity {
- grid-template-columns:minmax(0,1fr) clamp(134px,43vw,178px);
+ grid-template-columns:minmax(0,1fr) clamp(134px,43vw,152px);
  padding:0 1px 8px;gap:6px;align-items:center
 }
 .gg-home-identity .gg-rank-insignia-card {

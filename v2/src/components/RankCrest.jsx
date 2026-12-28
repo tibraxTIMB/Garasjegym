@@ -46,7 +46,7 @@ export default function RankCrest({rank}){
   <path d="M120 19 156 31 152 62 142 75 120 89 98 75 88 62 84 31Z" fill={ink} stroke="#523016" strokeWidth="2.5"/>
   <path d="M86 32 120 21 154 32 120 27Z" fill="#fff" opacity=".19"/>
   <path d="M99 66 120 73 141 66 136 73 120 81 104 73Z" fill={edge}/>
-  <text x="120" y="62" textAnchor="middle" fontFamily="system-ui,sans-serif" fontWeight="900" letterSpacing="-1" fontSize={[0,44,37,28][digits]} fill="#fff6d5" stroke="#0b1019" strokeWidth="3" paintOrder="stroke">{rank.level}</text>
+  <text className="gg-rank-level" x="120" y="62" textAnchor="middle" fontFamily="system-ui,sans-serif" fontWeight="900" letterSpacing="-1" fontSize={[0,44,37,28][digits]} fill="#fff6d5" stroke="#0b1019" strokeWidth="3" paintOrder="stroke">{rank.level}</text>
   <g className="gg-earned-stars">
    {Array.from({length:rank.stars},(_,i)=>{
     const offset=i-(rank.stars-1)/2
