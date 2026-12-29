@@ -1,3 +1,4 @@
+import {battleMachines,saveBattleMachines} from '../src/lib/battleMachines.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -92,4 +93,47 @@ test('v2 shows the shared elapsed time without scoring an individual For Time re
  assert.equal(scoreLine(saved),'Lag · 309 CAL · 28:56')
  assert.equal(wodHistoryResults(saved)[0].result,'309 CAL · 28:56')
  assert.equal(readableMemberTables([], [saved],[],[])[0][1][1][7],'Lag · 309 CAL · 28:56')
+})
+
+test('machine breakdown never synthesizes a personal result or a missing value',()=>{
+ const view=battleMachines(legacy)
+ assert.equal(view.line,'Sykkel 167 CAL · Romaskin 142 CAL')
+ assert.equal(view.teams[0].total,'309 CAL')
+ const partial=battleMachines({...legacy,team_machine_calories:[0,null]})
+ assert.equal(partial.line,'Sykkel 0 CAL · Romaskin –')
+ assert.deepEqual(partial.values,['0',''])
+ assert.equal(partial.teams[0].total,'309 CAL')
+ assert.equal(battleMachines({...legacy,team_machine_calories:undefined}).line,'')
+ assert.equal(battleMachines(legacy,['0','0']).teams[0].total,'0 CAL')
+ assert.equal(battleMachines(legacy,['167','']).teams[0].total,'–')
+})
+
+test('four athletes keep bike and rower in stable visual order and the original storage order',()=>{
+ const m={version:2,unit:'m',participant_count:4,team_index:1,team_machine_meters:[400,250,200,460],team_totals:[650,660]}
+ const view=battleMachines(m)
+ assert.equal(view.line,'Sykkel 460 m · Romaskin 200 m')
+ assert.deepEqual(view.teams[1].machines.map(x=>x.index),[3,2])
+ assert.equal(view.totals.winner,2)
+ const tie=battleMachines(m,['400','250','200','450'])
+ assert.equal(tie.totals.winner,null)
+ assert.equal(tie.teams[1].total,'650 m')
+ assert.deepEqual(tie.scores,[400,250,200,450])
+ assert.equal(battleMachines(m,['400','250','200','440']).totals.winner,1)
+})
+
+test('editing sends only machine numbers, id and revision, then verifies the server result',async()=>{
+ const original={...log,updated_at:'revision'}
+ const edit={id:'log',version:'revision',values:['150','180']}
+ const updated={id:'log',updated_at:'next',result_data:{group_calorie_battle:{...legacy,team_machine_calories:[150,180],team_totals:[330],winner:null}}}
+ const calls=[],client={rpc:async(...args)=>{calls.push(args);return {data:updated}}}
+ for(const v of ['','-1','2.5','1e1','100001',' ']){
+  await assert.rejects(saveBattleMachines(client,original,{...edit,values:[v,'180']}))
+ }
+ await assert.rejects(saveBattleMachines(client,original,{...edit,version:'stale'}))
+ assert.equal(calls.length,0)
+ assert.equal(await saveBattleMachines(client,original,edit),updated)
+ assert.deepEqual(calls,[['correct_battle_machines',{p_log:'log',p_expected:'revision',p_scores:[150,180]}]])
+ assert.deepEqual(legacy.team_machine_calories,[167,142])
+ await assert.rejects(saveBattleMachines({rpc:async()=>({data:original})},original,edit),/stadfesta/)
+ await assert.rejects(saveBattleMachines({rpc:async()=>({error:Error('Konflikt')})},original,edit),/Konflikt/)
 })

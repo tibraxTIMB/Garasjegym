@@ -1,3 +1,5 @@
+import BattleMachines from './BattleMachines.jsx'
+import {battleMachines,saveBattleMachines} from '../lib/battleMachines.js'
 import {battleHistory,battleFloorRows} from '../lib/battleHistory.js'
 import {correctedAmrapCalories} from '../lib/roundMeasurements.js'
 import RoundTable from './RoundTable.jsx'
@@ -126,6 +128,34 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
 
  const data=workout.result_data||{}
  const battle=battleHistory(data.group_calorie_battle)
+ const [battleEdit,setBattleEdit]=useState(null)
+ const [battleAccess,setBattleAccess]=useState(null)
+ const [accessRetry,setAccessRetry]=useState(0)
+ const battleId=battle&&!workout.detailLoading&&!workout.detailError&&workout.id
+ useEffect(()=>{
+  let live=true
+  setBattleAccess(null)
+  if(!battleId)return
+  async function check(){
+   try{
+    const {data,error}=await supabase.rpc('battle_machine_access',{p_log:battleId})
+    if(live)setBattleAccess({id:battleId,mode:error?'error':data})
+   }catch{if(live)setBattleAccess({id:battleId,mode:'error'})}
+  }
+  check()
+  return()=>{live=false}
+ },[battleId,memberId,accessRetry])
+ const access=battleAccess?.id===battleId?battleAccess?.mode:null
+ function editBattle(){
+  if(!battleId||!['owner','shared'].includes(access))return
+  setError('');setNotice('');setMenuOpen(false)
+  setBattleEdit({id:battleId,version:workout.updated_at,values:battleMachines(data.group_calorie_battle).values})
+  setEditMode('battle');setEditing(true)
+ }
+ function changeMachine(index,value){
+  setError('')
+  setBattleEdit(d=>({...d,values:d.values.map((v,i)=>index===i?value:v)}))
+ }
  const buyIn=sharedBuyInReceipt(data)
  const [metricDraft,setMetricDraft]=useState({minutes:'',rpe:''}),[metricBasis,setMetricBasis]=useState(null)
  const [buyInDraft,setBuyInDraft]=useState(''),[buyInBasis,setBuyInBasis]=useState(null)
@@ -155,7 +185,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
  const originalFor=ex=>snapshotFor(ex)?.substitution?.original?.exercise_name||ex.exercise_name
  const variantsFor=ex=>substitutionOptions(originalFor(ex),variantCatalogue)
  const battleTime=data.elapsed_seconds??workout.score_time_seconds
- const resultStats=battle?[...battle.stats,...(battleTime!=null?[{label:'Felles tid',value:formatWorkoutSeconds(battleTime)}]:[])]:[
+ const resultStats=battle?[...battle.stats.filter(s=>s.label==='Eigne golvrundar'),...(battleTime!=null?[{label:'Felles tid',value:formatWorkoutSeconds(battleTime)}]:[])]:[
   workout.score_rounds!=null&&{label:'Rundar',value:workout.score_rounds},
   workout.score_reps!=null&&{label:'Ekstra reps',value:workout.score_reps},
   workout.score_time_seconds!=null&&{label:'Sluttid',value:formatWorkoutSeconds(workout.score_time_seconds)},
@@ -289,6 +319,13 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
   let updatedCount=0
   try{
    if(isSynchron&&editMode!=='note')throw new Error('SYNCHRON-resultat kan ikkje korrigerast i den vanlege treningsloggen.')
+   if(editMode==='battle'){
+    const saved=await saveBattleMachines(supabase,workout,battleEdit)
+    setEditing(false);setEditMode(null);setBattleEdit(null)
+    setNotice('Lagresultatet er oppdatert.')
+    await onSaved?.(saved)
+    return
+   }
    if(editMode==='metrics'){
     if(!metricBasis?.version||metricBasis.version!==workout.updated_at||metricBasis.id!==workout.id||metricBasis.memberId!==memberId||metricBasis.resultData!==JSON.stringify(workout.result_data))throw Error('Resultatet kan ha blitt endra. Opna økta på nytt.')
     const patch=sessionMetricsPatch(data,metricDraft)
@@ -330,11 +367,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    const patch=afterEntry?{note:[form.note.trim(),...form.system].filter(Boolean).join('\n')}:editMode==='note'?{note:[form.note.trim(),...form.system].filter(Boolean).join('\n')}:{
     title:form.title.trim(),workout_date:form.workout_date,
     note:[form.note.trim(),...form.system].filter(Boolean).join('\n'),
+    ...(workout.result_data?.group_calorie_battle?{}:{
     score_rounds:optionalNumber(form.score_rounds),score_reps:optionalNumber(form.score_reps),
     score_time_seconds:optionalNumber(form.score_time_seconds),
     score_load_kg:optionalNumber(form.score_load_kg),
-    ...(workout.result_data?.group_calorie_battle?{}:{
-     score_calories:optionalNumber(form.score_calories),
+    score_calories:optionalNumber(form.score_calories),
      score_distance:optionalNumber(form.score_distance),
      score_unit:form.score_unit.trim()||'m'
     })
@@ -375,7 +412,8 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    }
    if(editMode==='correction'&&workout.result_data&&(changedSets.length||newValues.length||substitutions.length||Object.values(confirmedParts).some(Boolean))){
      const snapshots=mergeSavedExerciseCorrections(data.exercise_results,exercises,changedSets,newValues,substitutions)
-     patch.result_data={...workout.result_data,...(snapshots!==undefined?{exercise_results:snapshots}:{})}
+     if(!data.group_calorie_battle||snapshots!==undefined||substitutions.length||Array.isArray(data.block_summary))
+      patch.result_data={...workout.result_data,...(snapshots!==undefined?{exercise_results:snapshots}:{})}
      const changedBlocks=new Set(substitutions.map(s=>s.snapshot.block_id))
      if(substitutions.length)patch.result_data.prescription_level='scaled'
      if(Array.isArray(data.block_summary)){
@@ -404,7 +442,9 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
     if(variantError||!updated)throw variantError||Error('Øvingsvarianten kunne ikkje lagrast.')
     updatedCount++
    }
-   const {data:savedWorkout,error:saveError}=await supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId).select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
+   let write=supabase.from('workout_logs').update(patch).eq('id',workout.id).eq('member_id',memberId)
+   if(workout.result_data?.group_calorie_battle&&patch.result_data&&workout.updated_at)write=write.eq('updated_at',workout.updated_at)
+   const {data:savedWorkout,error:saveError}=await write.select('id,title,workout_date,format,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,note,result_data').single()
    if(saveError||!savedWorkout)throw saveError||new Error('Økta kunne ikkje lagrast.')
    setEditing(false);setEditMode(null);setNotice(editMode==='note'?'Notatet er lagra i treningsloggen.':'Korrigeringane er lagra i treningsloggen.')
    await onSaved?.(savedWorkout)
@@ -423,14 +463,14 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    <div className="workout-detail-scroll">
     <div className="workout-detail-intro">
      <span className="section-kicker">DI TRENINGSLOGG</span>
-     <h2 ref={titleRef} tabIndex={-1}>{editing?(editMode==='buyin'?'Mi Buy-in-distanse':editMode==='note'?'Rediger notat':editMode==='performed'?'Rett utført kompleks':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
+     <h2 ref={titleRef} tabIndex={-1}>{editing?(editMode==='battle'?'Rediger lagresultat':editMode==='buyin'?'Mi Buy-in-distanse':editMode==='note'?'Rediger notat':editMode==='performed'?'Rett utført kompleks':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
      <div className="workout-detail-subtitle"><CalendarDays size={15}/>{dateLabel(workout.workout_date)}<span>·</span>{workout.format||'Trening'}</div>
     </div>
     {error&&<div className="auth-error" role="alert">{error}</div>}
     {notice&&<div className="auth-message" role="status">{notice}</div>}
     {editing?<form id="workout-detail-edit-form" onSubmit={save} onFocusCapture={inputPad.onFormFocus} className="workout-detail-form">
      {editMode!=='note'&&<button type="button" className="gg-history-keypad-mode" aria-pressed={inputPad.custom} onClick={inputPad.toggleCustom}>{inputPad.custom?'Skriv direkte':'Bruk eige taltastatur'}</button>}
-     {editMode==='metrics'?<section className="workout-detail-edit-card"><h3>Øktintensitet og faktisk tid</h3><label>Faktisk tid (minutt, valfritt)<ResultNumberInput field="session-minutes" aria-label="Faktisk tid i minutt" value={metricDraft.minutes} onValueChange={value=>setMetricDraft(d=>({...d,minutes:value}))} placeholder="Bruk registrert timer dersom tilgjengeleg"/></label><label>Opplevd intensitet (RPE 1–10)<select value={metricDraft.rpe} onChange={e=>setMetricDraft(d=>({...d,rpe:e.target.value}))}><option value="">Ikkje registrert</option>{Array.from({length:10},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}{n===1?' · svært lett':n===3?' · moderat':n===5?' · hard':n===7?' · svært hard':n===10?' · maksimal innsats':''}</option>)}</select></label><small>Berre faktisk tid og eiga vurdering. Ingen endring av konkurranseresultat.</small></section>:editMode==='buyin'?<section className="workout-detail-edit-card"><h3>Mine meter</h3><small>Før faktisk utført distanse. Lagresultatet og tida blir ikkje endra. Tomt felt betyr ikkje registrert.</small><ResultNumberInput floatingLabel="Mine meter" aria-label="Mine meter" decimal value={buyInDraft} onValueChange={setBuyInDraft} placeholder="Ikkje registrert"/></section>:editMode==='performed'?<section className="workout-detail-edit-card" aria-label="Utført kompleks">
+     {editMode==='battle'?<BattleMachines battle={data.group_calorie_battle} edit={battleEdit} access={access} onChange={changeMachine} busy={saving}/>:editMode==='metrics'?<section className="workout-detail-edit-card"><h3>Øktintensitet og faktisk tid</h3><label>Faktisk tid (minutt, valfritt)<ResultNumberInput field="session-minutes" aria-label="Faktisk tid i minutt" value={metricDraft.minutes} onValueChange={value=>setMetricDraft(d=>({...d,minutes:value}))} placeholder="Bruk registrert timer dersom tilgjengeleg"/></label><label>Opplevd intensitet (RPE 1–10)<select value={metricDraft.rpe} onChange={e=>setMetricDraft(d=>({...d,rpe:e.target.value}))}><option value="">Ikkje registrert</option>{Array.from({length:10},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}{n===1?' · svært lett':n===3?' · moderat':n===5?' · hard':n===7?' · svært hard':n===10?' · maksimal innsats':''}</option>)}</select></label><small>Berre faktisk tid og eiga vurdering. Ingen endring av konkurranseresultat.</small></section>:editMode==='buyin'?<section className="workout-detail-edit-card"><h3>Mine meter</h3><small>Før faktisk utført distanse. Lagresultatet og tida blir ikkje endra. Tomt felt betyr ikkje registrert.</small><ResultNumberInput floatingLabel="Mine meter" aria-label="Mine meter" decimal value={buyInDraft} onValueChange={setBuyInDraft} placeholder="Ikkje registrert"/></section>:editMode==='performed'?<section className="workout-detail-edit-card" aria-label="Utført kompleks">
       <h3>Øvingar i same intervall</h3>
       <small>Før det du gjorde i eitt intervall, i rett rekkjefølgje. Det endrar ikkje tid, sett, rundar, skår eller WOD-en i biblioteket.</small>
       {performedParts.length>1&&<label>Øktdel<select value={performedDraft?.blockId||''} onChange={e=>choosePerformedPart(e.target.value)}><option value="">Vel del</option>{performedParts.map(part=><option key={part.id} value={part.id}>{part.title}</option>)}</select></label>}
@@ -445,10 +485,10 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
        <label className="acta-performed-confirm"><input type="checkbox" checked={performedDraft.confirmed} onChange={e=>setPerformedDraft(d=>({...d,confirmed:e.target.checked}))}/><span>Eg stadfestar at eg gjorde øvingane i denne rekkja, i same intervall.</span></label>
       </>}
      </section>:editMode==='team'?<section className="workout-detail-edit-card"><h3>Korriger utøvarbidrag</h3><small>Berre faktiske bidrag. Gjennomføringsstatus, felles klokke og planlenkjer blir ikkje endra. Utøvarnummer er ikkje medlemsidentitet.</small>{Array.from(new Set(samspelCorrectionFields(workout).map(f=>f.slot))).map(slot=><details key={slot} open={slot===1||slot===samspelCorrectionFields(workout)[0]?.slot||undefined}><summary>{samspelCorrectionFields(workout).find(f=>f.slot===slot)?.groupLabel||'Utøvar '+slot}</summary><div className="workout-detail-edit-grid">{samspelCorrectionFields(workout).filter(f=>f.slot===slot).map(f=><label key={f.key}>{f.label}{f.kind==='status'?<select value={teamDraft[slot]?.[f.key]??''} onChange={e=>setTeamDraft(prev=>({...prev,[slot]:{...prev[slot],[f.key]:e.target.value}}))}><option value="">Vel status</option><option value="done">Utført</option><option value="partial">Delvis</option><option value="skipped">Ikkje utført</option></select>:<ResultNumberInput aria-label={(f.groupLabel||'Utøvar '+slot)+' · '+f.label} decimal={f.kind==='decimal'} negative={f.min<0} value={teamDraft[slot]?.[f.key]??''} onValueChange={value=>setTeamDraft(prev=>({...prev,[slot]:{...prev[slot],[f.key]:value}}))} placeholder="–"/>}</label>)}</div></details>)}</section>:<div className="workout-detail-edit-card"><h3>{editMode==='note'?'Mine notat':'Om økta'}</h3>{editMode==='correction'&&!afterEntry&&<><FloatingLabelInput label="Namn" required maxLength={120} value={form.title} onChange={e=>setForm(v=>({...v,title:e.target.value}))}/><label>Dato<DnaDateTimeInput type="date" required value={form.workout_date} onChange={e=>setForm(v=>({...v,workout_date:e.target.value}))}/></label></>}<FloatingLabelInput multiline label="Mine notat" rows={3} value={form.note} onChange={e=>setForm(v=>({...v,note:e.target.value}))} hint="Korleis gjekk økta?"/></div>}
-     {editMode==='correction'&&<><p className="workout-detail-correction-warning">Rett berre resultat du faktisk gjennomførte. Målbare PR-ar blir rekna om frå den oppdaterte treningsloggen når PR-senteret blir lasta på nytt. Manuellt lagra PR-notat blir ikkje endra.</p>{!afterEntry&&<details className="workout-detail-edit-card workout-detail-score-editor"><summary><Trophy size={17}/> Korriger resultat</summary><div className="workout-detail-edit-grid">{[
+     {editMode==='correction'&&<><p className="workout-detail-correction-warning">Rett berre resultat du faktisk gjennomførte. Målbare PR-ar blir rekna om frå den oppdaterte treningsloggen når PR-senteret blir lasta på nytt. Manuellt lagra PR-notat blir ikkje endra.</p>{!afterEntry&&!battle&&<details className="workout-detail-edit-card workout-detail-score-editor"><summary><Trophy size={17}/> Korriger resultat</summary><div className="workout-detail-edit-grid">{[
       ['score_rounds','Rundar'],['score_reps','Ekstra reps'],['score_time_seconds','Sluttid (sek)'],
-      ['score_load_kg','Tungaste løft (kg)'],...(battle?[]:[['score_calories','Kaloriar'],['score_distance','Avstand']])
-     ].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={label} decimal={!['score_rounds','score_reps'].includes(field)} value={form[field]} onValueChange={value=>setForm(v=>({...v,[field]:value}))} placeholder="Ikkje registrert"/></label>)}{battle?<small>{battle.line}</small>:<label>Eining for avstand<input value={form.score_unit} maxLength={12} onChange={e=>setForm(v=>({...v,score_unit:e.target.value}))}/></label>}</div><small>Rett oppføringar blir viste i Benchmark-PR dersom WOD-en er merkt Benchmark-WOD.</small></details>}
+      ['score_load_kg','Tungaste løft (kg)'],['score_calories','Kaloriar'],['score_distance','Avstand']
+     ].map(([field,label])=><label key={field}>{label}<ResultNumberInput aria-label={label} decimal={!['score_rounds','score_reps'].includes(field)} value={form[field]} onValueChange={value=>setForm(v=>({...v,[field]:value}))} placeholder="Ikkje registrert"/></label>)}<label>Eining for avstand<input value={form.score_unit} maxLength={12} onChange={e=>setForm(v=>({...v,score_unit:e.target.value}))}/></label></div><small>Rett oppføringar blir viste i Benchmark-PR dersom WOD-en er merkt Benchmark-WOD.</small></details>}
      {afterEntry&&recordedParts.map(b=><section className="workout-detail-edit-card" key={b.id}><strong>{b.title||b.format} · {formatWorkoutSeconds(b.elapsed||0)}</strong>{b.completed!==true&&<label><input type="checkbox" checked={!!confirmedParts[b.id]} onChange={e=>setConfirmedParts(v=>({...v,[b.id]:e.target.checked}))}/> Eg stadfestar at denne delen vart fullført</label>}</section>)}
      <div className="workout-detail-exercises-head"><h3><Dumbbell size={18}/> Øvingar og sett</h3><span>{shownExercises.length} øvingar</span></div>
      {sourceStatus&&<p className="workout-finish-help">{sourceStatus}</p>}
@@ -476,10 +516,11 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
       </article>)}
      </div></>}
     </form>:workout.detailLoading?<div className="training-state" role="status"><LoaderCircle className="spin" size={17}/> Hentar øktresultatet …</div>:workout.detailError?<div className="auth-error" role="alert">{workout.detailError}</div>:<>
+     {battle&&<BattleMachines battle={data.group_calorie_battle} access={access} onEdit={['owner','shared'].includes(access)?editBattle:null} retry={()=>setAccessRetry(n=>n+1)}/>}
      {resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).length>0&&<div className="workout-detail-stats">{resultStats.filter(stat=>!['Rundar','Ekstra reps'].includes(stat.label)||relevantRoundScore&&(!report||report.showOverall)).map(stat=><div key={stat.label}><span>{stat.label}</span><strong>{stat.value}</strong></div>)}</div>}
      {topStats.length>0&&<div className="acta-overview">{topStats.map(stat=><div key={stat.label}><small>{stat.label}</small><strong>{stat.value}</strong></div>)}</div>}
      {!workout.detailLoading&&!workout.detailError&&!isSynchron&&data&&workout.result_data&&<div className="gg-edel-detail-metrics"><span><small>Registrert tid</small><strong>{durationLabel(sessionDuration(workout))}</strong></span><span><small>Eigen RPE</small><strong>{sessionRpe(workout)??'–'}</strong></span><button type="button" className="secondary-button" onClick={beginMetrics}>Rett tid / RPE</button></div>}
-     {canAfterEntry?<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>:!workout.detailLoading&&!workout.detailError&&!isSynchron&&<button type="button" className="acta-edit-result" onClick={()=>beginEdit('correction')}><Edit3 size={15}/> Rett resultat</button>}
+     {canAfterEntry?<button type="button" className="primary-button" onClick={()=>beginEdit('correction',true)}><Edit3 size={17}/> Fullfør resultatregistrering</button>:!workout.detailLoading&&!workout.detailError&&!isSynchron&&<button type="button" className="acta-edit-result" onClick={()=>beginEdit('correction')}><Edit3 size={15}/> {battle?'Rett eigne sett':'Rett resultat'}</button>}
  
      {buyIn&&<section className="workout-detail-timing" aria-label="Buy-in · lag og personleg resultat"><h3>Buy-in · lag og personleg resultat</h3><p>Planlagd lagdistanse: {buyIn.planned_team_meters} m</p><p>Stadfesta lagdistanse: {buyIn.team_meters==null?'Ikkje stadfesta':buyIn.team_meters+' m'}</p><p>Mine meter: {buyIn.personal_meters==null?'Ikkje registrert':buyIn.personal_meters+' m'}</p><button type="button" className="secondary-button" disabled={workout.detailLoading||!!workout.detailError||deleting} onClick={beginBuyIn}><Edit3 size={15}/> Registrer mine meter</button></section>}
       {isSynchron&&<SynchronDisposition timeline={synchronHistoryTimeline(workout)}/>}

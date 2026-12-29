@@ -1,3 +1,4 @@
+import BattleMachines from './BattleMachines.jsx'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {partnerReceiptInput,partnerReceiptDraft,partnerTimeLabel,partnerBattlePreview} from '../lib/partnerLogShare.js'
@@ -37,11 +38,11 @@ export function PartnerLogInbox({onSaved}){
   {error&&<p role="alert">{error}</p>}
   {offers.map(o=>{
    const open=selected?.id===o.id
-   const battle=partnerBattlePreview(open?selected:o,open?draft.rounds:o.personal_draft?.rounds)
+   const battle=partnerBattlePreview(o,open?draft.rounds:o.personal_draft?.rounds)
    return <div key={o.id} className="history-card" style={battle?{display:'grid',gap:8}:undefined}>
     <strong>{o.title}</strong>
     <small>{o.workout_date}{(!battle||o.elapsed_seconds!=null)&&<> · Felles tid {partnerTimeLabel(o.elapsed_seconds)}</>}</small>
-    {battle&&<strong style={{color:'var(--orange)'}}>{battle.total?'Lagresultat · '+battle.total:'Lagresultat ikkje registrert'}</strong>}
+    {battle&&<BattleMachines battle={o.personal_draft.group_calorie_battle}/>}
     {(!battle||!open)&&<button className="secondary-button" type="button" disabled={busy} onClick={()=>{setSelected(o);setDraft(partnerReceiptDraft(o));setError('')}}>Kontroller mi økt</button>}
     {open&&<div style={{display:'grid',gap:8}}>
      <label style={{display:'grid',gap:5}}>Mitt resultat<select value={draft.status} onChange={e=>setDraft(d=>({...d,status:e.target.value}))}>
