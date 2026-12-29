@@ -1,0 +1,45 @@
+
+html .gg-formwerk-results .my-hub-heading:has(.gg-log-primary-actions) {
+ display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:8px;
+}
+html .gg-formwerk-results .gg-log-primary-actions {margin:0}
+html .gg-formwerk-results .gg-log-primary-actions .primary-button {min-height:44px;font-size:14px;padding:6px 11px}
+.gg-formwerk-results .gg-member-progress {
+ border:1px solid #415571; border-radius:16px; color:#eff4ff; min-width:0;
+ background:radial-gradient(ellipse at top left,#343140,transparent 60%),linear-gradient(115deg,#1d293d,#15273a);
+ margin-bottom:5px; font-variant-numeric:tabular-nums;
+}
+.gg-member-progress .gg-progress-summary {
+ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:12px 15px;
+}
+.gg-progress-summary strong {display:block; font-size:clamp(36px,10vw,46px); line-height:1.08; color:#ffc575; letter-spacing:-.04em}
+.gg-progress-summary strong span {font-size:clamp(18px,5vw,24px);letter-spacing:0}
+.gg-member-progress .gg-progress-summary small {display:block; color:#d2deeb; margin-top:4px; font-size:13px}
+.gg-progress-weeks {width:42%;max-width:260px;min-width:110px;text-align:center}
+.gg-progress-weeks>div {display:grid;grid-template-columns:repeat(6,1fr);gap:5px;align-items:end;height:46px}
+.gg-progress-weeks>div span {display:grid;gap:2px;font-size:11px;font-weight:700;line-height:1.25}
+.gg-progress-weeks i {display:block;background:#73d3c2; border-radius:4px 4px 1px 1px}
+.gg-progress-weeks span:last-child i {background:#ffbc69}
+.gg-progress-weeks i[data-empty=true] {background:#63768a}
+html .gg-formwerk-results .gg-member-progress .gg-progress-highlight {
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; text-align:left;
+ padding:10px 14px; background:#09182c66; color:#f2f7ff; width:100%; border:0; border-top:1px solid #ffffff21;
+ border-radius:0 0 15px 15px; line-height:1.35; overflow-wrap:anywhere;
+}
+.gg-progress-highlight small {display:block; font-size:12px; color:#adcbdf; font-weight:500}
+.gg-progress-highlight strong {display:block; font-size:15px; margin-top:1px}
+.gg-progress-highlight svg {color:#ffc575}
+.gg-progress-highlight:active {filter:brightness(1.25)}
+html .gg-formwerk-results .gg-history-tools {display:flex;flex-wrap:wrap;gap:6px}
+html .gg-formwerk-results .gg-history-tools>details {flex:1 1 130px; margin:0; min-width:0}
+html .gg-formwerk-results .gg-history-tools>details[open] {flex-basis:100%}
+html .gg-formwerk-results .gg-history-tools>details>summary {min-height:44px;align-content:center; font-size:clamp(12px,3.3vw,14px);overflow-wrap:anywhere}
+html .gg-formwerk-results .gg-history-tools>details>summary span {float:none;display:block;margin:0;color:#ffc575}
+html .app-shell .gg-formwerk-results .history-month .gg-log-compact-row .history-log-main {padding:9px 2px 9px 10px;gap:3px}
+html .app-shell .gg-formwerk-results .history-month .gg-log-compact-row .history-card-top strong {font-size:14px}
+html .app-shell .gg-formwerk-results .history-month .gg-log-compact-row .gg-log-score {font-size:13px; color:#d1dfef}
+html .app-shell .gg-formwerk-results .history-month .gg-log-compact-row .gg-pr-marker {color:#ffca7c}
+@media(max-width:360px){
+ .gg-member-progress .gg-progress-summary {padding:10px;gap:5px}
+ .gg-member-progress .gg-progress-summary small {font-size:12px}
+}

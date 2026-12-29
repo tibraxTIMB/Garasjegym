@@ -57,7 +57,7 @@
     "test:infotainment-home-pwa": "node --test scripts/infotainment-home-pwa.test.mjs scripts/startup-intro.test.mjs scripts/safehouse.test.mjs",
     "prebuild": "node leonardo/install-renderer.mjs && node scripts/render-training-audio.mjs && node scripts/build-safehouse.mjs",
     "predev": "node scripts/render-training-audio.mjs && node scripts/build-safehouse.mjs",
-    "test:training-tools": "node --test scripts/training-tools.test.mjs scripts/workout-draft.test.mjs scripts/retrospective-wod.test.mjs",
+    "test:training-tools": "node --test scripts/log-progress.test.mjs scripts/training-tools.test.mjs scripts/workout-draft.test.mjs scripts/retrospective-wod.test.mjs",
     "test:anatomy": "node scripts/anatomical-intelligence.test.mjs",
     "test:previous-result-preparation": "node scripts/previous-result-preparation.test.mjs",
     "test:samspel-rotation": "node scripts/samspel-rotation.test.mjs",

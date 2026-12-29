@@ -1,3 +1,4 @@
+import {WorkoutTeammate} from './WorkoutTeammate.jsx'
 import BattleMachines from './BattleMachines.jsx'
 import {battleMachines,saveBattleMachines} from '../lib/battleMachines.js'
 import {battleHistory,battleFloorRows} from '../lib/battleHistory.js'
@@ -465,6 +466,7 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
      <span className="section-kicker">DI TRENINGSLOGG</span>
      <h2 ref={titleRef} tabIndex={-1}>{editing?(editMode==='battle'?'Rediger lagresultat':editMode==='buyin'?'Mi Buy-in-distanse':editMode==='note'?'Rediger notat':editMode==='performed'?'Rett utført kompleks':afterEntry?'Fullfør resultatregistrering':'Korriger feil i økta'):workout.title||'Treningsøkt'}</h2>
      <div className="workout-detail-subtitle"><CalendarDays size={15}/>{dateLabel(workout.workout_date)}<span>·</span>{workout.format||'Trening'}</div>
+     {!workout.detailLoading&&!workout.detailError&&<WorkoutTeammate workout={workout} memberId={memberId}/>}
     </div>
     {error&&<div className="auth-error" role="alert">{error}</div>}
     {notice&&<div className="auth-message" role="status">{notice}</div>}
