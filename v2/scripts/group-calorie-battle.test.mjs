@@ -144,3 +144,64 @@ test('retrospective entry requires team scores and a real personal round count',
  assert.equal(log.exercises[0].sets.length,2)
  assert.equal(log.result_data.group_calorie_battle.floor_counts,undefined)
 })
+
+import {DEFAULT_BATTLE_BALANCE,battleBalanceSnapshot,balancedBattleResult,readBattleBalance} from '../src/lib/battleBalance.js'
+const balancedPlan={...plan,unit:'cal',floor_rounds_per_turn:1,cap_seconds:7200}
+const balanceState=(rows,swapSeconds=null)=>({
+ slot:'A',balance:{...DEFAULT_BATTLE_BALANCE},swapSeconds,swapped:swapSeconds!==null,
+ scores:['80','70','70','80'],
+ events:rows.flatMap((r,team)=>r.map(seconds=>({team,seconds}))).sort((a,b)=>a.seconds-b.seconds)
+})
+function balancedResult(p,state,elapsed,raw=[150,150]){
+ const snapshot=battleBalanceSnapshot(p,state,elapsed,battleProgress(p,state.events))
+ return balancedBattleResult(snapshot,raw)
+}
+test('5:30 neutral, faster positive, slower negative at machine-specific rates',()=>{
+ const state=balanceState([[270,600],[330,720]],750)
+ const b=balancedResult(balancedPlan,state,750)
+ assert.deepEqual(b.teams.map(t=>t.rounds.map(r=>[r.seconds,r.points,r.machine])),[
+  [[270,188,'bike'],[330,0,'bike']],[[330,0,'row'],[390,-150,'row']]
+ ])
+ assert.deepEqual(b.teams[0].extras,[{kind:'waiting',machine:'bike',seconds:120,points:-300}])
+ assert.equal(b.winner,null) // no winner before both teams finish
+})
+test('first round after machine swap excludes both barrier waiting and administrative time',()=>{
+ const state=balanceState([[330,660,1030,1360],[330,660,1030,1360]],700)
+ const b=balancedResult(balancedPlan,state,1360)
+ assert.equal(b.complete,true)
+ assert.deepEqual(b.teams.map(t=>t.rounds.map(r=>r.seconds)),[[330,330,330,330],[330,330,330,330]])
+ assert.deepEqual(b.teams.map(t=>t.points),[0,0])
+ assert.equal(b.winner,null)
+ assert.deepEqual(b.totals,[1500,1500])
+})
+test('raw calorie winner can lose adjusted points; unregistered or incomplete rounds never win',()=>{
+ const state=balanceState([[270,540,1050,1380],[360,720,1050,1380]],720)
+ const b=balancedResult(balancedPlan,state,1380,[145,150])
+ assert.equal(b.complete,true)
+ assert.equal(b.winner,1)
+ const partial=balancedResult(balancedPlan,balanceState([[330],[390]]),600,[100,120])
+ assert.equal(partial.complete,false)
+ assert.equal(partial.winner,null)
+ assert.deepEqual(partial.teams.map(t=>t.extras[0].kind),['unfinished','unfinished'])
+ assert.ok(partial.teams.every(t=>t.extras[0].points<0))
+})
+test('live original elapsed stamps and locked calibration survive save and reload; meter format unchanged',()=>{
+ const state=balanceState([[330,660,1030,1360],[330,660,1030,1360]],700)
+ const payload=battleLog(balancedPlan,state,1360)
+ const raw=payload.result_data.group_calorie_battle
+ assert.deepEqual(raw.team_totals,[150,150])
+ assert.deepEqual(raw.calorie_balance.round_end_seconds,[[330,660,1030,1360],[330,660,1030,1360]])
+ assert.deepEqual(balancedBattleResult(JSON.parse(JSON.stringify(raw.calorie_balance)),raw.team_totals).totals,[1500,1500])
+ assert.equal(battleLog({...balancedPlan,unit:'m'},state,1360).result_data.group_calorie_battle.calorie_balance,undefined)
+ const invalid={...raw.calorie_balance,swap_seconds:400}
+ assert.equal(readBattleBalance(invalid),null)
+ assert.equal(battleLog(balancedPlan,{...state,swapSeconds:null},1360),null)
+})
+test('single team receives corrected points without fictitious opponent or winner',()=>{
+ const p={...balancedPlan,participant_count:2}
+ const state=balanceState([[330,660,990,1320]],660)
+ const x=balancedResult(p,state,1320,[120])
+ assert.equal(x.complete,true)
+ assert.equal(x.winner,null)
+ assert.deepEqual(x.totals,[1200])
+})

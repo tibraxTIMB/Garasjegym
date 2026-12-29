@@ -188,6 +188,10 @@ with sync_playwright() as pw:
                 assert geometry["top"]>=-1 and geometry["bottom"]<=geometry["viewport"]+1,geometry
                 assert all(b["top"]>=0 and b["bottom"]<=geometry["viewport"]+1 and b["height"]>=43 and b["width"]>=43 for b in geometry["buttons"]),geometry
                 assert len(geometry["buttons"])>=3,geometry
+                clock=root.get_by_role("timer").bounding_box()
+                header=root.locator(".gg-live-timer__header").bounding_box()
+                footer=root.locator(".gg-live-timer__footer").bounding_box()
+                assert clock and header and footer and clock["y"]>=header["y"]+header["height"]-2 and clock["y"]+clock["height"]<=footer["y"]+2, (clock,header,footer)
             assert_fit()
             root.get_by_role("button",name="Start om 10 s",exact=True).click()
             expect(root).to_have_attribute("data-gg-battle","prepare")
@@ -203,6 +207,7 @@ with sync_playwright() as pw:
             expect(lag2).to_contain_text("Guri")
             expect(root.locator(".gg-cb-floor-grid > div")).to_have_count(6)
             lag1.get_by_role("button",name="+ Runde",exact=True).click()
+            page.wait_for_timeout(1100)  # no zero-second duplicate lap
             lag1.get_by_role("button",name="+ Runde",exact=True).click()
             expect(lag1.locator(".gg-cb-pair > div").first).to_contain_text("Brako")
             expect(lag1.locator(".gg-cb-pair > div").last).to_contain_text("Deg")

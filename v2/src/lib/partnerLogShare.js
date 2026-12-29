@@ -1,10 +1,12 @@
+import {balancedBattleResult,battlePoints} from './battleBalance.js'
 const number=(s,max)=>s==null||String(s).trim()===''?null:/^\d+$/.test(String(s))&&Number.isSafeInteger(Number(s))&&Number(s)<=max?Number(s):NaN
 
 export function partnerBattlePreview(offer,rounds){
  const d=offer?.personal_draft,battle=d?.group_calorie_battle
  if(!battle)return null
  const total=battle.team_totals?.[0],max=d.max_rounds
- const result={max,total:Number.isInteger(total)&&total>=0?`${total} ${battle.unit==='m'?'m':'CAL'}`:null}
+ const balanced=balancedBattleResult(battle.calorie_balance,battle.team_totals)
+ const result={max,total:balanced?.totals?battlePoints(balanced.totals[0])+' p':Number.isInteger(total)&&total>=0?`${total} ${battle.unit==='m'?'m':'CAL'}`:null}
  if(!Number.isInteger(max)||max<0||!Array.isArray(d.floor)||!d.floor.length||d.floor.some(x=>!x?.exercise_name||!Number.isInteger(x.reps)||x.reps<1)){
   return {...result,issue:'Golvrundane manglar i økta. Be partnaren sjekke resultatet.'}
  }

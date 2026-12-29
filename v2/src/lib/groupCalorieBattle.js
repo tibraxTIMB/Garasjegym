@@ -1,3 +1,4 @@
+import {battleBalanceSnapshot} from './battleBalance.js'
 // Result-triggered two-team rotation. Independent of timed circuit formats.
 export function battlePlan(schema){
  const p=schema?.group_calorie_battle;
@@ -12,13 +13,14 @@ export function battlePlan(schema){
  return {...p,floor,erg,unit};
 }
 export function battleProgress(plan,events=[]){
- const counts=plan.participant_count===2?[0]:[0,0],times=counts.map(()=>[]),n=plan.floor_rounds_per_turn,half=2*n,total=4*n;
+ const counts=plan.participant_count===2?[0]:[0,0],times=counts.map(()=>[]),roundEnds=counts.map(()=>[]),n=plan.floor_rounds_per_turn,half=2*n,total=4*n;
  for(const event of events){
   const i=event.team;
   if(!Number.isInteger(i)||i<0||i>=counts.length||!Number.isInteger(event.seconds)||event.seconds<0||event.seconds>plan.cap_seconds)continue;
   const barrier=counts.every(v=>v>=half)?total:half;
   if(counts[i]>=barrier)continue;
   counts[i]++;
+  roundEnds[i].push(event.seconds);
   if(counts[i]%n===0)times[i].push(event.seconds);
  }
  const phase=counts.every(v=>v>=half)?1:0,done=counts.every(v=>v>=total);
@@ -27,7 +29,7 @@ export function battleProgress(plan,events=[]){
   // During a barrier, preserve the last machine occupant instead of rotating early.
   const turn=waiting?Math.max(0,stage-(count===half||count===total?1:0)):stage;
   const actualTurn=waiting?phase*2+1:turn;
-  return {count,stage,waiting,machine:plan.teams[i].machines[phase],floor:plan.teams[i].slots[actualTurn%2],erg:plan.teams[i].slots[1-actualTurn%2],within:count%n,splitSeconds:times[i]};
+  return {count,stage,waiting,machine:plan.teams[i].machines[phase],floor:plan.teams[i].slots[actualTurn%2],erg:plan.teams[i].slots[1-actualTurn%2],within:count%n,splitSeconds:times[i],roundEndSeconds:roundEnds[i]};
  });
  return {counts,phase,done,teams,half,total};
 }
@@ -72,10 +74,14 @@ export function battleLog(plan,state,elapsed){
  if(!total||scores.length!==plan.participant_count||own===null||own>2*plan.floor_rounds_per_turn||!['A','B'].includes(slot))return null
  const completed=retrospective?own===2*plan.floor_rounds_per_turn:progress.done
  const meters=plan.unit==='m'
+ const balance=battleBalanceSnapshot(plan,state,elapsed,progress)
+ // Never silently save a new balanced battle with a broken timeline.
+ if(!retrospective&&!meters&&state.balance&&!balance)return null
  const battle={
   version:2,participant_count:plan.participant_count,team_index:0,unit:meters?'m':'cal',
   own_floor_rounds:own,own_slot:slot,team_totals:total.totals,winner:total.winner,
   [meters?'team_machine_meters':'team_machine_calories']:scores,completed,
+  ...(balance&&{calorie_balance:balance}),
   ...(!retrospective&&{floor_counts:progress.counts,split_seconds:progress.teams.map(t=>t.splitSeconds)})
  }
  return {
@@ -102,7 +108,7 @@ export function battleClock(state,cap,now){
 }
 export function changeBattleClock(state,action,now,cap){
  if(state.end!=null||state.submitted||state.retrospective)return state
- if(action==='reset')return {...state,start:null,pausedAt:null,prepared:true,events:[],swapped:false,scores:['','','','']}
+ if(action==='reset')return {...state,start:null,pausedAt:null,prepared:true,events:[],swapped:false,...('swapSeconds' in state&&{swapSeconds:null}),scores:['','','','']}
  if(state.start==null){
   if(action==='prepare')return {...state,prepared:true}
   if(action==='back')return {...state,prepared:false}
