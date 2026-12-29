@@ -1,3 +1,4 @@
+import {battleHistory} from './battleHistory.js'
 import {workoutCompletionLabel} from './workoutFlow.js'
 import {samspelConfig,teamChipperProgress,chipperUnit} from './samspel.js'
 import {synchronHistoryRows} from './synchronLog.js'
@@ -54,7 +55,8 @@ export function ptResultSummary(result) {
  if(ptTeamResult(result))return ptTeamSummary(result)
  const d=result.result_data||{}
  const f=String(result.format||'').toLowerCase()
- const metrics=[]
+ const battle=battleHistory(d.group_calorie_battle)
+ const metrics=battle?[...battle.stats]:[]
  const completion=workoutCompletionLabel(d)
  if(completion&&completion!=='Fullført')metrics.push({label:'Status',value:completion})
  const put=(label,value)=>{if(value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value)))metrics.push({label,value})}
@@ -66,7 +68,7 @@ export function ptResultSummary(result) {
  if(result.score_time_seconds!=null)metrics.push({label:completion&&completion!=='Fullført'?'Medgått tid':'Sluttid',value:formatDuration(result.score_time_seconds)})
  else if(d.elapsed_seconds!=null&&number(d.elapsed_seconds)>0)metrics.push({label:'Medgått tid',value:formatDuration(d.elapsed_seconds)})
  if(result.score_load_kg!=null)metrics.push({label:'Tungaste løft',value:`${result.score_load_kg} kg`})
- if(result.score_distance!=null)metrics.push({label:'Distanse',value:`${result.score_distance} ${result.score_unit||'m'}`})
+ if(!battle&&result.score_distance!=null)metrics.push({label:'Distanse',value:`${result.score_distance} ${result.score_unit||'m'}`})
  return metrics.slice(0,5)
 }
 export const ptDosingOptions=[

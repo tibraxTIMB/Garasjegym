@@ -89,6 +89,8 @@ export function deriveExerciseRecords(logs = []) {
       const key = `${exercise.exercise_id || name.toLowerCase()}|${side}`
       const sets = (Array.isArray(exercise.workout_sets)?recordedSetsWithStatus(exercise,result):result.sets||[]).filter(isUsablePerformedSet).filter(set=>isIndividualPerformance(log)||!positive(set.load_kg)||positive(set.reps))
       const type = exerciseRecordType(name, sets, result)
+      // Older Battle logs can still contain erg rows. Only floor sets are personal.
+      if (log.result_data?.group_calorie_battle && type === 'endurance') continue
       if (!exercises.has(key)) exercises.set(key,{key,name,side,type,performances:[]})
       const distance = result.row_unit === 'km' ? positive(result.row_value)*1000 : result.row_unit === 'm' ? positive(result.row_value) : positive(result.meters)
       const calories = result.row_unit === 'cal' ? positive(result.row_value) : positive(result.calories)
@@ -176,7 +178,7 @@ export function deriveBenchmarkRecords(logs = [], benchmarkWodIds = []) {
   if(better){group.score=score;group.date=log.workout_date;group.logId=log.id}
  }
  for(const log of logs){
-  if(!log.source_wod_id||!isIndividualPerformance(log))continue
+  if(!log.source_wod_id||log.result_data?.group_calorie_battle||!isIndividualPerformance(log))continue
   const completionOnlyParts=new Set((log.result_data?.flow_completion||[]).map(part=>part.id))
   const rootEligible=eligible.has(log.source_wod_id)
   const level=String(log.result_data?.prescription_level||'rx').toLowerCase()

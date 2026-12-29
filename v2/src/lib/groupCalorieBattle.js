@@ -41,7 +41,11 @@ export function personalFloorRounds(plan,events,slot){
  for(let j=0;j<4;j++)if(j%2===parity)result+=Math.max(0,Math.min(n,count-j*n));
  return result;
 }
-export function calValue(v){return String(v??'').trim()!==''&&Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=100000?Number(v):null}
+export function calValue(v){
+ if(typeof v!=='number'&&typeof v!=='string')return null
+ const value=String(v).trim()
+ return /^\d+$/.test(value)&&Number(value)<=100000?Number(value):null
+}
 export function battleTotals(scores){
  const clean=scores.map(calValue);
  if(clean.length===2&&clean.every(v=>v!==null))return {totals:[clean[0]+clean[1]],winner:null};
@@ -49,14 +53,36 @@ export function battleTotals(scores){
  const totals=[clean[0]+clean[1],clean[2]+clean[3]];
  return {totals,winner:totals[0]===totals[1]?null:totals[0]>totals[1]?1:2};
 }
-export function battleExercises(plan,rounds,personal){
- const blank={load_kg:null,time_text:null,time_seconds:null,height_cm:null};
- const floor=plan.floor.filter(()=>rounds>0).map(x=>({exercise_id:x.exercise_id,exercise_name:x.exercise_name,sets:Array.from({length:rounds},()=>({...blank,reps:x.reps}))}));
- const ergs=plan.erg.flatMap(x=>{
-  const value=calValue(personal[/^row$/i.test(x.exercise_name)?'row':'bike']);
-  return value===null?[]:[{exercise_id:x.exercise_id,exercise_name:x.exercise_name,row_value:value,...(plan.unit==='m'?{row_unit:'m',meters:value}:{row_unit:'cal',calories:value}),sets:[{...blank,reps:null}]}];
- });
- return [...floor,...ergs].map((x,i)=>({...x,sort_order:i+1}));
+export function battleExercises(plan,rounds){
+ if(!Number.isInteger(rounds)||rounds<1||rounds>2*plan.floor_rounds_per_turn)return []
+ return plan.floor.map((x,i)=>({
+  exercise_id:x.exercise_id,exercise_name:x.exercise_name,sort_order:i+1,
+  sets:Array.from({length:rounds},()=>({load_kg:null,time_text:null,time_seconds:null,height_cm:null,reps:x.reps}))
+ }))
+}
+
+// Every machine reading belongs to a team. Only completed floor sets belong
+// to the athlete. Never forward participant names, account ids or legacy fields.
+export function battleLog(plan,state,elapsed){
+ const {slot,events,retrospective=false}=state
+ const progress=battleProgress(plan,events)
+ const own=retrospective?calValue(state.ownRounds):personalFloorRounds(plan,events,slot)
+ const scores=state.scores.slice(0,plan.participant_count).map(calValue)
+ const total=battleTotals(scores)
+ if(!total||scores.length!==plan.participant_count||own===null||own>2*plan.floor_rounds_per_turn||!['A','B'].includes(slot))return null
+ const completed=retrospective?own===2*plan.floor_rounds_per_turn:progress.done
+ const meters=plan.unit==='m'
+ const battle={
+  version:2,participant_count:plan.participant_count,team_index:0,unit:meters?'m':'cal',
+  own_floor_rounds:own,own_slot:slot,team_totals:total.totals,winner:total.winner,
+  [meters?'team_machine_meters':'team_machine_calories']:scores,completed,
+  ...(!retrospective&&{floor_counts:progress.counts,split_seconds:progress.teams.map(t=>t.splitSeconds)})
+ }
+ return {
+  format:'For Time',rounds:Math.max(1,own),
+  result_data:{version:3,format:'For Time',manual_entry:retrospective,elapsed_seconds:retrospective?null:elapsed,completed,group_calorie_battle:battle},
+  note:'Lagøkt · '+own+(own===1?' eiga golvrunde':' eigne golvrundar'),exercises:battleExercises(plan,own)
+ }
 }
 
 // Partner identity is relative to the signed-in athlete, not a fixed starting slot.
@@ -76,7 +102,7 @@ export function battleClock(state,cap,now){
 }
 export function changeBattleClock(state,action,now,cap){
  if(state.end!=null||state.submitted||state.retrospective)return state
- if(action==='reset')return {...state,start:null,pausedAt:null,prepared:true,events:[],swapped:false,scores:['','','',''],personal:{row:'',bike:''}}
+ if(action==='reset')return {...state,start:null,pausedAt:null,prepared:true,events:[],swapped:false,scores:['','','','']}
  if(state.start==null){
   if(action==='prepare')return {...state,prepared:true}
   if(action==='back')return {...state,prepared:false}

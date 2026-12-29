@@ -1,3 +1,4 @@
+import {battleHistory} from './battleHistory.js'
 import {roundMeasure,ergMeasure} from './roundSummary.js'
 import {measurementLabel,reportedAmrapRows} from './roundMeasurements.js'
 import {recordedSetsWithStatus} from './performanceEvidence.js'
@@ -189,6 +190,9 @@ export function reportUsesRoundScore(part){
 }
 export function wodHistoryResults(log){
  const d=log.result_data||{}
+ const battle=battleHistory(d.group_calorie_battle)
+ const battleTime=d.elapsed_seconds??log.score_time_seconds
+ if(battle)return [{id:'battle',label:battle.selected.label,result:[battle.selected.value,measured(battleTime)?formatWorkoutSeconds(battleTime):''].filter(Boolean).join(' · ')}]
  const snapshots=Array.isArray(d.report_parts)?d.report_parts:[]
  const report=buildWorkoutReport(log,snapshots)
  const labels=reportPartLabels(report?.sections||[])

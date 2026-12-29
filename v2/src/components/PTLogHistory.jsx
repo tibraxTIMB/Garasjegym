@@ -1,3 +1,4 @@
+import {battleFloorRows} from '../lib/battleHistory.js'
 import {reportedAmrapRows} from '../lib/roundMeasurements.js'
 import RoundTable from './RoundTable.jsx'
 import {ergMeasure,roundMeasure} from '../lib/roundSummary.js'
@@ -19,11 +20,11 @@ function Details({id,row}){
   return ()=>c.abort()
  },[id,row.id])
  if(!data)return <p>{data===null?'Hentar detaljar …':'Klarte ikkje henta detaljane. Lukk og opna økta på nytt.'}</p>
- return <SavedResults data={data}/>
+ return <SavedResults data={data} row={row}/>
 }
-function SavedResults({data}){
+function SavedResults({data,row={}}){
  const parts=list(data.parts),ex=list(data.exercises),stored=list(data.workout_exercises).sort((a,b)=>a.sort_order-b.sort_order)
- const items=ex.length?reportedAmrapRows(row,{format:row.format,completed_rounds:data.rounds,extra_reps:data.extra,
+ const items=row.battle?battleFloorRows(stored.length?stored:ex):ex.length?reportedAmrapRows(row,{format:row.format,completed_rounds:data.rounds,extra_reps:data.extra,
    samspel:data.team,exercise_results:ex}):stored
  return <div className="ptlh-detail">
   {parts.map((p,i)=><p key={i}>{label(p.title)||label(p.label)||'Del '+(i+1)} · {typeof p.value==='string'||typeof p.value==='number'?p.value:'–'} {label(p.unit)}</p>)}

@@ -1,3 +1,4 @@
+import {battleHistory,battleFloorRows} from './battleHistory.js'
 import {workoutCompletionLabel} from './workoutFlow.js'
 // Readable member history: historical plan separately from measured results.
 import {historicalPlan} from './memberWodHistory.js'
@@ -19,6 +20,8 @@ function dose(item,level,variant){
  return cardDose(item,level||'rx',true,variant||'common')
 }
 function result(log){
+ const battle=battleHistory(log.result_data?.group_calorie_battle)
+ if(battle)return [battle.line,seconds(log.result_data.elapsed_seconds??log.score_time_seconds)].filter(Boolean).join(' · ')
  const d=log.result_data||{},parts=arr(d.block_summary),primary=arr(d.block_primary_results)
  const lines=parts.map(b=>{const p=primary.find(x=>x.block_id===b.id||x.id===b.id);return [b.title||b.format||'Del',p?.value!=null?String(p.value)+' '+(p.unit||''):'',!p?[line(b.roundsCompleted,'rundar'),line(b.extra_reps,'ekstra reps'),line(b.calories,'cal'),line(b.distance,'m'),seconds(b.elapsed)].filter(Boolean).join(' · '):'',workoutCompletionLabel(b)].filter(Boolean).join(' · ')})
  for(const p of primary.filter(p=>!parts.some(b=>b.id===(p.block_id||p.id))))lines.push([p.title||'Delresultat',p.value,p.unit].filter(x=>x!=null&&x!=='').join(' '))
@@ -38,7 +41,11 @@ export function readableMemberTables(members,logs,exercises,sets){
  const overview=[['Medlem','Dato','Økt nr.','WOD / treningsøkt','Format','Nivå','WOD-program','Resultat','Registrert varigheit (min)','Status']],detail=[['Medlem','Dato','Økt nr.','WOD / treningsøkt','Del','Øving','Planlagt dosering','Utførte sett og målingar','Sett','Reps totalt','Kg (lik vekt)','Ulike vekter (kg)','Reps × kg','Meter','Cal','Arbeidstid (sek)','Status']]
  const ordered=[...logs].sort((a,b)=>fmt(mm.get(a.member_id)?.display_name).localeCompare(fmt(mm.get(b.member_id)?.display_name),'nn')||fmt(b.workout_date).localeCompare(fmt(a.workout_date))||a.id.localeCompare(b.id))
  for(const [index,l] of ordered.entries()){
-  const d=l.result_data||{},plan=historicalPlan(l),individual=isIndividualPerformance(l),prefix=[mm.get(l.member_id)?.display_name||'Utan namn',l.workout_date,index+1,l.title],group=[...(es.get(l.id)||[])].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0)),snaps=arr(d.exercise_results),aligned=snaps.length===group.length&&snaps.every((s,i)=>norm(name(s))===norm(name(group[i])))
+  const d=l.result_data||{},plan=historicalPlan(l),individual=isIndividualPerformance(l),prefix=[mm.get(l.member_id)?.display_name||'Utan namn',l.workout_date,index+1,l.title]
+  const stored=[...(es.get(l.id)||[])].sort((a,b)=>(a.sort_order??0)-(b.sort_order??0))
+  const group=d.group_calorie_battle?battleFloorRows(stored,e=>ss.get(e.id)):stored
+  const snaps=d.group_calorie_battle?battleFloorRows(arr(d.exercise_results)):arr(d.exercise_results)
+  const aligned=snaps.length===group.length&&snaps.every((s,i)=>norm(name(s))===norm(name(group[i])))
   const used=new Set(),program=[]
   for(const [pi,part] of plan.parts.entries()){
    const label=(part.partLabel||part.title||'Del '+(pi+1))+' · '+(part.formatLabel||part.format||'')

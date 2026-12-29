@@ -1,5 +1,6 @@
+import {battleHistory} from './battleHistory.js'
 const pageSize=100
-const fields='id,member_id,workout_date,title,format,source_wod_id,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,completed:result_data->completed,status:result_data->>completion_status,level:result_data->>prescription_level,elapsed:result_data->elapsed_seconds'
+const fields='id,member_id,workout_date,title,format,source_wod_id,score_rounds,score_reps,score_time_seconds,score_load_kg,score_calories,score_distance,score_unit,completed:result_data->completed,status:result_data->>completion_status,level:result_data->>prescription_level,elapsed:result_data->elapsed_seconds,battle:result_data->group_calorie_battle'
 export async function readHistory(db,id,signal){
  if(!id||signal.aborted)throw Error('Ingen aktiv kunde')
  const rows=[],seen=new Set()
@@ -52,6 +53,8 @@ export function clock(v){
 }
 export function result(r){
  const time=r.score_time_seconds>0?r.score_time_seconds:r.elapsed
+ const battle=battleHistory(r.battle??r.result_data?.group_calorie_battle)
+ if(battle)return [battle.line,time>0?clock(time):''].filter(Boolean).join(' · ')
  return [time>0?clock(time):'',metric(r.score_rounds,'rundar'),metric(r.score_reps,'rep'),metric(r.score_load_kg,'kg'),metric(r.score_distance,r.score_unit||'distanse'),metric(r.score_calories,'kcal')].filter(Boolean).join(' · ')
 }
 export function previousWod(rows,r){

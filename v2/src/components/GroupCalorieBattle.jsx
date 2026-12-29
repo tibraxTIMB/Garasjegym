@@ -5,13 +5,23 @@ import {SOUND_PACK_NAMES} from '../lib/trainingAudio.js'
 import TimerHeader,{TimerSettingsMenu} from './TimerHeader.jsx'
 import FloatingLabelInput from './FloatingLabelInput.jsx'
 import useBattleSignals,{useTimerPreference} from './useBattleSignals.js'
-import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,calValue,battleTotals,battleExercises,battleParticipantName} from '../lib/groupCalorieBattle.js'
+import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,calValue,battleTotals,battleLog,battleParticipantName} from '../lib/groupCalorieBattle.js'
 import './group-calorie-battle.css'
 
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 const labels={bike:'SYKKEL',row:'ROMASKIN'}
-const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{partner:'',C:'',D:''},scores:['','','',''],personal:{row:'',bike:''},ownRounds:'',swapped:false,retrospective:retro})
-function read(key,retro){try{const x=JSON.parse(localStorage.getItem(key));return x?.events&&x?.personal&&x?.scores?.length===4?{...x,names:{...initial(retro).names,...x.names}}:initial(retro)}catch{return initial(retro)}}
+const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{partner:'',C:'',D:''},scores:['','','',''],partnerId:'',share:false,ownRounds:'',swapped:false,retrospective:retro})
+function read(key,retro){
+ const empty=initial(retro)
+ try{
+  const x=JSON.parse(localStorage.getItem(key))
+  if(!Array.isArray(x?.events)||x?.scores?.length!==4)return empty
+  // Keep the clock, team readings and save token of an older draft.
+  delete x.personal
+  if(x.submitted?.result_data?.group_calorie_battle?.version!==2)delete x.submitted
+  return {...empty,...x,names:{...empty.names,...x.names}}
+ }catch{return empty}
+}
 export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveToken,workoutDate,retrospective=false,classSessionId=null,assignmentId=null,programSessionId=null,onSaved,onCancel,onSnapshot,onBackground,visible=true,musicPanel,pulsePanel,pulseDisplay}){
  const key='gg:calorie-battle:'+memberId+':'+saveToken
  const [state,setState]=useState(()=>read(key,retrospective))
@@ -37,7 +47,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
  const [showRemaining,setShowRemaining]=useTimerPreference('battle_remaining',v=>v==='on',v=>v?'on':'off')
  const [members,setMembers]=useState([])
  const [memberStatus,setMemberStatus]=useState('loading')
- useEffect(()=>{if(retrospective||state.start!==null)return;let active=true;supabase.from('profiles').select('id,display_name').eq('active',true).eq('membership_status','approved').neq('id',memberId).order('display_name').then(({data,error})=>{if(!active)return;setMembers(error?[]:(data||[]).filter(m=>m.id!==memberId&&m.display_name));setMemberStatus(error?'unavailable':'ready')},()=>{if(active)setMemberStatus('unavailable')});return()=>{active=false}},[memberId,retrospective,state.start])
+ useEffect(()=>{if(retrospective||state.start!==null)return;let active=true;supabase.rpc('partner_log_members').then(({data,error})=>{if(!active)return;setMembers(error?[]:(data||[]).filter(m=>m.id!==memberId&&m.display_name));setMemberStatus(error?'unavailable':'ready')},()=>{if(active)setMemberStatus('unavailable')});return()=>{active=false}},[memberId,retrospective,state.start])
  const [busy,setBusy]=useState(false)
  const lock=useRef(false)
  const [draftOK,setDraftOK]=useState(true)
@@ -96,8 +106,11 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
   setState(x=>changeBattleClock(x,action,stamp,plan.cap_seconds))
  }
  useEffect(()=>{if(state.end===null&&(elapsed>=plan.cap_seconds||progress.done))setState(x=>({...x,end:elapsed}))},[state.end,elapsed,progress.done,plan.cap_seconds])
- const own=state.retrospective?(state.ownRounds===''?null:Number(state.ownRounds)):personalFloorRounds(plan,state.events,state.slot)
+ const own=state.retrospective?calValue(state.ownRounds):personalFloorRounds(plan,state.events,state.slot)
  const total=battleTotals(scores)
+ const canShare=!retrospective&&!classSessionId&&!assignmentId&&!programSessionId&&wod.is_published!==false&&!wod.is_archived&&(!wod.category||wod.category==='main')
+ const partnerRounds=progress.counts[0]-own
+ const shareReady=canShare&&state.partnerId&&elapsed>0
  const displayName=slot=>battleParticipantName(slot,state.slot,state.names)
  const setField=(k,v)=>setState(x=>({...x,[k]:v}))
  function round(team){
@@ -127,35 +140,45 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
   setError('')
   if(!state.submitted){
    if(own===null||!Number.isInteger(own)||own<0||own>2*plan.floor_rounds_per_turn){setError('Registrer tal eigne fullførte golvrundar.');return}
-   if(Object.values(state.personal).some(v=>v!==''&&calValue(v)===null)||scores.some(v=>v!==''&&calValue(v)===null)){setError(unit+' må vere eit heiltal frå null og oppover.');return}
-   if(Object.values(state.personal).every(v=>calValue(v)===null)){setError('Registrer minst eitt eige maskinresultat. Bruk 0 ved null resultat.');return}
+   if(!state.retrospective&&own===0&&elapsed===0){setError('Du må ha registrert tid eller golvrundar.');return}
+   if(!total){setError('Fyll inn '+unit+' for kvar maskin med heiltal frå 0 til 100 000. Skriv 0 for ei ubrukt maskin.');return}
   }
-  const exercises=battleExercises(plan,own??0,state.personal)
-  const ownCal=Object.values(state.personal).map(calValue).filter(v=>v!==null).reduce((a,b)=>a+b,0)
-  const complete=state.retrospective?own===2*plan.floor_rounds_per_turn&&Object.values(state.personal).every(v=>calValue(v)!==null):progress.done
   const payload=state.submitted||{
-   member_id:memberId,save_token:saveToken,title:wod.name,source_wod_id:wod.id,class_live_session_id:classSessionId,workout_date:workoutDate,format:'For Time',rounds:Math.max(1,own||0),...(meters?{score_distance:ownCal,score_unit:'m'}:{score_calories:ownCal}),score_time_seconds:state.retrospective?null:elapsed,
-   result_data:{version:3,format:'For Time',manual_entry:state.retrospective,elapsed_seconds:state.retrospective?null:elapsed,completed:complete,...(meters?{distance:ownCal}:{calories:ownCal}),group_calorie_battle:{version:1,participant_count:count,unit:plan.unit,own_floor_rounds:own,own_slot:state.slot,[meters?'own_meters':'own_calories']:{row:calValue(state.personal.row),bike:calValue(state.personal.bike)},team_totals:total?.totals??null,winner:total?.winner??null,[meters?'team_machine_meters':'team_machine_calories']:scores.map(calValue),split_seconds:progress.teams.map(t=>t.splitSeconds),completed:complete}},
-   note:'Gruppetime · eiga treningsføring. Lagresultat er separat frå personlege resultat.',exercises
+   member_id:memberId,save_token:saveToken,title:wod.name,source_wod_id:wod.id,class_live_session_id:classSessionId,workout_date:workoutDate,
+   ...battleLog(plan,state,elapsed)
   }
+  const recipient=state.submitted?state.recipient:shareReady&&state.share?state.partnerId:null
   lock.current=true;setBusy(true)
   try{
-   const frozen={...state,submitted:payload}
+   const frozen={...state,submitted:payload,recipient}
    if(!persist(frozen))throw Error('Lokal sikring feila. Prøv igjen før du avsluttar.')
    setState(frozen)
    const {data:{user},error:authError}=await supabase.auth.getUser()
    if(authError||user?.id!==memberId)throw Error('Innlogginga kunne ikkje stadfestast.')
-   const {data,error:rpcError}=await supabase.rpc('save_workout_with_pt_links',{p_workout:payload,p_assignment_id:assignmentId,p_program_session_id:programSessionId})
-   if(rpcError||!data)throw rpcError||Error('Lagring ikkje stadfesta.')
+   const {data,error:rpcError}=recipient?
+    await supabase.rpc('save_battle_partner_offer',{p_workout:payload,p_recipient:recipient}):
+    await supabase.rpc('save_workout_with_pt_links',{p_workout:payload,p_assignment_id:assignmentId,p_program_session_id:programSessionId})
+   if(rpcError||!data){
+    // A rejected transaction saved neither the log nor the offer. A network
+    // failure may have committed both, so retry with the same recipient.
+    if(recipient&&['P0001','PGRST202','42883'].includes(rpcError?.code)){
+     setState(x=>({...x,submitted:null,recipient:null,share:false}))
+     throw Error('Fekk ikkje delt økta. Prøv på nytt eller lagre berre di eiga økt.')
+    }
+    throw rpcError||Error('Lagring ikkje stadfesta.')
+   }
    try{localStorage.removeItem(key)}catch{}
-   onSaved?.(data)
-  }catch(e){setError(e?.message||'Kunne ikkje lagra. Resultatet er sikra lokalt; prøv same lagring igjen.')}
+   onSaved?.(data,Boolean(recipient))
+  }catch(e){setError(e?.message||'Kunne ikkje lagra. Resultatet er sikra lokalt. Prøv same lagring igjen.')}
   finally{lock.current=false;setBusy(false)}
  }
  const disabled=busy||Boolean(state.submitted)
- const personalInput=m=><FloatingLabelInput key={m} label={'Mine '+unit+' · '+(m==='bike'?'Sykkel':'Roing')} disabled={disabled} type="number" min="0" step="1" inputMode="numeric" value={state.personal[m]} onChange={e=>setState(x=>({...x,personal:{...x.personal,[m]:e.target.value}}))}/>
  const scoreInput=(i,caption)=><FloatingLabelInput label={caption} type="number" inputMode="numeric" min="0" step="1" disabled={disabled} value={state.scores[i]} onChange={e=>setState(x=>({...x,scores:x.scores.map((v,j)=>i===j?e.target.value:v)}))}/>
- const nameInput=(slot,label)=><FloatingLabelInput label={label} maxLength={slot==='partner'?60:40} value={state.names[slot]} onChange={e=>{const value=e.target.value;setState(x=>({...x,names:{...x.names,[slot]:value}}))}}/>
+ const teamScores=<>
+  <div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{!duo&&scoreInput(3,'Lag 2 · Sykkel')}</div>
+  <div className="gg-cb-total" role="status">{total?<><strong>{total.totals.join(' – ')} {unit}</strong>{duo?'Totalt for laget':total.winner?'Lag '+total.winner+' vinn':'Uavgjort'}</>:<small>Før inn det laget fekk på kvar maskin. Skriv 0 for ei ubrukt maskin.</small>}</div>
+ </>
+ const nameInput=(slot,label)=><FloatingLabelInput label={label} maxLength={slot==='partner'?60:40} value={state.names[slot]} onChange={e=>{const value=e.target.value;setState(x=>({...x,names:{...x.names,[slot]:value},...(slot==='partner'&&{partnerId:'',share:false})}))}}/>
  const floor=<section className="gg-cb-floor">
   <h3>Golvrunde <span>· {plan.floor.reduce((sum,x)=>sum+x.reps,0)} reps</span></h3>
   <div className="gg-cb-floor-grid">{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div>
@@ -177,12 +200,12 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
      <section className="gg-cb-group" aria-label="Lag 1"><h3>Lag 1</h3>
       <label className="gg-cb-select"><span>Eg startar på</span><select value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv</option><option value="B">Sykkel</option></select></label>
       {nameInput('partner','Partnar · '+(state.slot==='A'?'Sykkel':'Golv'))}
-      {members.length>0&&<label className="gg-cb-select"><span>Medlemsliste</span><select value="" onChange={e=>{const m=members.find(m=>m.id===e.target.value);if(m)setState(x=>({...x,names:{...x.names,partner:m.display_name}}))}}><option value="">Vel medlem</option>{members.map(m=><option value={m.id} key={m.id}>{m.display_name}</option>)}</select></label>}
+      {members.length>0&&<label className="gg-cb-select"><span>Medlemsliste</span><select value={state.partnerId} onChange={e=>{const m=members.find(m=>m.id===e.target.value);setState(x=>({...x,partnerId:m?.id||'',share:false,names:{...x.names,partner:m?.display_name||''}}))}}><option value="">Vel medlem</option>{members.map(m=><option value={m.id} key={m.id}>{m.display_name}</option>)}</select></label>}
       {memberStatus==='unavailable'&&<small>Skriv inn namnet på partnaren.</small>}
      </section>
      {!duo&&<section className="gg-cb-group team-1" aria-label="Lag 2"><h3>Lag 2</h3>{nameInput('C','Gjest 1 · Golv')}{nameInput('D','Gjest 2 · Roing')}</section>}
     </div>
-    <small>Maks {unit} · {fmt(plan.cap_seconds)} tidsgrense<br/>Berre di eiga økt blir lagra.</small>
+    <small>Maks {unit} · {fmt(plan.cap_seconds)} tidsgrense<br/>{canShare?'Vel medlem for å kunne sende golvrundar til godkjenning etter økta.':'Styrkeøvingane blir lagra i din eigen logg.'}</small>
     <button type="button" className="primary-button" onClick={()=>control('prepare')}>Til timeren <ArrowRight size={20}/></button>
     <button type="button" className="secondary-button" onClick={()=>{try{localStorage.removeItem(key)}catch{}onCancel?.()}}>Tilbake</button>
   </div>}
@@ -275,17 +298,21 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     {panel==='finish'&&<><p>Gå til resultat og registrer det de har gjort så langt.</p>
      <button type="button" className="primary-button" onClick={()=>control('finish')}>Registrer resultat</button>
      <button type="button" className="secondary-button" onClick={()=>setPanel(null)}>Avbryt</button></>}
-    {panel==='scores'&&<><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{!duo&&scoreInput(3,'Lag 2 · Sykkel')}{personalInput('bike')}{personalInput('row')}</div>
+    {panel==='scores'&&<>{teamScores}
      <button type="button" className="primary-button" onClick={()=>setPanel(null)}>Ferdig</button></>}
     </div>
    </dialog>}
   </>}
-  {ended&&<div className="gg-cb-results"><h3>Resultat {unit} {state.retrospective?'· etterregistrering':'· '+fmt(elapsed)}</h3>
-   {state.retrospective?<>{sizePicker}<label className="gg-cb-select"><span>Mi plassering</span><select disabled={disabled} value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">A</option><option value="B">B</option></select></label><FloatingLabelInput label="Eigne fullførte golvrundar" disabled={disabled} type="number" inputMode="numeric" min="0" max={2*plan.floor_rounds_per_turn} value={state.ownRounds} onChange={e=>setField('ownRounds',e.target.value)}/></>:<p>Stadfesta golvrundar · {own}/{2*plan.floor_rounds_per_turn}</p>}
-   <div className="gg-cb-score-grid">{['bike','row'].map(personalInput)}</div>
-   <details open={!state.retrospective}><summary>Lagresultat (valfritt)</summary><div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{!duo&&scoreInput(3,'Lag 2 · Sykkel')}</div>{total&&<p className="gg-cb-status">{total.totals.join(' – ')} {unit}{duo?'':total.winner?' · '+'Lag '+total.winner+' vinn':' · Uavgjort'}</p>}</details>
-   <small>Berre dine eigne stadfesta golvrundar og maskinresultat blir lagra som personlege resultat. Ufullført golvrunde blir ikkje estimert. Gjestene får ingen treningslogg.</small>
-   {error&&<p role="alert" className="auth-error">{error}</p>}<button type="button" className="primary-button" disabled={busy} onClick={save}>{busy?'Lagrar …':state.submitted?'Prøv same lagring igjen':'Lagre økt'}</button>{!state.submitted&&<button type="button" className="secondary-button" onClick={()=>{setDiscard(true)}}>Forkast</button>}{discard&&<div className="gg-cb-discard" role="alert"><strong>Forkasta økta utan å lagra?</strong><button type="button" className="secondary-button" onClick={()=>setDiscard(false)}>Avbryt</button><button type="button" className="secondary-button" onClick={()=>{try{localStorage.removeItem(key)}catch{}onCancel?.()}}>Ja, forkast</button></div>}
+  {ended&&<div className="gg-cb-results"><h3>Lagresultat i {unit} {state.retrospective?'· etterregistrering':'· '+fmt(elapsed)}</h3>
+   {state.retrospective&&sizePicker}
+   {teamScores}
+   <section className="gg-cb-group">
+    <h3>Mi styrketrening</h3>
+    {state.retrospective?<><label className="gg-cb-select"><span>Eg starta på</span><select disabled={disabled} value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv</option><option value="B">Sykkel</option></select></label><FloatingLabelInput label="Eigne fullførte golvrundar" disabled={disabled} type="number" inputMode="numeric" min="0" max={2*plan.floor_rounds_per_turn} value={state.ownRounds} onChange={e=>setField('ownRounds',e.target.value)}/></>:<p>{own} av {2*plan.floor_rounds_per_turn} golvrundar · {own*plan.floor.reduce((n,x)=>n+x.reps,0)} reps</p>}
+    <small>Du får eitt sett per øving for kvar fullførte runde. {meters?'Meter':'CAL'} tel berre for laget.</small>
+   </section>
+   {shareReady&&<label className="gg-cb-check gg-cb-share"><input type="checkbox" disabled={disabled} checked={state.share} onChange={e=>setField('share',e.target.checked)}/><span>Send til {state.names.partner} for godkjenning<small>Lagresultatet og {partnerRounds} {partnerRounds===1?'golvrunde':'golvrundar'}. Partnaren stadfestar eigne sett.</small></span></label>}
+   {error&&<p role="alert" className="auth-error">{error}</p>}<button type="button" className="primary-button" disabled={busy} onClick={save}>{busy?'Lagrar …':state.submitted?'Prøv same lagring igjen':shareReady&&state.share?'Lagre og send':'Lagre økt'}</button>{!state.submitted&&<button type="button" className="secondary-button" onClick={()=>{setDiscard(true)}}>Forkast</button>}{discard&&<div className="gg-cb-discard" role="alert"><strong>Forkasta økta utan å lagra?</strong><button type="button" className="secondary-button" onClick={()=>setDiscard(false)}>Avbryt</button><button type="button" className="secondary-button" onClick={()=>{try{localStorage.removeItem(key)}catch{}onCancel?.()}}>Ja, forkast</button></div>}
   </div>}
  </section>
 }
