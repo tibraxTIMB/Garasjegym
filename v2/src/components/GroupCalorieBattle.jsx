@@ -161,7 +161,8 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
   <div className="gg-cb-floor-grid">{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div>
  </section>
  const titles={audio:'Lyd og signal',display:'Klokke og visning',timing:'Øktoppsett',reset:'Nullstill økta',music:'Musikkstudio',pulse:'Puls og intensitet',actions:'Betening under trening',settings:'Timerinnstillingar',wod:'Øvingar i WOD-en',finish:'Avslutta økta?',scores:'Registrer '+unit}
- const status=progress.teams.some(t=>t.waiting)?state.swapped?'Eitt lag ferdig · hald fram på erg':'Eitt lag klart · vent på felles maskinbyte':'Partnarbyte etter '+plan.floor_rounds_per_turn+' golvrundar'
+ const floorRounds=plan.floor_rounds_per_turn===1?'1 golvrunde':plan.floor_rounds_per_turn+' golvrundar'
+ const status=progress.teams.some(t=>t.waiting)?state.swapped?'Eitt lag ferdig · hald fram på erg':'Eitt lag klart · vent på felles maskinbyte':'Byt plass etter '+floorRounds
  const screen=ended?'done':!timer?'setup':left?'prepare':paused?'paused':awaitingSwap?'swap':live?'work':'ready'
  return <section ref={root} data-gg-battle={screen} className={timer?'gg-cb gg-live-timer gg-cb--focused':'gg-cb gg-cb-form'} style={{'--timer-accent':appearance.accent,'--gg-time-scale':Math.min(1.16,Math.max(.78,appearance.clockSize/112))}}>
   {timer?<TimerHeader formatLabel="For Time" originLabel="Gruppetime" stagePanel={panel} setStagePanel={setPanel}
@@ -248,7 +249,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     </>}
     {panel==='timing'&&<>
      <strong>{count} deltakarar · maks {unit}</strong>
-     <p>Tidsgrense {fmt(plan.cap_seconds)} · {plan.turns_per_team} turar per lag · {plan.floor_rounds_per_turn} golvrundar per tur</p>
+     <p>Tidsgrense {fmt(plan.cap_seconds)} · {plan.turns_per_team} turar per lag · {floorRounds} per tur</p>
      {ready?<button type="button" className="secondary-button" onClick={()=>control('back')}>Endra lagoppsett</button>:<p>Laga er låste så lenge økta er i gang.</p>}
     </>}
     {panel==='reset'&&<>
