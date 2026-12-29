@@ -81,6 +81,7 @@
 @media (max-width:420px){
  .gg-cb-roster{grid-template-columns:1fr}
  .gg-cb .gg-cb-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gg-cb-results .gg-cb-group>.gg-floating-label-field:only-of-type,
  .gg-cb-group h3,.gg-cb-group>p,.gg-cb-group .gg-cb-select:last-child,.gg-cb-group small{grid-column:1/-1}
 }
 @media (orientation:landscape),(min-width:900px){
