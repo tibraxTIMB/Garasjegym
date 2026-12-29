@@ -6,7 +6,17 @@ export function trainingActivity(logs=[],now=new Date()){
  const today=dayKey(now),start=monday(now),month=today.slice(0,7),seen=new Set()
  const rows=logs.filter(l=>{const date=l.workout_date;if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||date>today||l.id&&seen.has(l.id))return false;if(l.id)seen.add(l.id);return true})
  const activeWeeks=new Set(rows.filter(l=>l.workout_date.slice(0,4)===today.slice(0,4)).map(l=>monday(new Date(l.workout_date+'T12:00:00'))))
- return {month:rows.filter(l=>l.workout_date.startsWith(month+'-')).length,week:rows.filter(l=>l.workout_date>=start).length,year:rows.filter(l=>l.workout_date.slice(0,4)===today.slice(0,4)).length,activeWeeks:activeWeeks.size,possiblyLimited:logs.length>=200}
+ const weeks=new Map()
+ for(const row of rows){
+  const key=monday(new Date(row.workout_date+'T12:00:00'))
+  weeks.set(key,(weeks.get(key)||0)+1)
+ }
+ const recentWeeks=Array.from({length:6},(_,i)=>{
+  const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()-7*(5-i),12)
+  const start=monday(date)
+  return {start,count:weeks.get(start)||0}
+ })
+ return {totalWeeks:weeks.size,recentWeeks,month:rows.filter(l=>l.workout_date.startsWith(month+'-')).length,week:rows.filter(l=>l.workout_date>=start).length,year:rows.filter(l=>l.workout_date.slice(0,4)===today.slice(0,4)).length,activeWeeks:activeWeeks.size,possiblyLimited:logs.length>=200}
 }
 export function validWeeklyGoal(value){if(String(value??'').trim()==='')return null;const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=7?n:null}
 export function arenaBlockContext(snapshot){

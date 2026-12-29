@@ -1,3 +1,4 @@
+import {ownBattlePartner} from '../lib/workoutTeammates.js'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../lib/supabase.js'
 import {ArrowRight,CheckCircle2,ChevronLeft,Pause,Play,Undo2,Volume2,X} from 'lucide-react'
@@ -148,6 +149,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
    ...battleLog(plan,state,elapsed)
   }
   const recipient=state.submitted?state.recipient:shareReady&&state.share?state.partnerId:null
+  if(!state.submitted)Object.assign(payload.result_data,ownBattlePartner(state.names.partner,recipient))
   lock.current=true;setBusy(true)
   try{
    const frozen={...state,submitted:payload,recipient}
@@ -178,7 +180,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
   <div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{!duo&&scoreInput(3,'Lag 2 · Sykkel')}</div>
   <div className="gg-cb-total" role="status">{total?<><strong>{total.totals.join(' – ')} {unit}</strong>{duo?'Totalt for laget':total.winner?'Lag '+total.winner+' vinn':'Uavgjort'}</>:<small>Før inn det laget fekk på kvar maskin. Skriv 0 for ei ubrukt maskin.</small>}</div>
  </>
- const nameInput=(slot,label)=><FloatingLabelInput label={label} maxLength={slot==='partner'?60:40} value={state.names[slot]} onChange={e=>{const value=e.target.value;setState(x=>({...x,names:{...x.names,[slot]:value},...(slot==='partner'&&{partnerId:'',share:false})}))}}/>
+ const nameInput=(slot,label)=><FloatingLabelInput label={label} disabled={disabled} maxLength={slot==='partner'?80:40} value={state.names[slot]} onChange={e=>{const value=e.target.value;setState(x=>({...x,names:{...x.names,[slot]:value},...(slot==='partner'&&{partnerId:'',share:false})}))}}/>
  const floor=<section className="gg-cb-floor">
   <h3>Golvrunde <span>· {plan.floor.reduce((sum,x)=>sum+x.reps,0)} reps</span></h3>
   <div className="gg-cb-floor-grid">{plan.floor.map(x=><div key={x.exercise_id}><b>{x.reps}</b><span>{x.exercise_name}</span></div>)}</div>
@@ -311,6 +313,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     {state.retrospective?<><label className="gg-cb-select"><span>Eg starta på</span><select disabled={disabled} value={state.slot} onChange={e=>setField('slot',e.target.value)}><option value="A">Golv</option><option value="B">Sykkel</option></select></label><FloatingLabelInput label="Eigne fullførte golvrundar" disabled={disabled} type="number" inputMode="numeric" min="0" max={2*plan.floor_rounds_per_turn} value={state.ownRounds} onChange={e=>setField('ownRounds',e.target.value)}/></>:<p>{own} av {2*plan.floor_rounds_per_turn} golvrundar · {own*plan.floor.reduce((n,x)=>n+x.reps,0)} reps</p>}
     <small>Du får eitt sett per øving for kvar fullførte runde. {meters?'Meter':'CAL'} tel berre for laget.</small>
    </section>
+   {!(shareReady&&state.share)&&<div className="gg-cb-group">{nameInput('partner','På lag med (valfritt)')}<small>Namnet blir lagra i treningsloggen din.</small></div>}
    {shareReady&&<label className="gg-cb-check gg-cb-share"><input type="checkbox" disabled={disabled} checked={state.share} onChange={e=>setField('share',e.target.checked)}/><span>Send til {state.names.partner} for godkjenning<small>Lagresultatet og {partnerRounds} {partnerRounds===1?'golvrunde':'golvrundar'}. Partnaren stadfestar eigne sett.</small></span></label>}
    {error&&<p role="alert" className="auth-error">{error}</p>}<button type="button" className="primary-button" disabled={busy} onClick={save}>{busy?'Lagrar …':state.submitted?'Prøv same lagring igjen':shareReady&&state.share?'Lagre og send':'Lagre økt'}</button>{!state.submitted&&<button type="button" className="secondary-button" onClick={()=>{setDiscard(true)}}>Forkast</button>}{discard&&<div className="gg-cb-discard" role="alert"><strong>Forkasta økta utan å lagra?</strong><button type="button" className="secondary-button" onClick={()=>setDiscard(false)}>Avbryt</button><button type="button" className="secondary-button" onClick={()=>{try{localStorage.removeItem(key)}catch{}onCancel?.()}}>Ja, forkast</button></div>}
   </div>}

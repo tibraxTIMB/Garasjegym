@@ -1,0 +1,9 @@
+html .app-shell .gg-formwerk-results .history-log-main .gg-workout-teammate,
+html .calendar-event-row .gg-workout-teammate,
+html .workout-detail-intro .gg-workout-teammate {
+ display:flex; align-items:center; gap:6px; min-width:0; margin:2px 0;
+ font-size:13px; line-height:1.35; color:#99e2d2; overflow-wrap:anywhere;
+}
+html .workout-detail-intro .gg-workout-teammate {font-size:15px;margin:8px 0 0}
+.gg-workout-teammate svg {flex:none}
+html .gg-workout-teammate b {font-size:inherit; font-weight:700; color:inherit}

@@ -560,3 +560,12 @@ html .gg-formwerk-home .gg-edel-front .gg-visible-history .gg-dash-card[data-met
 @media(min-width:740px){
  html .gg-formwerk-home .gg-edel-front .gg-extra .gg-home-shortcuts{grid-template-columns:repeat(auto-fit,minmax(154px,1fr))}
 }
+
+html .gg-formwerk-home .gg-edel-front .gg-home-identity .gg-home-total {
+ display:flex; align-items:center; justify-self:start; gap:5px; min-width:0; min-height:38px;
+ width:auto; max-width:100%; margin:0; padding:4px 7px; border:1px solid #e8b16755;
+ border-radius:10px; background:#f6b95812; color:#ffca79; font-size:clamp(12px,3.4vw,15px);
+ text-align:left; font-weight:700; line-height:1.25; overflow-wrap:anywhere;
+}
+.gg-home-total svg {flex:none}
+.gg-home-total:active {filter:brightness(1.25)}

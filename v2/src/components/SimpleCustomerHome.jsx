@@ -192,7 +192,13 @@ export default function SimpleCustomerHome({simpleCustomer=false,displayName='',
  const draftsFirst=!libraryHere&&onDrafts
  const layout=(workouts,dashboard)=> <div className="gg-home-zones gg-start gg-edel-front" data-simple={simpleCustomer?"yes":"no"}>
    {showIdentity&&<header className="gg-home-identity" aria-label="Heim">
-    <div className="gg-home-identity-name"><h1>{name}</h1>{!dailyCard&&<time>{dateLabel}</time>}</div>
+    <div className="gg-home-identity-name">
+     <h1>{name}</h1>
+     {!dailyCard&&<time>{dateLabel}</time>}
+     {rank&&onOpenLog&&rankData.count>0&&<button className="gg-home-total" type="button" onClick={onOpenLog}>
+      <Trophy size={15} aria-hidden="true"/>{sessionCount(rankData.count)} i loggen<ChevronRight size={15} aria-hidden="true"/>
+     </button>}
+    </div>
     {rank?.title&&<div className="gg-rank-insignia-card" role="img" data-gold={rank.gold}
      title={rank.title+' · '+sessionCount(rankData.count)}
      aria-label={'Rang '+rank.title+' · nivå '+rank.level+' · '+rank.stars+' av 3 stjerner'}
