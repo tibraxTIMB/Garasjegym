@@ -69,6 +69,22 @@ test('For Time ignores time-cap results and chooses fastest completed time',()=>
  assert.equal(deriveBenchmarkRecords(logs,['wod-1'])[0].logId,3)
 })
 
+test('Calorie Battle keeps individual floor PRs but never ranks the team clock or legacy machine scores',()=>{
+ const base={source_wod_id:'battle',format:'For Time',title:'Calorie Battle',workout_date:'2026-12-29'}
+ const solo={...base,id:'solo',score_time_seconds:900,result_data:{}}
+ for(const [name,unit,value] of [['Row','cal',120],['BikeErg','m',2000]]){
+  const floor={exercise_name:'Burpee',sets:[{reps:4},{reps:4}]}
+  const erg={exercise_name:name,row_unit:unit,row_value:value,sets:[{reps:null}]}
+  const battle={...base,id:'team',score_time_seconds:600,
+   result_data:{group_calorie_battle:{version:1,unit,own_floor_rounds:2,team_totals:[value]},exercise_results:[floor,erg]},
+   workout_exercises:[floor,erg].map(row=>({exercise_name:row.exercise_name,workout_sets:row.sets}))}
+  assert.deepEqual(deriveBenchmarkRecords([battle,solo],['battle']),deriveBenchmarkRecords([solo],['battle']))
+  const groups=deriveExerciseRecords([battle])
+  assert.deepEqual(groups.map(g=>g.name),['Burpee'])
+  assert.equal(groups[0].records.find(r=>r.key==='total_reps').value,8)
+ }
+})
+
 test('exact repetition bests exclude partner data and do not estimate missing single',()=>{const logs=[workout(1,'Back Squat',[{reps:3,load_kg:90},{reps:5,load_kg:80}]),workout(2,'Back Squat',[{reps:1,load_kg:120}],{result_data:{wod_engine:{participation:'partner'}}})];const records=deriveExerciseRecords(logs)[0].records;assert.equal(records.find(r=>r.key==='best_3rep').value,90);assert.equal(records.find(r=>r.key==='best_5rep').value,80);assert.equal(records.some(r=>r.key==='best_1rep'),false)})
 
 

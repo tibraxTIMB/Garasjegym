@@ -1,0 +1,95 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {battleHistory,battleFloorRows} from '../src/lib/battleHistory.js'
+import {wodHistoryResults,optionalNumber} from '../src/lib/workoutDetail.js'
+import {mergeSavedExerciseCorrections} from '../src/lib/workoutCorrections.js'
+import {result} from '../src/lib/ptLogHistory.js'
+import {ptResultSummary} from '../src/lib/ptWodReview.js'
+import {readableMemberTables} from '../src/lib/memberWorkoutSummary.js'
+
+const legacy={version:1,participant_count:2,own_slot:'A',own_floor_rounds:4,unit:'cal',team_totals:[309],
+ team_machine_calories:[167,142],own_calories:{row:0,bike:0}}
+const log={id:'log',format:'For Time',score_calories:0,score_time_seconds:1736,result_data:{group_calorie_battle:legacy,calories:0}}
+const component=name=>readFileSync(new URL('../src/components/'+name+'.jsx',import.meta.url),'utf8')
+const page=component('MyPage')
+const scoreLine=Function('battleHistory',page.slice(page.indexOf('function logScoreLine('),page.indexOf('function LogMetrics('))+'\nreturn logScoreLine')(battleHistory)
+
+test('v1 team score replaces zero or stale personal calories in history',()=>{
+ const battle=battleHistory(legacy)
+ assert.equal(battle.line,'Lag · 309 CAL')
+ assert.deepEqual(battle.stats,[{label:'Lagresultat',value:'309 CAL'},{label:'Eigne golvrundar',value:4}])
+ for(const score_calories of [0,151,null]){
+  const saved={...log,score_calories}
+  assert.equal(scoreLine(saved),'Lag · 309 CAL · 28:56')
+  assert.deepEqual(wodHistoryResults(saved),[{id:'battle',label:'Lagresultat',result:'309 CAL · 28:56'}])
+  assert.equal(result({score_calories,battle:legacy}),'Lag · 309 CAL')
+  assert.deepEqual(ptResultSummary(saved).slice(0,2),battle.stats)
+  assert.equal(readableMemberTables([], [saved],[],[])[0][1][1][7],'Lag · 309 CAL · 28:56')
+ }
+})
+
+test('two teams show own team first and retain the opposing score in details',()=>{
+ const meters={version:2,unit:'m',participant_count:4,team_totals:[4820,4740],own_slot:'D',own_floor_rounds:3}
+ const saved={...log,score_distance:1060,result_data:{group_calorie_battle:meters}}
+ assert.equal(scoreLine(saved),'Lag 2 · 4740 m · 28:56')
+ assert.deepEqual(battleHistory(meters).stats,[{label:'Lag 2',value:'4740 m'},{label:'Lag 1',value:'4820 m'},{label:'Eigne golvrundar',value:3}])
+ assert.equal(battleHistory({...meters,team_index:0}).line,'Lag 1 · 4820 m')
+ assert.equal(battleHistory({...meters,own_slot:'A',team_index:1}).line,'Lag 2 · 4740 m')
+ assert.ok(!ptResultSummary(saved).some(s=>s.label==='Distanse'))
+ assert.equal(wodHistoryResults(saved)[0].result,'4740 m · 28:56')
+})
+
+test('missing totals remain missing while measured zero and ordinary workouts are preserved',()=>{
+ assert.equal(battleHistory({...legacy,team_totals:null,own_calories:{row:20,bike:45}}).line,'Lag · Ikkje registrert')
+ assert.equal(battleHistory({...legacy,team_totals:[0]}).line,'Lag · 0 CAL')
+ assert.equal(scoreLine({...log,result_data:{}}),'For Time · 28:56 · 0 cal')
+ assert.equal(battleHistory(null),null)
+})
+
+test('old empty erg placeholders are hidden, real sets remain',()=>{
+ const floor={exercise_name:'Push-up',workout_sets:[{reps:8}]}
+ const row={exercise_name:'Row',workout_sets:[{reps:6,load_kg:30}]}
+ assert.deepEqual(battleFloorRows([floor,{exercise_name:'Bike erg',workout_sets:[{reps:null}]},{exercise_name:'Row'},row]),[floor,row])
+})
+
+test('editing an individual set preserves the team payload and omits all personal erg fields',async()=>{
+ const src=component('WorkoutDetail'),start=src.indexOf(' async function save(event){'),ending='  }finally{setSaving(false)}'
+ const handler=src.slice(start,src.indexOf(ending,start)+ending.length)+'\n }\nreturn save'
+ const ex={id:'ex',sort_order:1,exercise_name:'Push-up',workout_sets:[{id:'set',set_number:1,reps:8}]}
+ const data={...log.result_data,exercise_results:[{exercise_name:'Push-up',sets:[{reps:8}]}]}
+ const workout={...log,result_data:data},writes={},errors=[]
+ const supabase={from(table){return {update(patch){writes[table]=patch;return {
+  eq(){return this},select(){return this},async maybeSingle(){return {data:{id:'set'}}},async single(){return {data:{id:log.id,...patch}}}
+ }}}}}
+ const ctx={removal:null,saving:false,setError:x=>{if(x)errors.push(x)},setNotice:()=>{},setSaving:()=>{},isSynchron:false,isSamspel:false,
+  editMode:'correction',afterEntry:false,form:{title:'Battle',workout_date:'2026-12-28',note:'',system:[],score_unit:'m',score_calories:'30',score_distance:'60'},
+  optionalNumber,exercises:[ex],setDrafts:{set:{reps:'7'}},initialSetValues:x=>x,mergeSavedExerciseCorrections,addedSets:{},variantDraft:{},confirmedParts:{},
+  workout,data,memberId:'member',supabase,setEditing:()=>{},setEditMode:()=>{},onSaved:()=>{}}
+ const save=Function(...Object.keys(ctx),handler)(...Object.values(ctx))
+ await save({preventDefault(){}})
+ assert.deepEqual(errors,[])
+ assert.equal(writes.workout_sets.reps,7)
+ assert.equal(writes.workout_logs.result_data.exercise_results[0].sets[0].reps,7)
+ assert.deepEqual(writes.workout_logs.result_data.group_calorie_battle,legacy)
+ for(const k of ['score_calories','score_distance','score_unit'])assert.ok(!Object.hasOwn(writes.workout_logs,k))
+})
+
+test('member history lists only the athlete’s strength sets under the team score',()=>{
+ const rows=[{id:'floor',workout_log_id:'log',exercise_name:'Push-up'},{id:'erg',workout_log_id:'log',exercise_name:'Bike erg'}]
+ const sets=[{workout_exercise_id:'floor',reps:8},{workout_exercise_id:'erg',reps:null}]
+ const saved={...log,result_data:{...log.result_data,exercise_results:[{exercise_name:'Push-up',sets:[{reps:8}]},{exercise_name:'Bike erg',calories:0}]}}
+ const [overview,details]=readableMemberTables([], [saved],rows,sets)
+ assert.equal(overview[1][1][7],'Lag · 309 CAL · 28:56')
+ assert.equal(details[1].length,2)
+ assert.equal(details[1][1][5],'Push-up')
+ assert.equal(details[1][1][9],8)
+ assert.equal(details[1][1][14],null)
+})
+
+test('v2 shows the shared elapsed time without scoring an individual For Time result',()=>{
+ const saved={...log,score_time_seconds:null,score_calories:null,result_data:{elapsed_seconds:1736,group_calorie_battle:{version:2,team_totals:[309],own_floor_rounds:4,unit:'cal'}}}
+ assert.equal(scoreLine(saved),'Lag · 309 CAL · 28:56')
+ assert.equal(wodHistoryResults(saved)[0].result,'309 CAL · 28:56')
+ assert.equal(readableMemberTables([], [saved],[],[])[0][1][1][7],'Lag · 309 CAL · 28:56')
+})

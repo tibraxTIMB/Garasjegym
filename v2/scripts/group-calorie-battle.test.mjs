@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,battleTotals,battleExercises,battlePlan,calValue,battleParticipantName} from '../src/lib/groupCalorieBattle.js'
+import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,battleTotals,battleExercises,battleLog,battlePlan,calValue,battleParticipantName} from '../src/lib/groupCalorieBattle.js'
 const plan={version:1,mode:'partner_rep_triggered',participant_count:4,floor_turns_per_person:2,turns_per_team:4,cap_seconds:2700,floor_rounds_per_turn:2,teams:[{slots:['A','B'],machines:['bike','row']},{slots:['C','D'],machines:['row','bike']}],floor:[{exercise_id:'f',exercise_name:'Burpee',reps:4}],erg:[{exercise_id:'b',exercise_name:'Bike erg'},{exercise_id:'r',exercise_name:'Row'}]}
 const events=a=>a.map((team,i)=>({team,seconds:i+1}))
 test('asynchronous teams cannot enter the occupied machine',()=>{
@@ -21,15 +21,15 @@ test('four rounds per person, including either team finishing first',()=>{
 test('partial session only records own actual complete rounds',()=>{
  const seq=events([0,0,1,0])
  assert.equal(personalFloorRounds(plan,seq,'A'),2);assert.equal(personalFloorRounds(plan,seq,'B'),1)
- assert.equal(battleExercises(plan,1,{bike:'9',row:''})[0].sets.length,1)
- assert.equal(battleExercises(plan,0,{bike:'0',row:''}).length,1)
+ assert.equal(battleExercises(plan,1)[0].sets.length,1)
+ assert.equal(battleExercises(plan,0).length,0)
 })
 test('guest and team calories are separate from personal records',()=>{
- assert.deepEqual(battleExercises(plan,4,{bike:'12',row:'8'}).filter(x=>x.row_unit==='cal').map(x=>x.calories),[12,8])
+ assert.deepEqual(battleExercises(plan,4).map(x=>x.exercise_id),['f'])
  assert.equal(battleTotals(['10','20','15','16']).winner,2)
  assert.equal(battleTotals(['10','20','15','15']).winner,null)
  assert.equal(battleTotals(['10','','15','15']),null)
- for(const v of ['','-1','1.5','NaN'])assert.equal(calValue(v),null)
+ for(const v of ['','  ','-1','1.5','NaN',null,[],true,'1e2',100001])assert.equal(calValue(v),null)
 })
 test('valid plan only, no reinterpretation of ordinary timer',()=>{
  assert.equal(battlePlan({}),null)
@@ -69,12 +69,19 @@ test('distance battle records actual metres separately from CAL',()=>{
  const erg=plan.erg.map(x=>({...x,erg_max:'m'}))
  assert.equal(battlePlan({group_calorie_battle:plan,items:[...plan.floor,...erg]}),null)
  const checked=battlePlan({group_calorie_battle:p,items:[...plan.floor,...erg]})
- const [row]=battleExercises(checked,0,{row:442,bike:''})
- assert.equal(row.meters,442)
- assert.equal(row.calories,undefined)
+ const log=battleLog(checked,{slot:'B',events:events([0,0,1]),scores:['442','315','119','234']},60)
+ const result=log.result_data.group_calorie_battle
+ assert.equal(log.score_distance,undefined)
+ assert.equal(log.result_data.distance,undefined)
+ assert.equal(result.own_meters,undefined)
+ assert.deepEqual(result.team_machine_meters,[442,315,119,234])
+ assert.deepEqual(result.team_totals,[757,353])
+ assert.equal(result.winner,1)
+ assert.equal(result.own_floor_rounds,0)
+ assert.deepEqual(log.exercises,[])
 })
 
-const roster={start:null,end:null,slot:'B',names:{partner:'Ada'},events:[],personal:{bike:'',row:''},scores:['','','','']}
+const roster={start:null,end:null,slot:'B',names:{partner:'Ada'},events:[],scores:['','','','']}
 const change=(state,action,now)=>changeBattleClock(state,action,now,60)
 test('roster is separate from timer and cancelling countdown restores the ready screen',()=>{
  assert.equal(change(roster,'start',100),roster)
@@ -100,9 +107,40 @@ test('reload during pause excludes paused wall time from results and time cap',(
  assert.equal(change(resumed,'pause',136050).end,60)
 })
 test('reset retains roster, clears results and never reopens a finished session',()=>{
- const oldDraft={...roster,start:2000,events:[{team:0,seconds:3}],personal:{bike:'12',row:'6'},swapped:true}
+ const oldDraft={...roster,start:2000,events:[{team:0,seconds:3}],swapped:true}
  assert.equal(battleClock(oldDraft,60,11000).elapsed,9)
  assert.deepEqual(change(oldDraft,'reset',11000),{...roster,prepared:true,pausedAt:null,swapped:false})
  const finished=change(oldDraft,'finish',11000)
  assert.equal(change(finished,'reset',11500),finished)
+})
+
+test('one team total with only the signed-in athlete’s completed sets',()=>{
+ const p={...plan,unit:'cal',participant_count:2,floor:[4,6,8,10,12,14].map((reps,i)=>({exercise_name:'Test '+i,exercise_id:'f'+i,reps}))}
+ const state={...roster,slot:'A',scores:['167','142','999',''],events:events(Array(8).fill(0)),personal:{bike:0,row:0}}
+ const log=battleLog(p,state,1736)
+ const result=log.result_data.group_calorie_battle
+ assert.equal(log.result_data.elapsed_seconds,1736)
+ assert.equal(log.result_data.completed,true)
+ assert.deepEqual(result.floor_counts,[8])
+ assert.deepEqual(result.team_machine_calories,[167,142])
+ assert.deepEqual(result.team_totals,[309])
+ assert.equal(result.own_floor_rounds,4)
+ assert.equal(log.exercises.length,6)
+ assert.equal(log.exercises.flatMap(x=>x.sets).reduce((sum,x)=>sum+x.reps,0),216)
+ assert.ok(log.exercises.every(x=>x.sets.length===4))
+ for(const key of ['score_calories','score_distance','score_unit','score_time_seconds','"calories"','own_calories','own_meters','Ada'])assert.ok(!JSON.stringify(log).includes(key))
+ assert.equal(battleLog(p,{...state,scores:['167','']},10),null)
+ const partial=battleLog(p,{...state,events:events([0,0,0]),slot:'B',scores:['51','0']},95)
+ assert.equal(partial.result_data.completed,false)
+ assert.deepEqual(partial.result_data.group_calorie_battle.team_totals,[51])
+ assert.equal(partial.exercises[0].sets.length,1)
+})
+test('retrospective entry requires team scores and a real personal round count',()=>{
+ const state={...roster,retrospective:true,scores:['0','0','4','8'],ownRounds:'2'}
+ for(const ownRounds of ['','-1','5','2.1'])assert.equal(battleLog(plan,{...state,ownRounds},0),null)
+ const log=battleLog(plan,state,0)
+ assert.equal(log.result_data.elapsed_seconds,null)
+ assert.deepEqual(log.result_data.group_calorie_battle.team_totals,[0,12])
+ assert.equal(log.exercises[0].sets.length,2)
+ assert.equal(log.result_data.group_calorie_battle.floor_counts,undefined)
 })

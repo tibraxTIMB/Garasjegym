@@ -1,3 +1,4 @@
+import {battleHistory,battleFloorRows} from '../lib/battleHistory.js'
 import FloatingLabelInput from './FloatingLabelInput.jsx'
 import TrainingDistribution from './TrainingDistribution.jsx'
 import SkillProgress from './SkillProgress.jsx'
@@ -21,7 +22,7 @@ const historyMonthLabel=date=>date.toLocaleDateString('nn-NO',{month:'long',year
 const historyPrettyDate=value=>value?new Date(value+'T12:00:00').toLocaleDateString('nn-NO',{day:'numeric',month:'long',year:'numeric'}):'Dato ikkje sett'
 function HistoryLogSummary({log}){
  const exercises=Array.isArray(log.workout_exercises)?log.workout_exercises:[]
- const names=exercises.map(e=>e.exercise_name).filter(Boolean)
+ const names=(log.result_data?.group_calorie_battle?battleFloorRows(exercises):exercises).map(e=>e.exercise_name).filter(Boolean)
  const completion=workoutCompletionLabel(log.result_data||{})
  return <span className="gg-history-compact-summary">
  {completion&&<small>{completion}</small>}
@@ -33,12 +34,14 @@ function HistoryLogSummary({log}){
 
 function logScoreLine(log){
  const composite=log.format==='Samansett økt',hasRound=log.score_rounds!=null||log.score_reps!=null,team=log.result_data?.team_score===true||log.result_data?.score_scope==='team'
- const parts=[log.format||'Trening']
- if(hasRound&&(!composite||Number(log.score_rounds)>0||Number(log.score_reps)>0))parts.push((team?'Lag: ':'')+(log.score_rounds??0)+' rundar'+(Number(log.score_reps)>0?' + '+log.score_reps+' reps':''))
- if(log.score_time_seconds!=null){const sec=Math.max(0,Math.round(log.score_time_seconds));parts.push(Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))}
+ const battle=battleHistory(log.result_data?.group_calorie_battle)
+ const parts=[battle?.line||log.format||'Trening']
+ if(!battle&&hasRound&&(!composite||Number(log.score_rounds)>0||Number(log.score_reps)>0))parts.push((team?'Lag: ':'')+(log.score_rounds??0)+' rundar'+(Number(log.score_reps)>0?' + '+log.score_reps+' reps':''))
+ const time=battle?log.result_data.elapsed_seconds??log.score_time_seconds:log.score_time_seconds
+ if(time!=null){const sec=Math.max(0,Math.round(time));parts.push(Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))}
  if(log.score_load_kg!=null)parts.push(log.score_load_kg+' kg')
- if(log.score_calories!=null)parts.push(log.score_calories+' cal')
- if(log.score_distance!=null)parts.push(log.score_distance+' '+(log.score_unit||'m'))
+ if(!battle&&log.score_calories!=null)parts.push(log.score_calories+' cal')
+ if(!battle&&log.score_distance!=null)parts.push(log.score_distance+' '+(log.score_unit||'m'))
  return parts.join(' · ')
 }
 function LogMetrics({log}){
@@ -152,7 +155,7 @@ export default function MyPage({onMemberPractice,profile,email,watchAddon=false,
   }catch(deleteError){setError('Økta blei ikkje sletta: '+(deleteError?.message||'Ukjend feil'))}
   finally{setDeleting('')}
  }
- const historyEvents=useMemo(()=>{const completed=logs.map(log=>({id:'log-'+log.id,type:'completed',title:log.title||'Treningsøkt',date:historyDateKey(log.workout_date),time:log.created_at?new Date(log.created_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):'',detail:(log.format||'Trening')+(log.score_rounds!=null?' · '+log.score_rounds+' rundar':'')+(log.score_reps!=null?' + '+log.score_reps+' reps':'')+(log.score_time_seconds!=null?' · '+Math.floor(log.score_time_seconds/60)+':'+String(Math.round(log.score_time_seconds%60)).padStart(2,'0'):'')+(log.score_load_kg!=null?' · '+log.score_load_kg+' kg':'')+(log.score_calories!=null?' · '+log.score_calories+' cal':'')+(log.score_distance!=null?' · '+log.score_distance+' '+(log.score_unit||'m'):''),log}));const classes=bookings.map(item=>({id:'class-'+item.id,type:'planned',title:item.classes.title||'Gruppetime',date:historyDateKey(item.classes.starts_at),time:new Date(item.classes.starts_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}),detail:(item.classes.cancelled_at?'Avlyst'+(item.classes.cancellation_note?' · '+item.classes.cancellation_note:''):item.status==='waitlist'?'Venteliste':'Gruppetime')+(item.classes.duration_minutes?' · '+item.classes.duration_minutes+' min':''),raw:item}));const assigned=assignments.filter(item=>item.due_date&&item.status!=='completed').map(item=>({id:'assignment-'+item.id,type:'planned',title:item.wods.name||'Tildelt WOD',date:historyDateKey(item.due_date),time:'',detail:(item.wods.format||'WOD')+(item.wods.duration_minutes?' · '+item.wods.duration_minutes+' min':''),raw:item}));return [...completed,...classes,...assigned].filter(event=>event.date).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))},[logs,bookings,assignments])
+ const historyEvents=useMemo(()=>{const completed=logs.map(log=>({id:'log-'+log.id,type:'completed',title:log.title||'Treningsøkt',date:historyDateKey(log.workout_date),time:log.created_at?new Date(log.created_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}):'',detail:log.result_data?.group_calorie_battle?logScoreLine(log):(log.format||'Trening')+(log.score_rounds!=null?' · '+log.score_rounds+' rundar':'')+(log.score_reps!=null?' + '+log.score_reps+' reps':'')+(log.score_time_seconds!=null?' · '+Math.floor(log.score_time_seconds/60)+':'+String(Math.round(log.score_time_seconds%60)).padStart(2,'0'):'')+(log.score_load_kg!=null?' · '+log.score_load_kg+' kg':'')+(log.score_calories!=null?' · '+log.score_calories+' cal':'')+(log.score_distance!=null?' · '+log.score_distance+' '+(log.score_unit||'m'):''),log}));const classes=bookings.map(item=>({id:'class-'+item.id,type:'planned',title:item.classes.title||'Gruppetime',date:historyDateKey(item.classes.starts_at),time:new Date(item.classes.starts_at).toLocaleTimeString('nn-NO',{hour:'2-digit',minute:'2-digit'}),detail:(item.classes.cancelled_at?'Avlyst'+(item.classes.cancellation_note?' · '+item.classes.cancellation_note:''):item.status==='waitlist'?'Venteliste':'Gruppetime')+(item.classes.duration_minutes?' · '+item.classes.duration_minutes+' min':''),raw:item}));const assigned=assignments.filter(item=>item.due_date&&item.status!=='completed').map(item=>({id:'assignment-'+item.id,type:'planned',title:item.wods.name||'Tildelt WOD',date:historyDateKey(item.due_date),time:'',detail:(item.wods.format||'WOD')+(item.wods.duration_minutes?' · '+item.wods.duration_minutes+' min':''),raw:item}));return [...completed,...classes,...assigned].filter(event=>event.date).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))},[logs,bookings,assignments])
  const daysInHistoryMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0).getDate(),historyOffset=(new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1).getDay()+6)%7
  const calendarCells=[...Array(historyOffset).fill(null),...Array.from({length:daysInHistoryMonth},(_,i)=>i+1)];while(calendarCells.length%7)calendarCells.push(null)
  const historyEventsByDay=historyEvents.reduce((acc,event)=>{(acc[event.date] ||= []).push(event);return acc},{})
