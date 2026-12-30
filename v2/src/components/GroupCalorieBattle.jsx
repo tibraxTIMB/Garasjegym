@@ -231,14 +231,14 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
      </section>
      {!duo&&<section className="gg-cb-group team-1" aria-label="Lag 2"><h3>Lag 2</h3>{nameInput('C','Gjest 1 · Golv')}{nameInput('D','Gjest 2 · Roing')}</section>}
     </div>
-    {!meters&&state.balance&&<details className="gg-cb-balance-settings"><summary>Poengmodell · {balanceConfig?battleTime(balanceConfig.reference_seconds):'–'} = 0 p</summary>
-     <p>Raske, godkjende golvrundar gir bonus. Langsame rundar og ufullført arbeid gir trekk. Ventetid trekkjer berre venta maskinkaloriar, slik at bonusen for effektivt golvarbeid blir ståande. Same innstillingar for alle lag.</p>
+    {!meters&&state.balance&&<details className="gg-cb-balance-settings"><summary>Poengmodell · {balanceConfig?battleTime(balanceConfig.reference_seconds*plan.floor_rounds_per_turn):'–'} per golvtur = 0 p</summary>
+     <p>Rundetid blir registrert for kvar runde. Raske, godkjende golvturar gir bonus. Langsame eller ufullførte turar gir trekk. Ventetid trekkjer berre venta maskinkaloriar, slik at bonusen for effektivt golvarbeid blir ståande. Same innstillingar for alle lag.</p>
      <div className="gg-cb-score-grid">
-      <label className="gg-cb-select"><span>Referansetid per golvrunde</span><select value={state.balance.reference_seconds} onChange={e=>setBalance('reference_seconds',Number(e.target.value))}>{Array.from({length:119},(_,i)=>30+i*15).map(t=><option key={t} value={t}>{battleTime(t)}</option>)}</select></label>
+      <label className="gg-cb-select"><span>Referansetid per runde</span><select value={state.balance.reference_seconds} onChange={e=>setBalance('reference_seconds',Number(e.target.value))}>{Array.from({length:119},(_,i)=>30+i*15).map(t=><option key={t} value={t}>{battleTime(t)}</option>)}</select></label>
       <label className="gg-cb-select"><span>Sykkel · CAL/min</span><input type="number" min="1" max="60" value={state.balance.bike_cal_per_min} onChange={e=>setBalance('bike_cal_per_min',e.target.value)}/></label>
       <label className="gg-cb-select"><span>Roing · CAL/min</span><input type="number" min="1" max="60" value={state.balance.row_cal_per_min} onChange={e=>setBalance('row_cal_per_min',e.target.value)}/></label>
       <label className="gg-cb-select"><span>Korreksjonsfaktor</span><select value={state.balance.correction_percent} onChange={e=>setBalance('correction_percent',Number(e.target.value))}>{[100,110,125,150,175,200].map(n=><option key={n} value={n}>×{n/100}</option>)}</select></label>
-     </div><small>Standardverdiane er førebelse. Juster etter faktiske CAL/min på dykkar maskiner. Stopp begge maskinene ved pause og felles byte.</small>
+     </div><small>Standard: 3:00 per runde, 13/10 CAL/min og ×1,25. Juster etter faktiske maskintal. Stopp begge maskinene ved pause og felles byte.</small>
     </details>}
     <small>Maks {unit} · {fmt(plan.cap_seconds)} tidsgrense<br/>{canShare?'Vel medlem for å kunne sende golvrundar til godkjenning etter økta.':'Styrkeøvingane blir lagra i din eigen logg.'}</small>
     <button type="button" className="primary-button" disabled={!meters&&state.balance&&!balanceConfig} onClick={()=>control('prepare')}>Til timeren <ArrowRight size={20}/></button>
@@ -276,13 +276,14 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
         </div>
         {balanced?<div className="gg-cb-lapstrip">
          <span>{t.waiting?'Ventetid':'Rundetid'} <b>{battleTime(t.waiting?Math.max(0,elapsed-(t.roundEndSeconds.at(-1)??elapsed)):balanced.teams[i].current?.seconds??0)}</b></span>
-         <span>Sist <span><b>{balanced.teams[i].rounds.length?battleTime(balanced.teams[i].rounds.at(-1).seconds):'–'}</b>{balanced.teams[i].rounds.length>0&&<b data-sign={Math.sign(balanced.teams[i].rounds.at(-1).points)}> {signedBattlePoints(balanced.teams[i].rounds.at(-1).points)} p</b>}</span></span>
-         <span>Golv <b data-sign={Math.sign(balanced.teams[i].roundPoints)}>{signedBattlePoints(balanced.teams[i].roundPoints)} p</b></span>
+         <span>{t.waiting?'Siste tur':'Golvtur'} <b>{t.waiting?(balanced.teams[i].turns.length?battleTime(balanced.teams[i].turns.at(-1).seconds):'–'):battleTime(balanced.teams[i].current?.turnSeconds??0)}</b></span>
+         <span>Siste runde <b>{balanced.teams[i].rounds.length?battleTime(balanced.teams[i].rounds.at(-1).seconds):'–'}</b></span>
+         <span>Golvpoeng <b data-sign={Math.sign(balanced.teams[i].turnPoints)}>{signedBattlePoints(balanced.teams[i].turnPoints)} p</b></span>
         </div>:t.splitSeconds.length>0&&<small className="gg-cb-splits">Siste byte <time>{fmt(t.splitSeconds.at(-1))}</time></small>}
        </>}
       </article>)}</div>
       {floor}
-      <p className="gg-cb-status">{status}{balanceConfig&&' · '+battleTime(balanceConfig.reference_seconds)+' = 0 p'}</p>
+      <p className="gg-cb-status">{status}{balanceConfig&&' · '+battleTime(balanceConfig.reference_seconds*plan.floor_rounds_per_turn)+' per tur = 0 p'}</p>
      </div>)}
    </div>
    <footer className="gg-live-timer__footer">

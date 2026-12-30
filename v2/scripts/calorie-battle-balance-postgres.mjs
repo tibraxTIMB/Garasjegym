@@ -56,7 +56,7 @@ try{
  const send=async(user,log,to,kind='send')=>{await actor(user);return scalar('select gg_partner_private.'+kind+'($1,$2)',[log,to])}
  const decide=async(user,offer,yes,battle=false)=>{await actor(user);return scalar('select public.partner_log_decide($1,$2,$3)',[offer,yes,{status:'completed',rounds:4,note:'Personal',...(battle&&{confirm_floor:true})}])}
 
- const balance={version:1,reference_seconds:330,bike_cal_per_min:15,row_cal_per_min:12,correction_percent:125,
+ const balance={version:2,reference_seconds:180,bike_cal_per_min:13,row_cal_per_min:10,correction_percent:125,
   rounds_per_phase:4,elapsed_seconds:1200,swap_seconds:650,round_end_seconds:[[150,300,450,600,750,900,1050,1200]]}
  const valid=await create(h,wBattle,2,balance)
  const offer=await send(h,valid,p,'send_battle')

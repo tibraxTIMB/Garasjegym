@@ -15,7 +15,7 @@ begin
     if jsonb_typeof(b->k) is distinct from 'number' or (b->>k) !~ '^[0-9]{1,4}$' then
       raise exception 'Ugyldig kalibrering'; end if;
   end loop;
-  if ((b->>'version')::int=1 and (b->>'reference_seconds')::int between 30 and 1800
+  if ((b->>'version')::int=2 and (b->>'reference_seconds')::int between 30 and 1800
     and (b->>'bike_cal_per_min')::int between 1 and 60 and (b->>'row_cal_per_min')::int between 1 and 60
     and (b->>'correction_percent')::int between 100 and 200 and (b->>'rounds_per_phase')::int=half
     and (b->>'elapsed_seconds')::int=secs and secs between 0 and 7200) is not true

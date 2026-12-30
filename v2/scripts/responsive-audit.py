@@ -181,6 +181,7 @@ with sync_playwright() as pw:
             root=page.locator(".gg-cb--focused")
             expect(root).to_have_attribute("data-gg-battle","ready")
             expect(root.get_by_role("timer")).to_have_text("00:00")
+            expect(root.locator(".gg-cb-status")).to_contain_text("6:00 per tur = 0 p")
             expect(root.locator(".gg-live-timer__tools button")).to_have_count(5)
             def assert_fit():
                 geometry=root.evaluate("""e=>{const r=e.getBoundingClientRect();return {height:e.clientHeight,scroll:e.scrollHeight,top:r.top,bottom:r.bottom,viewport:innerHeight,buttons:[...e.querySelectorAll('.gg-cb-team-actions button,.gg-context-dock button')].map(b=>{const x=b.getBoundingClientRect();return {top:x.top,bottom:x.bottom,height:x.height,width:x.width}})}}""")
@@ -207,6 +208,7 @@ with sync_playwright() as pw:
             expect(lag2).to_contain_text("Guri")
             expect(root.locator(".gg-cb-floor-grid > div")).to_have_count(6)
             lag1.get_by_role("button",name="+ Runde",exact=True).click()
+            expect(lag1.locator(".gg-cb-lapstrip")).to_contain_text("Golvpoeng 0 p")
             page.wait_for_timeout(1100)  # no zero-second duplicate lap
             lag1.get_by_role("button",name="+ Runde",exact=True).click()
             expect(lag1.locator(".gg-cb-pair > div").first).to_contain_text("Brako")
