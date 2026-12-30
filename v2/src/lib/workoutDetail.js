@@ -23,6 +23,19 @@ export function formatWorkoutSeconds(value){
  return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')
 }
 
+// A manually scored block can have elapsed: 0 even with completed rounds.
+// Keep the AMRAP prescription in the format label, never in measured time.
+export function reportPartTiming(part,historical){
+ const score=part.score
+ const seconds=Number(score?.elapsed)
+ const elapsed=Number.isFinite(seconds)&&seconds>=1?formatWorkoutSeconds(seconds):''
+ const amrap=/amrap/i.test(part.format||'')||score?.combination_mode==='AMRAP'
+ const plan=Number(historical&&part.seconds)||Number(score?.duration_seconds)
+ const showPlan=amrap&&!elapsed&&!part.warm&&part.purpose!=='prep'&&Number.isSafeInteger(plan)&&plan>0
+ const amrapDuration=showPlan?(plan%60===0?plan/60+' min':formatWorkoutSeconds(plan)):''
+ return {elapsed,amrapDuration}
+}
+
 export function formatWorkoutSet(set){
  const parts=[]
  if(set.reps!=null)parts.push(set.reps+' reps')
@@ -219,7 +232,9 @@ export function wodHistoryResults(log){
   else if(p.status)result=({done:'Utført',partial:'Delvis utført',skipped:'Ikkje utført',failed:'Ikkje utført'})[p.status.status]||null
   if(result===null)return []
   const explicitLetter=String(p.title||'').match(/^Del\s+([A-Z])\b/i)?.[1]?.toUpperCase()
-  return [{id:p.id,label:'Del '+(explicitLetter||labels[i])+(p.format?' · '+(p.formatLabel||p.format):''),result}]
+  const {amrapDuration}=reportPartTiming(p,snapshots.length>0)
+  const label=['Del '+(explicitLetter||labels[i]),p.formatLabel||p.format,amrapDuration].filter(Boolean).join(' · ')
+  return [{id:p.id,label,result}]
  })
  // If per-part results exist, top-level scores would duplicate a part.
  if(rows.length)return rows
