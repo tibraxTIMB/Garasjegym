@@ -154,3 +154,29 @@ test('balanced histories show corrected points while raw machine values remain C
  assert.deepEqual(modified.balanced.teams,model.balanced.teams)
  assert.deepEqual(battle.calorie_balance,snapshot)
 })
+
+test('historic completed duo has measured floor turns but never fabricated individual round times',()=>{
+ const snapshot={version:3,reference_seconds:180,bike_cal_per_min:13,row_cal_per_min:10,correction_percent:125,
+  rounds_per_phase:4,elapsed_seconds:1500,turn_end_seconds:[[330,720,1080,1500]]}
+ const historical={...legacy,version:2,calorie_balance:snapshot,floor_counts:[8],completed:true}
+ const model=battleMachines(historical)
+ assert.deepEqual(model.balanced.teams[0].turns.map(t=>[t.seconds,t.machine,t.points]),[
+  [330,'bike',81],[390,'bike',-81],[360,'row',0],[420,'row',-125]])
+ assert.equal(model.balanced.historicalTurnTimes,true)
+ assert.deepEqual(model.balanced.teams[0].rounds,[])
+ assert.equal(model.balanced.totals[0],2965)
+ assert.equal(model.balanced.winner,null)
+ assert.equal(battleHistory(historical).line,'Lag · 296,5 p')
+ assert.equal(battleMachines(historical,['160','140']).balanced.totals[0],2875)
+ for(const bad of [
+  {...snapshot,turn_end_seconds:[[330,720,1080]]},
+  {...snapshot,turn_end_seconds:[[330,720,720,1500]]},
+  {...snapshot,turn_end_seconds:[[330,720,1080,1499]]},
+  {...snapshot,turn_end_seconds:[[330,720,1080,1500],[350,710,1100,1500]]},
+  {...snapshot,round_end_seconds:[[100,330,500,720,900,1080,1300,1500]]},
+  {...snapshot,swap_seconds:720}
+ ])assert.equal(battleHistory({...historical,calorie_balance:bad}).line,'Lag · 309 CAL')
+ const details=component('BattleRoundTimes')
+ assert.match(details,/Maskinbyte kan inngå i tur 3/)
+ assert.match(details,/enkeltrundar vart ikkje registrerte/i)
+})
