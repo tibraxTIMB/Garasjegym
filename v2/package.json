@@ -21,7 +21,7 @@
     "test:pr-metrics": "node --test scripts/pr-metrics.test.mjs scripts/group-calorie-battle.test.mjs scripts/battle-history.test.mjs scripts/partner-log-share.test.mjs",
     "test:pr-directory": "node --test scripts/pr-directory.test.mjs scripts/pr-victory.test.mjs scripts/result-review.test.mjs",
     "test:invitation-flow": "node --test scripts/invitation-flow.test.mjs",
-    "test:workout-detail": "node --test scripts/amrap-erg-extra.test.mjs scripts/round-measurements.test.mjs scripts/workout-detail.test.mjs scripts/delete-workout.test.mjs",
+    "test:workout-detail": "node --test scripts/amrap-ladder.test.mjs scripts/amrap-erg-extra.test.mjs scripts/round-measurements.test.mjs scripts/workout-detail.test.mjs scripts/delete-workout.test.mjs",
     "test:calendar-ux": "node --test scripts/calendar-ux.test.mjs scripts/calendar-pt-receipt.test.mjs",
     "test:pt-calendar": "node --test scripts/pt-calendar-mobile.test.mjs scripts/pt-appointment-followup.test.mjs",
     "test:wod-sides": "node --test scripts/wod-sides.test.mjs",
