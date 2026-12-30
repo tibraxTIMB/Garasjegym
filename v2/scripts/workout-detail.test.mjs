@@ -308,7 +308,30 @@ test('HANDGELENK after-entry keeps timer values and permits athlete-confirmed va
  assert.match(component,/if\(substitutions\.length\)patch\.result_data\.prescription_level='scaled'/)
 })
 
-import {wodHistoryResults,reportUsesRoundScore} from '../src/lib/workoutDetail.js'
+import {wodHistoryResults,reportUsesRoundScore,reportPartTiming} from '../src/lib/workoutDetail.js'
+test('after-entry AMRAP shows saved minutes beside the format without inventing recorded time',()=>{
+ const parts=[{id:'a',format:'Strength',seconds:900},{id:'b',format:'AMRAP',seconds:480}]
+ const summary={id:'b',format:'AMRAP',manual_entry:true,elapsed:0,completed:false,roundsCompleted:5,extra_reps:2}
+ const log={format:'Samansett økt',result_data:{manual_entry:true,completed:true,elapsed_seconds:0,report_parts:parts,block_summary:[summary]}}
+ const [strength,amrap]=buildWorkoutReport(log,parts).sections
+ assert.deepEqual(reportPartTiming(amrap,true),{elapsed:'',amrapDuration:'8 min'})
+ assert.deepEqual(reportPartTiming(strength,true),{elapsed:'',amrapDuration:''})
+ assert.equal(compactPartResult(amrap),'5 rundar + 2 reps')
+ assert.deepEqual(wodHistoryResults(log),[{id:'b',label:'Del B · AMRAP · 8 min',result:'5 rundar + 2 reps'}])
+ assert.equal(summary.elapsed,0)
+ assert.equal(log.result_data.elapsed_seconds,0)
+})
+test('actual time wins and a newer WOD, invalid plan or other format cannot supply historical AMRAP minutes',()=>{
+ const p={format:'AMRAP',seconds:480}
+ assert.deepEqual(reportPartTiming({...p,score:{elapsed:305,shortened:true}},true),{elapsed:'05:05',amrapDuration:''})
+ assert.deepEqual(reportPartTiming(p,false),{elapsed:'',amrapDuration:''})
+ for(const seconds of [null,0,-10,'bad',Infinity])assert.equal(reportPartTiming({...p,seconds},true).amrapDuration,'')
+ for(const format of ['Strength','For Time','Ladder','Death By'])assert.deepEqual(reportPartTiming({format,seconds:480,score:{elapsed:0}},true),{elapsed:'',amrapDuration:''})
+ assert.equal(reportPartTiming({...p,seconds:510},true).amrapDuration,'08:30')
+ assert.equal(reportPartTiming({format:'Triplet',score:{combination_mode:'AMRAP',duration_seconds:600}},false).amrapDuration,'10 min')
+ assert.equal(reportPartTiming({...p,warm:true},true).amrapDuration,'')
+})
+
 test('Ubøyelege Sturm history renders saved calories, AMRAP and max reps, never placeholder zero rounds',()=>{const log={score_rounds:5,score_reps:2,result_data:{report_parts:[{id:'w',warm:true},{id:'a',title:'Del A',format:'AMRAP'},{id:'b',title:'Del B',format:'AMRAP'},{id:'c',title:'Del C',format:'AMRAP'}],block_summary:[{id:'w',scoreMode:'none',roundsCompleted:0},{id:'a',scoreMode:'calories',roundsCompleted:0,extra_reps:0},{id:'b',scoreMode:'auto',roundsCompleted:5,extra_reps:2},{id:'c',scoreMode:'reps',roundsCompleted:0,extra_reps:0}],block_primary_results:[{block_id:'a',type:'calories',value:138,unit:'cal'},{block_id:'c',type:'reps',value:16,unit:'reps'}]}};assert.deepEqual(wodHistoryResults(log).map(r=>[r.id,r.result]),[['a','138 cal'],['b','5 rundar + 2 reps'],['c','16 reps']]);assert.equal(reportUsesRoundScore({format:'AMRAP',score:log.result_data.block_summary[1],main:log.result_data.block_primary_results[0]}),false);log.result_data.block_primary_results[0].value=null;assert.equal(wodHistoryResults(log)[0].result,'Ikkje registrert');assert.deepEqual(wodHistoryResults({score_calories:0}).map(r=>r.result),['0 cal']);assert.deepEqual(wodHistoryResults({score_rounds:5,score_reps:2}).map(r=>r.result),['5 rundar · 2 reps']);assert.deepEqual(wodHistoryResults({}),[]);assert.match(read('../src/components/WodCard.jsx'),/onClick=\{\(\)=>onOpenWorkout\(l\)\}/);assert.match(read('../src/components/WodLibrary.jsx'),/setExpanded\(null\);onOpenWorkout\(log,\(\)=>setExpanded\(id\)\)/);})
 
 // Exercise the actual submit handler, not a duplicate of its logic. Fake the DB at the boundary.
