@@ -14,10 +14,30 @@ export const signedBattlePoints=p=>(p>0?'+':'')+battlePoints(p)
 const tenths=(seconds,rate,factor)=>Math.sign(seconds)*Math.round(Math.abs(seconds)*rate*factor/600)
 const machineAt=(team,phase)=>team===phase?'bike':'row'
 
+// Complete historical one-team battles recorded only the end of each floor
+// turn. Score the measured turn intervals; never generate individual laps.
+// The old timer did not save the machine-change timestamp, so the third
+// interval includes any unpaused changeover. Surface that limitation in UI.
+function readHistoricalTurnBalance(snapshot,c){
+ const half=snapshot.rounds_per_phase,end=snapshot.elapsed_seconds,rows=snapshot.turn_end_seconds
+ if(!integer(half,2,20)||half%2||!integer(end,4,7200)||!Array.isArray(rows)||rows.length!==1||
+   !Array.isArray(rows[0])||rows[0].length!==4||rows[0].some((t,i)=>!integer(t,1,end)||t<=(rows[0][i-1]??0))||
+   rows[0][3]!==end||Object.hasOwn(snapshot,'round_end_seconds')||Object.hasOwn(snapshot,'swap_seconds'))return null
+ const perTurn=half/2,referenceTurnSeconds=c.reference_seconds*perTurn
+ const turns=rows[0].map((t,i)=>{
+  const seconds=t-(rows[0][i-1]??0),machine=machineAt(0,Math.floor(i/2))
+  return {number:i+1,seconds,machine,slot:i%2?'B':'A',points:tenths(referenceTurnSeconds-seconds,c[machine+'_cal_per_min'],c.correction_percent)}
+ })
+ const turnPoints=turns.reduce((n,r)=>n+r.points,0)
+ return {settings:c,teams:[{rounds:[],turns,extras:[],current:null,turnPoints,extraPoints:0,points:turnPoints}],
+   complete:true,referenceTurnSeconds,roundsPerTurn:perTurn,historicalTurnTimes:true}
+}
+
 // Absolute event times are relative to the active session clock (no pause).
 // Machine-change time is its own boundary, not part of any floor round.
 export function readBattleBalance(snapshot){
  const c=balanceSettings(snapshot)
+ if(c&&snapshot.version===3)return readHistoricalTurnBalance(snapshot,c)
  if(!c||snapshot.version!==2||!integer(snapshot.rounds_per_phase,2,20)||snapshot.rounds_per_phase%2||
    !integer(snapshot.elapsed_seconds,0,7200)||!Array.isArray(snapshot.round_end_seconds)||
    ![1,2].includes(snapshot.round_end_seconds.length))return null

@@ -44,3 +44,13 @@ før utrulling av klienten, elles vil eldre delings-RPC droppe snapshotet.
   tilgang og eldre loggar. Ingen produksjonsdata.
 - Utan faktisk maskintelemetri kan modellen ikkje garantere rettferd ved
   momentant mykje høgare/lågare kalorirate enn den låste referansen.
+
+## Kontrollerte historiske lagresultat
+Eldre fullførte økter med eitt lag og fire lagra, stigande sluttider for
+golvturane kan etter kontroll få eit eksplisitt historisk snapshot (versjon
+3, `turn_end_seconds`). Dette er **ikkje** ei automatisk endring av
+gamle resultat. Enkeltrundetider manglar og blir ikkje rekonstruerte eller
+viste. Maskinbyte vart ikkje tidsstempla separat, så eventuell upausa
+bytetid er med i tredje tur. Vis denne avgrensinga i loggen. Det historiske
+snapshotet er berre brukt til kontrollerte, allereie stadfesta lagloggar;
+timeren opprettar framleis versjon 2 med fullstendige rundetider.
