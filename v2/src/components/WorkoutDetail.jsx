@@ -1,3 +1,4 @@
+import {amrapRepScore} from '../lib/amrapLadder.js'
 import {WorkoutTeammate} from './WorkoutTeammate.jsx'
 import BattleMachines from './BattleMachines.jsx'
 import {battleMachines,saveBattleMachines} from '../lib/battleMachines.js'
@@ -70,23 +71,23 @@ function CompactReportRows({part,totals}){
   const total=unique(rows,name,r=>r.exercise_name||r.name)&&unique(calculated,name,r=>r.name)?calculated.find(t=>norm(t.name)===norm(name)):null
   if(total)matched.add(total)
   const derived=total&&result.reps==null
-  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived&&!part.items?.some(x=>x.amrap_rounds)?total.reps:null)}
+  return {key:row.id||index,name,value:result.text==='Ikkje registrert'?(derived?total.reps+' reps':'Ikkje registrert'):(derived?total.reps+' reps · '+result.text:result.text),derived:!!derived,loads:compactExerciseLoad(row,derived&&!total.variable&&!part.items?.some(x=>x.amrap_rounds)?total.reps:null)}
  })
  calculated.filter(t=>!matched.has(t)).forEach((t,index)=>entries.push({key:'calc-'+index,name:t.name,value:t.reps+' reps',derived:true}))
  if(!entries.length)return null
- return <span className="acta-compact-results">{entries.map(entry=><span className="acta-compact-row" key={entry.key}><span>{exerciseDisplayLabel(entry.name)}</span><strong>{entry.value}{entry.derived&&<small> · utrekna reps</small>}{entry.loads?.map(load=><small className="acta-compact-load" key={load.unit}>{load.value.toLocaleString('nn-NO',{maximumFractionDigits:2})} {load.unit}{load.calculated?' · utrekna':''}</small>)}</strong></span>)}</span>
+ return <span className="acta-compact-results">{entries.map(entry=><span className="acta-compact-row" key={entry.key}><span>{exerciseDisplayLabel(entry.name)}</span><strong>{entry.value}{entry.derived&&<small> · utrekna</small>}{entry.loads?.map(load=><small className="acta-compact-load" key={load.unit}>{load.value.toLocaleString('nn-NO',{maximumFractionDigits:2})} {load.unit}{load.calculated?' · utrekna':''}</small>)}</strong></span>)}</span>
 }
 function ActaReport({report,historical,teamScore=false,victories=[],performed=[]}){const labels=reportPartLabels(report.sections);return <section className="acta-report" aria-label="Treningsrapport per del"><small className="acta-kicker">ØKTDELAR</small>
- {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,scored=reportUsesRoundScore(p),totals=teamScore?null:p.deathByTotals??(historical&&scored?reportRepTotals(p,s,report.level):null);const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0
+ {report.sections.map((p,i)=>{const s=p.score,m=p.main,f=p.status,scored=reportUsesRoundScore(p),totals=teamScore?null:p.variableReps?.rows??p.deathByTotals??(historical&&scored?reportRepTotals(p,s,report.level)?.filter(t=>!t.variable):null);const status=f?({done:'Utført',partial:'Delvis utført',failed:'Ikkje utført',skipped:'Ikkje utført'}[f.status]||f.status):null;const duration=Number(p.seconds)||Number(s?.duration_seconds)||0
  const {elapsed,amrapDuration}=reportPartTiming(p,historical)
  const prs=victories.filter(v=>!p.warm&&p.rows.some(row=>String(row.exercise_name||'').toLowerCase()===String(v.name||'').toLowerCase()&&row.workout_sets?.some(set=>Number(set.reps)>0&&Number(set.load_kg)===Number(v.load_kg))));return <details key={p.id||i} className={'acta-part acta-accordion gg-wod-tone-'+cardTone(p)}>
- <summary className="acta-summary"><span className="acta-summary-copy"><span className="acta-summary-label">DEL {labels[i]} · {p.formatLabel||p.format||'Øktdel'}{amrapDuration&&' · '+amrapDuration} {prs.length>0&&<Trophy size={13} aria-label="Personleg rekord"/>}</span><strong>{!p.warm&&!scored&&!p.deathByTotals&&!m&&p.rows.length&&!p.complexes.length?p.rows.length+(p.rows.length===1?' øving':' øvingar'):compactPartResult(p)}</strong>{(s?.shortened||f&&f.status!=='done')&&<small className="acta-summary-status">{s?.shortened?'Avkorta':status}</small>}</span><span className="acta-summary-time">{elapsed||(amrapDuration?'':'–')}</span><ChevronDown className="acta-chevron" size={17}/>{!p.warm&&<CompactReportRows part={p} totals={totals}/>}</summary>
+ <summary className="acta-summary"><span className="acta-summary-copy"><span className="acta-summary-label">DEL {labels[i]} · {historical&&p.format==='AMRAP'&&p.items?.[0]?.amrap_ladder?'AMRAP-stige':p.formatLabel||p.format||'Øktdel'}{amrapDuration&&' · '+amrapDuration} {prs.length>0&&<Trophy size={13} aria-label="Personleg rekord"/>}</span><strong>{!p.warm&&!scored&&!p.deathByTotals&&!m&&p.rows.length&&!p.complexes.length?p.rows.length+(p.rows.length===1?' øving':' øvingar'):compactPartResult(p)}</strong>{!teamScore&&p.variableReps&&<small className="acta-summary-status">{p.variableReps.total} reps totalt · utrekna</small>}{(s?.shortened||f&&f.status!=='done')&&<small className="acta-summary-status">{s?.shortened?'Avkorta':status}</small>}</span><span className="acta-summary-time">{elapsed||(amrapDuration?'':'–')}</span><ChevronDown className="acta-chevron" size={17}/>{!p.warm&&<CompactReportRows part={p} totals={totals}/>}</summary>
  <div className="acta-expanded"><header><span>{p.title||'Øktdel'}</span>{duration>0&&<small>Planlagt {formatCardTime(duration)}</small>}</header>
  {prs.map(v=><div className="acta-pr-line" key={v.name}><Trophy size={14}/> Personleg rekord · {v.label||v.name} · {v.load_kg} kg</div>)}
  {performed.filter(row=>row.block_id===p.id).map(record=><PerformedSequence key={record.block_id} record={record}/>)}
  {p.items.length>0&&<details className="acta-prescription"><summary>{historical?'Planlagd dosering':'WOD-oppsett · no'}</summary>{p.items.filter(x=>!x.is_rest).map((item,j)=><div key={j}><span>{exerciseDisplayLabel(item.exercise_name||item.name)}</span><b>{report.level?cardDose(item,report.level,true):'Nivå ikkje lagra'}</b></div>)}</details>}
  {status&&<div className={'acta-status'+(f?.status==='done'?'':' acta-status-neutral')}>{f?.status==='done'&&<Check size={15}/>} {status}</div>}
- {scored&&totals&&<small>Utrekna reps byggjer på lagra dosering og score og føreset øvingsrekkjefølgja.</small>}
+ {scored&&totals?.length>0&&<small>Utrekna reps byggjer på lagra dosering og score og føreset øvingsrekkjefølgja.</small>}
  {!scored&&elapsed&&<div className="acta-score"><small>{s.completed?'REGISTRERT TID':'REGISTRERT TID · IKKJE STADFESTA FULLFØRT'}</small><strong>{elapsed}</strong>{s.time_cap_reached&&<span>Tidsgrense nådd</span>}</div>}
  {!scored&&s&&/death by|ladder/i.test(p.format||'')&&hasNumber(s.roundsCompleted)&&<div className="acta-score"><small>FULLFØRTE RUNDAR</small><strong>{s.roundsCompleted}</strong></div>}
  {m&&m.type==='completion'&&<div className="acta-score"><small>{m.label||'HOVUDRESULTAT'}</small><strong>{m.value==null?'Ikkje registrert':m.type==='completion'?({complete:'Gjennomført',partial:'Delvis',failed:'Ikkje gjennomført'}[m.value]||'Ikkje registrert'):m.value+' '+(m.unit||'')}</strong></div>}
@@ -381,6 +382,12 @@ export default function WorkoutDetail({workout,onBack,onSaved,onDeleted,memberId
    }
    if(editMode==='correction'&&patch.score_rounds!=null&&!Number.isInteger(patch.score_rounds))throw new Error('Rundar må vera eit heilt tal.')
    if(editMode==='correction'&&patch.score_reps!=null&&!Number.isInteger(patch.score_reps))throw new Error('Reps må vera eit heilt tal.')
+   if(editMode==='correction'&&!afterEntry&&workout.format==='AMRAP'&&historical&&savedParts.length===1&&
+      (patch.score_rounds!==workout.score_rounds||patch.score_reps!==workout.score_reps)&&
+      (patch.score_reps!=null||patch.score_rounds!=null)){
+    const result=amrapRepScore(savedParts[0].items||[],patch.score_rounds,patch.score_reps??0,data.prescription_level||'rx')
+    if(result&&patch.score_reps==null)patch.score_reps=0
+   }
    // Validate all set values before writing anything.
    const changedSets=editMode==='note'?[]:exercises.flatMap(ex=>(ex.workout_sets||[]).flatMap((set,index)=>{
     const draft=setDrafts[set.id]||initialSetValues(set)

@@ -1,3 +1,4 @@
+import {amrapLadderLabel,readAmrapLadder} from './amrapLadder.js'
 import {blockInstruction,partInstruction} from './partInstruction.js'
 import {prescribedKgLabel,prescribedHeightLabel} from './doseProfile.js'
 import {compositePartLabel} from './zuendung.js'
@@ -22,6 +23,9 @@ export function cardDose(item,level='rx',compact=false,variant='common'){if(item
  const p=[],v=d||{};const steps=item.complex_steps||[]
  if(item.is_complex&&steps.length){p.push(steps.map(s=>(s.reps||1)+' × '+(s.name||s.exercise_name)).join(' + '));if(Number(v.reps||item.reps)>1)p.push((v.reps||item.reps)+' syklusar')}
  else if((v.maxReps===true||item.reps_mode==='amrap')&&!v.reps&&!item.reps)p.push('Maks reps')
+ else if(item.amrap_ladder){
+  try{p.push(amrapLadderLabel(readAmrapLadder([item])))}catch{p.push('Kontroller AMRAP-stigen')}
+ }
  else if(v.reps||item.reps)p.push((v.sets?v.sets+' × ':'')+(v.reps||item.reps)+(v.sets?'':' reps'))
  if(v.sets&&(item.is_complex&&steps.length||!(v.reps||item.reps)))p.push(v.sets+' sett')
  if(v.durationSeconds||item.work_seconds)p.push(formatCardTime(v.durationSeconds||item.work_seconds))

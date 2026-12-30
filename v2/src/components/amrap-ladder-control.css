@@ -1,0 +1,28 @@
+.gg-rep-ladder,.gg-rep-ladder-review {
+ --ladder-ink:#90e3bd; min-width:0; margin:6px 0;
+ border-radius:12px; border:1px solid #365565; color:#f2f7fb; background:#152536;
+}
+.gg-rep-ladder[data-active=true],.gg-rep-ladder-review {border-color:#468775;background:#122f34}
+.gg-rep-ladder-review {padding:9px 12px;display:grid;gap:4px;font-size:14px}
+.gg-rep-ladder-review strong,.gg-rep-ladder-sample strong {color:var(--ladder-ink)}
+html .wod-builder .gg-rep-ladder button {
+ border:1px solid #425872; border-radius:9px; background:#1d3044; color:#edf5ff;
+ font-size:14px; font-weight:700; line-height:1.2; padding:6px 8px; min-height:44px;
+ width:100%; min-width:0; cursor:pointer; display:block; white-space:normal;
+}
+html .wod-builder .gg-rep-ladder button.gg-rep-ladder-toggle {
+ display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; gap:7px; align-items:center;
+ color:var(--ladder-ink); background:none; border:0; text-align:left; font-size:14px;
+}
+.gg-rep-ladder-toggle span {font-size:12px; text-align:right; color:#c3d6e7; font-weight:500; overflow-wrap:anywhere}
+.gg-rep-ladder-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.gg-rep-ladder-edit {display:grid;gap:9px;padding:0 9px 9px;min-width:0}
+.gg-rep-ladder-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html .wod-builder .gg-rep-ladder button[aria-pressed=true] {color:#a0fada;border-color:#75cca8;background:#204844}
+html .wod-builder .gg-rep-ladder .gg-rep-ladder-apply {color:#21180f;background:#ffb455;border:0}
+html .wod-builder .gg-rep-ladder .gg-rep-ladder-apply:disabled {opacity:.52;cursor:default}
+html .wod-builder .gg-rep-ladder label {display:grid;gap:4px;font-size:12px;color:#dce8f5;min-width:0}
+html .wod-builder .gg-rep-ladder input {width:100%;min-width:0;min-height:44px;font-size:18px;font-weight:700;margin:0;padding:6px 10px;border-radius:9px;border:1px solid #49607b;color:#fff;background:#101d30}
+.gg-rep-ladder-sample {display:grid;gap:3px;font-variant-numeric:tabular-nums}
+.gg-rep-ladder-sample small {color:#c4d3e1;font-size:13px}
+.gg-rep-ladder small[role=alert] {display:block;padding:5px 9px 8px;color:#ffc98a}

@@ -1,7 +1,8 @@
+import {amrapRepScore} from './amrapLadder.js'
+import {isIndividualPerformance,recordedSetsWithStatus} from './performanceEvidence.js'
 import {battleHistory} from './battleHistory.js'
 import {roundMeasure,ergMeasure} from './roundSummary.js'
 import {measurementLabel,reportedAmrapRows} from './roundMeasurements.js'
-import {recordedSetsWithStatus} from './performanceEvidence.js'
 import {historicalPlan} from './memberWodHistory.js'
 import {decodeAmrapMatrix,normalizeAmrapMatrix,amrapMatrixScore} from './amrapMatrix.js'
 export function normalizeWorkoutNote(value){
@@ -58,6 +59,13 @@ export function optionalNumber(value){
 export function reportRepTotals(part,score,level){
  if(!level||!score||!Number.isInteger(score.roundsCompleted)||score.roundsCompleted<0||!Number.isInteger(score.extra_reps)||score.extra_reps<0)return null
  const items=part.items||[]
+ if(part.format==='AMRAP'){
+  try{
+   const result=amrapRepScore(items,score.roundsCompleted,score.extra_reps,level)
+   if(result)return items.map((item,i)=>({name:item.exercise_name||item.name,reps:result.perExercise[i],variable:true}))
+  }catch{return null}
+ }
+ if(items.some(i=>i.amrap_ladder!=null))return null
  if(items.some(i=>i.amrap_rounds!=null)){try{const {plan,items:keyed}=decodeAmrapMatrix(items);const total=amrapMatrixScore(normalizeAmrapMatrix(plan,keyed,level),score.roundsCompleted,score.extra_reps);return keyed.map(i=>({name:i.exercise_name||i.name,reps:total.perExercise[i.key]??0}))}catch{return null}}
  if(!items.length||items.some(i=>i.is_rest||i.is_complex||(i.side_mode&&i.side_mode!=='none')||i.reps_mode==='amrap'||i.reps_mode==='max'))return null
  const counts=items.map(i=>{const d=i.levels?.[level];if(i.levels&&!d)return NaN;if(d?.durationSeconds||d?.distanceMeters||d?.calories||i.work_seconds||i.meters||i.calories)return NaN;return Number(d?.reps??i.reps)})
@@ -125,6 +133,16 @@ export function buildWorkoutReport(workout,partsFromSnapshot=[]){
  // Top-level score is only assigned when the original part is unambiguous.
  if(amrap.length===1&&!amrap[0].score&&workout.score_rounds!=null&&workout.score_reps!=null){
   amrap[0].score={roundsCompleted:Number(workout.score_rounds),extra_reps:Number(workout.score_reps),legacy:true}
+ }
+ // A round score can imply reps, but never a weight or a personal record.
+ if(data.team_score!==true&&data.score_scope!=='team'&&isIndividualPerformance(workout)){
+  for(const part of amrap){
+   if(!reportUsesRoundScore(part)||part.status?.status&&part.status.status!=='done')continue
+   const savedPart=saved.parts.find(p=>p.id===part.id)
+   if(!savedPart?.items?.length)continue
+   const totals=reportRepTotals(savedPart,part.score,data.prescription_level)
+   if(totals?.[0]?.variable)part.variableReps={rows:totals,total:totals.reduce((sum,t)=>sum+t.reps,0)}
+  }
  }
  return {sections,unassigned:exercises.filter((_,i)=>!used.has(i)),unassignedComplex:complex.filter((_,i)=>!usedComplex.has(i)),showOverall:!sections.some(p=>p.deathByTotals||p.format==='Death By'&&p.score?.roundsCompleted!=null)&&!amrap.some(p=>p.score&&p.score.roundsCompleted!=null&&p.score.extra_reps!=null),level:data.prescription_level||null}
 }
@@ -225,7 +243,7 @@ export function wodHistoryResults(log){
    if(measured(b.relay_rounds))values.push(Number(b.relay_rounds)+' lagrundar')
    result=values.join(' · ')||(b.completed===true?'Utført':'Sjå lagresultat')
   }else if(p.deathByTotals?.length)result=deathByScoreLabel(p)
-  else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'
+  else if(reportUsesRoundScore(p))result=s.roundsCompleted+' rundar + '+s.extra_reps+' reps'+(p.variableReps?' · '+p.variableReps.total+' reps totalt':'')
   else if(s?.scoreMode==='none')return []
   else if(/death by|ladder/i.test(p.format||'')&&measured(s?.roundsCompleted))result=s.roundsCompleted+' rundar'
   else if(s&&/for time|chipper/i.test(p.format||'')&&measured(s.elapsed))result=formatWorkoutSeconds(s.elapsed)+(s.completed===false?' · delvis':'')

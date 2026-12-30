@@ -330,12 +330,12 @@ export default function CompactDoseGrid({rows,onMove,onCopyRx,level,onLevel,onEd
        <span className="gg-focus-dose-label gg-dose-name-text">{row.name}</span>
       </button>
      </div>
-     {row.special&&<small>{row.special}</small>}
+     {row.special&&(!row.ladderPreview||!unified||matrixActive||loadOnly)&&<small>{row.special}</small>}
     </div>
     {(matrixActive?row.groups:[{id:level,label:'',row,cells:row.cells}]).map(group=><div className={matrixActive?'gg-leonardo-dose-level':extended?'gg-dose-single gg-compact-dose-values':'gg-dose-single'} key={group.id}>
      {matrixActive&&<strong>{group.label}</strong>}
      {matrixActive||!unified?<div className="gg-compact-dose-values">{group.cells.map(c=>renderCell(row,group,c))}</div>:<>
-      <div className="gg-dose-quantity">{loadOnly?renderCell(row,group,load[0]):amount.length?amount.map(c=>renderCell(row,group,c)):<span>{row.amrap?'Maks reps':row.special?.startsWith('Rundemål')?'Rundemål':'–'}</span>}</div>
+      <div className="gg-dose-quantity">{loadOnly?renderCell(row,group,load[0]):amount.length?amount.map(c=>renderCell(row,group,c)):<span>{row.ladderPreview||(row.amrap?'Maks reps':row.special?.startsWith('Rundemål')?'Rundemål':'–')}</span>}</div>
       <div className="gg-dose-load">
        {loadOnly?renderCell(row,group,load[1]):unifiedPair?<Fragment>
         {heights.length===2&&renderPair(row,heights)}

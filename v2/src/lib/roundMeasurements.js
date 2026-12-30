@@ -17,7 +17,7 @@ export function workingImplementCount(item,level){
 export function roundFields(item,level,rounds,eligible,erg){
  const dose=item.prescription_levels?.[level]||{}
  const set=item.sets?.[0]||{}
- const simple=eligible&&rounds!=null&&!item.is_complex&&!item.is_rest&&!item.amrap_rounds&&
+ const simple=eligible&&rounds!=null&&!item.is_complex&&!item.is_rest&&!item.amrap_rounds&&!item.amrap_ladder&&!item.amrap_variable_reps&&
    (item.sets?.length||0)<=1&&!set.flow_status&&!set.time_text&&!set.time_seconds&&
    (!item.reps_mode||item.reps_mode==='fixed')
  const count=Number(rounds)
@@ -77,7 +77,7 @@ function recalculate(workout,data,patch,readOnly=false){
  const rounds=patch.score_rounds,extra=patch.score_reps,rows=data?.exercise_results
  if(workout.format!=='AMRAP'||data?.format!=='AMRAP'||data.samspel||data.samspel_blocks?.length||
    !Array.isArray(rows)||!rows.length||!Number.isSafeInteger(rounds)||rounds<0||rounds>1000||
-   !Number.isSafeInteger(extra)||extra<0||rows.some(r=>!r||r.is_complex||r.amrap_rounds||r.block_id))return data
+   !Number.isSafeInteger(extra)||extra<0||rows.some(r=>!r||r.is_complex||r.amrap_rounds||r.amrap_ladder||r.block_id))return data
  const fields=rows.map(row=>{
   const n=row.measurement_rounds,each=row.per_round_value,partial=row.partial_round_value??0
   if(!Number.isInteger(n)||n!==workout.score_rounds||row.substitution||row.erg_attempt)return null

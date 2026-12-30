@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed,personalPartnerReadbackMode} from '../src/lib/personalYgig.js'
+import {personalSynkronEligible,personalYgigEligible,personalYgigSelected,personalYgigResult,personalPartnerResult,personalPartnerAllowed,personalPartnerReadbackMode} from '../src/lib/personalYgig.js'
 import {isIndividualPerformance,isPersonalExercisePerformance} from '../src/lib/performanceEvidence.js'
 import {youGoIGoConfig,samspelRotation,appendSamspelSwap} from '../src/lib/samspel.js'
 const wod={id:'wod-1',format:'AMRAP',duration_minutes:4,timer_settings:{workout_schema:{duration_seconds:240,items:[{exercise_name:'Wall Ball',reps:6}],wod_engine:{participation:'individual',blocks:[{format:'AMRAP',participation:'individual'}]}}}}
@@ -10,6 +10,17 @@ test('free AMRAP only, no linked PT/group workouts or prescribed team workouts',
  for(const ctx of [{assignmentId:'a'},{programSessionId:'p'},{classSessionId:'c'},{format:'EMOM'}])assert.equal(personalYgigEligible(wod,ctx),false)
  for(const patch of [{samspel:{}},{session_composed:true},{session_contains_partner:true},{composite_blocks:[{}]},{items:[]},{items:[{is_rest:true}]},{wod_engine:{participation:'partner'}}])assert.equal(personalYgigEligible({...wod,timer_settings:{workout_schema:{...wod.timer_settings.workout_schema,...patch}}}),false)
  assert.equal(personalYgigEligible({...wod,format:'For Time'}),false)
+})
+test('individual AMRAP ladders are not offered as partner variations',()=>{
+ const items=[{exercise_name:'Air Squat',amrap_ladder:{version:1,start:2,step:2,direction:'up'}}]
+ const schema=wod.timer_settings.workout_schema
+ for(const patch of [{items},{wod_engine:{blocks:[{format:'AMRAP',items}]}},{composite_blocks:[{format:'Strength'},{format:'AMRAP',items}]}]){
+  const ladder={...wod,timer_settings:{workout_schema:{...schema,...patch}}}
+  assert.equal(personalYgigEligible(ladder),false)
+  assert.equal(personalSynkronEligible(ladder),false)
+  assert.equal(personalPartnerAllowed(ladder),false)
+  assert.equal(personalYgigSelected({...ladder,personal_ygig:true}),false)
+ }
 })
 test('local selection leaves original unchanged and result is not solo evidence',()=>{
  const copy={...wod,personal_ygig:true}
