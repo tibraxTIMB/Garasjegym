@@ -7,11 +7,13 @@ import TimerHeader,{TimerSettingsMenu} from './TimerHeader.jsx'
 import FloatingLabelInput from './FloatingLabelInput.jsx'
 import useBattleSignals,{useTimerPreference} from './useBattleSignals.js'
 import {battleClock,changeBattleClock,battleProgress,personalFloorRounds,calValue,battleTotals,battleLog,battleParticipantName} from '../lib/groupCalorieBattle.js'
+import {DEFAULT_BATTLE_BALANCE,balanceSettings,battleBalanceSnapshot,balancedBattleResult,battleTime,signedBattlePoints} from '../lib/battleBalance.js'
+import BattleRoundTimes from './BattleRoundTimes.jsx'
 import './group-calorie-battle.css'
 
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
 const labels={bike:'SYKKEL',row:'ROMASKIN'}
-const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{partner:'',C:'',D:''},scores:['','','',''],partnerId:'',share:false,ownRounds:'',swapped:false,retrospective:retro})
+const initial=retro=>({events:[],start:null,end:retro?0:null,slot:'A',names:{partner:'',C:'',D:''},scores:['','','',''],partnerId:'',share:false,ownRounds:'',swapped:false,swapSeconds:null,balance:retro?null:{...DEFAULT_BATTLE_BALANCE},retrospective:retro})
 function read(key,retro){
  const empty=initial(retro)
  try{
@@ -20,7 +22,7 @@ function read(key,retro){
   // Keep the clock, team readings and save token of an older draft.
   delete x.personal
   if(x.submitted?.result_data?.group_calorie_battle?.version!==2)delete x.submitted
-  return {...empty,...x,names:{...empty.names,...x.names}}
+  return {...empty,...x,...(x.start!=null&&!('balance' in x)&&{balance:null}),names:{...empty.names,...x.names}}
  }catch{return empty}
 }
 export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveToken,workoutDate,retrospective=false,classSessionId=null,assignmentId=null,programSessionId=null,onSaved,onCancel,onSnapshot,onBackground,visible=true,musicPanel,pulsePanel,pulseDisplay}){
@@ -109,6 +111,21 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
  useEffect(()=>{if(state.end===null&&(elapsed>=plan.cap_seconds||progress.done))setState(x=>({...x,end:elapsed}))},[state.end,elapsed,progress.done,plan.cap_seconds])
  const own=state.retrospective?calValue(state.ownRounds):personalFloorRounds(plan,state.events,state.slot)
  const total=battleTotals(scores)
+ const balanceConfig=!meters&&balanceSettings(state.balance)
+ const balanceSnapshot=battleBalanceSnapshot(plan,state,Math.max(elapsed,...progress.teams.flatMap(t=>t.roundEndSeconds),state.swapSeconds??0),progress)
+ const balanced=balancedBattleResult(balanceSnapshot,total?.totals)
+ const setBalance=(k,v)=>setState(x=>x.start==null?{...x,balance:{...x.balance,[k]:v}}:x)
+ function swapMachines(){
+  const stamp=Date.now()
+  setNow(stamp)
+  setState(x=>{
+   if(x.swapped||x.pausedAt!=null||x.end!=null||battleProgress(plan,x.events).phase!==1)return x
+   const t=battleClock(x,plan.cap_seconds,stamp).elapsed
+   if(t>=plan.cap_seconds)return {...x,end:plan.cap_seconds}
+   if(balanceConfig&&[0,...(duo?[]:[2])].some(i=>calValue(x.scores[i])===null))return x
+   return {...x,swapped:true,swapSeconds:t}
+  })
+ }
  const canShare=!retrospective&&!classSessionId&&!assignmentId&&!programSessionId&&wod.is_published!==false&&!wod.is_archived&&(!wod.category||wod.category==='main')
  const partnerRounds=progress.counts[0]-own
  const shareReady=canShare&&state.partnerId&&elapsed>0
@@ -117,12 +134,15 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
  function round(team){
   const stamp=Date.now()
   if(!live||stamp<locks[team])return
+  setNow(stamp)
   if(guard)setLocks(old=>old.map((v,i)=>i===team?stamp+guard*1000:v))
   setState(x=>{
    if(x.pausedAt!=null||x.start===null||stamp<x.start||x.end!==null||x.submitted)return x
    const time=Math.min(plan.cap_seconds,Math.max(0,Math.floor((stamp-x.start)/1000)))
    const p=battleProgress(plan,x.events)
    if(time>=plan.cap_seconds||p.teams[team].waiting||p.done||p.phase===1&&!x.swapped)return x
+   const last=p.teams[team].count===p.half?x.swapSeconds??0:p.teams[team].roundEndSeconds.at(-1)??0
+   if(balanceConfig&&time<=last)return x // no zero-second/double-tap bonus
    const events=[...x.events,{team,seconds:time}]
    return {...x,events,end:battleProgress(plan,events).done?time:null}
   })
@@ -132,7 +152,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
   setState(x=>{
    if(x.start===null||x.end!==null||x.submitted)return x
    const p=battleProgress(plan,x.events),idx=x.events.findLastIndex(e=>e.team===team)
-   if(idx<0||p.phase===1&&p.counts[team]<=p.half)return x
+   if(idx<0||x.swapped&&p.phase===1&&p.counts[team]<=p.half)return x
    return {...x,events:x.events.filter((_,i)=>i!==idx)}
   })
  }
@@ -144,9 +164,11 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
    if(!state.retrospective&&own===0&&elapsed===0){setError('Du må ha registrert tid eller golvrundar.');return}
    if(!total){setError('Fyll inn '+unit+' for kvar maskin med heiltal frå 0 til 100 000. Skriv 0 for ei ubrukt maskin.');return}
   }
+  const result=state.submitted?null:battleLog(plan,state,elapsed)
+  if(!state.submitted&&!result){setError('Kunne ikkje stadfeste rundetidene. Resultatet er sikra lokalt.');return}
   const payload=state.submitted||{
    member_id:memberId,save_token:saveToken,title:wod.name,source_wod_id:wod.id,class_live_session_id:classSessionId,workout_date:workoutDate,
-   ...battleLog(plan,state,elapsed)
+   ...result
   }
   const recipient=state.submitted?state.recipient:shareReady&&state.share?state.partnerId:null
   if(!state.submitted)Object.assign(payload.result_data,ownBattlePartner(state.names.partner,recipient))
@@ -178,7 +200,9 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
  const scoreInput=(i,caption)=><FloatingLabelInput label={caption} type="number" inputMode="numeric" min="0" step="1" disabled={disabled} value={state.scores[i]} onChange={e=>setState(x=>({...x,scores:x.scores.map((v,j)=>i===j?e.target.value:v)}))}/>
  const teamScores=<>
   <div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}{scoreInput(1,'Lag 1 · Roing')}{!duo&&scoreInput(3,'Lag 2 · Sykkel')}</div>
-  <div className="gg-cb-total" role="status">{total?<><strong>{total.totals.join(' – ')} {unit}</strong>{duo?'Totalt for laget':total.winner?'Lag '+total.winner+' vinn':'Uavgjort'}</>:<small>Før inn det laget fekk på kvar maskin. Skriv 0 for ei ubrukt maskin.</small>}</div>
+  <div className="gg-cb-total" role="status">{total?<><strong>{total.totals.join(' – ')} {unit}</strong>{balanced?'Maskinkaloriar (før poengjustering)':state.retrospective&&!meters?'Kaloriar · ikkje poengrangert':duo?'Totalt for laget':total.winner?'Lag '+total.winner+' vinn':'Uavgjort'}</>:<small>Før inn det laget fekk på kvar maskin. Skriv 0 for ei ubrukt maskin.</small>}</div>
+  {balanced&&<BattleRoundTimes result={balanced} ownSlot={state.slot} displayName={displayName} showScores={true} final={ended}/>}
+  {!meters&&state.retrospective&&<small>Etterregistrerte kaloriar utan rundetider blir ikkje samanlikna med balanserte poengresultat.</small>}
  </>
  const nameInput=(slot,label)=><FloatingLabelInput label={label} disabled={disabled} maxLength={slot==='partner'?80:40} value={state.names[slot]} onChange={e=>{const value=e.target.value;setState(x=>({...x,names:{...x.names,[slot]:value},...(slot==='partner'&&{partnerId:'',share:false})}))}}/>
  const floor=<section className="gg-cb-floor">
@@ -187,10 +211,10 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
  </section>
  const titles={audio:'Lyd og signal',display:'Klokke og visning',timing:'Øktoppsett',reset:'Nullstill økta',music:'Musikkstudio',pulse:'Puls og intensitet',actions:'Betening under trening',settings:'Timerinnstillingar',wod:'Øvingar i WOD-en',finish:'Avslutta økta?',scores:'Registrer '+unit}
  const floorRounds=plan.floor_rounds_per_turn===1?'1 golvrunde':plan.floor_rounds_per_turn+' golvrundar'
- const status=progress.teams.some(t=>t.waiting)?state.swapped?'Eitt lag ferdig · hald fram på erg':'Eitt lag klart · vent på felles maskinbyte':'Byt plass etter '+floorRounds
+ const status=progress.teams.some(t=>t.waiting)?state.swapped?'Eitt lag ferdig · ERG til siste lag er ferdig':'Eitt lag klart · vent på felles maskinbyte':'Byt plass etter '+floorRounds
  const screen=ended?'done':!timer?'setup':left?'prepare':paused?'paused':awaitingSwap?'swap':live?'work':'ready'
  return <section ref={root} data-gg-battle={screen} className={timer?'gg-cb gg-live-timer gg-cb--focused':'gg-cb gg-cb-form'} style={{'--timer-accent':appearance.accent,'--gg-time-scale':Math.min(1.16,Math.max(.78,appearance.clockSize/112))}}>
-  {timer?<TimerHeader formatLabel="For Time" originLabel="Gruppetime" stagePanel={panel} setStagePanel={setPanel}
+  {timer?<TimerHeader formatLabel={balanceConfig?"Calorie Battle":"For Time"} originLabel="Gruppetime" stagePanel={panel} setStagePanel={setPanel}
     soundOn={signals.soundOn} toggleSound={signals.toggleSound} browserFullscreen={fullscreen} toggleBrowserFullscreen={toggleFullscreen}
     returnToApp={async()=>{await exitFullscreen();setPanel(null);onBackground?.()}}/>:
    <header className="gg-cb-heading"><span className="section-kicker">GRUPPETIME · {ended?'RESULTAT':'LAGOPPSETT'}</span><h2>{wod.name}</h2></header>}
@@ -207,8 +231,17 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
      </section>
      {!duo&&<section className="gg-cb-group team-1" aria-label="Lag 2"><h3>Lag 2</h3>{nameInput('C','Gjest 1 · Golv')}{nameInput('D','Gjest 2 · Roing')}</section>}
     </div>
+    {!meters&&state.balance&&<details className="gg-cb-balance-settings"><summary>Poengmodell · {balanceConfig?battleTime(balanceConfig.reference_seconds*plan.floor_rounds_per_turn):'–'} per golvtur = 0 p</summary>
+     <p>Rundetid blir registrert for kvar runde. Raske, godkjende golvturar gir bonus. Langsame eller ufullførte turar gir trekk. Ventetid trekkjer berre venta maskinkaloriar, slik at bonusen for effektivt golvarbeid blir ståande. Same innstillingar for alle lag.</p>
+     <div className="gg-cb-score-grid">
+      <label className="gg-cb-select"><span>Referansetid per runde</span><select value={state.balance.reference_seconds} onChange={e=>setBalance('reference_seconds',Number(e.target.value))}>{Array.from({length:119},(_,i)=>30+i*15).map(t=><option key={t} value={t}>{battleTime(t)}</option>)}</select></label>
+      <label className="gg-cb-select"><span>Sykkel · CAL/min</span><input type="number" min="1" max="60" value={state.balance.bike_cal_per_min} onChange={e=>setBalance('bike_cal_per_min',e.target.value)}/></label>
+      <label className="gg-cb-select"><span>Roing · CAL/min</span><input type="number" min="1" max="60" value={state.balance.row_cal_per_min} onChange={e=>setBalance('row_cal_per_min',e.target.value)}/></label>
+      <label className="gg-cb-select"><span>Korreksjonsfaktor</span><select value={state.balance.correction_percent} onChange={e=>setBalance('correction_percent',Number(e.target.value))}>{[100,110,125,150,175,200].map(n=><option key={n} value={n}>×{n/100}</option>)}</select></label>
+     </div><small>Standard: 3:00 per runde, 13/10 CAL/min og ×1,25. Juster etter faktiske maskintal. Stopp begge maskinene ved pause og felles byte.</small>
+    </details>}
     <small>Maks {unit} · {fmt(plan.cap_seconds)} tidsgrense<br/>{canShare?'Vel medlem for å kunne sende golvrundar til godkjenning etter økta.':'Styrkeøvingane blir lagra i din eigen logg.'}</small>
-    <button type="button" className="primary-button" onClick={()=>control('prepare')}>Til timeren <ArrowRight size={20}/></button>
+    <button type="button" className="primary-button" disabled={!meters&&state.balance&&!balanceConfig} onClick={()=>control('prepare')}>Til timeren <ArrowRight size={20}/></button>
     <button type="button" className="secondary-button" onClick={()=>{try{localStorage.removeItem(key)}catch{}onCancel?.()}}>Tilbake</button>
   </div>}
   {timer&&<>
@@ -221,12 +254,13 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
      <div className="gg-live-timer__time" role="timer">{left||fmt(showRemaining?remaining:elapsed)}</div>
      {!left&&<div className="gg-live-timer__time-label">{showRemaining?'TID ATT':'MEDGÅTT'}</div>}
      {!left&&<div className="gg-live-timer__time-secondary"><span>{showRemaining?'Medgått':'Tid att'}</span><b>{fmt(showRemaining?elapsed:remaining)}</b></div>}
-     {showPulse&&!left&&pulseDisplay}
+     {paused&&balanceConfig&&<small>Stopp begge ERG-maskinene.</small>}{showPulse&&!left&&pulseDisplay}
     </div>
     {!left&&(awaitingSwap?<section className="gg-cb-results">
-     <h3>Felles maskinbyte</h3><p>Les av {unit} før de nullstiller maskinene. {paused?'Klokka er pausa.':'Klokka held fram.'}</p>
+     <h3>Felles maskinbyte</h3><p>{balanceConfig&&"Stopp begge maskinene. "}Les av {unit} før de nullstiller maskinene. {paused?'Klokka er pausa.':'Klokka held fram.'}</p>
      <div className="gg-cb-score-grid">{scoreInput(0,'Lag 1 · Sykkel')}{!duo&&scoreInput(2,'Lag 2 · Roing')}</div>
-     <button type="button" className="primary-button" disabled={paused} onClick={()=>setField('swapped',true)}>Byt maskin</button>
+     {balanceConfig&&<div className="gg-cb-score-grid">{progress.teams.map((t,i)=><button key={i} type="button" className="secondary-button" onClick={()=>undo(i)}><Undo2 size={16}/> Angre lag {i+1}</button>)}</div>}
+     <button type="button" className="primary-button" disabled={paused||Boolean(balanceConfig&&[0,...(duo?[]:[2])].some(i=>calValue(state.scores[i])===null))} onClick={swapMachines}>Byt maskin</button>
     </section>:<div className="gg-cb-live">
       <div className={'gg-cb-teams'+(duo?' is-duo':'')}>{progress.teams.map((t,i)=><article className={'gg-cb-team team-'+i} key={i} aria-label={'Lag '+(i+1)}>
        <header><b>LAG {i+1}</b><span>Tur {Math.min(4,t.waiting?t.stage:t.stage+1)}/4</span></header>
@@ -237,14 +271,19 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
        {!ready&&<>
         <div className="gg-cb-roundprogress"><div className="gg-cb-pips" aria-hidden="true">{Array.from({length:plan.floor_rounds_per_turn},(_,j)=><i key={j} className={t.waiting||j<t.within?'done':''}/>)}</div><b>{t.waiting?plan.floor_rounds_per_turn:t.within}/{plan.floor_rounds_per_turn}</b></div>
         <div className="gg-cb-team-actions" data-size={size}>
-         <button type="button" className="primary-button" disabled={!live||t.waiting||now<locks[i]} onClick={()=>round(i)}>{t.waiting?'Vent · ERG':now<locks[i]?'Vent '+Math.ceil((locks[i]-now)/1000)+' s':'+ Runde'}</button>
+         <button type="button" className="primary-button" disabled={!live||t.waiting||now<locks[i]||Boolean(balanceConfig&&balanced?.teams[i].current?.seconds===0)} onClick={()=>round(i)}>{t.waiting?'Vent · ERG':now<locks[i]?'Vent '+Math.ceil((locks[i]-now)/1000)+' s':'+ Runde'}</button>
          <button type="button" className="secondary-button" aria-label={'Angre golvrunde lag '+(i+1)} disabled={!t.count||progress.phase===1&&t.count<=progress.half} onClick={()=>undo(i)}><Undo2 size={20}/></button>
         </div>
-        {t.splitSeconds.length>0&&<small className="gg-cb-splits">Siste byte <time>{fmt(t.splitSeconds.at(-1))}</time></small>}
+        {balanced?<div className="gg-cb-lapstrip">
+         <span>{t.waiting?'Ventetid':'Rundetid'} <b>{battleTime(t.waiting?Math.max(0,elapsed-(t.roundEndSeconds.at(-1)??elapsed)):balanced.teams[i].current?.seconds??0)}</b></span>
+         <span>{t.waiting?'Siste tur':'Golvtur'} <b>{t.waiting?(balanced.teams[i].turns.length?battleTime(balanced.teams[i].turns.at(-1).seconds):'–'):battleTime(balanced.teams[i].current?.turnSeconds??0)}</b></span>
+         <span>Siste runde <b>{balanced.teams[i].rounds.length?battleTime(balanced.teams[i].rounds.at(-1).seconds):'–'}</b></span>
+         <span>Golvpoeng <b data-sign={Math.sign(balanced.teams[i].turnPoints)}>{signedBattlePoints(balanced.teams[i].turnPoints)} p</b></span>
+        </div>:t.splitSeconds.length>0&&<small className="gg-cb-splits">Siste byte <time>{fmt(t.splitSeconds.at(-1))}</time></small>}
        </>}
       </article>)}</div>
       {floor}
-      <p className="gg-cb-status">{status}</p>
+      <p className="gg-cb-status">{status}{balanceConfig&&' · '+battleTime(balanceConfig.reference_seconds*plan.floor_rounds_per_turn)+' per tur = 0 p'}</p>
      </div>)}
    </div>
    <footer className="gg-live-timer__footer">
@@ -262,6 +301,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     <div><header><h3>{titles[panel]}</h3><button type="button" className="secondary-button" aria-label="Lukk" onClick={()=>setPanel(null)}><X size={20}/></button></header>
     {panel==='wod'&&<>
      <strong>{wod.name}</strong>{floor}<p>{status}. Kvar deltakar tek éin tur på kvar maskin. Samla tid er avgrensa til {fmt(plan.cap_seconds)}.</p>
+     {balanced&&<BattleRoundTimes result={balanced} ownSlot={state.slot} displayName={displayName} showScores={false}/>}
      {progress.teams.map((t,i)=><div key={i}><b>Lag {i+1} · {i?'Roing → Sykkel':'Sykkel → Roing'}</b><p>{t.count} golvrundar · maks {unit}</p>{t.splitSeconds.length>0&&<p>Byte {t.splitSeconds.map(fmt).join(' · ')}</p>}</div>)}
     </>}
     {panel==='settings'&&<TimerSettingsMenu setStagePanel={setPanel} soundLabel={signals.volume+'% · '+SOUND_PACK_NAMES[signals.profile]} actionLabel={guard?'Sperre per lag · '+guard+' sek':'Storleik og sperre per lag'} timingLabel={count+' deltakarar · '+fmt(plan.cap_seconds)}/>}
@@ -305,7 +345,7 @@ export default function GroupCalorieBattle({plan:sourcePlan,wod,memberId,saveTok
     </div>
    </dialog>}
   </>}
-  {ended&&<div className="gg-cb-results"><h3>Lagresultat i {unit} {state.retrospective?'· etterregistrering':'· '+fmt(elapsed)}</h3>
+  {ended&&<div className="gg-cb-results"><h3>{balanceConfig?'Calorie Battle · resultat':'Lagresultat i '+unit} {state.retrospective?'· etterregistrering':'· '+fmt(elapsed)}</h3>
    {state.retrospective&&sizePicker}
    {teamScores}
    <section className="gg-cb-group">

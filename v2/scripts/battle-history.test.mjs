@@ -137,3 +137,20 @@ test('editing sends only machine numbers, id and revision, then verifies the ser
  await assert.rejects(saveBattleMachines({rpc:async()=>({data:original})},original,edit),/stadfesta/)
  await assert.rejects(saveBattleMachines({rpc:async()=>({error:Error('Konflikt')})},original,edit),/Konflikt/)
 })
+
+test('balanced histories show corrected points while raw machine values remain CAL; editing recalculates only the raw contribution',()=>{
+ const snapshot={version:2,reference_seconds:180,bike_cal_per_min:13,row_cal_per_min:10,correction_percent:125,
+  rounds_per_phase:4,elapsed_seconds:1470,swap_seconds:750,round_end_seconds:[[160,320,480,640,910,1070,1230,1390],[180,360,540,720,930,1110,1290,1470]]}
+ const battle={version:2,participant_count:4,own_slot:'A',own_floor_rounds:2,unit:'cal',
+  team_totals:[145,150],team_machine_calories:[70,75,75,75],calorie_balance:snapshot}
+ const model=battleMachines(battle)
+ assert.equal(model.teams[0].total,'145 CAL')
+ assert.equal(model.balanced.winner,1)
+ assert.equal(model.balanced.totals[0],1526)
+ assert.equal(battleHistory(battle).line,'Lag 1 · 152,6 p')
+ const modified=battleMachines(battle,['60','75','75','75'])
+ assert.equal(modified.balanced.winner,2)
+ assert.equal(modified.balanced.totals[0],1426)
+ assert.deepEqual(modified.balanced.teams,model.balanced.teams)
+ assert.deepEqual(battle.calorie_balance,snapshot)
+})

@@ -1,3 +1,4 @@
+import {balancedBattleResult} from './battleBalance.js'
 import {calValue,battleTotals} from './groupCalorieBattle.js'
 
 // The second pair starts on the rower. Preserve storage order when editing,
@@ -25,7 +26,8 @@ export function battleMachines(battle,draft=null){
  const selected=battle.team_index??(['C','D'].includes(battle.own_slot)?1:0)
  const own=teams[selected]??teams[0]
  const line=own.machines.every(m=>m.text==='–')?'':own.machines.map(m=>m.name+' '+m.text).join(' · ')
- return {teams,values,scores,unit,key,line,totals}
+ const balanced=meters?null:balancedBattleResult(battle.calorie_balance,totals?.totals)
+ return {teams,values,scores,unit,key,line,totals,balanced}
 }
 
 export async function saveBattleMachines(client,workout,edit){
