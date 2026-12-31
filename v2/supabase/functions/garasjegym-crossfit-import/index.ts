@@ -1,4 +1,5 @@
 import {runDaily} from './core.mjs'
+import {parseDailyHtml,WORKOUT_URL} from './html.mjs'
 
 const env=(name:string)=>Deno.env.get(name)||''
 const answer=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}})
@@ -9,22 +10,23 @@ async function equalSecret(a:string,b:string){
  let diff=0;for(let i=0;i<x.length;i++)diff|=x[i]^y[i]
  return diff===0
 }
-async function jsonBody(response:Response,max=262144){
+async function htmlBody(response:Response,max=2_000_000){
  const media=response.headers.get('content-type')||''
- if(!media.toLowerCase().includes('application/json'))throw Error('Invalid resource type')
+ if(!media.toLowerCase().includes('text/html'))throw Error('Invalid resource type')
  const reader=response.body?.getReader()
  if(!reader)throw Error('Empty resource')
  const pieces:Uint8Array[]=[];let size=0
  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max)throw Error('Resource exceeds size limit');pieces.push(value)}}finally{await reader.cancel().catch(()=>{})}
  const bytes=new Uint8Array(size);let offset=0;for(const p of pieces){bytes.set(p,offset);offset+=p.length}
- return JSON.parse(new TextDecoder().decode(bytes))
+ return new TextDecoder().decode(bytes)
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=='POST')return answer({status:'method_not_allowed'},405)
  if(!await equalSecret(req.headers.get('x-gg-crossfit-cron')||'',env('GG_CF_CRON_SECRET')))return answer({status:'unauthorized'},401)
  // Permission reference is an operator-held record of express authorization;
- // no HTML scraping, newsletter copying, provider guessing, or browser fallback.
- const enabled=env('GG_CF_ENABLED')==='true'&&env('GG_CF_PERMISSION_REF').trim().length>0&&env('GG_CF_FEED_URL').trim().length>0
+ // HTML retrieval is allowed only if that permission explicitly covers automated
+ // website extraction and GG database use. No credential/captcha/anti-bot bypass.
+ const enabled=env('GG_CF_ENABLED')==='true'&&env('GG_CF_PERMISSION_REF').trim().length>0
  if(!enabled)return answer({status:'disabled'})
  const api=env('SUPABASE_URL').replace(/\/$/,'')
  const service=env('SUPABASE_SERVICE_ROLE_KEY')
@@ -39,13 +41,11 @@ Deno.serve(async(req:Request)=>{
    enabled,published:env('GG_CF_PUBLISH')==='true',
    readReceipt:async(date:string)=>(await (await rest('gg_crossfit_import_days?select=source_date&source_date=eq.'+date)).json())[0],
    fetchDaily:async(date:string)=>{
-    const url=new URL(env('GG_CF_FEED_URL'))
-    if(url.protocol!=='https:'||url.username||url.password||url.hash)throw Error('Invalid configured feed URL')
-    url.searchParams.set('date',date)
-    const upstream=await fetch(url,{headers:{Accept:'application/json',...(env('GG_CF_FEED_TOKEN')?{Authorization:'Bearer '+env('GG_CF_FEED_TOKEN')}:{})},redirect:'error',signal:AbortSignal.timeout(12000)})
+    // Only the public WOD URL; no authenticated pages, dynamic URL, or API.
+    const upstream=await fetch(WORKOUT_URL,{headers:{Accept:'text/html','User-Agent':'GarasjeGym-WOD-Import/1.0'},redirect:'error',signal:AbortSignal.timeout(12000)})
     if([204,404].includes(upstream.status))return null
-    if(!upstream.ok)throw Error('Authorized provider not reachable')
-    return await jsonBody(upstream)
+    if(!upstream.ok)throw Error('Authorized source not reachable')
+    return parseDailyHtml(await htmlBody(upstream),date)
    },
    readCatalog:async()=>{
     // Page the existing catalogue rather than silently losing matches beyond the API limit.
