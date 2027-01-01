@@ -14,14 +14,14 @@ test('exact local date only, ignores script/date on following day',()=>{
  assert.equal(parseDailyHtml(html,'2026-12-31').kind,'rest')
 })
 test('original and different scaling options materialize in existing GG engine',async()=>{
- const html=fixture('<p>Complete as many rounds and reps as possible in 11 minutes of:</p><p>7 air squats<br>350-meter row</p><p>Post score to comments.</p><h4>Stimulus and Strategy:</h4><p>not a movement</p><p><strong>Intermediate option:</strong><br>Same as Rx’d.</p><p>Beginner option:<br>3 rounds for time of:<br>6 air squats<br>200-meter row</p><h4>Resources:</h4><p>links</p>')
+ const html=fixture('<p>Complete as many rounds and reps as possible in 11 minutes of:</p><p>7 air squats<br>350-meter row</p><p>Post score to comments.</p><h4>Stimulus and Strategy:</h4><p>not a movement</p><p><strong>Intermediate option:</strong><br>Same as Rx’d.</p><p>Beginner option:<br>AMRAP 11 min:<br>6 air squats<br>200-meter row</p><h4>Resources:</h4><p>links</p>')
  const parsed=parseDailyHtml(html,date)
  assert.deepEqual(parsed.variants.map(v=>v.level),['rx','intermediate','beginner'])
  const data=await buildDailyImport(parsed,date,catalog,true)
- assert.equal(data.rows.length,3)
+ assert.equal(data.rows.length,1)
  assert.equal(data.rows[0].timer_settings.duration_seconds,660)
- assert.equal(data.rows[2].format,'For Time')
- assert.equal(data.rows[2].timer_settings.rounds,3)
+ assert.equal(data.rows[0].timer_settings.workout_schema.items[0].levels.foundation.reps,'6')
+ assert.equal(data.rows[0].timer_settings.workout_schema.items[1].levels.foundation.distanceMeters,'200')
  assert.equal(data.rows[0].timer_settings.workout_schema.items[1].meters,350)
 })
 test('one-movement sex-specific weights convert safely from HTML',async()=>{

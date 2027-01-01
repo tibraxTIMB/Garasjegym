@@ -41,12 +41,16 @@ function itemFor(row,catalog,format,index,slots){
   if(Array.isArray(row.reps)){assert(format==='For Time'&&row.reps.length>=2&&row.reps.length<=100&&row.reps.every(v=>integer(v,1,10000)),'Ustøtta repstige');reps=row.reps.join('-')}
   else{assert(integer(row.reps,1,10000),'Ugyldig repetisjonstal');reps=String(row.reps)}
  }
- if(row.distance!=null)distance=String(convert(row.distance,{m:1,km:1000,mi:1609.344,ft:0.3048},0.01,100000,'distanse'))
+ if(row.distance!=null)distance=String(convert(row.distance,{m:1,km:1000,mi:1609.344,ft:0.3048,yd:0.9144},0.01,100000,'distanse'))
  if(row.calories!=null){assert(integer(row.calories,1,10000),'Ugyldige kaloriar');calories=String(row.calories)}
  if(row.durationSeconds!=null){assert(integer(row.durationSeconds,1,3600),'Ugyldig arbeidstid');seconds=String(row.durationSeconds)}
  const weighted=row.load!=null||row.loadMen!=null||row.loadWomen!=null
  assert(!weighted||row.load!=null&&row.loadMen==null&&row.loadWomen==null||row.load==null&&row.loadMen!=null&&row.loadWomen!=null,'Ufullstendig vektval')
- const kg=x=>String(convert(x,{kg:1,lb:0.45359237},0,2000,'vekt'))
+ const kg=x=>{
+  const exact=convert(x,{kg:1,lb:0.45359237},0,2000,'vekt')
+  const bar=/^(stong|vektstang|barbell)$/i.test(exercise.equipment||'')
+  return String(x.unit==='lb'&&bar?(Math.round(exact/2.5)*2.5||exact):exact)
+ }
  const height=x=>String(convert(x,{cm:1,in:2.54},1,200,'høgd'))
  const hasHeight=row.height!=null||row.heightMen!=null||row.heightWomen!=null
  assert(!hasHeight||row.height!=null&&row.heightMen==null&&row.heightWomen==null||row.height==null&&row.heightMen!=null&&row.heightWomen!=null,'Ufullstendig høgdeval')
@@ -98,7 +102,44 @@ export async function buildDailyImport(payload,expectedDate,catalog,published=fa
   const movements=schema.items.map(i=>{const d=i.levels.rx;return [i.exercise_name,d.reps&&d.reps+' reps',d.sets&&d.sets+' sett',d.distanceMeters&&d.distanceMeters+' m',d.calories&&d.calories+' cal',d.durationSeconds&&d.durationSeconds+' s',d.loadKg&&d.loadKg+' kg',d.loadKgMen&&d.loadKgMen+'/'+d.loadKgWomen+' kg'].filter(Boolean).join(' · ')}).join('\n')
   rows.push({id:await stableId(expectedDate,v.level),name:expectedDate+' · '+LEVELS[v.level]+' · '+v.title,format:v.format,category:'main',duration_minutes:schema.duration_minutes,movements,notes:'Kjelde: '+CATEGORY+' – '+url+'\nVariant: '+LEVELS[v.level]+'. Doseringa høyrer til denne varianten. GarasjeGym er ikkje tilknytt eller godkjend av CrossFit.',audience:'Alle medlemmar',is_published:published===true,is_archived:false,timer_settings:timer})
  }
- return {date:expectedDate,url,status:'imported',rows}
+ return {date:expectedDate,url,status:'imported',rows:[combineDailyRows(rows)]}
+}
+// Preserve the RX identity so existing references survive consolidation.
+export function combineDailyRows(rows){
+ const byLevel=Object.fromEntries(rows.map(r=>[r.timer_settings.workout_schema.external_source.variant,r]))
+ const row=structuredClone(byLevel.rx)
+ const schema=row.timer_settings.workout_schema
+ const timing=s=>JSON.stringify([s.format,s.duration_seconds,s.time_cap_seconds,s.rounds,s.interval,s.items.map(i=>i.minute_slot)])
+ for(const r of rows){
+  const s=r.timer_settings.workout_schema
+  assert(s.external_source.date===schema.external_source.date&&timing(s)===timing(schema),'Ulik klokke eller øvingsrekkje krev kontroll')
+ }
+ const mapping={rx:'rx',intermediate:'intermediate',scaled:byLevel.intermediate?'intermediate':'adapted',foundation:'beginner'}
+ assert(!byLevel.adapted||!byLevel.intermediate,'Avklar tilpassa nivå')
+ if(byLevel.adapted)mapping.scaled='adapted'
+ for(const [index,item] of schema.items.entries()){
+  const levels={}
+  for(const [key,source] of Object.entries(mapping)){
+   if(!byLevel[source])continue
+   const alt=byLevel[source].timer_settings.workout_schema.items[index]
+   const dose=structuredClone(alt.levels.rx)
+   if(alt.exercise_id!==item.exercise_id){
+    assert(item.exercise_name==='Push-up'&&alt.exercise_name==='Box Incline Push-up','Kontroller øvingsbyte')
+    dose.variant=alt.exercise_name
+    dose.instruction='Armhevingar med hendene på boks'
+   }
+   dose.repsOverride=dose.reps!==item.levels.rx.reps
+   levels[key]=dose
+  }
+  item.levels=levels
+ }
+ schema.wod_engine.blocks[0].items=structuredClone(schema.items)
+ schema.external_source.variant='combined'
+ schema.external_source.levels=Object.keys(byLevel)
+ row.name=row.name.replace(' · RX · ',' · ')
+ row.movements=row.movements.replace(/(\d)\.(?=\d)/g,'$1,')
+ row.notes=row.notes.split('\\n')[0]+'\\nVel nivå i GG. Scaled svarar til Intermediate når det er oppgitt, Foundation til Beginner.'
+ return row
 }
 // Check the full date and terminal receipt before contacting the licensed source.
 // No upstream I/O at all if the operator has not enabled the approved source.

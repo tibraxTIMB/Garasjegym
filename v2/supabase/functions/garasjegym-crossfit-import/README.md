@@ -10,9 +10,7 @@ GG database use is obtained. No anti-bot bypass, alternate route, or newsletter 
 ## Behaviour
 - 05:00 Europe/Oslo daily, retries at 06:00, 07:00, 08:00 only if no terminal receipt.
 - Exact date, strict source, exact catalogue name (one active match), valid workout fields.
-- Separate native GG WOD for each explicitly identified RX / Intermediate / Beginner variant.
-  This avoids combining variants whose exercise lists or timers differ. GG dosage slots inside
-  an imported WOD are identical; select the desired named WOD. Missing variants are not invented.
+- One WOD per date. RX is the stable identity. Intermediate maps to Scaled and Beginner to Foundation. Incompatible clocks or substitutions need review. The collection is opt-in.
 - Category resides in workout_schema.library_category; DB category remains main.
 - AMRAP, For Time (fixed rounds / shared rep ladders), Chipper, explicit EMOM slots and
   simple fixed-set Strength. Unsupported formats, ambiguities and unknown fields fail closed;
@@ -22,7 +20,7 @@ GG database use is obtained. No anti-bot bypass, alternate route, or newsletter 
   All valid variants inserted in one PostgREST command, conflict ignored; then terminal receipt.
   If receipt insert fails a retry is safe. No updates to local daily-WOD assignments, programs,
   classes, results, logs or profiles. Rest days are receipts, not playable workouts.
-- The library has a CrossFit.com collection, source link and most recent receipt / rest archive.
+- The library has a CrossFit.com collection, source link and latest visible workout date.
 - Service-side cron only; no dependence on ChatGPT/Dottie once deployed.
 - Errors are generic and leave retry open; check function logs/cron history, and inspect any
   unsupported programming privately with the provider. No live source payloads in logs.
