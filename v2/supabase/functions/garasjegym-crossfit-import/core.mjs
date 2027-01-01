@@ -41,12 +41,16 @@ function itemFor(row,catalog,format,index,slots){
   if(Array.isArray(row.reps)){assert(format==='For Time'&&row.reps.length>=2&&row.reps.length<=100&&row.reps.every(v=>integer(v,1,10000)),'Ustøtta repstige');reps=row.reps.join('-')}
   else{assert(integer(row.reps,1,10000),'Ugyldig repetisjonstal');reps=String(row.reps)}
  }
- if(row.distance!=null)distance=String(convert(row.distance,{m:1,km:1000,mi:1609.344,ft:0.3048},0.01,100000,'distanse'))
+ if(row.distance!=null)distance=String(convert(row.distance,{m:1,km:1000,mi:1609.344,ft:0.3048,yd:0.9144},0.01,100000,'distanse'))
  if(row.calories!=null){assert(integer(row.calories,1,10000),'Ugyldige kaloriar');calories=String(row.calories)}
  if(row.durationSeconds!=null){assert(integer(row.durationSeconds,1,3600),'Ugyldig arbeidstid');seconds=String(row.durationSeconds)}
  const weighted=row.load!=null||row.loadMen!=null||row.loadWomen!=null
  assert(!weighted||row.load!=null&&row.loadMen==null&&row.loadWomen==null||row.load==null&&row.loadMen!=null&&row.loadWomen!=null,'Ufullstendig vektval')
- const kg=x=>String(convert(x,{kg:1,lb:0.45359237},0,2000,'vekt'))
+ const kg=x=>{
+  const exact=convert(x,{kg:1,lb:0.45359237},0,2000,'vekt')
+  const bar=/^(stong|vektstang|barbell)$/i.test(exercise.equipment||'')
+  return String(x.unit==='lb'&&bar?(Math.round(exact/2.5)*2.5||exact):exact)
+ }
  const height=x=>String(convert(x,{cm:1,in:2.54},1,200,'høgd'))
  const hasHeight=row.height!=null||row.heightMen!=null||row.heightWomen!=null
  assert(!hasHeight||row.height!=null&&row.heightMen==null&&row.heightWomen==null||row.height==null&&row.heightMen!=null&&row.heightWomen!=null,'Ufullstendig høgdeval')
@@ -133,6 +137,7 @@ export function combineDailyRows(rows){
  schema.external_source.variant='combined'
  schema.external_source.levels=Object.keys(byLevel)
  row.name=row.name.replace(' · RX · ',' · ')
+ row.movements=row.movements.replace(/(\d)\.(?=\d)/g,'$1,')
  row.notes=row.notes.split('\\n')[0]+'\\nVel nivå i GG. Scaled svarar til Intermediate når det er oppgitt, Foundation til Beginner.'
  return row
 }

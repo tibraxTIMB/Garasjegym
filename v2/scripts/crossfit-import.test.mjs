@@ -90,3 +90,16 @@ test('storage failures cannot mark success',async()=>{
  await assert.rejects(runDaily({enabled:true,now:new Date('2027-01-01T04:00:00Z'),readReceipt:async()=>null,fetchDaily:async()=>payload(),readCatalog:async()=>catalog,insertRows:async()=>{throw Error('storage')},recordReceipt:async()=>{called=true}}))
  assert.equal(called,false)
 })
+
+test('metric barbell conversion is consistent on one card and engine, kg input is retained',async()=>{
+ const library=[{id:'bar',name:'Deadlift',equipment:'Stong',is_active:true}]
+ const variants=['rx','intermediate','beginner'].map((level,i)=>({level,title:'Metric',format:'For Time',rounds:4,items:[{exercise:'Deadlift',reps:10,loadMen:{value:[185,135,45][i],unit:'lb'},loadWomen:{value:[125,95,35][i],unit:'lb'}}]}))
+ const {rows}=await buildDailyImport(payload(variants),date,library)
+ assert.equal(rows.length,1)
+ const s=rows[0].timer_settings.workout_schema
+ assert.deepEqual(s.items,s.wod_engine.blocks[0].items)
+ assert.deepEqual(['rx','scaled','foundation'].map(k=>[s.items[0].levels[k].loadKgMen,s.items[0].levels[k].loadKgWomen]),[['85','57.5'],['60','42.5'],['20','15']])
+ assert.equal(s.items[0].load_kg,85)
+ variants[0].items[0].loadMen={value:41,unit:'kg'}
+ assert.equal((await buildDailyImport(payload(variants),date,library)).rows[0].timer_settings.workout_schema.items[0].load_kg,41)
+})
