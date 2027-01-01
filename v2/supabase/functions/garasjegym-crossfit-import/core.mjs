@@ -98,7 +98,43 @@ export async function buildDailyImport(payload,expectedDate,catalog,published=fa
   const movements=schema.items.map(i=>{const d=i.levels.rx;return [i.exercise_name,d.reps&&d.reps+' reps',d.sets&&d.sets+' sett',d.distanceMeters&&d.distanceMeters+' m',d.calories&&d.calories+' cal',d.durationSeconds&&d.durationSeconds+' s',d.loadKg&&d.loadKg+' kg',d.loadKgMen&&d.loadKgMen+'/'+d.loadKgWomen+' kg'].filter(Boolean).join(' · ')}).join('\n')
   rows.push({id:await stableId(expectedDate,v.level),name:expectedDate+' · '+LEVELS[v.level]+' · '+v.title,format:v.format,category:'main',duration_minutes:schema.duration_minutes,movements,notes:'Kjelde: '+CATEGORY+' – '+url+'\nVariant: '+LEVELS[v.level]+'. Doseringa høyrer til denne varianten. GarasjeGym er ikkje tilknytt eller godkjend av CrossFit.',audience:'Alle medlemmar',is_published:published===true,is_archived:false,timer_settings:timer})
  }
- return {date:expectedDate,url,status:'imported',rows}
+ return {date:expectedDate,url,status:'imported',rows:[combineDailyRows(rows)]}
+}
+// Preserve the RX identity so existing references survive consolidation.
+export function combineDailyRows(rows){
+ const byLevel=Object.fromEntries(rows.map(r=>[r.timer_settings.workout_schema.external_source.variant,r]))
+ const row=structuredClone(byLevel.rx)
+ const schema=row.timer_settings.workout_schema
+ const timing=s=>JSON.stringify([s.format,s.duration_seconds,s.time_cap_seconds,s.rounds,s.interval,s.items.map(i=>i.minute_slot)])
+ for(const r of rows){
+  const s=r.timer_settings.workout_schema
+  assert(s.external_source.date===schema.external_source.date&&timing(s)===timing(schema),'Ulik klokke eller øvingsrekkje krev kontroll')
+ }
+ const mapping={rx:'rx',intermediate:'intermediate',scaled:byLevel.intermediate?'intermediate':'adapted',foundation:'beginner'}
+ assert(!byLevel.adapted||!byLevel.intermediate,'Avklar tilpassa nivå')
+ if(byLevel.adapted)mapping.scaled='adapted'
+ for(const [index,item] of schema.items.entries()){
+  const levels={}
+  for(const [key,source] of Object.entries(mapping)){
+   if(!byLevel[source])continue
+   const alt=byLevel[source].timer_settings.workout_schema.items[index]
+   const dose=structuredClone(alt.levels.rx)
+   if(alt.exercise_id!==item.exercise_id){
+    assert(item.exercise_name==='Push-up'&&alt.exercise_name==='Box Incline Push-up','Kontroller øvingsbyte')
+    dose.variant=alt.exercise_name
+    dose.instruction='Armhevingar med hendene på boks'
+   }
+   dose.repsOverride=dose.reps!==item.levels.rx.reps
+   levels[key]=dose
+  }
+  item.levels=levels
+ }
+ schema.wod_engine.blocks[0].items=structuredClone(schema.items)
+ schema.external_source.variant='combined'
+ schema.external_source.levels=Object.keys(byLevel)
+ row.name=row.name.replace(' · RX · ',' · ')
+ row.notes=row.notes.split('\\n')[0]+'\\nVel nivå i GG. Scaled svarar til Intermediate når det er oppgitt, Foundation til Beginner.'
+ return row
 }
 // Check the full date and terminal receipt before contacting the licensed source.
 // No upstream I/O at all if the operator has not enabled the approved source.

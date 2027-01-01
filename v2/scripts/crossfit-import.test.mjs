@@ -20,19 +20,21 @@ test('native GG AMRAP schema: time, catalogue links, erg measure, scoring and li
  assert.equal(normalizeWodEngine(schema).scoring.type,'rounds_reps')
  assert.equal(row.timer_settings.duration_seconds,720)
  assert.equal(schema.items[0].levels.rx.reps,'8')
- assert.equal(schema.external_source.variant,'rx')
+ assert.equal(schema.external_source.variant,'combined')
 })
-test('distinct levels with different format/units are executable separate GG WODs, no invented variants',async()=>{
+test('conflicting clocks rejected, RX dose and stable identity preserved',async()=>{
  const data=payload([{level:'rx',title:'Synthetic fixture',format:'For Time',rounds:3,items:[{exercise:'Dumbbell Press',reps:[12,9,6],loadMen:{value:50,unit:'lb'},loadWomen:{value:35,unit:'lb'},implementCount:2},{exercise:'Pull-up',reps:[12,9,6]}]},{level:'beginner',title:'Synthetic easy',format:'AMRAP',durationSeconds:300,items:[{exercise:'Air Squat',reps:5}]}])
+ await assert.rejects(buildDailyImport(data,date,catalog),/Ulik klokke/)
+ data.variants.pop()
  const rows=(await buildDailyImport(data,date,catalog)).rows
- assert.equal(rows.length,2);assert.notEqual(rows[0].id,rows[1].id);assert.equal(rows[0].is_published,false)
+ assert.equal(rows.length,1);assert.equal(rows[0].is_published,false)
  const schema=rows[0].timer_settings.workout_schema
  assert.equal(schema.items[0].levels.rx.loadKgMen,'22.68');assert.equal(schema.items[0].levels.rx.loadKgWomen,'15.88')
  assert.equal(schema.items[0].levels.rx.implementCount,2)
  assert.equal(schema.time_cap_seconds,null);assert.equal(normalizeWodEngine(schema).scoring.type,'time')
  assert.deepEqual(guidedRepPlan(schema.items).map(x=>x.reps),[12,12,9,9,6,6])
  assert.equal(rows[0].id,await stableId(date,'rx'))
- assert.match(rows[1].name,/Beginner/)
+ assert.equal(schema.items[0].levels.foundation,undefined)
 })
 test('EMOM uses explicit slots, duration and native GG set counting',async()=>{
  const data=payload([{level:'rx',title:'Synthetic slots',format:'EMOM',periodSeconds:90,durationSeconds:360,items:[{exercise:'Air Squat',reps:5,slots:[1,3]},{exercise:'Pull-up',reps:3,slots:[2,4]}]}])
